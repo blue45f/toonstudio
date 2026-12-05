@@ -10,7 +10,7 @@
  * 6. Dynamic Components (문 회전 각도 0°~180° · 미닫이 창문/서랍 오프셋 · 조명 스위치) 씬 배치 & 3컷 연속 연출 시퀀서
  * 7. 1-Click 웹툰 6패스 LT(주선 + 질감선 + 그림자 Multiply + 스크린톤 + 밑색 + 공기원근 Depth) 레이어 스택 레시피
  */
-import { Camera, Layers, SunMedium, WandSparkles } from "lucide-react";
+import { Camera, Layers, SunMedium, Compass } from "lucide-react";
 import React, { useMemo, useState } from "react";
 
 import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document-types";
@@ -258,7 +258,7 @@ export function StudioBg3dSketchUpWebtoonStagingSection({
         {t(ROLE_LENS_COPY.workbench)}
       </summary>
 
-      <div className="mt-2.5 space-y-2.5 text-[0.65rem] text-fg">
+      <div className="mt-2.5 space-y-2.5 text-xs text-fg">
         <p data-testid="sketchup-staging-scope-notice" className="text-fg-2">
           {t(ROLE_LENS_COPY.scopeNotice)}
         </p>
@@ -304,8 +304,8 @@ export function StudioBg3dSketchUpWebtoonStagingSection({
                   aria-pressed={roleLensId === lens.id}
                   className={
                     roleLensId === lens.id
-                      ? "rounded border border-accent bg-accent px-2 py-0.5 text-[0.6rem] font-bold text-on-accent"
-                      : "rounded border border-line bg-card px-2 py-0.5 text-[0.6rem] text-fg-2 hover:border-accent/50"
+                      ? "rounded border border-accent bg-accent px-2 py-0.5 text-xs font-bold text-on-accent"
+                      : "rounded border border-line bg-card px-2 py-0.5 text-xs text-fg-2 hover:border-accent/50"
                   }
                 >
                   {t(lens.label)}
@@ -316,7 +316,7 @@ export function StudioBg3dSketchUpWebtoonStagingSection({
           <p className="mt-1.5 text-fg-2">{t(ROLE_LENS_COPY.scope)}</p>
           <p
             data-testid="sketchup-able-grease-pencil-summary"
-            className="mt-1 font-mono text-[0.58rem] text-fg-2"
+            className="mt-1 font-mono text-xs text-fg-2"
           >
             {ableAndGreasePencilGuide.summaryKo}
           </p>
@@ -339,9 +339,9 @@ export function StudioBg3dSketchUpWebtoonStagingSection({
                 );
                 onStatusChange?.(inserted === true ? directModelingCommit.summaryKo : t(ROLE_LENS_COPY.rejected));
               }}
-              className="inline-flex items-center gap-1 rounded-lg bg-accent px-2.5 py-1 text-[0.65rem] font-bold text-on-accent hover:bg-accent/90"
+              className="inline-flex items-center gap-1 rounded-lg bg-accent px-2.5 py-1 text-xs font-bold text-on-accent hover:bg-accent/90"
             >
-              <WandSparkles className="size-3" aria-hidden />
+              <Compass className="size-3" aria-hidden />
               <span>현재 3D 씬에 개구부 벽체·몰딩 배열 배치 ({directModelingCommit.primitives.length}개)</span>
             </button>
           </div>
@@ -384,7 +384,7 @@ export function StudioBg3dSketchUpWebtoonStagingSection({
               <span>Follow-Me 상부 크라운 몰딩 포함</span>
             </label>
           </div>
-          <p className="mt-1.5 font-mono text-[0.6rem] text-fg-2">
+          <p className="mt-1.5 font-mono text-xs text-fg-2">
             {directModelingCommit.summaryKo}
           </p>
         </div>
@@ -409,7 +409,7 @@ export function StudioBg3dSketchUpWebtoonStagingSection({
               className="mt-1.5 w-full accent-accent"
             />
             <div className="mt-1.5 flex items-center justify-between">
-              <span className="font-mono text-[0.58rem] text-fg-2">
+              <span className="font-mono text-xs text-fg-2">
                 EyeY={twoPointCamera.position[1]}m · TargetY={twoPointCamera.target[1]}m (수평 고정)
               </span>
               <button
@@ -421,7 +421,7 @@ export function StudioBg3dSketchUpWebtoonStagingSection({
                   onApplySceneCamera?.(twoPointCamera, msg);
                   onStatusChange?.(msg);
                 }}
-                className="inline-flex items-center gap-1 rounded bg-accent px-2 py-1 text-[0.6rem] font-bold text-on-accent"
+                className="inline-flex items-center gap-1 rounded bg-accent px-2 py-1 text-xs font-bold text-on-accent"
               >
                 <Camera className="size-3" aria-hidden />
                 <span>2점 투시 적용</span>
@@ -445,7 +445,7 @@ export function StudioBg3dSketchUpWebtoonStagingSection({
             <p className="mt-1 text-fg-2">{t(ROLE_LENS_COPY.previewOnly)}</p>
             <p
               data-testid="sketchup-shadow-preserving-cutaway-summary"
-              className="mt-1.5 font-mono text-[0.6rem] text-fg-2"
+              className="mt-1.5 font-mono text-xs text-fg-2"
             >
               {cutawayPlan.summaryKo}
             </p>
@@ -490,7 +490,7 @@ export function StudioBg3dSketchUpWebtoonStagingSection({
                 className="w-1/3 accent-accent"
               />
             </div>
-            <p className="mt-1 font-mono text-[0.58rem] text-fg-2">{solarRig.summaryKo}</p>
+            <p className="mt-1 font-mono text-xs text-fg-2">{solarRig.summaryKo}</p>
           </div>
 
           <div className="rounded-lg border border-line bg-panel p-2.5">
@@ -529,7 +529,7 @@ export function StudioBg3dSketchUpWebtoonStagingSection({
                 ))}
               </select>
             </div>
-            <p className="mt-1 font-mono text-[0.58rem] text-fg-2">
+            <p className="mt-1 font-mono text-xs text-fg-2">
               {styleAndOutliner.summaryKo}
             </p>
           </div>
@@ -554,12 +554,12 @@ export function StudioBg3dSketchUpWebtoonStagingSection({
                   );
                   onStatusChange?.(inserted === true ? msg : t(ROLE_LENS_COPY.rejected));
                 }}
-                className="rounded bg-accent px-2 py-0.5 text-[0.6rem] font-bold text-on-accent"
+                className="rounded bg-accent px-2 py-0.5 text-xs font-bold text-on-accent"
               >
                 DC 소품 씬 배치
               </button>
             </div>
-            <div className="mt-1.5 grid grid-cols-3 gap-1.5 text-[0.6rem]">
+            <div className="mt-1.5 grid grid-cols-3 gap-1.5 text-xs">
               <label className="flex flex-col">
                 <span>문 회전: {doorSwingDeg}°</span>
                 <input
@@ -600,7 +600,7 @@ export function StudioBg3dSketchUpWebtoonStagingSection({
                 />
               </label>
             </div>
-            <div className="mt-1 flex items-center justify-between font-mono text-[0.58rem] text-fg-2">
+            <div className="mt-1 flex items-center justify-between font-mono text-xs text-fg-2">
               <span>
                 {t(ROLE_LENS_COPY.sequencePreview)} {actionShotSequence.map((s) => s.labelKo).join(" → ")}
               </span>
@@ -641,7 +641,7 @@ export function StudioBg3dSketchUpWebtoonStagingSection({
                 <span
                   key={layer.role}
                   data-testid={`sketchup-lt-pass-chip-${layer.role}`}
-                  className="rounded border border-line bg-card px-1.5 py-0.5 font-mono text-[0.58rem] text-fg-2"
+                  className="rounded border border-line bg-card px-1.5 py-0.5 font-mono text-xs text-fg-2"
                 >
                   {layer.nameKo} ({layer.blendMode} · {Math.round(layer.opacity * 100)}%)
                 </span>

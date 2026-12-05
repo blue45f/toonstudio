@@ -140,7 +140,7 @@ export function StudioErgonomicsSettingsSection({
           <h3 className="text-xs font-semibold text-fg">
             왼손잡이 미러 · 야간 색온도 가드 · 손목 휴식 넛지
           </h3>
-          <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
+          <p className="mt-1 text-xs leading-relaxed text-fg-3">
             태블릿·장시간 작업에 맞춰 도구 방향과 눈·손목 부담을 즉시 조정해요. 캔버스 82%+ 공간은 그대로 지켜요.
           </p>
         </div>
@@ -166,7 +166,7 @@ export function StudioErgonomicsSettingsSection({
               <Hand className="size-4 text-accent" aria-hidden />
               <h4 className="text-xs font-semibold text-fg">왼손잡이·태블릿 미러 UI</h4>
             </div>
-            <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
+            <p className="mt-1 text-xs leading-relaxed text-fg-3">
               도구 막대와 보조 패널 좌우 배치를 한 번에 뒤집어 손바닥 오입력을 줄여요.
             </p>
           </div>
@@ -191,7 +191,7 @@ export function StudioErgonomicsSettingsSection({
             </div>
             <p
               data-studio-ergonomics-handedness-summary="true"
-              className="rounded-lg border border-line bg-card/70 px-2.5 py-1.5 text-[0.66rem] text-fg-2"
+              className="rounded-lg border border-line bg-card/70 px-2.5 py-1.5 text-xs text-fg-2"
             >
               {layoutTokens.summaryKo}
             </p>
@@ -205,7 +205,7 @@ export function StudioErgonomicsSettingsSection({
               <MoonStar className="size-4 text-accent" aria-hidden />
               <h4 className="text-xs font-semibold text-fg">야간 색온도 가드</h4>
             </div>
-            <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
+            <p className="mt-1 text-xs leading-relaxed text-fg-3">
               UI 크롬에만 은은한 난색을 적용해요. 캔버스 원본 색은 바꾸지 않아요.
             </p>
           </div>
@@ -239,7 +239,7 @@ export function StudioErgonomicsSettingsSection({
                 })
               }
               className={cn(
-                "studio-ergonomics-touch-target flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-[0.68rem] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                "studio-ergonomics-touch-target flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                 prefs.autoPauseNightComfortForColorCritical
                   ? "border-accent/45 bg-accent-soft text-fg"
                   : "border-line bg-card text-fg-2 hover:bg-raised",
@@ -255,7 +255,7 @@ export function StudioErgonomicsSettingsSection({
             </button>
             <p
               data-studio-ergonomics-night-status="true"
-              className="rounded-lg border border-line bg-card/70 px-2.5 py-1.5 text-[0.66rem] text-fg-2"
+              className="rounded-lg border border-line bg-card/70 px-2.5 py-1.5 text-xs text-fg-2"
             >
               {prefs.nightComfortPreset === "off"
                 ? nightIdleEvaluation.statusLabelKo
@@ -273,7 +273,7 @@ export function StudioErgonomicsSettingsSection({
               <Coffee className="size-4 text-accent" aria-hidden />
               <h4 className="text-xs font-semibold text-fg">연속 작업 손목·눈 휴식 넛지</h4>
             </div>
-            <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
+            <p className="mt-1 text-xs leading-relaxed text-fg-3">
               모달로 흐름을 끊지 않고 조용한 1줄 알림으로 1분 스트레칭 또는 15분 연기를 제안해요.
             </p>
           </div>

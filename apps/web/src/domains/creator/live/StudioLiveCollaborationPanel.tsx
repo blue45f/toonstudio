@@ -183,7 +183,7 @@ export function StudioLiveCollaborationPanelView({
           aria-atomic="true"
           aria-live={syncPresentation?.assertive ? "assertive" : "polite"}
           className={cn(
-            "inline-flex min-h-7 max-w-[11.5rem] shrink-0 items-center justify-center gap-2 truncate rounded-full border px-3 text-[11px] font-medium tabular-nums",
+            "inline-flex min-h-7 max-w-[11.5rem] shrink-0 items-center justify-center gap-2 truncate rounded-full border px-3 text-xs font-medium tabular-nums",
             syncStatusToneClass(syncPresentation?.tone ?? null, ready, availability)
           )}
           role={syncPresentation?.assertive ? "alert" : "status"}
@@ -239,7 +239,7 @@ export function StudioLiveCollaborationPanelView({
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-xs font-semibold text-fg">팀원 커서와 작업 위치</p>
-              <p className="mt-0.5 text-[0.68rem] leading-relaxed text-fg-3">
+              <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
                 커서를 숨겨도 획·문서 변경·댓글·잠금 동기화는 계속돼요. 단축키 Ctrl/⌘+Alt+\
               </p>
             </div>
@@ -263,15 +263,15 @@ export function StudioLiveCollaborationPanelView({
           </div>
           {cursorQuality && cursorQualityPresentation ? (
             <details className="group mt-2.5 border-t border-line/80 pt-2.5" data-studio-cursor-quality-detail={cursorQuality.tier}>
-              <summary className="flex min-h-9 cursor-pointer items-center justify-between gap-3 text-[0.7rem] font-semibold text-fg-2 [&::-webkit-details-marker]:hidden">
+              <summary className="flex min-h-9 cursor-pointer items-center justify-between gap-3 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden">
                 <span>커서 연결 상세</span>
                 <ChevronDown className="transition-transform group-open:rotate-180 motion-reduce:transition-none" size={14} aria-hidden />
               </summary>
-              <div className="flex items-center justify-between gap-3 border-t border-line/70 pt-2 text-[0.7rem]">
+              <div className="flex items-center justify-between gap-3 border-t border-line/70 pt-2 text-xs">
                 <span className="font-semibold text-fg-2">{cursorQualityPresentation.shortLabel}</span>
                 <span className="shrink-0 font-semibold tabular-nums text-fg-3">{cursorQuality.cadenceMs}ms · 팀원 {cursorQuality.peerCount}명</span>
               </div>
-              <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">{cursorQualityPresentation.detail}</p>
+              <p className="mt-1 text-xs leading-relaxed text-fg-3">{cursorQualityPresentation.detail}</p>
             </details>
           ) : null}
         </div>
@@ -300,12 +300,12 @@ export function StudioLiveCollaborationPanelView({
             <p className="text-xs leading-relaxed text-fg-2">{syncPresentation.detail}</p>
           </div>
           <details className="group mt-2 rounded-lg border border-line/70 bg-card/40 px-2.5 py-1.5">
-            <summary className="flex min-h-9 cursor-pointer items-center justify-between gap-3 text-[0.7rem] font-semibold text-fg-2 [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-9 cursor-pointer items-center justify-between gap-3 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden">
               <span>동기화 상세</span>
               <ChevronDown className="transition-transform group-open:rotate-180 motion-reduce:transition-none" size={14} aria-hidden />
             </summary>
             <div className="border-t border-line/70 pt-2">
-          <dl className="mt-2 grid grid-cols-1 gap-x-4 gap-y-1.5 text-[0.7rem] sm:grid-cols-3">
+          <dl className="mt-2 grid grid-cols-1 gap-x-4 gap-y-1.5 text-xs sm:grid-cols-3">
             <div className="flex min-w-0 items-center justify-between gap-2 sm:block">
               <dt className="text-fg-3">서버 경로</dt>
               <dd className="truncate font-semibold text-fg-2">
@@ -331,7 +331,7 @@ export function StudioLiveCollaborationPanelView({
           </dl>
           {syncSnapshot.pendingCount > 0 ? (
             <div className="mt-2 space-y-1">
-              <p className="text-[0.7rem] font-semibold tabular-nums text-warn">아직 서버 승인을 기다리는 변경 {syncSnapshot.pendingCount.toLocaleString("ko-KR")}개</p>
+              <p className="text-xs font-semibold tabular-nums text-warn">아직 서버 승인을 기다리는 변경 {syncSnapshot.pendingCount.toLocaleString("ko-KR")}개</p>
               <progress aria-label="서버 동기화 대기열 진행률" className="block h-1.5 w-full overflow-hidden rounded-full accent-accent" data-studio-sync-pending-progress="true" />
             </div>
           ) : null}
@@ -360,7 +360,7 @@ export function StudioLiveCollaborationPanelView({
             <AlertCircle className="mt-0.5 shrink-0 text-bad" size={16} aria-hidden />
             <div className="min-w-0">
               <p className="text-xs font-bold text-fg">거부된 로컬 변경을 먼저 보존해 주세요</p>
-              <p className="mt-1 text-[0.72rem] leading-relaxed text-fg-2">
+              <p className="mt-1 text-xs leading-relaxed text-fg-2">
                 서버 원고와 다른 변경 {recovery.updateCount.toLocaleString("ko-KR")}개를
                 재전송 큐와 분리했어요. 복구 JSON은 지원팀 또는 검증된 복구 도구가 분석할 수
                 있는 원본 frontier를 포함하며, 현재 원고에 자동으로 다시 적용되지는 않아요.
@@ -446,7 +446,7 @@ export function StudioLiveCollaborationPanelView({
             </p>
           </div>
           {ready ? (
-            <span className="text-[11px] tabular-nums text-fg-3" aria-live="polite">
+            <span className="text-xs tabular-nums text-fg-3" aria-live="polite">
               다른 탭 {peers.length}개
             </span>
           ) : null}
@@ -459,7 +459,7 @@ export function StudioLiveCollaborationPanelView({
                 <>
                   <span
                     aria-hidden="true"
-                    className="grid size-7 shrink-0 place-items-center rounded-full text-[0.62rem] font-bold text-[oklch(0.96_0.01_85)]"
+                    className="grid size-7 shrink-0 place-items-center rounded-full text-xs font-bold text-[oklch(0.96_0.01_85)]"
                     style={{ backgroundColor: studioLiveParticipantColor(peer.sessionId) }}
                   >
                     {tabInitial(peer.displayName)}
@@ -499,7 +499,7 @@ export function StudioLiveCollaborationPanelView({
                       <span
                         aria-hidden="true"
                         className={cn(
-                          "ml-0.5 inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-1 text-[0.65rem] font-semibold",
+                          "ml-0.5 inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-1 text-xs font-semibold",
                           following ? "bg-accent text-on-accent" : "bg-raised text-fg-2"
                         )}
                       >
@@ -538,7 +538,7 @@ export function StudioLiveCollaborationPanelView({
               세션 채팅
             </h4>
           </div>
-          <span className="text-[0.68rem] text-fg-3">기록에 저장되지 않음</span>
+          <span className="text-xs text-fg-3">기록에 저장되지 않음</span>
         </div>
         {chatMessages.length > 0 ? (
           <ul
@@ -559,7 +559,7 @@ export function StudioLiveCollaborationPanelView({
                   <strong className="min-w-0 truncate font-semibold text-fg">
                     {message.self ? "나" : message.participant.displayName}
                   </strong>
-                  <time className="shrink-0 text-[11px] tabular-nums text-fg-3">
+                  <time className="shrink-0 text-xs tabular-nums text-fg-3">
                     {chatTimeLabel(message.sentAt)}
                   </time>
                 </span>
@@ -608,7 +608,7 @@ export function StudioLiveCollaborationPanelView({
           </Button>
         </form>
         {chatNotice ? (
-          <p aria-live="polite" className="mt-1.5 text-[0.68rem] text-bad" role="status">
+          <p aria-live="polite" className="mt-1.5 text-xs text-bad" role="status">
             {chatNotice}
           </p>
         ) : null}
@@ -671,7 +671,7 @@ export function StudioLiveCollaborationPanelView({
             <span
               aria-atomic="true"
               aria-live="polite"
-              className="text-[0.68rem] font-semibold text-warn"
+              className="text-xs font-semibold text-warn"
               role="status"
             >
               {screenState.pendingRequests.length}건
@@ -809,11 +809,11 @@ export function StudioLiveCollaborationPanelView({
       ) : null}
 
       {watching ? (
-        <div className="mt-3 overflow-hidden rounded-xl border border-line bg-black/80">
-          <div className="flex items-center justify-between gap-2 border-b border-white/10 bg-panel/95 px-3 py-2">
+        <div className="mt-3 overflow-hidden rounded-xl border border-line bg-scrim/80">
+          <div className="flex items-center justify-between gap-2 border-b border-on-scrim/10 bg-panel/95 px-3 py-2">
             <span className="min-w-0 truncate text-xs font-medium text-fg">{watching.host.displayName} 공유 화면</span>
             <button type="button" aria-expanded={!screenPreviewCollapsed} data-studio-live-screen-collapse-toggle="true"
-              className="min-h-9 shrink-0 rounded-lg border border-line bg-card px-3 text-[11px] font-medium text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 motion-reduce:transition-none"
+              className="min-h-9 shrink-0 rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 motion-reduce:transition-none"
               onClick={() => setScreenPreviewCollapsed((current) => !current)}>
               {screenPreviewCollapsed ? "화면 펼치기" : "화면 접기"}
             </button>
@@ -824,7 +824,7 @@ export function StudioLiveCollaborationPanelView({
                 ref={videoRef}
                 aria-label={`${watching.host.displayName} 공유 화면`}
                 autoPlay
-                className="aspect-video w-full bg-black object-contain"
+                className="aspect-video w-full bg-scrim object-contain"
                 muted
                 playsInline
               />
@@ -832,7 +832,7 @@ export function StudioLiveCollaborationPanelView({
               <div
                 aria-busy="true"
                 aria-live="polite"
-                className="grid aspect-video place-items-center text-center text-xs text-white/75"
+                className="grid aspect-video place-items-center text-center text-xs text-on-scrim/75"
                 role="status"
               >
                 <span>

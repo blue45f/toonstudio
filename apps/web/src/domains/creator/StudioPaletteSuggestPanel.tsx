@@ -99,7 +99,7 @@ export function StudioPaletteSuggestPanel({
         placeholder={translateCurrentStaticSourceText("domains.creator.StudioPaletteSuggestPanel", "ko", "예: 스릴러, 어둡고 차가운 느낌 / 청춘로맨스, 파스텔톤")}
         rows={2}
         disabled={busy}
-        className="h-14 w-full resize-none rounded-md border border-line bg-panel px-2 py-1 text-[0.65rem] leading-snug text-fg outline-none transition-colors placeholder:text-fg-3 focus:border-accent disabled:opacity-60"
+        className="h-14 w-full resize-none rounded-md border border-line bg-panel px-2 py-1 text-xs leading-snug text-fg outline-none transition-colors placeholder:text-fg-3 focus:border-accent disabled:opacity-60"
       />
 
       {answerTuning && onAnswerTuningChange ? (
@@ -155,7 +155,7 @@ export function StudioPaletteSuggestPanel({
 
         {effectiveSuggestion && effectiveSuggestion.colors.length > 0 && (
           <div className="flex flex-col gap-1.5 rounded-lg border border-line bg-card/70 p-2">
-            <p className="text-[0.68rem] font-medium text-fg-2">{effectiveSuggestion.name || translateCurrentStaticSourceText("domains.creator.StudioPaletteSuggestPanel", "ko", "이름 없는 팔레트")}</p>
+            <p className="text-xs font-medium text-fg-2">{effectiveSuggestion.name || translateCurrentStaticSourceText("domains.creator.StudioPaletteSuggestPanel", "ko", "이름 없는 팔레트")}</p>
             <div className="flex flex-wrap gap-2">
               {effectiveSuggestion.colors.map((c, i) => (
                 <div key={`${c.hex}-${i}`} className="flex flex-col items-center gap-0.5">
@@ -164,7 +164,7 @@ export function StudioPaletteSuggestPanel({
                     style={{ background: c.hex }}
                     title={c.role ? `${c.hex} — ${c.role}` : c.hex}
                   />
-                  <span className="max-w-14 truncate text-center text-[0.55rem] text-fg-3" title={c.role || c.hex}>
+                  <span className="max-w-14 truncate text-center text-xs text-fg-3" title={c.role || c.hex}>
                     {c.role || c.hex}
                   </span>
                 </div>
@@ -173,11 +173,11 @@ export function StudioPaletteSuggestPanel({
             <button
               type="button"
               onClick={() => onSaveToLibrary(effectiveSuggestion)}
-              className="inline-flex min-h-11 items-center justify-center gap-1 rounded-md border border-line bg-panel px-2 py-1.5 text-[0.63rem] font-medium text-fg-2 transition-colors hover:bg-raised"
+              className="inline-flex min-h-11 items-center justify-center gap-1 rounded-md border border-line bg-panel px-2 py-1.5 text-xs font-medium text-fg-2 transition-colors hover:bg-raised"
             >
               <Save size={11} /> {translateCurrentStaticSourceText("domains.creator.StudioPaletteSuggestPanel", "ko", "내 팔레트에 저장")}</button>
             {savedMessage && (
-              <p className="flex items-center gap-1 text-[0.6rem] text-good" role="status">
+              <p className="flex items-center gap-1 text-xs text-good" role="status">
                 <Check size={10} /> {savedMessage}
               </p>
             )}
@@ -185,7 +185,7 @@ export function StudioPaletteSuggestPanel({
         )}
       </div>
 
-      <p className="text-[0.6rem] leading-relaxed text-fg-3">
+      <p className="text-xs leading-relaxed text-fg-3">
         {translateCurrentStaticSourceText("domains.creator.StudioPaletteSuggestPanel", "ko", "장르·무드를 설명하면 어울리는 색상 팔레트 후보를 제안받아요. 저장하면 &quot;스타일&quot; 탭의 내 팔레트 라이브러리에서 바로 꺼내 쓸 수 있어요.")}</p>
     </div>
   );

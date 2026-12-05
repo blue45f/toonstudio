@@ -368,7 +368,7 @@ export function MobileCreateStepperAndShellNav({
                   <Icon className="size-4 shrink-0 text-accent" aria-hidden="true" />
                   <span className="truncate">{def.label}</span>
                 </span>
-                <span className="shrink-0 font-mono text-[11px] tabular-nums text-fg-3">
+                <span className="shrink-0 font-mono text-xs tabular-nums text-fg-3">
                   {def.defaultDurationMs}ms
                 </span>
               </button>

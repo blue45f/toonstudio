@@ -83,6 +83,7 @@
   border-radius: 16px;
   background: var(--surface-glass);
   box-shadow: var(--elevation-2);
+  -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
 

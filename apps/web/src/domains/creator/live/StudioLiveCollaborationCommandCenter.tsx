@@ -391,7 +391,7 @@ function CommandMetric({
       onClick={() => jumpToSection(section)}
     >
       <span className="flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-2 text-[11px] font-medium text-fg-2">
+        <span className="inline-flex items-center gap-2 text-xs font-medium text-fg-2">
           <span className="text-accent" aria-hidden>
             {icon}
           </span>
@@ -399,7 +399,7 @@ function CommandMetric({
         </span>
         <strong className="text-sm font-semibold tabular-nums text-fg">{value}</strong>
       </span>
-      <span className="mt-1 block truncate text-[11px] text-fg-3">{detail}</span>
+      <span className="mt-1 block truncate text-xs text-fg-3">{detail}</span>
     </button>
   );
 }
@@ -527,7 +527,7 @@ export function StudioLiveCollaborationCommandCenter({
               <h4 className="text-xs font-semibold text-fg" id="studio-live-command-center-title">
                 협업 관제
               </h4>
-              <p className="mt-0.5 text-[11px] text-fg-3">상태·참여·대화·공유를 한 번에 이동</p>
+              <p className="mt-0.5 text-xs text-fg-3">상태·참여·대화·공유를 한 번에 이동</p>
             </div>
           </div>
         </div>
@@ -559,7 +559,7 @@ export function StudioLiveCollaborationCommandCenter({
         )}
         <span className="min-w-0">
           <strong className="block text-xs font-semibold">{attention.label}</strong>
-          <span className="mt-0.5 block text-[11px] leading-relaxed opacity-85">
+          <span className="mt-0.5 block text-xs leading-relaxed opacity-85">
             {attention.detail}
           </span>
         </span>
@@ -678,7 +678,7 @@ export function StudioLiveCollaborationCommandCenter({
             </button>
           </div>
 
-          <div className="mt-2 flex items-center justify-between gap-2 text-[0.64rem] text-fg-3">
+          <div className="mt-2 flex items-center justify-between gap-2 text-xs text-fg-3">
             <span>검색 결과 {filteredPeers.length.toLocaleString("ko-KR")}개 탭</span>
             {followingSessionId ? <span className="font-semibold text-accent">집중 따라가기 중</span> : null}
           </div>
@@ -694,14 +694,14 @@ export function StudioLiveCollaborationCommandCenter({
                   >
                     <span
                       aria-hidden
-                      className="grid size-8 shrink-0 place-items-center rounded-full text-[0.65rem] font-black text-[oklch(0.96_0.01_85)]"
+                      className="grid size-8 shrink-0 place-items-center rounded-full text-xs font-bold text-[oklch(0.96_0.01_85)]"
                       style={{ backgroundColor: studioLiveParticipantColor(peer.sessionId) }}
                     >
                       {participantInitial(peer.displayName)}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <strong className="block truncate text-[0.7rem] text-fg">{peer.displayName}</strong>
-                      <span className="mt-0.5 block truncate text-[0.62rem] text-fg-3">
+                      <strong className="block truncate text-xs text-fg">{peer.displayName}</strong>
+                      <span className="mt-0.5 block truncate text-xs text-fg-3">
                         {ROLE_LABEL[peer.role]} · {peer.visibility === "active" ? "활성 탭" : "유휴 탭"}
                         {peer.pageId ? " · 캔버스 위치 공유 중" : ""}
                       </span>
@@ -716,7 +716,7 @@ export function StudioLiveCollaborationCommandCenter({
                         }
                         aria-pressed={following}
                         className={cn(
-                          "inline-flex min-h-10 shrink-0 items-center gap-1 rounded-lg border px-2 text-[0.62rem] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
+                          "inline-flex min-h-10 shrink-0 items-center gap-1 rounded-lg border px-2 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
                           following
                             ? "border-accent/50 bg-accent text-on-accent"
                             : "border-line bg-panel text-fg-2 hover:bg-raised hover:text-fg"
@@ -743,7 +743,7 @@ export function StudioLiveCollaborationCommandCenter({
         <p
           aria-live="polite"
           className={cn(
-            "mt-2 text-[0.65rem] font-semibold",
+            "mt-2 text-xs font-semibold",
             copyNotice.startsWith("현재") ? "text-good" : "text-bad"
           )}
           role="status"

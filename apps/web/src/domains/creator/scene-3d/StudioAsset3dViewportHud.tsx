@@ -19,7 +19,7 @@ import {
   Play,
   RotateCw,
   Scissors,
-  Sparkles,
+  Compass,
   Sun,
 } from "lucide-react";
 import {
@@ -232,7 +232,7 @@ export function StudioAsset3dViewportHud({
                   onChange(selectAsset3dStudioMode(state, m.id as StudioAsset3dStudioMode))
                 }
                 className={cn(
-                  "rounded-lg px-2 py-1 text-[0.68rem] font-semibold transition-colors",
+                  "rounded-lg px-2 py-1 text-xs font-semibold transition-colors",
                   active
                     ? "bg-accent text-fg"
                     : "text-fg-3 hover:bg-raised hover:text-fg-2",
@@ -256,7 +256,7 @@ export function StudioAsset3dViewportHud({
               onClick={() => handleAxisClick(entry.axis)}
               aria-label={`카메라 ${entry.labelKo} (${entry.axis.toUpperCase()}) 스냅`}
               title={`${entry.labelKo} (${entry.axis.toUpperCase()})`}
-              className="rounded-md border border-line bg-panel px-1.5 py-0.5 text-[0.64rem] font-bold uppercase text-fg-2 transition-colors hover:border-accent/50 hover:text-fg"
+              className="rounded-md border border-line bg-panel px-1.5 py-0.5 text-xs font-bold uppercase text-fg-2 transition-colors hover:border-accent/50 hover:text-fg"
             >
               {entry.axis}
             </button>
@@ -278,7 +278,7 @@ export function StudioAsset3dViewportHud({
             onClick={() => onChange(toggleAsset3dMasterMapPreview(state, policy))}
             title="맵 채널 프리뷰 마스터 토글 (M)"
             className={cn(
-              "inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[0.68rem] font-semibold transition-colors",
+              "inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold transition-colors",
               state.mapPreviewMode !== null
                 ? "bg-accent-soft/40 text-accent"
                 : "text-fg-3 hover:bg-raised hover:text-fg-2",
@@ -298,7 +298,7 @@ export function StudioAsset3dViewportHud({
                 title={`${channel.labelKo} (${channel.shortcut.label})`}
                 onClick={() => handleMapSelect(channel.mode)}
                 className={cn(
-                  "min-w-6 rounded-md px-1.5 py-0.5 text-[0.66rem] font-bold transition-colors",
+                  "min-w-6 rounded-md px-1.5 py-0.5 text-xs font-bold transition-colors",
                   active
                     ? "bg-accent text-fg"
                     : "text-fg-3 hover:bg-raised hover:text-fg-2",
@@ -322,7 +322,7 @@ export function StudioAsset3dViewportHud({
             onClick={() => onChange(toggleAsset3dViewMode(state, policy, "texture"))}
             title="텍스처 / Matcap 클레이 전환 (T)"
             className={cn(
-              "inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[0.68rem] font-semibold transition-colors",
+              "inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold transition-colors",
               state.isTextureOn
                 ? "bg-accent-soft/40 text-fg"
                 : "text-fg-3 hover:bg-raised hover:text-fg-2",
@@ -337,7 +337,7 @@ export function StudioAsset3dViewportHud({
             onClick={() => onChange(toggleAsset3dViewMode(state, policy, "normalMap"))}
             title="노말 맵 토글 (N)"
             className={cn(
-              "rounded-lg px-2 py-1 text-[0.68rem] font-semibold transition-colors",
+              "rounded-lg px-2 py-1 text-xs font-semibold transition-colors",
               state.isNormalMapOn
                 ? "bg-accent-soft/40 text-fg"
                 : "text-fg-3 hover:bg-raised hover:text-fg-2",
@@ -351,7 +351,7 @@ export function StudioAsset3dViewportHud({
             onClick={() => onChange(toggleAsset3dViewMode(state, policy, "pbr"))}
             title="PBR 라이팅 토글 (P)"
             className={cn(
-              "rounded-lg px-2 py-1 text-[0.68rem] font-semibold transition-colors",
+              "rounded-lg px-2 py-1 text-xs font-semibold transition-colors",
               state.isPbrOn
                 ? "bg-accent-soft/40 text-fg"
                 : "text-fg-3 hover:bg-raised hover:text-fg-2",
@@ -365,13 +365,13 @@ export function StudioAsset3dViewportHud({
             onClick={() => onChange(toggleAsset3dViewMode(state, policy, "celToon"))}
             title="웹툰 3단 셀 셰이딩 토글 (L)"
             className={cn(
-              "inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[0.68rem] font-semibold transition-colors",
+              "inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold transition-colors",
               state.isCelToonOn
                 ? "bg-accent-soft/40 text-accent"
                 : "text-fg-3 hover:bg-raised hover:text-fg-2",
             )}
           >
-            <Sparkles size={13} aria-hidden="true" />
+            <Compass size={13} aria-hidden="true" />
             <span>웹툰 셀</span>
           </button>
         </div>
@@ -388,7 +388,7 @@ export function StudioAsset3dViewportHud({
             onClick={() => onChange(toggleAsset3dViewMode(state, policy, "wireframe"))}
             title="와이어프레임 토글 (W)"
             className={cn(
-              "inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[0.68rem] font-semibold transition-colors",
+              "inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold transition-colors",
               state.isWireframeOn
                 ? "bg-accent-soft/40 text-fg"
                 : "text-fg-3 hover:bg-raised hover:text-fg-2",
@@ -406,7 +406,7 @@ export function StudioAsset3dViewportHud({
             }}
             aria-label={`토폴로지 모드: ${state.faceTopology === "quad" ? "Quad" : "Triangle"}`}
             title="Triangle / Quad 와이어프레임 토폴로지 전환"
-            className="rounded-md border border-line bg-panel px-1.5 py-0.5 text-[0.64rem] font-bold uppercase text-fg-2 hover:border-accent/50 hover:text-fg"
+            className="rounded-md border border-line bg-panel px-1.5 py-0.5 text-xs font-bold uppercase text-fg-2 hover:border-accent/50 hover:text-fg"
           >
             {state.faceTopology === "quad" ? "Quad" : "Tri"}
           </button>
@@ -416,7 +416,7 @@ export function StudioAsset3dViewportHud({
             onClick={() => onChange(toggleAsset3dViewMode(state, policy, "uvSeam"))}
             title="UV 심(Seam) 라인 오버레이 토글 (U)"
             className={cn(
-              "inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[0.68rem] font-semibold transition-colors",
+              "inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold transition-colors",
               state.isUvSeamOn
                 ? "bg-accent-soft/40 text-accent"
                 : "text-fg-3 hover:bg-raised hover:text-fg-2",
@@ -431,7 +431,7 @@ export function StudioAsset3dViewportHud({
             onClick={() => onChange(toggleAsset3dViewMode(state, policy, "vertexColor"))}
             title="버텍스 컬러 오버레이 토글"
             className={cn(
-              "inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[0.68rem] font-semibold transition-colors",
+              "inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold transition-colors",
               state.isVertexColorOn
                 ? "bg-accent-soft/40 text-fg"
                 : "text-fg-3 hover:bg-raised hover:text-fg-2",
@@ -446,7 +446,7 @@ export function StudioAsset3dViewportHud({
             onClick={() => onChange(toggleAsset3dViewMode(state, policy, "bone"))}
             title="스켈레톤 본 계층 시각화 토글 (S)"
             className={cn(
-              "inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[0.68rem] font-semibold transition-colors",
+              "inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold transition-colors",
               state.isBoneOn
                 ? "bg-accent-soft/40 text-fg"
                 : "text-fg-3 hover:bg-raised hover:text-fg-2",
@@ -476,7 +476,7 @@ export function StudioAsset3dViewportHud({
               onChange(setAsset3dLightingPopoverOpen(state, !state.isLightingPopoverOpen))
             }
             className={cn(
-              "inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[0.68rem] font-semibold transition-colors",
+              "inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold transition-colors",
               state.isLightingPopoverOpen
                 ? "bg-accent-soft/40 text-accent"
                 : "text-fg-3 hover:bg-raised hover:text-fg-2",
@@ -507,7 +507,7 @@ export function StudioAsset3dViewportHud({
             onClick={() => onChange(toggleAsset3dCameraTracking(state))}
             title="루트 본 카메라 트래킹 토글 (C)"
             className={cn(
-              "rounded-lg px-2 py-1 text-[0.68rem] font-semibold transition-colors",
+              "rounded-lg px-2 py-1 text-xs font-semibold transition-colors",
               state.isCameraTrackingOn
                 ? "bg-accent-soft/40 text-fg"
                 : "text-fg-3 hover:bg-raised hover:text-fg-2",
@@ -563,10 +563,10 @@ export function StudioAsset3dViewportHud({
       >
         <div className="flex flex-col gap-2.5">
           <div className="flex items-center justify-between gap-2">
-            <label htmlFor={sliderId} className="text-[0.7rem] font-semibold text-fg">
+            <label htmlFor={sliderId} className="text-xs font-semibold text-fg">
               조명 수평 회전 다이얼
             </label>
-            <span className="font-mono text-[0.7rem] font-bold text-accent">
+            <span className="font-mono text-xs font-bold text-accent">
               {dialDegrees}°
             </span>
           </div>
@@ -628,7 +628,7 @@ export function StudioAsset3dViewportHud({
               aria-pressed={state.isLightingAutoRotateOn}
               onClick={() => onChange(toggleAsset3dLightingAutoRotate(state))}
               className={cn(
-                "inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[0.68rem] font-semibold transition-colors",
+                "inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-xs font-semibold transition-colors",
                 state.isLightingAutoRotateOn
                   ? "border-accent/60 bg-accent-soft/40 text-fg"
                   : "border-line text-fg-3 hover:text-fg-2",
@@ -645,7 +645,7 @@ export function StudioAsset3dViewportHud({
                 onChange(setAsset3dLightingBackgroundVisible(state, !state.isLightingBackgroundOn))
               }
               className={cn(
-                "rounded-lg border px-2 py-1 text-[0.68rem] font-semibold transition-colors",
+                "rounded-lg border px-2 py-1 text-xs font-semibold transition-colors",
                 state.isLightingBackgroundOn
                   ? "border-accent/60 bg-accent-soft/40 text-fg"
                   : "border-line text-fg-3 hover:text-fg-2",
@@ -677,7 +677,7 @@ export function StudioAsset3dViewportHud({
                     )
                   }
                   className={cn(
-                    "flex items-center justify-between gap-1.5 rounded-lg border px-2 py-1.5 text-left text-[0.66rem] font-semibold transition-all duration-200 ease-out",
+                    "flex items-center justify-between gap-1.5 rounded-lg border px-2 py-1.5 text-left text-xs font-semibold transition-[background-color,border-color,color,transform,opacity] duration-200 ease-out",
                     active
                       ? "border-accent bg-accent-soft/40 text-fg shadow-[0px_3.75px_7.5px_-1.25px_rgba(0,0,0,0.18)]"
                       : "border-line bg-panel text-fg-2 hover:border-accent/40 hover:text-fg",
@@ -694,7 +694,7 @@ export function StudioAsset3dViewportHud({
                     />
                     <span className="truncate">{preset.labelKo}</span>
                   </span>
-                  <span className="shrink-0 rounded bg-accent-soft px-1 py-0.5 font-mono text-[0.58rem] text-accent tabular-nums">
+                  <span className="shrink-0 rounded bg-accent-soft px-1 py-0.5 font-mono text-xs text-accent tabular-nums">
                     {preset.defaultIntensity}x
                   </span>
                 </button>

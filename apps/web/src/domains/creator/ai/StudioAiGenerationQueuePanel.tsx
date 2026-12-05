@@ -121,7 +121,7 @@ export function StudioAiGenerationQueuePanel({
           <SlidersHorizontal size={16} className="shrink-0 text-accent" aria-hidden="true" />
           <h2 className="text-sm font-bold tracking-tight text-fg">{t("studio.aiQueue.gateway.title", "AI 작업 바로가기")}</h2>
         </div>
-        <p className="text-[0.7rem] leading-relaxed text-fg-3">
+        <p className="text-xs leading-relaxed text-fg-3">
           {t("studio.aiQueue.header", "실제 결과를 내는 도구로 바로 가요. 아래는 예전 큐 기록이에요.")}
         </p>
       </header>
@@ -135,7 +135,7 @@ export function StudioAiGenerationQueuePanel({
       ) : null}
 
       {notice ? (
-        <p role="status" aria-live="polite" className="text-[0.72rem] font-medium text-fg-2">
+        <p role="status" aria-live="polite" className="text-xs font-medium text-fg-2">
           {notice}
         </p>
       ) : null}
@@ -190,7 +190,7 @@ export function StudioAiGenerationQueuePanel({
                   <div className="flex flex-wrap items-center gap-2">
                     <span
                       className={cn(
-                        "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[0.7rem] font-semibold",
+                        "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold",
                         statusBadgeClass(job.status),
                       )}
                     >
@@ -203,7 +203,7 @@ export function StudioAiGenerationQueuePanel({
                   <p className="text-xs leading-relaxed text-fg-2">{job.request.prompt}</p>
 
                   {isRelocatedCancel(job) ? (
-                    <p className="rounded-xl border border-line bg-card/60 px-3 py-2 text-[0.7rem] leading-relaxed text-fg-3">
+                    <p className="rounded-xl border border-line bg-card/60 px-3 py-2 text-xs leading-relaxed text-fg-3">
                       {t(...studioAiQueueMovedSkillNotice(job.skill))}
                     </p>
                   ) : null}
@@ -222,11 +222,11 @@ export function StudioAiGenerationQueuePanel({
                         />
                       ) : null}
                       {artifact.kind === "text" && artifact.textDraft ? (
-                        <pre className="max-h-20 overflow-y-auto whitespace-pre-wrap rounded-lg bg-panel/80 p-2 text-[0.7rem] leading-relaxed text-fg-2">
+                        <pre className="max-h-20 overflow-y-auto whitespace-pre-wrap rounded-lg bg-panel/80 p-2 text-xs leading-relaxed text-fg-2">
                           {artifact.textDraft}
                         </pre>
                       ) : null}
-                      <span className="text-[0.68rem] text-fg-3">
+                      <span className="text-xs text-fg-3">
                         {t("studio.aiQueue.history.appliedNote", "예전 큐가 원고에 넣은 초안이에요. 필요 없으면 원고에서 직접 지워 주세요.")}
                       </span>
                     </div>

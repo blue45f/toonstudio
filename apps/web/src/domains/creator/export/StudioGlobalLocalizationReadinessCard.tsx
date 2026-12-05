@@ -140,7 +140,7 @@ export function StudioGlobalLocalizationReadinessCard({
         <span
           data-testid="global-localization-badge"
           className={cn(
-            "inline-flex items-center gap-1 rounded px-2 py-0.5 text-[0.62rem] font-bold",
+            "inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs font-bold",
             audit9.allStagesVerified ? "bg-good/10 text-good" : "bg-warn/10 text-warn",
           )}
         >
@@ -157,7 +157,7 @@ export function StudioGlobalLocalizationReadinessCard({
         </span>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 text-[0.64rem] font-semibold text-fg-2">
+      <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-fg-2">
         <label className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-raised px-2">
           <input
             type="checkbox"
@@ -199,7 +199,7 @@ export function StudioGlobalLocalizationReadinessCard({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-2">
-        <span className="font-mono text-[0.6rem] text-fg-3">
+        <span className="font-mono text-xs text-fg-3">
           Localization Hash: {locManifest.localizationChainHash}
         </span>
         <button
@@ -208,7 +208,7 @@ export function StudioGlobalLocalizationReadinessCard({
             void handleCopyMarkdown();
           }}
           className={cn(
-            "inline-flex items-center gap-1 rounded-lg border border-line bg-raised px-2.5 text-[0.64rem] font-bold text-fg hover:bg-card",
+            "inline-flex items-center gap-1 rounded-lg border border-line bg-raised px-2.5 text-xs font-bold text-fg hover:bg-card",
             STUDIO_EASE,
             STUDIO_FOCUS_RING,
             STUDIO_TOUCH_TARGET,

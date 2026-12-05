@@ -4,7 +4,7 @@
  * 실제 웹툰 연재 파이프라인(기획 → 시리즈 개설 → 회차 제작 → 발행 점검 → 연재 시작)을
  * 직관적인 단계별 플로우로 제공한다. 진행률 표시, 다음 할 일 안내, WYSIWYG 미리보기를 포함한다.
  */
-import { ArrowLeft, ArrowRight, Check, ChevronRight, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronRight, Compass } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { useT } from "@/shared/lib/i18n";
@@ -157,7 +157,7 @@ export function SeriesLaunchWizard({
       <header className="sl-header">
         <div>
           <h2 className="sl-title">
-            <Sparkles size={18} className="sl-title-icon" />
+            <Compass size={18} className="sl-title-icon" />
             {lt("studio.seriesLaunch.title", "연재 시작하기")}
           </h2>
           <p className="sl-subtitle">
@@ -509,7 +509,7 @@ export function SeriesLaunchWizard({
         {/* 단계 팁 */}
         {tipKey ? (
           <p className="sl-tip" role="note">
-            <Sparkles size={13} className="sl-tip-icon" />
+            <Compass size={13} className="sl-tip-icon" />
             {lt(tipKey, "")}
           </p>
         ) : null}

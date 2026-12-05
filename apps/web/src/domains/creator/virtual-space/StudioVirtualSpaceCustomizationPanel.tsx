@@ -1,4 +1,4 @@
-import { Sparkles, Trash2, UserRound } from "lucide-react";
+import { Compass, Trash2, UserRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import {
@@ -246,7 +246,7 @@ export function StudioVirtualSpaceCustomizationPanel({
   return <section className="vs2-panel studio-vspace-customization" data-space-interactive="true">
     <header>
       <div><p>WORKSTYLE & SPACE</p><h2>{bt("캐릭터·업무 공간 설정", "Character & workspace setup")}</h2></div>
-      <Sparkles size={19} aria-hidden />
+      <Compass size={19} aria-hidden />
     </header>
     <fieldset className="studio-vspace-customization-identity">
       <legend>{bt("내 닉네임", "My nickname")}</legend>
@@ -299,7 +299,7 @@ export function StudioVirtualSpaceCustomizationPanel({
     {spaceTheme && onSpaceThemeChange ? <StudioVirtualSpaceThemePicker value={spaceTheme} onChange={onSpaceThemeChange} /> : null}
     {activeTheme ? <div className="studio-vspace-customization-harmony">
       <button type="button" className="space-link-row" data-theme-harmony-apply="true" onClick={applyThemeHarmony}>
-        <Sparkles size={16} aria-hidden />
+        <Compass size={16} aria-hidden />
         {bt(`${activeTheme.labelKo} 맞춤 캐릭터·오피스 원클릭 코디`, `Apply ${activeTheme.labelEn} character & office harmony`)}
       </button>
     </div> : null}

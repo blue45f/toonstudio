@@ -129,7 +129,7 @@ export function StudioSmartBubbleCharacterPanel({
     <section
       aria-label="투닝 에디터 절차적 말풍선·16파츠 스마트 캐릭터·가변 다각형 컷"
       data-testid="tooning-editor-bubble-character-panel"
-      className="mx-2.5 mt-2.5 flex flex-col gap-2 rounded-xl border border-line bg-card/85 p-2.5 text-[0.66rem] text-fg"
+      className="mx-2.5 mt-2.5 flex flex-col gap-2 rounded-xl border border-line bg-card/85 p-2.5 text-xs text-fg"
     >
       <div className="flex flex-wrap items-center justify-between gap-1.5">
         <span className="font-bold text-fg">
@@ -152,7 +152,7 @@ export function StudioSmartBubbleCharacterPanel({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActiveSubTab(tab.id)}
-                className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[0.6rem] font-bold ${
+                className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-xs font-bold ${
                   active
                     ? "border-accent bg-accent-soft text-accent"
                     : "border-line bg-raised text-fg-3"
@@ -175,7 +175,7 @@ export function StudioSmartBubbleCharacterPanel({
                 type="button"
                 aria-pressed={bubbleParams.shapeType === shape.id}
                 onClick={() => handleShapeSelect(shape.id)}
-                className={`rounded border px-1.5 py-1 text-[0.6rem] font-semibold ${
+                className={`rounded border px-1.5 py-1 text-xs font-semibold ${
                   bubbleParams.shapeType === shape.id
                     ? "border-accent bg-accent-soft text-accent"
                     : "border-line bg-card text-fg-2"
@@ -198,7 +198,7 @@ export function StudioSmartBubbleCharacterPanel({
                     emotionType: em.id,
                   }))
                 }
-                className={`rounded border px-1.5 py-0.5 text-[0.58rem] font-bold ${
+                className={`rounded border px-1.5 py-0.5 text-xs font-bold ${
                   bubbleParams.emotionType === em.id
                     ? "border-accent bg-accent text-on-accent"
                     : "border-line bg-raised text-fg-3"
@@ -210,7 +210,7 @@ export function StudioSmartBubbleCharacterPanel({
           </div>
 
           {/* Procedural Geometry Sliders */}
-          <div className="grid grid-cols-2 gap-1.5 rounded border border-line bg-canvas/40 p-2 text-[0.6rem]">
+          <div className="grid grid-cols-2 gap-1.5 rounded border border-line bg-canvas/40 p-2 text-xs">
             <label className="flex flex-col gap-0.5">
               <span>꼭짓점/구름 분할 수 ({bubbleParams.numPoints})</span>
               <input
@@ -259,7 +259,7 @@ export function StudioSmartBubbleCharacterPanel({
             </svg>
             <div className="flex flex-1 flex-col gap-1">
               <div className="flex flex-wrap items-center gap-1">
-                <label className="text-[0.6rem] font-semibold">
+                <label className="text-xs font-semibold">
                   병합 개수(2~5):
                   <select
                     aria-label="병합할 말풍선 개수"
@@ -277,7 +277,7 @@ export function StudioSmartBubbleCharacterPanel({
                 <button
                   type="button"
                   onClick={handleMergeBubbles}
-                  className="inline-flex items-center gap-1 rounded border border-accent bg-accent-soft px-2 py-0.5 text-[0.6rem] font-bold text-accent"
+                  className="inline-flex items-center gap-1 rounded border border-accent bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent"
                 >
                   <Combine className="h-3 w-3" aria-hidden />
                   그룹 말풍선 병합 (Ctrl+E)
@@ -286,14 +286,14 @@ export function StudioSmartBubbleCharacterPanel({
                   <button
                     type="button"
                     onClick={() => onInsertBubble(mapEdShapeToStudioVariant(bubbleParams.shapeType))}
-                    className="rounded bg-accent px-2 py-0.5 text-[0.6rem] font-bold text-on-accent"
+                    className="rounded bg-accent px-2 py-0.5 text-xs font-bold text-on-accent"
                   >
                     캔버스에 추가
                   </button>
                 ) : null}
               </div>
               {mergedPathPreview ? (
-                <span className="text-[0.58rem] font-semibold text-good">{mergedPathPreview}</span>
+                <span className="text-xs font-semibold text-good">{mergedPathPreview}</span>
               ) : null}
             </div>
           </div>
@@ -310,7 +310,7 @@ export function StudioSmartBubbleCharacterPanel({
                   type="button"
                   aria-pressed={smartChar.viewDirection === view}
                   onClick={() => setSmartChar((prev) => ({ ...prev, viewDirection: view }))}
-                  className={`rounded border px-2 py-0.5 text-[0.6rem] font-bold ${
+                  className={`rounded border px-2 py-0.5 text-xs font-bold ${
                     smartChar.viewDirection === view
                       ? "border-accent bg-accent-soft text-accent"
                       : "border-line bg-card text-fg-2"
@@ -320,13 +320,13 @@ export function StudioSmartBubbleCharacterPanel({
                 </button>
               ))}
             </div>
-            <span className="font-mono text-[0.58rem] text-fg-3">
+            <span className="font-mono text-xs text-fg-3">
               16종 SVG 파츠 슬롯 · 머리 {smartChar.headAngleDeg}° / 몸통 {smartChar.bodyAngleDeg}°
             </span>
           </div>
 
           <div className="grid grid-cols-2 gap-1.5">
-            <label className="flex flex-col gap-0.5 text-[0.6rem]">
+            <label className="flex flex-col gap-0.5 text-xs">
               <span>머리 회전 각도 ({smartChar.headAngleDeg}°)</span>
               <input
                 type="range"
@@ -338,7 +338,7 @@ export function StudioSmartBubbleCharacterPanel({
                 }
               />
             </label>
-            <label className="flex flex-col gap-0.5 text-[0.6rem]">
+            <label className="flex flex-col gap-0.5 text-xs">
               <span>몸통 기울기 각도 ({smartChar.bodyAngleDeg}°)</span>
               <input
                 type="range"
@@ -352,13 +352,13 @@ export function StudioSmartBubbleCharacterPanel({
             </label>
           </div>
 
-          <label className="flex flex-col gap-0.5 text-[0.6rem] font-semibold">
+          <label className="flex flex-col gap-0.5 text-xs font-semibold">
             16종 SVG 모듈 파츠 슬롯 선택
             <select
               aria-label="16종 스마트 캐릭터 파츠 슬롯"
               value={selectedPartSlot}
               onChange={(e) => setSelectedPartSlot(e.target.value as EdSmartCharacterPartSlot)}
-              className="rounded border border-line bg-field px-1.5 py-1 text-[0.62rem]"
+              className="rounded border border-line bg-field px-1.5 py-1 text-xs"
             >
               {ED_SMART_CHARACTER_PART_SLOTS.map((slot) => (
                 <option key={slot} value={slot}>
@@ -372,13 +372,13 @@ export function StudioSmartBubbleCharacterPanel({
 
       {activeSubTab === "editableCut" && (
         <div className="flex flex-col gap-2" data-testid="ed-editable-cut-tab">
-          <label className="flex flex-col gap-0.5 text-[0.6rem] font-semibold">
+          <label className="flex flex-col gap-0.5 text-xs font-semibold">
             투닝 에디터 9종 대지(Artboard) 규격 프리셋
             <select
               aria-label="투닝 에디터 대지 프리셋"
               value={artboardPreset}
               onChange={(e) => setArtboardPreset(e.target.value as EdArtboardPresetId)}
-              className="rounded border border-line bg-field px-1.5 py-1 text-[0.62rem]"
+              className="rounded border border-line bg-field px-1.5 py-1 text-xs"
             >
               {ED_ARTBOARD_PRESETS.map((preset) => (
                 <option key={preset.id} value={preset.id}>
@@ -387,7 +387,7 @@ export function StudioSmartBubbleCharacterPanel({
               ))}
             </select>
           </label>
-          <label className="flex flex-col gap-0.5 text-[0.6rem]">
+          <label className="flex flex-col gap-0.5 text-xs">
             <span>가변 다각형 컷(editableCut) 꼭짓점 코너 라운드 반경: {cutCornerRadius}px</span>
             <input
               type="range"
@@ -397,7 +397,7 @@ export function StudioSmartBubbleCharacterPanel({
               onChange={(e) => setCutCornerRadius(Number(e.target.value))}
             />
           </label>
-          <p className="truncate font-mono text-[0.56rem] text-fg-3">{editableCutPath}</p>
+          <p className="truncate font-mono text-xs text-fg-3">{editableCutPath}</p>
         </div>
       )}
     </section>

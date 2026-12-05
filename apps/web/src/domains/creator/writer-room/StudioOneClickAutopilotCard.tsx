@@ -2,7 +2,7 @@
  * 1클릭 웹툰 자동완성 카드 — Calm Atelier 톤으로 한 줄 기획안(또는 4종 장르 칩)에서
  * 컷·대사·효과음·카메라·3D 배경·조명 DNA·스크롤 호흡을 즉시 완성하고 캔버스에 한 번에 배치한다.
  */
-import { ArrowRight, Camera, Layers, LoaderCircle, Sparkles, SunMedium, Undo2, Wand2 } from "lucide-react";
+import { ArrowRight, Camera, Layers, LoaderCircle, Compass, SunMedium, Undo2, Wand2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import type { StudioCharacterBibleEntry } from "../studio-character-bible";
@@ -192,7 +192,7 @@ export function StudioOneClickAutopilotCard({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1 rounded-full border border-accent/35 bg-accent-soft px-2.5 py-0.5 text-[0.68rem] font-semibold text-accent">
+              <span className="inline-flex items-center gap-1 rounded-full border border-accent/35 bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent">
                 <Wand2 size={12} aria-hidden /> ₩0 즉시 콘티
               </span>
               <h4 id="studio-one-click-autopilot-title" className="text-sm font-bold tracking-tight text-fg [text-wrap:balance] [word-break:keep-all]">
@@ -290,7 +290,7 @@ export function StudioOneClickAutopilotCard({
             </button>
           ) : null}
           <button type="button" disabled={generating} onClick={() => void handleGenerate()} className={`ml-auto ${PRIMARY_BTN}`}>
-            {generating ? <LoaderCircle size={14} className="animate-spin motion-reduce:animate-none" aria-hidden /> : <Sparkles size={14} aria-hidden />}
+            {generating ? <LoaderCircle size={14} className="animate-spin motion-reduce:animate-none" aria-hidden /> : <Compass size={14} aria-hidden />}
             {generating ? "콘티 구성 중…" : "1클릭 컷·대사·3D 구도 자동 완성"}
           </button>
         </div>
@@ -307,12 +307,12 @@ export function StudioOneClickAutopilotCard({
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <strong className="text-xs font-bold text-fg [word-break:keep-all]">{packet.episodeTitle}</strong>
-                  <span className="rounded-full border border-line bg-card px-2 py-0.5 text-[0.65rem] font-semibold text-fg-2">{packet.genreLabel}</span>
-                  <span className="rounded-full border border-accent/35 bg-accent-soft px-2 py-0.5 text-[0.65rem] font-semibold tabular-nums text-accent">
+                  <span className="rounded-full border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg-2">{packet.genreLabel}</span>
+                  <span className="rounded-full border border-accent/35 bg-accent-soft px-2 py-0.5 text-xs font-semibold tabular-nums text-accent">
                     클리프행어 긴장도 {packet.peakTensionScore}/100
                   </span>
                 </div>
-                <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.68rem] tabular-nums text-fg-3">
+                <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-fg-3">
                   <span className="inline-flex items-center gap-1"><Layers size={12} aria-hidden /> 3D 세트: {packet.heroBgPresetLabel}</span>
                   <span aria-hidden>·</span>
                   <span className="inline-flex items-center gap-1"><SunMedium size={12} aria-hidden /> 조명 DNA: {AUTOPILOT_LIGHTING_LABELS[packet.lightingDna]}</span>
@@ -328,7 +328,7 @@ export function StudioOneClickAutopilotCard({
             <ol className="mt-3 max-h-96 space-y-2 overflow-y-auto overscroll-contain pr-1">
               {packet.cuts.map((cut) => (
                 <li key={cut.cutNumber} className="rounded-lg border border-line bg-card p-3">
-                  <div className="flex flex-wrap items-center gap-1.5 text-[0.68rem]">
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs">
                     <span className="grid size-6 place-items-center rounded-md bg-accent-soft font-bold tabular-nums text-accent">
                       {String(cut.cutNumber).padStart(2, "0")}
                     </span>
@@ -342,12 +342,12 @@ export function StudioOneClickAutopilotCard({
                   <p className="mt-1.5 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">{cut.sceneBeat}</p>
                   <div className="mt-2 flex flex-wrap items-center gap-1.5">
                     {cut.dialogueBubbles.map((bubble, bIndex) => (
-                      <span key={`${cut.cutNumber}-${bIndex}`} className="rounded-md border border-line bg-panel px-2 py-1 text-[0.68rem] text-fg [word-break:keep-all]">
+                      <span key={`${cut.cutNumber}-${bIndex}`} className="rounded-md border border-line bg-panel px-2 py-1 text-xs text-fg [word-break:keep-all]">
                         <strong className="font-semibold text-accent">{bubble.speaker}</strong>{" "}
                         <span className="text-fg-3">({bubble.emotion})</span> “{bubble.line}”
                       </span>
                     ))}
-                    <span className="rounded-md border border-warn/35 bg-warn/10 px-2 py-1 text-[0.68rem] font-bold text-warn">
+                    <span className="rounded-md border border-warn/35 bg-warn/10 px-2 py-1 text-xs font-bold text-warn">
                       SFX · {cut.sfxCue.text}
                     </span>
                   </div>

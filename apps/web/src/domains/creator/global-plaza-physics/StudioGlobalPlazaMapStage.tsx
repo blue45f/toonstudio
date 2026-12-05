@@ -8,7 +8,7 @@ import {
   MoveRight,
   MoveUp,
   Send,
-  Sparkles,
+  Layers,
 } from "lucide-react";
 import { useMemo, useState, type MouseEvent } from "react";
 
@@ -619,7 +619,7 @@ export function StudioGlobalPlazaMapStage({
               onClick={() => triggerPlayerEmote(idx)}
               className="gpp-chip-btn"
             >
-              <Sparkles className="size-3.5 text-accent" aria-hidden="true" />
+              <Layers className="size-3.5 text-accent" aria-hidden="true" />
               <span>{preset.labelKo}</span>
             </button>
           ))}
@@ -725,7 +725,7 @@ export function StudioGlobalPlazaMapStage({
               data-testid="gpp-interact-nearest-btn"
               onClick={() => onInteractObject(nearestObject.id)}
             >
-              <Sparkles className="size-3.5" aria-hidden="true" />
+              <Layers className="size-3.5" aria-hidden="true" />
               <span>{nearestObject.nameKo} 사용</span>
             </button>
           ) : null}

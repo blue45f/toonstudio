@@ -235,7 +235,7 @@
 }
 
 .shorts-mp4-cut-meta {
-  font-size: 11px;
+  font-size: 0.75rem;
   color: var(--shorts-muted);
 }
 
@@ -357,7 +357,7 @@
   border-radius: 999px;
   background-color: color-mix(in oklch, var(--shorts-card) 92%, transparent);
   color: var(--shorts-fg);
-  font-size: 11px;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 
@@ -393,7 +393,7 @@
   border: 1px solid var(--shorts-line);
   border-radius: 8px;
   background-color: var(--shorts-bg);
-  font-size: 11px;
+  font-size: 0.75rem;
   color: var(--shorts-muted);
 }
 
@@ -453,7 +453,7 @@
 }
 
 .shorts-mp4-receipt-metric span {
-  font-size: 11px;
+  font-size: 0.75rem;
   color: var(--shorts-muted);
 }
 

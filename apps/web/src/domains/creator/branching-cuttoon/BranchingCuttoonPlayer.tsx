@@ -133,7 +133,7 @@ function ReaderBody({ graph, workId, storage }: ReaderBodyProps): ReactElement |
           id={headingId}
           ref={headingRef}
           tabIndex={-1}
-          className={cn("mt-2 text-xl font-black text-fg [overflow-wrap:anywhere] focus:outline-none", BC_FOCUS_RING)}
+          className={cn("mt-2 text-xl font-bold text-fg [overflow-wrap:anywhere] focus:outline-none", BC_FOCUS_RING)}
         >
           {sceneTitle}
         </h3>
@@ -144,7 +144,7 @@ function ReaderBody({ graph, workId, storage }: ReaderBodyProps): ReactElement |
           <ol aria-label={t("branchingCuttoon.player.cutsLabel")} className="mt-4 grid gap-3">
             {scene.cuts.map((cut, index) => (
               <li key={`${cut.id}-${index}`} className="rounded-xl border border-line bg-panel/55 p-4">
-                <p className="text-[0.65rem] font-black uppercase tracking-[0.16em] text-accent">
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-accent">
                   {t("branchingCuttoon.player.cutOrdinal", { n: index + 1, total: scene.cuts.length })}
                 </p>
                 <p className="mt-1 whitespace-pre-line text-sm leading-7 text-fg [overflow-wrap:anywhere]">
@@ -157,7 +157,7 @@ function ReaderBody({ graph, workId, storage }: ReaderBodyProps): ReactElement |
 
         {scene.isEnding ? (
           <section aria-label={t("branchingCuttoon.player.endingLabel")} className="mt-5 rounded-xl border border-good/40 bg-good/10 p-4">
-            <p className="flex items-center gap-2 text-base font-black text-fg">
+            <p className="flex items-center gap-2 text-base font-bold text-fg">
               <Flag size={16} aria-hidden="true" />
               {t("branchingCuttoon.player.endingTitle")}
             </p>
@@ -165,7 +165,7 @@ function ReaderBody({ graph, workId, storage }: ReaderBodyProps): ReactElement |
           </section>
         ) : (
           <section className="mt-5">
-            <h4 id={choicesId} className="text-sm font-black text-fg">{t("branchingCuttoon.player.choicesHeading")}</h4>
+            <h4 id={choicesId} className="text-sm font-bold text-fg">{t("branchingCuttoon.player.choicesHeading")}</h4>
             <div role="group" aria-labelledby={choicesId} className="mt-2 grid gap-2 sm:grid-cols-2">
               {scene.choices.map((choice) => (
                 <button key={choice.id} type="button" onClick={() => choose(choice.id)} className={BC_CHOICE_BUTTON}>

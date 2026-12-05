@@ -37,7 +37,7 @@ const KIND_BADGE = {
 const BADGE_TONE_CLASS = {
   good: "border-good/40 bg-good/10 text-good",
   warn: "border-warn/45 bg-warn/15 text-warn",
-  bad: "border-bad/45 bg-bad/15 text-bad",
+  bad: "border-bad/55 bg-panel/95 text-bad",
 } as const;
 
 export function CharacterSlotCard({
@@ -144,19 +144,19 @@ export function CharacterSlotCard({
         )}
         <span data-character-slot-card-kind={kind}
           title={kindTitle}
-          className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-full border border-line/70 bg-panel/85 px-1.5 py-0.5 text-[0.68rem] font-semibold text-fg-2 opacity-85 backdrop-blur transition-opacity group-hover:opacity-100">
+          className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-full border border-line/70 bg-panel/85 px-1.5 py-0.5 text-xs font-semibold text-fg-2 opacity-85 backdrop-blur transition-opacity group-hover:opacity-100">
           {kind === "diagram" ? <PencilRuler size={9} aria-hidden /> : <Image size={9} aria-hidden />}
           <span data-character-slot-card-kind-label="true">{kindLabel}</span>
         </span>
         {previewed ? (
-          <span className="absolute left-1.5 top-1.5 inline-flex items-center gap-1 rounded-full border border-accent/60 bg-panel/90 px-1.5 py-0.5 text-[0.68rem] font-bold text-accent backdrop-blur">
+          <span className="absolute left-1.5 top-1.5 inline-flex items-center gap-1 rounded-full border border-accent/60 bg-panel/90 px-1.5 py-0.5 text-xs font-bold text-accent backdrop-blur">
             <Eye size={10} aria-hidden />
             3D 미리보기
           </span>
         ) : showBadge ? (
           <span
             className={cn(
-              "absolute left-1.5 top-1.5 inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[0.68rem] font-semibold backdrop-blur",
+              "absolute left-1.5 top-1.5 inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-xs font-semibold backdrop-blur",
               BADGE_TONE_CLASS[badge.tone],
             )}
           >
@@ -165,7 +165,7 @@ export function CharacterSlotCard({
           </span>
         ) : null}
         {previewed ? (
-          <span className="absolute bottom-1.5 right-1.5 rounded-full border border-accent/50 bg-panel/90 px-2 py-0.5 text-[0.68rem] font-bold text-accent backdrop-blur">
+          <span className="absolute bottom-1.5 right-1.5 rounded-full border border-accent/50 bg-panel/90 px-2 py-0.5 text-xs font-bold text-accent backdrop-blur">
             클릭해 확정
           </span>
         ) : null}
@@ -177,13 +177,13 @@ export function CharacterSlotCard({
       </span>
       <span className={cn("flex min-w-0 flex-col gap-0.5 px-2.5 py-1.5", unavailable && "opacity-70")}>
         <span className="break-words text-[0.8rem] font-semibold leading-tight text-fg">{entry.label}</span>
-        <span data-character-slot-card-hint="true" className="line-clamp-1 text-[0.7rem] leading-snug text-fg-3">{entry.hint}</span>
+        <span data-character-slot-card-hint="true" className="line-clamp-1 text-xs leading-snug text-fg-3">{entry.hint}</span>
         {badge.detail ? (
           <span
             id={detailId}
             className={cn(
               "mt-1 block break-words leading-snug",
-              compact ? "text-xs" : "text-[0.66rem]",
+              compact ? "text-xs" : "text-xs",
               badge.tone === "bad" ? "text-bad" : "text-warn",
             )}
           >

@@ -292,7 +292,7 @@ export function StudioOrgUniverseVaultPanel({
     >
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-[11px] font-semibold text-fg-2">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-fg-2">
             <ShieldCheck className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             <span>{canonDemo.orgName} · Org Canon &amp; Vault</span>
           </div>
@@ -326,7 +326,7 @@ export function StudioOrgUniverseVaultPanel({
               }`}
             >
               <span>{tab.labelKo}</span>
-              <span className="rounded-md bg-canvas/20 px-1.5 py-0.5 text-[10px] tabular-nums">
+              <span className="rounded-md bg-canvas/20 px-1.5 py-0.5 text-xs tabular-nums">
                 {tab.badge}
               </span>
             </button>
@@ -388,12 +388,12 @@ export function StudioOrgUniverseVaultPanel({
                       <ShieldAlert className="h-3.5 w-3.5 text-bad" aria-hidden="true" />
                       {conflict.entityName} · {conflict.kind}
                     </span>
-                    <span className="rounded-md border border-line bg-card px-2 py-0.5 text-[11px] font-semibold">
+                    <span className="rounded-md border border-line bg-card px-2 py-0.5 text-xs font-semibold">
                       {conflict.severity === "critical" ? "치명 충돌(병합 차단)" : "검토 주의"}
                     </span>
                   </div>
                   <p className="mt-1.5 text-fg">{conflict.messageKo}</p>
-                  <p className="mt-1 text-[11px] text-fg-2">
+                  <p className="mt-1 text-xs text-fg-2">
                     기준: {conflict.mainSummary} / 제안: {conflict.branchSummary}
                   </p>
                 </li>
@@ -434,10 +434,10 @@ export function StudioOrgUniverseVaultPanel({
                     : `병합 차단 (${lastMergeEval.gate})`}
                 </p>
                 {lastMergeEval.blockReasons.length > 0 && (
-                  <p className="mt-1 text-[11px]">{lastMergeEval.blockReasons[0]}</p>
+                  <p className="mt-1 text-xs">{lastMergeEval.blockReasons[0]}</p>
                 )}
                 {lastMergeEval.auditEntryHash && (
-                  <p className="mt-1 font-mono text-[11px] tabular-nums text-fg-2">
+                  <p className="mt-1 font-mono text-xs tabular-nums text-fg-2">
                     감사 해시: {shortHash(lastMergeEval.auditEntryHash)}
                   </p>
                 )}
@@ -462,7 +462,7 @@ export function StudioOrgUniverseVaultPanel({
                 </button>
               ))}
             </div>
-            <span className="font-mono text-[11px] tabular-nums text-fg-2">
+            <span className="font-mono text-xs tabular-nums text-fg-2">
               Rights BOM {shortHash(vaultReport.reportHash)}
             </span>
           </div>
@@ -481,7 +481,7 @@ export function StudioOrgUniverseVaultPanel({
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-bold text-fg">{item.assetName}</span>
-                  <div className="flex items-center gap-2 text-[11px] tabular-nums">
+                  <div className="flex items-center gap-2 text-xs tabular-nums">
                     <span>시트 {item.activeSeats}/{item.totalSeats}</span>
                     {item.daysUntilExpiry !== null && <span>만료 D-{Math.max(0, item.daysUntilExpiry)}</span>}
                     <span className="rounded-md border border-line bg-canvas px-2 py-0.5 font-semibold">
@@ -491,7 +491,7 @@ export function StudioOrgUniverseVaultPanel({
                 </div>
                 <p className="mt-1 text-fg-2">{item.messageKo}</p>
                 {item.replacements.length > 0 && (
-                  <p className="mt-1.5 inline-flex items-center gap-1 rounded-md border border-good bg-good-soft px-2 py-1 text-[11px] font-semibold text-good">
+                  <p className="mt-1.5 inline-flex items-center gap-1 rounded-md border border-good bg-good-soft px-2 py-1 text-xs font-semibold text-good">
                     <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     사내 대체 추천: {item.replacements[0].name} ({item.replacements[0].reasonKo})
                   </p>
@@ -526,7 +526,7 @@ export function StudioOrgUniverseVaultPanel({
                       const ok = isRoleAllowedAction(role, col.action);
                       return (
                         <td key={col.action} className="px-2 py-1.5">
-                          <span className={`inline-block rounded px-1.5 py-0.5 text-[11px] font-semibold ${ok ? "bg-good-soft text-good" : "bg-bad-soft text-bad"}`}>
+                          <span className={`inline-block rounded px-1.5 py-0.5 text-xs font-semibold ${ok ? "bg-good-soft text-good" : "bg-bad-soft text-bad"}`}>
                             {ok ? "허용" : "차단"}
                           </span>
                         </td>
@@ -562,17 +562,17 @@ export function StudioOrgUniverseVaultPanel({
 
             <div className="grid gap-2 text-xs sm:grid-cols-3">
               <div className="rounded-lg border border-line bg-canvas p-2.5">
-                <div className="text-[11px] text-fg-2">활성 외주 리스</div>
+                <div className="text-xs text-fg-2">활성 외주 리스</div>
                 <div className="mt-0.5 text-sm font-bold tabular-nums">{contractorActiveLeases.length}건</div>
               </div>
               <div className="rounded-lg border border-line bg-canvas p-2.5">
-                <div className="text-[11px] text-fg-2">배정 컷(ep42-cut-08) 편집</div>
+                <div className="text-xs text-fg-2">배정 컷(ep42-cut-08) 편집</div>
                 <div className={`mt-0.5 text-xs font-bold ${contractorCutAccess.allowed ? "text-good" : "text-bad"}`}>
                   {contractorCutAccess.allowed ? "허용(계약 활성)" : `차단(${contractorCutAccess.reasonCode})`}
                 </div>
               </div>
               <div className="rounded-lg border border-line bg-canvas p-2.5">
-                <div className="text-[11px] text-fg-2">마스터 3D 원본 내려받기</div>
+                <div className="text-xs text-fg-2">마스터 3D 원본 내려받기</div>
                 <div className="mt-0.5 text-xs font-bold text-bad">
                   {contractorMasterDownload.allowed ? "허용" : `상시 차단(${contractorMasterDownload.reasonCode})`}
                 </div>
@@ -586,12 +586,12 @@ export function StudioOrgUniverseVaultPanel({
                   원클릭 회수 영수증 발급 완료 · 잔류 활성 리스 {latestReceipt.residualActiveLeases}건 · 서명{" "}
                   {latestReceiptVerified ? "검증 통과" : "오류"}
                 </p>
-                <p className="mt-1 text-[11px] tabular-nums text-fg-2">
+                <p className="mt-1 text-xs tabular-nums text-fg-2">
                   회수 리스 {latestReceipt.revokedLeaseIds.length}건 · 폐기 세션 토큰{" "}
                   {latestReceipt.invalidatedSessionTokenIds.length}건 · OPFS 캐시 만료{" "}
                   {latestReceipt.purgedOfflineOpfsCacheKeys.length}건
                 </p>
-                <p className="mt-1 font-mono text-[11px] text-fg-2">
+                <p className="mt-1 font-mono text-xs text-fg-2">
                   SHA-256: {shortHash(latestReceipt.signatureHash)}
                 </p>
               </div>

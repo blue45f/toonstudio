@@ -1,4 +1,4 @@
-import { Clapperboard, Cpu, KeyRound, PackageCheck, ShieldCheck, SlidersHorizontal, Sparkles, WalletCards } from "lucide-react";
+import { Clapperboard, Compass, Cpu, KeyRound, PackageCheck, ShieldCheck, SlidersHorizontal, WalletCards } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -17,7 +17,7 @@ import { PillTabNav } from "./PillTabNav";
 import { StudioPageIntro, type StudioPageIntroMotifKind } from "../page-intro/StudioPageIntro";
 
 const SURFACE_ICONS: Readonly<Record<AiStudioSurfaceId, LucideIcon>> = {
-  director: Sparkles,
+  director: Compass,
   generate: Clapperboard,
   runtime: Cpu,
   settings: SlidersHorizontal,
@@ -102,7 +102,7 @@ export function AiStudioConditionList({
               <Icon size={16} aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <dt className="text-xs font-black uppercase tracking-[0.12em] text-fg-3">{bt(label.ko, label.en)}</dt>
+              <dt className="text-xs font-bold uppercase tracking-[0.12em] text-fg-3">{bt(label.ko, label.en)}</dt>
               <dd className="mt-1 text-sm font-semibold leading-5 text-fg">{bt(condition.value.ko, condition.value.en)}</dd>
             </div>
           </div>
@@ -125,21 +125,21 @@ export function AiStudioSurfaceCards({ current }: { readonly current: AiStudioSu
             <article
               aria-labelledby={`ai-surface-${surface.id}`}
               className={cn(
-                "flex h-full flex-col rounded-3xl border p-5 shadow-sm",
-                here ? "border-accent/60 bg-accent-soft/60" : "border-line bg-card/80",
+                "flex h-full flex-col rounded-3xl p-5",
+                here ? "bg-accent-soft/65 ring-1 ring-inset ring-accent/50" : "bg-raised/65",
               )}
             >
               <span
                 aria-hidden="true"
-                className="mb-3.5 block h-24 w-full rounded-2xl border border-line/60 bg-cover bg-center"
+                className="mb-3.5 block h-24 w-full rounded-2xl bg-cover bg-center"
                 style={{ backgroundImage: `url(${SURFACE_PREVIEW_IMAGES[surface.id]})` }}
               />
               <div className="flex items-start gap-3">
-                <span className="grid size-11 shrink-0 place-items-center rounded-2xl border border-accent/30 bg-panel text-accent">
+                <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-panel text-accent">
                   <Icon size={19} aria-hidden="true" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <h3 id={`ai-surface-${surface.id}`} className="text-base font-black text-fg">
+                  <h3 id={`ai-surface-${surface.id}`} className="text-base font-bold text-fg">
                     {bt(surface.title.ko, surface.title.en)}
                   </h3>
                   <p className="mt-1 text-sm leading-6 text-fg-2">{bt(surface.summary.ko, surface.summary.en)}</p>

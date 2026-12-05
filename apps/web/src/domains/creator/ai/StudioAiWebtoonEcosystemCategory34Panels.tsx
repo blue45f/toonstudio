@@ -5,7 +5,7 @@
  * 카테고리 4 (사진·영상 만화 변환: 원더쉐어 필모라 · 캔바 AI) 탭 패널 서브컴포넌트.
  */
 
-import { CheckCircle2, Compass, Film, Sparkles } from "lucide-react";
+import { CheckCircle2, Compass, Film, Layers } from "lucide-react";
 import { useMemo, useState, type ReactElement } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
@@ -157,7 +157,7 @@ export function StudioAiWebtoonCategory3Panel({
                 aria-pressed={llamaFormat === fmt}
                 onClick={() => setLlamaFormat(fmt)}
                 className={cn(
-                  "rounded border px-1.5 py-0.5 text-[0.57rem] font-semibold",
+                  "rounded border px-1.5 py-0.5 text-xs font-semibold",
                   STUDIO_FOCUS_RING,
                   llamaFormat === fmt
                     ? "border-accent bg-accent-soft text-accent"
@@ -174,7 +174,7 @@ export function StudioAiWebtoonCategory3Panel({
                 aria-pressed={llamaLayout === ly}
                 onClick={() => setLlamaLayout(ly)}
                 className={cn(
-                  "rounded border px-1.5 py-0.5 text-[0.57rem] font-semibold",
+                  "rounded border px-1.5 py-0.5 text-xs font-semibold",
                   STUDIO_FOCUS_RING,
                   llamaLayout === ly
                     ? "border-accent bg-accent-soft text-accent"
@@ -189,12 +189,12 @@ export function StudioAiWebtoonCategory3Panel({
 
         <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
           {llamaGenResult.panels.map((p) => (
-            <div key={p.panelIndex} className="rounded border border-line bg-card p-1.5 text-[0.58rem]">
+            <div key={p.panelIndex} className="rounded border border-line bg-card p-1.5 text-xs">
               <strong className="text-accent">{p.caption}</strong> (여백 {p.verticalGapPx}px · {p.imageStatus})
             </div>
           ))}
         </div>
-        <span className="text-[0.56rem] text-fg-3">
+        <span className="text-xs text-fg-3">
           지원 에디터 포맷: Comic({llamaGenResult.supportedImportFormats.comicEditor.join("/")}) · Character(
           {llamaGenResult.supportedImportFormats.characterEditor.join("/")}) · 동기화 디바운스{" "}
           {llamaGenResult.revisionSyncSpec.debounceMs}ms
@@ -203,21 +203,21 @@ export function StudioAiWebtoonCategory3Panel({
 
       {/* 3-B. 미드저니 v6.1 / 스테이블 디퓨전 & 포토샵 AI (Adobe Firefly) */}
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <div className="flex flex-col gap-1 rounded border border-line bg-raised p-2 text-[0.59rem]">
+        <div className="flex flex-col gap-1 rounded border border-line bg-raised p-2 text-xs">
           <div className="flex items-center justify-between gap-1">
             <strong className="text-accent">미드저니 v6.1 & 스테이블 디퓨전 고증·무드보드</strong>
             <button
               type="button"
               aria-pressed={mjLocksCostume}
               onClick={() => setMjLocksCostume((prev) => !prev)}
-              className="rounded border border-line bg-card px-1.5 py-0.5 text-[0.56rem] font-semibold text-fg-2"
+              className="rounded border border-line bg-card px-1.5 py-0.5 text-xs font-semibold text-fg-2"
             >
               --cw {mjSdResult.midjourneyParams.crefWeightCw} ({mjLocksCostume ? "의상 고정" : "얼굴만 고정"})
             </button>
           </div>
           <code
             data-testid="midjourney-v6-command-code"
-            className="block rounded bg-card p-1 font-mono text-[0.55rem] text-fg-2"
+            className="block rounded bg-card p-1 font-mono text-xs text-fg-2"
           >
             {mjSdResult.midjourneyV6Command}
           </code>
@@ -226,7 +226,7 @@ export function StudioAiWebtoonCategory3Panel({
           </span>
         </div>
 
-        <div className="flex flex-col gap-1 rounded border border-line bg-raised p-2 text-[0.59rem]">
+        <div className="flex flex-col gap-1 rounded border border-line bg-raised p-2 text-xs">
           <strong className="text-accent">포토샵 AI (Adobe Firefly) 생성형 채우기·확장</strong>
           <div className="flex flex-wrap gap-1" role="group" aria-label="Firefly 작업 모드 선택">
             {(
@@ -242,7 +242,7 @@ export function StudioAiWebtoonCategory3Panel({
                 aria-pressed={fireflyMode === m.id}
                 onClick={() => setFireflyMode(m.id)}
                 className={cn(
-                  "rounded border px-1.5 py-0.5 text-[0.56rem] font-semibold",
+                  "rounded border px-1.5 py-0.5 text-xs font-semibold",
                   fireflyMode === m.id
                     ? "border-accent bg-accent-soft text-accent"
                     : "border-line bg-card text-fg-3",
@@ -253,7 +253,7 @@ export function StudioAiWebtoonCategory3Panel({
             ))}
           </div>
           <p className="text-fg-2">{fireflyResult.seamBlendingGuaranteeKo}</p>
-          <span className="font-mono text-[0.55rem] text-fg-3">
+          <span className="font-mono text-xs text-fg-3">
             레이어: {fireflyResult.nonDestructiveLayerNameKo} (Feather {fireflyResult.maskRegionSpec.featherPx}px)
           </span>
         </div>
@@ -266,7 +266,7 @@ export function StudioAiWebtoonCategory3Panel({
       >
         <div className="flex flex-wrap items-center justify-between gap-1.5">
           <strong className="inline-flex items-center gap-1.5 text-accent [word-break:keep-all]">
-            <Sparkles size={14} aria-hidden="true" />
+            <Layers size={14} aria-hidden="true" />
             고증·식자·단행본·시선추적 일관성 가이드
           </strong>
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="고증 및 식자 일관성 도구">
@@ -524,7 +524,7 @@ export function StudioAiWebtoonCategory4Panel({
       className="grid grid-cols-1 gap-2 sm:grid-cols-2"
     >
       {/* 4-A. 원더쉐어 필모라 (Filmora) */}
-      <div className="flex flex-col gap-1.5 rounded-md border border-line bg-raised p-2 text-[0.59rem]">
+      <div className="flex flex-col gap-1.5 rounded-md border border-line bg-raised p-2 text-xs">
         <strong className="inline-flex items-center gap-1 text-accent">
           <Film size={12} aria-hidden="true" />
           원더쉐어 필모라 (Filmora) 비디오·사진 → 웹툰/애니메이션 필터 변환
@@ -537,7 +537,7 @@ export function StudioAiWebtoonCategory4Panel({
               aria-pressed={filmoraPresetId === preset.id}
               onClick={() => setFilmoraPresetId(preset.id)}
               className={cn(
-                "rounded border px-1.5 py-0.5 text-[0.56rem] font-semibold",
+                "rounded border px-1.5 py-0.5 text-xs font-semibold",
                 filmoraPresetId === preset.id
                   ? "border-accent bg-accent-soft text-accent"
                   : "border-line bg-card text-fg-3",
@@ -551,7 +551,7 @@ export function StudioAiWebtoonCategory4Panel({
           플리커 억제율 {filmoraResult.keyframeExtractionSpec.temporalFlickerSuppressionScore}% · 키프레임{" "}
           {filmoraResult.keyframeExtractionSpec.extractedKeyframesCount}컷 자동 추출
         </p>
-        <ul className="flex list-none flex-col gap-0.5 p-0 text-[0.57rem] text-fg-3">
+        <ul className="flex list-none flex-col gap-0.5 p-0 text-xs text-fg-3">
           {filmoraResult.convertedPanels.map((frame) => (
             <li key={frame.frameNumber}>
               #{frame.frameNumber} ({frame.timestampSec}s): {frame.motionEffectKo}
@@ -561,7 +561,7 @@ export function StudioAiWebtoonCategory4Panel({
       </div>
 
       {/* 4-B. 캔바 (Canva) AI 인스타툰·카드뉴스 & 원클릭 누끼 */}
-      <div className="flex flex-col gap-1.5 rounded-md border border-line bg-raised p-2 text-[0.59rem]">
+      <div className="flex flex-col gap-1.5 rounded-md border border-line bg-raised p-2 text-xs">
         <div className="flex items-center justify-between gap-1">
           <strong className="inline-flex items-center gap-1 text-accent">
             <CheckCircle2 size={12} aria-hidden="true" />
@@ -580,7 +580,7 @@ export function StudioAiWebtoonCategory4Panel({
                 aria-pressed={canvaRatio === r.id}
                 onClick={() => setCanvaRatio(r.id)}
                 className={cn(
-                  "rounded border px-1.5 py-0.5 text-[0.56rem] font-semibold",
+                  "rounded border px-1.5 py-0.5 text-xs font-semibold",
                   canvaRatio === r.id
                     ? "border-accent bg-accent-soft text-accent"
                     : "border-line bg-card text-fg-3",
@@ -601,12 +601,12 @@ export function StudioAiWebtoonCategory4Panel({
             type="button"
             data-testid="canva-carousel-10-slides-btn"
             onClick={() => setCanvaSlides((prev) => (prev === 6 ? 10 : 6))}
-            className="rounded border border-accent bg-accent-soft px-1.5 py-0.5 text-[0.56rem] font-bold text-accent"
+            className="rounded border border-accent bg-accent-soft px-1.5 py-0.5 text-xs font-bold text-accent"
           >
             {canvaSlides === 6 ? "10장 캐러셀 확장" : "6장 기본으로"}
           </button>
         </div>
-        <ul className="flex list-none flex-col gap-0.5 p-0 text-[0.57rem] text-fg-3">
+        <ul className="flex list-none flex-col gap-0.5 p-0 text-xs text-fg-3">
           {canvaResult.slides.slice(0, 4).map((sl) => (
             <li key={sl.slideNumber}>
               슬라이드 #{sl.slideNumber} [{sl.slideRoleKo}]: {sl.headlineText}
@@ -622,7 +622,7 @@ export function StudioAiWebtoonCategory4Panel({
       >
         <div className="flex flex-wrap items-center justify-between gap-1.5">
           <strong className="inline-flex items-center gap-1.5 text-accent [word-break:keep-all]">
-            <Sparkles size={14} aria-hidden="true" />
+            <Layers size={14} aria-hidden="true" />
             전통·전술·의학·요리·굿즈 일관성 가이드
           </strong>
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="전통 및 현장 고증 일관성 도구">

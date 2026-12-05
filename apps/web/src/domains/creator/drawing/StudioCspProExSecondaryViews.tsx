@@ -171,7 +171,7 @@ export function StudioCspProExSecondaryViews({
                 <span className="block font-semibold text-fg">
                   {Math.round(swatch.ratio01 * 100)}%
                 </span>
-                <span className="block truncate text-[0.68rem] text-fg-3">
+                <span className="block truncate text-xs text-fg-3">
                   L{swatch.oklch.l.toFixed(2)} H{Math.round(swatch.oklch.h)}°
                 </span>
               </span>
@@ -362,7 +362,7 @@ export function StudioCspProExSecondaryViews({
             >
               <span className="min-w-0">
                 <span className="block font-semibold text-fg">{preset.labelKo}</span>
-                <span className="block text-[0.68rem] text-fg-3 tabular-nums">
+                <span className="block text-xs text-fg-3 tabular-nums">
                   {preset.heightCm}cm · {preset.headToBodyRatio}등신 · {preset.genreTagKo}
                 </span>
               </span>

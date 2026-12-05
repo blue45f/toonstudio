@@ -109,7 +109,7 @@ export function StudioDrawingInputDeck(
             setOpen((current) => !current);
           }}
           className={cn(
-            "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-3 text-[0.68rem] font-bold text-fg",
+            "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-bold text-fg",
             "hover:bg-raised active:scale-[0.98]",
             STUDIO_EASE,
             STUDIO_FOCUS_RING,

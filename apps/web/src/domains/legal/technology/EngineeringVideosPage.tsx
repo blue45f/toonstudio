@@ -84,7 +84,7 @@ export function EngineeringVideosPage() {
         aside={
           <div className="rounded-3xl border border-accent/25 bg-accent-soft/30 p-5">
             <EngineeringStatusBadge status="configured" />
-            <p className="mt-4 text-sm font-black text-fg">
+            <p className="mt-4 text-sm font-bold text-fg">
               {bi("컴포지션과 렌더 workflow 연결 완료", "Composition and render workflow connected")}
             </p>
             <p className="mt-2 text-xs leading-6 text-fg-3">
@@ -123,17 +123,17 @@ export function EngineeringVideosPage() {
 
           <header className="flex items-start justify-between gap-4">
             <div>
-              <p className="font-display text-xs font-black tracking-[-0.03em]">ToonStudio<span className="text-accent">✳</span></p>
-              <p className="mt-2 text-[0.58rem] uppercase tracking-[0.18em] text-fg-3">{translateCurrentStaticSourceText("domains.legal.technology.EngineeringVideosPage", "en", "ENGINEERING STORY FILM")}</p>
+              <p className="font-display text-xs font-bold tracking-[-0.03em]">ToonStudio<span className="text-accent">✳</span></p>
+              <p className="mt-2 text-xs uppercase tracking-[0.18em] text-fg-3">{translateCurrentStaticSourceText("domains.legal.technology.EngineeringVideosPage", "en", "ENGINEERING STORY FILM")}</p>
             </div>
-            <span className="rounded-full border border-line bg-raised/70 px-3 py-1.5 text-[0.62rem] font-bold text-fg">
+            <span className="rounded-full border border-line bg-raised/70 px-3 py-1.5 text-xs font-bold text-fg">
               {`${OVERVIEW_FILM.durationSeconds} SEC · ${technologyFilmScript.fps} FPS`}</span>
           </header>
 
           <div className="my-auto grid h-[70%] items-center gap-6 lg:grid-cols-[1fr_0.9fr]">
             <div>
-              <p className="text-[0.62rem] font-bold uppercase tracking-[0.2em] text-accent">{translateCurrentStaticSourceText("domains.legal.technology.EngineeringVideosPage", "en", "WHY · HOW · PROOF")}</p>
-              <h2 id="film-preview-title" className="mt-4 max-w-xl text-balance text-2xl font-black leading-[1.16] tracking-[-0.04em] sm:text-4xl">
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-accent">{translateCurrentStaticSourceText("domains.legal.technology.EngineeringVideosPage", "en", "WHY · HOW · PROOF")}</p>
+              <h2 id="film-preview-title" className="mt-4 max-w-xl text-balance text-2xl font-bold leading-[1.16] tracking-[-0.04em] sm:text-4xl">
                 {bi("브라우저 제작실을 만든 판단과 검증", "Decisions and evidence behind a browser studio")}
               </h2>
               <p className="mt-4 max-w-lg text-xs leading-6 text-fg-2 sm:text-sm sm:leading-7">
@@ -142,7 +142,7 @@ export function EngineeringVideosPage() {
               </p>
             </div>
             <div className="rounded-3xl border border-line bg-raised/60 p-4 backdrop-blur">
-              <div className="flex items-center justify-between text-[0.58rem] text-fg-2">
+              <div className="flex items-center justify-between text-xs text-fg-2">
                 <span>{translateCurrentStaticSourceText("domains.legal.technology.EngineeringVideosPage", "en", "ARCHITECTURE MAP")}</span>
                 <span>{`01 / ${String(STORYBOARD.length).padStart(2, "0")}`}</span>
               </div>
@@ -155,8 +155,8 @@ export function EngineeringVideosPage() {
                   "Rights · evidence",
                 ].map((label, index) => (
                   <div key={label} className="flex items-center gap-3 rounded-xl border border-line/70 bg-card/70 px-3 py-2">
-                    <span className="grid size-6 place-items-center rounded-lg bg-accent text-[0.6rem] font-black text-on-accent">{index + 1}</span>
-                    <span className="text-[0.66rem] font-bold text-fg">{label}</span>
+                    <span className="grid size-6 place-items-center rounded-lg bg-accent text-xs font-bold text-on-accent">{index + 1}</span>
+                    <span className="text-xs font-bold text-fg">{label}</span>
                   </div>
                 ))}
               </div>
@@ -169,7 +169,7 @@ export function EngineeringVideosPage() {
               style={{ width: `${100 / STORYBOARD.length}%` }}
             />
           </div>
-          <span className="absolute bottom-5 right-6 text-[0.58rem] text-fg-3">{translateCurrentStaticSourceText("domains.legal.technology.EngineeringVideosPage", "en", "toonstudio.cloud")}</span>
+          <span className="absolute bottom-5 right-6 text-xs text-fg-3">{translateCurrentStaticSourceText("domains.legal.technology.EngineeringVideosPage", "en", "toonstudio.cloud")}</span>
         </div>
 
         <div className="space-y-4">
@@ -179,13 +179,13 @@ export function EngineeringVideosPage() {
                 <span className="grid size-10 place-items-center rounded-2xl border border-line bg-panel text-accent">
                   <FileVideo2 size={19} aria-hidden="true" />
                 </span>
-                <span className="rounded-full border border-line bg-raised px-3 py-1.5 font-display text-[0.66rem] font-black text-fg-3">
+                <span className="rounded-full border border-line bg-raised px-3 py-1.5 font-display text-xs font-bold text-fg-3">
                   {format.duration}
                 </span>
               </div>
-              <h3 className="mt-5 text-lg font-black text-fg">{bi((format.title).ko, (format.title).en)}</h3>
+              <h3 className="mt-5 text-lg font-bold text-fg">{bi((format.title).ko, (format.title).en)}</h3>
               <p className="mt-2 text-sm leading-7 text-fg-3">{bi((format.purpose).ko, (format.purpose).en)}</p>
-              <code className="mt-4 block max-w-full whitespace-pre-wrap break-words rounded-xl bg-panel px-3 py-2 text-[0.66rem] text-fg-2">
+              <code className="mt-4 block max-w-full whitespace-pre-wrap break-words rounded-xl bg-panel px-3 py-2 text-xs text-fg-2">
                 {format.composition}
               </code>
             </article>
@@ -196,11 +196,11 @@ export function EngineeringVideosPage() {
       <section aria-labelledby="rendered-sample-title" className="rounded-[2rem] border border-line/70 bg-card/65 p-6 sm:p-8">
         <div className="flex items-center gap-2">
           <MonitorPlay size={20} className="text-accent" aria-hidden="true" />
-          <p className="text-[0.66rem] font-black uppercase tracking-[0.18em] text-accent">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent">
             {bi("실제 렌더 결과물 · REVIEWED ARTIFACT", "ACTUAL RENDER · REVIEWED ARTIFACT")}
           </p>
         </div>
-        <h2 id="rendered-sample-title" className="mt-3 text-2xl font-black tracking-tight text-fg sm:text-3xl">
+        <h2 id="rendered-sample-title" className="mt-3 text-2xl font-bold tracking-tight text-fg sm:text-3xl">
           {bi("같은 파이프라인이 만든 공개 영상", "A public film made by the same pipeline")}
         </h2>
         <p className="mt-3 max-w-3xl text-sm leading-7 text-fg-2">
@@ -229,7 +229,7 @@ export function EngineeringVideosPage() {
           />
         ) : (
           <video
-            className="mt-6 aspect-video w-full rounded-2xl border border-line bg-black object-contain"
+            className="mt-6 aspect-video w-full rounded-2xl border border-line bg-scrim object-contain"
             controls
             preload="metadata"
             poster="/brand/toonstudio-product-tour-poster.jpg"
@@ -258,21 +258,21 @@ export function EngineeringVideosPage() {
 
       <section className="py-14 sm:py-20" aria-labelledby="storyboard-title">
         <p className="eyebrow text-accent">{`${OVERVIEW_FILM.durationSeconds}-SECOND STORYBOARD`}</p>
-        <h2 id="storyboard-title" className="mt-3 text-2xl font-black tracking-tight text-fg sm:text-3xl">
+        <h2 id="storyboard-title" className="mt-3 text-2xl font-bold tracking-tight text-fg sm:text-3xl">
           {bi("장면마다 하나의 판단만 설명합니다.", "Each scene explains one decision.")}
         </h2>
         <ol className="mt-7 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {STORYBOARD.map((scene, index) => (
             <li key={scene.id} className="rounded-3xl border border-line/70 bg-panel/55 p-5">
               <div className="flex items-center justify-between gap-3">
-                <span className="grid size-9 place-items-center rounded-full bg-accent text-xs font-black text-on-accent">{index + 1}</span>
-                <span className="font-display text-[0.66rem] font-bold text-fg-3">{scene.time}</span>
+                <span className="grid size-9 place-items-center rounded-full bg-accent text-xs font-bold text-on-accent">{index + 1}</span>
+                <span className="font-display text-xs font-bold text-fg-3">{scene.time}</span>
               </div>
-              <h3 className="mt-5 text-lg font-black text-fg">{bi((scene.title).ko, (scene.title).en)}</h3>
+              <h3 className="mt-5 text-lg font-bold text-fg">{bi((scene.title).ko, (scene.title).en)}</h3>
               <p className="mt-3 text-sm leading-7 text-fg-3">{bi((scene.body).ko, (scene.body).en)}</p>
               <div className="mt-4 flex flex-wrap gap-2">
                 {scene.points.map((point) => (
-                  <span key={point} className="rounded-full bg-raised px-2.5 py-1 text-[0.64rem] font-bold text-fg-2">
+                  <span key={point} className="rounded-full bg-raised px-2.5 py-1 text-xs font-bold text-fg-2">
                     {point}
                   </span>
                 ))}
@@ -285,13 +285,13 @@ export function EngineeringVideosPage() {
       <section className="grid gap-6 lg:grid-cols-[1fr_0.8fr]" aria-labelledby="render-pipeline-title">
         <div className="rounded-[2rem] border border-line/70 bg-card/65 p-6 sm:p-8">
           <Workflow size={23} className="text-accent" aria-hidden="true" />
-          <h2 id="render-pipeline-title" className="mt-4 text-2xl font-black text-fg">
+          <h2 id="render-pipeline-title" className="mt-4 text-2xl font-bold text-fg">
             {bi("검토 가능한 렌더 파이프라인", "Reviewable render pipeline")}
           </h2>
           <ol className="mt-6 space-y-3">
             {RENDER_PIPELINE.map((step, index) => (
               <li key={step.ko} className="flex items-start gap-3 rounded-2xl border border-line/65 bg-panel/65 p-4">
-                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-accent text-xs font-black text-on-accent">{index + 1}</span>
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-accent text-xs font-bold text-on-accent">{index + 1}</span>
                 <p className="pt-1 text-sm leading-6 text-fg-2">{bi((step).ko, (step).en)}</p>
               </li>
             ))}
@@ -301,7 +301,7 @@ export function EngineeringVideosPage() {
         <div className="space-y-4">
           <article className="rounded-[2rem] border border-accent/25 bg-accent-soft/25 p-6">
             <Captions size={22} className="text-accent" aria-hidden="true" />
-            <h2 className="mt-4 text-xl font-black text-fg">{bi("무음으로도 이해", "Understandable without sound")}</h2>
+            <h2 className="mt-4 text-xl font-bold text-fg">{bi("무음으로도 이해", "Understandable without sound")}</h2>
             <p className="mt-3 text-sm leading-7 text-fg-2">
               {bi("모든 핵심 메시지는 화면 텍스트로 전달하고, 한국어·영어 VTT와 전체 대본을 영상 artifact와 함께 생성하도록 설계합니다.", "Every key message appears on screen, with Korean and English VTT captions and a complete transcript designed to ship with the artifact.")
               }
@@ -309,7 +309,7 @@ export function EngineeringVideosPage() {
           </article>
           <article className="rounded-[2rem] border border-line/70 bg-card/65 p-6">
             <ShieldCheck size={22} className="text-accent" aria-hidden="true" />
-            <h2 className="mt-4 text-xl font-black text-fg">{bi("자동 공개 없음", "No automatic publication")}</h2>
+            <h2 className="mt-4 text-xl font-bold text-fg">{bi("자동 공개 없음", "No automatic publication")}</h2>
             <p className="mt-3 text-sm leading-7 text-fg-2">
               {bi("workflow 권한은 contents: read로 제한되고 렌더 결과는 artifact에만 올라갑니다. 운영 사이트 반영은 검수된 파일을 별도 변경으로 제출합니다.", "Workflow permission stays at contents: read and rendered output is uploaded only as an artifact. Publishing requires a separate reviewed change.")
               }
@@ -317,7 +317,7 @@ export function EngineeringVideosPage() {
           </article>
           <article className="rounded-[2rem] border border-line/70 bg-card/65 p-6">
             <Subtitles size={22} className="text-accent" aria-hidden="true" />
-            <h2 className="mt-4 text-xl font-black text-fg">{bi("접근성 폴백", "Accessible fallback")}</h2>
+            <h2 className="mt-4 text-xl font-bold text-fg">{bi("접근성 폴백", "Accessible fallback")}</h2>
             <p className="mt-3 text-sm leading-7 text-fg-2">
               {bi("영상이 없거나 모션 감소가 설정돼도 스토리 페이지와 웹 발표 모드에서 동일한 내용을 읽을 수 있습니다.", "When film is unavailable or reduced motion is preferred, the story page and web deck expose the same content.")
               }
@@ -328,7 +328,7 @@ export function EngineeringVideosPage() {
 
       <section id="film-treatments" className="scroll-mt-32 py-14 sm:py-16" aria-labelledby="film-treatments-title">
         <p className="eyebrow text-accent">FILM TREATMENTS</p>
-        <h2 id="film-treatments-title" className="mt-3 max-w-4xl text-balance break-keep text-2xl font-black tracking-tight text-fg sm:text-3xl">
+        <h2 id="film-treatments-title" className="mt-3 max-w-4xl text-balance break-keep text-2xl font-bold tracking-tight text-fg sm:text-3xl">
           {bi("길이만 줄이는 것이 아니라 관객의 질문을 바꾸는 네 가지 영상", "Four films that change the audience question, not only the duration")}
         </h2>
         <p className="mt-3 max-w-3xl text-sm leading-7 text-fg-2">
@@ -339,12 +339,12 @@ export function EngineeringVideosPage() {
             <article key={cut.id} className="rounded-[2rem] border border-line/70 bg-card/65 p-5 shadow-sm sm:p-6">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <p className="font-display text-3xl font-black text-accent">{cut.duration}</p>
+                  <p className="font-display text-3xl font-bold text-accent">{cut.duration}</p>
                   <p className="mt-1 text-xs font-bold text-fg-3">{bi(cut.audience.ko, cut.audience.en)}</p>
                 </div>
                 <FileVideo2 size={22} className="text-accent" aria-hidden="true" />
               </div>
-              <h3 className="mt-4 text-lg font-black leading-7 text-fg">{bi(cut.promise.ko, cut.promise.en)}</h3>
+              <h3 className="mt-4 text-lg font-bold leading-7 text-fg">{bi(cut.promise.ko, cut.promise.en)}</h3>
               <dl className="mt-4 grid gap-3 lg:grid-cols-3">
                 {([
                   [bi("구성", "Beats"), cut.beats],
@@ -352,7 +352,7 @@ export function EngineeringVideosPage() {
                   [bi("피할 것", "Avoid"), cut.avoid],
                 ] as const).map(([term, items]) => (
                   <div key={term}>
-                    <dt className="text-xs font-black text-accent">{term}</dt>
+                    <dt className="text-xs font-bold text-accent">{term}</dt>
                     <dd className="mt-2">
                       <ul className="grid gap-1.5 text-xs leading-6 text-fg-2">
                         {items.map((item) => (
@@ -372,7 +372,7 @@ export function EngineeringVideosPage() {
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <MonitorPlay size={23} className="text-accent" aria-hidden="true" />
-            <h2 id="video-next-title" className="mt-4 text-2xl font-black text-fg">
+            <h2 id="video-next-title" className="mt-4 text-2xl font-bold text-fg">
               {bi("영상 렌더 전에도 웹 발표를 바로 사용할 수 있습니다.", "The web presentation works before a film is rendered.")}
             </h2>
             <p className="mt-3 max-w-3xl text-sm leading-7 text-fg-2">

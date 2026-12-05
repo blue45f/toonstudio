@@ -37,13 +37,13 @@ export function TechnologyInteractiveShowcaseSection({
     >
       <header className="flex flex-wrap items-end justify-between gap-4 rounded-3xl border border-line/75 bg-card/70 px-5 py-4 sm:px-6 sm:py-5">
         <div className="min-w-0">
-          <p className="inline-flex items-center gap-1.5 font-display text-[0.68rem] font-black uppercase tracking-[0.16em] text-accent">
+          <p className="inline-flex items-center gap-1.5 font-display text-xs font-bold uppercase tracking-[0.16em] text-accent">
             <Compass size={14} aria-hidden="true" />
             {showcaseBi("인터랙티브 엔지니어링 쇼케이스", "Interactive Engineering Showcase")}
           </p>
           <h2
             id={headingId}
-            className="mt-1.5 text-balance break-keep text-2xl font-black tracking-tight text-fg sm:text-3xl"
+            className="mt-1.5 text-balance break-keep text-2xl font-bold tracking-tight text-fg sm:text-3xl"
           >
             {showcaseBi(
               "직접 조작해 보는 수식, 청사진, 원가, 5단계 공정, 보안 게이트",

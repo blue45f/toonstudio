@@ -358,7 +358,7 @@ export function StudioRustHotspotPorterPanel(props: StudioRustHotspotPorterPanel
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="font-bold text-fg [word-break:keep-all]">{pick("상위 5% 핫스팟 대상 6종 (TOP_5PCT_HOTSPOT_TARGETS)", "Top-5% Hotspot Targets (6 Kernels)")}</span>
-          <span className="font-mono text-[11px] text-fg-3 tabular-nums">
+          <span className="font-mono text-xs text-fg-3 tabular-nums">
             {pick(`커널 구축 ${paretoSummary.builtRustKernelCount}종 · 이식 후보 ${paretoSummary.portCandidateCount}종 · 합계 ${paretoSummary.hotspotLocSharePct}% LOC`, `${paretoSummary.builtRustKernelCount} Built · ${paretoSummary.portCandidateCount} Candidates · ${paretoSummary.hotspotLocSharePct}% LOC`)}
           </span>
         </div>
@@ -376,11 +376,11 @@ export function StudioRustHotspotPorterPanel(props: StudioRustHotspotPorterPanel
               >
                 <div className="flex w-full items-center justify-between gap-2">
                   <span className="text-xs font-bold text-fg [word-break:keep-all]">{isEn ? target.shortLabelEn : target.shortLabelKo}</span>
-                  <span className={`rounded border px-1.5 py-0.5 font-mono text-[10px] ${routeBadgeClass}`}>{routeText}</span>
+                  <span className={`rounded border px-1.5 py-0.5 font-mono text-xs ${routeBadgeClass}`}>{routeText}</span>
                 </div>
-                <div className="mt-1 flex w-full items-center justify-between text-[11px] font-normal text-fg-2 tabular-nums">
+                <div className="mt-1 flex w-full items-center justify-between text-xs font-normal text-fg-2 tabular-nums">
                   <span>{pick(`연산 ${target.frameTimeWeightPct}%`, `Weight ${target.frameTimeWeightPct}%`)} · {target.codebaseLocSharePct}% LOC</span>
-                  <span className="font-mono text-[10px] text-fg-3">tol {formatErr(target.defaultTolerance)}</span>
+                  <span className="font-mono text-xs text-fg-3">tol {formatErr(target.defaultTolerance)}</span>
                 </div>
               </button>
             );
@@ -398,7 +398,7 @@ export function StudioRustHotspotPorterPanel(props: StudioRustHotspotPorterPanel
           >
             <Bug className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{pick(`의도적 오차 주입 (+${session.injectedErrorMagnitude})`, `Inject Error (+${session.injectedErrorMagnitude})`)}</span>
-            <span className="rounded bg-canvas px-1.5 py-0.5 font-mono text-[10px] tabular-nums">{session.injectErrorEnabled ? "ON" : "OFF"}</span>
+            <span className="rounded bg-canvas px-1.5 py-0.5 font-mono text-xs tabular-nums">{session.injectErrorEnabled ? "ON" : "OFF"}</span>
           </button>
         </div>
 
@@ -412,8 +412,8 @@ export function StudioRustHotspotPorterPanel(props: StudioRustHotspotPorterPanel
                 key={stage.id} type="button" data-testid={`stage-step-${stage.id}`} aria-current={isCurrent ? "step" : undefined}
                 onClick={() => handleStageAction(stage.id)} className={`${styleClass} flex-col items-start justify-start p-2.5 text-left`}
               >
-                <span className="text-[11px] font-bold">{isEn ? stage.labelEn : stage.labelKo}</span>
-                <span className="text-[10px] font-normal text-fg-2 [word-break:keep-all]">{isEn ? stage.detailEn : stage.detailKo}</span>
+                <span className="text-xs font-bold">{isEn ? stage.labelEn : stage.labelKo}</span>
+                <span className="text-xs font-normal text-fg-2 [word-break:keep-all]">{isEn ? stage.detailEn : stage.detailKo}</span>
               </button>
             );
           })}
@@ -442,35 +442,35 @@ export function StudioRustHotspotPorterPanel(props: StudioRustHotspotPorterPanel
       {/* 핵심 4대 검증 지표 카드 */}
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] font-semibold text-fg-3">{pick("예제 실행 상태", "Exercise Routing State")}</div>
+          <div className="text-xs font-semibold text-fg-3">{pick("예제 실행 상태", "Exercise Routing State")}</div>
           <div data-testid="active-routing-mode" className="mt-1 font-mono text-xs font-bold text-fg">{session.routingMode}</div>
-          <div className="mt-0.5 text-[10px] text-fg-3 [word-break:keep-all]">
+          <div className="mt-0.5 text-xs text-fg-3 [word-break:keep-all]">
             {session.routingMode === "rust-wasm-enabled" ? pick("후보 모형", "Candidate model") : pick("TS 참조 모형", "TS reference model")}
           </div>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] font-semibold text-fg-3">{pick("불일치 건수 (mismatchCount)", "Mismatch Count")}</div>
+          <div className="text-xs font-semibold text-fg-3">{pick("불일치 건수 (mismatchCount)", "Mismatch Count")}</div>
           <div data-testid="verify-mismatch-count" className="mt-1 font-mono text-sm font-bold text-fg tabular-nums">
             {session.verification ? `${session.verification.mismatchCount} / ${session.verification.totalCases}` : pick("미검증", "Unverified")}
           </div>
-          <div className="mt-0.5 text-[10px] text-fg-3 tabular-nums">
+          <div className="mt-0.5 text-xs text-fg-3 tabular-nums">
             {session.verification ? pick(`통과 ${session.verification.passedCases}건 · 비유한 ${session.verification.nonFiniteOutputCount}건`, `Passed ${session.verification.passedCases} · Non-finite ${session.verification.nonFiniteOutputCount}`) : pick("Record/Verify 후 집계", "Computed after Verify")}
           </div>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] font-semibold text-fg-3">{pick("최대 절대오차 (maxAbsErr)", "Max Abs Error")}</div>
+          <div className="text-xs font-semibold text-fg-3">{pick("최대 절대오차 (maxAbsErr)", "Max Abs Error")}</div>
           <div data-testid="verify-max-abs-err" className="mt-1 font-mono text-sm font-bold text-fg tabular-nums">
             {session.verification ? formatErr(session.verification.maxAbsErr) : "-"}
           </div>
-          <div className="mt-0.5 text-[10px] text-fg-3 tabular-nums">{pick(`허용오차 상한 <= ${formatErr(session.tolerance)}`, `Tolerance <= ${formatErr(session.tolerance)}`)}</div>
+          <div className="mt-0.5 text-xs text-fg-3 tabular-nums">{pick(`허용오차 상한 <= ${formatErr(session.tolerance)}`, `Tolerance <= ${formatErr(session.tolerance)}`)}</div>
         </div>
         <div className={`rounded-xl border p-3 ${gateToneClass(session.gateDecision)}`}>
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold">
+          <div className="flex items-center gap-1.5 text-xs font-semibold">
             {session.gateDecision === "blocked-fail-closed" ? <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" /> : <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />}
             <span>{pick("Fail-Closed 게이트 판정", "Fail-Closed Gate")}</span>
           </div>
           <div data-testid="gate-decision-badge" className="mt-1 font-mono text-xs font-bold">{session.gateDecision}</div>
-          <div className="mt-0.5 truncate font-mono text-[10px] opacity-85">{session.verification ? session.verification.proofDigest : pick("증명 대기", "pending-proof")}</div>
+          <div className="mt-0.5 truncate font-mono text-xs opacity-85">{session.verification ? session.verification.proofDigest : pick("증명 대기", "pending-proof")}</div>
         </div>
       </div>
 
@@ -484,7 +484,7 @@ export function StudioRustHotspotPorterPanel(props: StudioRustHotspotPorterPanel
       {/* 순수 시맨틱 SVG 파레토 5% 병목 집중도 & 0-diff 검증 게이지 */}
       <div className="space-y-2 rounded-xl border border-line bg-card p-3.5">
         <ParetoAndParityGaugeSvg session={session} pareto={paretoSummary} isEn={isEn} />
-        <p data-testid="pareto-disclosure" className="text-[11px] text-fg-3 tabular-nums [word-break:keep-all]">{isEn ? paretoSummary.disclosureEn : paretoSummary.disclosureKo}</p>
+        <p data-testid="pareto-disclosure" className="text-xs text-fg-3 tabular-nums [word-break:keep-all]">{isEn ? paretoSummary.disclosureEn : paretoSummary.disclosureKo}</p>
       </div>
 
       {/* 선택 핫스팟 현재 vs 목표 경계 및 골든 I/O 검증표 */}
@@ -492,11 +492,11 @@ export function StudioRustHotspotPorterPanel(props: StudioRustHotspotPorterPanel
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <div className="text-xs font-bold text-fg [word-break:keep-all]">{isEn ? activeTarget.titleEn : activeTarget.titleKo}</div>
-            <div className="mt-0.5 font-mono text-[10px] text-fg-3">TS: {activeTarget.tsReferenceModule} → Rust: {activeTarget.rustTargetCrate} ({activeTarget.wasmExportSymbol})</div>
+            <div className="mt-0.5 font-mono text-xs text-fg-3">TS: {activeTarget.tsReferenceModule} → Rust: {activeTarget.rustTargetCrate} ({activeTarget.wasmExportSymbol})</div>
           </div>
-          <span className="rounded-md border border-line bg-raised px-2 py-0.5 font-mono text-[10px] text-fg-2">{activeTarget.rustPortReadiness}</span>
+          <span className="rounded-md border border-line bg-raised px-2 py-0.5 font-mono text-xs text-fg-2">{activeTarget.rustPortReadiness}</span>
         </div>
-        <div className="grid grid-cols-1 gap-1.5 text-[11px] text-fg-2 sm:grid-cols-2 [word-break:keep-all]">
+        <div className="grid grid-cols-1 gap-1.5 text-xs text-fg-2 sm:grid-cols-2 [word-break:keep-all]">
           <div className="rounded-lg bg-raised px-2.5 py-2">{isEn ? activeTarget.currentStateEn : activeTarget.currentStateKo}</div>
           <div className="rounded-lg bg-raised px-2.5 py-2">{isEn ? activeTarget.targetStateEn : activeTarget.targetStateKo}</div>
         </div>
@@ -509,7 +509,7 @@ export function StudioRustHotspotPorterPanel(props: StudioRustHotspotPorterPanel
           <div className="overflow-x-auto">
             <table data-testid="golden-fixtures-table" className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-line text-[11px] text-fg-3">
+                <tr className="border-b border-line text-xs text-fg-3">
                   <th scope="col" className="px-2 py-1.5 font-semibold">{pick("분류", "Category")}</th>
                   <th scope="col" className="px-2 py-1.5 font-semibold">{pick("골든 케이스", "Golden Fixture")}</th>
                   <th scope="col" className="px-2 py-1.5 font-semibold">{pick("TS 참조 출력", "TS Expected")}</th>
@@ -522,11 +522,11 @@ export function StudioRustHotspotPorterPanel(props: StudioRustHotspotPorterPanel
                   const detail = session.verification?.details[idx];
                   return (
                     <tr key={fixture.id} data-testid={`fixture-row-${fixture.category}-${idx}`}>
-                      <td className="px-2 py-2"><span className="inline-block rounded border border-line bg-raised px-1.5 py-0.5 font-mono text-[10px] text-fg-2">{categoryBadgeText(fixture.category, isEn)}</span></td>
+                      <td className="px-2 py-2"><span className="inline-block rounded border border-line bg-raised px-1.5 py-0.5 font-mono text-xs text-fg-2">{categoryBadgeText(fixture.category, isEn)}</span></td>
                       <td className="px-2 py-2 text-fg [word-break:keep-all]">{isEn ? fixture.labelEn : fixture.labelKo}</td>
-                      <td className="px-2 py-2 font-mono text-[10px] text-fg-3 tabular-nums">[{fixture.expectedOutput.map((n) => formatErr(n)).join(", ")}]</td>
-                      <td className="px-2 py-2 text-right font-mono text-[11px] tabular-nums">{detail ? formatErr(detail.absErr) : "-"}</td>
-                      <td className="px-2 py-2 text-right font-mono text-[10px] font-bold">
+                      <td className="px-2 py-2 font-mono text-xs text-fg-3 tabular-nums">[{fixture.expectedOutput.map((n) => formatErr(n)).join(", ")}]</td>
+                      <td className="px-2 py-2 text-right font-mono text-xs tabular-nums">{detail ? formatErr(detail.absErr) : "-"}</td>
+                      <td className="px-2 py-2 text-right font-mono text-xs font-bold">
                         {!detail ? <span className="text-fg-3">{pick("대기", "WAIT")}</span> : detail.passed ? <span className="text-good">PASS</span> : <span className="text-bad">FAIL</span>}
                       </td>
                     </tr>
@@ -561,7 +561,7 @@ export function StudioRustHotspotPorterPanel(props: StudioRustHotspotPorterPanel
           </div>
         </div>
         {previewMode !== "none" && (
-          <pre data-testid="parity-receipt-preview" data-preview-format={previewMode} className="max-h-60 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] text-fg-2">
+          <pre data-testid="parity-receipt-preview" data-preview-format={previewMode} className="max-h-60 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs text-fg-2">
             {previewMode === "json" ? receiptJson : receiptMarkdown}
           </pre>
         )}

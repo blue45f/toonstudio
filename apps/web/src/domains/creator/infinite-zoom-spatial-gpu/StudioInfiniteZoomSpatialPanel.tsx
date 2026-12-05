@@ -334,11 +334,11 @@ export function StudioInfiniteZoomSpatialPanel(props: StudioInfiniteZoomSpatialP
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent">
+            <span className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent">
               <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
               {pick("CPU 예제 · 7 Decades 무한 줌 · GPU 계획", "CPU Example · 7-Decade Infinite Zoom · GPU Plan")}
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2.5 py-0.5 text-[11px] font-semibold text-good tabular-nums">
+            <span className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2.5 py-0.5 text-xs font-semibold text-good tabular-nums">
               <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
               {pick(`WGSL 소스 정적 계약 ${wgslValidation.valid ? "통과" : "오류"} · 미컴파일`, `WGSL source contract ${wgslValidation.valid ? "PASS" : "FAIL"} · uncompiled`)}
             </span>
@@ -374,32 +374,32 @@ export function StudioInfiniteZoomSpatialPanel(props: StudioInfiniteZoomSpatialP
 
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
         <div data-testid="kpi-active-zoom" className="rounded-xl border border-line bg-card p-3">
-          <p className="text-[11px] font-medium text-fg-2">{pick("현재 무한 줌 · 시맨틱 대역", "Current Zoom · Semantic Band")}</p>
+          <p className="text-xs font-medium text-fg-2">{pick("현재 무한 줌 · 시맨틱 대역", "Current Zoom · Semantic Band")}</p>
           <p className="mt-1 text-lg font-bold tabular-nums text-fg">{formatZoomFactor(scene.zoomFactor)}</p>
-          <p className="mt-0.5 text-[11px] text-fg-2">{isEn ? activeBand.labelEn : activeBand.labelKo}</p>
+          <p className="mt-0.5 text-xs text-fg-2">{isEn ? activeBand.labelEn : activeBand.labelKo}</p>
         </div>
         <div data-testid="kpi-floating-origin" className="rounded-xl border border-line bg-card p-3">
-          <p className="text-[11px] font-medium text-fg-2">{pick("Floating-Origin 정밀도 개선", "Floating-Origin Precision Gain")}</p>
+          <p className="text-xs font-medium text-fg-2">{pick("Floating-Origin 정밀도 개선", "Floating-Origin Precision Gain")}</p>
           <p className="mt-1 text-lg font-bold tabular-nums text-good">{formatGainMultiplier(precision.precisionGainMultiplier)}</p>
-          <p className="mt-0.5 text-[11px] tabular-nums text-fg-2">
+          <p className="mt-0.5 text-xs tabular-nums text-fg-2">
             {pick(`f64→f32 ${formatErrorPx(precision.floatingOriginJitterPx)} (f32 ${formatErrorPx(precision.naiveF32JitterPx)})`, `FO ${formatErrorPx(precision.floatingOriginJitterPx)} vs f32 ${formatErrorPx(precision.naiveF32JitterPx)}`)}
           </p>
         </div>
         <div data-testid="kpi-ring-stall" className="rounded-xl border border-line bg-card p-3">
-          <p className="text-[11px] font-medium text-fg-2">{pick("Staging Ring 스톨 · 256B 정렬", "Staging Ring Stalls · 256B Align")}</p>
+          <p className="text-xs font-medium text-fg-2">{pick("Staging Ring 스톨 · 256B 정렬", "Staging Ring Stalls · 256B Align")}</p>
           <p className={`mt-1 text-lg font-bold tabular-nums ${gpuPlan.stagingRing.pipelineStallCount === 0 ? "text-good" : "text-bad"}`}>
             {gpuPlan.stagingRing.pipelineStallCount === 0
               ? pick("모형 스톨 0 · 미실측", "Model: 0 stalls · unmeasured")
               : pick(`모형 스톨 1 · 추정 +${gpuPlan.stagingRing.estimatedCpuWaitMs} ms`, `Model: 1 stall · estimated +${gpuPlan.stagingRing.estimatedCpuWaitMs} ms`)}
           </p>
-          <p className="mt-0.5 text-[11px] tabular-nums text-fg-2">
+          <p className="mt-0.5 text-xs tabular-nums text-fg-2">
             {pick(`Uniform ${gpuPlan.alignment.uniformSlotAlignedBytes}B · Row ${gpuPlan.alignment.tileBytesPerRowAligned}B`, `UBO ${gpuPlan.alignment.uniformSlotAlignedBytes}B · Row ${gpuPlan.alignment.tileBytesPerRowAligned}B`)}
           </p>
         </div>
         <div data-testid="kpi-mega-atlas" className="rounded-xl border border-line bg-card p-3">
-          <p className="text-[11px] font-medium text-fg-2">{pick("4096×4096 Mega-Atlas 점유·단편화", "4096×4096 Mega-Atlas Occupancy")}</p>
+          <p className="text-xs font-medium text-fg-2">{pick("4096×4096 Mega-Atlas 점유·단편화", "4096×4096 Mega-Atlas Occupancy")}</p>
           <p className="mt-1 text-lg font-bold tabular-nums text-fg">{`${gpuPlan.megaAtlas.allocatedSlots}/${gpuPlan.megaAtlas.totalSlots} (${gpuPlan.megaAtlas.occupancyPct}%)`}</p>
-          <p className="mt-0.5 text-[11px] tabular-nums text-fg-2">
+          <p className="mt-0.5 text-xs tabular-nums text-fg-2">
             {pick(`가정 단편화 ${gpuPlan.megaAtlas.externalFragmentationPct}% · 드로우콜 ${gpuPlan.megaAtlas.drawCallsPerFrame}회`, `Ext Frag ${gpuPlan.megaAtlas.externalFragmentationPct}% · ${gpuPlan.megaAtlas.drawCallsPerFrame} draws`)}
           </p>
         </div>
@@ -458,7 +458,7 @@ export function StudioInfiniteZoomSpatialPanel(props: StudioInfiniteZoomSpatialP
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] font-medium text-fg-2">{pick("세계 오프셋:", "World Offset:")}</span>
+            <span className="text-xs font-medium text-fg-2">{pick("세계 오프셋:", "World Offset:")}</span>
             {WORLD_OFFSET_PRESETS.map((preset) => (
               <button key={preset.px} type="button" data-testid={`world-offset-${preset.px}`} aria-pressed={worldOffsetPx === preset.px} onClick={() => handleWorldOffsetChange(preset.px)} className={worldOffsetPx === preset.px ? BTN_ACTIVE : BTN_OUTLINE}>
                 <span className="tabular-nums">{preset.label}</span>
@@ -481,11 +481,11 @@ export function StudioInfiniteZoomSpatialPanel(props: StudioInfiniteZoomSpatialP
               const weightPct = Math.round(scene.bandWeights[band.id] * 100);
               return (
                 <div key={band.id} className="space-y-0.5">
-                  <div className="flex items-center justify-between text-[11px]">
+                  <div className="flex items-center justify-between text-xs">
                     <span className={band.id === scene.activeBandId ? "font-bold text-accent" : "text-fg-2"}>{isEn ? band.labelEn : band.labelKo}</span>
                     <span className="font-semibold tabular-nums text-fg">{`${weightPct}% · LOD ${band.lodLevel}`}</span>
                   </div>
-                  <p className="text-[11px] text-fg-3">{isEn ? band.primitivesEn : band.primitivesKo}</p>
+                  <p className="text-xs text-fg-3">{isEn ? band.primitivesEn : band.primitivesKo}</p>
                 </div>
               );
             })}
@@ -496,13 +496,13 @@ export function StudioInfiniteZoomSpatialPanel(props: StudioInfiniteZoomSpatialP
           <h3 className="text-xs font-bold text-fg">{pick("2.5D 공간 시차 레이어 변위 & WGSL 정적 계약", "2.5D Parallax Displacements & WGSL Contract")}</h3>
           <div className="mt-2 space-y-1.5">
             {scene.parallaxLayers.map((layer) => (
-              <div key={layer.id} className="flex items-center justify-between rounded-lg border border-line bg-raised px-2.5 py-1.5 text-[11px]">
+              <div key={layer.id} className="flex items-center justify-between rounded-lg border border-line bg-raised px-2.5 py-1.5 text-xs">
                 <span className="font-medium text-fg">{isEn ? layer.labelEn : layer.labelKo}</span>
                 <span className="tabular-nums text-fg-2">{`z=${layer.depthZ.toFixed(2)} · Δ(${layer.effectiveShiftXPx.toFixed(1)}, ${layer.effectiveShiftYPx.toFixed(1)})px`}</span>
               </div>
             ))}
           </div>
-          <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+          <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs">
             {wgslValidation.checks.map((check) => (
               <span key={check.id} className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-medium ${check.passed ? "border-good bg-good-soft text-good" : "border-bad bg-bad-soft text-bad"}`}>
                 {check.passed ? <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> : <ShieldAlert className="h-3 w-3" aria-hidden="true" />}
@@ -533,7 +533,7 @@ export function StudioInfiniteZoomSpatialPanel(props: StudioInfiniteZoomSpatialP
               {pick("JSON 미리보기", "Preview JSON")}
             </button>
           </div>
-          <p className="text-[11px] text-fg-3">{isEn ? scene.honestScope.measuredMathEn : scene.honestScope.measuredMathKo}</p>
+          <p className="text-xs text-fg-3">{isEn ? scene.honestScope.measuredMathEn : scene.honestScope.measuredMathKo}</p>
         </div>
 
         <p role="status" aria-live="polite" data-testid="infinite-zoom-panel-status" className="min-h-4 text-xs text-fg-2">
@@ -541,10 +541,10 @@ export function StudioInfiniteZoomSpatialPanel(props: StudioInfiniteZoomSpatialP
         </p>
 
         {activePreview === "wgsl" && (
-          <pre data-testid="wgsl-shader-preview" className="max-h-64 overflow-auto rounded-xl border border-line bg-canvas p-3 text-[11px] leading-relaxed tabular-nums text-fg">{wgslSource}</pre>
+          <pre data-testid="wgsl-shader-preview" className="max-h-64 overflow-auto rounded-xl border border-line bg-canvas p-3 text-xs leading-relaxed tabular-nums text-fg">{wgslSource}</pre>
         )}
         {activePreview === "json" && (
-          <pre data-testid="manifest-json-preview" className="max-h-64 overflow-auto rounded-xl border border-line bg-canvas p-3 text-[11px] leading-relaxed tabular-nums text-fg">{manifestJson}</pre>
+          <pre data-testid="manifest-json-preview" className="max-h-64 overflow-auto rounded-xl border border-line bg-canvas p-3 text-xs leading-relaxed tabular-nums text-fg">{manifestJson}</pre>
         )}
       </footer>
     </section>

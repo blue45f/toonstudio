@@ -145,7 +145,7 @@
 
 .gbiz-kpi-label {
   display: block;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--gbiz-fg-3);
 }
@@ -174,7 +174,7 @@
 .gbiz-kpi-hint {
   display: block;
   margin-top: 3px;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: var(--gbiz-fg-2);
 }
 
@@ -386,7 +386,7 @@
   border: 1px solid var(--gbiz-line);
   background: var(--gbiz-bg);
   padding: 3px 9px;
-  font-size: 0.71rem;
+  font-size: 0.75rem;
   color: var(--gbiz-fg-2);
 }
 
@@ -421,7 +421,7 @@
   background: var(--gbiz-bg);
   padding: 10px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.71rem;
+  font-size: 0.75rem;
   line-height: 1.45;
   color: var(--gbiz-fg-2);
 }

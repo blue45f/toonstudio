@@ -336,7 +336,7 @@ export function StudioToonMeshAndCutLockPanel(props: StudioToonMeshAndCutLockPan
             )}
           </p>
         </div>
-        <span data-testid="toonmesh-noncash-badge" className="inline-flex items-center gap-1.5 rounded-full border border-good bg-good-soft px-2.5 py-1 text-[11px] font-semibold text-good [word-break:keep-all]">
+        <span data-testid="toonmesh-noncash-badge" className="inline-flex items-center gap-1.5 rounded-full border border-good bg-good-soft px-2.5 py-1 text-xs font-semibold text-good [word-break:keep-all]">
           <ShieldCheck size={14} aria-hidden="true" />
           {pick("현금 환전 불가 · 비암호화폐 · 원고 유출 차단", "Non-Cash · Non-Crypto · Zero-Leak")}
         </span>
@@ -459,7 +459,7 @@ export function StudioToonMeshAndCutLockPanel(props: StudioToonMeshAndCutLockPan
               {pick("4. Durable Objects 실시간 컷-락 협업실 브리지", "4. Durable Objects Real-Time Cut-Lock Room Bridge")}
             </h3>
           </div>
-          <span data-testid="toonmesh-do-endpoint" className="rounded-md border border-line bg-raised px-2 py-0.5 font-mono text-[11px] text-fg-2">
+          <span data-testid="toonmesh-do-endpoint" className="rounded-md border border-line bg-raised px-2 py-0.5 font-mono text-xs text-fg-2">
             {realtimeUrl}
           </span>
         </div>
@@ -502,13 +502,13 @@ export function StudioToonMeshAndCutLockPanel(props: StudioToonMeshAndCutLockPan
             {pick(`활성 컷-락 목록(${activeLeaseList.length}건) 및 영수증·브로드캐스트 해시 확인`, `Inspect Active Leases (${activeLeaseList.length}) & Hash Audit`)}
           </summary>
           <div className="mt-2 space-y-2">
-            <ul className="space-y-1 font-mono text-[11px] text-fg-2">
+            <ul className="space-y-1 font-mono text-xs text-fg-2">
               {activeLeaseList.map((lease) => (
                 <li key={lease.leaseId}>{`${lease.cutId} · ${STUDIO_STAGE_LABELS_KO[lease.stage]} · ${lease.holderId} · ${pick("잠금 보호", "locked")}`}</li>
               ))}
             </ul>
-            <p className="break-all font-mono text-[11px] text-fg-3">{`Ledger Head SHA-256: ${ledger.headReceiptSha256Hex.slice(0, 24)}…`}</p>
-            <p className="break-all font-mono text-[11px] text-fg-3">
+            <p className="break-all font-mono text-xs text-fg-3">{`Ledger Head SHA-256: ${ledger.headReceiptSha256Hex.slice(0, 24)}…`}</p>
+            <p className="break-all font-mono text-xs text-fg-3">
               {`DO Room SHA-256: ${roomState.stateSha256Hex.slice(0, 24)}…${lastBroadcast ? ` (broadcast #${lastBroadcast.broadcastSeq})` : ""}`}
             </p>
           </div>

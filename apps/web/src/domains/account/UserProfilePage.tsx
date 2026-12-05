@@ -7,7 +7,7 @@ import {
   PenLine,
   RefreshCw,
   Search,
-  Sparkles,
+  Compass,
   UserCheck,
   UserPlus,
 } from "lucide-react";
@@ -447,7 +447,7 @@ export function UserProfilePage() {
                 <div className="mt-3 space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
                     {primaryRole ? (
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/35 bg-accent-soft px-2.5 py-1 text-xs font-black text-accent">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/35 bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent">
                         <BriefcaseBusiness size={12} aria-hidden="true" />
                         {creatorText(primaryRole.label, locale)}
                       </span>
@@ -458,19 +458,19 @@ export function UserProfilePage() {
                       </span>
                     ))}
                     {roleProfile.experienceLevel ? (
-                      <span className="text-[0.7rem] font-semibold text-fg-3">
+                      <span className="text-xs font-semibold text-fg-3">
                         {creatorText(CREATOR_EXPERIENCE_LABELS[roleProfile.experienceLevel], locale)}
                       </span>
                     ) : null}
                     {roleProfile.collaborationStatus ? (
-                      <span className="text-[0.7rem] font-semibold text-accent">
+                      <span className="text-xs font-semibold text-accent">
                         {creatorText(CREATOR_COLLABORATION_LABELS[roleProfile.collaborationStatus], locale)}
                       </span>
                     ) : null}
                   </div>
                   {specialtyLabels.length > 0 ? (
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.7rem] text-fg-3">
-                      <Sparkles size={12} className="text-accent" aria-hidden="true" />
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-3">
+                      <Compass size={12} className="text-accent" aria-hidden="true" />
                       {specialtyLabels.slice(0, 8).map((specialty) => (
                         <span key={specialty.id}>{creatorText(specialty.label, locale)}</span>
                       ))}

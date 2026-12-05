@@ -242,7 +242,7 @@ export function StudioVirtualSpaceUserList({ users, zones, selfId, onActivate }:
                     setStatusFilter(item.key);
                     setActiveIndex(0);
                   }}
-                  className="rounded-full border border-line px-2 py-0.5 text-[11px] font-medium"
+                  className="rounded-full border border-line px-2 py-0.5 text-xs font-medium"
                   data-user-filter={item.key}
                 >
                   {item.label} ({item.count})
@@ -268,7 +268,7 @@ export function StudioVirtualSpaceUserList({ users, zones, selfId, onActivate }:
                       setZoneFilter(selected ? null : zone.zoneId);
                       setActiveIndex(0);
                     }}
-                    className="rounded-full border border-line px-2 py-0.5 text-[11px]"
+                    className="rounded-full border border-line px-2 py-0.5 text-xs"
                   >
                     {bt(`${zone.labelKo} · ${zone.count}명`, `${zone.labelEn} · ${zone.count}`)}
                   </button>
@@ -310,13 +310,13 @@ export function StudioVirtualSpaceUserList({ users, zones, selfId, onActivate }:
                   <span className="shrink-0 text-fg-2">
                     {entry.zoneLabelKo || bt("구역 밖", "Outside zones")}
                   </span>
-                  <span className="shrink-0 rounded-full border border-line px-1.5 py-0.5 text-[11px]">
+                  <span className="shrink-0 rounded-full border border-line px-1.5 py-0.5 text-xs">
                     {entry.userStatus ? bt(badge.labelKo, badge.labelEn) : activityLabel(entry.activity)}
                   </span>
                   {entry.connectionState ? (
                     <span
                       data-connection-state={entry.connectionState}
-                      className={`shrink-0 rounded-full border px-1.5 py-0.5 text-[11px] font-semibold ${
+                      className={`shrink-0 rounded-full border px-1.5 py-0.5 text-xs font-semibold ${
                         entry.connectionState === "connected"
                           ? "border-good/40 bg-good/10 text-good"
                           : entry.connectionState === "reconnecting"
@@ -328,7 +328,7 @@ export function StudioVirtualSpaceUserList({ users, zones, selfId, onActivate }:
                     </span>
                   ) : null}
                   {onActivate && !entry.isSelf ? <button type="button" tabIndex={-1}
-                    className="studio-vspace-user-list__select shrink-0 rounded-lg border border-line px-2 text-[11px] font-bold"
+                    className="studio-vspace-user-list__select shrink-0 rounded-lg border border-line px-2 text-xs font-bold"
                     aria-label={bt(`${entry.name} 선택`, `Select ${entry.name}`)}
                     onClick={() => { setActiveIndex(index); onActivate(entry.id); }}>
                     {bt("선택", "Select")}

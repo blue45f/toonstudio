@@ -3,7 +3,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { buildTasteSpectrumCsv, TasteOnboardingPage } from "./TasteOnboardingPage";
+import { buildTasteSpectrumCsv } from "./taste-spectrum-csv";
+import { TasteOnboardingPage } from "./TasteOnboardingPage";
 import { useEngagement } from "./engagement-store";
 import type { Title } from "@/shared/lib/types";
 
@@ -82,7 +83,7 @@ describe("TasteOnboardingPage 빠른 프리셋·작품 검색·CSV 내보내기"
     expect(csv).toContain("preference,genres,'=판타지 | 액션,2");
     expect(csv).toContain("preference,codes,'@regression,1");
     expect(csv).toContain("preference,avoidTags,'+공포,1");
-    expect(csv).toContain("recommendedTitle,t-1,'=SUM(1,2),작가A | 판타지");
+    expect(csv).toContain(`recommendedTitle,t-1,"'=SUM(1,2)",작가A | 판타지`);
   });
 
   it("빠른 취향 프리셋 선택 시 장르 2개 이상이 즉시 채워지고 선택 초기화로 되돌릴 수 있다", async () => {

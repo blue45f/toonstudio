@@ -261,7 +261,7 @@ export function StudioPanelKnifeControlSection({
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
           <h4 className="text-xs font-bold text-fg [text-wrap:balance]">사선·다각형 컷 나이프</h4>
-          <p className="mt-0.5 text-[0.7rem] text-fg-3">
+          <p className="mt-0.5 text-xs text-fg-3">
             미리보기 영역을 가로질러 드래그하거나 각도를 고르세요
           </p>
         </div>
@@ -348,7 +348,7 @@ export function StudioPanelKnifeControlSection({
         <div
           role="status"
           className={cn(
-            "flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-[0.72rem] tabular-nums",
+            "flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-xs tabular-nums",
             activePreview.valid
               ? "border-accent/35 bg-accent-soft/45 text-fg"
               : "border-warn/45 bg-warn/10 text-warn",

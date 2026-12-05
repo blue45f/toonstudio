@@ -438,13 +438,13 @@ function StudioProjectAssistantPanelBody({
     >
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="max-w-2xl">
-          <p className="flex items-center gap-2 text-[0.65rem] font-black uppercase tracking-[0.16em] text-accent">
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-accent">
             <Feather size={14} aria-hidden="true" />{" "}
             {bt("창작 보조 · 대본·컷 초안", "CREATIVE ASSISTANT")}
           </p>
           <h2
             id="project-assistant-title"
-            className="mt-2 text-xl font-black tracking-tight text-fg"
+            className="mt-2 text-xl font-bold tracking-tight text-fg"
           >
             {bt("막히는 구절이나 컷 구성을 바로 다듬어 보세요", "Unblock story, cuts, or dialogue right here")}
           </h2>
@@ -456,17 +456,17 @@ function StudioProjectAssistantPanelBody({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 self-start">
-          <span className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-success/30 bg-success-soft/20 px-3 text-xs font-bold text-success">
+          <span className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-success-soft/20 px-3 text-xs font-bold text-success">
             <Check size={14} aria-hidden="true" />
             {bt("원본 덮어쓰기 없음", "Original protected")}
           </span>
           <span
             data-testid="openai-assist-status-badge"
             className={cn(
-              "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-bold",
+              "inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-xs font-bold",
               openAiConfigured
-                ? "border-accent/40 bg-accent-soft text-accent"
-                : "border-line bg-card text-fg-2",
+                ? "bg-accent-soft text-accent"
+                : "bg-card text-fg-2",
             )}
           >
             <ShieldCheck size={14} aria-hidden="true" />
@@ -482,7 +482,7 @@ function StudioProjectAssistantPanelBody({
       {statusInfo && (!statusInfo.configured || modelRetired) ? (
         <p
           data-testid="openai-assist-key-notice"
-          className="mt-3 rounded-2xl border border-line bg-card/85 px-3.5 py-2.5 text-xs leading-5 text-fg-2"
+          className="mt-3 rounded-2xl bg-card/90 px-3.5 py-2.5 text-xs leading-5 text-fg-2"
         >
           {bt(
             statusInfo.setupNoticeKo,
@@ -513,11 +513,11 @@ function StudioProjectAssistantPanelBody({
                 setStatusMessage(null);
               }}
               className={cn(
-                "min-h-11 rounded-full border px-3 py-1.5 text-xs font-bold transition-colors",
+                "min-h-11 rounded-full px-3 py-1.5 text-xs font-bold transition-colors",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70",
                 active
-                  ? "border-accent bg-accent-soft text-accent"
-                  : "border-line bg-panel/70 text-fg-2 hover:border-accent/40 hover:text-fg",
+                  ? "bg-accent-soft text-accent ring-1 ring-inset ring-accent"
+                  : "bg-panel/80 text-fg-2 hover:bg-card hover:text-fg",
               )}
             >
               {modeItem.labelKo}
@@ -541,11 +541,11 @@ function StudioProjectAssistantPanelBody({
               aria-pressed={active}
               onClick={() => chooseSuggestion(suggestion)}
               className={cn(
-                "min-h-11 rounded-xl border px-3 text-xs font-bold transition-colors",
+                "min-h-11 rounded-xl px-3 text-xs font-bold transition-colors",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70",
                 active
-                  ? "border-accent bg-accent text-on-accent"
-                  : "border-line bg-card text-fg-2 hover:border-accent/40 hover:text-fg",
+                  ? "bg-accent text-on-accent"
+                  : "bg-card text-fg-2 hover:bg-raised hover:text-fg",
               )}
             >
               {l(suggestion.label.ko, suggestion.label.en)}
@@ -562,7 +562,7 @@ function StudioProjectAssistantPanelBody({
           >
             {bt("요청 내용", "Request")}
           </label>
-          <span className="text-[0.68rem] text-fg-3">
+          <span className="text-xs text-fg-3">
             {bt("탭을 옮겨도 작성 중인 초안이 유지돼요", "Draft kept across tabs")}
           </span>
         </div>

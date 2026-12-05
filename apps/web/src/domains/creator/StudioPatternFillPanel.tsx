@@ -105,7 +105,7 @@ function PatternSwatchGrid({
             )}
           >
             <span aria-hidden className="h-6 w-full rounded-md border border-line/60" style={patternPreviewCss(preview)} />
-            <span className={cn("truncate text-[0.72rem] text-fg-2 group-hover:text-fg", active && "text-fg")}>
+            <span className={cn("truncate text-xs text-fg-2 group-hover:text-fg", active && "text-fg")}>
               {def.label}
             </span>
           </button>
@@ -185,7 +185,7 @@ function SeamlessTileSection({
   return (
     <div className="space-y-2 border-t border-line/40 pt-2.5">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[0.72rem] font-semibold text-fg-3 uppercase tracking-wider">심리스 타일</p>
+        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">심리스 타일</p>
         <button
           type="button"
           aria-pressed={seamlessOn}
@@ -211,7 +211,7 @@ function SeamlessTileSection({
           className="block h-28 w-full rounded-lg border border-line/60 bg-card [image-rendering:pixelated]"
         />
       ) : (
-        <div className="rounded-lg border border-dashed border-line px-3 py-4 text-center text-[0.62rem] text-fg-3">
+        <div className="rounded-lg border border-dashed border-line px-3 py-4 text-center text-xs text-fg-3">
           {status === "loading" ? r3c07StatusText("studio.panelStatus.r3c07.patternFill.tileAnalyzing", "타일 픽셀을 분석하는 중...") : r3c07StatusText("studio.panelStatus.r3c07.patternFill.tileAnalysisUnavailable", "이 환경에서는 타일 픽셀 분석을 사용할 수 없어요.")}
         </div>
       )}
@@ -232,7 +232,7 @@ function SeamlessTileSection({
       />
 
       {/* 변환 전/후 이음새 점수 — 0%면 가장자리가 완전히 이어진 상태 */}
-      <p className="text-[0.62rem] tabular-nums text-fg-3" role="status" aria-live="polite">
+      <p className="text-xs tabular-nums text-fg-3" role="status" aria-live="polite">
         {analysis == null
           ? status === "loading"
             ? r3c07StatusText("studio.panelStatus.r3c07.patternFill.seamComputing", "이음새 점수를 계산하는 중...")
@@ -262,7 +262,7 @@ export function StudioPatternFillPanel({
     <div className="space-y-2">
       {/* 헤더 + 해제(그라데이션/단색 복귀) */}
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[0.72rem] font-semibold text-fg-3 uppercase tracking-wider">{title}</p>
+        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">{title}</p>
         <button
           type="button"
           onClick={() => onChange(null)}
@@ -276,7 +276,7 @@ export function StudioPatternFillPanel({
       </div>
 
       {/* 우선순위 규약 힌트 — 패턴 > 그라데이션 > 단색 */}
-      <p className="text-[0.72rem] text-fg-3">
+      <p className="text-xs text-fg-3">
         {current == null
           ? "스와치를 고르면 바로 적용돼요. 패턴은 그라데이션이나 단색보다 먼저 적용돼요."
           : "패턴이 그라데이션·단색 채우기보다 우선 적용되고 있어요."}
@@ -362,7 +362,7 @@ export function StudioPatternFillPanel({
         ) : null}
       </div>
 
-      <p className="text-[0.62rem] tabular-nums text-fg-3" role="status" aria-live="polite">
+      <p className="text-xs tabular-nums text-fg-3" role="status" aria-live="polite">
         {query ? `검색 결과 ${visiblePatterns.length}개` : `패턴 ${visiblePatterns.length}개`}
       </p>
 
@@ -371,7 +371,7 @@ export function StudioPatternFillPanel({
       ) : (
         <div className="rounded-lg border border-dashed border-line px-3 py-4 text-center">
           <p className="text-xs font-semibold text-fg-2">{r3c07StatusText("studio.panelStatus.r3c07.patternFill.patternsEmpty", "일치하는 패턴이 없어요")}</p>
-          <p className="mt-1 text-[0.62rem] text-fg-3">‘번개’, ‘벽돌’, ‘스파클’처럼 모양으로 찾아보세요.</p>
+          <p className="mt-1 text-xs text-fg-3">‘번개’, ‘벽돌’, ‘스파클’처럼 모양으로 찾아보세요.</p>
         </div>
       )}
     </div>

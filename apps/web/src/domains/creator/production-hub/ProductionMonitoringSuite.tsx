@@ -381,7 +381,7 @@ export function ProductionMonitoringSuite() {
             borderRadius: "8px",
             background: "#f8fafc",
             border: "1px solid #cbd5e1",
-            fontSize: "0.73rem",
+            fontSize: "0.75rem",
           }}
         >
           <strong>CSV 내보내기 미리보기 ({filteredRows.length}행 · {visibleColumns.length}컬럼):</strong>

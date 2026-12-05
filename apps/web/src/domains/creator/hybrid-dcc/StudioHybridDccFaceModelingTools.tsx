@@ -133,7 +133,7 @@ function DistanceHandle({ model, hintId }: { readonly model: StudioHybridDccFace
           style={{ left: `${fraction * 100}%` }}
         />
       </div>
-      <div className="flex justify-between text-[10px] tabular-nums text-fg-3" aria-hidden="true">
+      <div className="flex justify-between text-xs tabular-nums text-fg-3" aria-hidden="true">
         <span>{formatStudioFaceModelingDistance(bounds.min)} m</span>
         <span>{formatStudioFaceModelingDistance(bounds.max)} m</span>
       </div>
@@ -173,7 +173,7 @@ function DistanceControls({
     <div className="space-y-2">
       {tool === "offset" ? (
         <fieldset className="min-w-0" disabled={Boolean(model.unavailable)}>
-          <legend className="mb-1 text-[11px] text-fg-3">{bt("오프셋 방향", "Offset direction")}</legend>
+          <legend className="mb-1 text-xs text-fg-3">{bt("오프셋 방향", "Offset direction")}</legend>
           <div className="grid grid-cols-2 gap-1.5">
             {DIRECTIONS.map((direction) => (
               <label key={direction} className="relative block">
@@ -193,7 +193,7 @@ function DistanceControls({
         </fieldset>
       ) : null}
       <div className="grid gap-1">
-        <label htmlFor={`${id}-distance`} className="text-[11px] text-fg-2">
+        <label htmlFor={`${id}-distance`} className="text-xs text-fg-2">
           {bt("거리 (m)", "Distance (m)")}
         </label>
         <div className="flex items-center gap-2">
@@ -220,7 +220,7 @@ function DistanceControls({
         </div>
       </div>
       <DistanceHandle model={model} hintId={hintId} />
-      <div id={hintId} className="space-y-0.5 text-[11px] leading-relaxed text-fg-3">
+      <div id={hintId} className="space-y-0.5 text-xs leading-relaxed text-fg-3">
         <p>{describeStudioFaceModelingDistanceHint(bt, tool, model.range?.allowed ?? null)}</p>
         <p>{describeStudioFaceModelingEntryHint(bt)}</p>
         <p>{describeStudioFaceModelingKeyHint(bt, model.stepSize)}</p>
@@ -251,14 +251,14 @@ function FaceModelingBody({ model }: { readonly model: StudioHybridDccFaceModeli
   };
   return (
     <div className="space-y-3 border-t border-line p-3" data-studio-hybrid-dcc-face-modeling-body="true">
-      <p className="text-[11px] leading-relaxed text-fg-3">
+      <p className="text-xs leading-relaxed text-fg-3">
         {bt(
           "면을 선택한 뒤 거리, 도형, 경로를 입력해 모델링해요. 확정하기 전에는 3D 화면에 미리보기만 보이고 문서와 되돌리기 기록은 바뀌지 않으며, 확정은 되돌리기 한 번으로 원래대로 돌아가요.",
           "Select a face, then enter a distance, shape or path. Until you confirm, only a preview shows in the 3D view and neither the document nor the undo history changes; confirming is a single undo step.",
         )}
       </p>
       <fieldset className="min-w-0">
-        <legend className="mb-1 text-[11px] text-fg-3">{bt("면 모델링 도구", "Face modeling tool")}</legend>
+        <legend className="mb-1 text-xs text-fg-3">{bt("면 모델링 도구", "Face modeling tool")}</legend>
         <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
           {TOOLS.map((candidate) => (
             <label key={candidate} className="relative block">
@@ -277,7 +277,7 @@ function FaceModelingBody({ model }: { readonly model: StudioHybridDccFaceModeli
         </div>
       </fieldset>
       <p className="text-xs leading-relaxed text-fg-2">{studioFaceModelingToolSummary(bt, tool)}</p>
-      <p className="text-[11px] tabular-nums text-fg-3" data-state={state} data-studio-hybrid-dcc-face-modeling-state="true">
+      <p className="text-xs tabular-nums text-fg-3" data-state={state} data-studio-hybrid-dcc-face-modeling-state="true">
         {formatI18nTemplate(bt("도구 {tool} · 선택한 면 {count}개 · 상태 {state}", "Tool {tool} · {count} faces selected · State {state}"), {
           tool: studioFaceModelingToolLabel(bt, tool),
           count: model.selectionCount,

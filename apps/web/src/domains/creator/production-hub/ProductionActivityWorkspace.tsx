@@ -1,4 +1,4 @@
-import { Activity, Camera, Link2Off, Share2, Sparkles } from "lucide-react";
+import { Activity, Camera, Link2Off, Share2, Compass } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -182,7 +182,7 @@ export function ProductionActivityWorkspace({
 
       {feed.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-line bg-card p-8 text-center">
-          <Sparkles className="mx-auto size-6 text-fg-3" aria-hidden="true" />
+          <Compass className="mx-auto size-6 text-fg-3" aria-hidden="true" />
           <p className="mt-2 text-sm font-bold text-fg">
             {filter === "mine"
               ? bt("나와 관련된 활동이 아직 없어요", "No activity related to you yet")
@@ -215,13 +215,13 @@ export function ProductionActivityWorkspace({
                         {/* 회수 항목은 서버가 회수자를 기록하지 않아 행위자 대신 시스템으로 표시한다. */}
                         <span className="font-bold">{entry.actorName ?? bt("시스템", "System")}</span>
                         {entry.actorIsViewer ? (
-                          <span className="ml-1.5 rounded-full bg-accent-soft px-1.5 py-0.5 text-[0.625rem] font-bold text-accent">
+                          <span className="ml-1.5 rounded-full bg-accent-soft px-1.5 py-0.5 text-xs font-bold text-accent">
                             {bt("나", "You")}
                           </span>
                         ) : null}
                         <span className="text-fg-2"> · {bt(meta.label.ko, meta.label.en)}</span>
                       </p>
-                      <p className="mt-0.5 truncate text-[0.6875rem] text-fg-3">
+                      <p className="mt-0.5 truncate text-xs text-fg-3">
                         {bt("원고", "Manuscript")}
                         {" · "}
                         {entry.artifactTitle}
@@ -229,7 +229,7 @@ export function ProductionActivityWorkspace({
                         {entry.snapshotName}
                         {entry.permission ? ` · ${sharePermissionLabel(bt, entry.permission)}` : ""}
                       </p>
-                      <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[0.625rem] text-fg-3">
+                      <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-fg-3">
                         <span>{formatDateTime(entry.occurredAt)}</span>
                         <Link
                           to={entry.href}
@@ -256,21 +256,21 @@ export function ProductionActivityWorkspace({
                     <p className="text-xs leading-5 text-fg">
                       <span className="font-bold">{entry.actorName ?? bt("시스템", "System")}</span>
                       {entry.actorIsViewer ? (
-                        <span className="ml-1.5 rounded-full bg-accent-soft px-1.5 py-0.5 text-[0.625rem] font-bold text-accent">
+                        <span className="ml-1.5 rounded-full bg-accent-soft px-1.5 py-0.5 text-xs font-bold text-accent">
                           {bt("나", "You")}
                         </span>
                       ) : null}
                       <span className="text-fg-2"> · {productionActivityLabel(event.action, bt)}</span>
                     </p>
-                    <p className="mt-0.5 truncate text-[0.6875rem] text-fg-3">
+                    <p className="mt-0.5 truncate text-xs text-fg-3">
                       {bt(entry.targetKindLabel.ko, entry.targetKindLabel.en)}
                       {" · "}
                       {entry.targetTitle ?? shortenProductionActivityId(event.targetId)}
                     </p>
                     {event.reason ? (
-                      <p className="mt-1 text-[0.6875rem] leading-4 text-fg-2">{event.reason}</p>
+                      <p className="mt-1 text-xs leading-4 text-fg-2">{event.reason}</p>
                     ) : null}
-                    <p className="mt-1 text-[0.625rem] text-fg-3">
+                    <p className="mt-1 text-xs text-fg-3">
                       {bt(`${event.aggregateRevision}번째 변경`, `Change #${event.aggregateRevision}`)}
                       {" · "}
                       {formatDateTime(event.occurredAt)}

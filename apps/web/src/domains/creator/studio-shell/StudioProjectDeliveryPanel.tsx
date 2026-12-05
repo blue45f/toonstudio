@@ -135,7 +135,7 @@ function Metric({ label, value }: { readonly label: string; readonly value: stri
   useBilingualI18nRevision();
   return (
     <div className="rounded-xl border border-line bg-panel p-3">
-      <p className="text-[0.65rem] font-semibold text-fg-3">{label}</p>
+      <p className="text-xs font-semibold text-fg-3">{label}</p>
       <b className="mt-1 block truncate text-base text-fg">{value}</b>
     </div>
   );
@@ -157,10 +157,10 @@ function StatusPanel({
     <div className="rounded-2xl border border-line bg-panel p-4">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h3 className="text-sm font-black text-fg">{title}</h3>
+          <h3 className="text-sm font-bold text-fg">{title}</h3>
           <p className="mt-1 text-xs leading-5 text-fg-3">{description}</p>
         </div>
-        <span className={cn("shrink-0 rounded-full border px-2.5 py-1 text-[0.65rem] font-black", statusTone(status))}>
+        <span className={cn("shrink-0 rounded-full border px-2.5 py-1 text-xs font-bold", statusTone(status))}>
           {labelForStatus(status, l)}
         </span>
       </div>
@@ -421,10 +421,10 @@ export function StudioProjectDeliveryPanel({
     <section className="rounded-3xl border border-line bg-card p-4 pb-24 shadow-sm sm:p-6 sm:pb-6" aria-labelledby="delivery-title">
       <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
         <div>
-          <p className="flex items-center gap-2 text-[0.65rem] font-black uppercase tracking-[0.16em] text-accent">
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-accent">
             <PackageCheck size={14} aria-hidden="true" /> DELIVERY
           </p>
-          <h2 id="delivery-title" className="mt-2 text-2xl font-black tracking-tight text-fg">
+          <h2 id="delivery-title" className="mt-2 text-2xl font-bold tracking-tight text-fg">
             {bt("검사한 결과를 안전하게 전달", "Deliver validated work safely")}
           </h2>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
@@ -449,7 +449,7 @@ export function StudioProjectDeliveryPanel({
             aria-selected={deliveryView === id}
             onClick={() => setDeliveryView(id)}
             className={cn(
-              "inline-flex min-h-11 items-center gap-2 rounded-xl border px-3 text-xs font-black transition-colors",
+              "inline-flex min-h-11 items-center gap-2 rounded-xl border px-3 text-xs font-bold transition-colors",
               deliveryView === id
                 ? "border-accent bg-accent text-on-accent"
                 : "border-line bg-panel text-fg-2 hover:border-accent/40 hover:text-fg",
@@ -469,10 +469,10 @@ export function StudioProjectDeliveryPanel({
           >
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div>
-                <p className="flex items-center gap-2 text-[0.65rem] font-black uppercase tracking-[0.14em] text-accent">
+                <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-accent">
                   <FileCheck2 size={14} aria-hidden="true" /> 1. PLATFORM CHECK
                 </p>
-                <h3 id="platform-readiness-title" className="mt-1 text-lg font-black text-fg">
+                <h3 id="platform-readiness-title" className="mt-1 text-lg font-bold text-fg">
                   {bt("올릴 곳을 고르고 규격부터 확인", "Choose a destination and check its rules")}
                 </h3>
                 <p className="mt-1 max-w-3xl text-xs leading-5 text-fg-3">
@@ -480,7 +480,7 @@ export function StudioProjectDeliveryPanel({
                 </p>
               </div>
               <span className={cn(
-                "w-fit rounded-full border px-2.5 py-1 text-[0.65rem] font-black",
+                "w-fit rounded-full border px-2.5 py-1 text-xs font-bold",
                 platformDeliveryPlan.requiresOfficialRecheck
                   ? "border-warning/35 bg-warning-soft/15 text-warning"
                   : "border-success/30 bg-success-soft/15 text-success",
@@ -495,7 +495,7 @@ export function StudioProjectDeliveryPanel({
 
             <div className="mt-4 grid gap-5 xl:grid-cols-[20rem_minmax(0,1fr)]">
               <div className="space-y-4">
-                <label className="block text-xs font-black text-fg-2">
+                <label className="block text-xs font-bold text-fg-2">
                   {bt("원고", "Manuscript")}
                   <select
                     value={selectedDocument?.id ?? ""}
@@ -513,7 +513,7 @@ export function StudioProjectDeliveryPanel({
                     ))}
                   </select>
                 </label>
-                <label className="block text-xs font-black text-fg-2">
+                <label className="block text-xs font-bold text-fg-2">
                   {bt("게시 플랫폼", "Publishing platform")}
                   <select
                     value={platformId}
@@ -534,7 +534,7 @@ export function StudioProjectDeliveryPanel({
                     ))}
                   </select>
                 </label>
-                <label className="block text-xs font-black text-fg-2">
+                <label className="block text-xs font-bold text-fg-2">
                   {bt("출력 형식", "Output format")}
                   <select
                     value={selectedFormat}
@@ -556,7 +556,7 @@ export function StudioProjectDeliveryPanel({
                 ) : null}
                 {!selectedDocument ? (
                   <div className="rounded-2xl border border-warning/35 bg-warning-soft/15 p-4">
-                    <h4 className="flex items-center gap-2 text-sm font-black text-fg">
+                    <h4 className="flex items-center gap-2 text-sm font-bold text-fg">
                       <Smartphone size={17} className="text-warning" aria-hidden="true" />
                       {bt("확인할 웹툰 원고가 없어요", "No webtoon manuscript to validate")}
                     </h4>
@@ -572,7 +572,7 @@ export function StudioProjectDeliveryPanel({
                   </div>
                 ) : platformDeliveryPlan.status === "needs-document-size" ? (
                   <div className="rounded-2xl border border-warning/35 bg-warning-soft/15 p-4">
-                    <h4 className="flex items-center gap-2 text-sm font-black text-fg">
+                    <h4 className="flex items-center gap-2 text-sm font-bold text-fg">
                       <CircleAlert size={17} className="text-warning" aria-hidden="true" />
                       {bt("원고 크기 정보가 필요해요", "Manuscript dimensions are required")}
                     </h4>
@@ -615,7 +615,7 @@ export function StudioProjectDeliveryPanel({
                             className={cn("rounded-xl border px-3 py-2", statusTone(issue.grade))}
                           >
                             <p className="text-xs font-bold">{issue.message}</p>
-                            <p className="mt-1 text-[0.68rem] leading-5 opacity-90">{issue.recommendation}</p>
+                            <p className="mt-1 text-xs leading-5 opacity-90">{issue.recommendation}</p>
                           </article>
                         ))}
                       </div>
@@ -648,14 +648,14 @@ export function StudioProjectDeliveryPanel({
 
           <section className="border-t border-line pt-5" aria-labelledby="delivery-method-title">
             <div>
-              <p className="text-[0.65rem] font-black uppercase tracking-[0.14em] text-accent">2. DELIVERY METHOD</p>
-              <h3 id="delivery-method-title" className="mt-1 text-lg font-black text-fg">
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">2. DELIVERY METHOD</p>
+              <h3 id="delivery-method-title" className="mt-1 text-lg font-bold text-fg">
                 {bt("검사 결과를 어떻게 전달할까요?", "How should the validated work be delivered?")}
               </h3>
             </div>
             <div className="mt-4 grid gap-5 xl:grid-cols-[20rem_minmax(0,1fr)]">
               <div className="space-y-4">
-            <label className="block text-xs font-black text-fg-2">
+            <label className="block text-xs font-bold text-fg-2">
               {bt("연결 방식", "Connection mode")}
               <select
                 value={connector.id}
@@ -675,7 +675,7 @@ export function StudioProjectDeliveryPanel({
                 ))}
               </select>
             </label>
-            <label className="block text-xs font-black text-fg-2">
+            <label className="block text-xs font-bold text-fg-2">
               {bt("예약 게시", "Schedule")}
               <input
                 type="datetime-local"
@@ -707,7 +707,7 @@ export function StudioProjectDeliveryPanel({
           <div className="space-y-3">
             {!preflight ? (
               <div className="rounded-2xl border border-warning/35 bg-warning-soft/15 p-4">
-                <h3 className="flex items-center gap-2 text-sm font-black text-fg">
+                <h3 className="flex items-center gap-2 text-sm font-bold text-fg">
                   <CircleAlert size={17} className="text-warning" aria-hidden="true" />
                   {bt("먼저 내보내기 사전검사를 실행해 주세요", "Run export preflight first")}
                 </h3>
@@ -768,8 +768,8 @@ export function StudioProjectDeliveryPanel({
         <div className="mt-5 space-y-4">
           <div className="flex flex-col gap-3 rounded-xl border border-line bg-panel/55 p-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-[0.65rem] font-semibold text-fg-3">{bt("대상 플랫폼", "Target platform")}</p>
-              <p className="mt-1 text-sm font-black text-fg">{platformSpec.name}</p>
+              <p className="text-xs font-semibold text-fg-3">{bt("대상 플랫폼", "Target platform")}</p>
+              <p className="mt-1 text-sm font-bold text-fg">{platformSpec.name}</p>
             </div>
             <button
               type="button"

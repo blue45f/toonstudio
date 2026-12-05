@@ -224,7 +224,7 @@ export function StudioGen3dFeatureWorkbench({
         <summary className="cursor-pointer font-semibold text-fg">
           Tripo Studio V3 3원 모델 라우터 (v3.1 / P1 / P2) & 12단계 후처리 체인 & 5종 신체 비율·포즈 설정
         </summary>
-        <div className="mt-2 grid grid-cols-1 gap-3 text-[0.72rem] text-fg-2 md:grid-cols-3">
+        <div className="mt-2 grid grid-cols-1 gap-3 text-xs text-fg-2 md:grid-cols-3">
           {/* Column 1: Prompt + Dual/Triple Model Router */}
           <div className="flex flex-col gap-1.5">
             <span className="font-medium text-fg">
@@ -245,7 +245,7 @@ export function StudioGen3dFeatureWorkbench({
                   data-testid={`tripo3d-mode-${m}`}
                   aria-pressed={gen3dMode === m}
                   onClick={() => setGen3dMode(m)}
-                  className={`rounded border px-1.5 py-0.5 text-[0.66rem] ${
+                  className={`rounded border px-1.5 py-0.5 text-xs ${
                     gen3dMode === m
                       ? "border-accent bg-accent-soft font-semibold text-fg"
                       : "border-line bg-panel text-fg-2"
@@ -261,7 +261,7 @@ export function StudioGen3dFeatureWorkbench({
               aria-label="3D 생성 프롬프트"
               value={gen3dPrompt}
               onChange={(e) => setGen3dPrompt(e.target.value)}
-              className="rounded border border-line bg-panel px-2 py-1 text-[0.7rem] text-fg"
+              className="rounded border border-line bg-panel px-2 py-1 text-xs text-fg"
             />
             <div className="flex flex-wrap items-center gap-1.5">
               {(["auto", "H3.1-20260901", "v3.1-20260211", "P1-20260311", "P2-20260801"] as const).map((ver) => (
@@ -271,7 +271,7 @@ export function StudioGen3dFeatureWorkbench({
                   data-testid={`tripo3d-model-${ver}`}
                   aria-pressed={requestedModel === ver}
                   onClick={() => setRequestedModel(ver)}
-                  className={`rounded border px-1.5 py-0.5 text-[0.65rem] ${
+                  className={`rounded border px-1.5 py-0.5 text-xs ${
                     requestedModel === ver
                       ? "border-accent bg-accent-soft font-semibold text-fg"
                       : "border-line bg-panel text-fg-2"
@@ -310,11 +310,11 @@ export function StudioGen3dFeatureWorkbench({
                 <span>v3.5 Delight</span>
               </label>
             </div>
-            <span data-testid="tripo3d-selected-model-readout" className="text-[0.68rem] text-fg-3">
+            <span data-testid="tripo3d-selected-model-readout" className="text-xs text-fg-3">
               선택된 모델: <strong>{gen3dPlan.selectedModel}</strong> ({gen3dPlan.routeReasonKo})
             </span>
             {gen3dPlan.strippedParams.length > 0 && (
-              <span data-testid="tripo3d-stripped-params-readout" className="text-[0.65rem] text-fg-3">
+              <span data-testid="tripo3d-stripped-params-readout" className="text-xs text-fg-3">
                 P1 자동 제거 파라미터: <code>{gen3dPlan.strippedParams.join(", ")}</code>
               </span>
             )}
@@ -333,7 +333,7 @@ export function StudioGen3dFeatureWorkbench({
                   data-testid={`tripo3d-chain-${step}`}
                   aria-pressed={chainSteps.includes(step)}
                   onClick={() => toggleChainStep(step)}
-                  className={`rounded border px-1.5 py-0.5 text-[0.65rem] ${
+                  className={`rounded border px-1.5 py-0.5 text-xs ${
                     chainSteps.includes(step)
                       ? "border-accent bg-accent-soft font-semibold text-fg"
                       : "border-line bg-panel text-fg-2"
@@ -351,7 +351,7 @@ export function StudioGen3dFeatureWorkbench({
                   data-testid={`tripo3d-rigtype-${rt}`}
                   aria-pressed={rigType === rt}
                   onClick={() => setRigType(rt)}
-                  className={`rounded border px-1.5 py-0.5 text-[0.64rem] ${
+                  className={`rounded border px-1.5 py-0.5 text-xs ${
                     rigType === rt
                       ? "border-accent bg-accent-soft font-semibold text-fg"
                       : "border-line bg-panel text-fg-2"
@@ -369,7 +369,7 @@ export function StudioGen3dFeatureWorkbench({
                   data-testid={`tripo3d-rigspec-${spec}`}
                   aria-pressed={rigSpec === spec}
                   onClick={() => setRigSpec(spec)}
-                  className={`rounded border px-1.5 py-0.5 text-[0.64rem] ${
+                  className={`rounded border px-1.5 py-0.5 text-xs ${
                     rigSpec === spec
                       ? "border-accent bg-accent-soft font-semibold text-fg"
                       : "border-line bg-panel text-fg-2"
@@ -385,7 +385,7 @@ export function StudioGen3dFeatureWorkbench({
                   data-testid={`tripo3d-format-${fmt}`}
                   aria-pressed={exportFormat === fmt}
                   onClick={() => setExportFormat(fmt)}
-                  className={`rounded border px-1.5 py-0.5 text-[0.64rem] ${
+                  className={`rounded border px-1.5 py-0.5 text-xs ${
                     exportFormat === fmt
                       ? "border-accent bg-accent-soft font-semibold text-fg"
                       : "border-line bg-panel text-fg-2"
@@ -395,7 +395,7 @@ export function StudioGen3dFeatureWorkbench({
                 </button>
               ))}
             </div>
-            <span data-testid="tripo3d-chain-validation-readout" className="text-[0.67rem] text-fg-3">
+            <span data-testid="tripo3d-chain-validation-readout" className="text-xs text-fg-3">
               {gen3dPlan.valid
                 ? `검증 통과 · 모션: ${
                     gen3dPlan.skippedRetarget
@@ -404,7 +404,7 @@ export function StudioGen3dFeatureWorkbench({
                   }`
                 : `차단됨: ${gen3dPlan.hardErrors[0]}`}
             </span>
-            <span className="text-[0.65rem] text-fg-3">
+            <span className="text-xs text-fg-3">
               P2 로컬 BBox 리두 영역: <code>{p2BBoxPreview.dimensions.join("×")}m</code> (부피{" "}
               {p2BBoxPreview.volumeCubicUnits}m³)
             </span>
@@ -423,7 +423,7 @@ export function StudioGen3dFeatureWorkbench({
                   data-testid={`tripo3d-pose-${pt}`}
                   aria-pressed={poseType === pt}
                   onClick={() => setPoseType(pt)}
-                  className={`rounded border px-2 py-0.5 text-[0.66rem] ${
+                  className={`rounded border px-2 py-0.5 text-xs ${
                     poseType === pt
                       ? "border-accent bg-accent-soft font-semibold text-fg"
                       : "border-line bg-panel text-fg-2"
@@ -442,12 +442,12 @@ export function StudioGen3dFeatureWorkbench({
                     motionLabelKo: gen3dPlan.swappedAnimations[0] ?? "preset:idle",
                   });
                 }}
-                className="ml-auto rounded border border-accent bg-accent-soft px-2 py-0.5 text-[0.66rem] font-semibold text-fg"
+                className="ml-auto rounded border border-accent bg-accent-soft px-2 py-0.5 text-xs font-semibold text-fg"
               >
                 마네킹 체형 반영
               </button>
             </div>
-            <div className="grid grid-cols-2 gap-1 text-[0.65rem]">
+            <div className="grid grid-cols-2 gap-1 text-xs">
               <label className="flex items-center justify-between gap-1">
                 <span>두신 비율 ({headHeightRatio.toFixed(2)})</span>
                 <input
@@ -495,7 +495,7 @@ export function StudioGen3dFeatureWorkbench({
             </div>
             <div
               data-testid="tripo3d-prerun-plan-card"
-              className="rounded border border-line/80 bg-panel p-1.5 text-[0.66rem]"
+              className="rounded border border-line/80 bg-panel p-1.5 text-xs"
             >
               <div>
                 예상 크레딧: <strong>{gen3dPlan.estimatedCredits} cr</strong> (~$
@@ -504,7 +504,7 @@ export function StudioGen3dFeatureWorkbench({
               </div>
               <code
                 data-testid="tripo3d-cli-preview"
-                className="mt-0.5 block truncate text-[0.62rem] text-fg-3"
+                className="mt-0.5 block truncate text-xs text-fg-3"
               >
                 {gen3dPlan.cliCommandPreview}
               </code>
@@ -522,7 +522,7 @@ export function StudioGen3dFeatureWorkbench({
           경쟁사 REA 전체 역공학 통합 워크벤치 (Hyper3D Rodin Gen-2.5 · Deemos Bang · Meshy LOD ·
           Sloyd/CSM 배경 클러스터)
         </summary>
-        <div className="mt-2 grid grid-cols-1 gap-3 text-[0.72rem] text-fg-2 md:grid-cols-3">
+        <div className="mt-2 grid grid-cols-1 gap-3 text-xs text-fg-2 md:grid-cols-3">
           {/* Column 1: Hyper3D Rodin Gen-2.5 & Deemos Bang Dual-Card Stack */}
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between">
@@ -532,7 +532,7 @@ export function StudioGen3dFeatureWorkbench({
               <span
                 data-testid="rodin-version-badge"
                 style={{ background: pro3dPlan.badgeStyle }}
-                className="rounded px-2 py-0.5 text-[0.64rem] font-bold text-white"
+                className="rounded px-2 py-0.5 text-xs font-bold text-on-scrim"
               >
                 {pro3dPlan.effectiveVersion} · {pro3dPlan.subMode}
               </span>
@@ -545,7 +545,7 @@ export function StudioGen3dFeatureWorkbench({
                   data-testid={`rodin-card-${cm}`}
                   aria-pressed={pro3dCardMode === cm}
                   onClick={() => setPro3dCardMode(cm)}
-                  className={`rounded border px-2 py-0.5 text-[0.66rem] ${
+                  className={`rounded border px-2 py-0.5 text-xs ${
                     pro3dCardMode === cm
                       ? "border-accent bg-accent-soft font-semibold text-fg"
                       : "border-line bg-panel text-fg-2"
@@ -562,7 +562,7 @@ export function StudioGen3dFeatureWorkbench({
                   disabled={pro3dPlan.versionLockedByEditingCard && ver === "Gen-1.5"}
                   aria-pressed={pro3dPlan.effectiveVersion === ver}
                   onClick={() => setPro3dVersion(ver)}
-                  className={`rounded border px-1.5 py-0.5 text-[0.65rem] ${
+                  className={`rounded border px-1.5 py-0.5 text-xs ${
                     pro3dPlan.effectiveVersion === ver
                       ? "border-accent bg-accent-soft font-semibold text-fg"
                       : "border-line bg-panel text-fg-2 disabled:opacity-40"
@@ -578,7 +578,7 @@ export function StudioGen3dFeatureWorkbench({
                   data-testid={`rodin-submode-${sm}`}
                   aria-pressed={pro3dSubMode === sm}
                   onClick={() => setPro3dSubMode(sm)}
-                  className={`rounded border px-1.5 py-0.5 text-[0.64rem] ${
+                  className={`rounded border px-1.5 py-0.5 text-xs ${
                     pro3dSubMode === sm
                       ? "border-accent bg-accent-soft font-semibold text-fg"
                       : "border-line bg-panel text-fg-2"
@@ -596,7 +596,7 @@ export function StudioGen3dFeatureWorkbench({
                   data-testid={`rodin-controlnet-${cn}`}
                   aria-pressed={controlNetMode === cn}
                   onClick={() => setControlNetMode(cn)}
-                  className={`rounded border px-1.5 py-0.5 text-[0.64rem] ${
+                  className={`rounded border px-1.5 py-0.5 text-xs ${
                     controlNetMode === cn
                       ? "border-accent bg-accent-soft font-semibold text-fg"
                       : "border-line bg-panel text-fg-2"
@@ -614,7 +614,7 @@ export function StudioGen3dFeatureWorkbench({
                   data-testid={`rodin-effort-${eff.id}`}
                   aria-pressed={thinkingEffort === eff.id}
                   onClick={() => setThinkingEffort(eff.id)}
-                  className={`rounded border px-1.5 py-0.5 text-[0.63rem] ${
+                  className={`rounded border px-1.5 py-0.5 text-xs ${
                     thinkingEffort === eff.id
                       ? "border-accent bg-accent-soft font-semibold text-fg"
                       : "border-line bg-panel text-fg-2"
@@ -633,7 +633,7 @@ export function StudioGen3dFeatureWorkbench({
                     data-testid={`rodin-edit-op-${op}`}
                     aria-pressed={editOperation === op}
                     onClick={() => setEditOperation(op)}
-                    className={`rounded border px-2 py-0.5 text-[0.65rem] ${
+                    className={`rounded border px-2 py-0.5 text-xs ${
                       editOperation === op
                         ? "border-accent bg-accent-soft font-semibold text-fg"
                         : "border-line bg-panel text-fg-2"
@@ -644,7 +644,7 @@ export function StudioGen3dFeatureWorkbench({
                 ))}
               </div>
             )}
-            <span data-testid="rodin-plan-readout" className="text-[0.66rem] text-fg-3">
+            <span data-testid="rodin-plan-readout" className="text-xs text-fg-3">
               {pro3dPlan.controlNetSummaryKo} · Thinking:{" "}
               <strong>{pro3dPlan.thinkingEffort?.labelKo ?? "N/A (Gen-1.5)"}</strong>
               {pro3dPlan.deemosBangPartsEnabled ? " · Deemos Bang 파트 분할 활성" : ""}
@@ -656,7 +656,7 @@ export function StudioGen3dFeatureWorkbench({
             <span className="font-medium text-fg">
               Meshy AI 4단계 웹툰 LOD 래더 & Albedo 디라이팅
             </span>
-            <div className="flex items-center gap-2 text-[0.66rem]">
+            <div className="flex items-center gap-2 text-xs">
               <span>기준 폴리곤 ({faceLimit.toLocaleString()} faces)</span>
               <input
                 type="range"
@@ -668,7 +668,7 @@ export function StudioGen3dFeatureWorkbench({
                 onChange={(e) => setFaceLimit(Number(e.target.value))}
               />
             </div>
-            <div className="grid grid-cols-2 gap-1 text-[0.64rem]">
+            <div className="grid grid-cols-2 gap-1 text-xs">
               {lodLadder.map((stage) => (
                 <div
                   key={stage.stage}
@@ -676,11 +676,11 @@ export function StudioGen3dFeatureWorkbench({
                   className="rounded border border-line/70 bg-panel px-1.5 py-1"
                 >
                   <strong>{stage.stage}</strong>: {stage.targetFaces.toLocaleString()} faces
-                  <div className="text-[0.6rem] text-fg-3">{stage.roleKo}</div>
+                  <div className="text-xs text-fg-3">{stage.roleKo}</div>
                 </div>
               ))}
             </div>
-            <span data-testid="meshy-delight-readout" className="text-[0.66rem] text-fg-3">
+            <span data-testid="meshy-delight-readout" className="text-xs text-fg-3">
               그림자 제거율: <strong>{delightMetrics.shadowRemovalPercent}%</strong> · 하이라이트 억제:{" "}
               <strong>{delightMetrics.specularSuppressionPercent}%</strong> · 툰 셰이더 호환:{" "}
               <strong>{delightMetrics.toonShaderReady ? "READY" : "RAW"}</strong>
@@ -706,7 +706,7 @@ export function StudioGen3dFeatureWorkbench({
                   data-testid={`bgcluster-preset-${preset.id}`}
                   aria-pressed={bgPresetId === preset.id}
                   onClick={() => setBgPresetId(preset.id)}
-                  className={`rounded border px-1.5 py-0.5 text-[0.65rem] ${
+                  className={`rounded border px-1.5 py-0.5 text-xs ${
                     bgPresetId === preset.id
                       ? "border-accent bg-accent-soft font-semibold text-fg"
                       : "border-line bg-panel text-fg-2"
@@ -716,7 +716,7 @@ export function StudioGen3dFeatureWorkbench({
                 </button>
               ))}
             </div>
-            <div className="flex flex-wrap items-center gap-1.5 text-[0.65rem]">
+            <div className="flex flex-wrap items-center gap-1.5 text-xs">
               <label className="flex items-center gap-1">
                 <span>층수 ({floorCount}F)</span>
                 <input
@@ -734,7 +734,7 @@ export function StudioGen3dFeatureWorkbench({
                   data-testid={`bgcluster-cam-${plane}`}
                   aria-pressed={cameraPlane === plane}
                   onClick={() => setCameraPlane(plane)}
-                  className={`rounded border px-1.5 py-0.5 text-[0.64rem] ${
+                  className={`rounded border px-1.5 py-0.5 text-xs ${
                     cameraPlane === plane
                       ? "border-accent bg-accent-soft font-semibold text-fg"
                       : "border-line bg-panel text-fg-2"
@@ -746,7 +746,7 @@ export function StudioGen3dFeatureWorkbench({
             </div>
             <div
               data-testid="bgcluster-summary-readout"
-              className="rounded border border-line/70 bg-panel p-1.5 text-[0.65rem]"
+              className="rounded border border-line/70 bg-panel p-1.5 text-xs"
             >
               <div>
                 <strong>{bgClusterPlan.labelKo}</strong>
@@ -757,7 +757,7 @@ export function StudioGen3dFeatureWorkbench({
                 <strong>{bgClusterPlan.totalEstimatedFaces.toLocaleString()}</strong> faces · FOV{" "}
                 {bgClusterPlan.cameraFovDeg}°
               </div>
-              <div className="mt-0.5 text-[0.6rem] text-fg-3">
+              <div className="mt-0.5 text-xs text-fg-3">
                 벤치마크 내재화 ({STUDIO_3D_COMPETITOR_REA_BENCHMARKS.length}개 플랫폼):{" "}
                 {STUDIO_3D_COMPETITOR_REA_BENCHMARKS.map((b) => b.name).join(" · ")}
               </div>

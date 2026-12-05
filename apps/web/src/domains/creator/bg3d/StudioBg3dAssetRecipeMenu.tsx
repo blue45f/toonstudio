@@ -46,7 +46,7 @@ export function StudioBg3dAssetRecipeMenu({ id, entryName, recipes, disabled, on
             onEscape();
           }}
         >
-          <span className="block text-[0.68rem] font-bold text-fg">{recipe.label}</span>
+          <span className="block text-xs font-bold text-fg">{recipe.label}</span>
           <span id={`${id}-${recipe.id}`} className="mt-0.5 block text-xs leading-snug text-fg-2">
             {recipe.description}
           </span>

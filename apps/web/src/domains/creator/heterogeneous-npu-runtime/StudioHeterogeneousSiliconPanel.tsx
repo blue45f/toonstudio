@@ -339,10 +339,10 @@ export function StudioHeterogeneousSiliconPanel(props: StudioHeterogeneousSilico
                 className={`${isSelected ? BTN_ACTIVE : BTN_OUTLINE} flex-col items-start justify-start p-3 text-left`}
               >
                 <span className="text-xs font-bold">{isEn ? item.shortLabelEn : item.shortLabelKo}</span>
-                <span className="text-[10px] font-normal text-fg-2 [word-break:keep-all]">
+                <span className="text-xs font-normal text-fg-2 [word-break:keep-all]">
                   {isEn ? item.npuBackendEn : item.npuBackendKo}
                 </span>
-                <span className="text-[10px] font-normal text-fg-3 [word-break:keep-all]">
+                <span className="text-xs font-normal text-fg-3 [word-break:keep-all]">
                   {isEn ? item.osPlatformEn : item.osPlatformKo}
                 </span>
               </button>
@@ -376,9 +376,9 @@ export function StudioHeterogeneousSiliconPanel(props: StudioHeterogeneousSilico
               >
                 <span className="flex flex-col items-start">
                   <span className="text-xs font-semibold">{isEn ? item.labelEn : item.labelKo}</span>
-                  <span className="text-[10px] font-normal text-fg-3">{isEn ? item.hintEn : item.hintKo}</span>
+                  <span className="text-xs font-normal text-fg-3">{isEn ? item.hintEn : item.hintKo}</span>
                 </span>
-                <span className="rounded bg-canvas px-1.5 py-0.5 font-mono text-[10px] tabular-nums">{checked ? "ON" : "OFF"}</span>
+                <span className="rounded bg-canvas px-1.5 py-0.5 font-mono text-xs tabular-nums">{checked ? "ON" : "OFF"}</span>
               </button>
             );
           })}
@@ -388,53 +388,53 @@ export function StudioHeterogeneousSiliconPanel(props: StudioHeterogeneousSilico
       {/* 열·배터리 경합 회피 계획 지표 4카드 */}
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
         <div className={`rounded-xl border p-3 ${gradeToneClass(contentionScore.avoidanceGrade)}`}>
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold">
+          <div className="flex items-center gap-1.5 text-xs font-semibold">
             {contentionScore.avoidanceGrade === "contended" ? <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" /> : <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />}
             <span>{pick("종합 경합 회피 계획 점수", "Overall Avoidance Plan")}</span>
           </div>
           <div data-testid="overall-avoidance-score" className="mt-1 font-mono text-base font-bold tabular-nums">
             {contentionScore.overallAvoidanceScore} / 100
           </div>
-          <div className="mt-0.5 text-[10px] tabular-nums">
+          <div className="mt-0.5 text-xs tabular-nums">
             {pick(`등급: ${contentionScore.avoidanceGrade} · 활성 ${contentionScore.activeLaneCount}/3레인`, `Grade: ${contentionScore.avoidanceGrade} · ${contentionScore.activeLaneCount}/3 lanes`)}
           </div>
         </div>
 
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-fg-3">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-fg-3">
             <Layers className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             <span>{pick("3레인 워크로드 분리도", "3-Lane Separation")}</span>
           </div>
           <div data-testid="lane-separation-score" className="mt-1 font-mono text-base font-bold text-fg tabular-nums">
             {contentionScore.laneSeparationScore} / 100
           </div>
-          <div className="mt-0.5 text-[10px] text-fg-3 tabular-nums">
+          <div className="mt-0.5 text-xs text-fg-3 tabular-nums">
             {pick(`GPU 폴백 ${contentionScore.spilledToGpuCount} · CPU 폴백 ${contentionScore.spilledToCpuCount}`, `GPU spill ${contentionScore.spilledToGpuCount} · CPU spill ${contentionScore.spilledToCpuCount}`)}
           </div>
         </div>
 
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-fg-3">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-fg-3">
             <Thermometer className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             <span>{pick("열 경합 회피 계획", "Thermal Contention Plan")}</span>
           </div>
           <div data-testid="thermal-avoidance-score" className="mt-1 font-mono text-base font-bold text-fg tabular-nums">
             {contentionScore.thermalAvoidanceScore} / 100
           </div>
-          <div className="mt-0.5 text-[10px] text-fg-3 tabular-nums">
+          <div className="mt-0.5 text-xs text-fg-3 tabular-nums">
             {pick(`최대 단일 레인 집중도 ${contentionScore.peakLaneSharePct}%`, `Peak single-lane share ${contentionScore.peakLaneSharePct}%`)}
           </div>
         </div>
 
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-fg-3">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-fg-3">
             <BatteryCharging className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             <span>{pick("배터리 효율 분산 계획", "Battery Efficiency Plan")}</span>
           </div>
           <div data-testid="battery-avoidance-score" className="mt-1 font-mono text-base font-bold text-fg tabular-nums">
             {contentionScore.batteryAvoidanceScore} / 100
           </div>
-          <div className="mt-0.5 text-[10px] text-fg-3 tabular-nums">
+          <div className="mt-0.5 text-xs text-fg-3 tabular-nums">
             {pick(`절전 모드 ${flags.batterySaverMode ? "ON" : "OFF"} · 스칼라 ${contentionScore.scalarFallbackCount}건`, `Battery saver ${flags.batterySaverMode ? "ON" : "OFF"} · Scalar ${contentionScore.scalarFallbackCount}`)}
           </div>
         </div>
@@ -443,7 +443,7 @@ export function StudioHeterogeneousSiliconPanel(props: StudioHeterogeneousSilico
       {/* 순수 시맨틱 SVG 3레인 도해 + 아키텍처 계획 모델 정직성 고지 */}
       <div className="space-y-2 rounded-xl border border-line bg-card p-3.5">
         <HeterogeneousThreeLaneSvg schedule={schedule} isEn={isEn} />
-        <p data-testid="architecture-plan-disclosure" className="rounded-lg border border-line bg-raised px-3 py-2 text-[11px] text-fg-2 [word-break:keep-all]">
+        <p data-testid="architecture-plan-disclosure" className="rounded-lg border border-line bg-raised px-3 py-2 text-xs text-fg-2 [word-break:keep-all]">
           {isEn ? contentionScore.honestyDisclosureEn : contentionScore.honestyDisclosureKo}
         </p>
       </div>
@@ -457,7 +457,7 @@ export function StudioHeterogeneousSiliconPanel(props: StudioHeterogeneousSilico
           <div className="overflow-x-auto">
             <table data-testid="workload-routing-table" className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-line text-[11px] text-fg-3">
+                <tr className="border-b border-line text-xs text-fg-3">
                   <th scope="col" className="px-2 py-2 font-semibold">{pick("워크로드", "Workload")}</th>
                   <th scope="col" className="px-2 py-2 font-semibold">{pick("실행 티어 · 레인", "Tier & Lane")}</th>
                   <th scope="col" className="px-2 py-2 font-semibold">{pick("정밀도 · ORT EP", "Precision · EP")}</th>
@@ -468,15 +468,15 @@ export function StudioHeterogeneousSiliconPanel(props: StudioHeterogeneousSilico
                 {schedule.assignments.map((row) => (
                   <tr key={row.workloadId} data-testid={`workload-row-${row.workloadId}`} data-resolved-tier={row.resolvedTier} className="align-top">
                     <td className="px-2 py-2 font-semibold text-fg [word-break:keep-all]">{isEn ? row.nameEn : row.nameKo}</td>
-                    <td className="px-2 py-2 font-mono text-[11px] tabular-nums">
+                    <td className="px-2 py-2 font-mono text-xs tabular-nums">
                       <span className={`inline-block rounded border px-1.5 py-0.5 ${row.isFallback ? "border-warn bg-warning-soft text-warn" : "border-good bg-good-soft text-good"}`}>
                         {isEn ? TIER_LABELS[row.resolvedTier].en : TIER_LABELS[row.resolvedTier].ko}
                       </span>
                     </td>
-                    <td className="px-2 py-2 font-mono text-[11px] text-fg-2 tabular-nums">
+                    <td className="px-2 py-2 font-mono text-xs text-fg-2 tabular-nums">
                       {row.effectivePrecision.toUpperCase()} · {row.ortProvider}
                     </td>
-                    <td className="space-y-0.5 px-2 py-2 text-[11px] text-fg-2 [word-break:keep-all]">
+                    <td className="space-y-0.5 px-2 py-2 text-xs text-fg-2 [word-break:keep-all]">
                       <div>{isEn ? row.executionDetailEn : row.executionDetailKo}</div>
                       <div className="text-fg-3">{isEn ? row.fallbackReasonEn : row.fallbackReasonKo}</div>
                     </td>
@@ -504,7 +504,7 @@ export function StudioHeterogeneousSiliconPanel(props: StudioHeterogeneousSilico
                     <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>{isEn ? warning.titleEn : warning.titleKo}</span>
                   </div>
-                  <p className="mt-0.5 text-[11px] opacity-90">{isEn ? warning.detailEn : warning.detailKo}</p>
+                  <p className="mt-0.5 text-xs opacity-90">{isEn ? warning.detailEn : warning.detailKo}</p>
                 </li>
               ))}
             </ul>
@@ -556,15 +556,15 @@ export function StudioHeterogeneousSiliconPanel(props: StudioHeterogeneousSilico
           })}
         </div>
 
-        <p data-testid="ort-ep-notes" className="text-[11px] text-fg-2 [word-break:keep-all]">
+        <p data-testid="ort-ep-notes" className="text-xs text-fg-2 [word-break:keep-all]">
           {isEn ? selectedOrtConfig.notesEn : selectedOrtConfig.notesKo}
         </p>
-        <pre data-testid="ort-ep-preview" className="max-h-56 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] text-fg-2 tabular-nums">
+        <pre data-testid="ort-ep-preview" className="max-h-56 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs text-fg-2 tabular-nums">
           {selectedOrtJson}
         </pre>
 
         {showManifestPreview && (
-          <pre data-testid="manifest-json-preview" className="max-h-64 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] text-fg-2 tabular-nums">
+          <pre data-testid="manifest-json-preview" className="max-h-64 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs text-fg-2 tabular-nums">
             {manifestJson}
           </pre>
         )}

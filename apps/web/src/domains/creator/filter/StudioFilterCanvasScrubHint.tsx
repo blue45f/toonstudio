@@ -33,7 +33,7 @@ export function StudioFilterCanvasScrubHint({
   return (
     <span
       data-studio-filter-canvas-scrub-hint={readout ? "value" : "hint"}
-      className="pointer-events-none absolute max-w-[min(22rem,90vw)] -translate-x-1/2 truncate rounded-full bg-panel/90 px-3 py-1 text-[0.7rem] font-semibold text-fg shadow-md ring-1 ring-accent/45"
+      className="pointer-events-none absolute max-w-[min(22rem,90vw)] -translate-x-1/2 truncate rounded-full bg-panel/90 px-3 py-1 text-xs font-semibold text-fg shadow-md ring-1 ring-accent/45"
       style={{ top: cutout.top + 8, left: cutout.left + cutout.width / 2 }}
     >
       {readout ?? hint}

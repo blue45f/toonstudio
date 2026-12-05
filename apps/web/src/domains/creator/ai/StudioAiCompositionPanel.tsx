@@ -196,7 +196,7 @@ export function StudioAiCompositionPanel({
         placeholder={translateCurrentStaticSourceText("domains.creator.ai.StudioAiCompositionPanel", "ko", "예: 주인공이 교실 문을 벌컥 열고 들어와 반 아이들과 눈이 마주친다. &quot;나 전학왔어.&quot;")}
         rows={3}
         disabled={busy}
-        className="min-h-[4.5rem] w-full resize-none rounded-lg border border-line bg-panel px-2.5 py-2 text-[0.68rem] leading-snug text-fg outline-none transition-colors placeholder:text-fg-3 focus:border-accent focus:ring-1 focus:ring-accent/30 disabled:opacity-60"
+        className="min-h-[4.5rem] w-full resize-none rounded-lg border border-line bg-panel px-2.5 py-2 text-xs leading-snug text-fg outline-none transition-colors placeholder:text-fg-3 focus:border-accent focus:ring-1 focus:ring-accent/30 disabled:opacity-60"
       />
 
       <AnswerTuningControls value={answerTuning} onChange={setAnswerTuning} disabled={busy} density="compact" />
@@ -249,18 +249,18 @@ export function StudioAiCompositionPanel({
               <p
                 role="status"
                 data-testid="composition-target-lock-banner"
-                className="rounded-md border border-accent/40 bg-accent-soft/40 px-2 py-1 text-[0.63rem] font-semibold text-fg [word-break:keep-all]"
+                className="rounded-md border border-accent/40 bg-accent-soft/40 px-2 py-1 text-xs font-semibold text-fg [word-break:keep-all]"
               >
                 다른 컷으로 이동했지만 메모 적용 대상은 원래{" "}
                 <strong>{lockedPage.label ?? "원본 컷"}</strong>에 고정되어 있어요.
               </p>
             ) : null}
-            <p className="whitespace-pre-wrap text-[0.68rem] leading-relaxed text-fg-2">{suggestion}</p>
+            <p className="whitespace-pre-wrap text-xs leading-relaxed text-fg-2">{suggestion}</p>
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => void copySuggestion()}
-                className="inline-flex min-h-11 items-center gap-1 rounded-md border border-line bg-panel px-2 text-[0.63rem] font-medium text-fg-2 transition-colors hover:bg-raised"
+                className="inline-flex min-h-11 items-center gap-1 rounded-md border border-line bg-panel px-2 text-xs font-medium text-fg-2 transition-colors hover:bg-raised"
               >
                 <Copy size={11} />{" "}
                 {copyState === "copied"
@@ -280,7 +280,7 @@ export function StudioAiCompositionPanel({
                 <button
                   type="button"
                   onClick={() => onInsertAsNote(suggestion, lockedPage?.id)}
-                  className="inline-flex min-h-11 items-center gap-1 rounded-md border border-line bg-panel px-2 text-[0.63rem] font-medium text-fg-2 transition-colors hover:bg-raised"
+                  className="inline-flex min-h-11 items-center gap-1 rounded-md border border-line bg-panel px-2 text-xs font-medium text-fg-2 transition-colors hover:bg-raised"
                 >
                   <StickyNote size={11} />{" "}
                   {switchedAwayFromLockedPage && lockedPage?.label
@@ -293,7 +293,7 @@ export function StudioAiCompositionPanel({
         )}
       </div>
 
-      <p className="text-[0.6rem] leading-relaxed text-fg-3">
+      <p className="text-xs leading-relaxed text-fg-3">
         {translateCurrentStaticSourceText("domains.creator.ai.StudioAiCompositionPanel", "ko", "그림을 자동으로 만들진 않아요. 구도, 카메라앵글, 인물 배치 아이디어만 텍스트로 제안해요.")}</p>
     </div>
   );

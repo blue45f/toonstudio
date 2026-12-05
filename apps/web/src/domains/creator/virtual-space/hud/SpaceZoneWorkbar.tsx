@@ -65,7 +65,7 @@ export const SpaceZoneWorkbar = memo(function SpaceZoneWorkbar({
             <Icon size={15} aria-hidden />
             <span>{bt(shortcut.labelKo, shortcut.labelEn)}</span>
             {badge ? (
-              <span className="rounded-full bg-accent-soft px-1.5 py-0.5 text-[10px] font-bold text-accent tabular-nums">
+              <span className="rounded-full bg-accent-soft px-1.5 py-0.5 text-xs font-bold text-accent tabular-nums">
                 {badge}
               </span>
             ) : null}

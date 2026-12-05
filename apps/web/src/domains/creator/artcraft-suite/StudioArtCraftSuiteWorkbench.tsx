@@ -131,7 +131,7 @@ export function StudioArtCraftSuiteWorkbench({
               className="w-28 rounded border border-line bg-panel px-2 py-0.5 font-mono text-xs text-fg"
             />
           </label>
-          <span className="rounded bg-panel px-2 py-0.5 font-mono text-[11px] text-fg">
+          <span className="rounded bg-panel px-2 py-0.5 font-mono text-xs text-fg">
             → {resolvedLegacyApp ? `${resolvedLegacyApp.name} (${resolvedLegacyApp.id})` : "none"}
           </span>
         </div>
@@ -190,7 +190,7 @@ export function StudioArtCraftSuiteWorkbench({
               aria-pressed={isSelected}
               onClick={() => setSelectedAppId(app.id)}
               className={cn(
-                "flex flex-col items-start rounded-xl border p-2.5 text-left transition-all",
+                "flex flex-col items-start rounded-xl border p-2.5 text-left transition-[background-color,border-color,color,transform,opacity]",
                 isSelected
                   ? "border-accent bg-accent-soft ring-1 ring-accent"
                   : "border-line bg-panel hover:bg-raised",
@@ -204,9 +204,9 @@ export function StudioArtCraftSuiteWorkbench({
                   />
                   [{app.namuSection}] {app.name}
                 </span>
-                <span className="font-mono text-[10px] text-fg-3">{app.nativeExtension}</span>
+                <span className="font-mono text-xs text-fg-3">{app.nativeExtension}</span>
               </div>
-              <div className="mt-1 text-[11px] text-fg-2 line-clamp-1">
+              <div className="mt-1 text-xs text-fg-2 line-clamp-1">
                 vs {app.industryCounterpart}
               </div>
             </button>

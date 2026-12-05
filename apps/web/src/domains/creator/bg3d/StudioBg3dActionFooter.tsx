@@ -201,7 +201,7 @@ export function StudioBg3dActionFooter({
               className="flex min-h-11 min-w-0 flex-1 cursor-pointer flex-col justify-center"
             >
               <span className="font-semibold text-fg">투명 배경으로 삽입</span>
-              <span id={transparentHintId} className="mt-0.5 text-[11px] font-normal text-fg-3">
+              <span id={transparentHintId} className="mt-0.5 text-xs font-normal text-fg-3">
                 하늘·배경색 없이 오브젝트만 투명하게 올려요
               </span>
             </label>

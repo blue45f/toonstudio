@@ -101,7 +101,7 @@ export function StudioCommercialSettlementWidget({
         <span
           data-testid="commercial-underwriting-badge"
           className={cn(
-            "inline-flex items-center gap-1 rounded px-2 py-0.5 text-[0.62rem] font-bold",
+            "inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs font-bold",
             underwriting.decision === "approved"
               ? "bg-good/10 text-good"
               : "bg-warn/10 text-warn",
@@ -121,7 +121,7 @@ export function StudioCommercialSettlementWidget({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <label className="flex items-center gap-1.5 text-[0.66rem] font-semibold text-fg-2">
+        <label className="flex items-center gap-1.5 text-xs font-semibold text-fg-2">
           <span>계약 티어</span>
           <select
             aria-label="라이선스 티어 선택"
@@ -143,7 +143,7 @@ export function StudioCommercialSettlementWidget({
           </select>
         </label>
 
-        <label className="flex items-center gap-1.5 text-[0.66rem] font-semibold text-fg-2">
+        <label className="flex items-center gap-1.5 text-xs font-semibold text-fg-2">
           <span>회당 계약금(원)</span>
           <input
             type="number"
@@ -166,32 +166,32 @@ export function StudioCommercialSettlementWidget({
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         <div className="rounded-lg border border-line bg-raised/60 p-2.5">
-          <div className="text-[0.62rem] font-semibold text-fg-3">1화 순 창작자 정산액</div>
+          <div className="text-xs font-semibold text-fg-3">1화 순 창작자 정산액</div>
           <div data-testid="settlement-net-krw" className="mt-0.5 font-mono text-sm font-bold text-fg">
             {firstSettlement.netDistributableKrw.toLocaleString("ko-KR")}원
           </div>
-          <div className="text-[0.6rem] text-fg-3">
+          <div className="text-xs text-fg-3">
             상태: {firstSettlement.status === "ready-for-release" ? "정산 통과" : "보류됨"}
           </div>
         </div>
 
         <div className="rounded-lg border border-line bg-raised/60 p-2.5">
-          <div className="text-[0.62rem] font-semibold text-fg-3">승인 가능 선정산 한도 (3화 기준)</div>
+          <div className="text-xs font-semibold text-fg-3">승인 가능 선정산 한도 (3화 기준)</div>
           <div data-testid="underwriting-limit-krw" className="mt-0.5 font-mono text-sm font-bold text-accent">
             {underwriting.approvedAdvanceLimitKrw.toLocaleString("ko-KR")}원
           </div>
-          <div className="text-[0.6rem] text-fg-3">
+          <div className="text-xs text-fg-3">
             권장 상환 {underwriting.recommendedRecoupmentRatePercent}% · 예상 {underwriting.estimatedRecoupmentEpisodes}화
           </div>
         </div>
 
         <div className="rounded-lg border border-line bg-raised/60 p-2.5">
-          <div className="text-[0.62rem] font-semibold text-fg-3">저작권·AI 보호 체인</div>
+          <div className="text-xs font-semibold text-fg-3">저작권·AI 보호 체인</div>
           <div className="mt-0.5 flex items-center gap-1 text-xs font-bold text-good">
             <CheckCircle2 className="size-3.5" aria-hidden />
             <span>TDM Opt-Out · {pipeline.seriesDossier.commercialReadinessPercent}%</span>
           </div>
-          <div className="truncate font-mono text-[0.58rem] text-fg-3">
+          <div className="truncate font-mono text-xs text-fg-3">
             {underwriting.underwritingIntegrityHash}
           </div>
         </div>
@@ -201,7 +201,7 @@ export function StudioCommercialSettlementWidget({
         <p
           role="alert"
           data-testid="settlement-hold-reason"
-          className="rounded-lg border border-warn/40 bg-warn/10 px-2.5 py-1.5 text-[0.65rem] font-semibold text-warn"
+          className="rounded-lg border border-warn/40 bg-warn/10 px-2.5 py-1.5 text-xs font-semibold text-warn"
         >
           {firstSettlement.holdReason}
         </p>
@@ -214,7 +214,7 @@ export function StudioCommercialSettlementWidget({
             void handleCopy("csv");
           }}
           className={cn(
-            "inline-flex items-center gap-1 rounded-lg border border-line bg-raised px-2.5 text-[0.65rem] font-bold text-fg hover:bg-card",
+            "inline-flex items-center gap-1 rounded-lg border border-line bg-raised px-2.5 text-xs font-bold text-fg hover:bg-card",
             STUDIO_EASE,
             STUDIO_FOCUS_RING,
             STUDIO_TOUCH_TARGET,
@@ -229,7 +229,7 @@ export function StudioCommercialSettlementWidget({
             void handleCopy("underwriting");
           }}
           className={cn(
-            "inline-flex items-center gap-1 rounded-lg border border-transparent bg-accent px-2.5 text-[0.65rem] font-bold text-on-accent hover:opacity-90",
+            "inline-flex items-center gap-1 rounded-lg border border-transparent bg-accent px-2.5 text-xs font-bold text-on-accent hover:opacity-90",
             STUDIO_EASE,
             STUDIO_FOCUS_RING,
             STUDIO_TOUCH_TARGET,

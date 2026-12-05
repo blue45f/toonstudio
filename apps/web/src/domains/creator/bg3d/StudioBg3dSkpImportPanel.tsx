@@ -116,8 +116,8 @@ function UnitQuestionCard({
                   {" → "}
                   {formatStudioBg3dSkpDimensions(candidate.sizeMeters)}
                 </span>
-                {recommended ? <span className="shrink-0 text-[0.65rem] font-bold">추천</span> : null}
-                {!candidate.plausible ? <span className="shrink-0 text-[0.65rem] text-fg-3">비현실적 크기</span> : null}
+                {recommended ? <span className="shrink-0 text-xs font-bold">추천</span> : null}
+                {!candidate.plausible ? <span className="shrink-0 text-xs text-fg-3">비현실적 크기</span> : null}
               </button>
             </li>
           );

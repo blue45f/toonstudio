@@ -179,22 +179,22 @@ function NotificationCard({
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-[0.65rem] font-bold text-fg-3">{meta.label}</span>
+            <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-xs font-bold text-fg-3">{meta.label}</span>
             {notification.sourceKey.startsWith("hiatus-resume:") ? (
               <span
                 data-testid="notification-hiatus-resume-badge"
-                className="rounded-full border border-good/40 bg-good/15 px-2 py-0.5 text-[0.65rem] font-bold text-good"
+                className="rounded-full border border-good/40 bg-good/15 px-2 py-0.5 text-xs font-bold text-good"
               >
                 휴재 복귀
               </span>
             ) : null}
-            <time className="text-[0.68rem] text-fg-3" dateTime={notification.createdAt}>{formatTime(notification.createdAt)}</time>
+            <time className="text-xs text-fg-3" dateTime={notification.createdAt}>{formatTime(notification.createdAt)}</time>
             {isNew ? (
-              <span className="rounded-full bg-accent px-2 py-0.5 text-[0.65rem] font-black text-on-accent">새 알림</span>
+              <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-on-accent">새 알림</span>
             ) : null}
             {!read && !isNew ? <span role="img" className="size-2 rounded-full bg-accent" aria-label="읽지 않음" /> : null}
           </div>
-          <h3 className="mt-2 text-base font-black text-fg [overflow-wrap:anywhere]">{display.title}</h3>
+          <h3 className="mt-2 text-base font-bold text-fg [overflow-wrap:anywhere]">{display.title}</h3>
           <p className="mt-1 text-sm leading-6 text-fg-2 [overflow-wrap:anywhere]">{display.body}</p>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
             <Link
@@ -341,7 +341,7 @@ export function NotificationCenterPage() {
       <SiteContextualSubNav pathnameOverride="/notifications" className="mb-5" />
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-black tracking-tight sm:text-4xl">알림 센터</h1>
+          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">알림 센터</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-fg-2">
             연재일, 이 기기에서 관찰한 제공처 변화, 제작 업무를 한곳에서 확인해요.
             플랫폼의 실제 공개 여부와 가격은 이동한 제공처에서 마지막으로 확인해 주세요.
@@ -481,7 +481,7 @@ export function NotificationCenterPage() {
       ) : disabledCategory ? (
         <div className="mt-8 rounded-3xl border border-dashed border-line bg-card/50 p-10 text-center">
           <BellRing className="mx-auto size-9 text-fg-3" aria-hidden="true" />
-          <h2 className="mt-3 font-black text-fg">‘{NOTIFICATION_CATEGORY_META[disabledCategory].label}’ 알림이 꺼져 있어요</h2>
+          <h2 className="mt-3 font-bold text-fg">‘{NOTIFICATION_CATEGORY_META[disabledCategory].label}’ 알림이 꺼져 있어요</h2>
           <p className="mx-auto mt-1 max-w-md text-sm text-fg-3">알림 설정에서 다시 켜면 해당 종류의 알림을 확인할 수 있어요.</p>
           <Link
             href="/settings/notifications"
@@ -506,9 +506,9 @@ export function NotificationCenterPage() {
         <div className="mt-6">
           {grouped.map((group) => (
             <section key={group.bucket} aria-label={NOTIFICATION_DATE_BUCKET_LABEL[group.bucket]} className="mb-6 last:mb-0">
-              <h2 className="mb-3 flex items-center gap-2 text-xs font-black tracking-wide text-fg-3">
+              <h2 className="mb-3 flex items-center gap-2 text-xs font-bold tracking-wide text-fg-3">
                 {NOTIFICATION_DATE_BUCKET_LABEL[group.bucket]}
-                <span className="rounded-full bg-raised px-2 py-0.5 text-[0.65rem] text-fg-2">{group.items.length}</span>
+                <span className="rounded-full bg-raised px-2 py-0.5 text-xs text-fg-2">{group.items.length}</span>
               </h2>
               <div className="grid gap-3">
                 {group.items.map((notification) => (

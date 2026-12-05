@@ -260,7 +260,7 @@ export function StudioVoiceToBalloonPanel({
     >
       <header className="flex flex-col gap-3 border-b border-line pb-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="space-y-1.5">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-1 text-[11px] font-semibold text-accent">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-1 text-xs font-semibold text-accent">
             <Mic className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>음성 운율 → 웹툰 말풍선 자동 조판기</span>
           </div>
@@ -320,26 +320,26 @@ export function StudioVoiceToBalloonPanel({
 
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <div className="rounded-xl border border-line bg-card px-3 py-2">
-            <div className="text-[11px] text-fg-3">겹침 검사</div>
+            <div className="text-xs text-fg-3">겹침 검사</div>
             <div className="mt-0.5 flex items-center gap-1 text-xs font-bold tabular-nums text-good">
               <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>{layout.overlapCheck.overlapCount}건 (0겹침)</span>
             </div>
           </div>
           <div className="rounded-xl border border-line bg-card px-3 py-2">
-            <div className="text-[11px] text-fg-3">생성 말풍선 · SFX</div>
+            <div className="text-xs text-fg-3">생성 말풍선 · SFX</div>
             <div className="mt-0.5 text-xs font-bold tabular-nums text-fg">
               {layout.balloons.length}개 · {layout.sfxCallouts.length}개
             </div>
           </div>
           <div className="rounded-xl border border-line bg-card px-3 py-2">
-            <div className="text-[11px] text-fg-3">최대 줄 폭</div>
+            <div className="text-xs text-fg-3">최대 줄 폭</div>
             <div className="mt-0.5 text-xs font-bold tabular-nums text-fg">
               {layout.maxLineVisualCharsObserved} / {layout.maxCharsPerLine}자
             </div>
           </div>
           <div className="rounded-xl border border-line bg-card px-3 py-2">
-            <div className="text-[11px] text-fg-3">예상 읽기 · 높이</div>
+            <div className="text-xs text-fg-3">예상 읽기 · 높이</div>
             <div className="mt-0.5 text-xs font-bold tabular-nums text-fg">
               {layout.estimatedReadTimeSec}초 · {layout.stripHeightPx}px
             </div>
@@ -448,7 +448,7 @@ export function StudioVoiceToBalloonPanel({
                         : "border-line bg-panel hover:border-line-strong hover:bg-raised"
                     }`}
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                       <span className="font-bold text-fg">
                         #{idx + 1} {cue.speaker}
                       </span>

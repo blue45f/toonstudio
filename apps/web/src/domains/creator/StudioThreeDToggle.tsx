@@ -122,7 +122,7 @@ export function StudioThreeDStatePill({
       data-studio-three-d-state-pill="true"
       data-state={active ? "on" : "off"}
       className={cn(
-        "inline-flex min-h-6 min-w-12 shrink-0 items-center justify-center rounded-full border px-2 text-[0.625rem] font-bold leading-none",
+        "inline-flex min-h-6 min-w-12 shrink-0 items-center justify-center rounded-full border px-2 text-xs font-bold leading-none",
         active
           ? "border-good/35 bg-good/10 text-good"
           : "border-line bg-raised text-fg-3",

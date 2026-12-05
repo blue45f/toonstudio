@@ -69,7 +69,7 @@ const CONTROL_CLASS =
   "mt-1.5 min-h-11 w-full rounded-lg border border-line bg-panel px-3 py-2 text-sm leading-relaxed text-fg outline-none transition-colors placeholder:text-fg-3 hover:border-line-strong focus:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 const BUTTON_CLASS =
   "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
-const LABEL_CLASS = "block text-[0.7rem] font-semibold text-fg-2";
+const LABEL_CLASS = "block text-xs font-semibold text-fg-2";
 
 function deadlineCopy(entry: StudioPromisePayoffEntry, currentEpisode: number): string {
   const state = studioPromisePayoffDeadlineState(entry, currentEpisode);
@@ -150,7 +150,7 @@ function StoryLinkEditor({
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-xs font-bold text-fg">{heading}</p>
-          <p className="truncate font-mono text-[0.58rem] text-fg-3">{link.id}</p>
+          <p className="truncate font-mono text-xs text-fg-3">{link.id}</p>
         </div>
         <button
           type="button"
@@ -378,7 +378,7 @@ export function StudioPromisePayoffLedgerPanel({
     >
       <div className="grid shrink-0 grid-cols-2 border-b border-line bg-card/20 sm:grid-cols-4 xl:grid-cols-6">
         <div className="border-b border-r border-line px-3 py-2.5 sm:border-b-0">
-          <p className="text-[0.62rem] font-semibold text-fg-3">현재 작업</p>
+          <p className="text-xs font-semibold text-fg-3">현재 작업</p>
           <label className="mt-0.5 flex items-center gap-1 text-sm font-bold text-fg">
             <span className="sr-only">현재 작업 회차</span>
             <input
@@ -409,7 +409,7 @@ export function StudioPromisePayoffLedgerPanel({
           ["검토 필요", summary.warningEntries, "text-cool"],
         ].map(([label, count, tone]) => (
           <div key={label} className="border-b border-r border-line px-3 py-2.5 last:border-r-0 sm:border-b-0">
-            <p className="text-[0.62rem] font-semibold text-fg-3">{label}</p>
+            <p className="text-xs font-semibold text-fg-3">{label}</p>
             <p className={`mt-0.5 text-sm font-bold tabular-nums ${tone}`}>{count}</p>
           </div>
         ))}
@@ -430,7 +430,7 @@ export function StudioPromisePayoffLedgerPanel({
             <History size={14} className="text-cool" aria-hidden />
             첫독 리캡 후보 {recapCandidates.length}건
           </h3>
-          <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
+          <p className="mt-1 text-xs leading-relaxed text-fg-3">
             마지막으로 설명한 뒤 오래 나오지 않던 설정, 인물, 복선이 다시 나와요. 처음 보는
             독자를 위해 짧은 리캡을 넣을 지점인지 확인하세요.
           </p>
@@ -443,7 +443,7 @@ export function StudioPromisePayoffLedgerPanel({
                     setRequestedEntryId(candidate.entryId);
                     setError(null);
                   }}
-                  className={`min-h-11 w-full border-l-2 px-2 py-1.5 text-left text-[0.68rem] leading-relaxed transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${warningTone(candidate.severity)}`}
+                  className={`min-h-11 w-full border-l-2 px-2 py-1.5 text-left text-xs leading-relaxed transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${warningTone(candidate.severity)}`}
                 >
                   {resolveStudioPromisePayoffRecapCandidate(candidate)}
                 </button>
@@ -483,7 +483,7 @@ export function StudioPromisePayoffLedgerPanel({
                   role="tab"
                   aria-selected={filter === id}
                   onClick={() => setFilter(id)}
-                  className={`min-h-11 shrink-0 rounded-lg border px-3 text-[0.68rem] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                  className={`min-h-11 shrink-0 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                     filter === id
                       ? "border-accent bg-accent text-on-accent"
                       : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg"
@@ -513,7 +513,7 @@ export function StudioPromisePayoffLedgerPanel({
                       ? frozenStatus5Text("studio.frozenStatus5.promise.emptyFirst", "첫 약속을 실제 컷과 연결하세요")
                       : frozenStatus5Text("studio.frozenStatus5.promise.emptyNoMatch", "조건에 맞는 약속이 없어요")}
                   </p>
-                  <p className="mt-1 text-[0.65rem] leading-relaxed text-fg-3">
+                  <p className="mt-1 text-xs leading-relaxed text-fg-3">
                     첫 등장, 중간 단서, 회수 장면을 한 원장에서 추적해요.
                   </p>
                 </div>
@@ -549,13 +549,13 @@ export function StudioPromisePayoffLedgerPanel({
                               {entry.title || "이름 없는 약속"}
                             </span>
                             {entryWarnings.length > 0 && (
-                              <span className="inline-flex shrink-0 items-center gap-0.5 text-[0.6rem] font-bold text-warn">
+                              <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-bold text-warn">
                                 <AlertTriangle size={10} aria-hidden />
                                 {entryWarnings.length}
                               </span>
                             )}
                           </span>
-                          <span className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.62rem] text-fg-3">
+                          <span className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-fg-3">
                             <span>{studioPromisePayoffKindLabel(entry.kind)}</span>
                             <span>{studioPromisePayoffStatusLabel(entry.status)}</span>
                             <span className={deadlineTone(entry, ledger.currentEpisode)}>
@@ -604,10 +604,10 @@ export function StudioPromisePayoffLedgerPanel({
                     <h3 className="truncate text-base font-bold text-fg">
                       {selectedEntry.title || "이름 없는 약속"}
                     </h3>
-                    <span className="rounded-full border border-line bg-card px-2 py-0.5 text-[0.65rem] font-semibold text-fg-3">
+                    <span className="rounded-full border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg-3">
                       {studioPromisePayoffKindLabel(selectedEntry.kind)}
                     </span>
-                    <span className={`rounded-full border px-2 py-0.5 text-[0.65rem] font-semibold ${
+                    <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${
                       studioPromisePayoffDeadlineState(
                         selectedEntry,
                         ledger.currentEpisode
@@ -618,7 +618,7 @@ export function StudioPromisePayoffLedgerPanel({
                       {deadlineCopy(selectedEntry, ledger.currentEpisode)}
                     </span>
                   </div>
-                  <p className="mt-1 truncate font-mono text-[0.62rem] text-fg-3">
+                  <p className="mt-1 truncate font-mono text-xs text-fg-3">
                     안정 ID · {selectedEntry.id}
                   </p>
                 </div>
@@ -645,7 +645,7 @@ export function StudioPromisePayoffLedgerPanel({
                     {selectedWarnings.map((warning) => (
                       <li
                         key={`${warning.code}:${JSON.stringify(warning.params)}`}
-                        className={`border-l-2 px-2 py-1.5 text-[0.68rem] leading-relaxed ${warningTone(warning.severity)}`}
+                        className={`border-l-2 px-2 py-1.5 text-xs leading-relaxed ${warningTone(warning.severity)}`}
                       >
                         {resolveStudioPromisePayoffWarning(warning)}
                       </li>
@@ -658,7 +658,7 @@ export function StudioPromisePayoffLedgerPanel({
                 <h4 id={`promise-${selectedEntry.id}-identity`} className="text-xs font-bold text-fg">
                   약속 정의
                 </h4>
-                <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
+                <p className="mt-1 text-xs leading-relaxed text-fg-3">
                   여기에는 이야기의 의미만 기록하고, 장면의 시각 기준은 기존 Production Bible 항목을 연결해요.
                 </p>
                 <div className="mt-3 grid gap-3 xl:grid-cols-2">
@@ -815,7 +815,7 @@ export function StudioPromisePayoffLedgerPanel({
                       ))}
                     </select>
                   </label>
-                  <div className="flex items-end gap-2 pb-0.5 text-[0.68rem] leading-relaxed text-fg-3">
+                  <div className="flex items-end gap-2 pb-0.5 text-xs leading-relaxed text-fg-3">
                     <Eye size={14} className="shrink-0" aria-hidden />
                     공개 범위와 스포일러 등급은 서버 권한이 아니라 로컬 편집 가이드예요.
                   </div>
@@ -847,11 +847,11 @@ export function StudioPromisePayoffLedgerPanel({
                     <h4 id={`promise-${selectedEntry.id}-links`} className="text-xs font-bold text-fg">
                       실제 에피소드·컷 연결
                     </h4>
-                    <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
+                    <p className="mt-1 text-xs leading-relaxed text-fg-3">
                       약속, 중간 단서, 회수 순서를 실제 장면, 페이지, 컷 ID로 고정해요.
                     </p>
                   </div>
-                  <span className="inline-flex min-h-7 items-center gap-1 rounded-md border border-good/30 bg-good/10 px-2 text-[0.62rem] font-semibold text-good">
+                  <span className="inline-flex min-h-7 items-center gap-1 rounded-md border border-good/30 bg-good/10 px-2 text-xs font-semibold text-good">
                     <Link2 size={11} aria-hidden />
                     로컬 결정 규칙
                   </span>
@@ -908,7 +908,7 @@ export function StudioPromisePayoffLedgerPanel({
                       </button>
                     </div>
                     {selectedEntry.foreshadows.length === 0 && (
-                      <p className="mt-2 border-l-2 border-line px-3 py-2 text-[0.68rem] leading-relaxed text-fg-3">
+                      <p className="mt-2 border-l-2 border-line px-3 py-2 text-xs leading-relaxed text-fg-3">
                         중간 단서가 없으면 긴 연재에서 첫 약속과 회수 사이의 맥락을 놓치기 쉬워요.
                       </p>
                     )}
@@ -947,7 +947,7 @@ export function StudioPromisePayoffLedgerPanel({
                 </div>
               </section>
 
-              <footer className="flex flex-wrap items-center gap-2 border-t border-line py-4 text-[0.68rem] leading-relaxed text-fg-3">
+              <footer className="flex flex-wrap items-center gap-2 border-t border-line py-4 text-xs leading-relaxed text-fg-3">
                 <Clock3 size={13} aria-hidden />
                 현재 회차와 회수 예정 회차만 비교하고, 시간이나 네트워크, AI는 쓰지 않아요.
                 {selectedEntry.status === "payoff" && (

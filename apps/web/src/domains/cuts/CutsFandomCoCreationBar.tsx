@@ -91,7 +91,7 @@ export function CutsFandomCoCreationBar() {
                 <span>{t(option.ko, option.en)}</span>
               </span>
               {selected ? (
-                <span className="pl-5 text-[11px] font-medium text-accent">{t("골랐어요", "Picked")}</span>
+                <span className="pl-5 text-xs font-medium text-accent">{t("골랐어요", "Picked")}</span>
               ) : null}
             </button>
           );

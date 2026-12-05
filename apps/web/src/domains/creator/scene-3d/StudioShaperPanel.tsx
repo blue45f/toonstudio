@@ -17,7 +17,7 @@ import {
   ShieldCheck,
   Shirt,
   Smile,
-  Sparkles,
+  Compass,
   Trash2,
   Wand2,
   X,
@@ -147,7 +147,7 @@ const SECTION_TABS: readonly {
     labelEn: "Assist",
     descriptionKo: "장르 레시피와 포즈를 검수해요. 지원하는 범주에만 적용돼요",
     descriptionEn: "Genre recipes and pose review — supported categories only",
-    icon: Sparkles,
+    icon: Compass,
   },
   {
     id: "output",
@@ -279,7 +279,7 @@ function PresetPreview({
       </span>
     );
   }
-  return <span className="grid size-14 place-items-center rounded-2xl border border-dashed border-line text-[0.58rem] text-fg-3">VRM</span>;
+  return <span className="grid size-14 place-items-center rounded-2xl border border-dashed border-line text-xs text-fg-3">VRM</span>;
 }
 
 // ── 외형 썸네일 (SVG) ─────────────────────────────────────────────────────────
@@ -752,15 +752,15 @@ function SectionHeader({
         <Icon size={16} aria-hidden />
       </span>
       <div className="min-w-0">
-        <p className="flex flex-wrap items-center gap-1.5 text-[0.72rem] font-extrabold text-fg">
+        <p className="flex flex-wrap items-center gap-1.5 text-xs font-extrabold text-fg">
           {title}
           {badge ? (
-            <span className="rounded-full bg-accent px-1.5 py-px text-[0.56rem] font-extrabold text-on-accent">
+            <span className="rounded-full bg-accent px-1.5 py-px text-xs font-extrabold text-on-accent">
               {badge}
             </span>
           ) : null}
         </p>
-        <p className="mt-0.5 text-[0.6rem] leading-relaxed text-fg-3">{description}</p>
+        <p className="mt-0.5 text-xs leading-relaxed text-fg-3">{description}</p>
       </div>
     </div>
   );
@@ -780,7 +780,7 @@ function ColorSwatches({
 }) {
   return (
     <div className="space-y-1.5">
-      <p className="flex items-center gap-1 text-[0.62rem] font-bold text-fg-2">
+      <p className="flex items-center gap-1 text-xs font-bold text-fg-2">
         <Palette size={12} aria-hidden />
         {label}
       </p>
@@ -810,7 +810,7 @@ function ColorSwatches({
             className="absolute inset-0 cursor-pointer opacity-0"
             onChange={(event) => onChange(event.target.value)}
           />
-          <span className="text-[0.5rem] font-extrabold text-fg-3" aria-hidden>+</span>
+          <span className="text-xs font-extrabold text-fg-3" aria-hidden>+</span>
         </label>
       </div>
     </div>
@@ -831,7 +831,7 @@ function GuideBanner({ ko, onClose }: { readonly ko: boolean; readonly onClose: 
       className="space-y-1.5 rounded-xl border border-accent/30 bg-accent-soft/40 p-3"
     >
       <div className="flex items-start justify-between gap-2">
-        <p className="text-[0.66rem] font-extrabold text-fg">
+        <p className="text-xs font-extrabold text-fg">
           {ko ? "이 패널 10초 사용법" : "10-second guide — how to use this panel"}
         </p>
         <button
@@ -845,8 +845,8 @@ function GuideBanner({ ko, onClose }: { readonly ko: boolean; readonly onClose: 
       </div>
       <ol className="space-y-1">
         {GUIDE_STEPS.map((step, index) => (
-          <li key={step.en} className="flex items-start gap-1.5 text-[0.6rem] leading-relaxed text-fg-2">
-            <span className="grid size-4 shrink-0 place-items-center rounded-full bg-accent text-[0.55rem] font-extrabold text-on-accent">
+          <li key={step.en} className="flex items-start gap-1.5 text-xs leading-relaxed text-fg-2">
+            <span className="grid size-4 shrink-0 place-items-center rounded-full bg-accent text-xs font-extrabold text-on-accent">
               {index + 1}
             </span>
             {ko ? step.ko : step.en}
@@ -1119,21 +1119,21 @@ export function StudioShaperPanel({
               <Wand2 size={15} className="text-accent" aria-hidden />
               {ko ? "데생 인형 외형" : "Drawing figure appearance"}
             </h3>
-            <p className="mt-1 text-[0.62rem] leading-relaxed text-fg-3">
+            <p className="mt-1 text-xs leading-relaxed text-fg-3">
               {ko
                 ? "현재 데생 인형이 실제로 지원하는 얼굴, 체형, 포즈만 즉시 적용해요."
                 : "Only face, body, and pose categories the mannequin actually supports are applied instantly."}
             </p>
           </div>
-          <span className="shrink-0 rounded-full border border-accent/30 bg-accent-soft px-2 py-0.5 text-[0.58rem] font-extrabold text-accent">
+          <span className="shrink-0 rounded-full border border-accent/30 bg-accent-soft px-2 py-0.5 text-xs font-extrabold text-accent">
             TOONSTUDIO
           </span>
         </div>
         <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-line bg-panel/60 p-2">
-          <span className="rounded-lg bg-card px-2 py-1.5 text-[0.6rem] text-fg-3">
+          <span className="rounded-lg bg-card px-2 py-1.5 text-xs text-fg-3">
             {ko ? "즉시 적용" : "Instant"} <b className="text-fg">{supportedCount}{ko ? "개 범주" : " categories"}</b>
           </span>
-          <span className="rounded-lg bg-card px-2 py-1.5 text-[0.6rem] text-fg-3">
+          <span className="rounded-lg bg-card px-2 py-1.5 text-xs text-fg-3">
             {ko ? "VRM 전용" : "VRM only"} <b className="text-fg">{unsupportedCategories.length}{ko ? "개 범주" : " categories"}</b>
           </span>
         </div>
@@ -1151,7 +1151,7 @@ export function StudioShaperPanel({
               role="tab"
               aria-selected={activeTab === tab.id}
               className={cn(
-                "flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg border px-1 py-1 text-[0.6rem] font-bold motion-safe:transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
+                "flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg border px-1 py-1 text-xs font-bold motion-safe:transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
                 activeTab === tab.id
                   ? "border-accent/50 bg-accent-soft text-accent"
                   : "border-transparent text-fg-3 hover:bg-raised hover:text-fg",
@@ -1183,7 +1183,7 @@ export function StudioShaperPanel({
                   role="tab"
                   aria-selected={faceCategory === category}
                   className={cn(
-                    "min-h-10 flex-1 rounded-full border px-3 text-[0.6rem] font-bold motion-safe:transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
+                    "min-h-10 flex-1 rounded-full border px-3 text-xs font-bold motion-safe:transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
                     faceCategory === category
                       ? "border-accent/60 bg-accent-soft text-accent"
                       : "border-line bg-card text-fg-2 hover:bg-raised",
@@ -1194,7 +1194,7 @@ export function StudioShaperPanel({
                 </button>
               ))}
             </div>
-            <p className="text-[0.58rem] leading-relaxed text-fg-3">{categoryDescription(faceCategory)}</p>
+            <p className="text-xs leading-relaxed text-fg-3">{categoryDescription(faceCategory)}</p>
             <div className="grid grid-cols-2 gap-2">
               {facePresets.map((preset) => {
                 const selected = currentSelection[faceCategory] === preset.id;
@@ -1216,7 +1216,7 @@ export function StudioShaperPanel({
                     <span className="grid h-[5.5rem] place-items-center border-b border-line/60 bg-panel/65">
                       <PresetPreview category={faceCategory} presetId={preset.id} />
                     </span>
-                    <span className="flex items-center gap-1.5 px-2.5 py-2 text-[0.63rem] font-bold">
+                    <span className="flex items-center gap-1.5 px-2.5 py-2 text-xs font-bold">
                       <span className="min-w-0 flex-1 truncate">{presetLabel(preset.id, preset.label)}</span>
                       {selected ? <Check size={12} className="shrink-0 text-accent" aria-hidden /> : null}
                     </span>
@@ -1231,7 +1231,7 @@ export function StudioShaperPanel({
               </summary>
               <ul className="mt-2 space-y-1.5">
                 {(["pupil", "lip", "ear"] as const).map((category) => (
-                  <li key={category} className="flex items-start gap-1.5 text-[0.58rem] leading-relaxed text-fg-3">
+                  <li key={category} className="flex items-start gap-1.5 text-xs leading-relaxed text-fg-3">
                     <Lock size={10} className="mt-0.5 shrink-0" aria-hidden />
                     <span>
                       <b className="text-fg-2">{categoryLabel(category)}</b> —{" "}
@@ -1240,7 +1240,7 @@ export function StudioShaperPanel({
                   </li>
                 ))}
               </ul>
-              <p className="mt-1.5 text-[0.56rem] leading-relaxed text-fg-3">
+              <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
                 {ko
                   ? "VRM 캐릭터를 불러오면 이 패널에서 바로 고를 수 있어요."
                   : "Load a VRM character to pick these options right here in this panel."}
@@ -1256,11 +1256,11 @@ export function StudioShaperPanel({
               className="space-y-2 rounded-xl border border-accent/30 bg-accent-soft/30 p-2.5"
               data-studio-shaper-style-packs
             >
-              <p className="flex items-center gap-1.5 text-[0.66rem] font-extrabold text-fg">
+              <p className="flex items-center gap-1.5 text-xs font-extrabold text-fg">
                 <Package size={13} className="text-accent" aria-hidden />
                 {ko ? "스타일 팩으로 헤어, 의상, 소품을 한 번에" : "Style packs — hair, outfit & accessories in one click"}
               </p>
-              <p className="text-[0.6rem] leading-relaxed text-fg-3">
+              <p className="text-xs leading-relaxed text-fg-3">
                 {ko
                   ? "팩 하나가 지금 아래에서 하나씩 고르는 다섯 가지 코디를 통째로 바꿔요. 미리보기로 바뀔 항목을 확인한 뒤 적용하세요."
                   : "One pack replaces all five outfit picks below. Preview what changes, then apply."}
@@ -1274,13 +1274,13 @@ export function StudioShaperPanel({
                       previewPack?.id === pack.id ? "border-accent/60" : "border-line",
                     )}
                   >
-                    <p className="flex items-center gap-1.5 text-[0.63rem] font-bold text-fg">
+                    <p className="flex items-center gap-1.5 text-xs font-bold text-fg">
                       <span className="min-w-0 flex-1 truncate">{pack.name}</span>
-                      <span className="shrink-0 rounded-full border border-line px-1.5 py-0.5 text-[0.52rem] font-bold text-fg-3">
+                      <span className="shrink-0 rounded-full border border-line px-1.5 py-0.5 text-xs font-bold text-fg-3">
                         {pack.source === "builtin" ? (ko ? "기본" : "Built-in") : ko ? "내 팩" : "Mine"}
                       </span>
                     </p>
-                    <p className="line-clamp-2 text-[0.56rem] leading-relaxed text-fg-3">
+                    <p className="line-clamp-2 text-xs leading-relaxed text-fg-3">
                       {summarizeCharacterStylePack(pack)}
                     </p>
                     <div className="flex flex-wrap gap-1">
@@ -1289,7 +1289,7 @@ export function StudioShaperPanel({
                         disabled={disabled}
                         onClick={() => setPreviewPack(pack)}
                         aria-label={`${pack.name} ${ko ? "팩 미리보기" : "pack preview"}`}
-                        className="inline-flex min-h-8 items-center gap-1 rounded-full border border-line bg-panel px-2.5 text-[0.58rem] font-bold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
+                        className="inline-flex min-h-8 items-center gap-1 rounded-full border border-line bg-panel px-2.5 text-xs font-bold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
                       >
                         <Eye size={11} aria-hidden />
                         {ko ? "미리보기" : "Preview"}
@@ -1299,7 +1299,7 @@ export function StudioShaperPanel({
                         disabled={disabled}
                         onClick={() => applyStylePack(pack)}
                         aria-label={`${pack.name} ${ko ? "팩 적용" : "pack apply"}`}
-                        className="inline-flex min-h-8 items-center gap-1 rounded-full border border-accent/60 bg-accent-soft px-2.5 text-[0.58rem] font-bold text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
+                        className="inline-flex min-h-8 items-center gap-1 rounded-full border border-accent/60 bg-accent-soft px-2.5 text-xs font-bold text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
                       >
                         <Check size={11} aria-hidden />
                         {ko ? "원클릭 적용" : "Apply"}
@@ -1310,7 +1310,7 @@ export function StudioShaperPanel({
                           disabled={disabled}
                           onClick={() => deleteUserStylePack(pack)}
                           aria-label={`${pack.name} ${ko ? "팩 삭제" : "pack delete"}`}
-                          className="inline-flex min-h-8 items-center gap-1 rounded-full border border-line bg-panel px-2.5 text-[0.58rem] font-bold text-fg-3 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
+                          className="inline-flex min-h-8 items-center gap-1 rounded-full border border-line bg-panel px-2.5 text-xs font-bold text-fg-3 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
                         >
                           <Trash2 size={11} aria-hidden />
                           {ko ? "삭제" : "Delete"}
@@ -1333,7 +1333,7 @@ export function StudioShaperPanel({
                       <li
                         key={row.category}
                         className={cn(
-                          "flex items-center gap-1.5 text-[0.58rem]",
+                          "flex items-center gap-1.5 text-xs",
                           row.changed ? "font-bold text-fg" : "text-fg-3",
                         )}
                       >
@@ -1354,7 +1354,7 @@ export function StudioShaperPanel({
                       type="button"
                       disabled={disabled}
                       onClick={() => applyStylePack(previewPack)}
-                      className="inline-flex min-h-9 items-center gap-1 rounded-full border border-accent/60 bg-accent-soft px-3 text-[0.6rem] font-bold text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
+                      className="inline-flex min-h-9 items-center gap-1 rounded-full border border-accent/60 bg-accent-soft px-3 text-xs font-bold text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
                     >
                       <Check size={12} aria-hidden />
                       {ko ? "이 팩 적용하기" : "Apply this pack"}
@@ -1363,7 +1363,7 @@ export function StudioShaperPanel({
                       type="button"
                       disabled={disabled}
                       onClick={() => makeStylePackShareCode(previewPack)}
-                      className="inline-flex min-h-9 items-center gap-1 rounded-full border border-line bg-panel px-3 text-[0.6rem] font-bold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
+                      className="inline-flex min-h-9 items-center gap-1 rounded-full border border-line bg-panel px-3 text-xs font-bold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
                     >
                       <Share2 size={12} aria-hidden />
                       {ko ? "공유 코드 만들기" : "Make share code"}
@@ -1380,13 +1380,13 @@ export function StudioShaperPanel({
                   onChange={(event) => setPackNameDraft(event.target.value)}
                   aria-label={ko ? "새 스타일 팩 이름" : "New style pack name"}
                   placeholder={ko ? "새 팩 이름 (비우면 자동 이름)" : "New pack name (optional)"}
-                  className="min-h-9 min-w-0 flex-1 rounded-full border border-line bg-card px-3 text-[0.6rem] text-fg placeholder:text-fg-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
+                  className="min-h-9 min-w-0 flex-1 rounded-full border border-line bg-card px-3 text-xs text-fg placeholder:text-fg-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
                 />
                 <button
                   type="button"
                   disabled={disabled}
                   onClick={saveCurrentAsStylePack}
-                  className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border border-accent/60 bg-accent-soft px-3 text-[0.6rem] font-bold text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
+                  className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border border-accent/60 bg-accent-soft px-3 text-xs font-bold text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
                 >
                   <Save size={12} aria-hidden />
                   {ko ? "현재 코디를 팩으로 저장" : "Save current as pack"}
@@ -1400,19 +1400,19 @@ export function StudioShaperPanel({
                   onChange={(event) => setShareCodeDraft(event.target.value)}
                   aria-label={ko ? "스타일 팩 공유 코드" : "Style pack share code"}
                   placeholder={ko ? "받은 공유 코드(TSP1.…)를 붙여넣으세요" : "Paste a share code (TSP1.…)"}
-                  className="min-h-9 min-w-0 flex-1 rounded-full border border-line bg-card px-3 text-[0.6rem] text-fg placeholder:text-fg-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
+                  className="min-h-9 min-w-0 flex-1 rounded-full border border-line bg-card px-3 text-xs text-fg placeholder:text-fg-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
                 />
                 <button
                   type="button"
                   disabled={disabled || shareCodeDraft.trim().length === 0}
                   onClick={importStylePackFromCode}
-                  className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border border-line bg-panel px-3 text-[0.6rem] font-bold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
+                  className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border border-line bg-panel px-3 text-xs font-bold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
                 >
                   {ko ? "코드로 가져오기" : "Import code"}
                 </button>
               </div>
               {packNotice ? (
-                <p role="status" className="text-[0.6rem] font-bold leading-relaxed text-accent">
+                <p role="status" className="text-xs font-bold leading-relaxed text-accent">
                   {packNotice}
                 </p>
               ) : null}
@@ -1429,7 +1429,7 @@ export function StudioShaperPanel({
                 return (
                   <span
                     key={category}
-                    className="inline-flex min-h-8 items-center gap-1 rounded-full border border-accent/30 bg-accent-soft px-2 py-1 text-[0.6rem] font-bold text-accent"
+                    className="inline-flex min-h-8 items-center gap-1 rounded-full border border-accent/30 bg-accent-soft px-2 py-1 text-xs font-bold text-accent"
                   >
                     {categoryLabel(category)}: {label}
                     {removable ? (
@@ -1455,7 +1455,7 @@ export function StudioShaperPanel({
                   role="tab"
                   aria-selected={outfitCategory === category}
                   className={cn(
-                    "min-h-10 shrink-0 rounded-full border px-3 text-[0.6rem] font-bold motion-safe:transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
+                    "min-h-10 shrink-0 rounded-full border px-3 text-xs font-bold motion-safe:transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
                     outfitCategory === category
                       ? "border-accent/60 bg-accent-soft text-accent"
                       : "border-line bg-card text-fg-2 hover:bg-raised",
@@ -1493,7 +1493,7 @@ export function StudioShaperPanel({
                         color={appearance.colors[preset.id] ?? DEFAULT_ITEM_COLORS[outfitCategory]}
                       />
                     </span>
-                    <span className="flex items-center gap-1.5 px-2.5 py-2 text-[0.63rem] font-bold">
+                    <span className="flex items-center gap-1.5 px-2.5 py-2 text-xs font-bold">
                       <span className="min-w-0 flex-1 truncate">{presetLabel(preset.id, preset.label)}</span>
                       {selected ? <Check size={12} className="shrink-0 text-accent" aria-hidden /> : null}
                     </span>
@@ -1515,7 +1515,7 @@ export function StudioShaperPanel({
         {activeTab === "body" ? (
           <>
             {onBodyParamsChange ? null : (
-              <p className="flex items-start gap-1.5 rounded-xl border border-dashed border-line bg-panel/55 p-2.5 text-[0.6rem] leading-relaxed text-fg-3">
+              <p className="flex items-start gap-1.5 rounded-xl border border-dashed border-line bg-panel/55 p-2.5 text-xs leading-relaxed text-fg-3">
                 <Info size={12} className="mt-0.5 shrink-0" aria-hidden />
                 {ko
                   ? "호스트 연결을 기다리고 있어요. 슬라이더 값은 저장만 되고 인형에는 아직 반영되지 않아요."
@@ -1543,7 +1543,7 @@ export function StudioShaperPanel({
                     <span className="grid h-[5.5rem] place-items-center border-b border-line/60 bg-panel/65">
                       <PresetPreview category="body" presetId={preset.id} />
                     </span>
-                    <span className="flex items-center gap-1.5 px-2.5 py-2 text-[0.63rem] font-bold">
+                    <span className="flex items-center gap-1.5 px-2.5 py-2 text-xs font-bold">
                       <span className="min-w-0 flex-1 truncate">{presetLabel(preset.id, preset.label)}</span>
                       {selected ? <Check size={12} className="shrink-0 text-accent" aria-hidden /> : null}
                     </span>
@@ -1552,7 +1552,7 @@ export function StudioShaperPanel({
               })}
             </div>
             <div className="space-y-1.5">
-              <p className="text-[0.62rem] font-bold text-fg-2">{ko ? "두신 프리셋" : "Head-ratio presets"}</p>
+              <p className="text-xs font-bold text-fg-2">{ko ? "두신 프리셋" : "Head-ratio presets"}</p>
               <div className="flex flex-wrap gap-1.5">
                 {STUDIO_HEAD_RATIO_PRESETS.map((preset) => {
                   const active = bodySliders.headCount === preset.headCount;
@@ -1563,7 +1563,7 @@ export function StudioShaperPanel({
                       aria-pressed={active}
                       disabled={disabled}
                       className={cn(
-                        "min-h-9 rounded-full border px-3 text-[0.6rem] font-bold motion-safe:transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40",
+                        "min-h-9 rounded-full border px-3 text-xs font-bold motion-safe:transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40",
                         active
                           ? "border-accent/60 bg-accent-soft text-accent"
                           : "border-line bg-card text-fg-2 hover:bg-raised",
@@ -1585,7 +1585,7 @@ export function StudioShaperPanel({
                   <StudioSliderRow
                     key={def.key}
                     label={
-                      <span className="flex items-center gap-1.5 text-[0.62rem] font-bold text-fg-2">
+                      <span className="flex items-center gap-1.5 text-xs font-bold text-fg-2">
                         {ko ? def.labelKo : def.labelEn}
                         <b className="text-fg">
                           {display}
@@ -1606,7 +1606,7 @@ export function StudioShaperPanel({
                 type="button"
                 disabled={disabled}
                 onClick={resetBodySliders}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-[0.6rem] font-bold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-bold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
               >
                 <RotateCcw size={12} aria-hidden />
                 {ko ? "프리셋으로 되돌리기" : "Reset to preset"}
@@ -1617,7 +1617,7 @@ export function StudioShaperPanel({
 
         {activeTab === "expression" ? (
           <>
-            <p className="flex items-start gap-1.5 rounded-xl border border-line bg-panel/55 p-2.5 text-[0.6rem] leading-relaxed text-fg-2">
+            <p className="flex items-start gap-1.5 rounded-xl border border-line bg-panel/55 p-2.5 text-xs leading-relaxed text-fg-2">
               <Info size={12} className="mt-0.5 shrink-0 text-fg-3" aria-hidden />
               {ko
                 ? "데생 인형에는 얼굴 리그가 없어 미리보기·저장으로 동작해요. VRM 캐릭터 연결 시 블렌드셰이프로 적용돼요."
@@ -1645,7 +1645,7 @@ export function StudioShaperPanel({
                     <span className="grid h-[5.5rem] place-items-center border-b border-line/60 bg-panel/65">
                       <ExpressionFace comboId={combo.id} intensity={expression.intensity} />
                     </span>
-                    <span className="flex items-center gap-1.5 px-2.5 py-2 text-[0.63rem] font-bold">
+                    <span className="flex items-center gap-1.5 px-2.5 py-2 text-xs font-bold">
                       <span className="min-w-0 flex-1 truncate">{label}</span>
                       {selected ? <Check size={12} className="shrink-0 text-accent" aria-hidden /> : null}
                     </span>
@@ -1656,7 +1656,7 @@ export function StudioShaperPanel({
             <div className="rounded-xl border border-line/70 bg-panel/55 p-3">
               <StudioSliderRow
                 label={
-                  <span className="flex items-center gap-1.5 text-[0.62rem] font-bold text-fg-2">
+                  <span className="flex items-center gap-1.5 text-xs font-bold text-fg-2">
                     {ko ? "강도" : "Intensity"}
                     <b className="text-fg">{expression.intensity}%</b>
                   </span>
@@ -1675,8 +1675,8 @@ export function StudioShaperPanel({
         {activeTab === "assist" ? (
           <>
             <div className="flex items-start gap-2 rounded-xl border border-accent/25 bg-accent-soft/30 p-3">
-              <Sparkles size={15} className="mt-0.5 shrink-0 text-accent" aria-hidden />
-              <p className="text-[0.61rem] leading-relaxed text-fg-2">
+              <Compass size={15} className="mt-0.5 shrink-0 text-accent" aria-hidden />
+              <p className="text-xs leading-relaxed text-fg-2">
                 {ko
                   ? `장르 레시피는 현재 인형이 실제로 지원하는 ${supportedCount}개 범주만 바꿔요. 의상·헤어를 적용한 것처럼 보이게 꾸미지 않아요.`
                   : `Genre recipes change only the ${supportedCount} categories the mannequin actually supports. They never pretend to apply outfits or hair.`}
@@ -1695,12 +1695,12 @@ export function StudioShaperPanel({
                     aria-label={`${ko ? archetype.label : meta.label} ${ko ? "지원 범주 적용" : "— apply supported categories"}`}
                   >
                     <span className="flex items-center justify-between gap-2">
-                      <span className="text-[0.68rem] font-extrabold text-fg">{ko ? archetype.label : meta.label}</span>
-                      <span className="rounded-full border border-accent/25 bg-accent-soft px-2 py-0.5 text-[0.56rem] font-bold text-accent">
+                      <span className="text-xs font-extrabold text-fg">{ko ? archetype.label : meta.label}</span>
+                      <span className="rounded-full border border-accent/25 bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent">
                         {supportedCount}{ko ? "개 적용" : " applied"}
                       </span>
                     </span>
-                    <span className="mt-1 block text-[0.59rem] leading-relaxed text-fg-3">
+                    <span className="mt-1 block text-xs leading-relaxed text-fg-3">
                       {ko ? archetype.description : meta.description}
                     </span>
                   </button>
@@ -1709,7 +1709,7 @@ export function StudioShaperPanel({
             </div>
             {posePresets.length > 0 ? (
               <div className="space-y-1.5">
-                <p className="text-[0.62rem] font-bold text-fg-2">
+                <p className="text-xs font-bold text-fg-2">
                   {ko ? "포즈 프리셋 (인형에 즉시 적용)" : "Pose presets (applied instantly)"}
                 </p>
                 <div className="grid grid-cols-2 gap-2">
@@ -1733,7 +1733,7 @@ export function StudioShaperPanel({
                         <span className="grid h-[5.5rem] place-items-center border-b border-line/60 bg-panel/65">
                           <PresetPreview category={preset.category} presetId={preset.id} />
                         </span>
-                        <span className="flex items-center gap-1.5 px-2.5 py-2 text-[0.63rem] font-bold">
+                        <span className="flex items-center gap-1.5 px-2.5 py-2 text-xs font-bold">
                           <span className="min-w-0 flex-1 truncate">{presetLabel(preset.id, preset.label)}</span>
                           {selected ? <Check size={12} className="shrink-0 text-accent" aria-hidden /> : null}
                         </span>
@@ -1746,7 +1746,7 @@ export function StudioShaperPanel({
             <button
               type="button"
               disabled={disabled || !onTriggerPoseScanner}
-              className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-accent/40 bg-accent-soft px-3 text-[0.65rem] font-extrabold text-accent hover:bg-accent/15 disabled:opacity-40"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-accent/40 bg-accent-soft px-3 text-xs font-extrabold text-accent hover:bg-accent/15 disabled:opacity-40"
               onClick={onTriggerPoseScanner}
             >
               <ScanSearch size={14} aria-hidden />
@@ -1759,7 +1759,7 @@ export function StudioShaperPanel({
           <>
             <div className="flex items-start gap-2 rounded-xl border border-line bg-panel/55 p-3">
               <ShieldCheck size={15} className="mt-0.5 shrink-0 text-good" aria-hidden />
-              <p className="text-[0.61rem] leading-relaxed text-fg-2">
+              <p className="text-xs leading-relaxed text-fg-2">
                 {ko
                   ? "캡처와 PSD는 현재 3D 장면에서 생성해요. 콜백이 연결되지 않은 환경에서는 가짜 픽셀이나 빈 PSD를 만들지 않아요."
                   : "Captures and PSDs are generated from the live 3D scene. Without connected callbacks, no fake pixels or empty PSDs are created."}
@@ -1768,7 +1768,7 @@ export function StudioShaperPanel({
             <button
               type="button"
               disabled={disabled || !onInsertCanvas}
-              className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-accent/50 bg-accent px-3 text-[0.66rem] font-extrabold text-on-accent hover:bg-accent/90 disabled:opacity-40"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-accent/50 bg-accent px-3 text-xs font-extrabold text-on-accent hover:bg-accent/90 disabled:opacity-40"
               onClick={onInsertCanvas}
             >
               <ImagePlus size={14} aria-hidden />
@@ -1777,13 +1777,13 @@ export function StudioShaperPanel({
             <button
               type="button"
               disabled={disabled || !onExportPsd}
-              className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 text-[0.66rem] font-extrabold text-fg-2 hover:bg-raised disabled:opacity-40"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-extrabold text-fg-2 hover:bg-raised disabled:opacity-40"
               onClick={onExportPsd}
             >
               <Layers size={14} aria-hidden />
               {ko ? "레이어드 PSD 내보내기" : "Export layered PSD"}
             </button>
-            <div className="rounded-xl border border-dashed border-line bg-card/45 p-3 text-[0.59rem] leading-relaxed text-fg-3">
+            <div className="rounded-xl border border-dashed border-line bg-card/45 p-3 text-xs leading-relaxed text-fg-3">
               <p className="flex items-center gap-1.5 font-bold text-fg-2">
                 <Download size={12} aria-hidden />
                 {ko ? "직접 표면 드로잉" : "Direct surface drawing"}

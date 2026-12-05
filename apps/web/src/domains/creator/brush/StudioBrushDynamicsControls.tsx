@@ -1,4 +1,4 @@
-import { Activity, ChevronDown, Shuffle, Sparkles, Waves } from "lucide-react";
+import { Activity, ChevronDown, Shuffle, Compass, Waves } from "lucide-react";
 
 import { lazy, Suspense, useMemo } from "react";
 
@@ -223,8 +223,8 @@ function SourceControl({
         className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-1.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
       >
         <span className="min-w-0">
-          <span className="block text-[0.7rem] font-bold text-fg-2">{sourceLabel}</span>
-          <span className="block truncate text-[0.61rem] text-fg-3">{sourceHint}</span>
+          <span className="block text-xs font-bold text-fg-2">{sourceLabel}</span>
+          <span className="block truncate text-xs text-fg-3">{sourceHint}</span>
         </span>
         <SwitchIndicator checked={active} />
       </button>
@@ -250,7 +250,7 @@ function SourceControl({
 
       {active && !random && mapping ? (
         <details className="group mt-1 rounded-lg border border-line/70 bg-canvas/35">
-          <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 px-2.5 text-[0.66rem] font-semibold text-fg-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 px-2.5 text-xs font-semibold text-fg-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
             <span>세부 반응</span>
             <span className="flex items-center gap-1 tabular-nums text-fg-3">
               {formatMappingValue(property, mapping, mapping.from)}
@@ -333,14 +333,14 @@ function SourceControl({
                 defaultMapping(property, source)
               ))}
               className={cn(
-                "flex min-h-11 items-center justify-between rounded-lg border px-2.5 text-[0.68rem] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent sm:col-span-2",
+                "flex min-h-11 items-center justify-between rounded-lg border px-2.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent sm:col-span-2",
                 mapping.invert
                   ? "border-accent/45 bg-accent-soft/30 text-fg"
                   : "border-line bg-card/55 text-fg-2"
               )}
             >
               입력 방향 반전
-              <span className="text-[0.61rem] font-normal text-fg-3">
+              <span className="text-xs font-normal text-fg-3">
                 {mapping.invert ? "높은 입력 → 시작값" : "높은 입력 → 끝값"}
               </span>
             </button>
@@ -371,7 +371,7 @@ export function StudioBrushDynamicsInputMatrix({
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-xs font-bold text-fg">입력원별 반응</span>
-          <span className="block text-[0.65rem] leading-relaxed text-fg-3">
+          <span className="block text-xs leading-relaxed text-fg-3">
             굵기·농도·간격마다 필압, 속도, 기울기, 랜덤을 따로 연결
           </span>
         </span>
@@ -382,7 +382,7 @@ export function StudioBrushDynamicsInputMatrix({
         />
       </summary>
       <div className="space-y-2 border-t border-line p-2.5">
-        <p className="rounded-lg bg-canvas/45 px-2.5 py-2 text-[0.63rem] leading-relaxed text-fg-3">
+        <p className="rounded-lg bg-canvas/45 px-2.5 py-2 text-xs leading-relaxed text-fg-3">
           켠 입력은 위에서 아래 순서로 누적돼요. 랜덤은 같은 획을 다시 열거나 협업으로
           재생해도 동일하게 복원돼요.
         </p>
@@ -399,10 +399,10 @@ export function StudioBrushDynamicsInputMatrix({
             >
               <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[0.72rem] font-bold text-fg-2">{output.label}</span>
-                  <span className="block truncate text-[0.61rem] text-fg-3">{output.description}</span>
+                  <span className="block text-xs font-bold text-fg-2">{output.label}</span>
+                  <span className="block truncate text-xs text-fg-3">{output.description}</span>
                 </span>
-                <span className="max-w-[48%] truncate rounded-full border border-line bg-card px-2 py-0.5 text-[0.6rem] text-fg-3">
+                <span className="max-w-[48%] truncate rounded-full border border-line bg-card px-2 py-0.5 text-xs text-fg-3">
                   {activeSources.length > 0
                     ? activeSources.map((source) => source.label).join(" · ")
                     : "고정값"}
@@ -446,8 +446,8 @@ export function StudioBrushTaperAdvancedControls({
       <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2.5 px-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
         <Waves size={15} className="shrink-0 text-accent" aria-hidden />
         <span className="min-w-0 flex-1">
-          <span className="block text-[0.72rem] font-bold text-fg-2">테이퍼 세부 조정</span>
-          <span className="block text-[0.61rem] text-fg-3">끝 농도와 가늘어지는 곡선</span>
+          <span className="block text-xs font-bold text-fg-2">테이퍼 세부 조정</span>
+          <span className="block text-xs text-fg-3">끝 농도와 가늘어지는 곡선</span>
         </span>
         <ChevronDown
           size={14}
@@ -512,12 +512,12 @@ export function StudioBrushGrainControls({
       <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2.5 px-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
         <Shuffle size={15} className="shrink-0 text-accent" aria-hidden />
         <span className="min-w-0 flex-1">
-          <span className="block text-[0.72rem] font-bold text-fg-2">표면 그레인</span>
-          <span className="block text-[0.61rem] text-fg-3">
+          <span className="block text-xs font-bold text-fg-2">표면 그레인</span>
+          <span className="block text-xs text-fg-3">
             캔버스나 획에 고정되는 재현 가능한 질감
           </span>
         </span>
-        <span className="rounded-full border border-line bg-raised px-2 py-0.5 text-[0.6rem] tabular-nums text-fg-3">
+        <span className="rounded-full border border-line bg-raised px-2 py-0.5 text-xs tabular-nums text-fg-3">
           {grainActive ? `${Math.round(settings.grain.amount * 100)}%` : "꺼짐"}
         </span>
         <ChevronDown
@@ -551,15 +551,15 @@ export function StudioBrushGrainControls({
                   : "border-line bg-card/55 text-fg-2"
               )}
             >
-              <span className="block text-[0.68rem] font-bold">{label}</span>
-              <span className="block text-[0.6rem] text-fg-3">{hint}</span>
+              <span className="block text-xs font-bold">{label}</span>
+              <span className="block text-xs text-fg-3">{hint}</span>
             </button>
           ))}
         </div>
         {/* 그레인 소스 — 종이 6종 + 패턴 4종 R8 타일. 고르면 grain.source가 바뀌어
             같은 샘플러 경로로 획에 질감이 반영되고, 등록 영수증의 해시를 아래에 남긴다. */}
         <div className="space-y-1.5">
-          <p className="text-[0.66rem] font-bold text-fg-2">그레인 소스</p>
+          <p className="text-xs font-bold text-fg-2">그레인 소스</p>
           <div role="radiogroup" aria-label="그레인 소스" className="flex flex-wrap gap-1.5">
             <button
               type="button"
@@ -569,7 +569,7 @@ export function StudioBrushGrainControls({
                 updateStudioBrushDynamicsGrain(settings, { source: null })
               )}
               className={cn(
-                "min-h-9 rounded-lg border px-2.5 text-[0.68rem] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
+                "min-h-9 rounded-lg border px-2.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
                 selectedGrainSource === null
                   ? "border-accent/50 bg-accent-soft/30 text-fg"
                   : "border-line bg-card/55 text-fg-2"
@@ -592,7 +592,7 @@ export function StudioBrushGrainControls({
                   })
                 )}
                 className={cn(
-                  "min-h-9 rounded-lg border px-2.5 text-[0.68rem] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
+                  "min-h-9 rounded-lg border px-2.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
                   selectedGrainSource?.id === entry.id
                     ? "border-accent/50 bg-accent-soft/30 text-fg"
                     : "border-line bg-card/55 text-fg-2"
@@ -603,7 +603,7 @@ export function StudioBrushGrainControls({
             ))}
           </div>
           {selectedGrainSource ? (
-            <p className="text-[0.6rem] tabular-nums text-fg-3">
+            <p className="text-xs tabular-nums text-fg-3">
               소스 해시 {selectedGrainReceiptHash}
             </p>
           ) : null}
@@ -673,16 +673,16 @@ export function StudioBrushColorDynamicsControls({
       data-testid="studio-brush-color-dynamics-controls"
     >
       <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2.5 px-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
-        <Sparkles size={15} className="shrink-0 text-accent" aria-hidden />
+        <Compass size={15} className="shrink-0 text-accent" aria-hidden />
         <span className="min-w-0 flex-1">
-          <span className="block text-[0.72rem] font-bold text-fg-2">
+          <span className="block text-xs font-bold text-fg-2">
             색상 변화 및 지터 (Color Jitter)
           </span>
-          <span className="block text-[0.61rem] text-fg-3">
+          <span className="block text-xs text-fg-3">
             CSP 1.10.5 펜촉/획 단위 색조·채도·명도 무작위 변화
           </span>
         </span>
-        <span className="rounded-full border border-line bg-raised px-2 py-0.5 text-[0.6rem] tabular-nums text-fg-3">
+        <span className="rounded-full border border-line bg-raised px-2 py-0.5 text-xs tabular-nums text-fg-3">
           {isJitterActive ? "활성" : "꺼짐"}
         </span>
         <ChevronDown

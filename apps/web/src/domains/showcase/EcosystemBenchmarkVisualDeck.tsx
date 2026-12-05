@@ -191,7 +191,7 @@ export function EcosystemBenchmarkVisualDeck(
           <p className="eb-eyebrow font-display text-xs font-bold tracking-wide uppercase">
             {copy.eyebrow}
           </p>
-          <h2 id={`${uid}-heading`} className="eb-ink text-xl font-black tracking-tight [text-wrap:balance] sm:text-2xl">
+          <h2 id={`${uid}-heading`} className="eb-ink text-xl font-bold tracking-tight [text-wrap:balance] sm:text-2xl">
             {copy.title}
           </h2>
           <p className="eb-muted max-w-4xl text-sm leading-6">{copy.subtitle}</p>
@@ -200,19 +200,19 @@ export function EcosystemBenchmarkVisualDeck(
         <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <div className="eb-card flex flex-col-reverse rounded-xl px-4 py-3">
             <dt className="eb-subtle mt-0.5 text-xs font-semibold">{copy.statSites}</dt>
-            <dd className="eb-ink font-display text-2xl font-black tabular-nums">{ECOSYSTEM_BENCHMARK_SITES.length}</dd>
+            <dd className="eb-ink font-display text-2xl font-bold tabular-nums">{ECOSYSTEM_BENCHMARK_SITES.length}</dd>
           </div>
           <div className="eb-card flex flex-col-reverse rounded-xl px-4 py-3">
             <dt className="eb-subtle mt-0.5 text-xs font-semibold">{copy.statAxes}</dt>
-            <dd className="eb-ink font-display text-2xl font-black tabular-nums">{ECOSYSTEM_RADAR_AXES.length}</dd>
+            <dd className="eb-ink font-display text-2xl font-bold tabular-nums">{ECOSYSTEM_RADAR_AXES.length}</dd>
           </div>
           <div className="eb-card flex flex-col-reverse rounded-xl px-4 py-3">
             <dt className="eb-subtle mt-0.5 text-xs font-semibold">{copy.statStages}</dt>
-            <dd className="eb-ink font-display text-2xl font-black tabular-nums">{EPISODE_PIPELINE_STAGES.length}</dd>
+            <dd className="eb-ink font-display text-2xl font-bold tabular-nums">{EPISODE_PIPELINE_STAGES.length}</dd>
           </div>
           <div className="eb-card flex flex-col-reverse rounded-xl px-4 py-3">
             <dt className="eb-subtle mt-0.5 text-xs font-semibold">{copy.statCurrent}</dt>
-            <dd className="eb-eyebrow font-display text-2xl font-black tabular-nums">
+            <dd className="eb-eyebrow font-display text-2xl font-bold tabular-nums">
               {currentCoveredCount}
               <span className="eb-subtle ml-1 text-xs font-semibold">/ {ECOSYSTEM_BENCHMARK_SITES.length}</span>
             </dd>
@@ -261,7 +261,7 @@ export function EcosystemBenchmarkVisualDeck(
                 {renderTabIcon(tab.id)}
                 <span>{locale === "en" ? tab.labelEn : tab.labelKo}</span>
               </span>
-              <span className="mt-0.5 text-[11px] opacity-80">
+              <span className="mt-0.5 text-xs opacity-80">
                 {locale === "en" ? tab.shortHintEn : tab.shortHintKo}
               </span>
             </button>

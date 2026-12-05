@@ -380,7 +380,7 @@ export function StudioCinematographyDirectorPanel(props: StudioCinematographyDir
                 <Focus className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                 <span>{pick("35mm 풀프레임 핀홀 광학, 피사계 심도(DoF), CoC 블러", "35mm Full-Frame Pinhole Optics · DoF · CoC Blur")}</span>
               </div>
-              <span className="text-[11px] text-fg-3">{isEn ? CINEMA_LENS_PRESETS[focalLengthMm].roleEn : CINEMA_LENS_PRESETS[focalLengthMm].roleKo}</span>
+              <span className="text-xs text-fg-3">{isEn ? CINEMA_LENS_PRESETS[focalLengthMm].roleEn : CINEMA_LENS_PRESETS[focalLengthMm].roleKo}</span>
             </div>
 
             <div className="flex flex-wrap gap-1.5">
@@ -399,19 +399,19 @@ export function StudioCinematographyDirectorPanel(props: StudioCinematographyDir
 
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
               <div className="rounded-lg border border-line bg-raised p-2.5">
-                <div className="text-[11px] text-fg-3">{pick("수평 · 수직 화각 (FOV)", "H · V Field of View")}</div>
+                <div className="text-xs text-fg-3">{pick("수평 · 수직 화각 (FOV)", "H · V Field of View")}</div>
                 <div data-testid="optics-fov-readout" className="mt-1 text-sm font-bold text-fg tabular-nums">{optics.horizontalFovDeg.toFixed(1)}° × {optics.verticalFovDeg.toFixed(1)}°</div>
               </div>
               <div className="rounded-lg border border-line bg-raised p-2.5">
-                <div className="text-[11px] text-fg-3">{pick("원근 왜곡률 · 압축비", "Distortion · Compression")}</div>
+                <div className="text-xs text-fg-3">{pick("원근 왜곡률 · 압축비", "Distortion · Compression")}</div>
                 <div data-testid="optics-distortion-readout" className="mt-1 text-sm font-bold text-fg tabular-nums">{optics.perspectiveDistortionPercent.toFixed(1)}% · ×{optics.telephotoCompressionFactor.toFixed(2)}</div>
               </div>
               <div className="rounded-lg border border-line bg-raised p-2.5">
-                <div className="text-[11px] text-fg-3">{pick("피사계 심도 (Near ~ Far)", "Depth of Field")}</div>
+                <div className="text-xs text-fg-3">{pick("피사계 심도 (Near ~ Far)", "Depth of Field")}</div>
                 <div data-testid="optics-dof-readout" className="mt-1 text-sm font-bold text-fg tabular-nums">{optics.nearFocusLimitM.toFixed(2)}m ~ {optics.farFocusLimitM === null ? "∞" : `${optics.farFocusLimitM.toFixed(2)}m`}</div>
               </div>
               <div className="rounded-lg border border-line bg-raised p-2.5">
-                <div className="text-[11px] text-fg-3">{pick("배경 CoC 블러", "Background CoC Blur")}</div>
+                <div className="text-xs text-fg-3">{pick("배경 CoC 블러", "Background CoC Blur")}</div>
                 <div data-testid="optics-coc-readout" className="mt-1 text-sm font-bold text-accent tabular-nums">{optics.backgroundCocMm.toFixed(3)}mm ({optics.estimatedBlurRadiusPx.toFixed(1)}px)</div>
               </div>
             </div>
@@ -441,9 +441,9 @@ export function StudioCinematographyDirectorPanel(props: StudioCinematographyDir
                   <line x1={floorplanGeometry.axisLine.x1} y1={floorplanGeometry.axisLine.y1} x2={floorplanGeometry.axisLine.x2} y2={floorplanGeometry.axisLine.y2} strokeDasharray="6 4" strokeWidth={1.6} className="stroke-accent" />
                 </g>
                 <circle cx={floorplanGeometry.actorA.sx} cy={floorplanGeometry.actorA.sy} r={9} className="fill-info-soft stroke-cool" strokeWidth={2} />
-                <text x={floorplanGeometry.actorA.sx} y={floorplanGeometry.actorA.sy - 13} textAnchor="middle" className="fill-fg text-[10px] font-semibold">{isEn ? activeScene.actorA.nameEn : activeScene.actorA.nameKo}</text>
+                <text x={floorplanGeometry.actorA.sx} y={floorplanGeometry.actorA.sy - 13} textAnchor="middle" className="fill-fg text-xs font-semibold">{isEn ? activeScene.actorA.nameEn : activeScene.actorA.nameKo}</text>
                 <circle cx={floorplanGeometry.actorB.sx} cy={floorplanGeometry.actorB.sy} r={9} className="fill-info-soft stroke-cool" strokeWidth={2} />
-                <text x={floorplanGeometry.actorB.sx} y={floorplanGeometry.actorB.sy - 13} textAnchor="middle" className="fill-fg text-[10px] font-semibold">{isEn ? activeScene.actorB.nameEn : activeScene.actorB.nameKo}</text>
+                <text x={floorplanGeometry.actorB.sx} y={floorplanGeometry.actorB.sy - 13} textAnchor="middle" className="fill-fg text-xs font-semibold">{isEn ? activeScene.actorB.nameEn : activeScene.actorB.nameKo}</text>
 
                 {rule180Report.shotAudits.map((item) => {
                   const pos = stageToSvg(item.cameraPosition.x, item.cameraPosition.z);
@@ -460,11 +460,11 @@ export function StudioCinematographyDirectorPanel(props: StudioCinematographyDir
                         <>
                           <line x1={pos.sx} y1={pos.sy} x2={safeTarget.sx} y2={safeTarget.sy} strokeDasharray="3 3" strokeWidth={1.4} className="stroke-warn" />
                           <circle cx={safeTarget.sx} cy={safeTarget.sy} r={7} strokeDasharray="2 2" strokeWidth={1.5} className="fill-good-soft stroke-good" />
-                          <text x={safeTarget.sx} y={safeTarget.sy + 3} textAnchor="middle" className="fill-good text-[9px] font-bold">S{item.shotIndex + 1}</text>
+                          <text x={safeTarget.sx} y={safeTarget.sy + 3} textAnchor="middle" className="fill-good text-xs font-bold">S{item.shotIndex + 1}</text>
                         </>
                       )}
                       <circle cx={pos.sx} cy={pos.sy} r={isSelected ? 10 : 8} strokeWidth={isSelected ? 2.2 : 1.5} className={item.crossedAxis ? "fill-bad-soft stroke-bad" : isSelected ? "fill-accent-soft stroke-accent" : "fill-card stroke-good"} />
-                      <text x={pos.sx} y={pos.sy + 3.5} textAnchor="middle" className="fill-fg text-[9px] font-bold">C{item.shotIndex + 1}</text>
+                      <text x={pos.sx} y={pos.sy + 3.5} textAnchor="middle" className="fill-fg text-xs font-bold">C{item.shotIndex + 1}</text>
                     </g>
                   );
                 })}
@@ -485,7 +485,7 @@ export function StudioCinematographyDirectorPanel(props: StudioCinematographyDir
                         }`}
                       >
                         <span className="font-semibold">C{item.shotIndex + 1} · {isEn ? item.labelEn : item.labelKo} ({item.focalLengthMm}mm)</span>
-                        <span className="text-[11px] tabular-nums">L×V={item.crossProduct.toFixed(1)} · {item.crossedAxis ? pick("축 넘침", "Crossed") : item.screenOrder}</span>
+                        <span className="text-xs tabular-nums">L×V={item.crossProduct.toFixed(1)} · {item.crossedAxis ? pick("축 넘침", "Crossed") : item.screenOrder}</span>
                       </button>
                     </li>
                   );
@@ -553,10 +553,10 @@ export function StudioCinematographyDirectorPanel(props: StudioCinematographyDir
               </div>
 
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                <div className="rounded-md border border-line bg-raised p-2 text-xs"><div className="text-[11px] text-fg-3">{pick("삼분할", "Thirds")}</div><div className="font-bold text-fg tabular-nums">{compositionResult.ruleOfThirdsScore}</div></div>
-                <div className="rounded-md border border-line bg-raised p-2 text-xs"><div className="text-[11px] text-fg-3">{pick("황금나선", "Golden φ")}</div><div className="font-bold text-fg tabular-nums">{compositionResult.goldenSpiralScore}</div></div>
-                <div className="rounded-md border border-line bg-raised p-2 text-xs"><div className="text-[11px] text-fg-3">{pick("헤드룸", "Headroom")}</div><div className="font-bold text-fg tabular-nums">{compositionResult.headroomScore}</div></div>
-                <div className="rounded-md border border-line bg-raised p-2 text-xs"><div className="text-[11px] text-fg-3">{pick("시선 여백", "Lookroom")}</div><div className="font-bold text-fg tabular-nums">{compositionResult.lookroomScore}</div></div>
+                <div className="rounded-md border border-line bg-raised p-2 text-xs"><div className="text-xs text-fg-3">{pick("삼분할", "Thirds")}</div><div className="font-bold text-fg tabular-nums">{compositionResult.ruleOfThirdsScore}</div></div>
+                <div className="rounded-md border border-line bg-raised p-2 text-xs"><div className="text-xs text-fg-3">{pick("황금나선", "Golden φ")}</div><div className="font-bold text-fg tabular-nums">{compositionResult.goldenSpiralScore}</div></div>
+                <div className="rounded-md border border-line bg-raised p-2 text-xs"><div className="text-xs text-fg-3">{pick("헤드룸", "Headroom")}</div><div className="font-bold text-fg tabular-nums">{compositionResult.headroomScore}</div></div>
+                <div className="rounded-md border border-line bg-raised p-2 text-xs"><div className="text-xs text-fg-3">{pick("시선 여백", "Lookroom")}</div><div className="font-bold text-fg tabular-nums">{compositionResult.lookroomScore}</div></div>
               </div>
 
               <ul data-testid="composition-advice-list" className="space-y-1 text-xs text-fg-2">
@@ -591,19 +591,19 @@ export function StudioCinematographyDirectorPanel(props: StudioCinematographyDir
 
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             <div className="rounded-lg border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick("시선 흐름 점수 · 패턴", "Eye-Flow Score · Pattern")}</div>
+              <div className="text-xs text-fg-3">{pick("시선 흐름 점수 · 패턴", "Eye-Flow Score · Pattern")}</div>
               <div data-testid="eyeflow-score-readout" className="mt-1 text-sm font-bold text-fg tabular-nums">{eyeFlowReport.flowScore} / 100 · {curvePatternLabel(eyeFlowReport.curvePattern, isEn)}</div>
             </div>
             <div className="rounded-lg border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick("시선 역주행 (위쪽 점프)", "Reverse Backtracks")}</div>
+              <div className="text-xs text-fg-3">{pick("시선 역주행 (위쪽 점프)", "Reverse Backtracks")}</div>
               <div data-testid="eyeflow-reverse-count" className={`mt-1 text-sm font-bold tabular-nums ${eyeFlowReport.reverseJumpCount > 0 ? "text-bad" : "text-good"}`}>{eyeFlowReport.reverseJumpCount} {pick("건", "hit(s)")}</div>
             </div>
             <div className="rounded-lg border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick("좌우 핑퐁 · 시선 막힘", "Ping-Pong · Dead Traps")}</div>
+              <div className="text-xs text-fg-3">{pick("좌우 핑퐁 · 시선 막힘", "Ping-Pong · Dead Traps")}</div>
               <div data-testid="eyeflow-fatigue-count" className={`mt-1 text-sm font-bold tabular-nums ${eyeFlowReport.pingPongCount + eyeFlowReport.deadTrapCount > 0 ? "text-warn" : "text-good"}`}>{eyeFlowReport.pingPongCount} · {eyeFlowReport.deadTrapCount} {pick("건", "issue(s)")}</div>
             </div>
             <div className="rounded-lg border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick("여백 처방 · 예상 읽기", "Gutter Fixes · Read Time")}</div>
+              <div className="text-xs text-fg-3">{pick("여백 처방 · 예상 읽기", "Gutter Fixes · Read Time")}</div>
               <div data-testid="eyeflow-gutter-count" className="mt-1 text-sm font-bold text-fg tabular-nums">{eyeFlowReport.gutterIssueCount}{pick("건", " fix")} · {eyeFlowReport.estimatedReadSeconds.toFixed(1)}s</div>
             </div>
           </div>
@@ -619,9 +619,9 @@ export function StudioCinematographyDirectorPanel(props: StudioCinematographyDir
                   return (
                     <g key={p.panelId}>
                       <rect x={stripSvgLayout.padX} y={y} width={stripSvgLayout.drawW} height={h} rx={4} strokeWidth={isSel ? 1.8 : 1} className={isSel ? "fill-panel stroke-accent" : "fill-panel stroke-line"} />
-                      <text x={stripSvgLayout.padX + 6} y={y + 13} className="fill-fg-3 text-[9px] font-semibold">{isEn ? p.titleEn : p.titleKo}</text>
+                      <text x={stripSvgLayout.padX + 6} y={y + 13} className="fill-fg-3 text-xs font-semibold">{isEn ? p.titleEn : p.titleKo}</text>
                       {idx < eyeFlowReport.panels.length - 1 && (
-                        <text x={stripSvgLayout.padX + stripSvgLayout.drawW - 6} y={y + h + Math.max(10, p.gutterAfterPx * stripSvgLayout.scaleY * 0.6)} textAnchor="end" className="fill-fg-3 text-[9px] tabular-nums">gutter {p.gutterAfterPx}px</text>
+                        <text x={stripSvgLayout.padX + stripSvgLayout.drawW - 6} y={y + h + Math.max(10, p.gutterAfterPx * stripSvgLayout.scaleY * 0.6)} textAnchor="end" className="fill-fg-3 text-xs tabular-nums">gutter {p.gutterAfterPx}px</text>
                       )}
                     </g>
                   );
@@ -640,7 +640,7 @@ export function StudioCinematographyDirectorPanel(props: StudioCinematographyDir
                     <g key={nodeKey(pt.panelId, pt.nodeId)}>
                       {pt.gazeVector && <line x1={pt.globalX} y1={pt.globalY} x2={pt.globalX + pt.gazeVector.dx * 28} y2={pt.globalY + pt.gazeVector.dy * 28} strokeWidth={1.8} className={hasDefect ? "stroke-bad" : "stroke-cool"} />}
                       <circle cx={pt.globalX} cy={pt.globalY} r={10} strokeWidth={1.8} className={hasDefect ? "fill-bad-soft stroke-bad" : "fill-good-soft stroke-good"} />
-                      <text x={pt.globalX} y={pt.globalY + 3.5} textAnchor="middle" className="fill-fg text-[9px] font-bold">{pt.stepIndex + 1}</text>
+                      <text x={pt.globalX} y={pt.globalY + 3.5} textAnchor="middle" className="fill-fg text-xs font-bold">{pt.stepIndex + 1}</text>
                     </g>
                   );
                 })}
@@ -674,7 +674,7 @@ export function StudioCinematographyDirectorPanel(props: StudioCinematographyDir
                           <span className="font-semibold text-fg">{isEn ? rx.labelEn : rx.labelKo}</span>
                           <span className="font-bold text-accent tabular-nums">dx {rx.dx >= 0 ? `+${rx.dx}` : rx.dx}px · dy {rx.dy >= 0 ? `+${rx.dy}` : rx.dy}px</span>
                         </div>
-                        <p className="mt-1 text-[11px] text-fg-2">{isEn ? rx.reasonEn : rx.reasonKo}</p>
+                        <p className="mt-1 text-xs text-fg-2">{isEn ? rx.reasonEn : rx.reasonKo}</p>
                       </li>
                     ))}
                   </ul>
@@ -692,9 +692,9 @@ export function StudioCinematographyDirectorPanel(props: StudioCinematographyDir
                       >
                         <div>
                           <div className="font-semibold">{isEn ? g.titleEn : g.titleKo} · {isEn ? GUTTER_PACING_RULES[g.pacingIntent].labelEn : GUTTER_PACING_RULES[g.pacingIntent].labelKo}</div>
-                          <div className="text-[11px] text-fg-2">{isEn ? g.reasonEn : g.reasonKo}</div>
+                          <div className="text-xs text-fg-2">{isEn ? g.reasonEn : g.reasonKo}</div>
                         </div>
-                        <span className={`rounded-full border px-2 py-0.5 text-[11px] font-bold tabular-nums ${g.status === "optimal" ? "border-good bg-good-soft text-good" : "border-warn bg-warning-soft text-warn"}`}>{g.currentGutterPx}px → {g.recommendedGutterPx}px</span>
+                        <span className={`rounded-full border px-2 py-0.5 text-xs font-bold tabular-nums ${g.status === "optimal" ? "border-good bg-good-soft text-good" : "border-warn bg-warning-soft text-warn"}`}>{g.currentGutterPx}px → {g.recommendedGutterPx}px</span>
                       </button>
                     </li>
                   ))}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Compass, Flame, Ghost, Headphones, Layers, Sparkles, SunMedium, Volume2, Wand2 } from "lucide-react";
+import { Compass, Flame, Ghost, Headphones, Layers, SlidersHorizontal, SunMedium, Volume2, Wand2 } from "lucide-react";
 
 import { StudioVirtualDynamicSpriteAvatar } from "./StudioVirtualDynamicSpriteAvatar";
 import { StudioVirtualOfficePracticalWorkbenchSection } from "./StudioVirtualOfficePracticalWorkbenchSection";
@@ -95,15 +95,15 @@ export function StudioVirtualOfficeNextGenEnginePanel({
             <Wand2 className="h-4 w-4 text-accent" />
             차세대 웹툰 가상 스튜디오 엔진 (12대 장르 테마 · 8인 개성파 캐릭터/마스코트 · 4종 이모트/가구 · 60fps 물리 · WebAudio HRTF)
           </h4>
-          <p className="mt-0.5 text-[11px] text-fg-2">
+          <p className="mt-0.5 text-xs text-fg-2">
             스마트 AI 공간 보조 · 2.5D 아이소메트릭 테마 · 60fps 서브타일 물리 · HRTF 공간 오디오 통합 엔진
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent">
+          <span className="rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent">
             12 테마 × 8 캐스트 × 4 이모트 × 60fps 물리 × WebAudio 신스
           </span>
-          <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-[10px] text-fg-2">
+          <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-xs text-fg-2">
             렌더 루프: {offscreenSkipped ? "백그라운드 절전" : "실시간 60fps 활성"}
           </span>
         </div>
@@ -114,10 +114,10 @@ export function StudioVirtualOfficeNextGenEnginePanel({
         <div className="rounded-lg border border-line bg-panel p-3 lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <strong className="flex items-center gap-1.5 text-xs text-fg">
-              <Sparkles className="h-3.5 w-3.5 text-accent" />
+              <SlidersHorizontal className="h-3.5 w-3.5 text-accent" />
               12대 웹툰 스튜디오 장르 테마 아틀리에 전환 (2.5D Isometric · v11~v13)
             </strong>
-            <span className="text-[11px] text-fg-2">
+            <span className="text-xs text-fg-2">
               {activeTheme.atmosphereTagKo}
             </span>
           </div>
@@ -141,14 +141,14 @@ export function StudioVirtualOfficeNextGenEnginePanel({
                       `[스튜디오 테마 전환] ${theme.titleKo} (${theme.atmosphereTagKo})`,
                     );
                   }}
-                  className={`rounded-lg border p-2 text-left text-[11px] transition ${
+                  className={`rounded-lg border p-2 text-left text-xs transition ${
                     isSelected
                       ? "border-accent bg-accent-soft text-accent font-semibold"
                       : "border-line bg-card text-fg-2 hover:text-fg"
                   }`}
                 >
                   <div className="truncate">{theme.titleKo}</div>
-                  <div className="mt-0.5 truncate text-[10px] text-fg-3">
+                  <div className="mt-0.5 truncate text-xs text-fg-3">
                     {theme.atmosphereTagKo}
                   </div>
                 </button>
@@ -172,11 +172,11 @@ export function StudioVirtualOfficeNextGenEnginePanel({
                   <div className="text-xs font-bold text-fg">
                     {activeTheme.titleKo}
                   </div>
-                  <div className="text-[11px] text-fg-2">
+                  <div className="text-xs text-fg-2">
                     {activeTheme.subtitleKo} · {activeTheme.acousticReverbProfileKo}
                   </div>
                 </div>
-                <span className="rounded border border-accent bg-accent-soft px-2 py-0.5 text-[10px] font-semibold text-accent">
+                <span className="rounded border border-accent bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent">
                   {state.deadlineCrunchFeverEnabled
                     ? "마감 피버 네온 점등"
                     : "표준 스튜디오 채광"}
@@ -186,7 +186,7 @@ export function StudioVirtualOfficeNextGenEnginePanel({
                 {activeTheme.signatureFeaturesKo.map((feat) => (
                   <li
                     key={feat}
-                    className="rounded border border-line bg-card px-2 py-0.5 text-[10px] text-fg-2"
+                    className="rounded border border-line bg-card px-2 py-0.5 text-xs text-fg-2"
                   >
                     {feat}
                   </li>
@@ -197,7 +197,7 @@ export function StudioVirtualOfficeNextGenEnginePanel({
 
           {/* Time-of-Day & Deadline Crunch Fever Lighting Sync */}
           <div className="mt-2.5 flex flex-wrap items-center justify-between gap-1.5 rounded-lg border border-line bg-card p-2">
-            <span className="flex items-center gap-1 text-[11px] font-semibold text-fg">
+            <span className="flex items-center gap-1 text-xs font-semibold text-fg">
               <SunMedium className="h-3.5 w-3.5 text-accent" />
               시간대별 채광 & 마감 피버 동기화:
             </span>
@@ -219,7 +219,7 @@ export function StudioVirtualOfficeNextGenEnginePanel({
                         `[스튜디오 채광 & 사운드 프리셋] ${mood.labelKo} 적용`,
                       );
                     }}
-                    className={`rounded border px-2 py-0.5 text-[10px] font-semibold ${
+                    className={`rounded border px-2 py-0.5 text-xs font-semibold ${
                       active
                         ? "border-accent bg-accent-soft text-accent"
                         : "border-line bg-panel text-fg-2"
@@ -261,7 +261,7 @@ export function StudioVirtualOfficeNextGenEnginePanel({
                       }`,
                     );
                   }}
-                  className={`rounded border px-2 py-0.5 text-[10px] font-semibold ${
+                  className={`rounded border px-2 py-0.5 text-xs font-semibold ${
                     state.activePersonaPose === poseKey
                       ? "border-accent bg-accent-soft text-accent"
                       : "border-line bg-card text-fg-2"
@@ -292,7 +292,7 @@ export function StudioVirtualOfficeNextGenEnginePanel({
                       `[웹툰 크리에이터 캐스트 선택] ${persona.nameKo} (${persona.roleTitleKo})`,
                     );
                   }}
-                  className={`flex items-center gap-2 rounded-lg border p-1.5 text-left text-[11px] transition ${
+                  className={`flex items-center gap-2 rounded-lg border p-1.5 text-left text-xs transition ${
                     selected
                       ? "border-accent bg-accent-soft text-fg"
                       : "border-line bg-card text-fg-2 hover:text-fg"
@@ -308,7 +308,7 @@ export function StudioVirtualOfficeNextGenEnginePanel({
                     <div className="truncate font-semibold text-fg">
                       {persona.nameKo}
                     </div>
-                    <div className="truncate text-[10px] text-fg-3">
+                    <div className="truncate text-xs text-fg-3">
                       {persona.roleTitleKo}
                     </div>
                   </div>
@@ -348,23 +348,23 @@ export function StudioVirtualOfficeNextGenEnginePanel({
                   testId="nextgen-active-dynamic-sprite-avatar"
                 />
               </div>
-              <figcaption className="mt-1 text-center text-[11px] font-semibold text-fg">
+              <figcaption className="mt-1 text-center text-xs font-semibold text-fg">
                 {activePersona.nameKo}
               </figcaption>
-              <span className="text-center text-[10px] text-fg-2">
+              <span className="text-center text-xs text-fg-2">
                 {activePersona.signatureGearKo}
               </span>
             </figure>
 
-            <div className="flex flex-col justify-between rounded-lg border border-line bg-card p-2.5 text-[11px]">
+            <div className="flex flex-col justify-between rounded-lg border border-line bg-card p-2.5 text-xs">
               <div>
                 <div className="font-semibold text-fg">
                   프로시저럴 2차 모션 텔레메트리
                 </div>
-                <div className="mt-1 text-[10px] text-accent">
+                <div className="mt-1 text-xs text-accent">
                   {secondaryMotion.motionPhaseLabelKo}
                 </div>
-                <dl className="mt-1.5 space-y-1 text-[10px] text-fg-2">
+                <dl className="mt-1.5 space-y-1 text-xs text-fg-2">
                   <div className="flex justify-between">
                     <dt>수직 바운스 (Bob Y):</dt>
                     <dd className="font-mono text-fg">
@@ -391,7 +391,7 @@ export function StudioVirtualOfficeNextGenEnginePanel({
                   </div>
                 </dl>
               </div>
-              <div className="mt-2 border-t border-line pt-1.5 text-[10px] text-fg-3">
+              <div className="mt-2 border-t border-line pt-1.5 text-xs text-fg-3">
                 특화 역량: {activePersona.specialtyKo}
               </div>
             </div>
@@ -423,7 +423,7 @@ export function StudioVirtualOfficeNextGenEnginePanel({
                     }`,
                   );
                 }}
-                className={`flex items-center gap-1 rounded border px-2 py-0.5 text-[10px] font-semibold ${
+                className={`flex items-center gap-1 rounded border px-2 py-0.5 text-xs font-semibold ${
                   state.physics.ghostModeGKey
                     ? "border-accent bg-accent-soft text-accent"
                     : "border-line bg-card text-fg-2"
@@ -444,7 +444,7 @@ export function StudioVirtualOfficeNextGenEnginePanel({
                     }) 즉시 활성화`,
                   );
                 }}
-                className="rounded border border-accent bg-accent-soft px-2 py-0.5 text-[10px] font-semibold text-accent"
+                className="rounded border border-accent bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent"
               >
                 &apos;X&apos; 근접 오브젝트 작동
               </button>
@@ -458,7 +458,7 @@ export function StudioVirtualOfficeNextGenEnginePanel({
                     `[클릭 투 워크 A* 경로탐색] 장애물 우회 웨이포인트(${next.waypointPath.length}노드) 이동 및 마스코트 팔로워 추적 완료`,
                   );
                 }}
-                className="rounded border border-line bg-card px-2 py-0.5 text-[10px] font-semibold text-fg hover:border-accent"
+                className="rounded border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg hover:border-accent"
               >
                 홀로그램 라운지 자동 보행
               </button>
@@ -486,16 +486,16 @@ export function StudioVirtualOfficeNextGenEnginePanel({
                   );
                   setState(next);
                 }}
-                className="rounded border border-line bg-card px-2 py-1 text-[11px] font-medium text-fg hover:border-accent"
+                className="rounded border border-line bg-card px-2 py-1 text-xs font-medium text-fg hover:border-accent"
               >
                 {btn.label}
               </button>
             ))}
           </div>
 
-          <div className="mt-2.5 grid grid-cols-2 gap-2 rounded-lg border border-line bg-card p-2.5 text-[11px] sm:grid-cols-5">
+          <div className="mt-2.5 grid grid-cols-2 gap-2 rounded-lg border border-line bg-card p-2.5 text-xs sm:grid-cols-5">
             <div>
-              <div className="text-[10px] text-fg-3">서브타일 좌표 (x, y)</div>
+              <div className="text-xs text-fg-3">서브타일 좌표 (x, y)</div>
               <div
                 data-testid="nextgen-physics-coords"
                 className="font-mono font-semibold text-fg"
@@ -504,13 +504,13 @@ export function StudioVirtualOfficeNextGenEnginePanel({
               </div>
             </div>
             <div>
-              <div className="text-[10px] text-fg-3">이동 속도 (px/s)</div>
+              <div className="text-xs text-fg-3">이동 속도 (px/s)</div>
               <div className="font-mono font-semibold text-fg">
                 {state.physics.speedPxPerSec} px/s
               </div>
             </div>
             <div>
-              <div className="text-[10px] text-fg-3">모서리 슬라이딩 보정</div>
+              <div className="text-xs text-fg-3">모서리 슬라이딩 보정</div>
               <div
                 data-testid="nextgen-corner-slide-count"
                 className="font-mono font-semibold text-good"
@@ -519,13 +519,13 @@ export function StudioVirtualOfficeNextGenEnginePanel({
               </div>
             </div>
             <div>
-              <div className="text-[10px] text-fg-3">&apos;X&apos; 근접 타겟 (≤78px)</div>
+              <div className="text-xs text-fg-3">&apos;X&apos; 근접 타겟 (≤78px)</div>
               <div className="truncate font-mono font-semibold text-accent">
                 {state.physics.activeProximityObjectId ?? "반경 내 없음"}
               </div>
             </div>
             <div>
-              <div className="text-[10px] text-fg-3">마스코트 스프링 팔로워</div>
+              <div className="text-xs text-fg-3">마스코트 스프링 팔로워</div>
               <div
                 data-testid="nextgen-companion-follower-coords"
                 className="font-mono font-semibold text-fg"
@@ -557,13 +557,13 @@ export function StudioVirtualOfficeNextGenEnginePanel({
                   }`,
                 );
               }}
-              className="rounded border border-line bg-card px-2 py-0.5 text-[10px] font-medium text-fg-2 hover:text-fg"
+              className="rounded border border-line bg-card px-2 py-0.5 text-xs font-medium text-fg-2 hover:text-fg"
             >
               방음 격벽: {wallBarriers === 1 ? "차음 부스 (-28dB)" : "오픈 플로어 (0dB)"}
             </button>
           </div>
 
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-card px-2.5 py-1.5 text-[11px]">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs">
             <span className="text-fg-2">
               선택 데스크 거리:{" "}
               <strong className="font-mono text-fg">
@@ -585,7 +585,7 @@ export function StudioVirtualOfficeNextGenEnginePanel({
                 {spatialAudio.stereoPan}
               </strong>
             </span>
-            <span className="rounded bg-panel px-1.5 py-0.5 text-[10px] font-semibold text-good">
+            <span className="rounded bg-panel px-1.5 py-0.5 text-xs font-semibold text-good">
               {spatialAudio.audibleStatusKo}
             </span>
           </div>
@@ -594,7 +594,7 @@ export function StudioVirtualOfficeNextGenEnginePanel({
             {state.soundscapeChannels.map((ch) => (
               <div
                 key={ch.id}
-                className="flex items-center justify-between gap-2 rounded border border-line bg-card px-2.5 py-1 text-[11px]"
+                className="flex items-center justify-between gap-2 rounded border border-line bg-card px-2.5 py-1 text-xs"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
@@ -603,7 +603,7 @@ export function StudioVirtualOfficeNextGenEnginePanel({
                       {ch.labelKo}
                     </span>
                   </div>
-                  <div className="truncate text-[10px] text-fg-3">
+                  <div className="truncate text-xs text-fg-3">
                     {ch.synthWaveformSummary}
                   </div>
                 </div>
@@ -625,7 +625,7 @@ export function StudioVirtualOfficeNextGenEnginePanel({
                     }}
                     className="w-20 accent-current"
                   />
-                  <span className="w-8 text-right font-mono text-[10px] font-semibold text-fg">
+                  <span className="w-8 text-right font-mono text-xs font-semibold text-fg">
                     {ch.gainPercent}%
                   </span>
                   <button
@@ -640,7 +640,7 @@ export function StudioVirtualOfficeNextGenEnginePanel({
                         }`,
                       );
                     }}
-                    className="rounded border border-accent bg-accent-soft px-1.5 py-0.5 text-[10px] font-semibold text-accent"
+                    className="rounded border border-accent bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent"
                   >
                     신스 재생
                   </button>
@@ -651,7 +651,7 @@ export function StudioVirtualOfficeNextGenEnginePanel({
           {state.lastSynthesizedAudioPing ? (
             <div
               data-testid="nextgen-webaudio-ping-status"
-              className="mt-1.5 rounded border border-accent bg-accent-soft/40 px-2.5 py-1 text-[10px] font-medium text-accent"
+              className="mt-1.5 rounded border border-accent bg-accent-soft/40 px-2.5 py-1 text-xs font-medium text-accent"
             >
               {state.lastSynthesizedAudioPing.statusKo}
             </div>
@@ -666,7 +666,7 @@ export function StudioVirtualOfficeNextGenEnginePanel({
             <Layers className="h-3.5 w-3.5 text-accent" />
             웹툰 특화: 아바타 작화 데스크 × 실시간 원고 컷(EP.43) 직결 파이프라인
           </strong>
-          <span className="text-[11px] text-fg-2">
+          <span className="text-xs text-fg-2">
             데스크 클릭 시 아바타 즉시 이동(&apos;X&apos; 스냅) 및 실시간 원고 컷 공정 검수
           </span>
         </div>
@@ -678,7 +678,7 @@ export function StudioVirtualOfficeNextGenEnginePanel({
               <div
                 key={desk.deskId}
                 data-testid={`nextgen-cut-desk-card-${desk.deskId}`}
-                className={`flex flex-col justify-between rounded-lg border p-2.5 text-[11px] transition ${
+                className={`flex flex-col justify-between rounded-lg border p-2.5 text-xs transition ${
                   isSelected
                     ? "border-accent bg-accent-soft/40"
                     : "border-line bg-card"
@@ -689,14 +689,14 @@ export function StudioVirtualOfficeNextGenEnginePanel({
                     <span className="font-mono font-bold text-accent">
                       {desk.episodeCode} · {desk.cutNumber}
                     </span>
-                    <span className="rounded border border-line bg-panel px-1.5 py-0.5 text-[10px] font-semibold text-fg">
+                    <span className="rounded border border-line bg-panel px-1.5 py-0.5 text-xs font-semibold text-fg">
                       {PIPELINE_STAGE_LABELS_KO[desk.stage]} ({desk.progressPercent}%)
                     </span>
                   </div>
                   <div className="mt-1 font-semibold text-fg">
                     {desk.cutTitleKo}
                   </div>
-                  <p className="mt-1 text-[10px] text-fg-2">
+                  <p className="mt-1 text-xs text-fg-2">
                     {desk.reviewCommentKo}
                   </p>
                 </div>
@@ -712,7 +712,7 @@ export function StudioVirtualOfficeNextGenEnginePanel({
                         `[데스크 이동 & 원고 합평] ${desk.episodeCode} ${desk.cutNumber} (${desk.cutTitleKo}) 데스크로 스냅 이동`,
                       );
                     }}
-                    className="flex-1 rounded border border-line bg-panel px-2 py-1 text-[10px] font-semibold text-fg hover:border-accent"
+                    className="flex-1 rounded border border-line bg-panel px-2 py-1 text-xs font-semibold text-fg hover:border-accent"
                   >
                     데스크 이동 & 합평
                   </button>
@@ -726,7 +726,7 @@ export function StudioVirtualOfficeNextGenEnginePanel({
                         `[원고 컷 공정 승인] ${desk.episodeCode} ${desk.cutNumber} 다음 파이프라인 단계로 전환`,
                       );
                     }}
-                    className="rounded border border-accent bg-accent-soft px-2 py-1 text-[10px] font-semibold text-accent"
+                    className="rounded border border-accent bg-accent-soft px-2 py-1 text-xs font-semibold text-accent"
                   >
                     공정 승인 +1
                   </button>
@@ -757,18 +757,18 @@ export function StudioVirtualOfficeNextGenEnginePanel({
           {NEXTGEN_COMPETITOR_REA_BENCHMARKS.map((item) => (
             <div
               key={item.id}
-              className="rounded-lg border border-line bg-card p-2.5 text-[11px]"
+              className="rounded-lg border border-line bg-card p-2.5 text-xs"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="font-bold text-fg">{item.competitorName}</span>
-                <span className="rounded border border-accent bg-accent-soft px-1.5 py-0.5 font-mono text-[10px] text-accent">
+                <span className="rounded border border-accent bg-accent-soft px-1.5 py-0.5 font-mono text-xs text-accent">
                   {item.latencyOrPhysicsMetric}
                 </span>
               </div>
-              <div className="mt-1 text-[10px] text-fg-3">
+              <div className="mt-1 text-xs text-fg-3">
                 기존 역공학 구조: {item.reverseEngineeredMechanism}
               </div>
-              <div className="mt-1 text-[11px] font-medium text-good">
+              <div className="mt-1 text-xs font-medium text-good">
                 툰스튜디오 초격차 고도화: {item.toonStudioSuperiorUpgradeKo}
               </div>
             </div>

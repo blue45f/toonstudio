@@ -39,9 +39,9 @@ const CHOICES: ReadonlyArray<{
 
 function chipClass(selected: boolean): string {
   return cn(
-    // 좁은 화면에서는 3열 격자, sm 이상에서는 한 줄. 라벨은 줄바꿈·글자 단위 깨짐 없이 한 줄로 유지한다.
-    "inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[8px] border px-2 text-xs font-medium transition-colors duration-150",
-    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 sm:shrink-0 sm:px-3.5 sm:text-xs",
+    // 좁은 화면에서도 버튼 폭을 강제 압축하지 않고 자연스럽게 줄바꿈해 겹침 0건을 유지한다.
+    "inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[8px] border px-3 text-xs font-medium transition-colors duration-150",
+    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 sm:px-3.5",
     selected
       ? "border-accent/55 bg-accent-soft text-accent"
       : "border-line bg-card text-fg-2 hover:border-line-strong hover:bg-raised hover:text-fg",
@@ -78,7 +78,7 @@ export function MarketFamilyPicker({
     <div
       role="group"
       aria-labelledby={labelledBy}
-      className={cn("grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap", className)}
+      className={cn("flex w-full flex-wrap items-center gap-2", className)}
     >
       {CHOICES.map(({ id, family }) => {
         const isSelected = selected === id;

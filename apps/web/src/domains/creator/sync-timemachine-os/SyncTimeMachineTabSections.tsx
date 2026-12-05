@@ -1,4 +1,4 @@
-import { Palette, RotateCcw, ShieldAlert, ShieldCheck, Sparkles } from "lucide-react";
+import { Palette, RotateCcw, ShieldAlert, ShieldCheck, Compass } from "lucide-react";
 
 import {
   formatByteSizeLabel,
@@ -329,7 +329,7 @@ export function StyleLockSecurityTabSection({
           onClick={onApplyStyleCorrection}
           disabled={styleReport.passed}
         >
-          <Sparkles className="size-4" aria-hidden="true" />
+          <Compass className="size-4" aria-hidden="true" />
           1클릭 화풍 락 자동 보정 적용
         </button>
       </div>

@@ -50,7 +50,7 @@ export function StudioPigmentComparison({ primary, secondary, node, secondaryAct
     colors: createBrushStudioV6PigmentPalette(primary, secondary, mode.id),
   })), [primary, secondary]);
   return <section aria-label="안료 혼색 비교" className="space-y-3 rounded-2xl border border-line bg-card/60 p-4">
-    <h2 className="text-sm font-black text-fg">안료 혼색 비교</h2>
+    <h2 className="text-sm font-bold text-fg">안료 혼색 비교</h2>
     <p className="text-xs leading-5 text-fg-2">같은 두 색으로 모델별 결과를 비교해요. 선택한 모델은 재료 브러시와 저장 영수증에 적용되며 기존에 저장한 획은 바꾸지 않아요. 색이 다르다는 사실이 실제 물감과 더 정확히 일치한다는 뜻은 아니에요.</p>
     {node === "pigment-mixbox" ? <p role="note" className="text-xs leading-5 text-fg-2">이전 Mixbox 브러시는 자체 잠재 안료로 혼색하며 색 결과가 달라질 수 있어요. 기존에 저장한 획은 바꾸지 않아요.</p> : null}
     {!secondaryActive ? <p role="note" className="text-xs text-fg-3">현재 획은 보조 색을 사용하지 않아요. 혼색 효과는 안료 보충·수채·입자 등 두 색을 사용하는 재료 조합에서 확인하세요.</p> : null}

@@ -9,7 +9,7 @@ import {
   Layers,
   MousePointerClick,
   Printer,
-  Sparkles,
+  Compass,
   Wand2,
 } from "lucide-react";
 import { useMemo, useState, type ReactElement } from "react";
@@ -293,7 +293,7 @@ export function StudioAiWebtoonPlatformSuitePanel({
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2">
         <div className="flex items-center gap-1.5">
-          <Sparkles size={14} className="text-accent" aria-hidden="true" />
+          <Compass size={14} className="text-accent" aria-hidden="true" />
           <h4 className="text-xs font-bold text-fg [word-break:keep-all]">
             인스타툰·세로 웹툰·템플릿·문장 연출 작업실 (4종)
           </h4>
@@ -336,7 +336,7 @@ export function StudioAiWebtoonPlatformSuitePanel({
 
       {/* 1. GenToon 탭 */}
       {activeTab === "gentoon" ? (
-        <div data-testid="gentoon-workbench-section" className="space-y-2 text-[0.64rem]">
+        <div data-testid="gentoon-workbench-section" className="space-y-2 text-xs">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             <label className="flex flex-col gap-0.5">
               <span className="font-semibold text-fg-2">AI 생성 모델 (9종 카탈로그)</span>
@@ -344,7 +344,7 @@ export function StudioAiWebtoonPlatformSuitePanel({
                 aria-label="인스타툰 AI 모델 선택"
                 value={genToonModelId}
                 onChange={(e) => setGenToonModelId(e.target.value as GenToonAiModelId)}
-                className="rounded border border-line bg-raised px-1.5 py-1 text-[0.62rem] text-fg"
+                className="rounded border border-line bg-raised px-1.5 py-1 text-xs text-fg"
               >
                 {GENTOON_AI_MODEL_CATALOG.map((m) => (
                   <option key={m.id} value={m.id}>
@@ -360,7 +360,7 @@ export function StudioAiWebtoonPlatformSuitePanel({
                   aria-label="인스타툰 제작 모드"
                   value={genToonMode}
                   onChange={(e) => setGenToonMode(e.target.value as GenToonCreationMode)}
-                  className="rounded border border-line bg-raised px-1.5 py-1 text-[0.62rem] text-fg"
+                  className="rounded border border-line bg-raised px-1.5 py-1 text-xs text-fg"
                 >
                   <option value="instatoon">인스타툰 (13cr/컷)</option>
                   <option value="webtoon">웹툰 (13cr/컷)</option>
@@ -374,18 +374,18 @@ export function StudioAiWebtoonPlatformSuitePanel({
                   max={12}
                   value={genToonCutCount}
                   onChange={(e) => setGenToonCutCount(Number(e.target.value) || 4)}
-                  className="w-14 rounded border border-line bg-raised px-1.5 py-1 text-center font-mono text-[0.62rem] text-fg"
+                  className="w-14 rounded border border-line bg-raised px-1.5 py-1 text-center font-mono text-xs text-fg"
                 />
               </div>
             </label>
             <div className="flex flex-col justify-between rounded border border-line bg-raised/50 p-1.5">
-              <span className="text-[0.58rem] text-fg-3">
+              <span className="text-xs text-fg-3">
                 권장 비율 {selectedGenToonModel.recommendedAspectRatio} · 단가 $
                 {selectedGenToonModel.costUsd}
               </span>
               <span
                 data-testid="gentoon-total-credits"
-                className="font-mono text-[0.66rem] font-bold text-accent"
+                className="font-mono text-xs font-bold text-accent"
               >
                 예상 총 {creditEstimate.totalCredits} 크레딧 (릴스 +{creditEstimate.reelExportCredits}cr)
               </span>
@@ -405,7 +405,7 @@ export function StudioAiWebtoonPlatformSuitePanel({
                   aria-label="릴스 필터 프리셋"
                   value={genToonFilterId}
                   onChange={(e) => setGenToonFilterId(e.target.value as GenToonReelFilterId)}
-                  className="rounded border border-line bg-card px-1.5 py-0.5 text-[0.6rem] text-fg"
+                  className="rounded border border-line bg-card px-1.5 py-0.5 text-xs text-fg"
                 >
                   {GENTOON_REEL_FILTER_PRESETS.map((f) => (
                     <option key={f.id} value={f.id}>
@@ -419,7 +419,7 @@ export function StudioAiWebtoonPlatformSuitePanel({
                   onChange={(e) =>
                     setGenToonTransitionId(e.target.value as GenToonReelTransitionId)
                   }
-                  className="rounded border border-line bg-card px-1.5 py-0.5 text-[0.6rem] text-fg"
+                  className="rounded border border-line bg-card px-1.5 py-0.5 text-xs text-fg"
                 >
                   <option value="fade">전환: 페이드 (0.28s)</option>
                   <option value="slide">전환: 슬라이드 (0.28s)</option>
@@ -431,7 +431,7 @@ export function StudioAiWebtoonPlatformSuitePanel({
               {reelTimeline.cuts.slice(0, 4).map((cut) => (
                 <div
                   key={cut.cutIndex}
-                  className="rounded border border-line bg-card px-1.5 py-1 font-mono text-[0.58rem]"
+                  className="rounded border border-line bg-card px-1.5 py-1 font-mono text-xs"
                 >
                   <div className="font-bold text-fg">
                     #{cut.cutIndex}컷 ({cut.scaledDurationSec}s)
@@ -451,7 +451,7 @@ export function StudioAiWebtoonPlatformSuitePanel({
               <span className="font-semibold text-fg">
                 굿즈 프린트 레이아웃 ({merchEvaluation.slots.length}슬롯 · {merchEvaluation.effectiveDpi} DPI)
               </span>
-              <span className="rounded bg-accent-soft px-1.5 py-0.5 text-[0.58rem] font-bold text-accent">
+              <span className="rounded bg-accent-soft px-1.5 py-0.5 text-xs font-bold text-accent">
                 {merchEvaluation.sharpnessGrade.toUpperCase()} — {merchEvaluation.sharpnessLabel}
               </span>
             </div>
@@ -556,7 +556,7 @@ export function StudioAiWebtoonPlatformSuitePanel({
 
       {/* 3. LlamaGen AI 탭 */}
       {activeTab === "llamagen" ? (
-        <div data-testid="llamagen-workbench-section" className="space-y-2 text-[0.64rem]">
+        <div data-testid="llamagen-workbench-section" className="space-y-2 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1 font-bold text-fg">
               <Layers size={12} className="text-accent" />
@@ -567,7 +567,7 @@ export function StudioAiWebtoonPlatformSuitePanel({
               aria-label="세로 웹툰 레이아웃 모드"
               value={llamaLayoutMode}
               onChange={(e) => setLlamaLayoutMode(e.target.value as ComicGenLayoutModeId)}
-              className="rounded border border-line bg-raised px-1.5 py-0.5 text-[0.6rem] text-fg"
+              className="rounded border border-line bg-raised px-1.5 py-0.5 text-xs text-fg"
             >
               <option value="vertical-golden-webtoon">황금비 세로 스크롤 웹툰 (1.618)</option>
               <option value="smart-comic-grid">Smart Comic Grid</option>
@@ -579,7 +579,7 @@ export function StudioAiWebtoonPlatformSuitePanel({
             {llamaEpisode.panels.slice(0, 4).map((panel) => (
               <div
                 key={panel.panel}
-                className="rounded border border-line bg-raised/40 p-1.5 text-[0.6rem]"
+                className="rounded border border-line bg-raised/40 p-1.5 text-xs"
               >
                 <div className="flex items-center justify-between font-mono font-bold text-accent">
                   <span>Panel #{panel.panel + 1}</span>
@@ -589,7 +589,7 @@ export function StudioAiWebtoonPlatformSuitePanel({
                   </span>
                 </div>
                 <p className="mt-0.5 line-clamp-1 text-fg">{panel.caption}</p>
-                <p className="text-[0.56rem] text-fg-3">{panel.instructions}</p>
+                <p className="text-xs text-fg-3">{panel.instructions}</p>
               </div>
             ))}
           </div>
@@ -598,7 +598,7 @@ export function StudioAiWebtoonPlatformSuitePanel({
 
       {/* 4. Tooning 탭 */}
       {activeTab === "tooning" ? (
-        <div data-testid="tooning-workbench-section" className="space-y-2 text-[0.64rem]">
+        <div data-testid="tooning-workbench-section" className="space-y-2 text-xs">
           <div className="flex flex-col gap-1">
             <label htmlFor="tooning-sentence-input" className="font-semibold text-fg-2">
               교육, 홍보용 문장 입력 → 표정, 포즈, 배경, 말풍선 자동 추천
@@ -609,7 +609,7 @@ export function StudioAiWebtoonPlatformSuitePanel({
                 type="text"
                 value={tooningSentence}
                 onChange={(e) => setTooningSentence(e.target.value)}
-                className="flex-1 rounded border border-line bg-raised px-2 py-1 text-[0.64rem] text-fg"
+                className="flex-1 rounded border border-line bg-raised px-2 py-1 text-xs text-fg"
               />
               {onApplyScript ? (
                 <button
@@ -630,19 +630,19 @@ export function StudioAiWebtoonPlatformSuitePanel({
           </div>
           <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
             <div className="rounded border border-line bg-raised/40 p-1.5">
-              <span className="text-[0.56rem] text-fg-3">추천 표정</span>
+              <span className="text-xs text-fg-3">추천 표정</span>
               <div className="font-bold text-fg">{tooningRec.recommendedEmotion}</div>
             </div>
             <div className="rounded border border-line bg-raised/40 p-1.5">
-              <span className="text-[0.56rem] text-fg-3">추천 동작 포즈</span>
+              <span className="text-xs text-fg-3">추천 동작 포즈</span>
               <div className="font-bold text-fg">{tooningRec.recommendedPose}</div>
             </div>
             <div className="rounded border border-line bg-raised/40 p-1.5">
-              <span className="text-[0.56rem] text-fg-3">추천 배경</span>
+              <span className="text-xs text-fg-3">추천 배경</span>
               <div className="font-bold text-fg">{tooningRec.recommendedBackground}</div>
             </div>
             <div className="rounded border border-line bg-raised/40 p-1.5">
-              <span className="text-[0.56rem] text-fg-3">말풍선 · 캠페인 목적</span>
+              <span className="text-xs text-fg-3">말풍선 · 캠페인 목적</span>
               <div className="font-bold text-accent">
                 {tooningRec.recommendedSpeechBubbleType} · {tooningRec.campaignPurpose}
               </div>

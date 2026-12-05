@@ -116,7 +116,7 @@ export function StudioInspectorShapeSection({
           selected.kind === "triangle" ||
           selected.kind === "polygon") && (
           <div className="mt-2.5 border-t border-line/40 pt-2.5 space-y-2.5">
-            <p className="text-[0.66rem] font-semibold text-fg-3 uppercase tracking-wider">채우기</p>
+            <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">채우기</p>
             <StudioColorField
               label="채우기 색상"
               value={selected.fill ?? null}
@@ -263,7 +263,7 @@ export function StudioInspectorTextFillSection({
               onClick={() => patchEl(selected.id, { fillType: mode.v as "solid" | "gradient" } as Partial<El>)}
               aria-pressed={(selected.fillType ?? "solid") === mode.v}
               className={cn(
-                "flex-1 rounded py-1 text-[0.68rem] font-semibold transition-colors",
+                "flex-1 rounded py-1 text-xs font-semibold transition-colors",
                 (selected.fillType ?? "solid") === mode.v
                   ? "bg-accent text-on-accent"
                   : "text-fg-2 hover:bg-raised"

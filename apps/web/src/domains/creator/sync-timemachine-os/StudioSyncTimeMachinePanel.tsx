@@ -7,7 +7,7 @@ import {
   Palette,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
+  Compass,
   Wifi,
 } from "lucide-react";
 
@@ -524,7 +524,7 @@ export function StudioSyncTimeMachinePanel({ projectId }: StudioSyncTimeMachineP
           <div className="ts-sync-tm__card">
             <div className="ts-sync-tm__controls-row">
               <button type="button" className="ts-sync-tm__btn" data-testid="sync-tm-btn-edit-chunks" onClick={handleSimulateChunkEdit}>
-                <Sparkles className="size-4" aria-hidden="true" />
+                <Compass className="size-4" aria-hidden="true" />
                 컷 수정 시뮬레이션 (+6 청크)
               </button>
               <button type="button" className="ts-sync-tm__btn" data-testid="sync-tm-btn-enqueue-clean" onClick={() => handleEnqueueOfflineChange(false)}>

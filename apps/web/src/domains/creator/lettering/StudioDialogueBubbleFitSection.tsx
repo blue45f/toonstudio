@@ -60,7 +60,7 @@ export function StudioDialogueBubbleFitSection({
 
   return (
     <div className="space-y-2">
-      <p className="text-[0.62rem] leading-relaxed text-fg-3">
+      <p className="text-xs leading-relaxed text-fg-3">
         대사가 확정되는 대로 말풍선 핏을 미리 계산했어요. 식자에 들어가기 전에 아래
         컷부터 확인해 주세요. 자동으로 고치지는 않아요.
       </p>
@@ -68,7 +68,7 @@ export function StudioDialogueBubbleFitSection({
       {warnings.length === 0 ? (
         <p
           role="status"
-          className="rounded-lg border border-line bg-card/45 px-2.5 py-2 text-[0.65rem] leading-relaxed text-good"
+          className="rounded-lg border border-line bg-card/45 px-2.5 py-2 text-xs leading-relaxed text-good"
         >
           검사한 말풍선 {summary.checkedCount}개 모두 지금 크기에 들어갈 것으로 보여요.
         </p>
@@ -76,7 +76,7 @@ export function StudioDialogueBubbleFitSection({
         <div className="space-y-2.5">
           {groups.map((group) => (
             <section key={group.pageId} aria-label={`${group.pageIndex + 1}페이지 핏 경고`}>
-              <p className="mb-1 text-[0.62rem] font-semibold uppercase tracking-wide text-fg-3">
+              <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-fg-3">
                 {group.pageIndex + 1}페이지
               </p>
               <ul className="space-y-1.5">
@@ -98,26 +98,26 @@ export function StudioDialogueBubbleFitSection({
                         />
                         <span
                           className={cx(
-                            "rounded-full border px-1.5 py-px text-[0.55rem] font-semibold",
+                            "rounded-full border px-1.5 py-px text-xs font-semibold",
                             KIND_BADGE_CLASS[warning.kind]
                           )}
                         >
                           {warning.kind === "unmeasurable" ? t("studio.brushCanvasStatus.lettering.bubbleFitUnmeasurable", "확인 불가") : KIND_LABEL[warning.kind]}
                         </span>
-                        <span className="min-w-0 flex-1 truncate text-[0.66rem] font-medium text-fg-2">
+                        <span className="min-w-0 flex-1 truncate text-xs font-medium text-fg-2">
                           {warning.excerpt || "(빈 대사)"}
                         </span>
                       </span>
-                      <span className="block text-[0.6rem] leading-snug text-fg-3">
+                      <span className="block text-xs leading-snug text-fg-3">
                         {warning.message}
                       </span>
                       {warning.kind === "overflow" && warning.requiredHeight != null ? (
-                        <span className="mt-0.5 block text-[0.58rem] tabular-nums text-fg-3">
+                        <span className="mt-0.5 block text-xs tabular-nums text-fg-3">
                           지금 높이 {warning.boxHeight}px → 필요 높이 약 {warning.requiredHeight}px
                         </span>
                       ) : null}
                       {warning.kind === "shrink" && warning.fittedFontSize != null ? (
-                        <span className="mt-0.5 block text-[0.58rem] tabular-nums text-fg-3">
+                        <span className="mt-0.5 block text-xs tabular-nums text-fg-3">
                           글자 {warning.fontSize}px → 약 {warning.fittedFontSize}px
                         </span>
                       ) : null}
@@ -131,12 +131,12 @@ export function StudioDialogueBubbleFitSection({
       )}
 
       {summary.unmeasurableCount > 0 ? (
-        <p className="text-[0.6rem] leading-snug text-fg-3">
+        <p className="text-xs leading-snug text-fg-3">
           크기 정보가 없어 확인하지 못한 말풍선이 {summary.unmeasurableCount}개 있어요.
           "들어간다"는 뜻은 아니에요.
         </p>
       ) : null}
-      <p className="text-[0.6rem] leading-snug text-fg-3">
+      <p className="text-xs leading-snug text-fg-3">
         실제 식자와 같은 핏 계산을 미리 돌린 예상이에요. 작품 글꼴·테마가 다르면 결과가
         달라질 수 있어요.
       </p>

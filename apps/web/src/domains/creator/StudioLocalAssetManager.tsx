@@ -96,7 +96,7 @@ export function StudioLocalAssetManager({ assets, loading, onDeleteAsset, onUseA
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{result.items.map((asset) => <article key={asset.id} className="min-w-0 rounded-xl border border-line bg-card p-2">
           <label className="flex min-h-11 items-center gap-2 text-xs text-fg-2"><input type="checkbox" aria-label={`${asset.name} 선택`} disabled={pending} checked={selectedIds.includes(asset.id)} onChange={(event) => setSelected((current) => event.target.checked ? [...new Set([...current, asset.id])] : current.filter((id) => id !== asset.id))} /><span className="truncate">{asset.name}</span></label>
           <img src={asset.dataUrl} alt={asset.name} loading="lazy" decoding="async" className="aspect-[4/3] w-full rounded-lg bg-raised object-contain" />
-          <p className="my-2 text-[0.65rem] leading-relaxed text-fg-3">{studioLocalAssetKindLabel(asset)} · {asset.width}×{asset.height}</p>
+          <p className="my-2 text-xs leading-relaxed text-fg-3">{studioLocalAssetKindLabel(asset)} · {asset.width}×{asset.height}</p>
           <div className="grid grid-cols-2 gap-1"><button type="button" className={CONTROL} disabled={pending} aria-label={`${asset.name} 삽입`} onClick={() => {
             try { if (!onUseAsset(asset)) setError(panelStatusText("studio.panelStatus.localAssets.insertUnavailable", "이미지를 삽입하지 못했어요. 편집 가능한 캔버스를 확인해 주세요.")); }
             catch (cause: unknown) { setError(cause instanceof Error ? cause.message : panelStatusText("studio.panelStatus.localAssets.insertFailed", "이미지 삽입에 실패했어요.")); }

@@ -195,7 +195,7 @@ export function StudioBg3dStageStepperBar({
               className="group inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-bold text-fg-2 [word-break:keep-all] transition-[transform,box-shadow,border-color,background-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:border-accent/60 hover:text-fg active:scale-[0.97] aria-pressed:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none motion-reduce:transform-none"
             >
               <span
-                className="inline-flex size-5 items-center justify-center rounded-full text-[0.625rem] font-extrabold tabular-nums transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105 motion-reduce:transition-none motion-reduce:transform-none"
+                className="inline-flex size-5 items-center justify-center rounded-full text-xs font-extrabold tabular-nums transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105 motion-reduce:transition-none motion-reduce:transform-none"
                 style={{
                   color: active ? "var(--color-on-accent)" : step.accentVar,
                   background: active ? step.accentVar : step.glowMix,
@@ -205,7 +205,7 @@ export function StudioBg3dStageStepperBar({
               </span>
               <StageIcon id={step.id} />
               <span>{copy(step.ko, step.en)}</span>
-              <span className="hidden text-[0.625rem] font-medium text-fg-3 xl:inline">
+              <span className="hidden text-xs font-medium text-fg-3 xl:inline">
                 {copy(step.helperKo, step.helperEn)}
               </span>
             </button>
@@ -242,7 +242,7 @@ export function StudioBg3dStageStepperBar({
               <EyeOff size={14} className="shrink-0 text-fg-3" aria-hidden />
             )}
             <span>{copy(STUDIO_3D_ACTION_LABELS.autoHideWalls, "Auto-hide walls")}</span>
-            <span className="rounded-full border border-line/70 bg-panel px-1.5 py-0.5 font-mono text-[0.625rem] tabular-nums text-fg-2">
+            <span className="rounded-full border border-line/70 bg-panel px-1.5 py-0.5 font-mono text-xs tabular-nums text-fg-2">
               {wallCutawayConfig.enabled
                 ? copy(`${previewEvaluation.hiddenWalls.length}면`, `${previewEvaluation.hiddenWalls.length}`)
                 : copy("꺼짐", "Off")}
@@ -284,7 +284,7 @@ export function StudioBg3dStageStepperBar({
         {sectionCapSummary?.enabled ? (
           <span
             data-testid="studio-bg3d-section-cap-badge"
-            className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-warn/50 bg-warning-soft px-2.5 text-[0.6875rem] font-semibold text-fg"
+            className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-warn/50 bg-warning-soft px-2.5 text-xs font-semibold text-fg"
           >
             <Scissors size={12} className="shrink-0 text-warn" aria-hidden />
             {copy(

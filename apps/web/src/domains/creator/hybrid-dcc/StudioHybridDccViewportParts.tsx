@@ -95,7 +95,7 @@ export function SegmentedButton({
       disabled={disabled}
       onClick={onClick}
       className={classes(
-        "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-[0.7rem] font-semibold transition-colors motion-reduce:transition-none",
+        "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors motion-reduce:transition-none",
         "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
         "disabled:cursor-not-allowed disabled:opacity-40",
         active
@@ -130,7 +130,7 @@ export function StudioHybridDccEngineStatusBadge({
       data-testid="studio-hybrid-dcc-engine-status"
       data-engine-state={state}
       className={classes(
-        "inline-flex min-h-5 items-center gap-1 rounded-full border px-2 py-0.5 text-[0.62rem] font-semibold [word-break:keep-all]",
+        "inline-flex min-h-5 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold [word-break:keep-all]",
         state === "ready"
           ? "border-good/35 bg-good/10 text-good"
           : state === "error"

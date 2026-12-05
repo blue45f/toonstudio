@@ -6,7 +6,7 @@ import { cx } from "@/shared/lib/cx";
 import type { StudioBg3dMissingTexturePorts } from "./studio-bg3d-missing-texture-host";
 
 const ACTION_BTN =
-  "inline-flex min-h-9 items-center justify-center gap-1 rounded-lg border px-2.5 py-1 text-[0.66rem] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
+  "inline-flex min-h-9 items-center justify-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
 
 function safeDomId(raw: string): string {
   return raw.replace(/[^A-Za-z0-9_-]/gu, "_");
@@ -37,7 +37,7 @@ export function StudioBg3dMissingTexturePanel({
             <AlertTriangle size={14} className="shrink-0 text-warn" aria-hidden />
             <span>누락 텍스처 소재 진단 · {ports.items.length}개 배치본</span>
           </h3>
-          <p className="mt-1 text-[0.66rem] leading-relaxed text-fg-2">
+          <p className="mt-1 text-xs leading-relaxed text-fg-2">
             텍스처를 읽지 못한 재질만 대체 미리보기로 표시 중이에요. 나머지 정상 오브젝트와
             정상 재질은 그대로 유지되며 3D 화면 편집도 계속할 수 있어요.
           </p>
@@ -50,7 +50,7 @@ export function StudioBg3dMissingTexturePanel({
           aria-live="polite"
           data-testid="bg3d-missing-texture-notice"
           className={cx(
-            "rounded-lg border px-2.5 py-1.5 text-[0.66rem] font-semibold leading-relaxed",
+            "rounded-lg border px-2.5 py-1.5 text-xs font-semibold leading-relaxed",
             ports.notice.tone === "error"
               ? "border-bad/45 bg-panel text-bad"
               : ports.notice.tone === "success"
@@ -84,7 +84,7 @@ export function StudioBg3dMissingTexturePanel({
                   <span className="block truncate text-xs font-bold text-fg">
                     {item.instanceLabel}
                   </span>
-                  <span className="block text-[0.64rem] text-fg-3">
+                  <span className="block text-xs text-fg-3">
                     문제 재질 {item.problemMaterialCount}개 · 정상 재질{" "}
                     {item.healthyMaterialCount}개 유지
                   </span>
@@ -142,12 +142,12 @@ export function StudioBg3dMissingTexturePanel({
                       className="rounded-md border border-line/80 bg-panel/60 p-2"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-1">
-                        <span className="text-[0.68rem] font-bold text-fg">
+                        <span className="text-xs font-bold text-fg">
                           {slot.materialName} · {slot.slotLabel}
                         </span>
                         <span
                           className={cx(
-                            "rounded-full px-1.5 py-0.5 text-[0.6rem] font-bold",
+                            "rounded-full px-1.5 py-0.5 text-xs font-bold",
                             slot.relinkedFileName
                               ? "bg-raised text-good"
                               : slot.fallbackPreviewEnabled
@@ -163,7 +163,7 @@ export function StudioBg3dMissingTexturePanel({
                         </span>
                       </div>
                       {slot.imageName ? (
-                        <p className="mt-0.5 truncate text-[0.62rem] text-fg-3">
+                        <p className="mt-0.5 truncate text-xs text-fg-3">
                           누락 이미지: {slot.imageName}
                         </p>
                       ) : null}

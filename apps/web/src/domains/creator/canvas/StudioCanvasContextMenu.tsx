@@ -21,7 +21,7 @@ import {
   Redo2,
   RefreshCw,
   Shapes,
-  Sparkles,
+  Compass,
   Trash2,
   Type as TypeIcon,
   Undo2,
@@ -226,7 +226,7 @@ export function StudioCanvasContextMenu({
         </div>
       ) : null}
       {onOpenQuickAccess ? <button type="button" role="menuitem" tabIndex={-1} className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2.5 text-left text-sm text-fg hover:bg-raised"
-        onClick={() => runAndClose(onOpenQuickAccess, onClose)}><Sparkles size={18} aria-hidden />커서 근처 빠른 실행</button> : null}
+        onClick={() => runAndClose(onOpenQuickAccess, onClose)}><Compass size={18} aria-hidden />커서 근처 빠른 실행</button> : null}
       {hasElement ? (
         <>
           {onEditVrm && (
@@ -236,7 +236,7 @@ export function StudioCanvasContextMenu({
                 onClick={() => runAndClose(onEditVrm, onClose)}
                 className="flex min-h-11 w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-xs font-semibold text-accent hover:bg-raised"
               >
-                <Sparkles
+                <Compass
                   size={STUDIO_ICON_SIZE.contextMenu}
                   strokeWidth={STUDIO_ICON_STROKE}
                   aria-hidden

@@ -31,7 +31,7 @@ export function StudioWorkAssetPlaceholderNode({
     ? { fill: "#450a0a", stroke: "#ef4444", title: "#fecaca", detail: "#fca5a5" }
     : placeholder.status === "ready"
       ? { fill: "#052e16", stroke: "#22c55e", title: "#bbf7d0", detail: "#86efac" }
-      : { fill: "#1e1b4b", stroke: "#8b5cf6", title: "#ddd6fe", detail: "#c4b5fd" };
+      : { fill: "#0f172a", stroke: "#3b82f6", title: "#dbeafe", detail: "#93c5fd" };
   const padding = Math.min(18, Math.max(8, placeholder.width * 0.05));
   return (
     <Group

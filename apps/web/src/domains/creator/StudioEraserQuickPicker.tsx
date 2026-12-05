@@ -50,7 +50,7 @@ function StudioEraserBeforeAfterPreview({
     >
       <div
         aria-hidden
-        className="mb-1 flex items-center justify-between text-[0.58rem] font-semibold text-fg-3"
+        className="mb-1 flex items-center justify-between text-xs font-semibold text-fg-3"
       >
         <span>{bt("지우기 전", "Before")}</span>
         <span>{bt("한 번 지운 뒤", "One pass")}</span>
@@ -175,14 +175,14 @@ export function StudioEraserQuickPicker({
                 <strong className="block text-sm font-extrabold tracking-tight text-fg">
                   {name}
                 </strong>
-                <span className="mt-1 block text-[0.7rem] leading-5 text-fg-2">
+                <span className="mt-1 block text-xs leading-5 text-fg-2">
                   {description}
                 </span>
               </span>
               <span
                 aria-label={bt(`지우기 강도 ${strengthPercent}%`, `Erase strength ${strengthPercent}%`)}
                 className={cn(
-                  "inline-flex min-h-6 shrink-0 items-center rounded-full border px-2 text-[0.64rem] font-extrabold tabular-nums",
+                  "inline-flex min-h-6 shrink-0 items-center rounded-full border px-2 text-xs font-extrabold tabular-nums",
                   selected
                     ? "border-accent/45 bg-accent text-on-accent"
                     : "border-line bg-canvas/80 text-fg-2",

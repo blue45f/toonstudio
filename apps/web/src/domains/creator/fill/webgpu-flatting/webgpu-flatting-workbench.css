@@ -242,7 +242,7 @@
 }
 
 .wgf-metric-label {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--wgf-fg-3);
 }
@@ -320,7 +320,7 @@
 }
 
 .wgf-region-status {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
@@ -333,7 +333,7 @@
 }
 
 .wgf-region-meta {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--wgf-fg-2);
 }
 
@@ -452,7 +452,7 @@
 
 .wgf-pipeline-code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--wgf-cool);
 }
 
@@ -481,7 +481,7 @@
 }
 
 .wgf-cap-pair dt {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--wgf-fg-3);
 }
@@ -510,7 +510,7 @@
 }
 
 .wgf-bench-label {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: var(--wgf-fg-2);
 }
 

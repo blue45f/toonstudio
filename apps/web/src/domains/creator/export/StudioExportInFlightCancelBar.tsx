@@ -56,7 +56,7 @@ export function StudioExportInFlightCancelBar({
           <Loader2 size={15} aria-hidden className="mt-0.5 shrink-0 animate-spin text-accent motion-reduce:animate-none" />
           <div className="min-w-0 flex-1">
             <p className="text-xs font-bold text-fg">{progressText}</p>
-            <p className="mt-0.5 text-[0.65rem] leading-snug text-fg-2">
+            <p className="mt-0.5 text-xs leading-snug text-fg-2">
               {bt(
                 "지금 취소하면 후속 다운로드를 즉시 멈추며, 편집 중인 원고는 수정되지 않아요.",
                 "Cancelling stops remaining downloads immediately and leaves your manuscript untouched.",
@@ -107,7 +107,7 @@ export function StudioExportInFlightCancelBar({
         <div className="flex items-start gap-1.5">
           <AlertTriangle size={14} aria-hidden className="mt-0.5 shrink-0 text-warn" />
           <div className="min-w-0">
-            <span className="inline-block rounded-full border border-warn/45 bg-warn/15 px-2 py-0.5 text-[0.6rem] font-bold text-warn">
+            <span className="inline-block rounded-full border border-warn/45 bg-warn/15 px-2 py-0.5 text-xs font-bold text-warn">
               {isPartial
                 ? bt(
                     `미완성 산출물 (${cancelledSummary.savedFiles}/${total}장 · 완성본 아님)`,
@@ -115,7 +115,7 @@ export function StudioExportInFlightCancelBar({
                   )
                 : bt("내보내기 취소됨 · 파일 미저장", "Cancelled · no file saved")}
             </span>
-            <p className="mt-1 text-[0.68rem] leading-snug text-fg-2">
+            <p className="mt-1 text-xs leading-snug text-fg-2">
               {formatStudioExportInPanelAbortMessage(
                 cancelledSummary.savedFiles,
                 cancelledSummary.totalFiles,
@@ -137,7 +137,7 @@ export function StudioExportInFlightCancelBar({
           type="button"
           data-testid="studio-export-after-cancel-return-btn"
           onClick={onReturnToWorkspace}
-          className="mt-2 flex min-h-8 w-full items-center justify-center gap-1 rounded-lg border border-line bg-card px-2 text-[0.68rem] font-semibold text-fg-2 hover:bg-raised"
+          className="mt-2 flex min-h-8 w-full items-center justify-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:bg-raised"
         >
           <ArrowLeft size={12} aria-hidden />
           {bt("작업공간으로 돌아가기", "Return to workspace")}

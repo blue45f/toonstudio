@@ -52,7 +52,7 @@ export function StudioShadowHighlightPanel({
     <div className="space-y-2">
       {/* 헤더 + 항등 복귀 */}
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[0.66rem] font-semibold text-fg-3 uppercase tracking-wider">
+        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">
           섀도우/하이라이트 (Shadow/Highlight)
         </p>
         <button

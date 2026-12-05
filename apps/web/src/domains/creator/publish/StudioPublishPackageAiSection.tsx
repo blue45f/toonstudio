@@ -1,4 +1,4 @@
-import { Sparkles, XCircle } from "lucide-react";
+import { Compass, XCircle } from "lucide-react";
 import { useId } from "react";
 
 import { CreatorAiTrainingConsentField } from "../ai-training-consent/CreatorAiTrainingConsentField";
@@ -43,7 +43,7 @@ export function StudioPublishPackageAiSection({
       <section aria-labelledby="publish-ai-title">
         <div className="flex items-start gap-3">
           <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-cool/10 text-cool">
-            <Sparkles size={17} aria-hidden />
+            <Compass size={17} aria-hidden />
           </span>
           <div>
             <h3 id="publish-ai-title" className="text-sm font-bold text-fg">AI 사용 공개</h3>
@@ -75,7 +75,7 @@ export function StudioPublishPackageAiSection({
                   />
                   <span>
                     <span className="block text-xs font-semibold text-fg">{meta.label}</span>
-                    <span className="mt-0.5 block text-[0.7rem] leading-relaxed text-fg-3">
+                    <span className="mt-0.5 block text-xs leading-relaxed text-fg-3">
                       {meta.description}
                     </span>
                   </span>
@@ -98,7 +98,7 @@ export function StudioPublishPackageAiSection({
               className={`${fieldClassName} mt-1.5 min-h-28 resize-y leading-relaxed`}
               aria-invalid={disclosureInvalid}
             />
-            <span className="mt-1 flex justify-between gap-3 text-[0.65rem] font-normal text-fg-3">
+            <span className="mt-1 flex justify-between gap-3 text-xs font-normal text-fg-3">
               <span>독자가 이해할 수 있게 사용 범위와 최종 결정 주체를 적으세요.</span>
               <span className="shrink-0 tabular-nums">
                 {settings.aiDisclosure.length}/{STUDIO_PUBLISH_PACKAGE_LIMITS.maxDisclosureCodeUnits}
@@ -108,7 +108,7 @@ export function StudioPublishPackageAiSection({
         )}
 
         {generatedProhibited && settings.aiUsage === "generated" && (
-          <div className="mt-3 flex items-start gap-2 rounded-lg border border-bad/35 bg-bad/10 px-3 py-2 text-[0.7rem] leading-relaxed text-bad">
+          <div className="mt-3 flex items-start gap-2 rounded-lg border border-bad/35 bg-bad/10 px-3 py-2 text-xs leading-relaxed text-bad">
             <XCircle size={15} className="mt-0.5 shrink-0" aria-hidden />
             현재 벤치마크한 {presetLabel} 정책에서는 AI 생성 콘텐츠 게시가 금지돼요. 공식 원문을 직접 확인하세요.
           </div>

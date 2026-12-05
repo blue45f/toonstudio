@@ -243,7 +243,7 @@ export function StudioColorDiscPicker({
 
         {/* Inner boundary rim */}
         <div
-          className="pointer-events-none absolute rounded-full border border-white/15"
+          className="pointer-events-none absolute rounded-full border border-on-scrim/15"
           style={{
             width: innerRadius * 2,
             height: innerRadius * 2,
@@ -253,7 +253,7 @@ export function StudioColorDiscPicker({
         />
 
         {/* Outer boundary rim */}
-        <div className="pointer-events-none absolute inset-0 rounded-full border border-black/30 shadow-[inset_0_1px_1px_rgba(255,255,255,0.25)]" />
+        <div className="pointer-events-none absolute inset-0 rounded-full border border-scrim/30 shadow-[inset_0_1px_1px_rgba(255,255,255,0.25)]" />
 
         {/* Hue Thumb (interactive via keyboard and touch) */}
         <button
@@ -265,14 +265,14 @@ export function StudioColorDiscPicker({
           aria-valuenow={hsv.h}
           aria-valuetext={`${hsv.h}도`}
           onKeyDown={handleHueKeyDown}
-          className="group absolute size-5 -translate-x-1/2 -translate-y-1/2 cursor-grab rounded-full border-2 border-white shadow-[0_2px_8px_rgba(0,0,0,0.75),0_0_0_1px_rgba(0,0,0,0.3)] active:scale-125 transition-transform duration-75 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          className="group absolute size-5 -translate-x-1/2 -translate-y-1/2 cursor-grab rounded-full border-2 border-on-scrim shadow-[0_2px_8px_rgba(0,0,0,0.75),0_0_0_1px_rgba(0,0,0,0.3)] active:scale-125 transition-transform duration-75 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
           style={{
             left: hueThumbX,
             top: hueThumbY,
             backgroundColor: pureHueColor,
           }}
         >
-          <span className="block size-full rounded-full border border-black/20 shadow-inner" />
+          <span className="block size-full rounded-full border border-scrim/20 shadow-inner" />
         </button>
 
         {/* Central Saturation-Value Square Box */}
@@ -283,7 +283,7 @@ export function StudioColorDiscPicker({
           onPointerUp={handleSvPointerUp}
           onPointerCancel={cancelPointer}
           onLostPointerCapture={cancelPointer}
-          className="absolute cursor-crosshair overflow-hidden rounded-xl border border-white/20 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.15),0_6px_16px_rgba(0,0,0,0.55)] transition-shadow hover:shadow-[0_8px_20px_rgba(0,0,0,0.65)]"
+          className="absolute cursor-crosshair overflow-hidden rounded-xl border border-on-scrim/20 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.15),0_6px_16px_rgba(0,0,0,0.55)] transition-shadow hover:shadow-[0_8px_20px_rgba(0,0,0,0.65)]"
           style={{
             width: svBoxSize,
             height: svBoxSize,
@@ -317,14 +317,14 @@ export function StudioColorDiscPicker({
             aria-valuenow={hsv.v}
             aria-valuetext={`채도 ${hsv.s}%, 명도 ${hsv.v}%`}
             onKeyDown={handleSvKeyDown}
-            className="absolute size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_0_4px_rgba(0,0,0,0.9),0_0_0_1px_rgba(0,0,0,0.4)] active:scale-125 transition-transform duration-75 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="absolute size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-on-scrim shadow-[0_0_4px_rgba(0,0,0,0.9),0_0_0_1px_rgba(0,0,0,0.4)] active:scale-125 transition-transform duration-75 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             style={{
               left: svThumbX,
               top: svThumbY,
               backgroundColor: value,
             }}
           >
-            <span className="block size-full rounded-full border border-black/30" />
+            <span className="block size-full rounded-full border border-scrim/30" />
           </button>
         </div>
       </div>
@@ -332,7 +332,7 @@ export function StudioColorDiscPicker({
       {/* Floating Readout Pill: Exact H, S, V and Current Color Dot */}
       <div className="flex items-center gap-2 rounded-full border border-line/60 bg-raised/70 px-2.5 py-0.5 shadow-sm backdrop-blur-sm">
         <span
-          className="size-2.5 rounded-full border border-black/20 shadow-sm"
+          className="size-2.5 rounded-full border border-scrim/20 shadow-sm"
           style={{ backgroundColor: value }}
         />
         <span className="font-mono text-xs font-medium text-fg-2">

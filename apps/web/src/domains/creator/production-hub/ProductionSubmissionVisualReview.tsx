@@ -219,7 +219,7 @@ function SubmissionVisualReview({ aggregate, submission }: { readonly aggregate:
 
   return <section className="border-b border-line bg-panel/50 p-4" aria-label={bt("고정 제출 원고 이미지", "Pinned submission images")}>
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div><h3 className="text-sm font-black">{bt("제출 원고 이미지", "Submitted manuscript images")}</h3>
+      <div><h3 className="text-sm font-bold">{bt("제출 원고 이미지", "Submitted manuscript images")}</h3>
         <p className="mt-1 text-xs text-fg-2">{bt("선택한 제출본의 저장 버전을 확인하고, 이전 제출본·고정 입력본과 비교해요.", "Inspect the saved submission and compare it with previous submissions or pinned inputs.")}</p>
       </div>
       <button type="button" className={buttonClass({ variant: "outline", className: "min-h-11" })} disabled={demo || (opened && state.kind === "loading")}

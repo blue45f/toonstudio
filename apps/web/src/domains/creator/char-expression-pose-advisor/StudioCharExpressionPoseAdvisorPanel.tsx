@@ -84,7 +84,7 @@ function BlendShapeBarList(props: {
       {rows.map((row) => {
         const pct = Math.round(row.value * 100);
         return (
-          <div key={row.key} className="grid grid-cols-[5.5rem_1fr_2.5rem] items-center gap-2 text-[11px]">
+          <div key={row.key} className="grid grid-cols-[5.5rem_1fr_2.5rem] items-center gap-2 text-xs">
             <span className={`truncate font-mono ${row.highlight ? "font-semibold text-fg" : "text-fg-3"}`}>{row.key}</span>
             <div className="h-2 overflow-hidden rounded-full bg-canvas ring-1 ring-line">
               <div
@@ -275,20 +275,20 @@ export function StudioCharExpressionPoseAdvisorPanel(
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent">
+            <span className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent">
               <Smile className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {pick("표정·포즈 어시스턴트", "Expression & Pose Advisor")}
             </span>
             <span
               data-testid="advisor-approval-badge"
-              className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2.5 py-0.5 text-[11px] font-semibold text-good [word-break:keep-all]"
+              className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2.5 py-0.5 text-xs font-semibold text-good [word-break:keep-all]"
             >
               <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {pick("작가 선택 후 메모리 예제 적용", "Author Choice · In-Memory Example")}
             </span>
             <span
               data-testid="advisor-session-status-badge"
-              className="inline-flex items-center gap-1 rounded-full border border-line bg-raised px-2.5 py-0.5 text-[11px] font-semibold text-fg-2 tabular-nums"
+              className="inline-flex items-center gap-1 rounded-full border border-line bg-raised px-2.5 py-0.5 text-xs font-semibold text-fg-2 tabular-nums"
             >
               {sessionStateLabel}
             </span>
@@ -352,7 +352,7 @@ export function StudioCharExpressionPoseAdvisorPanel(
                     type="button"
                     data-testid={`advisor-scenario-${sc.id}`}
                     onClick={() => handleLoadScenario(sc.id)}
-                    className={`min-h-11 cursor-pointer rounded-lg border border-line bg-card px-2.5 py-1 text-[11px] font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg motion-reduce:transition-none [word-break:keep-all] ${FOCUS_RING}`}
+                    className={`min-h-11 cursor-pointer rounded-lg border border-line bg-card px-2.5 py-1 text-xs font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg motion-reduce:transition-none [word-break:keep-all] ${FOCUS_RING}`}
                   >
                     {isEn ? sc.labelEn : sc.labelKo}
                   </button>
@@ -376,7 +376,7 @@ export function StudioCharExpressionPoseAdvisorPanel(
                 <User className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                 {pick("캐릭터 성격 아키타입", "Character Archetype")}
               </span>
-              <span className="text-[11px] text-fg-3 [word-break:keep-all]">{isEn ? archMeta.summaryEn : archMeta.summaryKo}</span>
+              <span className="text-xs text-fg-3 [word-break:keep-all]">{isEn ? archMeta.summaryEn : archMeta.summaryKo}</span>
             </div>
             <div className="flex flex-wrap gap-2" role="group" aria-label={pick("캐릭터 성격 선택", "Select character archetype")}>
               {CHARACTER_ARCHETYPES.map((arch) => {
@@ -421,7 +421,7 @@ export function StudioCharExpressionPoseAdvisorPanel(
                 onChange={(e) => setIntensity(clampIntensity(Number(e.target.value)))}
                 className="min-h-11 w-full cursor-pointer accent-accent"
               />
-              <div className="text-[11px] text-fg-3 tabular-nums [word-break:keep-all]">
+              <div className="text-xs text-fg-3 tabular-nums [word-break:keep-all]">
                 {pick(`문장부호 추정 권장 강도: ${analysis.suggestedIntensity} / 5`, `Punctuation-suggested intensity: ${analysis.suggestedIntensity} / 5`)}
               </div>
             </div>
@@ -461,7 +461,7 @@ export function StudioCharExpressionPoseAdvisorPanel(
               <span
                 data-testid="advisor-continuity-badge"
                 data-severity={continuity.severity}
-                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ${continuityBadgeClass(continuity.severity)}`}
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums ${continuityBadgeClass(continuity.severity)}`}
               >
                 {continuity.severity === "smooth"
                   ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -473,20 +473,20 @@ export function StudioCharExpressionPoseAdvisorPanel(
 
           <div className="grid grid-cols-2 gap-2.5">
             <div className="rounded-lg border border-line bg-card px-3 py-2">
-              <div className="text-[11px] text-fg-3 [word-break:keep-all]">{pick("감지 감정 · 규칙 점수", "Detected Emotion")}</div>
+              <div className="text-xs text-fg-3 [word-break:keep-all]">{pick("감지 감정 · 규칙 점수", "Detected Emotion")}</div>
               <div data-testid="advisor-detected-emotion" className="mt-0.5 text-sm font-bold text-fg tabular-nums [word-break:keep-all]">
                 {`${isEn ? primaryEmotionMeta.labelEn : primaryEmotionMeta.labelKo} (${Math.round(analysis.confidence * 100)}%)`}
               </div>
-              <div className="text-[11px] text-fg-2 [word-break:keep-all]">
+              <div className="text-xs text-fg-2 [word-break:keep-all]">
                 {pick(`보조 감정: ${secondaryEmotionMeta.labelKo}`, `Secondary: ${secondaryEmotionMeta.labelEn}`)}
               </div>
             </div>
             <div className="rounded-lg border border-line bg-card px-3 py-2">
-              <div className="text-[11px] text-fg-3 [word-break:keep-all]">{pick("입모양 비젬 · 기준 음절", "Viseme & Syllable")}</div>
+              <div className="text-xs text-fg-3 [word-break:keep-all]">{pick("입모양 비젬 · 기준 음절", "Viseme & Syllable")}</div>
               <div data-testid="advisor-detected-viseme" className="mt-0.5 font-mono text-sm font-bold text-accent tabular-nums">
                 {analysis.visemeSourceSyllable ? `${analysis.viseme} ('${analysis.visemeSourceSyllable}')` : analysis.viseme}
               </div>
-              <div className="truncate text-[11px] text-fg-2 [word-break:keep-all]">
+              <div className="truncate text-xs text-fg-2 [word-break:keep-all]">
                 {analysis.detectedSignals.slice(0, 3).join(" · ")}
               </div>
             </div>
@@ -507,13 +507,13 @@ export function StudioCharExpressionPoseAdvisorPanel(
               <div data-testid="advisor-active-cut-label" className="font-semibold text-fg [word-break:keep-all]">
                 {activeVisual.label}
               </div>
-              <div className="text-[11px] text-fg-2 [word-break:keep-all]">
+              <div className="text-xs text-fg-2 [word-break:keep-all]">
                 {`${pick("상체", "Pose")}: ${isEn ? UPPER_BODY_POSE_PRESETS[activeVisual.poseId].labelEn : UPPER_BODY_POSE_PRESETS[activeVisual.poseId].labelKo}`}
               </div>
-              <div className="text-[11px] text-fg-2 [word-break:keep-all]">
+              <div className="text-xs text-fg-2 [word-break:keep-all]">
                 {`${pick("손 모양", "Hand")}: ${isEn ? HAND_GESTURE_PRESETS[activeVisual.handId].labelEn : HAND_GESTURE_PRESETS[activeVisual.handId].labelKo}`}
               </div>
-              <div className="font-mono text-[11px] text-fg-3 tabular-nums">
+              <div className="font-mono text-xs text-fg-3 tabular-nums">
                 {`Brow ${formatSignedDeg(activeVisual.eyebrowTiltDeg)} · Gaze (${formatSignedDeg(activeVisual.gazeYaw)}, ${formatSignedDeg(activeVisual.gazePitch)})`}
               </div>
             </div>
@@ -526,7 +526,7 @@ export function StudioCharExpressionPoseAdvisorPanel(
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {(isEn ? continuity.jumpFactorsEn : continuity.jumpFactorsKo).map((factor) => (
-                  <span key={factor} className="rounded-md border border-line bg-raised px-2 py-0.5 text-[11px] text-fg-2 [word-break:keep-all]">
+                  <span key={factor} className="rounded-md border border-line bg-raised px-2 py-0.5 text-xs text-fg-2 [word-break:keep-all]">
                     {factor}
                   </span>
                 ))}
@@ -564,7 +564,7 @@ export function StudioCharExpressionPoseAdvisorPanel(
           <h3 className="text-sm font-semibold text-fg [word-break:keep-all]">
             {pick("Top-3 비파괴 추천안 (선택 시에만 적용)", "Top-3 Non-Destructive Proposals")}
           </h3>
-          <span className="text-[11px] text-fg-3 [word-break:keep-all]">
+          <span className="text-xs text-fg-3 [word-break:keep-all]">
             {isEn ? analysis.visemeReasonEn : analysis.visemeReasonKo}
           </span>
         </div>
@@ -593,13 +593,13 @@ export function StudioCharExpressionPoseAdvisorPanel(
                   <div className="flex items-start justify-between gap-2">
                     <div className="space-y-0.5">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="rounded-md border border-accent bg-card px-2 py-0.5 text-[11px] font-bold text-accent tabular-nums">
+                        <span className="rounded-md border border-accent bg-card px-2 py-0.5 text-xs font-bold text-accent tabular-nums">
                           {`TOP ${proposal.rank}`}
                         </span>
-                        <span className="rounded-md border border-line bg-card px-2 py-0.5 text-[11px] font-medium text-fg-2">
+                        <span className="rounded-md border border-line bg-card px-2 py-0.5 text-xs font-medium text-fg-2">
                           {isEn ? emoMeta.labelEn : emoMeta.labelKo}
                         </span>
-                        <span className="rounded-md border border-line bg-card px-2 py-0.5 font-mono text-[11px] text-fg-3">
+                        <span className="rounded-md border border-line bg-card px-2 py-0.5 font-mono text-xs text-fg-3">
                           {proposal.viseme}
                         </span>
                       </div>
@@ -623,21 +623,21 @@ export function StudioCharExpressionPoseAdvisorPanel(
                       gazePitch={proposal.gazePitch}
                       ariaLabel={`${isEn ? proposal.titleEn : proposal.titleKo} ${pick("표정 미니 도해", "expression mini diagram")}`}
                     />
-                    <div className="min-w-0 flex-1 space-y-1.5 text-[11px]">
+                    <div className="min-w-0 flex-1 space-y-1.5 text-xs">
                       <div className="rounded-lg border border-line bg-card px-2.5 py-1.5">
                         <div className="font-semibold text-fg [word-break:keep-all]">
                           {isEn ? poseMeta.labelEn : poseMeta.labelKo}
                         </div>
-                        <div className="truncate font-mono text-[10px] text-fg-3">{proposal.upperBodyPoseId}</div>
+                        <div className="truncate font-mono text-xs text-fg-3">{proposal.upperBodyPoseId}</div>
                       </div>
                       <div className="rounded-lg border border-line bg-card px-2.5 py-1.5">
                         <div className="flex items-center gap-1 font-semibold text-fg [word-break:keep-all]">
                           <Hand className="h-3 w-3 shrink-0 text-accent" aria-hidden="true" />
                           {isEn ? handMeta.labelEn : handMeta.labelKo}
                         </div>
-                        <div className="truncate font-mono text-[10px] text-fg-3">{proposal.handGestureId}</div>
+                        <div className="truncate font-mono text-xs text-fg-3">{proposal.handGestureId}</div>
                       </div>
-                      <div className="font-mono text-[10px] text-fg-3 tabular-nums">
+                      <div className="font-mono text-xs text-fg-3 tabular-nums">
                         {`Brow ${formatSignedDeg(proposal.eyebrowTiltDeg)} · Gaze (${formatSignedDeg(proposal.gazeYaw)}, ${formatSignedDeg(proposal.gazePitch)})`}
                       </div>
                     </div>
@@ -710,7 +710,7 @@ export function StudioCharExpressionPoseAdvisorPanel(
         {showJson ? (
           <pre
             data-testid="advisor-json-preview"
-            className="max-h-60 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] text-fg-2"
+            className="max-h-60 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs text-fg-2"
           >
             {jsonText}
           </pre>

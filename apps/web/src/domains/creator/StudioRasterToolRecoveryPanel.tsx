@@ -11,7 +11,7 @@ import {
   Pentagon,
   Pipette,
   Square,
-  WandSparkles,
+  Compass,
 } from "lucide-react";
 import { useId, type ReactElement } from "react";
 
@@ -148,7 +148,7 @@ export function StudioRasterToolRecoveryPanel({
           <span
             role="status"
             aria-live="polite"
-            className="mt-0.5 block text-[0.68rem] leading-relaxed text-fg-3"
+            className="mt-0.5 block text-xs leading-relaxed text-fg-3"
           >
             {busy
               ? r3c07StatusText("studio.panelStatus.r3c07.rasterToolRecovery.preparingCopy", "편집용 래스터 복사본을 준비 중이에요. Esc를 누르면 준비를 취소할 수 있어요.")
@@ -173,7 +173,7 @@ export function StudioRasterToolRecoveryPanel({
               className="space-y-2 px-3 py-2.5"
             >
               <div className="flex min-w-0 items-center justify-between gap-2">
-                <span className="inline-flex min-w-0 items-center gap-1.5 text-[0.72rem] font-semibold text-fg-2">
+                <span className="inline-flex min-w-0 items-center gap-1.5 text-xs font-semibold text-fg-2">
                   {entry.entry.enabled ? (
                     <CheckCircle2 className="size-3.5 shrink-0 text-good" aria-hidden />
                   ) : (
@@ -188,7 +188,7 @@ export function StudioRasterToolRecoveryPanel({
                 <p
                   id={reasonId}
                   role={entry.entry.enabled ? "status" : undefined}
-                  className="text-[0.68rem] leading-relaxed text-fg-3"
+                  className="text-xs leading-relaxed text-fg-3"
                 >
                   {entry.entry.reason}
                 </p>
@@ -317,12 +317,12 @@ const STUDIO_INSPECTOR_PIXEL_SELECTION_TOOLS: Readonly<
   wand: {
     label: "마술봉",
     shortDescription: "이어진 비슷한 색 영역",
-    icon: WandSparkles,
+    icon: Compass,
   },
   "quick-select": {
     label: "빠른 선택",
     shortDescription: "가장자리와 질감을 따라 선택",
-    icon: WandSparkles,
+    icon: Compass,
   },
   "color-range": {
     label: "색상 범위",
@@ -391,7 +391,7 @@ export function StudioInspectorPixelSelectionLauncher({
             id={descriptionId}
             role="status"
             aria-live="polite"
-            className="mt-0.5 block text-[0.68rem] leading-relaxed text-fg-3"
+            className="mt-0.5 block text-xs leading-relaxed text-fg-3"
           >
             {statusDescription}
           </span>
@@ -448,14 +448,14 @@ export function StudioInspectorPixelSelectionLauncher({
                     : "cursor-not-allowed border-line/70 bg-canvas/35 text-fg-3 opacity-65",
               )}
             >
-              <span className="flex items-center gap-1.5 text-[0.7rem] font-semibold">
+              <span className="flex items-center gap-1.5 text-xs font-semibold">
                 <Icon
                   className={cn("size-3.5 shrink-0", tool.iconClassName)}
                   aria-hidden
                 />
                 <span className="truncate">{tool.label}</span>
               </span>
-              <span className="mt-0.5 block truncate pl-5 text-[0.58rem] font-medium text-fg-3">
+              <span className="mt-0.5 block truncate pl-5 text-xs font-medium text-fg-3">
                 {active ? "선택됨" : tool.shortDescription}
               </span>
             </button>
@@ -463,7 +463,7 @@ export function StudioInspectorPixelSelectionLauncher({
         })}
       </div>
 
-      <p className="rounded-lg border border-line/70 bg-canvas/45 px-2.5 py-2 text-[0.68rem] leading-relaxed text-fg-3">
+      <p className="rounded-lg border border-line/70 bg-canvas/45 px-2.5 py-2 text-xs leading-relaxed text-fg-3">
         <span className="font-semibold text-fg-2">{policy.actionLabel}</span>
         {policy.selectable && policy.state !== "ready"
           ? " · 원본 레이어는 그대로 남아요."
@@ -547,10 +547,10 @@ export function StudioInspectorFilterLauncher({
             id={`${descriptionId}-title`}
             className="flex items-center gap-1.5 text-xs font-semibold tracking-tight text-fg"
           >
-            <WandSparkles className="size-3.5 text-accent" aria-hidden />
+            <Compass className="size-3.5 text-accent" aria-hidden />
             필터 갤러리
           </h3>
-          <p id={descriptionId} className="mt-0.5 text-[0.68rem] leading-relaxed text-fg-3">
+          <p id={descriptionId} className="mt-0.5 text-xs leading-relaxed text-fg-3">
             {description}
           </p>
         </div>
@@ -578,10 +578,10 @@ export function StudioInspectorFilterLauncher({
           <div className="flex items-start gap-2">
             <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-good" aria-hidden />
             <div className="min-w-0">
-              <p className="text-[0.72rem] font-semibold text-fg">
+              <p className="text-xs font-semibold text-fg">
                 선과 도형 원본은 그대로 남아요
               </p>
-              <p className="mt-0.5 text-[0.66rem] leading-relaxed text-fg-3">
+              <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
                 필요하면 지금 화면을 새 이미지(래스터) 레이어로 준비해요. 원본을 덮어쓰거나
                 삭제하지 않아 나중에 선을 다시 수정할 수 있어요.
               </p>
@@ -589,7 +589,7 @@ export function StudioInspectorFilterLauncher({
           </div>
           <ol
             aria-label="효과 적용 단계"
-            className="grid grid-cols-3 gap-1.5 text-center text-[0.58rem] font-semibold text-fg-2"
+            className="grid grid-cols-3 gap-1.5 text-center text-xs font-semibold text-fg-2"
           >
             <li className="rounded-md border border-line/70 bg-canvas/65 px-1.5 py-1.5">
               <span className="mr-1 text-accent">1</span>효과 선택
@@ -622,7 +622,7 @@ export function StudioInspectorFilterLauncher({
         {busy ? (
           <Loader2 className="size-4 shrink-0 animate-spin text-accent motion-reduce:animate-none" aria-hidden />
         ) : (
-          <WandSparkles className="size-4 shrink-0 text-accent" aria-hidden />
+          <Compass className="size-4 shrink-0 text-accent" aria-hidden />
         )}
         <select
           aria-describedby={descriptionId}
@@ -662,7 +662,7 @@ export function StudioInspectorFilterLauncher({
       {gate.reason && !preparesEffectCopy ? (
         <p
           role="status"
-          className="rounded-lg border border-line/70 bg-canvas/45 px-2.5 py-2 text-[0.68rem] leading-relaxed text-fg-3"
+          className="rounded-lg border border-line/70 bg-canvas/45 px-2.5 py-2 text-xs leading-relaxed text-fg-3"
         >
           {gate.reason}
         </p>
@@ -698,7 +698,7 @@ export function StudioInspectorFilterLauncher({
             </span>
             <ChevronRight className="size-3.5 shrink-0" aria-hidden />
           </button>
-          <p className="px-1 text-[0.62rem] leading-relaxed text-fg-3">
+          <p className="px-1 text-xs leading-relaxed text-fg-3">
             ‘래스터 변환’이 필요할 때 쓰는 안전한 방식이에요. 새 레이어만 만들고 원본은 그대로 둬요.
           </p>
         </div>

@@ -28,7 +28,7 @@ export function StudioPoseDuoThumbnail({
       <div className="-ml-2 h-full w-1/2 [&>svg]:h-full [&>svg]:w-full">{children}</div>
       <span
         aria-hidden
-        className="absolute bottom-0 right-0.5 inline-flex items-center gap-0.5 rounded-full bg-accent-soft px-1 text-[0.55rem] font-bold text-accent"
+        className="absolute bottom-0 right-0.5 inline-flex items-center gap-0.5 rounded-full bg-accent-soft px-1 text-xs font-bold text-accent"
       >
         <Users size={9} />
         {t("studio.mannequinDuo.badge", "2인")}

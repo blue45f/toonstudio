@@ -148,7 +148,7 @@ export function StudioToonProductionBoard({
     return (
       <section className="rounded-2xl border border-dashed border-line bg-panel p-6 text-center">
         <ListPlus size={28} className="mx-auto text-accent" aria-hidden />
-        <h3 className="mt-3 text-base font-black text-fg">먼저 장면을 구성하세요</h3>
+        <h3 className="mt-3 text-base font-bold text-fg">먼저 장면을 구성하세요</h3>
         <p className="mt-1 text-sm text-fg-3">
           AI 코믹 디렉터에서 시나리오를 장면으로 나누면 이곳에서 일괄 생성과 검토를 이어가요.
         </p>
@@ -163,7 +163,7 @@ export function StudioToonProductionBoard({
       <section className="rounded-2xl border border-line bg-panel p-4">
         <div className="flex flex-wrap items-start gap-3">
           <div className="min-w-0 flex-1">
-            <h3 className="flex items-center gap-2 text-sm font-black text-fg">
+            <h3 className="flex items-center gap-2 text-sm font-bold text-fg">
               <Images size={16} className="text-accent" aria-hidden /> 장면 제작 보드
             </h3>
             <p className="mt-1 text-xs leading-relaxed text-fg-3">
@@ -190,8 +190,8 @@ export function StudioToonProductionBoard({
             [t("studio.aiStatus.toonBoard.reviewFailed", "오류"), summary.failed],
           ].map(([label, value]) => (
             <div key={label} className="rounded-xl border border-line bg-card p-3">
-              <p className="text-[0.65rem] font-semibold text-fg-3">{label}</p>
-              <p className="mt-1 text-xl font-black tabular-nums text-fg">{value}</p>
+              <p className="text-xs font-semibold text-fg-3">{label}</p>
+              <p className="mt-1 text-xl font-bold tabular-nums text-fg">{value}</p>
             </div>
           ))}
         </div>
@@ -210,12 +210,12 @@ export function StudioToonProductionBoard({
               <ChevronLeft size={14} aria-hidden />
             </button>
             <div className="min-w-0 flex-1 text-center">
-              <p className="text-xs font-black text-fg">
+              <p className="text-xs font-bold text-fg">
                 장면 {activeIndex + 1} / {items.length}
               </p>
-              <p className="truncate text-[0.65rem] text-fg-3">{active.summary}</p>
+              <p className="truncate text-xs text-fg-3">{active.summary}</p>
             </div>
-            <span className="rounded-full border border-line bg-card px-2 py-1 text-[0.62rem] font-bold text-fg-2">
+            <span className="rounded-full border border-line bg-card px-2 py-1 text-xs font-bold text-fg-2">
               {sceneStatus(active, referenceSignature)}
             </span>
             <button
@@ -280,8 +280,8 @@ export function StudioToonProductionBoard({
         <article className="rounded-2xl border border-line bg-panel p-4">
           <div className="flex flex-wrap items-center gap-2">
             <div className="min-w-0 flex-1">
-              <h4 className="text-sm font-black text-fg">장면 속성</h4>
-              <p className="mt-0.5 text-[0.66rem] text-fg-3">
+              <h4 className="text-sm font-bold text-fg">장면 속성</h4>
+              <p className="mt-0.5 text-xs text-fg-3">
                 변경한 프롬프트는 기존 승인 결과를 덮어쓰지 않고 재검토 대상으로 표시돼요.
               </p>
             </div>
@@ -346,7 +346,7 @@ export function StudioToonProductionBoard({
       <section className="rounded-2xl border border-line bg-panel p-4">
         <div className="flex flex-wrap items-start gap-3">
           <div className="min-w-0 flex-1">
-            <h3 className="flex items-center gap-2 text-sm font-black text-fg">
+            <h3 className="flex items-center gap-2 text-sm font-bold text-fg">
               <ListPlus size={16} className="text-accent" aria-hidden /> 연결 장면 확장
             </h3>
             <p className="mt-1 text-xs leading-relaxed text-fg-3">
@@ -354,7 +354,7 @@ export function StudioToonProductionBoard({
               프로젝트는 최대 {STUDIO_TOON_PRODUCTION_MAX_SCENES}컷까지 확장할 수 있어요.
             </p>
           </div>
-          <span className="rounded-full border border-line bg-card px-2.5 py-1 text-[0.65rem] font-bold text-fg-2">
+          <span className="rounded-full border border-line bg-card px-2.5 py-1 text-xs font-bold text-fg-2">
             남은 수 {remainingCapacity}
           </span>
         </div>

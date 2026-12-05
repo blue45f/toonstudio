@@ -81,7 +81,7 @@
   }
   #studio-app-shell[data-studio-drawing-clarity-mobile=true] button[data-studio-drawing-save-summary=true] {
     padding-block: 20px 4px;
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.2;
   }
   #studio-app-shell[data-studio-drawing-clarity-mobile=true] button[data-studio-drawing-save-summary=true] > svg {
@@ -100,7 +100,7 @@
   }
   #studio-app-shell[data-studio-drawing-clarity-mobile=true] button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)) {
     padding-block: 18px 2px;
-    font-size: 11px;
+    font-size: 12px;
   }
   #studio-app-shell[data-studio-drawing-clarity-mobile=true] button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)) > span {
     line-height: 1.15;

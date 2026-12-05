@@ -110,7 +110,7 @@ export function StudioVirtualSpaceJoystick({
     onPointerCancel={reset}
     onLostPointerCapture={reset}
   >
-    <span className="pointer-events-none absolute size-[86%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/10 bg-black/10"
+    <span className="pointer-events-none absolute size-[86%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-on-scrim/10 bg-scrim/10"
       style={{ left: "var(--studio-joystick-anchor-x)", top: "var(--studio-joystick-anchor-y)" }} aria-hidden />
     <span
       className="pointer-events-none absolute grid size-12 place-items-center rounded-full border border-line-strong bg-fg text-canvas shadow-lg transition-[left,top,transform] duration-75"
@@ -123,9 +123,9 @@ export function StudioVirtualSpaceJoystick({
     >
       <span className="size-2 rounded-full bg-current opacity-80" />
     </span>
-    <span className="pointer-events-none absolute left-1/2 top-1 -translate-x-1/2 text-[11px] font-semibold text-fg-3" aria-hidden>W</span>
-    <span className="pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 text-[11px] font-semibold text-fg-3" aria-hidden>S</span>
-    <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-fg-3" aria-hidden>A</span>
-    <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-fg-3" aria-hidden>D</span>
+    <span className="pointer-events-none absolute left-1/2 top-1 -translate-x-1/2 text-xs font-semibold text-fg-3" aria-hidden>W</span>
+    <span className="pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 text-xs font-semibold text-fg-3" aria-hidden>S</span>
+    <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-xs font-semibold text-fg-3" aria-hidden>A</span>
+    <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs font-semibold text-fg-3" aria-hidden>D</span>
   </div>;
 }

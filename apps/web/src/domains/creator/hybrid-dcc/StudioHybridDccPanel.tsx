@@ -773,7 +773,7 @@ export function StudioHybridDccPanel({
           >
             <div className="flex items-center justify-between gap-2 border-b border-line pb-2">
               <h3 className="text-xs font-semibold text-fg-2">{bt("선택 정보", "Selection")}</h3>
-              <span className="rounded-md bg-raised px-1.5 py-0.5 text-[0.6875rem] text-fg-3">
+              <span className="rounded-md bg-raised px-1.5 py-0.5 text-xs text-fg-3">
                 {modeLabel(workbenchMode)}
               </span>
             </div>
@@ -782,13 +782,13 @@ export function StudioHybridDccPanel({
                 <div>
                   <p className="truncate text-sm font-semibold text-fg">{activeFriendlyName}</p>
                   <details
-                    className="mt-1.5 rounded-lg border border-line/70 bg-canvas/40 px-2.5 py-1.5 text-[0.6875rem] text-fg-3"
+                    className="mt-1.5 rounded-lg border border-line/70 bg-canvas/40 px-2.5 py-1.5 text-xs text-fg-3"
                     data-testid="studio-hybrid-dcc-mesh-id-disclosure"
                   >
                     <summary className="cursor-pointer select-none font-medium text-fg-2 [word-break:keep-all]">
                       {bt("고급 메시 식별 정보", "Advanced mesh identifiers")}
                     </summary>
-                    <dl className="mt-1.5 space-y-0.5 border-t border-line/50 pt-1.5 font-mono text-[0.65rem] tabular-nums">
+                    <dl className="mt-1.5 space-y-0.5 border-t border-line/50 pt-1.5 font-mono text-xs tabular-nums">
                       <div className="flex justify-between gap-2"><dt className="text-fg-3">ID</dt><dd className="truncate text-fg-2">{activeRecord.assetId}</dd></div>
                       <div className="flex justify-between gap-2"><dt className="text-fg-3">Hash</dt><dd className="truncate text-fg-2">{activeRecord.meshHash.slice(0, 18)}…</dd></div>
                     </dl>
@@ -810,7 +810,7 @@ export function StudioHybridDccPanel({
                         { count: componentSelection.elementIds.length },
                       )}
                   </p>
-                  <p className="mt-0.5 text-[0.6875rem] text-fg-3">
+                  <p className="mt-0.5 text-xs text-fg-3">
                     {componentSelection.mode === "object"
                       ? bt(
                         "위치, 회전, 크기를 바꾸거나 1·2·3 키로 점, 선, 면 편집을 시작하세요.",
@@ -833,10 +833,10 @@ export function StudioHybridDccPanel({
                     className="rounded-xl border border-line p-2.5"
                     disabled={busy}
                   >
-                    <legend className="px-1 text-[0.6875rem] font-semibold text-fg-3">
+                    <legend className="px-1 text-xs font-semibold text-fg-3">
                       {bt("위치 · 회전 · 크기", "Position · rotation · scale")}
                     </legend>
-                    <p className="mb-2 text-[0.6875rem] leading-relaxed text-fg-3">
+                    <p className="mb-2 text-xs leading-relaxed text-fg-3">
                       {bt(
                         "기즈모로 움직이거나 숫자를 입력하세요. Enter나 다른 칸으로 옮기면 되돌리기 한 번으로 저장돼요.",
                         "Drag the gizmo or type a number. Enter or moving focus saves it as one undo step.",
@@ -848,7 +848,7 @@ export function StudioHybridDccPanel({
                       { key: "scale", label: "크기", unit: "×", step: 0.1 },
                     ] as const).map((row) => (
                       <div key={row.key} className="mb-2 last:mb-0">
-                        <div className="mb-1 flex items-center justify-between text-[0.6875rem] text-fg-3">
+                        <div className="mb-1 flex items-center justify-between text-xs text-fg-3">
                           <span>{row.label}</span><span>{row.unit}</span>
                         </div>
                         <div className="grid grid-cols-3 gap-1">
@@ -860,7 +860,7 @@ export function StudioHybridDccPanel({
                             return (
                               <label key={axisLabel} className="relative">
                                 <span className={cn(
-                                  "absolute left-2 top-1/2 -translate-y-1/2 text-[0.625rem] font-bold",
+                                  "absolute left-2 top-1/2 -translate-y-1/2 text-xs font-bold",
                                   axisLabel === "X" ? "text-bad" : axisLabel === "Y" ? "text-good" : "text-accent",
                                 )}>
                                   {axisLabel}
@@ -919,7 +919,7 @@ export function StudioHybridDccPanel({
         >
           <div className="flex items-center justify-between gap-2 px-2 py-1.5">
             <h3 className="text-xs font-semibold text-fg-2">{bt("장면 오브젝트", "Scene objects")}</h3>
-            <span className="text-[0.6875rem] tabular-nums text-fg-3">{authorityRecords.length}</span>
+            <span className="text-xs tabular-nums text-fg-3">{authorityRecords.length}</span>
           </div>
           <div className={cn("space-y-1 overscroll-contain xl:overflow-y-auto", introVisible ? "xl:max-h-44" : "xl:max-h-[31rem]")}>
             {authorityRecords.length > 0 ? authorityRecords.map((record, recordIndex) => {
@@ -943,7 +943,7 @@ export function StudioHybridDccPanel({
                     <span className="block truncate text-xs font-medium">
                       {friendlyHybridDccAssetName(bt, record.assetId, recordIndex)}
                     </span>
-                    <span className="block truncate text-[0.6875rem] tabular-nums text-fg-3">
+                    <span className="block truncate text-xs tabular-nums text-fg-3">
                       {bt("버전", "rev")} {record.revision}
                     </span>
                   </button>
@@ -954,7 +954,7 @@ export function StudioHybridDccPanel({
                     title={visible
                       ? bt("뷰포트에서 잠시 숨기기", "Hide in the viewport for now")
                       : bt("뷰포트에 다시 보이기", "Show in the viewport again")}
-                    className="min-h-11 min-w-14 shrink-0 border-l border-current/15 px-2 text-[0.6875rem] font-semibold text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-35"
+                    className="min-h-11 min-w-14 shrink-0 border-l border-current/15 px-2 text-xs font-semibold text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-35"
                     onClick={() => {
                       try {
                         setWs(workspaceSetAssetVisibility(ws, record.assetId, !visible));
@@ -1038,7 +1038,7 @@ export function StudioHybridDccPanel({
             : log}
         </p>
         <p
-          className="mt-1 min-w-0 break-words text-[0.6875rem] tabular-nums text-fg-3 [overflow-wrap:anywhere]"
+          className="mt-1 min-w-0 break-words text-xs tabular-nums text-fg-3 [overflow-wrap:anywhere]"
           data-studio-hybrid-dcc-stats="true"
           data-studio-hybrid-dcc-state-hash={ws.session.state.stateHash}
           data-assets={Object.keys(ws.session.state.geometry.records).length}

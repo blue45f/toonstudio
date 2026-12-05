@@ -7,10 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useAssetPointsStore } from "./asset-points-store";
 import { awardCutsClipPublished } from "./asset-points-triggers";
-import {
-  AssetPointsWalletPage,
-  buildAssetPointsLedgerCsv,
-} from "./AssetPointsWalletPage";
+import { buildAssetPointsLedgerCsv } from "./asset-points-ledger-csv";
+import { AssetPointsWalletPage } from "./AssetPointsWalletPage";
 
 const authState = vi.hoisted(() => ({ userId: "wallet-user" as string | null }));
 

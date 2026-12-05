@@ -65,11 +65,11 @@ export function AssistPreflight({ model, capUsd, guard, rows, summary, className
           <ShieldCheck size={15} className="shrink-0 text-good" aria-hidden />
           <span className="min-w-0 flex-1">
             <span className="block text-xs font-bold text-fg">{t("aiAssist.preflight.title")}</span>
-            <span className="block truncate text-[0.6875rem] text-fg-3">{modelLabel}</span>
+            <span className="block truncate text-xs text-fg-3">{modelLabel}</span>
           </span>
           <span
             className={cn(
-              "shrink-0 rounded-full border px-2 py-0.5 text-[0.6875rem] font-bold",
+              "shrink-0 rounded-full border px-2 py-0.5 text-xs font-bold",
               managed
                 ? "border-good/35 bg-good/10 text-good"
                 : capUsd === null ? "border-warn/35 bg-warn/10 text-warn" : capUsd === undefined ? "border-line bg-card text-fg-3" : "border-accent/30 bg-accent/10 text-accent",
@@ -82,7 +82,7 @@ export function AssistPreflight({ model, capUsd, guard, rows, summary, className
         </summary>
         <dl
           id={detailsId}
-          className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-2 gap-y-1.5 border-t border-line/70 px-3 py-2.5 text-[0.6875rem] leading-relaxed"
+          className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-2 gap-y-1.5 border-t border-line/70 px-3 py-2.5 text-xs leading-relaxed"
         >
           <dt className="font-semibold text-fg-3">{t("aiAssist.preflight.route")}</dt>
           <dd className="min-w-0 text-fg-2">{t(managed ? "aiAssist.managed.routeValue" : "aiAssist.preflight.routeValue")}</dd>
@@ -112,7 +112,7 @@ export function AssistPreflight({ model, capUsd, guard, rows, summary, className
       </details>
 
       {summary ? (
-        <p className="px-1 text-[0.6875rem] leading-relaxed text-fg-2" data-claude-preflight-summary="true">
+        <p className="px-1 text-xs leading-relaxed text-fg-2" data-claude-preflight-summary="true">
           <span className="font-semibold text-fg">{t("aiAssist.preflight.transfer")}</span>
           {" · "}
           {summary}

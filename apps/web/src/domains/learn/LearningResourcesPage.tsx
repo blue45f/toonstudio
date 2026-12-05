@@ -176,7 +176,7 @@ export function LearningResourcesPage() {
             <strong className="font-extrabold text-accent">
               {bt("연습할 내용을 골라 자료를 찾아보세요", "Choose what to practice and find learning resources")}
             </strong>
-            <span data-testid="learn-resources-rea-match-badge" className="rounded-full bg-accent/15 px-2.5 py-0.5 font-mono text-[11px] font-bold text-accent">
+            <span data-testid="learn-resources-rea-match-badge" className="rounded-full bg-accent/15 px-2.5 py-0.5 font-mono text-xs font-bold text-accent">
               {bt(`찾은 자료 ${visibleResources.length}개`, `${visibleResources.length} resources found`)}
             </span>
           </div>
@@ -209,7 +209,7 @@ export function LearningResourcesPage() {
               </button>
             ))}
           </div>
-          <p data-testid="learn-resources-rea-skilltree-status" className="mt-2 rounded-xl border border-line bg-panel/70 px-3 py-2 text-[11px] leading-relaxed text-fg-2">
+          <p data-testid="learn-resources-rea-skilltree-status" className="mt-2 rounded-xl border border-line bg-panel/70 px-3 py-2 text-xs leading-relaxed text-fg-2">
             {skillTrack === "storyboard-pacing"
               ? bt("이야기 구성과 컷 연출을 연습할 자료를 보고 있어요.", "Showing resources for story structure and panel direction.")
               : skillTrack === "anatomy-croquis"

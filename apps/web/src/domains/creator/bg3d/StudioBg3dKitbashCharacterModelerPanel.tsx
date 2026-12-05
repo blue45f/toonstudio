@@ -1,4 +1,4 @@
-import { Building2, Lightbulb, Sparkles, User } from "lucide-react";
+import { Building2, Lightbulb, Compass, User } from "lucide-react";
 import React, { useMemo, useState } from "react";
 
 import type { BgPrimitive } from "../studio-background-3d-metadata";
@@ -148,7 +148,7 @@ export function StudioBg3dKitbashCharacterModelerPanel({
             disabled={disabled}
             data-testid="bg3d-kitbash-tab-background"
             onClick={() => setMode("background")}
-            className={`inline-flex items-center gap-1 rounded border px-2 py-1 text-[0.63rem] font-bold ${
+            className={`inline-flex items-center gap-1 rounded border px-2 py-1 text-xs font-bold ${
               mode === "background"
                 ? "border-accent bg-accent/15 text-accent"
                 : "border-line bg-card text-fg-2"
@@ -164,7 +164,7 @@ export function StudioBg3dKitbashCharacterModelerPanel({
             disabled={disabled}
             data-testid="bg3d-kitbash-tab-character"
             onClick={() => setMode("character")}
-            className={`inline-flex items-center gap-1 rounded border px-2 py-1 text-[0.63rem] font-bold ${
+            className={`inline-flex items-center gap-1 rounded border px-2 py-1 text-xs font-bold ${
               mode === "character"
                 ? "border-accent bg-accent/15 text-accent"
                 : "border-line bg-card text-fg-2"
@@ -180,7 +180,7 @@ export function StudioBg3dKitbashCharacterModelerPanel({
             disabled={disabled}
             data-testid="bg3d-kitbash-tab-fresh-ideas"
             onClick={() => setMode("fresh-ideas")}
-            className={`inline-flex items-center gap-1 rounded border px-2 py-1 text-[0.63rem] font-bold ${
+            className={`inline-flex items-center gap-1 rounded border px-2 py-1 text-xs font-bold ${
               mode === "fresh-ideas"
                 ? "border-accent bg-accent/15 text-accent"
                 : "border-line bg-card text-fg-2"
@@ -208,14 +208,14 @@ export function StudioBg3dKitbashCharacterModelerPanel({
                     : "border-line bg-card text-fg-2 hover:bg-raised"
                 }`}
               >
-                <div className="text-[0.66rem]">{item.labelKo}</div>
-                <div className="mt-0.5 text-[0.58rem] font-normal text-fg-3">{item.descriptionKo}</div>
+                <div className="text-xs">{item.labelKo}</div>
+                <div className="mt-0.5 text-xs font-normal text-fg-3">{item.descriptionKo}</div>
               </button>
             ))}
           </div>
 
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-            <label className="rounded border border-line bg-card p-2 text-[0.62rem]">
+            <label className="rounded border border-line bg-card p-2 text-xs">
               <span className="flex items-center justify-between font-semibold">
                 <span>가로 경간(Bay) 수</span>
                 <span className="font-mono text-accent">{bayCount}경간</span>
@@ -234,7 +234,7 @@ export function StudioBg3dKitbashCharacterModelerPanel({
               />
             </label>
 
-            <label className="rounded border border-line bg-card p-2 text-[0.62rem]">
+            <label className="rounded border border-line bg-card p-2 text-xs">
               <span className="flex items-center justify-between font-semibold">
                 <span>수직 층수 / 높이 단</span>
                 <span className="font-mono text-accent">{floorCount}단</span>
@@ -253,7 +253,7 @@ export function StudioBg3dKitbashCharacterModelerPanel({
               />
             </label>
 
-            <div className="flex flex-col justify-between rounded border border-line bg-card p-2 text-[0.62rem]">
+            <div className="flex flex-col justify-between rounded border border-line bg-card p-2 text-xs">
               <label className="flex items-center justify-between gap-1">
                 <span className="font-semibold">배색 무드</span>
                 <select
@@ -261,7 +261,7 @@ export function StudioBg3dKitbashCharacterModelerPanel({
                   disabled={disabled}
                   value={paletteMood}
                   onChange={(e) => setPaletteMood(e.target.value as KitbashPaletteMood)}
-                  className="rounded border border-line bg-panel px-1.5 py-0.5 text-[0.6rem]"
+                  className="rounded border border-line bg-panel px-1.5 py-0.5 text-xs"
                 >
                   {MOOD_OPTIONS.map((m) => (
                     <option key={m.id} value={m.id}>
@@ -292,7 +292,7 @@ export function StudioBg3dKitbashCharacterModelerPanel({
                   disabled={disabled}
                   data-testid={`bg3d-kitbash-density-${opt.id}`}
                   onClick={() => setDetailDensity(opt.id)}
-                  className={`rounded border px-2 py-0.5 text-[0.6rem] ${
+                  className={`rounded border px-2 py-0.5 text-xs ${
                     detailDensity === opt.id
                       ? "border-accent bg-accent/15 font-bold text-accent"
                       : "border-line bg-panel text-fg-2"
@@ -303,7 +303,7 @@ export function StudioBg3dKitbashCharacterModelerPanel({
               ))}
             </div>
             <div className="flex items-center gap-2">
-              <span data-testid="bg3d-kitbash-bg-summary" className="font-mono text-[0.6rem] text-fg-2">
+              <span data-testid="bg3d-kitbash-bg-summary" className="font-mono text-xs text-fg-2">
                 {bgResult.summaryKo}
               </span>
               <button
@@ -314,9 +314,9 @@ export function StudioBg3dKitbashCharacterModelerPanel({
                   onStatusChange?.(bgResult.summaryKo);
                   onInsertScenePrimitives?.(bgResult.primitives, bgResult.summaryKo);
                 }}
-                className="inline-flex items-center gap-1 rounded bg-accent px-2.5 py-1 text-[0.64rem] font-bold text-on-accent disabled:opacity-45"
+                className="inline-flex items-center gap-1 rounded bg-accent px-2.5 py-1 text-xs font-bold text-on-accent disabled:opacity-45"
               >
-                <Sparkles className="size-3" aria-hidden />
+                <Compass className="size-3" aria-hidden />
                 <span>현재 3D 장면에 고밀도 배경 배치</span>
               </button>
             </div>
@@ -327,7 +327,7 @@ export function StudioBg3dKitbashCharacterModelerPanel({
       {mode === "character" ? (
         <div className="space-y-2" data-testid="bg3d-kitbash-character-surface">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-            <label className="rounded border border-line bg-card p-2 text-[0.62rem]">
+            <label className="rounded border border-line bg-card p-2 text-xs">
               <span className="flex items-center justify-between font-semibold">
                 <span>웹툰 등신대 비율</span>
                 <span className="font-mono text-accent">
@@ -348,14 +348,14 @@ export function StudioBg3dKitbashCharacterModelerPanel({
               />
             </label>
 
-            <label className="flex flex-col justify-between rounded border border-line bg-card p-2 text-[0.62rem]">
+            <label className="flex flex-col justify-between rounded border border-line bg-card p-2 text-xs">
               <span className="font-semibold">체형 골격 (Anatomy Build)</span>
               <select
                 aria-label="캐릭터 체형 골격"
                 disabled={disabled}
                 value={build}
                 onChange={(e) => setBuild(e.target.value as CharacterModelingBuildId)}
-                className="mt-1 rounded border border-line bg-panel px-2 py-1 text-[0.62rem]"
+                className="mt-1 rounded border border-line bg-panel px-2 py-1 text-xs"
               >
                 {BUILD_OPTIONS.map((b) => (
                   <option key={b.id} value={b.id}>
@@ -365,14 +365,14 @@ export function StudioBg3dKitbashCharacterModelerPanel({
               </select>
             </label>
 
-            <label className="flex flex-col justify-between rounded border border-line bg-card p-2 text-[0.62rem]">
+            <label className="flex flex-col justify-between rounded border border-line bg-card p-2 text-xs">
               <span className="font-semibold">헤어 볼륨 실루엣</span>
               <select
                 aria-label="캐릭터 헤어 볼륨"
                 disabled={disabled}
                 value={hair}
                 onChange={(e) => setHair(e.target.value as CharacterModelingHairId)}
-                className="mt-1 rounded border border-line bg-panel px-2 py-1 text-[0.62rem]"
+                className="mt-1 rounded border border-line bg-panel px-2 py-1 text-xs"
               >
                 {HAIR_OPTIONS.map((h) => (
                   <option key={h.id} value={h.id}>
@@ -384,14 +384,14 @@ export function StudioBg3dKitbashCharacterModelerPanel({
           </div>
 
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-            <label className="flex flex-col justify-between rounded border border-line bg-card p-2 text-[0.62rem]">
+            <label className="flex flex-col justify-between rounded border border-line bg-card p-2 text-xs">
               <span className="font-semibold">의상 아우터 조형</span>
               <select
                 aria-label="캐릭터 의상 조형"
                 disabled={disabled}
                 value={outfit}
                 onChange={(e) => setOutfit(e.target.value as CharacterModelingOutfitId)}
-                className="mt-1 rounded border border-line bg-panel px-2 py-1 text-[0.62rem]"
+                className="mt-1 rounded border border-line bg-panel px-2 py-1 text-xs"
               >
                 {OUTFIT_OPTIONS.map((o) => (
                   <option key={o.id} value={o.id}>
@@ -401,14 +401,14 @@ export function StudioBg3dKitbashCharacterModelerPanel({
               </select>
             </label>
 
-            <label className="flex flex-col justify-between rounded border border-line bg-card p-2 text-[0.62rem]">
+            <label className="flex flex-col justify-between rounded border border-line bg-card p-2 text-xs">
               <span className="font-semibold">키 포즈 (Key Pose)</span>
               <select
                 aria-label="캐릭터 키 포즈"
                 disabled={disabled}
                 value={pose}
                 onChange={(e) => setPose(e.target.value as CharacterModelingPoseId)}
-                className="mt-1 rounded border border-line bg-panel px-2 py-1 text-[0.62rem]"
+                className="mt-1 rounded border border-line bg-panel px-2 py-1 text-xs"
               >
                 {POSE_OPTIONS.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -418,14 +418,14 @@ export function StudioBg3dKitbashCharacterModelerPanel({
               </select>
             </label>
 
-            <label className="flex flex-col justify-between rounded border border-line bg-card p-2 text-[0.62rem]">
+            <label className="flex flex-col justify-between rounded border border-line bg-card p-2 text-xs">
               <span className="font-semibold">오른손 장착 소품</span>
               <select
                 aria-label="캐릭터 오른손 소품"
                 disabled={disabled}
                 value={handProp}
                 onChange={(e) => setHandProp(e.target.value as CharacterModelingPropId)}
-                className="mt-1 rounded border border-line bg-panel px-2 py-1 text-[0.62rem]"
+                className="mt-1 rounded border border-line bg-panel px-2 py-1 text-xs"
               >
                 {PROP_OPTIONS.map((pr) => (
                   <option key={pr.id} value={pr.id}>
@@ -437,7 +437,7 @@ export function StudioBg3dKitbashCharacterModelerPanel({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-line bg-card p-2">
-            <span data-testid="bg3d-kitbash-char-summary" className="font-mono text-[0.6rem] text-fg-2">
+            <span data-testid="bg3d-kitbash-char-summary" className="font-mono text-xs text-fg-2">
               {charResult.summaryKo}
             </span>
             <button
@@ -448,9 +448,9 @@ export function StudioBg3dKitbashCharacterModelerPanel({
                 onStatusChange?.(charResult.summaryKo);
                 onInsertScenePrimitives?.(charResult.primitives, charResult.summaryKo);
               }}
-              className="inline-flex items-center gap-1 rounded bg-accent px-2.5 py-1 text-[0.64rem] font-bold text-on-accent disabled:opacity-45"
+              className="inline-flex items-center gap-1 rounded bg-accent px-2.5 py-1 text-xs font-bold text-on-accent disabled:opacity-45"
             >
-              <Sparkles className="size-3" aria-hidden />
+              <Compass className="size-3" aria-hidden />
               <span>현재 3D 장면에 캐릭터 조형 배치</span>
             </button>
           </div>
@@ -459,12 +459,12 @@ export function StudioBg3dKitbashCharacterModelerPanel({
 
       {mode === "fresh-ideas" ? (
         <div className="space-y-1.5" data-testid="bg3d-kitbash-fresh-ideas-surface">
-          <p className="font-mono text-[0.6rem] font-semibold text-accent">{freshIdeas.headerKo}</p>
+          <p className="font-mono text-xs font-semibold text-accent">{freshIdeas.headerKo}</p>
           {freshIdeas.remixes.map((lens) => (
             <div key={lens.id} className="rounded-lg border border-line bg-card p-2">
-              <div className="text-[0.62rem] font-bold text-accent">{lens.badgeKo}</div>
-              <div className="mt-0.5 text-[0.65rem] font-semibold text-fg">{lens.lensTitle}</div>
-              <p className="mt-0.5 text-[0.6rem] leading-relaxed text-fg-2">{lens.angleKo}</p>
+              <div className="text-xs font-bold text-accent">{lens.badgeKo}</div>
+              <div className="mt-0.5 text-xs font-semibold text-fg">{lens.lensTitle}</div>
+              <p className="mt-0.5 text-xs leading-relaxed text-fg-2">{lens.angleKo}</p>
             </div>
           ))}
         </div>

@@ -43,7 +43,7 @@ function StepItem({ index, title, description, state }: {
   readonly state: "done" | "current" | "todo";
 }) {
   return <li aria-current={state === "current" ? "step" : undefined} className={`flex gap-3 rounded-xl border p-3 ${state === "current" ? "border-accent/50 bg-accent-soft/50" : "border-line"}`}>
-    <span aria-hidden="true" className={`grid size-7 shrink-0 place-items-center rounded-full text-xs font-black ${state === "done" ? "bg-accent text-on-accent" : "bg-raised text-fg-2"}`}>{state === "done" ? "✓" : index}</span>
+    <span aria-hidden="true" className={`grid size-7 shrink-0 place-items-center rounded-full text-xs font-bold ${state === "done" ? "bg-accent text-on-accent" : "bg-raised text-fg-2"}`}>{state === "done" ? "✓" : index}</span>
     <span><strong className="block text-sm">{title}</strong><span className="mt-0.5 block text-sm leading-6 text-fg-2">{description}</span></span>
   </li>;
 }
@@ -137,7 +137,7 @@ export function TeamWorkspaceJoinPage() {
     <TeamAreaNavigation />
     <section aria-labelledby="team-join-title" className="rounded-3xl border border-accent/30 bg-gradient-to-br from-accent-soft via-card to-card p-5 sm:p-6">
       <p className="eyebrow text-accent">TEAM · JOIN</p>
-      <h1 id="team-join-title" className="mt-2 text-2xl font-black">{bt("팀 합류", "Join a team")}</h1>
+      <h1 id="team-join-title" className="mt-2 text-2xl font-bold">{bt("팀 합류", "Join a team")}</h1>
       <p className="mt-2 max-w-2xl text-sm leading-6 text-fg-2">{bt("초대받은 팀에 합류하면 팀 공간에서 함께 만들기를 시작할 수 있어요. 어느 문으로 들어왔든 합류는 이 한 화면에서 끝나요.", "Join the team you were invited to and start creating together in the team space. Whichever door you came through, joining ends on this one sheet.")}</p>
       {fromLink && <p role="status" className="mt-3 rounded-xl border border-accent/40 bg-panel px-3 py-2 text-sm font-semibold">{bt("초대 링크를 확인했어요. 초대 코드가 자동으로 입력됐어요.", "Invite link recognized. Your invite code was filled in automatically.")}</p>}
       {restored && !fromLink && <p role="status" className="mt-3 rounded-xl border border-accent/40 bg-panel px-3 py-2 text-sm font-semibold">{bt("떠나기 전에 입력한 초대 코드를 복원했어요. 코드는 이 탭에만 임시로 보관돼요.", "Restored the invite code you entered before leaving. It's kept only in this tab, temporarily.")}{" "}
@@ -199,6 +199,6 @@ export function TeamWorkspaceJoinPage() {
       <div className="grid gap-3 sm:grid-cols-3">{branches.map((branch) => <Link key={branch.href} to={branch.href} className="rounded-xl border border-line p-4 hover:bg-raised">
         <strong className="block text-sm">{branch.title}</strong><span className="mt-1 block text-sm leading-6 text-fg-2">{branch.description}</span></Link>)}</div>
     </section>
-    <p className="text-sm"><Link to="/team/people" className="underline">{bt("팀 목록으로", "Back to teams")}</Link>{" · "}<Link to="/team" className="underline">{bt("협업 홈", "Collaboration home")}</Link></p>
+    <p className="flex flex-wrap items-center gap-1 text-sm"><Link to="/team/people" className="inline-flex min-h-11 items-center rounded-lg px-2.5 underline hover:bg-raised">{bt("팀 목록으로", "Back to teams")}</Link><span aria-hidden="true">·</span><Link to="/team" className="inline-flex min-h-11 items-center rounded-lg px-2.5 underline hover:bg-raised">{bt("협업 홈", "Collaboration home")}</Link></p>
   </div></div>;
 }

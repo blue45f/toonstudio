@@ -189,7 +189,7 @@ const RENDERERS: Record<MotionIllustrationName, Renderer> = {
         <circle cx="64" cy="36" r="8" fill="#fbbf24" opacity="0.9" />
         <circle cx="86" cy="44" r="8" fill="#34d399" opacity="0.9" />
         <circle cx="40" cy="68" r="8" fill="#60a5fa" opacity="0.9" />
-        <circle cx="62" cy="66" r="8" fill="#c084fc" opacity="0.9" />
+        <circle cx="62" cy="66" r="8" fill="#f59e0b" opacity="0.9" />
       </g>
       <g className="ma-anim-twinkle">
         <path d="M104 88l2.4 6.4 6.4 2.4-6.4 2.4-2.4 6.4-2.4-6.4-6.4-2.4 6.4-2.4z" fill="currentColor" opacity="0.7" />

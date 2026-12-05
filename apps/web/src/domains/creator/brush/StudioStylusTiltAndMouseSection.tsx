@@ -147,8 +147,8 @@ export function StudioStylusTiltAndMouseSection({
     >
       <div className="flex flex-wrap items-center justify-between gap-1.5">
         <div>
-          <p className="text-[0.62rem] font-bold text-fg-2">기울기 곡선 · 마우스 대체 동작</p>
-          <p className="text-[0.52rem] text-fg-3">
+          <p className="text-xs font-bold text-fg-2">기울기 곡선 · 마우스 대체 동작</p>
+          <p className="text-xs text-fg-3">
             펜 기울기 번짐 곡선과 마우스 속도/테이퍼 대체 필압을 실시간 샘플로 확인해요.
           </p>
         </div>
@@ -161,7 +161,7 @@ export function StudioStylusTiltAndMouseSection({
             resetStudioStylusPressureProfile();
           }}
           className={cn(
-            "rounded-md border border-line/70 bg-card px-2 text-[0.56rem] font-semibold text-fg-2 hover:border-accent/45 disabled:cursor-not-allowed disabled:opacity-45",
+            "rounded-md border border-line/70 bg-card px-2 text-xs font-semibold text-fg-2 hover:border-accent/45 disabled:cursor-not-allowed disabled:opacity-45",
             touch ? "min-h-11" : "min-h-8",
           )}
         >
@@ -179,7 +179,7 @@ export function StudioStylusTiltAndMouseSection({
               setStudioStylusTiltMousePolicy(applyStudioStylusTiltPreset(policy, preset.id))
             }
             className={cn(
-              "rounded-md border px-1.5 text-[0.54rem] font-semibold transition-colors",
+              "rounded-md border px-1.5 text-xs font-semibold transition-colors",
               touch ? "min-h-10" : "min-h-7",
               policy.tiltPresetId === preset.id
                 ? "border-accent/55 bg-accent-soft text-accent"
@@ -214,7 +214,7 @@ export function StudioStylusTiltAndMouseSection({
         </svg>
 
         <div className="grid grid-cols-2 gap-2">
-          <label className="text-[0.54rem] font-semibold text-fg-3">
+          <label className="text-xs font-semibold text-fg-3">
             <span className="mb-0.5 flex justify-between">
               <span>기울기 곡선 감마</span>
               <span className="tabular-nums">{policy.tiltExponent.toFixed(2)}</span>
@@ -235,7 +235,7 @@ export function StudioStylusTiltAndMouseSection({
               className="w-full accent-accent"
             />
           </label>
-          <label className="text-[0.54rem] font-semibold text-fg-3">
+          <label className="text-xs font-semibold text-fg-3">
             <span className="mb-0.5 flex justify-between">
               <span>최대 번짐 배율</span>
               <span className="tabular-nums">{policy.maxTiltBroadening.toFixed(2)}×</span>
@@ -261,8 +261,8 @@ export function StudioStylusTiltAndMouseSection({
 
       <div className="mt-2 border-t border-line/45 pt-2">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[0.58rem] font-bold text-fg-2">마우스 대체 동작</span>
-          <span className="text-[0.52rem] text-fg-3">
+          <span className="text-xs font-bold text-fg-2">마우스 대체 동작</span>
+          <span className="text-xs text-fg-3">
             {MOUSE_FALLBACK_OPTIONS.find((item) => item.id === policy.mouseFallbackMode)?.hint}
           </span>
         </div>
@@ -280,7 +280,7 @@ export function StudioStylusTiltAndMouseSection({
                 })
               }
               className={cn(
-                "rounded-md border px-1.5 text-[0.54rem] font-semibold transition-colors",
+                "rounded-md border px-1.5 text-xs font-semibold transition-colors",
                 touch ? "min-h-10" : "min-h-7",
                 policy.mouseFallbackMode === option.id
                   ? "border-accent/55 bg-accent-soft text-accent"
@@ -292,7 +292,7 @@ export function StudioStylusTiltAndMouseSection({
           ))}
         </div>
         {policy.mouseFallbackMode !== "fixed" ? (
-          <label className="mt-1.5 block text-[0.54rem] font-semibold text-fg-3">
+          <label className="mt-1.5 block text-xs font-semibold text-fg-3">
             <span className="mb-0.5 flex justify-between">
               <span>마우스 대체 감도</span>
               <span className="tabular-nums">{Math.round(policy.mouseSensitivity * 100)}%</span>
@@ -317,7 +317,7 @@ export function StudioStylusTiltAndMouseSection({
       </div>
 
       <div className="mt-2 border-t border-line/45 pt-2">
-        <div className="mb-1 flex flex-wrap items-center justify-between gap-1 text-[0.53rem] text-fg-3">
+        <div className="mb-1 flex flex-wrap items-center justify-between gap-1 text-xs text-fg-3">
           <span className="font-bold text-fg-2">실시간 필압·기울기·마우스 샘플</span>
           <span data-studio-tilt-mouse-readout="true" className="tabular-nums">
             {latest

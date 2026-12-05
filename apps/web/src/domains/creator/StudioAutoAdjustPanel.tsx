@@ -20,9 +20,9 @@ import { cn } from "@/shared/lib/utils";
 // 공용 라벨 + 슬라이더 한 줄. 우측 readout은 항상 같은 폭으로 정렬한다(100% 수용).
 const LABEL_ROW = "flex items-center justify-between gap-2 text-xs text-fg-2";
 const RANGE_CLASS = "w-24 accent-accent cursor-pointer";
-const READOUT_CLASS = "w-8 text-right text-[10px] tabular-nums text-fg-3";
+const READOUT_CLASS = "w-8 text-right text-xs tabular-nums text-fg-3";
 const CHIP_CLASS =
-  "rounded-md border border-line bg-card px-2 py-0.5 text-[0.6rem] text-fg-2 transition-colors hover:bg-raised hover:text-fg";
+  "rounded-md border border-line bg-card px-2 py-0.5 text-xs text-fg-2 transition-colors hover:bg-raised hover:text-fg";
 
 export function StudioAutoAdjustPanel({
   value,
@@ -42,7 +42,7 @@ export function StudioAutoAdjustPanel({
     <div className="space-y-2">
       {/* 헤더 + 항등 복귀 */}
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[0.66rem] font-semibold text-fg-3 uppercase tracking-wider">자동 보정 (Auto)</p>
+        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">자동 보정 (Auto)</p>
         <button
           type="button"
           onClick={onReset}
@@ -91,7 +91,7 @@ export function StudioAutoAdjustPanel({
       </label>
 
       {/* 사용법 힌트 — 프리셋으로 모드를 고른 뒤 강도로 세기 조절. */}
-      <p className="text-[10px] leading-snug text-fg-3">프리셋을 누른 뒤 강도로 세기를 조절하세요.</p>
+      <p className="text-xs leading-snug text-fg-3">프리셋을 누른 뒤 강도로 세기를 조절하세요.</p>
     </div>
   );
 }

@@ -200,7 +200,7 @@ function FxMetricCard(props: FxMetricCardProps): ReactElement {
   const { label, value, testId, toneClass = "text-fg" } = props;
   return (
     <div className="rounded-lg border border-line bg-raised px-3 py-2.5">
-      <div className="text-[11px] font-medium text-fg-3 [word-break:keep-all]">{label}</div>
+      <div className="text-xs font-medium text-fg-3 [word-break:keep-all]">{label}</div>
       <div data-testid={testId} className={`mt-0.5 text-sm font-bold tabular-nums ${toneClass}`}>
         {value}
       </div>
@@ -359,7 +359,7 @@ export function StudioActionFxLabPanel(props: StudioActionFxLabPanelProps): Reac
             <h2 className="text-base font-bold text-fg">
               {pick("웹툰 프로시저럴 벡터 이펙트 랩", "Webtoon Procedural Vector FX Lab")}
             </h2>
-            <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${categoryToneClass(layer.preset.category)}`}>
+            <span className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${categoryToneClass(layer.preset.category)}`}>
               {categoryBadgeLabel(layer.preset.category, isEn)}
             </span>
           </div>
@@ -409,11 +409,11 @@ export function StudioActionFxLabPanel(props: StudioActionFxLabPanelProps): Reac
                   {renderPresetIcon(preset.id)}
                   {pick(preset.labelKo, preset.labelEn)}
                 </span>
-                <span className="rounded-md border border-line bg-panel px-1.5 py-0.5 text-[10px] font-semibold text-fg-2">
+                <span className="rounded-md border border-line bg-panel px-1.5 py-0.5 text-xs font-semibold text-fg-2">
                   {categoryBadgeLabel(preset.category, isEn)}
                 </span>
               </span>
-              <span className="text-[11px] font-normal text-fg-2">
+              <span className="text-xs font-normal text-fg-2">
                 {pick(preset.useCaseKo, preset.useCaseEn)}
               </span>
             </button>
@@ -610,7 +610,7 @@ export function StudioActionFxLabPanel(props: StudioActionFxLabPanelProps): Reac
           </div>
 
           <div className="space-y-1.5 border-t border-line pt-3">
-            <div className="text-[11px] font-semibold text-fg-3">
+            <div className="text-xs font-semibold text-fg-3">
               {pick("빠른 소실점 구도 앵커", "Quick Composition Anchors")}
             </div>
             <div className="grid grid-cols-2 gap-1.5">
@@ -678,7 +678,7 @@ export function StudioActionFxLabPanel(props: StudioActionFxLabPanelProps): Reac
             {showSvgCode ? (
               <pre
                 data-testid="fx-svg-code-preview"
-                className="max-h-40 overflow-auto rounded-lg border border-line bg-canvas p-2.5 font-mono text-[11px] leading-relaxed text-fg-2 tabular-nums"
+                className="max-h-40 overflow-auto rounded-lg border border-line bg-canvas p-2.5 font-mono text-xs leading-relaxed text-fg-2 tabular-nums"
               >
                 {exportedSvg}
               </pre>

@@ -224,11 +224,11 @@ export function StudioLiquifyPanel({
           >
             <CurrentIcon size={13} aria-hidden />
             {help.actionName}
-            <span className="text-[0.66rem] font-medium text-fg-3">
+            <span className="text-xs font-medium text-fg-3">
               {help.technicalName} · {current.label}
             </span>
           </h3>
-          <p className="mt-0.5 text-[0.68rem] leading-relaxed text-fg-3 text-pretty">
+          <p className="mt-0.5 text-xs leading-relaxed text-fg-3 text-pretty">
             {help.summary} 현재 방식은 {current.description}
           </p>
         </div>
@@ -236,7 +236,7 @@ export function StudioLiquifyPanel({
 
       {onModeChange ? (
         <fieldset disabled={locked} className="min-w-0">
-          <legend className="mb-1.5 text-[0.68rem] font-medium text-fg-3">왜곡 방식</legend>
+          <legend className="mb-1.5 text-xs font-medium text-fg-3">왜곡 방식</legend>
           <div className="flex flex-wrap gap-1.5">
             {LIQUIFY_MODE_PRESENTATIONS.map((presentation) => {
               const ModeIcon = presentation.icon;
@@ -321,14 +321,14 @@ export function StudioLiquifyPanel({
       ) : null}
 
       {onDistortionChange || onMomentumChange ? (
-        <p className="text-[0.66rem] leading-relaxed text-fg-3 text-pretty">
+        <p className="text-xs leading-relaxed text-fg-3 text-pretty">
           {t("studio.liquifyDynamics.hint", STUDIO_LIQUIFY_STROKE_DYNAMICS_I18N_KO["studio.liquifyDynamics.hint"])}
         </p>
       ) : null}
 
       {onReconstruct || onSmooth || onAdjust ? (
         <div>
-          <p className="mb-1.5 text-[0.68rem] font-medium text-fg-3">
+          <p className="mb-1.5 text-xs font-medium text-fg-3">
             {t("studio.liquifyRefine.heading", STUDIO_LIQUIFY_REFINE_I18N_KO["studio.liquifyRefine.heading"])}
           </p>
           <div className="flex flex-wrap gap-1.5">
@@ -372,7 +372,7 @@ export function StudioLiquifyPanel({
                 disabled={locked}
                 formatReadout={(draft) => `${draft}%`}
               />
-              <p className="mt-1 text-[0.66rem] leading-relaxed text-fg-3 text-pretty">
+              <p className="mt-1 text-xs leading-relaxed text-fg-3 text-pretty">
                 {t("studio.liquifyRefine.adjustHint", STUDIO_LIQUIFY_REFINE_I18N_KO["studio.liquifyRefine.adjustHint"])}
               </p>
             </div>
@@ -382,13 +382,13 @@ export function StudioLiquifyPanel({
 
       {hasAdvancedControls ? (
         <details className="group border-t border-line/70 pt-1.5">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-1.5 text-[0.72rem] font-medium text-fg-2 outline-none transition-colors hover:bg-raised/70 focus-visible:ring-2 focus-visible:ring-accent/70 motion-reduce:transition-none [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-1.5 text-xs font-medium text-fg-2 outline-none transition-colors hover:bg-raised/70 focus-visible:ring-2 focus-visible:ring-accent/70 motion-reduce:transition-none [&::-webkit-details-marker]:hidden">
             <span className="inline-flex items-center gap-1.5">
               <SlidersHorizontal className="size-3.5" aria-hidden />
               세부 조절
             </span>
-            <span className="text-[0.66rem] font-normal text-fg-3 group-open:hidden">경도 · 필압</span>
-            <span className="hidden text-[0.66rem] font-normal text-fg-3 group-open:inline">접기</span>
+            <span className="text-xs font-normal text-fg-3 group-open:hidden">경도 · 필압</span>
+            <span className="hidden text-xs font-normal text-fg-3 group-open:inline">접기</span>
           </summary>
 
           <fieldset disabled={locked} className="mt-1.5 space-y-2.5 px-1 pb-0.5">
@@ -421,7 +421,7 @@ export function StudioLiquifyPanel({
 
             {onTogglePressureRadius || onTogglePressureStrength ? (
               <div>
-                <p className="mb-1.5 text-[0.68rem] font-medium text-fg-3">펜 필압</p>
+                <p className="mb-1.5 text-xs font-medium text-fg-3">펜 필압</p>
                 <div className="flex flex-wrap gap-1.5">
                   {onTogglePressureRadius ? (
                     <StudioToggleChip

@@ -23,7 +23,7 @@ export function StudioPhotoWebtoonPresetPanel({
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[0.66rem] font-semibold text-fg-3 uppercase tracking-wider">
+        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">
           사진→웹툰 필터 (Photo→Webtoon)
         </p>
         <button
@@ -37,7 +37,7 @@ export function StudioPhotoWebtoonPresetPanel({
         </button>
       </div>
 
-      <p className="text-[0.68rem] text-fg-3">
+      <p className="text-xs text-fg-3">
         사진 한 장을 한 번에 웹툰풍으로 바꿔요. 외곽선, 글로우, 그레인처럼 이 프리셋이 다루지 않는 보정은 그대로 남지만, 생동감, 명료도, 포토
         필터, 하프톤, 스타일라이즈, 대비처럼 이 프리셋이 쓰는 값은 전용 패널에서 직접 맞춘 값이라도 덮어써요.
       </p>

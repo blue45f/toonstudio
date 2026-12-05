@@ -116,7 +116,7 @@ export function TeamVotePanel({ projectId, episodeId, currentUserId, canEdit, co
 
   return (
     <section aria-labelledby="team-vote-title" className="mt-4 rounded-2xl border border-line bg-panel p-4">
-      <h3 id="team-vote-title" className="flex items-center gap-2 text-sm font-black text-fg">
+      <h3 id="team-vote-title" className="flex items-center gap-2 text-sm font-bold text-fg">
         <Vote className="size-4 text-accent" aria-hidden="true" />
         {bt("팀 시안 투표", "Team design vote")}
       </h3>
@@ -161,7 +161,7 @@ export function TeamVotePanel({ projectId, episodeId, currentUserId, canEdit, co
                 {closed && record.decided ? <ProductionPill tone="success">{bt("결정됨", "Decided")}</ProductionPill> : null}
               </span>
             </div>
-            <p className="mt-1 text-[0.6875rem] text-fg-3">
+            <p className="mt-1 text-xs text-fg-3">
               {bt(`참여 ${tally.totalVoters}명`, `${tally.totalVoters} voters`)}
               {myBallot ? bt(" · 내 표 반영됨", " · your vote counted") : ""}
             </p>
@@ -183,7 +183,7 @@ export function TeamVotePanel({ projectId, episodeId, currentUserId, canEdit, co
                         ) : null}
                       </span>
                       <span className="flex shrink-0 items-center gap-2">
-                        <span className="text-[0.6875rem] text-fg-3">
+                        <span className="text-xs text-fg-3">
                           {bt(`${entry.count}표 · ${Math.round(entry.ratio * 100)}%`, `${entry.count} votes · ${Math.round(entry.ratio * 100)}%`)}
                         </span>
                         <button
@@ -204,7 +204,7 @@ export function TeamVotePanel({ projectId, episodeId, currentUserId, canEdit, co
                       <div className="h-full bg-accent" style={{ width: `${Math.round(entry.ratio * 100)}%` }} />
                     </div>
                     {voters.length ? (
-                      <p className="mt-1.5 text-[0.6875rem] text-fg-3">{voters.join(", ")}</p>
+                      <p className="mt-1.5 text-xs text-fg-3">{voters.join(", ")}</p>
                     ) : null}
                   </li>
                 );
@@ -241,8 +241,8 @@ export function TeamVotePanel({ projectId, episodeId, currentUserId, canEdit, co
 
       {canEdit && !loaded.broken ? (
         <div className="mt-3 rounded-xl border border-line bg-card p-3">
-          <h4 className="text-xs font-black text-fg">{bt("새 투표 열기", "Open a new vote")}</h4>
-          <label className="mt-2 block text-[0.6875rem] font-bold text-fg-2">
+          <h4 className="text-xs font-bold text-fg">{bt("새 투표 열기", "Open a new vote")}</h4>
+          <label className="mt-2 block text-xs font-bold text-fg-2">
             {bt("주제", "Topic")}
             <input
               value={title}
@@ -253,7 +253,7 @@ export function TeamVotePanel({ projectId, episodeId, currentUserId, canEdit, co
           </label>
           {compareOptions.length ? (
             <fieldset className="mt-3">
-              <legend className="text-[0.6875rem] font-bold text-fg-2">{bt("비교 소스를 선택지로", "Use compare sources as options")}</legend>
+              <legend className="text-xs font-bold text-fg-2">{bt("비교 소스를 선택지로", "Use compare sources as options")}</legend>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {compareOptions.map((option) => {
                   const picked = option.refId ? pickedCompareIds.includes(option.refId) : false;
@@ -277,7 +277,7 @@ export function TeamVotePanel({ projectId, episodeId, currentUserId, canEdit, co
               </div>
             </fieldset>
           ) : null}
-          <label className="mt-3 block text-[0.6875rem] font-bold text-fg-2">
+          <label className="mt-3 block text-xs font-bold text-fg-2">
             {bt("직접 입력 선택지 (한 줄에 하나)", "Custom options (one per line)")}
             <textarea
               value={customOptions}

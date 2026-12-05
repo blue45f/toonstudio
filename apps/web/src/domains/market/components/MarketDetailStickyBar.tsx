@@ -95,11 +95,11 @@ export function MarketDetailStickyBar({
               <span className="truncate text-xs font-bold text-fg sm:text-sm">
                 {record.name}
               </span>
-              <span className="shrink-0 rounded bg-accent/20 px-1.5 py-0.2 text-[0.62rem] font-bold text-accent">
+              <span className="shrink-0 rounded bg-accent/20 px-1.5 py-0.2 text-xs font-bold text-accent">
                 v{record.resourceVersion}
               </span>
             </div>
-            <p className="text-[0.68rem] text-fg-3">
+            <p className="text-xs text-fg-3">
               {record.publisher.name} · <span className="text-good font-semibold">라이선스 조건 확인</span>
             </p>
           </div>

@@ -44,7 +44,7 @@ function RecentProjectThumb({
     <span
       aria-hidden="true"
       className={cn(
-        "flex shrink-0 items-center justify-center rounded-xl font-black text-accent",
+        "flex shrink-0 items-center justify-center rounded-xl font-bold text-accent",
         featured ? "size-11 bg-accent/20 text-base" : "size-10 bg-accent/15 text-sm",
       )}
     >
@@ -225,7 +225,7 @@ export function CreateStartContinueSection({
                               {isMostRecent ? (
                                 <span
                                   data-testid="continue-latest-badge"
-                                  className="inline-flex shrink-0 items-center rounded border border-accent/40 bg-accent-soft px-2 py-0.5 text-[0.68rem] font-semibold text-accent"
+                                  className="inline-flex shrink-0 items-center rounded border border-accent/40 bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent"
                                 >
                                   {bt("방금 작업", "Latest")}
                                 </span>
@@ -240,7 +240,7 @@ export function CreateStartContinueSection({
                             >
                               {destinationLabel}
                             </span>
-                            <span className="mt-0.5 block text-[0.7rem] tabular-nums text-fg-3">
+                            <span className="mt-0.5 block text-xs tabular-nums text-fg-3">
                               {`${studioProjectLibraryTypeLabel(project)} · ${studioProjectLibraryDateLabel(project.lastOpenedAt, locale)}`}
                             </span>
                           </span>

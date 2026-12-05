@@ -264,15 +264,15 @@ export function StudioBalloonSfxProposerPanel(
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent [word-break:keep-all]">
+            <span className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent [word-break:keep-all]">
               <MessageSquareText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {pick("말풍선·SFX 배치 추천", "Balloon & SFX Placement")}
             </span>
-            <span data-testid="proposer-approval-badge" className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2.5 py-0.5 text-[11px] font-semibold text-good [word-break:keep-all]">
+            <span data-testid="proposer-approval-badge" className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2.5 py-0.5 text-xs font-semibold text-good [word-break:keep-all]">
               <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {pick("작가 승인 후 적용", "Author Approval Required")}
             </span>
-            <span data-testid="proposer-session-status-badge" className="inline-flex items-center gap-1 rounded-full border border-line bg-raised px-2.5 py-0.5 text-[11px] font-semibold text-fg-2 tabular-nums">
+            <span data-testid="proposer-session-status-badge" className="inline-flex items-center gap-1 rounded-full border border-line bg-raised px-2.5 py-0.5 text-xs font-semibold text-fg-2 tabular-nums">
               {sessionStateLabel}
             </span>
           </div>
@@ -322,7 +322,7 @@ export function StudioBalloonSfxProposerPanel(
                 <Layers className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                 {pick("웹툰 컷 구도 프리셋 (5종)", "Webtoon Cut Presets (5)")}
               </span>
-              <span className="text-[11px] text-fg-3 [word-break:keep-all]">{isEn ? activePreset.summaryEn : activePreset.summaryKo}</span>
+              <span className="text-xs text-fg-3 [word-break:keep-all]">{isEn ? activePreset.summaryEn : activePreset.summaryKo}</span>
             </div>
             <div className="flex flex-wrap gap-2" role="group" aria-label={pick("컷 구도 프리셋 선택", "Select cut composition preset")}>
               {CUT_COMPOSITION_PRESETS.map((preset) => (
@@ -355,7 +355,7 @@ export function StudioBalloonSfxProposerPanel(
                 return (
                   <div key={item.id} data-testid={`proposer-dialogue-row-${idx + 1}`} className="grid grid-cols-1 gap-2 rounded-lg border border-line bg-card p-2.5 sm:grid-cols-[1fr_auto_auto] sm:items-end">
                     <div className="space-y-1">
-                      <div className="flex items-center justify-between gap-2 text-[11px]">
+                      <div className="flex items-center justify-between gap-2 text-xs">
                         <label htmlFor={inputId} className="font-semibold text-fg [word-break:keep-all]">
                           {idx + 1}. {isEn ? item.speakerNameEn : item.speakerNameKo}
                         </label>
@@ -370,7 +370,7 @@ export function StudioBalloonSfxProposerPanel(
                       />
                     </div>
                     <div className="space-y-1">
-                      <label htmlFor={toneSelectId} className="block text-[11px] font-semibold text-fg-2 [word-break:keep-all]">
+                      <label htmlFor={toneSelectId} className="block text-xs font-semibold text-fg-2 [word-break:keep-all]">
                         {pick("감정 톤", "Tone")}
                       </label>
                       <select
@@ -433,10 +433,10 @@ export function StudioBalloonSfxProposerPanel(
               {pick("실시간 800×1200 컷 배치 프리뷰", "Live 800×1200 Cut Placement Preview")}
             </span>
             <div className="flex flex-wrap items-center gap-1.5">
-              <span data-testid="proposer-face-occlusion-badge" className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold tabular-nums ${occlusionBadgeClass}`}>
+              <span data-testid="proposer-face-occlusion-badge" className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-bold tabular-nums ${occlusionBadgeClass}`}>
                 {pick(`얼굴 가림률 ${activeFaceOcclusionPct}%`, `Face Occlusion ${activeFaceOcclusionPct}%`)}
               </span>
-              <span data-testid="proposer-reading-order-badge" className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold [word-break:keep-all] ${activeReadingValid ? "border-good bg-good-soft text-good" : "border-warn bg-warning-soft text-warn"}`}>
+              <span data-testid="proposer-reading-order-badge" className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold [word-break:keep-all] ${activeReadingValid ? "border-good bg-good-soft text-good" : "border-warn bg-warning-soft text-warn"}`}>
                 {activeReadingValid ? pick("시선 순서 1→2→3 일관", "Order 1→2→3 Valid") : pick("순서 점검 필요", "Check Order")}
               </span>
             </div>
@@ -449,7 +449,7 @@ export function StudioBalloonSfxProposerPanel(
             showProtectedZones={showProtectedZones} showNegativeGrid={showNegativeGrid} displayMode={displayMode} isEn={isEn}
           />
 
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-card px-3 py-2 text-[11px] text-fg-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-card px-3 py-2 text-xs text-fg-2">
             <span className="tabular-nums">
               {pick(`여백 균형 ${activeMarginScore}점 · 열린 여백 ${Math.round(bundle.grid.openCellRatio * 100)}%`, `Margin Balance ${activeMarginScore} · Open Space ${Math.round(bundle.grid.openCellRatio * 100)}%`)}
             </span>
@@ -471,7 +471,7 @@ export function StudioBalloonSfxProposerPanel(
           <h3 className="text-sm font-bold text-fg [word-break:keep-all]">
             {pick("비파괴 배치 추천 Top-3", "Non-Destructive Top-3 Layout Proposals")}
           </h3>
-          <span className="text-[11px] text-fg-3 [word-break:keep-all]">
+          <span className="text-xs text-fg-3 [word-break:keep-all]">
             {pick("미리보기로 확인한 뒤 원하는 안만 1클릭으로 적용하세요.", "Preview safely, then apply one option with instant revert.")}
           </span>
         </div>
@@ -488,7 +488,7 @@ export function StudioBalloonSfxProposerPanel(
                 <div className="space-y-2.5">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <span className="inline-flex items-center rounded-md border border-line bg-card px-2 py-0.5 text-[11px] font-bold text-accent tabular-nums">
+                      <span className="inline-flex items-center rounded-md border border-line bg-card px-2 py-0.5 text-xs font-bold text-accent tabular-nums">
                         {pick(`${proposal.rank}안`, `Option ${proposal.rank}`)}
                       </span>
                       <h4 className="mt-1 text-sm font-bold text-fg [word-break:keep-all]">{isEn ? proposal.titleEn : proposal.titleKo}</h4>
@@ -499,7 +499,7 @@ export function StudioBalloonSfxProposerPanel(
                   </div>
                   <p className="text-xs text-fg-2 [word-break:keep-all]">{isEn ? proposal.summaryEn : proposal.summaryKo}</p>
 
-                  <div className="grid grid-cols-3 gap-1.5 text-center text-[11px]">
+                  <div className="grid grid-cols-3 gap-1.5 text-center text-xs">
                     <div className="rounded-lg border border-line bg-card px-2 py-1.5">
                       <div className="text-fg-3 [word-break:keep-all]">{pick("얼굴 가림", "Face Occ.")}</div>
                       <div className={`font-bold tabular-nums ${proposal.metrics.faceOcclusionPct === 0 ? "text-good" : "text-bad"}`}>{proposal.metrics.faceOcclusionPct}%</div>
@@ -514,7 +514,7 @@ export function StudioBalloonSfxProposerPanel(
                     </div>
                   </div>
 
-                  <ul className="space-y-1 text-[11px] text-fg-2">
+                  <ul className="space-y-1 text-xs text-fg-2">
                     {proposal.balloons.map((b) => (
                       <li key={b.dialogueId} className="flex items-center justify-between gap-2 rounded-md border border-line bg-card px-2 py-1">
                         <span className="truncate [word-break:keep-all]">
@@ -554,7 +554,7 @@ export function StudioBalloonSfxProposerPanel(
             <span className="text-xs font-semibold text-fg">{pick("레이아웃 JSON 내보내기", "Exported Layout JSON")}</span>
             <button type="button" data-testid="proposer-toggle-json-btn" onClick={() => setShowJson(false)} className={BTN_OUTLINE}>{pick("닫기", "Close")}</button>
           </div>
-          <pre data-testid="proposer-json-preview" className="max-h-56 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] text-fg-2">{jsonText}</pre>
+          <pre data-testid="proposer-json-preview" className="max-h-56 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs text-fg-2">{jsonText}</pre>
         </div>
       ) : null}
 
@@ -564,7 +564,7 @@ export function StudioBalloonSfxProposerPanel(
             <span className="text-xs font-semibold text-fg">{pick("800×1200 SVG 마크업", "800×1200 SVG Markup")}</span>
             <button type="button" data-testid="proposer-close-svg-btn" onClick={() => setShowSvg(false)} className={BTN_OUTLINE}>{pick("닫기", "Close")}</button>
           </div>
-          <pre data-testid="proposer-svg-preview" className="max-h-56 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] text-fg-2">{svgText}</pre>
+          <pre data-testid="proposer-svg-preview" className="max-h-56 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs text-fg-2">{svgText}</pre>
         </div>
       ) : null}
       </fieldset>

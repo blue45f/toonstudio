@@ -4,7 +4,7 @@ import {
   Heart,
   Layers,
   ShieldCheck,
-  Sparkles,
+  Compass,
   Store,
   X,
 } from "lucide-react";
@@ -400,7 +400,7 @@ export function MarketQuickPreviewDialog({
                 {record.compatibility.engines.map((engine) => (
                   <span
                     key={engine}
-                    className="rounded-md border border-line bg-panel px-2 py-0.5 text-[11px] font-semibold text-fg-2 [word-break:keep-all]"
+                    className="rounded-md border border-line bg-panel px-2 py-0.5 text-xs font-semibold text-fg-2 [word-break:keep-all]"
                   >
                     {ENGINE_LABELS[engine] ?? engine}
                   </span>
@@ -428,13 +428,13 @@ export function MarketQuickPreviewDialog({
                     {record.entries.slice(0, 3).map((entry) => (
                       <li key={entry.id} className="flex items-center justify-between gap-2">
                         <span className="truncate font-medium text-fg">{entry.name}</span>
-                        <span className="shrink-0 text-[11px] text-fg-3 [word-break:keep-all]">
+                        <span className="shrink-0 text-xs text-fg-3 [word-break:keep-all]">
                           {DELIVERY_LABELS[entry.delivery.mode] ?? entry.delivery.mode}
                         </span>
                       </li>
                     ))}
                     {record.entries.length > 3 ? (
-                      <li className="text-[11px] text-fg-3">
+                      <li className="text-xs text-fg-3">
                         {t(
                           `외 ${record.entries.length - 3}개 항목 더 포함`,
                           `+${record.entries.length - 3} more entries`,
@@ -484,7 +484,7 @@ export function MarketQuickPreviewDialog({
                       className: "min-h-11 min-w-11 gap-1.5 px-3.5",
                     })}
                   >
-                    <Sparkles className="size-3.5 text-accent" aria-hidden="true" />
+                    <Compass className="size-3.5 text-accent" aria-hidden="true" />
                     {t("원고 위 시험 (Fit Lab)", "Test on manuscript (Fit Lab)")}
                   </Link>
                 </div>

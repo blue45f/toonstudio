@@ -99,7 +99,7 @@ export function StudioBg3dCharacterAnimatorPanel({
         <button
           type="button"
           onClick={() => setActiveTab("proportions")}
-          className={`flex items-center justify-center gap-1 rounded-md py-1.5 text-[0.7rem] font-bold transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none ${
+          className={`flex items-center justify-center gap-1 rounded-md py-1.5 text-xs font-bold transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none ${
             activeTab === "proportions"
               ? "border border-line bg-raised text-fg shadow-sm"
               : "text-fg-3 hover:text-fg"
@@ -111,7 +111,7 @@ export function StudioBg3dCharacterAnimatorPanel({
         <button
           type="button"
           onClick={() => setActiveTab("facial")}
-          className={`flex items-center justify-center gap-1 rounded-md py-1.5 text-[0.7rem] font-bold transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none ${
+          className={`flex items-center justify-center gap-1 rounded-md py-1.5 text-xs font-bold transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none ${
             activeTab === "facial"
               ? "border border-line bg-raised text-fg shadow-sm"
               : "text-fg-3 hover:text-fg"
@@ -123,7 +123,7 @@ export function StudioBg3dCharacterAnimatorPanel({
         <button
           type="button"
           onClick={() => setActiveTab("motion")}
-          className={`flex items-center justify-center gap-1 rounded-md py-1.5 text-[0.7rem] font-bold transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none ${
+          className={`flex items-center justify-center gap-1 rounded-md py-1.5 text-xs font-bold transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none ${
             activeTab === "motion"
               ? "border border-line bg-raised text-fg shadow-sm"
               : "text-fg-3 hover:text-fg"
@@ -155,22 +155,22 @@ export function StudioBg3dCharacterAnimatorPanel({
                     : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg"
                 }`}
               >
-                <span className="text-[0.72rem]">{prop.label}</span>
+                <span className="text-xs">{prop.label}</span>
               </button>
             ))}
           </div>
 
           <div className="flex flex-col gap-2 rounded-lg border border-line bg-card p-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-[0.68rem] text-fg-2">머리 크기 배율 (Head):</span>
+              <span className="text-xs text-fg-2">머리 크기 배율 (Head):</span>
               <span className="font-mono text-xs font-bold text-fg">{proportions.headScale}x</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-[0.68rem] text-fg-2">어깨 너비 (Shoulder):</span>
+              <span className="text-xs text-fg-2">어깨 너비 (Shoulder):</span>
               <span className="font-mono text-xs font-bold text-fg">{proportions.shoulderWidth}x</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-[0.68rem] text-fg-2">다리 길이 (Leg):</span>
+              <span className="text-xs text-fg-2">다리 길이 (Leg):</span>
               <span className="font-mono text-xs font-bold text-fg">{proportions.legLength}x</span>
             </div>
           </div>
@@ -179,7 +179,7 @@ export function StudioBg3dCharacterAnimatorPanel({
             className="flex flex-col gap-1.5 rounded-lg border border-line bg-card p-2.5"
             data-testid="bg3d-mannequin-head-style-section"
           >
-            <span className="text-[0.68rem] font-bold text-fg">
+            <span className="text-xs font-bold text-fg">
               데생 인형 두상 스타일 교체·숨김 ({STUDIO_MANNEQUIN_HEAD_STYLES.length}종)
             </span>
             <div className="flex flex-wrap gap-1">
@@ -192,7 +192,7 @@ export function StudioBg3dCharacterAnimatorPanel({
                     setHeadStyle(style.id);
                     onApplyHeadStyle?.(style.id);
                   }}
-                  className={`rounded border px-2 py-0.5 text-[0.65rem] ${
+                  className={`rounded border px-2 py-0.5 text-xs ${
                     headStyle === style.id
                       ? "border-accent bg-accent/15 font-bold text-accent"
                       : "border-line bg-raised text-fg-2"
@@ -234,7 +234,7 @@ export function StudioBg3dCharacterAnimatorPanel({
                     : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg"
                 }`}
               >
-                <span className="text-[0.72rem]">{exp.label}</span>
+                <span className="text-xs">{exp.label}</span>
               </button>
             ))}
           </div>
@@ -243,7 +243,7 @@ export function StudioBg3dCharacterAnimatorPanel({
             className="flex flex-col gap-1.5 rounded-lg border border-line bg-card p-2"
             data-testid="bg3d-vrm-mood-presets-section"
           >
-            <span className="text-[0.66rem] font-bold text-fg">
+            <span className="text-xs font-bold text-fg">
               VRM 1.0 감정 무드 조합 프리셋
             </span>
             <div className="flex flex-wrap gap-1">
@@ -255,7 +255,7 @@ export function StudioBg3dCharacterAnimatorPanel({
                     setSelectedVrmMood(mood);
                     onApplyVrmMood?.(applyVrmMoodPreset(mood));
                   }}
-                  className={`rounded border px-2 py-0.5 text-[0.64rem] ${
+                  className={`rounded border px-2 py-0.5 text-xs ${
                     selectedVrmMood === mood
                       ? "border-accent bg-accent/15 font-bold text-accent"
                       : "border-line bg-raised text-fg-2"
@@ -285,17 +285,17 @@ export function StudioBg3dCharacterAnimatorPanel({
                 }`}
               >
                 <div className="flex flex-col">
-                  <span className="text-[0.72rem] font-medium text-fg">{clip.label}</span>
-                  <span className="text-[0.62rem] text-fg-3">{clip.description}</span>
+                  <span className="text-xs font-medium text-fg">{clip.label}</span>
+                  <span className="text-xs text-fg-3">{clip.description}</span>
                 </div>
-                <span className="rounded bg-raised px-1.5 py-0.5 font-mono text-[0.62rem] text-fg-2">
+                <span className="rounded bg-raised px-1.5 py-0.5 font-mono text-xs text-fg-2">
                   {clip.durationSeconds}s
                 </span>
               </button>
             ))}
           </div>
           <div
-            className="rounded-lg border border-line bg-card/60 px-2.5 py-1.5 text-[0.64rem] text-fg-3"
+            className="rounded-lg border border-line bg-card/60 px-2.5 py-1.5 text-xs text-fg-3"
             data-testid="bg3d-rig-anatomy-readout"
           >
             핸드 프리셋 {rigSummary.handPresetCount}종 ({rigSummary.handJoints}) · 해부학 리밋 위반{" "}
@@ -311,7 +311,7 @@ export function StudioBg3dCharacterAnimatorPanel({
           onApplyFacialExpression?.(FACIAL_EXPRESSION_PRESETS[selectedExpression]);
           onPlayAnimationClip?.(selectedClip);
         }}
-        className="flex items-center justify-center gap-1.5 rounded-lg bg-accent py-2 text-[0.72rem] font-bold text-on-accent shadow-sm transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none hover:bg-accent/90"
+        className="flex items-center justify-center gap-1.5 rounded-lg bg-accent py-2 text-xs font-bold text-on-accent shadow-sm transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none hover:bg-accent/90"
       >
         <SlidersHorizontal className="size-3.5" aria-hidden="true" />
         <span>캐릭터 신체/표정/모션 파라미터 적용</span>

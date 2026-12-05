@@ -227,15 +227,15 @@ export function StudioAtelierManualOsPanel(props: StudioAtelierManualOsPanelProp
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent [word-break:keep-all]">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent [word-break:keep-all]">
                 <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
                 {ATELIER_MANUAL_BRAND_NAME} · {pick("서비스 내장 완전판 매뉴얼", "Built-In Interactive Manual OS")}
               </span>
-              <span data-testid="mastery-rank-badge" className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2.5 py-0.5 text-[11px] font-semibold text-good [word-break:keep-all]">
+              <span data-testid="mastery-rank-badge" className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2.5 py-0.5 text-xs font-semibold text-good [word-break:keep-all]">
                 <Award className="h-3.5 w-3.5" aria-hidden="true" />
                 {isEn ? progress.currentRank.titleEn : progress.currentRank.titleKo}
               </span>
-              <span className="rounded-full border border-line-strong bg-card px-2.5 py-0.5 font-mono text-[11px] text-fg-2 tabular-nums">
+              <span className="rounded-full border border-line-strong bg-card px-2.5 py-0.5 font-mono text-xs text-fg-2 tabular-nums">
                 {ATELIER_MANUAL_UPDATED_AT}
               </span>
             </div>
@@ -278,7 +278,7 @@ export function StudioAtelierManualOsPanel(props: StudioAtelierManualOsPanelProp
           {progress.unlockedBadges.length > 0 ? (
             <div data-testid="mastery-badges-strip" className="flex flex-wrap items-center gap-1.5 pt-1">
               {progress.unlockedBadges.map((badge) => (
-                <span key={badge.id} data-testid={`unlocked-badge-${badge.id}`} className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2 py-0.5 text-[11px] font-semibold text-good [word-break:keep-all]">
+                <span key={badge.id} data-testid={`unlocked-badge-${badge.id}`} className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2 py-0.5 text-xs font-semibold text-good [word-break:keep-all]">
                   <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                   {isEn ? badge.titleEn : badge.titleKo}
                 </span>
@@ -323,8 +323,8 @@ export function StudioAtelierManualOsPanel(props: StudioAtelierManualOsPanelProp
                 }}
                 className={`${isSelected ? BTN_ACTIVE : BTN_OUTLINE} flex-col gap-0.5 px-2 py-1.5 text-center`}
               >
-                <span className="font-mono text-[10px] font-bold tabular-nums">{station.code} · {count}</span>
-                <span className="text-[11px] font-semibold">{isEn ? station.titleEn : station.titleKo}</span>
+                <span className="font-mono text-xs font-bold tabular-nums">{station.code} · {count}</span>
+                <span className="text-xs font-semibold">{isEn ? station.titleEn : station.titleKo}</span>
               </button>
             );
           })}
@@ -362,8 +362,8 @@ export function StudioAtelierManualOsPanel(props: StudioAtelierManualOsPanelProp
         <div className="grid gap-3 md:grid-cols-2">
           <div className="space-y-2 rounded-lg border border-line bg-canvas p-3">
             <div className="flex flex-wrap items-center justify-between gap-1.5">
-              <span className="text-[11px] font-bold text-accent [word-break:keep-all]">{pick("다음 추천 기능", "Recommended Next Skill")}</span>
-              <kbd className="rounded border border-line-strong bg-raised px-1.5 py-0.5 font-mono text-[10px] font-semibold text-fg">{contextRec.primaryGuide.shortcut}</kbd>
+              <span className="text-xs font-bold text-accent [word-break:keep-all]">{pick("다음 추천 기능", "Recommended Next Skill")}</span>
+              <kbd className="rounded border border-line-strong bg-raised px-1.5 py-0.5 font-mono text-xs font-semibold text-fg">{contextRec.primaryGuide.shortcut}</kbd>
             </div>
             <p data-testid="coach-primary-title" className="text-sm font-bold text-fg [word-break:keep-all]">
               {isEn ? contextRec.primaryGuide.titleEn : contextRec.primaryGuide.titleKo}
@@ -383,11 +383,11 @@ export function StudioAtelierManualOsPanel(props: StudioAtelierManualOsPanelProp
           {showTooltipPreview ? (
             <div data-testid="tooltip-5s-preview" className="space-y-2 rounded-lg border border-accent bg-accent-soft p-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-accent [word-break:keep-all]">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-accent [word-break:keep-all]">
                   <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
                   {pick("스튜디오 캔버스 `?` 5초 툴팁 프리뷰", "In-Studio `?` 5-Second Tooltip Preview")}
                 </span>
-                <span className="rounded-full border border-accent bg-canvas px-2 py-0.5 font-mono text-[10px] font-semibold text-accent">{contextRec.primaryGuide.atelierSuite}</span>
+                <span className="rounded-full border border-accent bg-canvas px-2 py-0.5 font-mono text-xs font-semibold text-accent">{contextRec.primaryGuide.atelierSuite}</span>
               </div>
               <p className="text-xs font-medium text-fg [word-break:keep-all]">{isEn ? contextRec.tooltip5sEn : contextRec.tooltip5sKo}</p>
               <a href={contextRec.primaryGuide.studioHref} className={LINK_BTN}>
@@ -422,7 +422,7 @@ export function StudioAtelierManualOsPanel(props: StudioAtelierManualOsPanelProp
                 className={selectedLevel === lv.level ? BTN_ACTIVE : BTN_OUTLINE}
               >
                 <span>{lv.code}</span>
-                <span className="font-mono text-[10px] tabular-nums">{lvProg ? `${lvProg.completed}/${lvProg.total}` : "0/4"}</span>
+                <span className="font-mono text-xs tabular-nums">{lvProg ? `${lvProg.completed}/${lvProg.total}` : "0/4"}</span>
               </button>
             );
           })}
@@ -432,7 +432,7 @@ export function StudioAtelierManualOsPanel(props: StudioAtelierManualOsPanelProp
           <div data-testid="active-level-banner" className="rounded-lg border border-line-strong bg-canvas px-3 py-2 text-xs [word-break:keep-all]">
             <div className="flex flex-wrap items-center justify-between gap-1">
               <strong className="font-bold text-fg">{isEn ? activeLevelSpec.titleEn : activeLevelSpec.titleKo}</strong>
-              <span className="font-mono text-[11px] text-fg-2 tabular-nums">
+              <span className="font-mono text-xs text-fg-2 tabular-nums">
                 {pick(`예상 ${activeLevelSpec.estimatedMinutes}분`, `Est. ${activeLevelSpec.estimatedMinutes} min`)}
               </span>
             </div>
@@ -480,7 +480,7 @@ export function StudioAtelierManualOsPanel(props: StudioAtelierManualOsPanelProp
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] font-semibold text-fg-2 [word-break:keep-all]">{pick("자주 묻는 일상어:", "Everyday intents:")}</span>
+          <span className="text-xs font-semibold text-fg-2 [word-break:keep-all]">{pick("자주 묻는 일상어:", "Everyday intents:")}</span>
           {EVERYDAY_QUICK_SEARCH_CHIPS.map((chip, idx) => {
             const label = isEn ? chip.queryEn : chip.queryKo;
             return (
@@ -533,13 +533,13 @@ export function StudioAtelierManualOsPanel(props: StudioAtelierManualOsPanelProp
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0 flex-1 space-y-1.5">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="rounded-full border border-line-strong bg-raised px-2 py-0.5 font-mono text-[10px] font-bold text-fg tabular-nums">{`Lv.${guide.level}`}</span>
-                        <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold [word-break:keep-all] ${freqMeta.badgeClass}`}>
+                        <span className="rounded-full border border-line-strong bg-raised px-2 py-0.5 font-mono text-xs font-bold text-fg tabular-nums">{`Lv.${guide.level}`}</span>
+                        <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold [word-break:keep-all] ${freqMeta.badgeClass}`}>
                           {guide.frequency === "hidden-gem" ? <Gem className="h-3 w-3" aria-hidden="true" /> : null}
                           {isEn ? freqMeta.en : freqMeta.ko}
                         </span>
-                        <span className="rounded-full border border-line bg-canvas px-2 py-0.5 font-mono text-[10px] font-semibold text-fg-2">{guide.atelierSuite}</span>
-                        <kbd className="rounded border border-line-strong bg-raised px-1.5 py-0.5 font-mono text-[10px] font-semibold text-fg">{guide.shortcut}</kbd>
+                        <span className="rounded-full border border-line bg-canvas px-2 py-0.5 font-mono text-xs font-semibold text-fg-2">{guide.atelierSuite}</span>
+                        <kbd className="rounded border border-line-strong bg-raised px-1.5 py-0.5 font-mono text-xs font-semibold text-fg">{guide.shortcut}</kbd>
                       </div>
                       <h3 className="text-sm font-bold text-fg [word-break:keep-all]">{isEn ? guide.titleEn : guide.titleKo}</h3>
                       <p className="text-xs text-fg-2 [word-break:keep-all]">{isEn ? guide.plainOneLineEn : guide.plainOneLineKo}</p>
@@ -577,7 +577,7 @@ export function StudioAtelierManualOsPanel(props: StudioAtelierManualOsPanelProp
                         <ol className="space-y-1.5">
                           {guide.steps.map((st) => (
                             <li key={st.stepNo} className="flex items-start gap-2.5 rounded-lg border border-line bg-canvas p-2.5 text-xs [word-break:keep-all]">
-                              <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent font-mono text-[11px] font-bold text-on-accent tabular-nums">{st.stepNo}</span>
+                              <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent font-mono text-xs font-bold text-on-accent tabular-nums">{st.stepNo}</span>
                               <div className="space-y-0.5">
                                 <p className="font-bold text-fg">{isEn ? st.titleEn : st.titleKo}</p>
                                 <p className="text-fg-2">{isEn ? st.actionEn : st.actionKo}</p>
@@ -611,7 +611,7 @@ export function StudioAtelierManualOsPanel(props: StudioAtelierManualOsPanelProp
                         </a>
                         {relatedHidden.length > 0 ? (
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="text-[11px] font-semibold text-fg-2 [word-break:keep-all]">{pick("함께 알면 좋은 숨은 기능:", "Related hidden gems:")}</span>
+                            <span className="text-xs font-semibold text-fg-2 [word-break:keep-all]">{pick("함께 알면 좋은 숨은 기능:", "Related hidden gems:")}</span>
                             {relatedHidden.map((rel) => (
                               <button key={rel.id} type="button" data-testid={`related-hidden-${guide.id}-${rel.id}`} onClick={() => handleJumpToGuide(rel)} className={BTN_OUTLINE}>
                                 <Gem className="h-3.5 w-3.5 text-warn" aria-hidden="true" />
@@ -633,11 +633,11 @@ export function StudioAtelierManualOsPanel(props: StudioAtelierManualOsPanelProp
       {/* 6. JSON 내보내기 미리보기 & 상태 알림 */}
       {showJsonPreview ? (
         <div className="space-y-1.5 rounded-xl border border-line-strong bg-canvas p-3">
-          <div className="flex items-center justify-between text-[11px] font-semibold text-fg-2">
+          <div className="flex items-center justify-between text-xs font-semibold text-fg-2">
             <span className="font-mono">{ATELIER_MANUAL_SCHEMA_VERSION}</span>
             <span className="font-mono tabular-nums">{exportBundle.json.length} chars</span>
           </div>
-          <pre data-testid="manual-json-preview" className="max-h-56 overflow-auto rounded-lg bg-panel p-2.5 font-mono text-[11px] text-fg">
+          <pre data-testid="manual-json-preview" className="max-h-56 overflow-auto rounded-lg bg-panel p-2.5 font-mono text-xs text-fg">
             {exportBundle.json}
           </pre>
         </div>

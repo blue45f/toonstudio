@@ -119,7 +119,7 @@ export function FreshIdeasModeALensAndStoryboardPanel({
 
       {activeLens.id === "contrarian-take" && !hasPromotedHybrid && crossLabsTelemetryState !== "live" && (
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="font-mono text-[11px] text-fg-3">반론 강도:</span>
+          <span className="font-mono text-xs text-fg-3">반론 강도:</span>
           {CONTRARIAN_MODE_OPTIONS.map((opt) => (
             <button
               key={opt.id}
@@ -127,7 +127,7 @@ export function FreshIdeasModeALensAndStoryboardPanel({
               disabled={disabled}
               data-testid={`fresh-ideas-contrarian-${opt.id}`}
               onClick={() => onSelectContrarianMode(opt.id)}
-              className={`min-h-11 rounded-lg border px-2.5 py-1.5 text-[11px] ${
+              className={`min-h-11 rounded-lg border px-2.5 py-1.5 text-xs ${
                 activeLens.contrarianMode === opt.id
                   ? "border-accent bg-raised font-medium text-fg"
                   : "border-line bg-card text-fg-3 hover:bg-raised"
@@ -145,7 +145,7 @@ export function FreshIdeasModeALensAndStoryboardPanel({
       {activeLens.falsifiableBoundaryKo && (
         <p
           data-testid="fresh-ideas-falsifiable-boundary"
-          className="rounded border border-line bg-card px-2.5 py-1.5 font-mono text-[11px] text-fg-3"
+          className="rounded border border-line bg-card px-2.5 py-1.5 font-mono text-xs text-fg-3"
         >
           적용 경계 · {applyMask(activeLens.falsifiableBoundaryKo)}
         </p>
@@ -154,7 +154,7 @@ export function FreshIdeasModeALensAndStoryboardPanel({
       {activeLens.lowDensitySkipNoteKo && (
         <p
           data-testid="fresh-ideas-low-density-note"
-          className="rounded border border-line bg-card px-2.5 py-1.5 font-mono text-[11px] text-fg-3"
+          className="rounded border border-line bg-card px-2.5 py-1.5 font-mono text-xs text-fg-3"
         >
           {activeLens.lowDensitySkipNoteKo}
         </p>
@@ -211,7 +211,7 @@ export function FreshIdeasModeALensAndStoryboardPanel({
             </div>
           )}
           {activeLens.fourBeatArcKo && (
-            <ol className="list-inside list-decimal space-y-0.5 text-[11px] text-fg-3">
+            <ol className="list-inside list-decimal space-y-0.5 text-xs text-fg-3">
               {activeLens.fourBeatArcKo.map((beat, i) => (
                 <li key={i}>{applyMask(beat)}</li>
               ))}
@@ -223,7 +223,7 @@ export function FreshIdeasModeALensAndStoryboardPanel({
       {!activeLens.experienceSlotPromptKo && activeLens.fourBeatArcKo && (
         <ol
           data-testid="fresh-ideas-four-beat-arc"
-          className="list-inside list-decimal space-y-0.5 rounded border border-line bg-card p-2.5 text-[11px] text-fg-3"
+          className="list-inside list-decimal space-y-0.5 rounded border border-line bg-card p-2.5 text-xs text-fg-3"
         >
           {activeLens.fourBeatArcKo.map((beat, i) => (
             <li key={i}>{applyMask(beat)}</li>
@@ -232,7 +232,7 @@ export function FreshIdeasModeALensAndStoryboardPanel({
       )}
 
       {activeLens.retrievalPlaceholdersKo && activeLens.retrievalPlaceholdersKo.length > 0 && (
-        <div className="rounded border border-line bg-card px-2.5 py-2 font-mono text-[11px] text-fg-3">
+        <div className="rounded border border-line bg-card px-2.5 py-2 font-mono text-xs text-fg-3">
           {activeLens.retrievalPlaceholdersKo.join(" · ")}
         </div>
       )}
@@ -266,7 +266,7 @@ export function FreshIdeasModeALensAndStoryboardPanel({
               href={url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-mono text-[11px] text-accent underline"
+              className="inline-flex items-center gap-1 font-mono text-xs text-accent underline"
             >
               <span>출처 {idx + 1}</span>
               <ExternalLink size={11} strokeWidth={1.5} aria-hidden />

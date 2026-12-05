@@ -103,12 +103,12 @@ function SiliconProfileGrid(props: {
           >
             <div className="flex w-full items-center justify-between gap-1">
               <span className="text-xs font-bold">{item.shortLabel}</span>
-              <span className="rounded-md border border-line bg-panel px-1.5 py-0.5 font-mono text-[10px] text-fg-2">
+              <span className="rounded-md border border-line bg-panel px-1.5 py-0.5 font-mono text-xs text-fg-2">
                 {item.gpu.graphicsBackend}
               </span>
             </div>
-            <span className="text-[11px] font-medium text-fg-2">{item.npuTpu.acceleratorLabel}</span>
-            <span className="font-mono text-[10px] text-fg-3">{`${item.npuTpu.precisionLabel} · Wave ${item.gpu.subgroupSize}`}</span>
+            <span className="text-xs font-medium text-fg-2">{item.npuTpu.acceleratorLabel}</span>
+            <span className="font-mono text-xs text-fg-3">{`${item.npuTpu.precisionLabel} · Wave ${item.gpu.subgroupSize}`}</span>
           </button>
         );
       })}
@@ -353,13 +353,13 @@ export function StudioToonSiliconPanel(props: StudioToonSiliconPanelProps): Reac
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent [word-break:keep-all]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent [word-break:keep-all]">
               <Cpu className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {plan.brandStack}
             </span>
             <span
               data-testid="toon-silicon-boundary-badge"
-              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold [word-break:keep-all] ${
+              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold [word-break:keep-all] ${
                 (plan.environment !== "desktop-native-bridge") ? "border-warn bg-warning-soft text-warn" : "border-good bg-good-soft text-good"
               }`}
             >
@@ -374,7 +374,7 @@ export function StudioToonSiliconPanel(props: StudioToonSiliconPanelProps): Reac
             </span>
             <span
               data-testid="toon-silicon-memory-badge"
-              className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2.5 py-0.5 font-mono text-[11px] font-semibold text-fg-2 tabular-nums"
+              className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2.5 py-0.5 font-mono text-xs font-semibold text-fg-2 tabular-nums"
             >
               <HardDrive className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
               {computeUnits.cpu.plannedMemory64 ? "WASM64 · i64" : "WASM32 · i32"}
@@ -472,26 +472,26 @@ export function StudioToonSiliconPanel(props: StudioToonSiliconPanelProps): Reac
               )}
               {pick("브라우저 표준 API vs 네이티브 FFI 경계", "Browser Standard API vs Native FFI Boundary")}
             </span>
-            <span className="font-mono text-[10px] text-fg-3">{siliconProfile.platformLabel}</span>
+            <span className="font-mono text-xs text-fg-3">{siliconProfile.platformLabel}</span>
           </div>
           <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
             {isEn ? runtimeBoundary.boundarySummaryEn : runtimeBoundary.boundarySummaryKo}
           </p>
           <div className="space-y-1.5">
-            <div className="text-[11px] font-semibold text-fg-2">{pick("계획한 표준 계층 · 미실행", "Planned Standard Layers · Not Executed")}</div>
+            <div className="text-xs font-semibold text-fg-2">{pick("계획한 표준 계층 · 미실행", "Planned Standard Layers · Not Executed")}</div>
             <div className="flex flex-wrap gap-1.5">
               {runtimeBoundary.plannedStandardLayers.map((layer) => (
-                <span key={layer} className="rounded-md border border-line bg-panel px-2 py-0.5 font-mono text-[10px] text-fg">{layer}</span>
+                <span key={layer} className="rounded-md border border-line bg-panel px-2 py-0.5 font-mono text-xs text-fg">{layer}</span>
               ))}
             </div>
           </div>
           {runtimeBoundary.plannedDirectNativeDriverBlocked ? (
-            <div className="rounded-lg border border-warn bg-warning-soft px-2.5 py-2 text-[11px] text-warn [word-break:keep-all]">
+            <div className="rounded-lg border border-warn bg-warning-soft px-2.5 py-2 text-xs text-warn [word-break:keep-all]">
               <span className="font-semibold">{pick("직접 호출 차단: ", "Blocked Direct APIs: ")}</span>
               <span className="font-mono">{runtimeBoundary.blockedDirectApis.join(" · ")}</span>
             </div>
           ) : (
-            <div className="rounded-lg border border-good bg-good-soft px-2.5 py-2 text-[11px] text-good [word-break:keep-all]">
+            <div className="rounded-lg border border-good bg-good-soft px-2.5 py-2 text-xs text-good [word-break:keep-all]">
               <span className="font-semibold">{pick("네이티브 FFI 확장: ", "Native FFI Bridge: ")}</span>
               <span>{runtimeBoundary.plannedNativeFfiBridgeLayers.join(" · ")}</span>
             </div>
@@ -512,8 +512,8 @@ export function StudioToonSiliconPanel(props: StudioToonSiliconPanelProps): Reac
           <p className="font-mono text-xs font-semibold text-fg tabular-nums">
             {`${computeUnits.cpu.totalWorkers} workers (P:${computeUnits.cpu.performanceWorkers} / E:${computeUnits.cpu.efficiencyWorkers}) · ${computeUnits.cpu.simdWidthBits}-bit`}
           </p>
-          <p className="text-[11px] text-fg-2 [word-break:keep-all]">{isEn ? computeUnits.cpu.clusterTopologyEn : computeUnits.cpu.clusterTopologyKo}</p>
-          <p className="font-mono text-[10px] text-fg-3">{computeUnits.cpu.linearAddressCeilingLabel}</p>
+          <p className="text-xs text-fg-2 [word-break:keep-all]">{isEn ? computeUnits.cpu.clusterTopologyEn : computeUnits.cpu.clusterTopologyKo}</p>
+          <p className="font-mono text-xs text-fg-3">{computeUnits.cpu.linearAddressCeilingLabel}</p>
         </div>
 
         <div data-testid="toon-silicon-unit-gpu" className="space-y-1 rounded-xl border border-line bg-card p-3">
@@ -524,8 +524,8 @@ export function StudioToonSiliconPanel(props: StudioToonSiliconPanelProps): Reac
           <p className="font-mono text-xs font-semibold text-fg tabular-nums">
             {`Wave ${computeUnits.gpu.subgroupSize} · f16 · ${computeUnits.gpu.atlasBudgetMb} MiB`}
           </p>
-          <p className="text-[11px] text-fg-2 [word-break:keep-all]">{computeUnits.gpu.gpuFamilyLabel}</p>
-          <p className="font-mono text-[10px] text-fg-3">{computeUnits.gpu.graphicsBackend}</p>
+          <p className="text-xs text-fg-2 [word-break:keep-all]">{computeUnits.gpu.gpuFamilyLabel}</p>
+          <p className="font-mono text-xs text-fg-3">{computeUnits.gpu.graphicsBackend}</p>
         </div>
 
         <div data-testid="toon-silicon-unit-npu" className="space-y-1 rounded-xl border border-line bg-card p-3">
@@ -536,8 +536,8 @@ export function StudioToonSiliconPanel(props: StudioToonSiliconPanelProps): Reac
           <p className="font-mono text-xs font-semibold text-fg tabular-nums">
             {`${computeUnits.npuTpu.precisionMode} · ${computeUnits.npuTpu.plannedZeroCopyMlTensor ? "Planned Zero-Copy MLTensor" : "Planned Staging Copy"}`}
           </p>
-          <p className="text-[11px] text-fg-2 [word-break:keep-all]">{computeUnits.npuTpu.acceleratorLabel}</p>
-          <p className="font-mono text-[10px] text-fg-3">{computeUnits.npuTpu.delegateLayer}</p>
+          <p className="text-xs text-fg-2 [word-break:keep-all]">{computeUnits.npuTpu.acceleratorLabel}</p>
+          <p className="font-mono text-xs text-fg-3">{computeUnits.npuTpu.delegateLayer}</p>
         </div>
       </div>
 
@@ -548,7 +548,7 @@ export function StudioToonSiliconPanel(props: StudioToonSiliconPanelProps): Reac
             <Layers className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             {pick("6대 ToonStudio 워크로드 최적 디스패치 경로표", "6 ToonStudio Workload Optimal Dispatch Routes")}
           </div>
-          <span className="text-[11px] text-fg-3 [word-break:keep-all]">
+          <span className="text-xs text-fg-3 [word-break:keep-all]">
             {pick("워크로드를 선택하면 상단 3유닛 도해가 즉시 갱신돼요.", "Select a workload to inspect its 3-unit balance above.")}
           </span>
         </div>
@@ -575,20 +575,20 @@ export function StudioToonSiliconPanel(props: StudioToonSiliconPanelProps): Reac
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="font-mono text-[10px] font-bold text-fg-3">{`0${route.order}`}</span>
+                    <span className="font-mono text-xs font-bold text-fg-3">{`0${route.order}`}</span>
                     <span className="text-xs font-bold">{isEn ? route.nameEn : route.nameKo}</span>
-                    <span className="rounded-md border border-line bg-card px-1.5 py-0.5 font-mono text-[10px] text-fg-2">{route.subsystem}</span>
-                    <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${unitPillClass(route.primaryUnit)}`}>
+                    <span className="rounded-md border border-line bg-card px-1.5 py-0.5 font-mono text-xs text-fg-2">{route.subsystem}</span>
+                    <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${unitPillClass(route.primaryUnit)}`}>
                       {isEn ? UNIT_BADGE_LABELS[route.primaryUnit].en : UNIT_BADGE_LABELS[route.primaryUnit].ko}
                     </span>
                   </div>
-                  <span className="font-mono text-[11px] font-semibold text-fg tabular-nums">
+                  <span className="font-mono text-xs font-semibold text-fg tabular-nums">
                     {`CPU ${route.cpuSharePct}% · GPU ${route.gpuSharePct}% · NPU/TPU ${route.npuTpuSharePct}%`}
                   </span>
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-fg-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-fg-2">
                   <span>{isEn ? route.kernelStrategyEn : route.kernelStrategyKo}</span>
-                  <span className="font-mono text-[10px] text-fg-3">{`${route.staticTensorShapeLabel} · ${route.memoryPathLabel}`}</span>
+                  <span className="font-mono text-xs text-fg-3">{`${route.staticTensorShapeLabel} · ${route.memoryPathLabel}`}</span>
                 </div>
               </button>
             );
@@ -597,7 +597,7 @@ export function StudioToonSiliconPanel(props: StudioToonSiliconPanelProps): Reac
       </div>
 
       {/* 정직성 고지 & 상태 알림 */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-canvas px-3 py-2.5 text-[11px] text-fg-2 [word-break:keep-all]">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-canvas px-3 py-2.5 text-xs text-fg-2 [word-break:keep-all]">
         <span data-testid="toon-silicon-honesty-notice" className="flex items-center gap-1.5">
           <Activity className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
           {isEn ? plan.honestyNoticeEn : plan.honestyNoticeKo}
@@ -610,7 +610,7 @@ export function StudioToonSiliconPanel(props: StudioToonSiliconPanelProps): Reac
       {showJsonPreview ? (
         <pre
           data-testid="toon-silicon-json-preview"
-          className="max-h-72 overflow-auto rounded-xl border border-line-strong bg-canvas p-3 font-mono text-[11px] leading-relaxed text-fg tabular-nums"
+          className="max-h-72 overflow-auto rounded-xl border border-line-strong bg-canvas p-3 font-mono text-xs leading-relaxed text-fg tabular-nums"
         >
           {planJson}
         </pre>

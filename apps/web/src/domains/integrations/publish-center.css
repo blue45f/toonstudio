@@ -53,6 +53,17 @@
   font-size: 12px;
 }
 
+.publish-center__step:disabled {
+  background: color-mix(in oklch, var(--color-raised) 65%, transparent);
+  color: var(--color-fg-2);
+  opacity: 1;
+}
+
+.publish-center__step:disabled .publish-center__step-number {
+  background: var(--color-raised);
+  color: var(--color-fg);
+}
+
 .publish-center__step[aria-current="step"] {
   border-color: color-mix(in oklch, var(--color-accent) 42%, var(--color-line));
   background: color-mix(in oklch, var(--color-accent) 10%, var(--color-panel));
@@ -93,9 +104,9 @@
   }
 
   .publish-center__step-number {
-    width: 22px;
-    height: 22px;
-    font-size: 11px;
+    width: 24px;
+    height: 24px;
+    font-size: 12px;
   }
 }
 

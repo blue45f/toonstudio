@@ -6,7 +6,7 @@
  * line screen frequency (선수), dot pattern shapes (원/선/마름모/격자/별모양), angle, density, and invert.
  */
 
-import { Grid, Sparkles } from "lucide-react";
+import { Grid, Compass } from "lucide-react";
 import { useRef } from "react";
 
 import {
@@ -24,9 +24,9 @@ import { cn } from "@/shared/lib/utils";
 
 const LABEL_ROW = "flex items-center justify-between gap-2 text-xs text-fg-2";
 const RANGE_CLASS = "w-24 accent-accent cursor-pointer";
-const READOUT_CLASS = "w-8 text-right text-[10px] tabular-nums text-fg-3";
+const READOUT_CLASS = "w-8 text-right text-xs tabular-nums text-fg-3";
 const CHIP_CLASS =
-  "rounded-md border border-line bg-card px-2 py-0.5 text-[0.6rem] text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50";
+  "rounded-md border border-line bg-card px-2 py-0.5 text-xs text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50";
 
 const PATTERN_OPTIONS: ReadonlyArray<{
   id: HalftonePattern;
@@ -153,7 +153,7 @@ export function StudioLayerTonePanel({
         <div className="flex items-center gap-1.5 min-w-0">
           <Grid size={14} className="text-accent shrink-0" aria-hidden />
           <span className="font-semibold text-fg truncate">스크린톤 (Tone)</span>
-          <span className="px-1 py-0.2 text-[10px] rounded font-medium bg-accent/15 text-accent border border-accent/40 shrink-0">
+          <span className="px-1 py-0.2 text-xs rounded font-medium bg-accent/15 text-accent border border-accent/40 shrink-0">
             CSP
           </span>
         </div>
@@ -164,7 +164,7 @@ export function StudioLayerTonePanel({
           disabled={disabled}
           aria-pressed={isEnabled}
           className={cn(
-            "rounded-md border px-2 py-0.5 text-[0.66rem] font-medium transition-colors",
+            "rounded-md border px-2 py-0.5 text-xs font-medium transition-colors",
             isEnabled
               ? "border-accent bg-accent/15 text-accent"
               : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg",
@@ -179,7 +179,7 @@ export function StudioLayerTonePanel({
         <div className="space-y-2 pt-1 border-t border-line/40">
           {/* Quick Frequency Presets */}
           <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
-            <Sparkles size={11} className="text-accent shrink-0" aria-hidden />
+            <Compass size={11} className="text-accent shrink-0" aria-hidden />
             {FREQUENCY_PRESETS.map((preset) => {
               const active = current.dotSize === preset.dotSize;
               return (
@@ -203,7 +203,7 @@ export function StudioLayerTonePanel({
 
           {/* Dot Pattern Shape */}
           <div className="space-y-1">
-            <p className="text-[11px] text-fg-3">망점 형태 (Dot Pattern)</p>
+            <p className="text-xs text-fg-3">망점 형태 (Dot Pattern)</p>
             <div
               className="grid grid-cols-5 gap-1"
               role="radiogroup"
@@ -226,7 +226,7 @@ export function StudioLayerTonePanel({
                     disabled={disabled}
                     title={opt.tip}
                     className={cn(
-                      "rounded border px-1 py-1 text-[10px] text-center transition-colors truncate focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent",
+                      "rounded border px-1 py-1 text-xs text-center transition-colors truncate focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent",
                       active
                         ? "border-accent bg-accent/15 text-fg font-medium"
                         : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg",
@@ -241,7 +241,7 @@ export function StudioLayerTonePanel({
 
           {/* Line Frequency (dotSize) Slider */}
           <div className={LABEL_ROW}>
-            <label htmlFor="tone-dot-size" className="text-[11px]">
+            <label htmlFor="tone-dot-size" className="text-xs">
               망점 크기 (선수 LPI)
             </label>
             <div className="flex items-center gap-1.5">
@@ -263,7 +263,7 @@ export function StudioLayerTonePanel({
 
           {/* Angle Slider */}
           <div className={LABEL_ROW}>
-            <label htmlFor="tone-angle" className="text-[11px]">
+            <label htmlFor="tone-angle" className="text-xs">
               망점 각도 (Angle)
             </label>
             <div className="flex items-center gap-1.5">
@@ -285,7 +285,7 @@ export function StudioLayerTonePanel({
 
           {/* Density / Strength Slider */}
           <div className={LABEL_ROW}>
-            <label htmlFor="tone-strength" className="text-[11px]">
+            <label htmlFor="tone-strength" className="text-xs">
               농도 (Strength)
             </label>
             <div className="flex items-center gap-1.5">
@@ -306,7 +306,7 @@ export function StudioLayerTonePanel({
           </div>
 
           {/* Mode Switch (Mono / CMYK) & Invert Toggle */}
-          <div className="flex items-center justify-between pt-1 text-[11px]">
+          <div className="flex items-center justify-between pt-1 text-xs">
             <span className="text-fg-3">표현 방식</span>
             <div className="flex items-center gap-1">
               <div
@@ -330,7 +330,7 @@ export function StudioLayerTonePanel({
                       onKeyDown={(e) => handleModeKeyDown(index, e)}
                       disabled={disabled}
                       className={cn(
-                        "px-2 py-0.5 rounded text-[10px] transition-colors border focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent",
+                        "px-2 py-0.5 rounded text-xs transition-colors border focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent",
                         active
                           ? "bg-accent/15 text-fg border-accent font-medium"
                           : "bg-card text-fg-3 border-line hover:bg-raised",
@@ -349,7 +349,7 @@ export function StudioLayerTonePanel({
                 disabled={disabled}
                 onClick={() => patch({ invert: current.invert === true ? undefined : true })}
                 className={cn(
-                  "px-2 py-0.5 rounded text-[10px] transition-colors border focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent",
+                  "px-2 py-0.5 rounded text-xs transition-colors border focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent",
                   current.invert === true
                     ? "bg-accent/15 text-fg border-accent font-medium"
                     : "bg-card text-fg-3 border-line hover:bg-raised",

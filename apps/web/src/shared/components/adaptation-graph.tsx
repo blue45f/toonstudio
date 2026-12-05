@@ -72,8 +72,8 @@ function Node({
           highlight ? "ring-accent" : "ring-[oklch(0.95_0.01_85/0.14)] group-hover:ring-line-strong",
         )}
       />
-      <span className="eyebrow text-[0.58rem] text-fg-3">{role}</span>
-      <span className="line-clamp-2 text-[0.72rem] font-medium leading-tight text-fg-2 group-hover:text-fg break-keep">
+      <span className="eyebrow text-xs text-fg-3">{role}</span>
+      <span className="line-clamp-2 text-xs font-medium leading-tight text-fg-2 group-hover:text-fg break-keep">
         {title.title}
       </span>
     </Link>
@@ -108,10 +108,10 @@ function MediaNode({ media, inView, step }: { media: MediaAdaptation; inView: bo
           </>
         )}
       </span>
-      <span className="eyebrow text-[0.58rem] text-fg-3">{MEDIA_KIND_LABEL[media.kind]}</span>
-      <span className="line-clamp-2 text-[0.72rem] font-medium leading-tight text-fg-2 group-hover:text-fg break-keep">
+      <span className="eyebrow text-xs text-fg-3">{MEDIA_KIND_LABEL[media.kind]}</span>
+      <span className="line-clamp-2 text-xs font-medium leading-tight text-fg-2 group-hover:text-fg break-keep">
         {media.name}
-        <span className="block text-[0.62rem] text-fg-3 tabular-nums">{media.year}</span>
+        <span className="block text-xs text-fg-3 tabular-nums">{media.year}</span>
       </span>
     </a>
   );
@@ -241,7 +241,7 @@ export function AdaptationGraph({
           data-testid="adaptation-version-comparison"
           className="border-t border-line/60 pt-3"
         >
-          <p className="eyebrow mb-2 flex items-center gap-1.5 text-[0.65rem] text-fg-3">
+          <p className="eyebrow mb-2 flex items-center gap-1.5 text-xs text-fg-3">
             <GitBranch size={12} className="text-accent" aria-hidden="true" />
             버전별 평점 · 완결 · 결말 차이 비교
           </p>
@@ -256,7 +256,7 @@ export function AdaptationGraph({
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex min-w-0 items-center gap-2">
-                      <span className="shrink-0 rounded-full bg-raised px-2 py-0.5 text-[0.65rem] font-semibold text-fg-2">
+                      <span className="shrink-0 rounded-full bg-raised px-2 py-0.5 text-xs font-semibold text-fg-2">
                         {role}
                       </span>
                       <Link
@@ -269,13 +269,13 @@ export function AdaptationGraph({
                         {title.title}
                       </Link>
                     </div>
-                    <div className="flex shrink-0 flex-wrap items-center gap-2 text-[0.7rem] text-fg-2">
+                    <div className="flex shrink-0 flex-wrap items-center gap-2 text-xs text-fg-2">
                       <span className="font-display font-semibold text-fg tabular-nums">
                         ★ {title.stats.ratingAvg.toFixed(1)}
                       </span>
                       <span className="text-fg-3">{STATUS_LABEL[title.status]}</span>
                       {deltaLabel && (
-                        <span className="rounded-md bg-panel px-2 py-0.5 text-[0.65rem] font-medium text-accent break-keep">
+                        <span className="rounded-md bg-panel px-2 py-0.5 text-xs font-medium text-accent break-keep">
                           {deltaLabel}
                         </span>
                       )}
@@ -283,7 +283,7 @@ export function AdaptationGraph({
                         <span
                           data-testid={`adaptation-ending-diff-${title.id}`}
                           className={cn(
-                            "rounded-full border px-2 py-0.5 text-[0.65rem] font-bold break-keep",
+                            "rounded-full border px-2 py-0.5 text-xs font-bold break-keep",
                             diffMeta.toneClass,
                           )}
                         >
@@ -293,7 +293,7 @@ export function AdaptationGraph({
                     </div>
                   </div>
                   {endingDiff ? (
-                    <p className="text-[0.7rem] leading-relaxed text-fg-3 break-keep">
+                    <p className="text-xs leading-relaxed text-fg-3 break-keep">
                       결말 차이: {endingDiff.summaryKo}
                     </p>
                   ) : null}
@@ -315,7 +315,7 @@ export function AdaptationGraph({
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex min-w-0 items-center gap-2">
-                      <span className="shrink-0 rounded-full bg-cool/15 px-2 py-0.5 text-[0.65rem] font-semibold text-cool">
+                      <span className="shrink-0 rounded-full bg-cool/15 px-2 py-0.5 text-xs font-semibold text-cool">
                         {MEDIA_KIND_LABEL[media.kind]} ({media.year})
                       </span>
                       <a
@@ -330,14 +330,14 @@ export function AdaptationGraph({
                     <span
                       data-testid={`adaptation-ending-diff-media-${media.kind}`}
                       className={cn(
-                        "rounded-full border px-2 py-0.5 text-[0.65rem] font-bold break-keep",
+                        "rounded-full border px-2 py-0.5 text-xs font-bold break-keep",
                         diffMeta.toneClass,
                       )}
                     >
                       {diffMeta.badgeKo}
                     </span>
                   </div>
-                  <p className="text-[0.7rem] leading-relaxed text-fg-3 break-keep">
+                  <p className="text-xs leading-relaxed text-fg-3 break-keep">
                     결말 차이: {diff.summaryKo}
                   </p>
                 </li>

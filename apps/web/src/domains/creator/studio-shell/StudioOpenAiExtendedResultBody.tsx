@@ -70,10 +70,10 @@ export function StudioOpenAiExtendedResultBody({
         >
           <div className="flex flex-wrap items-start justify-between gap-2 rounded-xl bg-panel/70 p-3">
             <div>
-              <span className="inline-block rounded bg-accent/15 px-2 py-0.5 text-[0.65rem] font-extrabold text-accent">
+              <span className="inline-block rounded bg-accent/15 px-2 py-0.5 text-xs font-extrabold text-accent">
                 {data.archetypeKo}
               </span>
-              <h4 className="mt-1 text-sm font-black text-fg">{data.characterName}</h4>
+              <h4 className="mt-1 text-sm font-bold text-fg">{data.characterName}</h4>
               <p className="mt-1 leading-5 text-fg-2">{data.coreMotivation}</p>
             </div>
             <CopyButton
@@ -93,7 +93,7 @@ export function StudioOpenAiExtendedResultBody({
             <div className="rounded-xl border border-line bg-panel/55 p-3 leading-5">
               <strong className="text-fg">{bt("외형·배색·일관성 앵커", "Appearance & anchor")}</strong>
               <p className="mt-1 text-fg-2">{data.appearancePalette}</p>
-              <p className="mt-1 text-[0.7rem] text-fg-3">{data.visualConsistencyCue}</p>
+              <p className="mt-1 text-xs text-fg-3">{data.visualConsistencyCue}</p>
             </div>
           </div>
           <div className="grid gap-2 sm:grid-cols-2">
@@ -150,7 +150,7 @@ export function StudioOpenAiExtendedResultBody({
                   <strong className="text-fg">
                     [{issue.category}] {issue.locationHint}
                   </strong>
-                  <span className="rounded-full border border-line bg-card px-2 py-0.5 text-[0.65rem] font-bold text-fg-2">
+                  <span className="rounded-full border border-line bg-card px-2 py-0.5 text-xs font-bold text-fg-2">
                     {issue.severity === "critical"
                       ? bt("필수 수정", "Critical")
                       : issue.severity === "warn"
@@ -195,7 +195,7 @@ export function StudioOpenAiExtendedResultBody({
                 {data.camera.angleLabel} · {data.camera.lensMm}mm · FOV {data.camera.fovDeg}° · Roll{" "}
                 {data.camera.rollDeg}°
               </p>
-              <p className="mt-1 text-[0.7rem] text-fg-3">
+              <p className="mt-1 text-xs text-fg-3">
                 위치 [{data.camera.position.join(", ")}] → 타깃 [{data.camera.target.join(", ")}]
               </p>
             </div>
@@ -205,7 +205,7 @@ export function StudioOpenAiExtendedResultBody({
                 {data.lighting.timeOfDay} · 키 라이트 {data.lighting.keyLightColor} · 환경광{" "}
                 {Math.round(data.lighting.ambientRatio * 100)}%
               </p>
-              <p className="mt-1 text-[0.7rem] text-fg-3">{data.lighting.rimLightNote}</p>
+              <p className="mt-1 text-xs text-fg-3">{data.lighting.rimLightNote}</p>
             </div>
           </div>
           <div className="rounded-xl border border-line bg-panel/55 p-3 leading-5">
@@ -229,7 +229,7 @@ export function StudioOpenAiExtendedResultBody({
           className="mt-3 space-y-3 text-xs [word-break:keep-all]"
         >
           <div className="rounded-xl bg-panel/70 p-3 leading-5">
-            <span className="inline-block rounded bg-accent/15 px-2 py-0.5 text-[0.65rem] font-extrabold text-accent">
+            <span className="inline-block rounded bg-accent/15 px-2 py-0.5 text-xs font-extrabold text-accent">
               {data.emotionLabel}
             </span>
             <p className="mt-1 font-semibold text-fg">{data.moodSummary}</p>
@@ -244,7 +244,7 @@ export function StudioOpenAiExtendedResultBody({
                   <strong className="text-fg">
                     {swatch.nameKo} ({swatch.role})
                   </strong>
-                  <p className="mt-0.5 font-mono text-[0.68rem] text-accent">{swatch.oklch}</p>
+                  <p className="mt-0.5 font-mono text-xs text-accent">{swatch.oklch}</p>
                   <p className="mt-1 text-fg-2">{swatch.usageTip}</p>
                 </div>
                 <CopyButton
@@ -284,12 +284,12 @@ export function StudioOpenAiExtendedResultBody({
               >
                 <div>
                   <div className="flex flex-wrap items-baseline gap-2">
-                    <strong className="text-sm font-black text-fg">{sfx.ko}</strong>
+                    <strong className="text-sm font-bold text-fg">{sfx.ko}</strong>
                     <span className="text-fg-2">{sfx.ja}</span>
                     <span className="font-semibold text-accent">{sfx.en}</span>
                   </div>
                   <p className="mt-1 text-fg-2">{sfx.intent}</p>
-                  <p className="mt-1 text-[0.7rem] text-fg-3">
+                  <p className="mt-1 text-xs text-fg-3">
                     {sfx.typographyTip} · {sfx.placementHint}
                   </p>
                 </div>
@@ -318,7 +318,7 @@ export function StudioOpenAiExtendedResultBody({
           className="mt-3 space-y-3 text-xs [word-break:keep-all]"
         >
           <div className="rounded-xl bg-panel/70 p-3">
-            <h4 className="text-sm font-black text-fg">{data.lookNameKo}</h4>
+            <h4 className="text-sm font-bold text-fg">{data.lookNameKo}</h4>
             <p className="mt-1 text-fg-2">{data.summary}</p>
           </div>
           <ul className="space-y-1.5">
@@ -393,12 +393,12 @@ export function StudioOpenAiExtendedResultBody({
                 className="flex flex-col justify-between rounded-xl border border-line bg-panel/55 p-3"
               >
                 <div>
-                  <span className="inline-block rounded bg-accent/15 px-2 py-0.5 text-[0.65rem] font-extrabold text-accent">
+                  <span className="inline-block rounded bg-accent/15 px-2 py-0.5 text-xs font-extrabold text-accent">
                     {variant.variantLabel}
                   </span>
-                  <h4 className="mt-1 text-sm font-black text-fg">{variant.title}</h4>
+                  <h4 className="mt-1 text-sm font-bold text-fg">{variant.title}</h4>
                   <p className="mt-0.5 text-fg-2">{variant.subCopy}</p>
-                  <p className="mt-1 text-[0.7rem] text-fg-3">{variant.hookReason}</p>
+                  <p className="mt-1 text-xs text-fg-3">{variant.hookReason}</p>
                 </div>
                 <div className="mt-2">
                   <CopyButton
@@ -483,7 +483,7 @@ export function StudioOpenAiExtendedResultBody({
         >
           <div className="flex flex-wrap items-start justify-between gap-2 rounded-xl bg-panel/70 p-3">
             <div>
-              <h4 className="text-sm font-black text-fg">{data.macroTitle}</h4>
+              <h4 className="text-sm font-bold text-fg">{data.macroTitle}</h4>
               <p className="mt-1 text-fg-2">{data.summary}</p>
             </div>
             <CopyButton
@@ -506,7 +506,7 @@ export function StudioOpenAiExtendedResultBody({
                   {step.stepOrder}. {step.toolName}
                 </strong>
                 <p className="mt-0.5 text-fg-2">{step.reasonKo}</p>
-                <code className="mt-1 block overflow-x-auto rounded bg-card px-2 py-1 text-[0.68rem] text-fg-3">
+                <code className="mt-1 block overflow-x-auto rounded bg-card px-2 py-1 text-xs text-fg-3">
                   {step.argumentsJson}
                 </code>
               </li>

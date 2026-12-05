@@ -186,7 +186,7 @@ export function StudioReaderFeedbackPinsWidget({
           <MapPin size={14} className="text-accent" aria-hidden />
           <h4 className="text-xs font-bold text-fg">독자·어시스턴트 피드백 핀</h4>
         </div>
-        <span className="rounded-full border border-line bg-card px-2 py-0.5 text-[0.64rem] font-semibold tabular-nums text-fg-2">
+        <span className="rounded-full border border-line bg-card px-2 py-0.5 text-xs font-semibold tabular-nums text-fg-2">
           열림 {summary.openCount} · 해결 {summary.resolvedCount}
         </span>
       </div>
@@ -195,7 +195,7 @@ export function StudioReaderFeedbackPinsWidget({
       <form onSubmit={handleAddPin} className="mt-2.5 space-y-2 rounded-xl border border-line bg-card/70 p-2.5">
         <div className="grid grid-cols-2 gap-1.5">
           <label className="space-y-1">
-            <span className="block text-[0.64rem] font-semibold text-fg-3">페이지</span>
+            <span className="block text-xs font-semibold text-fg-3">페이지</span>
             <select
               aria-label="피드백 대상 페이지"
               value={effectivePageId}
@@ -212,7 +212,7 @@ export function StudioReaderFeedbackPinsWidget({
             </select>
           </label>
           <label className="space-y-1">
-            <span className="block text-[0.64rem] font-semibold text-fg-3">컷 번호</span>
+            <span className="block text-xs font-semibold text-fg-3">컷 번호</span>
             <input
               type="number"
               min={1}
@@ -229,7 +229,7 @@ export function StudioReaderFeedbackPinsWidget({
 
         <div className="grid grid-cols-2 gap-1.5">
           <label className="space-y-1">
-            <span className="block text-[0.64rem] font-semibold text-fg-3">분류</span>
+            <span className="block text-xs font-semibold text-fg-3">분류</span>
             <select
               aria-label="피드백 카테고리"
               value={category}
@@ -246,7 +246,7 @@ export function StudioReaderFeedbackPinsWidget({
             </select>
           </label>
           <label className="space-y-1">
-            <span className="block text-[0.64rem] font-semibold text-fg-3">작성자 역할</span>
+            <span className="block text-xs font-semibold text-fg-3">작성자 역할</span>
             <select
               aria-label="피드백 작성자 역할"
               value={authorRole}
@@ -266,7 +266,7 @@ export function StudioReaderFeedbackPinsWidget({
 
         <div className="grid grid-cols-2 gap-1.5">
           <label className="space-y-1">
-            <span className="block text-[0.64rem] font-semibold text-fg-3">좌표 X (%)</span>
+            <span className="block text-xs font-semibold text-fg-3">좌표 X (%)</span>
             <input
               type="number"
               min={0}
@@ -280,7 +280,7 @@ export function StudioReaderFeedbackPinsWidget({
             />
           </label>
           <label className="space-y-1">
-            <span className="block text-[0.64rem] font-semibold text-fg-3">좌표 Y (%)</span>
+            <span className="block text-xs font-semibold text-fg-3">좌표 Y (%)</span>
             <input
               type="number"
               min={0}
@@ -296,7 +296,7 @@ export function StudioReaderFeedbackPinsWidget({
         </div>
 
         <label className="block space-y-1">
-          <span className="block text-[0.64rem] font-semibold text-fg-3">작성자 이름(선택)</span>
+          <span className="block text-xs font-semibold text-fg-3">작성자 이름(선택)</span>
           <input
             type="text"
             value={authorName}
@@ -307,7 +307,7 @@ export function StudioReaderFeedbackPinsWidget({
         </label>
 
         <label className="block space-y-1">
-          <span className="block text-[0.64rem] font-semibold text-fg-3">피드백 내용</span>
+          <span className="block text-xs font-semibold text-fg-3">피드백 내용</span>
           <textarea
             rows={2}
             value={comment}
@@ -360,7 +360,7 @@ export function StudioReaderFeedbackPinsWidget({
                 aria-pressed={active}
                 onClick={() => setCategoryFilter(cat)}
                 className={cn(
-                  "inline-flex min-h-11 items-center rounded-lg border px-2 text-[0.68rem] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
+                  "inline-flex min-h-11 items-center rounded-lg border px-2 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
                   active
                     ? "border-accent bg-accent-soft text-accent"
                     : "border-line bg-card text-fg-2 hover:bg-raised",
@@ -386,7 +386,7 @@ export function StudioReaderFeedbackPinsWidget({
                 aria-pressed={active}
                 onClick={() => setStatusFilter(status)}
                 className={cn(
-                  "inline-flex min-h-11 items-center rounded-lg border px-2.5 text-[0.68rem] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
+                  "inline-flex min-h-11 items-center rounded-lg border px-2.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
                   active
                     ? "border-accent bg-accent-soft text-accent"
                     : "border-line bg-card text-fg-2 hover:bg-raised",
@@ -400,7 +400,7 @@ export function StudioReaderFeedbackPinsWidget({
             type="button"
             aria-expanded={jsonDrawerOpen}
             onClick={() => setJsonDrawerOpen((prev) => !prev)}
-            className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-[0.68rem] font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
           >
             <FileJson2 size={14} aria-hidden />
             JSON 공유·병합
@@ -415,11 +415,11 @@ export function StudioReaderFeedbackPinsWidget({
           className="mt-2.5 space-y-2 rounded-xl border border-line bg-card p-2.5"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[0.68rem] font-bold text-fg">JSON 공유 내보내기</span>
+            <span className="text-xs font-bold text-fg">JSON 공유 내보내기</span>
             <button
               type="button"
               onClick={() => void handleCopyJson()}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-2.5 text-[0.68rem] font-semibold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-2.5 text-xs font-semibold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             >
               {copiedJson ? <Check size={13} aria-hidden /> : <ClipboardCopy size={13} aria-hidden />}
               JSON 복사
@@ -430,10 +430,10 @@ export function StudioReaderFeedbackPinsWidget({
             aria-label="내보낼 피드백 핀 JSON"
             rows={4}
             value={exportedJson}
-            className="w-full rounded-lg border border-line bg-panel px-2 py-1.5 font-mono text-[0.64rem] text-fg-2"
+            className="w-full rounded-lg border border-line bg-panel px-2 py-1.5 font-mono text-xs text-fg-2"
           />
           <label className="block space-y-1">
-            <span className="block text-[0.68rem] font-bold text-fg">
+            <span className="block text-xs font-bold text-fg">
               외부 피드백 JSON 붙여넣기·병합
             </span>
             <textarea
@@ -444,7 +444,7 @@ export function StudioReaderFeedbackPinsWidget({
                 setImportJsonText(event.target.value)
               }
               placeholder='{"schemaVersion":1,"kind":"toonstudio.reader-feedback-pins","pins":[...]}'
-              className="w-full rounded-lg border border-line bg-panel px-2 py-1.5 font-mono text-[0.64rem] text-fg outline-none placeholder:text-fg-3 focus:border-accent"
+              className="w-full rounded-lg border border-line bg-panel px-2 py-1.5 font-mono text-xs text-fg outline-none placeholder:text-fg-3 focus:border-accent"
             />
           </label>
           <button
@@ -459,12 +459,12 @@ export function StudioReaderFeedbackPinsWidget({
       ) : null}
 
       {errorText ? (
-        <p role="alert" className="mt-2 rounded-lg border border-danger/40 bg-danger/10 px-2.5 py-2 text-[0.68rem] font-semibold text-danger">
+        <p role="alert" className="mt-2 rounded-lg border border-danger/40 bg-danger/10 px-2.5 py-2 text-xs font-semibold text-danger">
           {errorText}
         </p>
       ) : null}
       {notice ? (
-        <p role="status" aria-live="polite" className="mt-2 text-[0.68rem] font-medium text-accent">
+        <p role="status" aria-live="polite" className="mt-2 text-xs font-medium text-accent">
           {notice}
         </p>
       ) : null}
@@ -472,7 +472,7 @@ export function StudioReaderFeedbackPinsWidget({
       {/* 핀 목록 */}
       <div className="mt-2.5 space-y-1.5">
         {visiblePins.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-line px-2.5 py-4 text-center text-[0.68rem] text-fg-3">
+          <p className="rounded-lg border border-dashed border-line px-2.5 py-4 text-center text-xs text-fg-3">
             조건에 맞는 피드백 핀이 없어요.
           </p>
         ) : (
@@ -494,12 +494,12 @@ export function StudioReaderFeedbackPinsWidget({
                   )}
                 >
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="rounded-md border border-line bg-panel px-1.5 py-0.5 text-[0.62rem] font-bold text-fg">
+                    <span className="rounded-md border border-line bg-panel px-1.5 py-0.5 text-xs font-bold text-fg">
                       {READER_FEEDBACK_PIN_CATEGORY_LABELS[pin.category]}
                     </span>
                     <span
                       className={cn(
-                        "rounded-md border px-1.5 py-0.5 text-[0.62rem] font-semibold",
+                        "rounded-md border px-1.5 py-0.5 text-xs font-semibold",
                         isResolved
                           ? "border-good/40 bg-good/10 text-good"
                           : "border-accent/40 bg-accent-soft text-accent",
@@ -507,19 +507,19 @@ export function StudioReaderFeedbackPinsWidget({
                     >
                       {READER_FEEDBACK_PIN_STATUS_LABELS[pin.status]}
                     </span>
-                    <span className="text-[0.62rem] font-medium tabular-nums text-fg-3">
+                    <span className="text-xs font-medium tabular-nums text-fg-3">
                       {pageLabel} · {pin.cutIndex}컷 ({target.xPercent}%, {target.yPercent}%)
                     </span>
                   </div>
-                  <p className="mt-1.5 text-[0.72rem] leading-relaxed text-fg">{pin.comment}</p>
-                  <p className="mt-1 text-[0.62rem] text-fg-3">
+                  <p className="mt-1.5 text-xs leading-relaxed text-fg">{pin.comment}</p>
+                  <p className="mt-1 text-xs text-fg-3">
                     {READER_FEEDBACK_AUTHOR_ROLE_LABELS[pin.authorRole]} · {pin.authorName}
                   </p>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     <button
                       type="button"
                       onClick={() => onJumpToPin(target)}
-                      className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-accent/60 bg-accent-soft px-2.5 text-[0.68rem] font-bold text-accent hover:bg-accent/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                      className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-accent/60 bg-accent-soft px-2.5 text-xs font-bold text-accent hover:bg-accent/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                     >
                       <Crosshair size={13} aria-hidden />
                       컷 위치 점프
@@ -528,7 +528,7 @@ export function StudioReaderFeedbackPinsWidget({
                       <button
                         type="button"
                         onClick={() => onOpenPinInEditor(target)}
-                        className="inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-2.5 text-[0.68rem] font-semibold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                        className="inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-2.5 text-xs font-semibold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                       >
                         편집 컷 열기
                       </button>
@@ -544,7 +544,7 @@ export function StudioReaderFeedbackPinsWidget({
                           ),
                         )
                       }
-                      className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 text-[0.68rem] font-semibold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                      className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 text-xs font-semibold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                     >
                       {isResolved ? (
                         <>

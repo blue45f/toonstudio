@@ -21,7 +21,7 @@ img.studio-character-preview--bust{width:100%;height:100%;object-fit:cover;trans
 @media(prefers-reduced-motion:reduce){.studio-vspace-theme-character,.studio-vspace-theme-character__preview>.studio-character-preview{transition:none}.studio-vspace-theme-character:hover,.studio-vspace-theme-character:hover .studio-vspace-theme-character__preview>.studio-character-preview{transform:none}}
 .studio-vspace-theme-character strong{font-size:.8125rem;word-break:keep-all;overflow-wrap:anywhere}
 .studio-vspace-theme-character small{font-size:.75rem;line-height:1.4;color:var(--color-fg-2)}
-.studio-vspace-theme-character em{font-size:.6875rem;line-height:1.4;color:var(--color-accent);font-style:normal;font-weight:700}
+.studio-vspace-theme-character em{font-size:0.75rem;line-height:1.4;color:var(--color-accent);font-style:normal;font-weight:700}
 .studio-vspace-entry[data-entry-variant="character-onboarding"] .studio-vspace-entry-avatar-preview>svg.studio-character-preview{width:min(100%,10rem);height:12.6rem}
 @media(max-width:900px){.studio-vspace-entry-avatar-preview>svg.studio-character-preview{min-height:6.8rem;height:6.8rem}}
 @media(max-width:620px){.studio-vspace-entry-identity-preview>svg.studio-character-preview{width:3.8rem;height:4.25rem}.studio-vspace-entry-avatar-preview>svg.studio-character-preview{min-height:5.8rem;height:5.8rem}.studio-vspace-theme-characters__grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

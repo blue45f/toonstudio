@@ -1,4 +1,4 @@
-import { Camera, Check, Copy, ImagePlus, Layers, Plus, Sparkles, Trash2 } from "lucide-react";
+import { Camera, Check, Copy, ImagePlus, Layers, Plus, Compass, Trash2 } from "lucide-react";
 import React, { Suspense, useId, useMemo, useState } from "react";
 
 import { studioEcosystemClient } from "@/platform/studio-ecosystem-client";
@@ -363,7 +363,7 @@ export function StudioWebtoonModelerImageGenPanel({
           <span className="tabular-nums text-fg-3">{compiled.renderPasses.join(" → ")}</span>
         </summary>
         <div className="mt-2 flex flex-col gap-2 border-t border-line pt-2.5">
-          <p className="rounded-md border border-line bg-panel p-2.5 font-mono text-[11px] leading-[1.55] text-fg [word-break:normal]">
+          <p className="rounded-md border border-line bg-panel p-2.5 font-mono text-xs leading-[1.55] text-fg [word-break:normal]">
             {compiled.positivePrompt}
           </p>
           <button
@@ -392,7 +392,7 @@ export function StudioWebtoonModelerImageGenPanel({
           className="flex min-h-11 w-full items-center justify-between gap-2 text-left font-medium text-fg transition-colors duration-150 hover:text-accent"
         >
           <span className="inline-flex min-w-0 items-center gap-1.5">
-            <Sparkles className="size-3.5 shrink-0 text-accent" strokeWidth={1.6} aria-hidden="true" />
+            <Compass className="size-3.5 shrink-0 text-accent" strokeWidth={1.6} aria-hidden="true" />
             <span>비주얼 AI 4대 스튜디오 랩 (Firefly · CSP · Krita/ComfyUI · AI 페인터)</span>
           </span>
           <span className="shrink-0 text-fg-3">{visualSuitesLabOpen ? "접기" : "펼치기"}</span>

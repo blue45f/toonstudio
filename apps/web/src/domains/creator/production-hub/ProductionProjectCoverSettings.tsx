@@ -84,7 +84,7 @@ export function ProductionProjectCoverSettings({
         ) : (
           <span
             aria-hidden="true"
-            className="flex h-28 w-[5.25rem] shrink-0 items-center justify-center rounded-xl border border-dashed border-line bg-panel text-2xl font-black text-fg-3"
+            className="flex h-28 w-[5.25rem] shrink-0 items-center justify-center rounded-xl border border-dashed border-line bg-panel text-2xl font-bold text-fg-3"
           >
             {aggregate.title.trim().charAt(0) || "?"}
           </span>

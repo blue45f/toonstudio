@@ -47,7 +47,7 @@ export function StudioViewInputModeControls({
         title={`${wheelLabel} · ${localizeText(t, "클릭해서 줌/스크롤 전환", "studio.canvas.wheelMode.toggleHint")}`}
         onClick={onToggleWheelMode}
         className={cn(
-          "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full px-2 text-[0.65rem] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
+          "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full px-2 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
           wheelScrollMode
             ? "bg-accent-soft text-accent"
             : "text-fg-2 hover:bg-raised hover:text-fg",

@@ -66,7 +66,7 @@ function RangeSlider(props: {
 }): ReactElement {
   return (
     <div className="space-y-1">
-      <div className="flex items-center justify-between gap-2 text-[11px]">
+      <div className="flex items-center justify-between gap-2 text-xs">
         <label htmlFor={props.id} className="font-semibold text-fg-2 [word-break:keep-all]">{props.label}</label>
         <span className="font-mono font-bold text-fg tabular-nums">{props.valueText}</span>
       </div>
@@ -420,7 +420,7 @@ export function StudioAtelierOpticalFilterPanel(props: StudioAtelierOpticalFilte
             <h2 id={headingId} className="text-sm font-bold tracking-tight text-fg [word-break:keep-all]">
               {pick("AtelierFilter · 16-bit 선형광 광학 필터 & WGSL 스튜디오", "AtelierFilter · 16-bit Linear-Light Optical Filter & WGSL Studio")}
             </h2>
-            <span className="rounded-md border border-line bg-raised px-2 py-0.5 font-mono text-[10px] font-semibold text-fg-2">
+            <span className="rounded-md border border-line bg-raised px-2 py-0.5 font-mono text-xs font-semibold text-fg-2">
               PrismLight · AtelierInk
             </span>
           </div>
@@ -452,9 +452,9 @@ export function StudioAtelierOpticalFilterPanel(props: StudioAtelierOpticalFilte
             >
               <div className="flex w-full items-center justify-between gap-2">
                 <span className="text-xs font-bold">{pick(preset.titleKo, preset.titleEn)}</span>
-                <span className="rounded bg-canvas px-1.5 py-0.5 font-mono text-[10px] font-semibold text-fg-2">{preset.badge}</span>
+                <span className="rounded bg-canvas px-1.5 py-0.5 font-mono text-xs font-semibold text-fg-2">{preset.badge}</span>
               </div>
-              <span className="text-[11px] leading-snug text-fg-2">{pick(preset.summaryKo, preset.summaryEn)}</span>
+              <span className="text-xs leading-snug text-fg-2">{pick(preset.summaryKo, preset.summaryEn)}</span>
             </button>
           );
         })}
@@ -468,7 +468,7 @@ export function StudioAtelierOpticalFilterPanel(props: StudioAtelierOpticalFilte
               <SplitSquareHorizontal className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
               {pick("실시간 전·후 스플릿 커튼 광학 비교", "Interactive Before / After Optical Split Curtain")}
             </span>
-            <span data-testid="split-curtain-readout" className="font-mono text-[11px] font-semibold text-fg-2 tabular-nums">
+            <span data-testid="split-curtain-readout" className="font-mono text-xs font-semibold text-fg-2 tabular-nums">
               {pick(`기존 8-bit ${splitCurtain.percent}% · AtelierFilter ${splitCurtain.revealedAtelierAreaPercent}%`, `Legacy ${splitCurtain.percent}% · AtelierFilter ${splitCurtain.revealedAtelierAreaPercent}%`)}
             </span>
           </div>
@@ -509,19 +509,19 @@ export function StudioAtelierOpticalFilterPanel(props: StudioAtelierOpticalFilte
           {/* 4대 정량 비교 지표 (중첩 카드 금지: 평면 구분선 스트립) */}
           <div className="grid grid-cols-2 gap-2 border-t border-line pt-2.5 sm:grid-cols-4" data-testid="comparison-metrics-strip">
             <div className="rounded-lg bg-canvas px-2.5 py-2">
-              <div className="flex items-center gap-1 text-[10px] font-semibold text-fg-3"><Sun className="h-3 w-3 text-accent" aria-hidden="true" />{pick("16-bit 하이라이트", "16-bit Highlights")}</div>
+              <div className="flex items-center gap-1 text-xs font-semibold text-fg-3"><Sun className="h-3 w-3 text-accent" aria-hidden="true" />{pick("16-bit 하이라이트", "16-bit Highlights")}</div>
               <div className="mt-0.5 font-mono text-xs font-bold text-good tabular-nums">{`${comparison.highlightRetentionLegacyPercent}% → ${comparison.highlightRetentionAtelierPercent}%`}</div>
             </div>
             <div className="rounded-lg bg-canvas px-2.5 py-2">
-              <div className="flex items-center gap-1 text-[10px] font-semibold text-fg-3"><Contrast className="h-3 w-3 text-cool" aria-hidden="true" />{pick("390px 모바일 모아레", "390px Moiré")}</div>
+              <div className="flex items-center gap-1 text-xs font-semibold text-fg-3"><Contrast className="h-3 w-3 text-cool" aria-hidden="true" />{pick("390px 모바일 모아레", "390px Moiré")}</div>
               <div className="mt-0.5 font-mono text-xs font-bold text-good tabular-nums">{`${comparison.moireInterferenceLegacyPercent}% → ${comparison.moireInterferenceAtelierPercent}%`}</div>
             </div>
             <div className="rounded-lg bg-canvas px-2.5 py-2">
-              <div className="flex items-center gap-1 text-[10px] font-semibold text-fg-3"><Focus className="h-3 w-3 text-accent" aria-hidden="true" />{pick("인물 중앙 선명도", "Face Center Lock")}</div>
+              <div className="flex items-center gap-1 text-xs font-semibold text-fg-3"><Focus className="h-3 w-3 text-accent" aria-hidden="true" />{pick("인물 중앙 선명도", "Face Center Lock")}</div>
               <div className="mt-0.5 font-mono text-xs font-bold text-fg tabular-nums">{`${comparison.faceCenterSharpnessPercent}% · ${comparison.peripheryDispersionPx}px`}</div>
             </div>
             <div className="rounded-lg bg-canvas px-2.5 py-2">
-              <div className="flex items-center gap-1 text-[10px] font-semibold text-fg-3"><ShieldCheck className="h-3 w-3 text-good" aria-hidden="true" />{pick("Halo · 피부톤 ΔH", "Halo · Skin ΔH")}</div>
+              <div className="flex items-center gap-1 text-xs font-semibold text-fg-3"><ShieldCheck className="h-3 w-3 text-good" aria-hidden="true" />{pick("Halo · 피부톤 ΔH", "Halo · Skin ΔH")}</div>
               <div className="mt-0.5 font-mono text-xs font-bold text-fg tabular-nums">{`Halo ${comparison.acutanceHaloOvershootAtelier} · ${comparison.skinToneHueDriftDeg}°`}</div>
             </div>
           </div>
@@ -535,7 +535,7 @@ export function StudioAtelierOpticalFilterPanel(props: StudioAtelierOpticalFilte
                 <Layers className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                 {pick("비파괴 필터 스택 · 실행 순서", "Non-Destructive Stack & Order")}
               </span>
-              <span data-testid="active-stage-count" className="font-mono text-[11px] font-semibold text-fg-2 tabular-nums">
+              <span data-testid="active-stage-count" className="font-mono text-xs font-semibold text-fg-2 tabular-nums">
                 {pick(`${wgslShader.activeStageCount}/6 활성`, `${wgslShader.activeStageCount}/6 active`)}
               </span>
             </div>
@@ -546,7 +546,7 @@ export function StudioAtelierOpticalFilterPanel(props: StudioAtelierOpticalFilte
                 return (
                   <li key={item.id} data-testid={`stack-row-${item.id}`} data-stack-index={idx} className="flex items-center justify-between gap-2 py-1.5">
                     <div className="flex min-w-0 items-center gap-2">
-                      <span className="font-mono text-[11px] font-bold text-fg-3 tabular-nums">{String(idx + 1).padStart(2, "0")}</span>
+                      <span className="font-mono text-xs font-bold text-fg-3 tabular-nums">{String(idx + 1).padStart(2, "0")}</span>
                       <Switch
                         checked={item.enabled}
                         onCheckedChange={(checked) => handleToggleStage(item.id, checked)}
@@ -585,7 +585,7 @@ export function StudioAtelierOpticalFilterPanel(props: StudioAtelierOpticalFilte
                 <SlidersHorizontal className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                 {pick("광학 · 조리개 · 깊이 · 스크린톤 · 톤 각도", "Optical · Aperture · Depth · Screentone · Tone")}
               </span>
-              <span className="font-mono text-[11px] text-fg-3 tabular-nums">{`${comparison.lutVerticesCount.toLocaleString("en-US")} pts`}</span>
+              <span className="font-mono text-xs text-fg-3 tabular-nums">{`${comparison.lutVerticesCount.toLocaleString("en-US")} pts`}</span>
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={pick("조리개 날 수", "Aperture blade count")}>
@@ -648,12 +648,12 @@ export function StudioAtelierOpticalFilterPanel(props: StudioAtelierOpticalFilte
             <Code2 className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             {pick("WGSL 컴퓨트 셰이더 코드 보기 (@compute @workgroup_size(8, 8, 1))", "Inspect WGSL Compute Shader (@compute @workgroup_size(8, 8, 1))")}
           </span>
-          <span className="font-mono text-[11px] font-semibold text-fg-2 tabular-nums">
+          <span className="font-mono text-xs font-semibold text-fg-2 tabular-nums">
             {`mask 0x${wgslShader.stageBitmask.toString(16).padStart(2, "0")} · ${wgslShader.bindingCount} bindings · ${wgslShader.storageFormat} · ${wgslShader.lineCount}L`}
           </span>
         </summary>
         <div className="mt-2.5 space-y-2 border-t border-line pt-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-fg-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-fg-2">
             <span className="inline-flex items-center gap-1.5">
               <Eye className="h-3.5 w-3.5 text-cool" aria-hidden="true" />
               {pick("지금 비파괴 필터 스택 순서, 조리개 날 수, LUT 격자, 커튼 비율이 바로 반영된 WGSL 소스예요.", "WGSL source dynamically reflects active filter order, aperture blades, LUT lattice, and curtain ratio.")}
@@ -663,7 +663,7 @@ export function StudioAtelierOpticalFilterPanel(props: StudioAtelierOpticalFilte
               <span>{pick("WGSL 코드 복사", "Copy WGSL")}</span>
             </button>
           </div>
-          <pre data-testid="wgsl-shader-code" className="max-h-72 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] leading-relaxed text-fg">
+          <pre data-testid="wgsl-shader-code" className="max-h-72 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs leading-relaxed text-fg">
             <code>{wgslShader.source}</code>
           </pre>
         </div>
@@ -673,7 +673,7 @@ export function StudioAtelierOpticalFilterPanel(props: StudioAtelierOpticalFilte
       {manualCopy ? (
         <div className="space-y-2">
           <p className="text-xs text-fg-2">{pick(`요청 당시 ${manualCopy.target.toUpperCase()} · 직접 복사`, `Requested ${manualCopy.target.toUpperCase()} · Manual Copy`)}</p>
-          <pre data-testid="filter-manual-copy-preview" className="max-h-56 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] text-fg">{manualCopy.text}</pre>
+          <pre data-testid="filter-manual-copy-preview" className="max-h-56 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs text-fg">{manualCopy.text}</pre>
         </div>
       ) : null}
       <div data-testid="atelier-filter-status" aria-live="polite" className="text-xs font-medium text-fg-2 [word-break:keep-all]">

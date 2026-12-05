@@ -28,7 +28,7 @@ export function InspectorSection({
 }) {
   const body = (
     <>
-      {hint ? <p className="mt-0.5 text-[0.66rem] leading-relaxed text-fg-3 [word-break:keep-all]">{hint}</p> : null}
+      {hint ? <p className="mt-0.5 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">{hint}</p> : null}
       <div className="mt-2 space-y-2">{children}</div>
     </>
   );
@@ -68,7 +68,7 @@ export function InspectorNote({ tone = "muted", children }: { readonly tone?: "m
   return (
     <p
       className={cn(
-        "flex items-start gap-1.5 rounded-lg border px-2.5 py-2 text-[0.66rem] leading-relaxed [word-break:keep-all]",
+        "flex items-start gap-1.5 rounded-lg border px-2.5 py-2 text-xs leading-relaxed [word-break:keep-all]",
         tone === "warn" ? "border-warn/45 bg-warn/10 text-warn" : "border-dashed border-line bg-card/50 text-fg-3",
       )}
     >
@@ -110,8 +110,8 @@ export function InspectorToggleRow({
       )}
     >
       <span className="min-w-0">
-        <span className={cn("block text-[0.72rem] font-bold", checked ? "text-accent" : "text-fg-2")}>{label}</span>
-        {hint ? <span className="mt-0.5 block text-[0.62rem] leading-relaxed text-fg-3">{hint}</span> : null}
+        <span className={cn("block text-xs font-bold", checked ? "text-accent" : "text-fg-2")}>{label}</span>
+        {hint ? <span className="mt-0.5 block text-xs leading-relaxed text-fg-3">{hint}</span> : null}
       </span>
       <SwitchIndicator checked={checked} />
     </button>

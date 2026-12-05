@@ -18,8 +18,8 @@ export function ReviewStat({
 }) {
   useBilingualI18nRevision();
   return (
-    <div className="rounded-xl border border-line bg-panel p-3">
-      <p className="text-[0.65rem] text-fg-3">{label}</p>
+    <div className="rounded-xl bg-raised/65 p-3">
+      <p className="text-xs text-fg-3">{label}</p>
       <b className="mt-1 block truncate text-lg text-fg">{value}</b>
     </div>
   );
@@ -47,18 +47,18 @@ export function ReviewThreadCard({
     <article
       data-testid={`review-thread-card-${thread.id}`}
       className={cn(
-        "rounded-xl border p-3 transition-colors",
+        "rounded-xl p-3 transition-colors",
         thread.status === "resolved"
-          ? "border-success/25 bg-success-soft/10"
+          ? "bg-success-soft/15"
           : thread.kind === "change-request"
-            ? "border-danger/30 bg-danger-soft/10"
-            : "border-line bg-card",
+            ? "bg-danger-soft/15"
+            : "bg-card",
         highlighted && "ring-2 ring-accent",
       )}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[0.62rem] font-black uppercase tracking-wide text-accent">
+          <span className="text-xs font-bold uppercase tracking-wide text-accent">
             {thread.kind}
           </span>
           <b className="ml-1 text-xs text-fg">{thread.targetId}</b>
@@ -66,13 +66,13 @@ export function ReviewThreadCard({
             <button
               type="button"
               onClick={onFocusPin}
-              className="rounded-full border border-line bg-panel px-2 py-0.5 text-[0.62rem] font-semibold text-fg-3 hover:border-accent/45 hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="rounded-full bg-raised px-2 py-0.5 text-xs font-semibold text-fg-3 hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               {`${thread.pinCoordinate.cutId} (${Math.round(thread.pinCoordinate.xPercent)}%, ${Math.round(thread.pinCoordinate.yPercent)}%)`}
             </button>
           ) : null}
         </div>
-        <span className="text-[0.65rem] font-bold text-fg-3">
+        <span className="text-xs font-bold text-fg-3">
           {thread.status === "resolved"
             ? (bt("해결됨", "Resolved"))
             : (bt("열림", "Open"))}

@@ -101,7 +101,7 @@ export function ProductionRoleTaskInspector({ aggregate, task, gate, canEdit, ex
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-semibold text-accent">{productionProcessLabel(aggregate, task.processKey, bt)} · {episodeId ?? task.scope.id}</p>
-          <h2 className="mt-1 text-lg font-black leading-6 text-fg">{task.title}</h2>
+          <h2 className="mt-1 text-lg font-bold leading-6 text-fg">{task.title}</h2>
         </div>
         <ProductionPill>{taskStatusLabel(task.status, bt)}</ProductionPill>
       </header>

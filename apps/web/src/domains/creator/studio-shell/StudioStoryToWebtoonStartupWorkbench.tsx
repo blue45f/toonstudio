@@ -1,4 +1,4 @@
-import { Clapperboard, Code2, Lock, Sparkles, Wand2 } from "lucide-react";
+import { Clapperboard, Code2, Lock, Compass, Wand2 } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { cn } from "@/shared/lib/utils";
@@ -331,7 +331,7 @@ export function StudioStoryToWebtoonStartupWorkbench({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
           <Wand2 size={14} className="text-accent" aria-hidden="true" />
-          <span className="text-[0.7rem] font-black text-fg">
+          <span className="text-xs font-bold text-fg">
             {ko
               ? "스토리 → 웹툰 즉시 변환 & 실시간 마크업·다국어 식자 워크벤치 (LlamaGen · 투닝플러스 · Mangaplay · 젠툰 · 인서툰 · Mantra · Ichigo 내재화)"
               : "Story-to-Webtoon Instant Converter & Live Markup / OCR Workbench (LlamaGen · Tooning Plus · Mangaplay · GenToon · Insertoon · Mantra · Ichigo)"}
@@ -340,7 +340,7 @@ export function StudioStoryToWebtoonStartupWorkbench({
         <div className="flex flex-wrap items-center gap-1.5">
           <span
             data-testid="story-to-webtoon-dna-badge"
-            className="inline-flex items-center gap-1 rounded-full bg-accent/15 px-2.5 py-0.5 font-mono text-[0.6rem] font-bold text-accent"
+            className="inline-flex items-center gap-1 rounded-full bg-accent/15 px-2.5 py-0.5 font-mono text-xs font-bold text-accent"
           >
             <Lock size={11} aria-hidden="true" />
             {characterDnaLocked
@@ -353,7 +353,7 @@ export function StudioStoryToWebtoonStartupWorkbench({
           </span>
           <span
             data-testid="story-to-webtoon-provenance-badge"
-            className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2.5 py-0.5 font-mono text-[0.6rem] font-bold text-success"
+            className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2.5 py-0.5 font-mono text-xs font-bold text-success"
           >
             {provenanceShieldLocked
               ? ko
@@ -366,7 +366,7 @@ export function StudioStoryToWebtoonStartupWorkbench({
         </div>
       </div>
 
-      <p className="mt-1 text-[0.64rem] leading-4 text-fg-2">
+      <p className="mt-1 text-xs leading-4 text-fg-2">
         {ko
           ? "한 줄 줄거리(LlamaGen·투닝플러스 Stories)나 AI-Free 코믹 마크업 대본(Mangaplay Fountain)을 입력하면 3D 카메라·포즈 연출, 캐릭터 일관성 시드(젠툰·KomikoAI), 6개국어 OCR/식자(Mantra·Ichigo·Mokuro·letr.ai) 및 숏폼 릴스 타임코드(오노마AI 인서툰)까지 즉시 웹툰 컷으로 변환해요."
           : "Enter a story logline (LlamaGen / Tooning Plus Stories) or AI-Free comic markup (Mangaplay Fountain) to instantly generate webtoon panels with 3D camera/pose framing, Character DNA locks (GenToon / KomikoAI), 6-language OCR typesetting (Mantra / Ichigo / Mokuro / LETR AI), and Shorts/Reels timecodes (Onoma AI Insertoon)."}
@@ -387,13 +387,13 @@ export function StudioStoryToWebtoonStartupWorkbench({
             setCustomScript("");
           }}
           className={cn(
-            "inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[0.64rem] font-bold transition-colors",
+            "inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors",
             engineMode === "llamagen-tooning-ai"
               ? "border-accent bg-accent-soft text-accent"
               : "border-line bg-card text-fg-2 hover:border-accent/40",
           )}
         >
-          <Sparkles size={12} aria-hidden="true" />
+          <Compass size={12} aria-hidden="true" />
           {ko
             ? "① 스토리 → 웹툰 원클릭 변환 (LlamaGen · 투닝플러스 · 젠툰)"
             : "1. One-Click Story-to-Webtoon (LlamaGen · Tooning Plus · GenToon)"}
@@ -407,7 +407,7 @@ export function StudioStoryToWebtoonStartupWorkbench({
             setCustomScript("");
           }}
           className={cn(
-            "inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[0.64rem] font-bold transition-colors",
+            "inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors",
             engineMode === "mangaplay-fountain-markup"
               ? "border-accent bg-accent-soft text-accent"
               : "border-line bg-card text-fg-2 hover:border-accent/40",
@@ -427,7 +427,7 @@ export function StudioStoryToWebtoonStartupWorkbench({
             setLayoutFormat("instatoon-4cut-reels");
           }}
           className={cn(
-            "inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[0.64rem] font-bold transition-colors",
+            "inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors",
             engineMode === "insertoon-shorts-packager"
               ? "border-accent bg-accent-soft text-accent"
               : "border-line bg-card text-fg-2 hover:border-accent/40",
@@ -447,7 +447,7 @@ export function StudioStoryToWebtoonStartupWorkbench({
             setSimulreleaseLang("EN");
           }}
           className={cn(
-            "inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[0.64rem] font-bold transition-colors",
+            "inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors",
             engineMode === "mantra-ichigo-ocr-typesetter"
               ? "border-accent bg-accent-soft text-accent"
               : "border-line bg-card text-fg-2 hover:border-accent/40",
@@ -467,7 +467,7 @@ export function StudioStoryToWebtoonStartupWorkbench({
             setLayoutFormat("instatoon-4cut-reels");
           }}
           className={cn(
-            "inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[0.64rem] font-bold transition-colors",
+            "inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors",
             engineMode === "domoai-vidu-cavalry-motion"
               ? "border-accent bg-accent-soft text-accent"
               : "border-line bg-card text-fg-2 hover:border-accent/40",
@@ -488,13 +488,13 @@ export function StudioStoryToWebtoonStartupWorkbench({
             setLayoutFormat("vertical-webtoon-scroll");
           }}
           className={cn(
-            "inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[0.64rem] font-bold transition-colors",
+            "inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors",
             engineMode === "iclight-instantid-yolo-relight"
               ? "border-accent bg-accent-soft text-accent"
               : "border-line bg-card text-fg-2 hover:border-accent/40",
           )}
         >
-          <Sparkles size={12} aria-hidden="true" />
+          <Compass size={12} aria-hidden="true" />
           {ko
             ? "⑥ 2D 법선 재조명 & 만화 컷·말풍선 검출 (IC-Light · Clipdrop · InstantID · YOLOv8) (미리보기)"
             : "6. 2D Normal Relighting & Comic Detector (IC-Light · Clipdrop · InstantID · YOLOv8) (preview)"}
@@ -504,9 +504,9 @@ export function StudioStoryToWebtoonStartupWorkbench({
           data-testid="story-to-webtoon-mode-clo3d-acon-worldlabs-3dgs-stage"
           aria-pressed={engineMode === "clo3d-acon-worldlabs-3dgs-stage"}
           onClick={() => setEngineMode("clo3d-acon-worldlabs-3dgs-stage")}
-          className={cn("inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[0.64rem] font-bold transition-colors", engineMode === "clo3d-acon-worldlabs-3dgs-stage" ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:border-accent/40")}
+          className={cn("inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors", engineMode === "clo3d-acon-worldlabs-3dgs-stage" ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:border-accent/40")}
         >
-          <Sparkles size={12} aria-hidden="true" />
+          <Compass size={12} aria-hidden="true" />
           {ko ? "⑦ 3D 의상 드레이프·3DGS·6패스 LT 스테이징 (CLO 3D · ACON3D · World Labs · Shapr3D)" : "7. 3D Garment Drape, 3DGS & 6-Pass LT Stage (CLO 3D · ACON3D · World Labs · Shapr3D)"}
         </button>
         <button
@@ -514,7 +514,7 @@ export function StudioStoryToWebtoonStartupWorkbench({
           data-testid="story-to-webtoon-mode-rask-heygen-audio2face-130lang-dub"
           aria-pressed={engineMode === "rask-heygen-audio2face-130lang-dub"}
           onClick={() => setEngineMode("rask-heygen-audio2face-130lang-dub")}
-          className={cn("inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[0.64rem] font-bold transition-colors", engineMode === "rask-heygen-audio2face-130lang-dub" ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:border-accent/40")}
+          className={cn("inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors", engineMode === "rask-heygen-audio2face-130lang-dub" ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:border-accent/40")}
         >
           <Clapperboard size={12} aria-hidden="true" />
           {ko ? "⑧ 130개국어 보이스클로닝·Audio2Face 립싱크 & 스템 마스터링 (Rask AI · HeyGen · Krisp)" : "8. 130-Lang Voice-Clone, Audio2Face Lip-Sync & Stem Mastering (Rask AI · HeyGen · Krisp)"}
@@ -524,7 +524,7 @@ export function StudioStoryToWebtoonStartupWorkbench({
           data-testid="story-to-webtoon-mode-comicstudio-vellum-comiket-print-preflight"
           aria-pressed={engineMode === "comicstudio-vellum-comiket-print-preflight"}
           onClick={() => { setEngineMode("comicstudio-vellum-comiket-print-preflight"); setLayoutFormat("manga-page-spread"); }}
-          className={cn("inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[0.64rem] font-bold transition-colors", engineMode === "comicstudio-vellum-comiket-print-preflight" ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:border-accent/40")}
+          className={cn("inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors", engineMode === "comicstudio-vellum-comiket-print-preflight" ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:border-accent/40")}
         >
           <Code2 size={12} aria-hidden="true" />
           {ko ? "⑨ 상업지/단행본 인쇄 조판(잠자리표·모아레 0%) & 98대 포털 투고 (ComicStudio · Vellum · Comiket)" : "9. Print Trim-Bleed Layout & 98-Portal Submission Preflight (ComicStudio · Vellum · Comiket)"}
@@ -534,7 +534,7 @@ export function StudioStoryToWebtoonStartupWorkbench({
           data-testid="story-to-webtoon-mode-smartling-crowdin-glossary-720locale-qa"
           aria-pressed={engineMode === "smartling-crowdin-glossary-720locale-qa"}
           onClick={() => setEngineMode("smartling-crowdin-glossary-720locale-qa")}
-          className={cn("inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[0.64rem] font-bold transition-colors", engineMode === "smartling-crowdin-glossary-720locale-qa" ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:border-accent/40")}
+          className={cn("inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors", engineMode === "smartling-crowdin-glossary-720locale-qa" ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:border-accent/40")}
         >
           <Wand2 size={12} aria-hidden="true" />
           {ko ? "⑩ 세계관 고유명사 글로서리 잠금 & 720+ 국가/75개 언어 QA (Smartling · Crowdin · MemoQ)" : "10. Lore Glossary Lock & 720+ Country / 75-Language QA (Smartling · Crowdin · MemoQ)"}
@@ -544,7 +544,7 @@ export function StudioStoryToWebtoonStartupWorkbench({
           data-testid="story-to-webtoon-mode-cascadeur-plask-live2d-mocap-rig"
           aria-pressed={engineMode === "cascadeur-plask-live2d-mocap-rig"}
           onClick={() => setEngineMode("cascadeur-plask-live2d-mocap-rig")}
-          className={cn("inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[0.64rem] font-bold transition-colors", engineMode === "cascadeur-plask-live2d-mocap-rig" ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:border-accent/40")}
+          className={cn("inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors", engineMode === "cascadeur-plask-live2d-mocap-rig" ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:border-accent/40")}
         >
           <Clapperboard size={12} aria-hidden="true" />
           {ko ? "⑪ 웹캠 모션캡처·물리 무게중심 IK & Live2D 메쉬 리깅 (Cascadeur · Plask AI · Live2D)" : "11. Webcam Mocap, Physics CoM IK & Live2D Mesh Rigging (Cascadeur · Plask AI · Live2D)"}
@@ -554,7 +554,7 @@ export function StudioStoryToWebtoonStartupWorkbench({
           data-testid="story-to-webtoon-mode-kitsu-shotgrid-c2pa-escrow-delivery"
           aria-pressed={engineMode === "kitsu-shotgrid-c2pa-escrow-delivery"}
           onClick={() => setEngineMode("kitsu-shotgrid-c2pa-escrow-delivery")}
-          className={cn("inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[0.64rem] font-bold transition-colors", engineMode === "kitsu-shotgrid-c2pa-escrow-delivery" ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:border-accent/40")}
+          className={cn("inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors", engineMode === "kitsu-shotgrid-c2pa-escrow-delivery" ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:border-accent/40")}
         >
           <Lock size={12} aria-hidden="true" />
           {ko ? "⑫ 8단계 공정 샷 승인·30/30/40 에스크로 & 로컬 해시 납품 점검표 (Kitsu · ShotGrid 참조 프리뷰)" : "12. 8-Stage Shot Sign-Off, 30/30/40 Escrow & Local Hash Delivery Checklist (Kitsu · ShotGrid Preview)"}
@@ -574,7 +574,7 @@ export function StudioStoryToWebtoonStartupWorkbench({
                 aria-pressed={active}
                 onClick={() => handleSelectPreset(preset.id)}
                 className={cn(
-                  "rounded-md border px-2 py-0.5 text-[0.62rem] font-semibold transition-colors",
+                  "rounded-md border px-2 py-0.5 text-xs font-semibold transition-colors",
                   active
                     ? "border-accent bg-accent/15 text-accent"
                     : "border-line bg-card text-fg-2 hover:border-accent/40",
@@ -592,7 +592,7 @@ export function StudioStoryToWebtoonStartupWorkbench({
             data-testid="story-to-webtoon-dna-toggle"
             aria-pressed={characterDnaLocked}
             onClick={() => setCharacterDnaLocked((prev) => !prev)}
-            className="rounded-md border border-line bg-card px-2 py-0.5 text-[0.6rem] font-bold text-fg-2 hover:border-accent/40"
+            className="rounded-md border border-line bg-card px-2 py-0.5 text-xs font-bold text-fg-2 hover:border-accent/40"
           >
             {ko ? "DNA 시드 잠금 전환" : "Toggle DNA Lock"}
           </button>
@@ -601,7 +601,7 @@ export function StudioStoryToWebtoonStartupWorkbench({
             data-testid="story-to-webtoon-provenance-toggle"
             aria-pressed={provenanceShieldLocked}
             onClick={() => setProvenanceShieldLocked((prev) => !prev)}
-            className="rounded-md border border-line bg-card px-2 py-0.5 text-[0.6rem] font-bold text-fg-2 hover:border-accent/40"
+            className="rounded-md border border-line bg-card px-2 py-0.5 text-xs font-bold text-fg-2 hover:border-accent/40"
           >
             {ko ? "로컬 출처·No-AI 배지 전환" : "Toggle Local Provenance/No-AI Badge"}
           </button>
@@ -617,7 +617,7 @@ export function StudioStoryToWebtoonStartupWorkbench({
                 data-testid={`story-to-webtoon-lang-${lang}`}
                 aria-pressed={simulreleaseLang === lang}
                 onClick={() => setSimulreleaseLang(lang)}
-                className={cn("rounded px-1.5 py-0.5 font-mono text-[0.56rem] font-bold transition-colors", simulreleaseLang === lang ? "bg-accent text-on-accent" : "text-fg-3 hover:text-fg")}
+                className={cn("rounded px-1.5 py-0.5 font-mono text-xs font-bold transition-colors", simulreleaseLang === lang ? "bg-accent text-on-accent" : "text-fg-3 hover:text-fg")}
               >
                 {lang}
               </button>
@@ -634,7 +634,7 @@ export function StudioStoryToWebtoonStartupWorkbench({
               data-testid={`story-to-webtoon-format-${fmt.id}`}
               aria-pressed={layoutFormat === fmt.id}
               onClick={() => setLayoutFormat(fmt.id)}
-              className={cn("rounded-md border px-2 py-0.5 text-[0.6rem] font-bold transition-colors", layoutFormat === fmt.id ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-3 hover:border-accent/40")}
+              className={cn("rounded-md border px-2 py-0.5 text-xs font-bold transition-colors", layoutFormat === fmt.id ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-3 hover:border-accent/40")}
             >
               {ko ? fmt.ko : fmt.en}
             </button>
@@ -642,7 +642,7 @@ export function StudioStoryToWebtoonStartupWorkbench({
         </div>
       </div>
 
-      <div data-testid="story-to-webtoon-deep-engine-controls" className="mt-2 flex flex-wrap items-center justify-between gap-1.5 rounded-lg border border-line bg-card/90 px-2.5 py-1.5 text-[0.58rem]">
+      <div data-testid="story-to-webtoon-deep-engine-controls" className="mt-2 flex flex-wrap items-center justify-between gap-1.5 rounded-lg border border-line bg-card/90 px-2.5 py-1.5 text-xs">
         <div className="flex flex-wrap items-center gap-1">
           <span className="font-bold text-accent">{ko ? "심층 파이프라인 프리셋:" : "Deep Pipeline Presets:"}</span>
           <button type="button" data-testid="story-to-webtoon-lens-toggle" onClick={() => setLens6PassPreset((p) => (p === "35mm-6pass" ? "18mm-6pass" : p === "18mm-6pass" ? "85mm-rim" : "35mm-6pass"))} className="rounded border border-line bg-panel px-1.5 py-0.5 font-semibold text-fg-2 hover:border-accent/40">
@@ -664,7 +664,7 @@ export function StudioStoryToWebtoonStartupWorkbench({
             {ko ? `검수·납품: ${escrowDeliveryGate === "kitsu-30-30-40-c2pa" ? "Kitsu 30/30/40 에스크로+출처배지 프리뷰" : escrowDeliveryGate === "shotgrid-p4-lock" ? "ShotGrid+P4 바이너리 잠금 프리뷰" : "로컬 해시 납품 점검표 미리보기"}` : `Delivery/Escrow: ${escrowDeliveryGate === "kitsu-30-30-40-c2pa" ? "Kitsu 30/30/40 Escrow+Provenance Badge Preview" : escrowDeliveryGate === "shotgrid-p4-lock" ? "ShotGrid+P4 Binary Lock Preview" : "Local Hash Delivery Checklist Preview"}`}
           </button>
         </div>
-        <span className="font-mono text-[0.55rem] text-fg-3">
+        <span className="font-mono text-xs text-fg-3">
           {ko ? `활성 엔진: ${engineMode} · 모아레 0%` : `Active Engine: ${engineMode} · Moire 0%`}
         </span>
       </div>
@@ -672,21 +672,21 @@ export function StudioStoryToWebtoonStartupWorkbench({
       <div className="mt-2.5 grid gap-2.5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
         <div className="flex flex-col justify-between rounded-lg border border-line bg-card p-2.5">
           <div>
-            <label htmlFor="story-to-webtoon-script-textarea" className="block text-[0.64rem] font-bold text-fg">
+            <label htmlFor="story-to-webtoon-script-textarea" className="block text-xs font-bold text-fg">
               {engineMode === "mangaplay-fountain-markup"
                 ? ko ? "Mangaplay Fountain 코믹 마크업 대본 입력 (타이핑 즉시 우측 콘티 변환)" : "Mangaplay Fountain Comic Markup Input (Live Storyboard Sync)"
                 : ko ? "줄거리·시나리오·웹소설 원문 입력 (자동 컷 분할 & 3D 카메라 매칭)" : "Story Logline or Novel Input (Auto Panel Breakdown & 3D Camera Match)"}
             </label>
-            <textarea id="story-to-webtoon-script-textarea" data-testid="story-to-webtoon-input" rows={5} value={displayedInputText} onChange={(e) => setCustomScript(e.target.value)} className="mt-1.5 w-full rounded-md border border-line bg-panel p-2 font-mono text-[0.62rem] leading-4 text-fg focus:border-accent focus:outline-none" />
+            <textarea id="story-to-webtoon-script-textarea" data-testid="story-to-webtoon-input" rows={5} value={displayedInputText} onChange={(e) => setCustomScript(e.target.value)} className="mt-1.5 w-full rounded-md border border-line bg-panel p-2 font-mono text-xs leading-4 text-fg focus:border-accent focus:outline-none" />
           </div>
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5 text-[0.6rem] text-fg-3">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5 text-xs text-fg-3">
             <span>
               {ko
                 ? `자동 분할 ${generatedCuts.length}컷 · 포맷: ${layoutFormat} · 총 쇼츠 길이 ${generatedCuts.reduce((acc, c) => acc + c.shortsDurationSec, 0).toFixed(1)}초`
                 : `Auto-split ${generatedCuts.length} panels · Format: ${layoutFormat} · Shorts duration ${generatedCuts.reduce((acc, c) => acc + c.shortsDurationSec, 0).toFixed(1)}s`}
             </span>
             {onSelectWorkspacePreset ? (
-              <button type="button" data-testid="story-to-webtoon-apply-canvas" onClick={() => onSelectWorkspacePreset("storyboard")} className="rounded-md bg-accent px-2.5 py-1 text-[0.62rem] font-bold text-on-accent hover:opacity-95">
+              <button type="button" data-testid="story-to-webtoon-apply-canvas" onClick={() => onSelectWorkspacePreset("storyboard")} className="rounded-md bg-accent px-2.5 py-1 text-xs font-bold text-on-accent hover:opacity-95">
                 {ko ? "이 컷 구성을 스튜디오 캔버스로 열기" : "Open Panel Plan in Studio Canvas"}
               </button>
             ) : null}
@@ -698,18 +698,18 @@ export function StudioStoryToWebtoonStartupWorkbench({
           {generatedCuts.map((cut) => {
             const isInpainted = inpaintedCutIndex === cut.cutNumber;
             return (
-              <div key={cut.cutNumber} data-testid={`story-to-webtoon-cut-${cut.cutNumber}`} className={cn("flex flex-col justify-between rounded-lg border p-2 text-[0.62rem] transition-colors", isInpainted ? "border-accent bg-accent-soft/25" : "border-line bg-card")}>
+              <div key={cut.cutNumber} data-testid={`story-to-webtoon-cut-${cut.cutNumber}`} className={cn("flex flex-col justify-between rounded-lg border p-2 text-xs transition-colors", isInpainted ? "border-accent bg-accent-soft/25" : "border-line bg-card")}>
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-1">
-                    <span className="font-black text-accent">{`CUT 0${cut.cutNumber} · ${cut.aspectRatio}`}</span>
+                    <span className="font-bold text-accent">{`CUT 0${cut.cutNumber} · ${cut.aspectRatio}`}</span>
                     <div className="flex items-center gap-1">
-                      <span data-testid={`story-to-webtoon-koma-tension-${cut.cutNumber}`} className="rounded bg-success/15 px-1.5 py-0.5 font-mono text-[0.55rem] font-bold text-success">
+                      <span data-testid={`story-to-webtoon-koma-tension-${cut.cutNumber}`} className="rounded bg-success/15 px-1.5 py-0.5 font-mono text-xs font-bold text-success">
                         {ko ? `코마 텐션 ${92 + cut.cutNumber}% · ${simulreleaseLang} 식자` : `Koma Tension ${92 + cut.cutNumber}% · ${simulreleaseLang} Lettering`}
                       </span>
-                      <span className="rounded bg-panel px-1.5 py-0.5 font-mono text-[0.56rem] text-fg-3">{characterDnaLocked ? cut.characterDnaSeed : "DNA-FREE"}</span>
+                      <span className="rounded bg-panel px-1.5 py-0.5 font-mono text-xs text-fg-3">{characterDnaLocked ? cut.characterDnaSeed : "DNA-FREE"}</span>
                     </div>
                   </div>
-                  <div className="mt-1 flex flex-wrap gap-1 text-[0.58rem] text-fg-2">
+                  <div className="mt-1 flex flex-wrap gap-1 text-xs text-fg-2">
                     <span className="rounded border border-line bg-panel px-1.5 py-0.5 font-semibold">{ko ? cut.shotAngleKo : cut.shotAngleEn}</span>
                     <span className="rounded border border-line bg-panel px-1.5 py-0.5">{ko ? cut.pose3dPresetKo : cut.pose3dPresetEn}</span>
                   </div>
@@ -719,8 +719,8 @@ export function StudioStoryToWebtoonStartupWorkbench({
                   </div>
                 </div>
                 <div className="mt-1.5 flex items-center justify-between gap-1 pt-1">
-                  <span className="font-mono text-[0.58rem] font-extrabold text-accent">SFX: {ko ? cut.sfxKo : cut.sfxEn} · {cut.shortsDurationSec.toFixed(1)}s</span>
-                  <button type="button" data-testid={`story-to-webtoon-inpaint-cut-${cut.cutNumber}`} aria-pressed={isInpainted} onClick={() => setInpaintedCutIndex(cut.cutNumber)} className="rounded border border-line bg-panel px-1.5 py-0.5 text-[0.56rem] font-bold text-fg-2 hover:border-accent/50 hover:text-accent"
+                  <span className="font-mono text-xs font-extrabold text-accent">SFX: {ko ? cut.sfxKo : cut.sfxEn} · {cut.shortsDurationSec.toFixed(1)}s</span>
+                  <button type="button" data-testid={`story-to-webtoon-inpaint-cut-${cut.cutNumber}`} aria-pressed={isInpainted} onClick={() => setInpaintedCutIndex(cut.cutNumber)} className="rounded border border-line bg-panel px-1.5 py-0.5 text-xs font-bold text-fg-2 hover:border-accent/50 hover:text-accent"
                     title={ko ? "그림을 고치려면 그림 레이어의 ‘AI로 지우기·채우기·넓히기’를 쓰세요" : "To change the art, use “Erase, fill and expand with AI” on the image layer"}>
                     {isInpainted ? (ko ? "수정할 컷 표시됨" : "Marked for revision") : (ko ? "수정할 컷으로 표시" : "Mark for revision")}
                   </button>

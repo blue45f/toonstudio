@@ -206,7 +206,7 @@ export function StudioBg3dInferenceHud({
               )}
               <div className="min-w-0">
                 <p className="truncate font-bold">{result ? result.label : "추론 대기"}</p>
-                <p className="truncate text-[0.62rem] text-fg-3">
+                <p className="truncate text-xs text-fg-3">
                   {result?.detail ?? "커서를 움직이면 끝점, 중간점, 축 정렬을 찾아 표시해요."}
                 </p>
               </div>
@@ -214,7 +214,7 @@ export function StudioBg3dInferenceHud({
             <output
               aria-label="현재 길이"
               data-testid="bg3d-inference-length"
-              className="shrink-0 rounded-full border border-line bg-card px-2.5 py-1 text-[0.7rem] font-bold tabular-nums text-fg"
+              className="shrink-0 rounded-full border border-line bg-card px-2.5 py-1 text-xs font-bold tabular-nums text-fg"
             >
               {lengthLabel ?? "길이 —"}
             </output>
@@ -226,13 +226,13 @@ export function StudioBg3dInferenceHud({
             className="flex min-h-6 flex-wrap items-center gap-1.5"
           >
             {badges.length === 0 ? (
-              <li className="text-[0.62rem] text-fg-3">잠금 없음</li>
+              <li className="text-xs text-fg-3">잠금 없음</li>
             ) : (
               badges.map((badge) => (
                 <li
                   key={badge.id}
                   data-testid={`bg3d-inference-badge-${badge.id}`}
-                  className="inline-flex min-h-6 items-center gap-1.5 rounded-full border border-accent/45 bg-accent-soft px-2 text-[0.64rem] font-bold text-fg"
+                  className="inline-flex min-h-6 items-center gap-1.5 rounded-full border border-accent/45 bg-accent-soft px-2 text-xs font-bold text-fg"
                 >
                   {badge.axis ? <AxisSwatch axis={badge.axis} /> : null}
                   {badge.text}
@@ -311,7 +311,7 @@ export function StudioBg3dInferenceHud({
             />
           ) : null}
 
-          <p className="text-[0.62rem] leading-relaxed text-fg-3">
+          <p className="text-xs leading-relaxed text-fg-3">
             <kbd className="rounded border border-line px-1">→</kbd> X ·{" "}
             <kbd className="rounded border border-line px-1">←</kbd> Z ·{" "}
             <kbd className="rounded border border-line px-1">↑</kbd> Y ·{" "}

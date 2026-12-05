@@ -65,7 +65,7 @@ export function StudioInspectorBubbleShadowControls({
 
   return (
     <div className="mt-2.5 space-y-2.5 border-t border-line/40 pt-2.5">
-      <p className="text-[0.66rem] font-semibold uppercase tracking-wider text-fg-3">
+      <p className="text-xs font-semibold uppercase tracking-wider text-fg-3">
         말풍선 그림자 (Shadow)
       </p>
 

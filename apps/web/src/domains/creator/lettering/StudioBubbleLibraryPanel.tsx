@@ -105,7 +105,7 @@ export function StudioBubbleLibraryPanel({
               "이름·감정·용도 검색",
               "studio.bubble.library.searchPlaceholder",
             )}
-            className="min-h-11 w-full rounded-xl border border-line/60 bg-card/80 py-2 pl-9 pr-12 text-[0.7rem] text-fg outline-none transition-colors placeholder:text-fg-3/80 focus:border-accent/45 focus:bg-card"
+            className="min-h-11 w-full rounded-xl border border-line/60 bg-card/80 py-2 pl-9 pr-12 text-xs text-fg outline-none transition-colors placeholder:text-fg-3/80 focus:border-accent/45 focus:bg-card"
           />
           {query ? (
             <button
@@ -124,7 +124,7 @@ export function StudioBubbleLibraryPanel({
               <X size={15} aria-hidden />
             </button>
           ) : (
-            <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded border border-line/60 bg-canvas/70 px-1.5 py-0.5 text-[0.58rem] font-medium text-fg-3">
+            <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded border border-line/60 bg-canvas/70 px-1.5 py-0.5 text-xs font-medium text-fg-3">
               /
             </kbd>
           )}
@@ -137,7 +137,7 @@ export function StudioBubbleLibraryPanel({
             aria-pressed={favoritesOnly}
             onClick={() => setFavoritesOnly((current) => !current)}
             className={cn(
-              "inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-2.5 text-[0.66rem] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+              "inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
               favoritesOnly
                 ? "border-accent/35 bg-accent-soft text-accent"
                 : "border-line/60 bg-card/70 text-fg-2 hover:bg-raised",
@@ -159,7 +159,7 @@ export function StudioBubbleLibraryPanel({
               type="button"
               data-studio-bubble-repeat-last={lastUsedVariant.id}
               onClick={() => onInsertBubble(lastUsedVariant.id)}
-              className="inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-xl border border-line/60 bg-card/70 px-2.5 text-[0.66rem] font-medium text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-xl border border-line/60 bg-card/70 px-2.5 text-xs font-medium text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               <Clock3 size={14} aria-hidden className="shrink-0" />
               <span className="truncate">
@@ -177,7 +177,7 @@ export function StudioBubbleLibraryPanel({
             role="status"
             aria-live="polite"
             data-studio-bubble-result-count="true"
-            className="ml-auto inline-flex min-h-11 items-center text-[0.62rem] tabular-nums text-fg-3"
+            className="ml-auto inline-flex min-h-11 items-center text-xs tabular-nums text-fg-3"
           >
             {visibleVariantCount}
             {localizeText(t, "개", "studio.bubble.library.countSuffix")}
@@ -202,7 +202,7 @@ export function StudioBubbleLibraryPanel({
             >
               <h3
                 id={`studio-bubble-section-${sectionIndex}`}
-                className="mb-1.5 flex items-center gap-1.5 px-1 text-[0.62rem] font-semibold text-fg-3"
+                className="mb-1.5 flex items-center gap-1.5 px-1 text-xs font-semibold text-fg-3"
               >
                 {section.kind === "favorite" ? (
                   <Star
@@ -263,7 +263,7 @@ export function StudioBubbleLibraryPanel({
                         <span className="mt-1.5 block text-[0.78rem] font-semibold tracking-tight text-fg">
                           {variant.label}
                         </span>
-                        <span className="mt-0.5 block text-[0.6rem] leading-snug text-fg-3">
+                        <span className="mt-0.5 block text-xs leading-snug text-fg-3">
                           {variant.hint}
                         </span>
                       </button>
@@ -300,7 +300,7 @@ export function StudioBubbleLibraryPanel({
           ))
         ) : (
           <div className="rounded-2xl border border-dashed border-line/70 bg-canvas/30 px-4 py-6 text-center">
-            <p className="text-[0.72rem] font-semibold text-fg-2">
+            <p className="text-xs font-semibold text-fg-2">
               {localizeText(
                 t,
                 favoritesOnly
@@ -311,7 +311,7 @@ export function StudioBubbleLibraryPanel({
                   : "studio.bubble.library.emptySearch",
               )}
             </p>
-            <p className="mt-1 text-[0.62rem] leading-relaxed text-fg-3">
+            <p className="mt-1 text-xs leading-relaxed text-fg-3">
               {localizeText(
                 t,
                 "감정·용도·한국어/영어 키워드로 다시 찾아보세요.",
@@ -325,7 +325,7 @@ export function StudioBubbleLibraryPanel({
                 setFavoritesOnly(false);
                 searchInputRef.current?.focus();
               }}
-              className="mt-3 min-h-11 rounded-xl border border-line/60 bg-card px-3 text-[0.68rem] font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="mt-3 min-h-11 rounded-xl border border-line/60 bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               {localizeText(t, "전체 말풍선 보기", "studio.bubble.library.reset")}
             </button>

@@ -33,6 +33,7 @@ import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { SiteLinkCard } from "@/domains/legal/public/site-link-card";
 import { MySpaceDailyPulseRibbon } from "./MySpaceDailyPulseRibbon";
 import { MySpaceVaultAndRestBar } from "./MySpaceVaultAndRestBar";
+import { buildMySpaceSummaryCsv } from "./my-space-summary-csv";
 import { SitePageHeader } from "@/domains/legal/public/site-page-header";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { FriendlyQuickGuide } from "@/shared/components/purpose-experience-stage";
@@ -61,43 +62,6 @@ const VALID_CATEGORIES: readonly MySpaceCategory[] = ["all", "reader", "creator"
 
 function isMySpaceCategory(value: string): value is MySpaceCategory {
   return (VALID_CATEGORIES as readonly string[]).includes(value);
-}
-
-export interface MySpaceSummaryCsvInput {
-  exportedAt: string;
-  roleFilter: string;
-  searchQuery: string;
-  readsCount: number;
-  ratingsCount: number;
-  collectionsCount: number;
-  recentEntries: ReadonlyArray<{ id: string; href: string; visitedAt: number }>;
-  destinations: ReadonlyArray<readonly [string, string, string, string]>;
-}
-
-export function escapeMySpaceCsvCell(raw: string): string {
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
-
-export function buildMySpaceSummaryCsv(input: MySpaceSummaryCsvInput): string {
-  const rows: string[][] = [
-    ["section", "key", "value", "detail"],
-    ["meta", "exportedAt", input.exportedAt, "ISO-8601"],
-    ["filter", "role", input.roleFilter, input.searchQuery],
-    ["activity", "readsCount", String(input.readsCount), ""],
-    ["activity", "ratingsCount", String(input.ratingsCount), ""],
-    ["activity", "collectionsCount", String(input.collectionsCount), ""],
-  ];
-  for (const entry of input.recentEntries) {
-    const visitedIso = Number.isFinite(entry.visitedAt) && entry.visitedAt > 0
-      ? new Date(entry.visitedAt).toISOString()
-      : "";
-    rows.push(["recent", entry.id, entry.href, visitedIso]);
-  }
-  for (const [title, body, href, category] of input.destinations) {
-    rows.push(["destination", title, href, `${category} | ${body}`]);
-  }
-  return `\uFEFF${rows.map((cols) => cols.map(escapeMySpaceCsvCell).join(",")).join("\r\n")}`;
 }
 
 const COPY = {
@@ -444,7 +408,7 @@ export function MySpaceHubPage() {
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-xs font-semibold text-fg-3">{copy.continueEyebrow}</p>
-                    <span className="inline-flex items-center gap-1 text-[0.68rem] font-semibold text-fg-2 tabular-nums">
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-fg-2 tabular-nums">
                       <Clock3 size={12} aria-hidden="true" />
                       {visitTimeLabel(recent.visitedAt, locale)}
                     </span>
@@ -482,7 +446,7 @@ export function MySpaceHubPage() {
                     </strong>
                     <p
                       data-testid="my-space-recent-description"
-                      className="mt-0.5 break-words [overflow-wrap:anywhere] text-[11px] leading-4 text-fg-2 sm:text-xs"
+                      className="mt-0.5 break-words [overflow-wrap:anywhere] text-xs leading-4 text-fg-2 sm:text-xs"
                     >
                       {recentDescription}
                     </p>
@@ -663,7 +627,7 @@ export function MySpaceHubPage() {
           <dl className="mt-4 grid max-w-2xl grid-cols-3 gap-2" data-my-space-activity-summary="true">
             {copy.stats.map((label, index) => (
               <div key={label} className="flex min-w-0 flex-col rounded-xl border border-line bg-card/70 p-2.5">
-                <dt className="order-2 mt-0.5 text-[0.68rem] text-fg-2 sm:text-xs">{label}</dt>
+                <dt className="order-2 mt-0.5 text-xs text-fg-2 sm:text-xs">{label}</dt>
                 <dd className="numeral order-1 text-lg font-bold text-fg sm:text-xl">{stats[index]}</dd>
               </div>
             ))}

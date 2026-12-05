@@ -14,7 +14,7 @@ import {
   Layers,
   MessageSquareQuote,
   ShieldCheck,
-  Sparkles,
+  Compass,
   Wand2,
 } from "lucide-react";
 import { useMemo, useState, type ReactElement } from "react";
@@ -320,7 +320,7 @@ export function StudioWebtoonMasterPipelineCard({
               STUDIO_FOCUS_RING,
             )}
           >
-            <Sparkles size={14} aria-hidden="true" />
+            <Compass size={14} aria-hidden="true" />
             티키타카 대사 대본에 추가
           </button>
         </div>
@@ -346,7 +346,7 @@ export function StudioWebtoonMasterPipelineCard({
           ))}
         </div>
 
-        <ul className="flex list-none flex-col gap-1 p-0 text-[0.62rem]">
+        <ul className="flex list-none flex-col gap-1 p-0 text-xs">
           {dialogueExchange.beats.map((beat) => (
             <li
               key={beat.turnOrder}
@@ -358,19 +358,19 @@ export function StudioWebtoonMasterPipelineCard({
                 </strong>
                 : {beat.text}
               </span>
-              <span className="text-[0.58rem] font-semibold text-fg-3">
+              <span className="text-xs font-semibold text-fg-3">
                 SFX: {beat.suggestedSfx} · 말풍선 {beat.mobileBubbles.length}개
               </span>
             </li>
           ))}
         </ul>
-        <p className="text-[0.6rem] text-fg-3">{dialogueExchange.pacingAdvice}</p>
+        <p className="text-xs text-fg-3">{dialogueExchange.pacingAdvice}</p>
       </div>
 
       {/* 상호 배타적 디테일 아코디언 (<details name="...">) — 클리프행어 진단 & 창작자 성장 커리큘럼 & 컷 와이어프레임 */}
       <details
         name={`${storyGenre}-master-pipeline-disclosure`}
-        className="rounded-lg border border-line bg-card p-2 text-[0.64rem]"
+        className="rounded-lg border border-line bg-card p-2 text-xs"
       >
         <summary className="cursor-pointer font-bold text-fg-2">
           <span className="inline-flex items-center gap-1">
@@ -379,7 +379,7 @@ export function StudioWebtoonMasterPipelineCard({
             {cliffhangerDiagnostic.scrollRetentionScore}점) · 창작자 성장 가이드
           </span>
         </summary>
-        <div className="mt-2 flex flex-col gap-1.5 text-[0.62rem] text-fg-2">
+        <div className="mt-2 flex flex-col gap-1.5 text-xs text-fg-2">
           <p className="font-semibold text-fg">{creatorEcosystemReport.proProductionGuide}</p>
           <ul className="flex list-disc flex-col gap-0.5 pl-4 text-fg-3">
             {cliffhangerDiagnostic.plotDoctorNotes.map((note, idx) => (
@@ -387,7 +387,7 @@ export function StudioWebtoonMasterPipelineCard({
             ))}
           </ul>
           {creatorLevel === "aspiring" ? (
-            <ol className="mt-1 flex list-decimal flex-col gap-0.5 border-t border-line pt-1.5 pl-4 text-[0.6rem] text-fg-2">
+            <ol className="mt-1 flex list-decimal flex-col gap-0.5 border-t border-line pt-1.5 pl-4 text-xs text-fg-2">
               {creatorEcosystemReport.aspiringCreatorCurriculum.map((step, idx) => (
                 <li key={idx}>{step}</li>
               ))}
@@ -399,7 +399,7 @@ export function StudioWebtoonMasterPipelineCard({
       {enrichedCuts.length > 0 ? (
         <details
           name={`${storyGenre}-master-pipeline-disclosure`}
-          className="rounded-lg border border-line bg-card p-2 text-[0.64rem]"
+          className="rounded-lg border border-line bg-card p-2 text-xs"
         >
           <summary className="cursor-pointer font-bold text-fg-2">
             <span className="inline-flex items-center gap-1">
@@ -411,7 +411,7 @@ export function StudioWebtoonMasterPipelineCard({
             {enrichedCuts.slice(0, 4).map((item) => (
               <div
                 key={item.cutPlan.cutNumber}
-                className="flex items-center gap-2 rounded border border-line bg-raised p-1.5 text-[0.6rem]"
+                className="flex items-center gap-2 rounded border border-line bg-raised p-1.5 text-xs"
               >
                 <img
                   src={item.cutWireframeDataUrl}
@@ -439,7 +439,7 @@ export function StudioWebtoonMasterPipelineCard({
       {/* 오노마AI 페뷸레이터 & 투툰 벤치마크: 5단계 서사 빌드업 체인 및 캐릭터 관계성 텐션 */}
       <details
         name={`${storyGenre}-master-pipeline-disclosure`}
-        className="rounded-lg border border-line bg-card p-2 text-[0.64rem]"
+        className="rounded-lg border border-line bg-card p-2 text-xs"
       >
         <summary className="cursor-pointer font-bold text-fg-2">
           <span className="inline-flex items-center gap-1">
@@ -447,7 +447,7 @@ export function StudioWebtoonMasterPipelineCard({
             페뷸레이터·투툰형 5단계 서사 체인 ({fabulatorNarrativeChain.relationshipLabel} · 로그라인→세계관→콘티)
           </span>
         </summary>
-        <div className="mt-2 flex flex-col gap-1.5 text-[0.61rem]">
+        <div className="mt-2 flex flex-col gap-1.5 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-1.5">
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="캐릭터 관계성 구도 선택">
               {RELATIONSHIP_OPTIONS.map((rel) => (
@@ -479,14 +479,14 @@ export function StudioWebtoonMasterPipelineCard({
                 STUDIO_FOCUS_RING,
               )}
             >
-              <Sparkles size={13} aria-hidden="true" />
+              <Compass size={13} aria-hidden="true" />
               페뷸레이터 5단계 대본 적용
             </button>
           </div>
           <p className="text-fg-3">{fabulatorNarrativeChain.relationshipSubtextGuide}</p>
           <ol className="flex list-none flex-col gap-1 p-0">
             {fabulatorNarrativeChain.stages.map((st) => (
-              <li key={st.stageCode} className="rounded bg-raised px-2 py-1 text-[0.59rem] text-fg-2">
+              <li key={st.stageCode} className="rounded bg-raised px-2 py-1 text-xs text-fg-2">
                 <strong className="text-accent">{st.stageLabel}</strong>: {st.content}
               </li>
             ))}
@@ -497,7 +497,7 @@ export function StudioWebtoonMasterPipelineCard({
       {/* 라이언로켓 젠버스(Genvas) 포즈·캐릭터 고정 & 리얼드로우(RealDraw) 4레이어 PD 분해 */}
       <details
         name={`${storyGenre}-master-pipeline-disclosure`}
-        className="rounded-lg border border-line bg-card p-2 text-[0.64rem]"
+        className="rounded-lg border border-line bg-card p-2 text-xs"
       >
         <summary className="cursor-pointer font-bold text-fg-2">
           <span className="inline-flex items-center gap-1">
@@ -505,13 +505,13 @@ export function StudioWebtoonMasterPipelineCard({
             젠버스 포즈·캐릭터 고정 ({genvasCharacterPoseLock.posePreset.label}) & 리얼드로우 4레이어 PD 분해
           </span>
         </summary>
-        <div className="mt-2 flex flex-col gap-1.5 text-[0.61rem]">
+        <div className="mt-2 flex flex-col gap-1.5 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-1 rounded bg-raised px-2 py-1">
             <span className="inline-flex items-center gap-1 font-bold text-good">
               <ShieldCheck size={12} aria-hidden="true" />
               {genvasCharacterPoseLock.copyrightProvenanceBadge.labelKo}
             </span>
-            <span className="font-mono text-[0.58rem] text-fg-3">
+            <span className="font-mono text-xs text-fg-3">
               고정 시드: {genvasCharacterPoseLock.characterIdentityToken}
             </span>
           </div>
@@ -541,7 +541,7 @@ export function StudioWebtoonMasterPipelineCard({
           {enrichedCuts[0] ? (
             <div className="grid grid-cols-1 gap-1 border-t border-line pt-1.5 sm:grid-cols-2">
               {enrichedCuts[0].productionLayers.layers.map((layer) => (
-                <div key={layer.layerId} className="rounded bg-raised px-2 py-1 text-[0.58rem]">
+                <div key={layer.layerId} className="rounded bg-raised px-2 py-1 text-xs">
                   <strong className="text-accent">{layer.layerLabelKo}</strong> ({layer.blendMode}):{" "}
                   <span className="text-fg-2">{layer.technicalDirective}</span>
                 </div>
@@ -554,7 +554,7 @@ export function StudioWebtoonMasterPipelineCard({
       {/* 작가 학습 데이터셋 큐레이션 & 화풍 DNA 자동 추론 시뮬레이터 + 글로벌 K-웹툰 플랫폼 규격 */}
       <details
         name={`${storyGenre}-master-pipeline-disclosure`}
-        className="rounded-lg border border-line bg-card p-2 text-[0.64rem]"
+        className="rounded-lg border border-line bg-card p-2 text-xs"
       >
         <summary className="cursor-pointer font-bold text-fg-2">
           <span className="inline-flex items-center gap-1">
@@ -563,7 +563,7 @@ export function StudioWebtoonMasterPipelineCard({
             {Math.round(datasetReport.shotCoverage.diversityRatio * 100)}%) & 글로벌 플랫폼 규격
           </span>
         </summary>
-        <div className="mt-2 flex flex-col gap-1.5 text-[0.61rem]">
+        <div className="mt-2 flex flex-col gap-1.5 text-xs">
           <div className="flex flex-wrap gap-1" role="group" aria-label="학습 데이터셋 샷 구성 선택">
             {DATASET_SHOT_OPTIONS.map((shot) => {
               const active = selectedShotTypes.includes(shot.id);
@@ -595,7 +595,7 @@ export function StudioWebtoonMasterPipelineCard({
               );
             })}
           </div>
-          <p data-testid="dataset-dna-auto-caption" className="font-mono text-[0.58rem] text-fg-2">
+          <p data-testid="dataset-dna-auto-caption" className="font-mono text-xs text-fg-2">
             자동 학습 캡션 예시: {datasetReport.autoCaptions[0]?.caption}
           </p>
           <p className="text-fg-3">{datasetReport.coachingTips[0]}</p>
@@ -605,7 +605,7 @@ export function StudioWebtoonMasterPipelineCard({
             </span>
             <ul className="mt-0.5 grid grid-cols-1 gap-1 sm:grid-cols-3">
               {exportBundle.platformSpecs.map((spec) => (
-                <li key={spec.platformId} className="rounded bg-raised px-1.5 py-1 text-[0.58rem]">
+                <li key={spec.platformId} className="rounded bg-raised px-1.5 py-1 text-xs">
                   <strong className="text-accent">{spec.platformLabel}</strong> ({spec.recommendedWidthPx}×
                   {spec.maxSliceHeightPx}px): {spec.typesettingRule}
                 </li>
@@ -622,7 +622,7 @@ export function StudioWebtoonMasterPipelineCard({
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 font-bold text-fg [word-break:keep-all]">
-            <Sparkles size={14} className="text-accent" aria-hidden="true" />
+            <Compass size={14} className="text-accent" aria-hidden="true" />
             AI 스토리보드 연출 코칭 (
             {activeAiAssist.source === "claude-live"
               ? `AI 실시간 · ${activeAiAssist.model}`
@@ -674,13 +674,13 @@ export function StudioWebtoonMasterPipelineCard({
             {activeAiAssist.subtextDialogueUpgrade[0].subtextNote})
           </p>
         ) : null}
-        <p className="text-[0.59rem] text-fg-3">
+        <p className="text-xs text-fg-3">
           카메라: {activeAiAssist.cutDirectingNotes[0]?.poseAndCameraNote ?? "50mm 표준 렌즈"} · 현지화:{" "}
           {activeAiAssist.globalLocalizationNotes[0] ?? "번역 팽창률 여유 확보"}
         </p>
         <div
           data-testid="storyboard-border-grip-consistency-strip"
-          className="grid grid-cols-1 gap-1 border-t border-line pt-1.5 text-[0.58rem] sm:grid-cols-2"
+          className="grid grid-cols-1 gap-1 border-t border-line pt-1.5 text-xs sm:grid-cols-2"
         >
           <div className="rounded bg-raised px-2 py-1 text-fg-2">
             <strong className="text-accent">컷 테두리·여백(Gutter) 연속성 ({borderGutterLock.overallTensionCurveScore}점):</strong>{" "}

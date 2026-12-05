@@ -34,7 +34,7 @@ export interface StudioRetentionBgmAcademyPanelProps {
 const FOCUS_RING = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 const BTN_PRIMARY = `inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-accent bg-accent px-3.5 py-2 text-xs font-semibold text-on-accent transition-colors motion-reduce:transition-none hover:bg-accent-2 ${FOCUS_RING}`;
 const BTN_OUTLINE = `inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-3 py-2 text-xs font-semibold text-fg transition-colors motion-reduce:transition-none hover:border-line-strong hover:bg-raised ${FOCUS_RING}`;
-const BTN_PILL = `min-h-11 cursor-pointer rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition-colors motion-reduce:transition-none ${FOCUS_RING}`;
+const BTN_PILL = `min-h-11 cursor-pointer rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors motion-reduce:transition-none ${FOCUS_RING}`;
 const BTN_ACTIVE = "border-accent bg-accent-soft text-accent";
 const BTN_IDLE = "border-line bg-canvas text-fg-2 hover:border-line-strong hover:bg-raised hover:text-fg";
 
@@ -156,7 +156,7 @@ export function StudioRetentionBgmAcademyPanel({
     >
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-[11px] font-semibold text-fg-2">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-fg-2">
             <Activity className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             <span>{pick("연재 리텐션 · 스크롤 OST · OPFS 1획 복원 · 붉은펜 아카데미", "Retention · Scroll OST · OPFS 1-Stroke · Redpen Academy")}</span>
           </div>
@@ -208,22 +208,22 @@ export function StudioRetentionBgmAcademyPanel({
 
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 text-xs tabular-nums">
             <div className="rounded-xl border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick("종합 리텐션", "Overall Retention")}</div>
+              <div className="text-xs text-fg-3">{pick("종합 리텐션", "Overall Retention")}</div>
               <div data-testid="retention-overall-score" className="mt-1 flex items-center gap-2 text-base font-bold text-fg">
                 <span>{retentionReport.overallRetentionScore}</span>
-                <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${riskBadgeClass(retentionReport.riskLevel)}`}>{retentionReport.riskLevel.toUpperCase()}</span>
+                <span className={`rounded-full border px-2 py-0.5 text-xs font-bold ${riskBadgeClass(retentionReport.riskLevel)}`}>{retentionReport.riskLevel.toUpperCase()}</span>
               </div>
             </div>
-            <div className="rounded-xl border border-line bg-card p-3"><div className="text-[11px] text-fg-3">{pick("오프닝 후크", "Opening Hook")}</div><div className="mt-1 text-base font-bold text-fg">{retentionReport.openingHookScore}</div></div>
-            <div className="rounded-xl border border-line bg-card p-3"><div className="text-[11px] text-fg-3">{pick("클리프행어 강도", "Cliffhanger")}</div><div className="mt-1 text-base font-bold text-accent">{retentionReport.cliffhangerScore}</div></div>
-            <div className="rounded-xl border border-line bg-card p-3"><div className="text-[11px] text-fg-3">{pick("모형 추정 완독률", "Model Est. Completion")}</div><div className="mt-1 text-base font-bold text-good">{retentionReport.estimatedCompletionRatePct}%</div></div>
+            <div className="rounded-xl border border-line bg-card p-3"><div className="text-xs text-fg-3">{pick("오프닝 후크", "Opening Hook")}</div><div className="mt-1 text-base font-bold text-fg">{retentionReport.openingHookScore}</div></div>
+            <div className="rounded-xl border border-line bg-card p-3"><div className="text-xs text-fg-3">{pick("클리프행어 강도", "Cliffhanger")}</div><div className="mt-1 text-base font-bold text-accent">{retentionReport.cliffhangerScore}</div></div>
+            <div className="rounded-xl border border-line bg-card p-3"><div className="text-xs text-fg-3">{pick("모형 추정 완독률", "Model Est. Completion")}</div><div className="mt-1 text-base font-bold text-good">{retentionReport.estimatedCompletionRatePct}%</div></div>
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
             <article className="flex flex-col gap-3 rounded-xl border border-line bg-card p-3.5 text-xs">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-bold text-fg">{retentionReport.title} · {pick("컷별 리듬 곡선", "Cut Rhythm Curve")}</h3>
-                <span className="text-[11px] tabular-nums text-fg-3">{pick(`평균 ${retentionReport.metrics.avgWordsPerCut}어절/컷 · 전환 ${retentionReport.metrics.sceneTransitionRatePer10Cuts}/10컷`, `Avg ${retentionReport.metrics.avgWordsPerCut}w/cut · Shifts ${retentionReport.metrics.sceneTransitionRatePer10Cuts}/10`)}</span>
+                <span className="text-xs tabular-nums text-fg-3">{pick(`평균 ${retentionReport.metrics.avgWordsPerCut}어절/컷 · 전환 ${retentionReport.metrics.sceneTransitionRatePer10Cuts}/10컷`, `Avg ${retentionReport.metrics.avgWordsPerCut}w/cut · Shifts ${retentionReport.metrics.sceneTransitionRatePer10Cuts}/10`)}</span>
               </div>
               <div className="space-y-2 tabular-nums">
                 {retentionReport.rhythmCurve.map((pt) => (
@@ -255,9 +255,9 @@ export function StudioRetentionBgmAcademyPanel({
                   <li key={rx.prescriptionId} className="rounded-lg border border-line bg-canvas p-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <strong className="text-fg">{pick(rx.titleKo, rx.titleEn)}</strong>
-                      <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-bold tabular-nums text-accent">{pick(`이탈 완충 추정 -${rx.expectedDropReductionPct}%p`, `Est. Drop -${rx.expectedDropReductionPct}%p`)}</span>
+                      <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-bold tabular-nums text-accent">{pick(`이탈 완충 추정 -${rx.expectedDropReductionPct}%p`, `Est. Drop -${rx.expectedDropReductionPct}%p`)}</span>
                     </div>
-                    <p className="mt-1 text-[11px] text-fg-2">{pick(rx.actionKo, rx.actionEn)}</p>
+                    <p className="mt-1 text-xs text-fg-2">{pick(rx.actionKo, rx.actionEn)}</p>
                   </li>
                 ))}
               </ul>
@@ -274,7 +274,7 @@ export function StudioRetentionBgmAcademyPanel({
                 <Music2 className="h-4 w-4 text-accent" aria-hidden="true" />
                 <span>{pick(`세로 스크롤 좌표 scrollY: ${scrollY}px (초점 Y=${bgmEvaluation.focalY}px)`, `Scroll Y: ${scrollY}px (Focal Y=${bgmEvaluation.focalY}px)`)}</span>
               </label>
-              <span data-testid="bgm-crossfade-badge" className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular-nums ${bgmEvaluation.crossfadeActive ? "bg-accent-soft text-accent" : "bg-raised text-fg-2"}`}>
+              <span data-testid="bgm-crossfade-badge" className={`rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums ${bgmEvaluation.crossfadeActive ? "bg-accent-soft text-accent" : "bg-raised text-fg-2"}`}>
                 {bgmEvaluation.crossfadeActive ? pick("크로스페이드 활성", "Crossfade Active") : pick("단일 트랙 구간", "Single Track Zone")} · {Math.round(bgmEvaluation.totalNormalizedGain * 100)}%
               </span>
             </div>
@@ -291,7 +291,7 @@ export function StudioRetentionBgmAcademyPanel({
               <h3 className="flex items-center gap-1.5 font-bold text-fg"><Volume2 className="h-4 w-4 text-accent" aria-hidden="true" /><span>{pick("BGM 크로스페이드 볼륨 믹서", "BGM Crossfade Volume Mixer")}</span></h3>
               {bgmEvaluation.activeTracks.map((tr) => (
                 <div key={tr.trackId} data-testid={`bgm-track-${tr.trackId}`} className="space-y-1.5 rounded-lg border border-line bg-canvas p-2.5">
-                  <div className="flex items-center justify-between gap-2"><span className="font-bold text-fg">{tr.title}</span><span className="text-[11px] text-fg-2">{phaseLabel(tr.phase, isKo)} · {Math.round(tr.effectiveVolume * 100)}%</span></div>
+                  <div className="flex items-center justify-between gap-2"><span className="font-bold text-fg">{tr.title}</span><span className="text-xs text-fg-2">{phaseLabel(tr.phase, isKo)} · {Math.round(tr.effectiveVolume * 100)}%</span></div>
                   <div className="h-2.5 overflow-hidden rounded-full border border-line bg-panel"><div style={{ width: `${Math.round(tr.effectiveVolume * 100)}%` }} className="h-full bg-accent transition-[width] motion-reduce:transition-none" /></div>
                 </div>
               ))}
@@ -304,22 +304,22 @@ export function StudioRetentionBgmAcademyPanel({
                 <button type="button" onClick={() => handleExportCue("json")} className={BTN_PRIMARY}><Download className="h-3.5 w-3.5" aria-hidden="true" /><span>{pick("큐시트 JSON 출고", "Export JSON")}</span></button>
                 <button type="button" onClick={() => handleExportCue("csv")} className={BTN_OUTLINE}><Download className="h-3.5 w-3.5" aria-hidden="true" /><span>{pick("CSV 출고", "Export CSV")}</span></button>
               </div>
-              {cuePreviewMode !== "none" ? <pre data-testid="bgm-cuesheet-preview" className="max-h-36 overflow-auto rounded-lg border border-line bg-panel p-2 font-mono text-[10px] text-fg-2"><code>{cuePreviewMode === "json" ? cueSheet.json : cueSheet.csv}</code></pre> : null}
+              {cuePreviewMode !== "none" ? <pre data-testid="bgm-cuesheet-preview" className="max-h-36 overflow-auto rounded-lg border border-line bg-panel p-2 font-mono text-xs text-fg-2"><code>{cuePreviewMode === "json" ? cueSheet.json : cueSheet.csv}</code></pre> : null}
             </article>
 
             <article className="flex flex-col gap-2.5 rounded-xl border border-line bg-card p-3.5 text-xs tabular-nums">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-bold text-fg">{pick("컷 진입 SFX 트리거 큐", "Cut-Entry SFX Trigger Cues")}</h3>
-                <span className="text-[11px] text-fg-3">{pick(`커버리지 ${cueSheet.summary.totalCoveragePct}% · 크로스페이드 ${cueSheet.summary.crossfadeOverlapCount}곳`, `Coverage ${cueSheet.summary.totalCoveragePct}% · Crossfades ${cueSheet.summary.crossfadeOverlapCount}`)}</span>
+                <span className="text-xs text-fg-3">{pick(`커버리지 ${cueSheet.summary.totalCoveragePct}% · 크로스페이드 ${cueSheet.summary.crossfadeOverlapCount}곳`, `Coverage ${cueSheet.summary.totalCoveragePct}% · Crossfades ${cueSheet.summary.crossfadeOverlapCount}`)}</span>
               </div>
               <ul className="space-y-2">
                 {bgmEvaluation.sfxStates.map((sfx) => (
                   <li key={sfx.sfxId} data-testid={`sfx-row-${sfx.sfxId}`} className={`flex items-center justify-between gap-2 rounded-lg border p-2.5 ${sfx.fired || sfx.inAuditionZone ? "border-accent bg-accent-soft" : "border-line bg-canvas"}`}>
                     <div>
                       <div className="font-bold text-fg">{pick(sfx.labelKo, sfx.labelEn)} ({sfx.cutId})</div>
-                      <div className="text-[11px] text-fg-2">Y={sfx.distancePx >= 0 ? `+${sfx.distancePx}` : sfx.distancePx}px · Pan {sfx.pan} · Cooldown {sfx.cooldownMs}ms</div>
+                      <div className="text-xs text-fg-2">Y={sfx.distancePx >= 0 ? `+${sfx.distancePx}` : sfx.distancePx}px · Pan {sfx.pan} · Cooldown {sfx.cooldownMs}ms</div>
                     </div>
-                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${sfx.fired ? "bg-good-soft text-good" : sfx.inAuditionZone ? "bg-accent text-on-accent" : "bg-raised text-fg-3"}`}>
+                    <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${sfx.fired ? "bg-good-soft text-good" : sfx.inAuditionZone ? "bg-accent text-on-accent" : "bg-raised text-fg-3"}`}>
                       {sfx.fired ? pick("발화됨", "FIRED") : sfx.inAuditionZone ? pick("감지 구간", "ACTIVE") : pick("대기", "ARMED")}
                     </span>
                   </li>
@@ -335,7 +335,7 @@ export function StudioRetentionBgmAcademyPanel({
           <article className="flex flex-col gap-3 rounded-xl border border-line bg-card p-3.5 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="flex items-center gap-1.5 text-sm font-bold text-fg"><ShieldCheck className="h-4 w-4 text-good" aria-hidden="true" /><span>{pick("OPFS 크래시 마지막 1획 복원 타임머신", "OPFS Crash Last-Stroke Time Machine")}</span></h3>
-              <span data-testid="wal-recovery-rate" className="rounded-full bg-good-soft px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-good">
+              <span data-testid="wal-recovery-rate" className="rounded-full bg-good-soft px-2.5 py-0.5 text-xs font-bold tabular-nums text-good">
                 {pick(`정상 획 손실 0% (${recoveryResult.receipt.healthyStrokeRecoveryRatePct}%)`, `0% Healthy Loss (${recoveryResult.receipt.healthyStrokeRecoveryRatePct}%)`)}
               </span>
             </div>
@@ -350,11 +350,11 @@ export function StudioRetentionBgmAcademyPanel({
             <div data-testid="wal-recovery-summary" className="space-y-1 rounded-lg border border-line bg-canvas p-2.5 tabular-nums text-fg-2">
               <div className="font-bold text-fg">{pick(recoveryResult.receipt.summaryKo, recoveryResult.receipt.summaryEn)}</div>
               <div>{pick(`마지막 복원 1획: ${recoveryResult.receipt.lastRecoveredStrokeId ?? "-"} · 총 복원 획 ${recoveryResult.receipt.recoveredStrokeCount}개 · 격리 ${recoveryResult.receipt.quarantinedEntryCount}건`, `Last Stroke: ${recoveryResult.receipt.lastRecoveredStrokeId ?? "-"} · Restored ${recoveryResult.receipt.recoveredStrokeCount} · Quarantined ${recoveryResult.receipt.quarantinedEntryCount}`)}</div>
-              <div className="truncate font-mono text-[10px] text-fg-3">Receipt: {recoveryResult.receipt.receiptHash}</div>
+              <div className="truncate font-mono text-xs text-fg-3">Receipt: {recoveryResult.receipt.receiptHash}</div>
             </div>
             <div className="flex flex-wrap gap-1.5 tabular-nums">
               {recoveryResult.timelineSteps.map((step) => (
-                <span key={step.seq} className={`rounded-md border px-2 py-1 text-[10px] font-bold ${step.status === "applied" ? "border-good bg-good-soft text-good" : "border-bad bg-bad-soft text-bad"}`}>
+                <span key={step.seq} className={`rounded-md border px-2 py-1 text-xs font-bold ${step.status === "applied" ? "border-good bg-good-soft text-good" : "border-bad bg-bad-soft text-bad"}`}>
                   SEQ-{step.seq} {step.status === "applied" ? "OK" : "QUARANTINE"}
                 </span>
               ))}
@@ -363,13 +363,13 @@ export function StudioRetentionBgmAcademyPanel({
               <button type="button" onClick={() => setShowReceiptJson((v) => !v)} className={BTN_OUTLINE}><Code2 className="h-3.5 w-3.5" aria-hidden="true" /><span>{showReceiptJson ? pick("영수증 JSON 접기", "Hide Receipt JSON") : pick("복구 영수증 보기", "Inspect Receipt JSON")}</span></button>
               <button type="button" onClick={handleDownloadReceipt} className={BTN_PRIMARY}><Download className="h-3.5 w-3.5" aria-hidden="true" /><span>{pick("복구 영수증 발급", "Download Receipt")}</span></button>
             </div>
-            {showReceiptJson ? <pre data-testid="wal-receipt-preview" className="max-h-36 overflow-auto rounded-lg border border-line bg-panel p-2 font-mono text-[10px] text-fg-2"><code>{recoveryResult.receiptJson}</code></pre> : null}
+            {showReceiptJson ? <pre data-testid="wal-receipt-preview" className="max-h-36 overflow-auto rounded-lg border border-line bg-panel p-2 font-mono text-xs text-fg-2"><code>{recoveryResult.receiptJson}</code></pre> : null}
           </article>
 
           <article className="flex flex-col gap-3 rounded-xl border border-line bg-card p-3.5 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="flex items-center gap-1.5 text-sm font-bold text-fg"><GraduationCap className="h-4 w-4 text-accent" aria-hidden="true" /><span>{pick("붉은펜 첨삭 리플레이 · Before/After 카드", "Redpen Critique Replay & Before/After Card")}</span></h3>
-              <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-accent">+{redpenCard.improvementDelta.silhouetteClarity} / +{redpenCard.improvementDelta.eyeFlowScore}</span>
+              <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-bold tabular-nums text-accent">+{redpenCard.improvementDelta.silhouetteClarity} / +{redpenCard.improvementDelta.eyeFlowScore}</span>
             </div>
             <div className="rounded-lg border border-line bg-canvas p-2">
               <svg viewBox="0 0 1000 580" className="h-32 w-full" role="img" aria-label={pick("붉은펜 첨삭 획 리플레이 미리보기", "Redpen critique stroke replay preview")}>
@@ -392,7 +392,7 @@ export function StudioRetentionBgmAcademyPanel({
               <button type="button" onClick={() => setRedpenPreviewMode((m) => (m === "json" ? "none" : "json"))} className={BTN_OUTLINE}><Code2 className="h-3.5 w-3.5" aria-hidden="true" /><span>{pick("경량 JSON 보기", "Preview JSON")}</span></button>
               <button type="button" onClick={() => handleDownloadRedpen("html")} className={BTN_PRIMARY}><Download className="h-3.5 w-3.5" aria-hidden="true" /><span>{pick("인터랙티브 카드 저장", "Export HTML Card")}</span></button>
             </div>
-            {redpenPreviewMode !== "none" ? <pre data-testid="redpen-card-preview" className="max-h-36 overflow-auto rounded-lg border border-line bg-panel p-2 font-mono text-[10px] text-fg-2"><code>{redpenPreviewMode === "html" ? redpenCard.htmlSnippet : redpenCard.cardJson}</code></pre> : null}
+            {redpenPreviewMode !== "none" ? <pre data-testid="redpen-card-preview" className="max-h-36 overflow-auto rounded-lg border border-line bg-panel p-2 font-mono text-xs text-fg-2"><code>{redpenPreviewMode === "html" ? redpenCard.htmlSnippet : redpenCard.cardJson}</code></pre> : null}
           </article>
         </div>
       ) : null}

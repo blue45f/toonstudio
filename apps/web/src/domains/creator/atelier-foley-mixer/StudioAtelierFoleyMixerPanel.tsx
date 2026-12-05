@@ -112,7 +112,7 @@ function MixerSliderRow(sliderProps: {
         onChange={(event) => sliderProps.onChange(Number(event.target.value))}
         className={`h-2 w-full cursor-pointer accent-accent ${FOCUS_RING}`}
       />
-      {sliderProps.hint ? <p className="text-[11px] text-fg-3 [word-break:keep-all]">{sliderProps.hint}</p> : null}
+      {sliderProps.hint ? <p className="text-xs text-fg-3 [word-break:keep-all]">{sliderProps.hint}</p> : null}
     </div>
   );
 }
@@ -406,7 +406,7 @@ export function StudioAtelierFoleyMixerPanel(props: StudioAtelierFoleyMixerPanel
               <Feather className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
               <span>{pick("5종 화구 마찰음 프로필", "5 Drawing Tool Friction Profiles")}</span>
             </h3>
-            <span className="font-mono text-[11px] text-fg-3 tabular-nums">
+            <span className="font-mono text-xs text-fg-3 tabular-nums">
               γ {activeTool.pressureGainGamma.toFixed(2)} · Δv {activeTool.velocityPitchShiftCoeff.toFixed(2)}
             </span>
           </div>
@@ -424,7 +424,7 @@ export function StudioAtelierFoleyMixerPanel(props: StudioAtelierFoleyMixerPanel
                   className={`${BTN_BASE} justify-between ${active ? ACTIVE_TONE : IDLE_TONE}`}
                 >
                   <span>{isKo ? profile.labelKo : profile.labelEn}</span>
-                  <span className="font-mono text-[11px] opacity-80 tabular-nums">{profile.centerFrequencyHz}Hz</span>
+                  <span className="font-mono text-xs opacity-80 tabular-nums">{profile.centerFrequencyHz}Hz</span>
                 </button>
               );
             })}
@@ -438,7 +438,7 @@ export function StudioAtelierFoleyMixerPanel(props: StudioAtelierFoleyMixerPanel
               <Waves className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
               <span>{pick("4종 종이 지질 공명 & 스트로크 감도", "4 Paper Resonance Profiles & Stroke Probe")}</span>
             </h3>
-            <span className="font-mono text-[11px] text-fg-3 tabular-nums">LPF {activePaper.lpfCutoffHz} Hz</span>
+            <span className="font-mono text-xs text-fg-3 tabular-nums">LPF {activePaper.lpfCutoffHz} Hz</span>
           </div>
           <div className="grid grid-cols-2 gap-1.5" role="group" aria-label={pick("종이 지질 선택", "Select paper resonance")}>
             {PAPER_RESONANCE_IDS.map((id) => {
@@ -454,7 +454,7 @@ export function StudioAtelierFoleyMixerPanel(props: StudioAtelierFoleyMixerPanel
                   className={`${BTN_BASE} justify-between ${active ? ACTIVE_TONE : IDLE_TONE}`}
                 >
                   <span>{isKo ? profile.labelKo : profile.labelEn}</span>
-                  <span className="font-mono text-[11px] opacity-80 tabular-nums">{profile.lpfCutoffHz}Hz</span>
+                  <span className="font-mono text-xs opacity-80 tabular-nums">{profile.lpfCutoffHz}Hz</span>
                 </button>
               );
             })}
@@ -491,7 +491,7 @@ export function StudioAtelierFoleyMixerPanel(props: StudioAtelierFoleyMixerPanel
               <Sliders className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
               <span>{pick("4종 화실 앰비언스 사운드스케이프 믹서", "4 Atelier Ambience Soundscape Mixer")}</span>
             </h3>
-            <span className="font-mono text-[11px] text-fg-3 tabular-nums">
+            <span className="font-mono text-xs text-fg-3 tabular-nums">
               {dspGraph.ambience.clippingPrevented
                 ? pick(`자동 정규화 ×${dspGraph.ambience.antiClipScale.toFixed(2)}`, `Auto-Norm ×${dspGraph.ambience.antiClipScale.toFixed(2)}`)
                 : pick("타겟 -24 LUFS", "Target -24 LUFS")}
@@ -560,7 +560,7 @@ export function StudioAtelierFoleyMixerPanel(props: StudioAtelierFoleyMixerPanel
                   className={`${BTN_BASE} justify-between ${active ? ACTIVE_TONE : IDLE_TONE}`}
                 >
                   <span>{isKo ? preset.labelKo : preset.labelEn}</span>
-                  <span className="font-mono text-[11px] opacity-80 tabular-nums">
+                  <span className="font-mono text-xs opacity-80 tabular-nums">
                     {preset.clickFrequencyHz > 0 ? `${preset.clickFrequencyHz}Hz · ${preset.hapticPulseMs}ms` : pick("꺼짐", "Off")}
                   </span>
                 </button>

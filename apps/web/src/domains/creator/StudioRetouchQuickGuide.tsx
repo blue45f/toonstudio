@@ -71,7 +71,7 @@ export function StudioRetouchQuickGuide({
         aria-atomic="true"
         aria-busy={state === "busy"}
         data-studio-retouch-state={state}
-        className="flex items-start gap-2 text-[0.72rem] leading-relaxed text-fg-3"
+        className="flex items-start gap-2 text-xs leading-relaxed text-fg-3"
       >
         <StateIcon
           className={cn(
@@ -89,23 +89,23 @@ export function StudioRetouchQuickGuide({
       </div>
 
       <details className="group mt-1.5 border-t border-line/40 pt-0.5">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-1.5 text-[0.72rem] font-medium text-fg-2 outline-none transition-colors hover:bg-raised/70 focus-visible:ring-2 focus-visible:ring-accent/70 motion-reduce:transition-none [&::-webkit-details-marker]:hidden">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-1.5 text-xs font-medium text-fg-2 outline-none transition-colors hover:bg-raised/70 focus-visible:ring-2 focus-visible:ring-accent/70 motion-reduce:transition-none [&::-webkit-details-marker]:hidden">
           <span>처음이라면 · 3단계</span>
-          <span className="text-[0.66rem] font-normal text-fg-3 group-open:hidden">보기</span>
-          <span className="hidden text-[0.66rem] font-normal text-fg-3 group-open:inline">접기</span>
+          <span className="text-xs font-normal text-fg-3 group-open:hidden">보기</span>
+          <span className="hidden text-xs font-normal text-fg-3 group-open:inline">접기</span>
         </summary>
         <ol className="space-y-2 px-1.5 pb-1.5 pt-1" aria-label={`${help.actionName} 첫 사용 3단계`}>
           {help.steps.map((step, index) => (
             <li key={step.title} className="grid grid-cols-[1.25rem_minmax(0,1fr)] gap-1.5">
               <span
-                className="grid size-5 place-items-center rounded-md bg-raised text-[0.62rem] font-semibold tabular-nums text-fg-2"
+                className="grid size-5 place-items-center rounded-md bg-raised text-xs font-semibold tabular-nums text-fg-2"
                 aria-hidden
               >
                 {index + 1}
               </span>
               <div className="min-w-0">
-                <p className="text-[0.7rem] font-semibold text-fg-2">{step.title}</p>
-                <p className="mt-0.5 text-[0.68rem] leading-relaxed text-fg-3 text-pretty">
+                <p className="text-xs font-semibold text-fg-2">{step.title}</p>
+                <p className="mt-0.5 text-xs leading-relaxed text-fg-3 text-pretty">
                   {step.body}
                 </p>
               </div>
@@ -117,7 +117,7 @@ export function StudioRetouchQuickGuide({
             type="button"
             onClick={onOpenTutorial}
             aria-label={`${help.actionName} 상세 튜토리얼 열기`}
-            className="mb-1 ml-auto flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-[0.7rem] font-semibold text-accent outline-none transition-colors hover:bg-accent-soft/60 focus-visible:ring-2 focus-visible:ring-accent/70 md:min-h-9 pointer-coarse:min-h-11 motion-reduce:transition-none"
+            className="mb-1 ml-auto flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-accent outline-none transition-colors hover:bg-accent-soft/60 focus-visible:ring-2 focus-visible:ring-accent/70 md:min-h-9 pointer-coarse:min-h-11 motion-reduce:transition-none"
           >
             <BookOpen className="size-3.5" aria-hidden />
             상세 튜토리얼

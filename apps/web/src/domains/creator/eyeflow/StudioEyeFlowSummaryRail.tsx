@@ -5,7 +5,7 @@
  * 모든 인터랙션 버튼은 `min-h-11`(44px 이상) 터치 타깃, 시맨틱 색상 토큰,
  * `motion-reduce:transition-none` 및 한글 우선 문구를 따른다.
  */
-import { AlertTriangle, CircleAlert, Eye, EyeOff, Route, ShieldCheck, Smartphone, Sparkles } from "lucide-react";
+import { AlertTriangle, CircleAlert, Eye, EyeOff, Route, ShieldCheck, Smartphone, Compass } from "lucide-react";
 import { useState, type ReactElement } from "react";
 
 import type { MultiPageEyeFlowSummary } from "./studio-eyeflow-page-adapter";
@@ -181,10 +181,10 @@ export function StudioEyeFlowSummaryRail({
         >
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1 text-xs font-semibold text-fg">
-              <Sparkles size={13} aria-hidden className="text-accent" />
+              <Compass size={13} aria-hidden className="text-accent" />
               1클릭 컷 리듬
             </span>
-            <span className="inline-flex items-center gap-1 text-[11px] font-medium tabular-nums text-fg-3">
+            <span className="inline-flex items-center gap-1 text-xs font-medium tabular-nums text-fg-3">
               <Smartphone size={12} aria-hidden />
               390×844 가드{" "}
               {summary.spoilerRiskCount > 0 ? `${summary.spoilerRiskCount}건` : "안전"}
@@ -204,7 +204,7 @@ export function StudioEyeFlowSummaryRail({
                   aria-pressed={active}
                   onClick={() => handleSelectRhythm(presetEntry.preset)}
                   className={cn(
-                    "min-h-11 rounded-md border px-1.5 text-[11px] font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent",
+                    "min-h-11 rounded-md border px-1.5 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent",
                     active
                       ? "border-accent bg-accent-soft text-accent"
                       : "border-line bg-panel text-fg-2 hover:bg-raised hover:text-fg",
@@ -216,7 +216,7 @@ export function StudioEyeFlowSummaryRail({
             })}
           </div>
           {activeRhythmSummary ? (
-            <p className="mt-1.5 text-[11px] leading-4 text-fg-3 tabular-nums">
+            <p className="mt-1.5 text-xs leading-4 text-fg-3 tabular-nums">
               {activeRhythmSummary.summaryKo}
             </p>
           ) : null}

@@ -72,25 +72,25 @@ export function StudioSketchCameraLightingReadouts({
 
         <dl className="grid grid-cols-2 gap-2 text-xs">
           <div className="rounded-md border border-line bg-canvas p-2">
-            <dt className="text-[11px] text-fg-3">{pick("추정 화각 / FOV", "Est. Focal / FOV")}</dt>
+            <dt className="text-xs text-fg-3">{pick("추정 화각 / FOV", "Est. Focal / FOV")}</dt>
             <dd data-testid="sketch-stage-fov-value" className="mt-0.5 font-semibold text-fg tabular-nums">
               {solved.camera.estimatedFocalLengthMm.toFixed(1)}mm · {solved.camera.fovHorizontalDeg.toFixed(1)}°
             </dd>
           </div>
           <div className="rounded-md border border-line bg-canvas p-2">
-            <dt className="text-[11px] text-fg-3">{pick("앙각/부감 (Pitch)", "Pitch Angle")}</dt>
+            <dt className="text-xs text-fg-3">{pick("앙각/부감 (Pitch)", "Pitch Angle")}</dt>
             <dd data-testid="sketch-stage-pitch-value" className="mt-0.5 font-semibold text-fg tabular-nums">
               {formatSignedDeg(solved.camera.pitchDeg)} · {formatAngleCategory(solved.camera.angleCategory, isEn)}
             </dd>
           </div>
           <div className="rounded-md border border-line bg-canvas p-2">
-            <dt className="text-[11px] text-fg-3">{pick("수평 회전 (Yaw / Roll)", "Yaw / Roll")}</dt>
+            <dt className="text-xs text-fg-3">{pick("수평 회전 (Yaw / Roll)", "Yaw / Roll")}</dt>
             <dd data-testid="sketch-stage-yaw-value" className="mt-0.5 font-semibold text-fg tabular-nums">
               {formatSignedDeg(solved.camera.yawDeg)} / {formatSignedDeg(solved.camera.rollDeg)}
             </dd>
           </div>
           <div className="rounded-md border border-line bg-canvas p-2">
-            <dt className="text-[11px] text-fg-3">{pick("프레이밍 거리 / 샷", "Distance / Shot")}</dt>
+            <dt className="text-xs text-fg-3">{pick("프레이밍 거리 / 샷", "Distance / Shot")}</dt>
             <dd data-testid="sketch-stage-distance-value" className="mt-0.5 font-semibold text-fg tabular-nums">
               {solved.camera.distanceMeters.toFixed(2)}m · {formatShotCategory(solved.camera.shotCategory, isEn)}
             </dd>
@@ -109,7 +109,7 @@ export function StudioSketchCameraLightingReadouts({
           </div>
           <span
             data-testid="sketch-stage-lighting-mood"
-            className="rounded-md border border-line bg-raised px-2 py-0.5 text-[11px] font-semibold text-fg-2 tabular-nums"
+            className="rounded-md border border-line bg-raised px-2 py-0.5 text-xs font-semibold text-fg-2 tabular-nums"
           >
             {formatLightingMood(solved.lighting.mood, isEn)} · {solved.lighting.contrastRatio.toFixed(1)}:1
           </span>
@@ -155,7 +155,7 @@ export function StudioSketchCameraLightingReadouts({
                   <span className={`h-2 w-2 rounded-full ${dotClass}`} aria-hidden="true" />
                   {label}
                 </span>
-                <span className="text-[11px] text-fg-2">
+                <span className="text-xs text-fg-2">
                   {pick("방위", "Az")} {formatSignedDeg(light.azimuthDeg)} · {pick("고도", "El")}{" "}
                   {formatSignedDeg(light.elevationDeg)} · {light.intensity.toFixed(2)} ({light.colorTempKelvin}K)
                 </span>
@@ -187,7 +187,7 @@ export function StudioSketchPoseReadout({
           </h3>
           <span
             data-testid="sketch-stage-clamp-badge"
-            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
+            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold tabular-nums ${
               solved.pose.clampEvents.length > 0
                 ? "border-warn bg-warning-soft text-warn"
                 : "border-good bg-good-soft text-good"
@@ -247,18 +247,18 @@ export function StudioSketchPoseReadout({
               <div className="flex items-center justify-between gap-1">
                 <span className="font-semibold text-fg">{pick(label.ko, label.en)}</span>
                 {bone.clamped ? (
-                  <span className="rounded border border-warn bg-warning-soft px-1.5 py-0.5 text-[10px] font-semibold text-warn">
+                  <span className="rounded border border-warn bg-warning-soft px-1.5 py-0.5 text-xs font-semibold text-warn">
                     {pick("클램프", "Clamped")}
                   </span>
                 ) : null}
               </div>
               {poseMode === "euler" ? (
-                <p className="font-mono text-[11px] text-fg-2 tabular-nums">
+                <p className="font-mono text-xs text-fg-2 tabular-nums">
                   X {formatSignedDeg(bone.eulerDeg.x)} · Y {formatSignedDeg(bone.eulerDeg.y)} · Z{" "}
                   {formatSignedDeg(bone.eulerDeg.z)}
                 </p>
               ) : (
-                <p className="font-mono text-[11px] text-fg-2 tabular-nums">
+                <p className="font-mono text-xs text-fg-2 tabular-nums">
                   ({bone.quaternion.x.toFixed(2)}, {bone.quaternion.y.toFixed(2)}, {bone.quaternion.z.toFixed(2)},{" "}
                   {bone.quaternion.w.toFixed(2)})
                 </p>

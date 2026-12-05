@@ -234,7 +234,7 @@ export function DeleteAccountSection({ userId }: { userId: string | null }) {
           {t("account.profile.deleteTitle")}
         </button>
         {!canDelete ? (
-          <p className="mt-2 text-[0.72rem] leading-relaxed text-fg-3">
+          <p className="mt-2 text-xs leading-relaxed text-fg-3">
             {bi(
               "위에서 작품을 일괄 다운로드하거나 '내보내지 않고 탈퇴'를 확인하면 탈퇴 버튼이 열려요.",
               "Download your works above, or confirm deleting without a download, to enable deletion.",

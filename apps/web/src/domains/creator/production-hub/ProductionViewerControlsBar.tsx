@@ -311,7 +311,7 @@ export function ProductionViewerControlsBar({
             type="button"
             data-testid="viewer-shortcut-help-open-btn"
             onClick={() => shortcutDialogRef.current?.showModal()}
-            style={{ padding: "0.28rem 0.55rem", fontSize: "0.76rem", borderRadius: "6px", border: "1px solid #6366f1", color: "#3730a3" }}
+            style={{ padding: "0.28rem 0.55rem", fontSize: "0.76rem", borderRadius: "6px", border: "1px solid var(--spectrum-pigment-3d, #2563eb)", color: "var(--color-fg)" }}
           >
             단축키 안내 (?)
           </button>
@@ -425,10 +425,10 @@ export function ProductionViewerControlsBar({
                     }
                     style={{
                       padding: "0.2rem 0.45rem",
-                      fontSize: "0.74rem",
+                      fontSize: "0.75rem",
                       borderRadius: "4px",
-                      border: "1px solid #6366f1",
-                      background: selected ? "#4f46e5" : "#ffffff",
+                      border: "1px solid var(--spectrum-pigment-3d, #2563eb)",
+                      background: selected ? "var(--spectrum-pigment-3d, #2563eb)" : "#ffffff",
                       color: selected ? "#ffffff" : "#312e81",
                     }}
                   >
@@ -447,9 +447,9 @@ export function ProductionViewerControlsBar({
                   onClick={() => setControls((prev) => ({ ...prev, horizontalWidthPreset: preset }))}
                   style={{
                     padding: "0.2rem 0.45rem",
-                    fontSize: "0.74rem",
+                    fontSize: "0.75rem",
                     borderRadius: "4px",
-                    border: "1px solid #6366f1",
+                    border: "1px solid var(--spectrum-pigment-3d, #2563eb)",
                     background: controls.horizontalWidthPreset === preset ? "#312e81" : "#ffffff",
                     color: controls.horizontalWidthPreset === preset ? "#ffffff" : "#1e1b4b",
                   }}
@@ -471,7 +471,7 @@ export function ProductionViewerControlsBar({
                 type="button"
                 data-testid={`add-side-viewer-${candidate.episodeId}`}
                 onClick={() => handleAddSideViewer(candidate)}
-                style={{ padding: "0.2rem 0.5rem", fontSize: "0.74rem", borderRadius: "6px", border: "1px solid #94a3b8" }}
+                style={{ padding: "0.2rem 0.5rem", fontSize: "0.75rem", borderRadius: "6px", border: "1px solid #94a3b8" }}
               >
                 + {candidate.episodeLabel} ({candidate.processLabel})
               </button>
@@ -488,7 +488,7 @@ export function ProductionViewerControlsBar({
                   padding: "0.2rem 0.55rem",
                   borderRadius: "999px",
                   background: "#dbeafe",
-                  fontSize: "0.74rem",
+                  fontSize: "0.75rem",
                 }}
               >
                 {slot.episodeLabel} · {slot.processLabel}
@@ -529,7 +529,7 @@ export function ProductionViewerControlsBar({
                   onClick={handlePublishAllDrafts}
                   style={{
                     padding: "0.22rem 0.55rem",
-                    fontSize: "0.74rem",
+                    fontSize: "0.75rem",
                     borderRadius: "6px",
                     border: "1px solid #0284c7",
                     background: "#e0f2fe",
@@ -543,7 +543,7 @@ export function ProductionViewerControlsBar({
                   type="button"
                   data-testid="bulk-feedback-visibility-public-btn"
                   onClick={() => handleBulkVisibilityChange("public")}
-                  style={{ padding: "0.22rem 0.5rem", fontSize: "0.74rem", borderRadius: "6px", border: "1px solid #94a3b8" }}
+                  style={{ padding: "0.22rem 0.5rem", fontSize: "0.75rem", borderRadius: "6px", border: "1px solid #94a3b8" }}
                 >
                   선택 공개 상태 일괄 변경 → 전체 공개
                 </button>
@@ -552,12 +552,12 @@ export function ProductionViewerControlsBar({
                   type="button"
                   data-testid="bulk-feedback-visibility-restricted-btn"
                   onClick={() => handleBulkVisibilityChange("restricted")}
-                  style={{ padding: "0.22rem 0.5rem", fontSize: "0.74rem", borderRadius: "6px", border: "1px solid #94a3b8" }}
+                  style={{ padding: "0.22rem 0.5rem", fontSize: "0.75rem", borderRadius: "6px", border: "1px solid #94a3b8" }}
                 >
                   일부 공개로 변경
                 </button>
 
-                <label style={{ fontSize: "0.74rem", display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
+                <label style={{ fontSize: "0.75rem", display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
                   <input
                     type="checkbox"
                     checked={controls.feedbackFocusEnabled}
@@ -568,7 +568,7 @@ export function ProductionViewerControlsBar({
                   피드백 포커스 (스크롤 중심 자동 하이라이트)
                 </label>
 
-                <label style={{ fontSize: "0.74rem", display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
+                <label style={{ fontSize: "0.75rem", display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
                   스크롤 위치(%):
                   <input
                     type="range"
@@ -580,7 +580,7 @@ export function ProductionViewerControlsBar({
                   />
                 </label>
 
-                <label style={{ fontSize: "0.74rem", display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
+                <label style={{ fontSize: "0.75rem", display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
                   <input
                     type="checkbox"
                     checked={viewerRoleCanEdit}
@@ -599,7 +599,7 @@ export function ProductionViewerControlsBar({
                     popoutFeedbackId: prev.popoutFeedbackId ? null : (focusedFeedback?.id ?? "fb-draft-1"),
                   }))
                 }
-                style={{ padding: "0.22rem 0.55rem", fontSize: "0.74rem", borderRadius: "6px", border: "1px solid #475569" }}
+                style={{ padding: "0.22rem 0.55rem", fontSize: "0.75rem", borderRadius: "6px", border: "1px solid #475569" }}
               >
                 {controls.popoutFeedbackId ? "탭 안으로 복귀" : "피드백 새 창으로 열기"}
               </button>
@@ -650,7 +650,7 @@ export function ProductionViewerControlsBar({
                     padding: "0.3rem 0.5rem",
                     borderRadius: "6px",
                     border: focusedFeedback?.id === item.id ? "1px solid #f59e0b" : "1px solid #e2e8f0",
-                    fontSize: "0.74rem",
+                    fontSize: "0.75rem",
                   }}
                 >
                   <label style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>

@@ -26,15 +26,15 @@ export interface StudioReaderFeedbackPinOverlayProps {
 
 function categoryBadgeClass(category: ReaderFeedbackPinCategory, resolved: boolean): string {
   if (resolved) {
-    return "border-good/60 bg-good/85 text-white";
+    return "border-good/60 bg-good/85 text-on-scrim";
   }
   switch (category) {
     case "typo":
-      return "border-danger/80 bg-danger text-white";
+      return "border-danger/80 bg-danger text-on-scrim";
     case "art-fix":
-      return "border-amber-500 bg-amber-500 text-neutral-950";
+      return "border-warn bg-warning-soft text-fg";
     case "balloon":
-      return "border-sky-500 bg-sky-600 text-white";
+      return "border-cool bg-info-soft text-on-scrim";
     case "direction":
       return "border-accent bg-accent text-on-accent";
   }
@@ -70,7 +70,7 @@ export function StudioReaderFeedbackPinOverlay({
           aria-label={`${pageLabel}에 피드백 핀 위치 지정`}
           className="pointer-events-auto absolute inset-0 cursor-crosshair rounded-lg border-2 border-dashed border-accent/75 bg-accent/10 transition-colors hover:bg-accent/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
         >
-          <span className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full border border-accent/50 bg-panel/95 px-2.5 py-1 text-[0.66rem] font-semibold text-accent shadow-sm">
+          <span className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full border border-accent/50 bg-panel/95 px-2.5 py-1 text-xs font-semibold text-accent shadow-sm">
             클릭해 핀 좌표 지정
           </span>
         </button>
@@ -99,9 +99,9 @@ export function StudioReaderFeedbackPinOverlay({
           >
             <span
               className={cn(
-                "grid size-7 place-items-center rounded-full border-2 text-[0.68rem] font-black shadow-md transition-transform",
+                "grid size-7 place-items-center rounded-full border-2 text-xs font-bold shadow-md transition-transform",
                 categoryBadgeClass(pin.category, resolved),
-                isActive && "scale-125 ring-2 ring-white ring-offset-1 ring-offset-panel",
+                isActive && "scale-125 ring-2 ring-on-scrim ring-offset-1 ring-offset-panel",
               )}
             >
               {index + 1}

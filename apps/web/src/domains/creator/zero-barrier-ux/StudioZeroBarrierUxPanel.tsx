@@ -9,7 +9,7 @@ import {
   RotateCcw,
   RotateCw,
   ShieldCheck,
-  Sparkles,
+  SlidersHorizontal,
   Wand2,
 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
@@ -312,7 +312,7 @@ export function StudioZeroBarrierUxPanel() {
         <header className="zb-ux-header">
           <div>
             <span className="zb-ux-kicker">
-              <Sparkles className="size-3.5" aria-hidden="true" />
+              <SlidersHorizontal className="size-3.5" aria-hidden="true" />
               {bt("처음 열어도 1분 만에 첫 4컷 완성", "Finish your first 4 panels in 1 minute")}
             </span>
             <h2 className="zb-ux-title">

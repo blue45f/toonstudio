@@ -1,7 +1,7 @@
 /* Non-Studio surfaces only. No global theme mutation, canvas effects or extra assets. */
 main[data-public-experience] {
   --public-coral: oklch(0.72 0.185 42);
-  --public-violet: oklch(0.69 0.18 302);
+  --public-violet: oklch(0.69 0.18 198);
   --public-sky: oklch(0.76 0.13 222);
   background:
     radial-gradient(ellipse 65rem 32rem at 5% 0, color-mix(in oklch, var(--public-coral) 9%, transparent), transparent 75%),

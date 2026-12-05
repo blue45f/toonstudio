@@ -43,26 +43,26 @@ export function CommandPalettePreview({
             <div className="font-semibold text-fg">접두사 빠른 필터</div>
             <div className="grid grid-cols-2 gap-2 text-fg-2">
               <div className="flex items-center gap-1.5">
-                <kbd className="rounded border border-line-strong bg-raised px-1.5 py-0.5 font-mono text-[10px] text-accent">&gt;</kbd>
+                <kbd className="rounded border border-line-strong bg-raised px-1.5 py-0.5 font-mono text-xs text-accent">&gt;</kbd>
                 <span>명령어 모드</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <kbd className="rounded border border-line-strong bg-raised px-1.5 py-0.5 font-mono text-[10px] text-accent">@</kbd>
+                <kbd className="rounded border border-line-strong bg-raised px-1.5 py-0.5 font-mono text-xs text-accent">@</kbd>
                 <span>작품 검색</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <kbd className="rounded border border-line-strong bg-raised px-1.5 py-0.5 font-mono text-[10px] text-accent">/</kbd>
+                <kbd className="rounded border border-line-strong bg-raised px-1.5 py-0.5 font-mono text-xs text-accent">/</kbd>
                 <span>스튜디오 도구</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <kbd className="rounded border border-line-strong bg-raised px-1.5 py-0.5 font-mono text-[10px] text-accent">#</kbd>
+                <kbd className="rounded border border-line-strong bg-raised px-1.5 py-0.5 font-mono text-xs text-accent">#</kbd>
                 <span>장르/태그</span>
               </div>
             </div>
           </div>
         </div>
 
-        <div className="rounded-lg border border-line/60 bg-panel/40 p-3 text-[11px] text-fg-3">
+        <div className="rounded-lg border border-line/60 bg-panel/40 p-3 text-xs text-fg-3">
           <div className="flex items-center gap-1.5 text-fg-2">
             <Keyboard size={13} className="text-accent" />
             <span className="font-medium">키보드 팁</span>
@@ -92,7 +92,7 @@ export function CommandPalettePreview({
               <div className="flex flex-wrap items-center gap-1.5">
                 <span
                   className={cn(
-                    "rounded px-1.5 py-0.5 text-[10px] font-semibold",
+                    "rounded px-1.5 py-0.5 text-xs font-semibold",
                     isNovel
                       ? "border border-line-strong bg-raised font-serif text-fg-2"
                       : "bg-accent-soft font-display text-accent"
@@ -101,12 +101,12 @@ export function CommandPalettePreview({
                   {TYPE_LABEL[t.type]}
                 </span>
                 {t.status && (
-                  <span className="rounded border border-line bg-card px-1.5 py-0.5 text-[10px] text-fg-3">
+                  <span className="rounded border border-line bg-card px-1.5 py-0.5 text-xs text-fg-3">
                     {STATUS_LABEL[t.status] ?? t.status}
                   </span>
                 )}
                 {t.ageRating === "19" && (
-                  <span className="rounded bg-bad-soft px-1.5 py-0.5 text-[10px] font-bold text-bad">
+                  <span className="rounded bg-bad-soft px-1.5 py-0.5 text-xs font-bold text-bad">
                     19+
                   </span>
                 )}
@@ -134,7 +134,7 @@ export function CommandPalettePreview({
               {t.genres.map((g) => (
                 <span
                   key={g}
-                  className="rounded-md px-2 py-0.5 text-[11px] font-medium"
+                  className="rounded-md px-2 py-0.5 text-xs font-medium"
                   style={{
                     color: genreTextColor(g, 0.88),
                     backgroundColor: genreTint(g, 0.16),
@@ -160,7 +160,7 @@ export function CommandPalettePreview({
                   >
                     <span className="size-2 rounded-full bg-accent" />
                     <span className="text-fg-2">{p.platformId}</span>
-                    <span className="text-[10px] text-fg-3">
+                    <span className="text-xs text-fg-3">
                       ({p.pricing === "free" ? "무료" : p.pricing === "wait-free" ? "기다무" : "유료"})
                     </span>
                   </div>
@@ -209,13 +209,13 @@ export function CommandPalettePreview({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="rounded bg-accent-soft px-1.5 py-0.5 text-[10px] font-semibold text-accent">
+                <span className="rounded bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent">
                   {cmd.category.toUpperCase()}
                 </span>
                 {state && (
                   <span
                     className={cn(
-                      "rounded px-1.5 py-0.5 text-[10px] font-medium",
+                      "rounded px-1.5 py-0.5 text-xs font-medium",
                       state.active
                         ? "bg-good-soft text-good"
                         : "bg-panel text-fg-3"
@@ -279,10 +279,10 @@ export function CommandPalettePreview({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="rounded bg-accent-soft px-1.5 py-0.5 text-[10px] font-semibold text-accent">
+                <span className="rounded bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent">
                   스튜디오 도구
                 </span>
-                <span className="rounded border border-line bg-card px-1.5 py-0.5 font-mono text-[10px] text-fg-2">
+                <span className="rounded border border-line bg-card px-1.5 py-0.5 font-mono text-xs text-fg-2">
                   단축키: {tool.shortcutKey}
                 </span>
               </div>
@@ -297,7 +297,7 @@ export function CommandPalettePreview({
           </div>
 
           {tool.competitorAliases && tool.competitorAliases.length > 0 ? (
-            <div className="space-y-1.5 rounded-lg border border-line/80 bg-panel/60 p-3 text-[11px] text-fg-3">
+            <div className="space-y-1.5 rounded-lg border border-line/80 bg-panel/60 p-3 text-xs text-fg-3">
               <div className="font-medium text-fg-2">다른 앱에서는 이렇게 불러요</div>
               <div className="flex flex-wrap gap-1.5">
                 {tool.competitorAliases.slice(0, 4).map((alias, idx) => (
@@ -307,7 +307,7 @@ export function CommandPalettePreview({
             </div>
           ) : null}
 
-          <div className="rounded-lg border border-line/80 bg-panel/60 p-3 text-[11px] text-fg-3 break-keep">
+          <div className="rounded-lg border border-line/80 bg-panel/60 p-3 text-xs text-fg-3 break-keep">
             <div className="flex items-center gap-1.5 font-medium text-fg-2">
               <Sliders size={13} className="text-accent" />
               <span>작업 팁</span>
@@ -346,14 +346,14 @@ export function CommandPalettePreview({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="rounded bg-accent-soft px-1.5 py-0.5 text-[10px] font-semibold text-accent">
+                <span className="rounded bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent">
                   페이지 이동
                 </span>
-                <span className="rounded border border-line bg-card px-1.5 py-0.5 font-mono text-[10px] text-fg-3">
+                <span className="rounded border border-line bg-card px-1.5 py-0.5 font-mono text-xs text-fg-3">
                   {page.href}
                 </span>
                 {page.trail ? (
-                  <span className="rounded border border-line bg-card px-1.5 py-0.5 text-[10px] font-medium text-fg-2">
+                  <span className="rounded border border-line bg-card px-1.5 py-0.5 text-xs font-medium text-fg-2">
                     {page.trail}
                   </span>
                 ) : null}

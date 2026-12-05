@@ -40,7 +40,7 @@ export type StudioIsometricGridOverlayProps = StudioIsometricGridOverlayBaseProp
   (StudioIsometricGridOverlayCommitProps | StudioIsometricGridOverlayLegacyProps);
 
 // 원근자 소실점(#f97316)/대칭자(#0ea5e9)와 시각적으로 구분되는 색.
-const GRID_COLOR = "#a855f7";
+const GRID_COLOR = "#10b981";
 
 export function StudioIsometricGridOverlay({
   config,

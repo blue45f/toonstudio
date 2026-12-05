@@ -105,7 +105,7 @@ export function StudioCanvasSafeZoneSimulator({
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <p className="inline-flex items-center gap-1.5 text-[0.65rem] font-black uppercase tracking-[0.16em] text-accent">
+          <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.16em] text-accent">
             <ModeIcon size={13} aria-hidden="true" />
             {eyebrowText}
           </p>
@@ -188,20 +188,20 @@ export function StudioCanvasSafeZoneSimulator({
         )}
         <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
           <div className="rounded-xl border border-line bg-card p-2.5">
-            <span className="block text-[0.68rem] text-fg-3">{unitLabel}</span>
-            <strong className="mt-0.5 block font-black text-fg">{unitValue}</strong>
+            <span className="block text-xs text-fg-3">{unitLabel}</span>
+            <strong className="mt-0.5 block font-bold text-fg">{unitValue}</strong>
           </div>
           <div className="rounded-xl border border-line bg-card p-2.5">
-            <span className="block text-[0.68rem] text-fg-3">{densityLabel}</span>
-            <strong className="mt-0.5 block font-black text-fg">{densityValue}</strong>
+            <span className="block text-xs text-fg-3">{densityLabel}</span>
+            <strong className="mt-0.5 block font-bold text-fg">{densityValue}</strong>
           </div>
           <div className="col-span-2 rounded-xl border border-line bg-card p-2.5 sm:col-span-1">
-            <span className="block text-[0.68rem] text-fg-3">
+            <span className="block text-xs text-fg-3">
               {bt("선명도 판정", "Clarity check")}
             </span>
             <strong
               className={cn(
-                "mt-0.5 block font-black",
+                "mt-0.5 block font-bold",
                 analysis.readabilityTone === "optimal" ? "text-success" : "text-warning",
               )}
             >

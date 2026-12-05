@@ -142,7 +142,7 @@ export function ProductionShotGridVersionLineageSuite() {
     >
       <header style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "0.75rem" }}>
         <div>
-          <span style={{ display: "inline-block", fontSize: "0.7rem", fontWeight: 800, color: "#0f766e", background: "#ccfbf1", padding: "0.15rem 0.5rem", borderRadius: 999 }}>
+          <span style={{ display: "inline-block", fontSize: "0.75rem", fontWeight: 800, color: "#0f766e", background: "#ccfbf1", padding: "0.15rem 0.5rem", borderRadius: 999 }}>
             ShotGrid (Flow Production Tracking) 내재화
           </span>
           <h3 style={{ margin: "0.3rem 0 0", fontSize: "1rem", fontWeight: 800, color: "#0f172a" }}>
@@ -269,7 +269,7 @@ export function ProductionShotGridVersionLineageSuite() {
             <div style={{ fontSize: "0.82rem", fontWeight: 800, color: "#0f172a" }}>
               히스토리 계보 경로: <span style={{ color: "#0284c7" }}>{diffReport.lineagePathCodes.join(" → ")}</span> ({COMPARE_MODE_LABELS[compareMode]} · {blendPercent}%)
             </div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", fontSize: "0.74rem", fontWeight: 700 }}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", fontSize: "0.75rem", fontWeight: 700 }}>
               <span style={{ background: "#dbeafe", color: "#1e40af", padding: "0.2rem 0.55rem", borderRadius: 999 }}>
                 변경된 컷: {diffReport.modifiedCutNumbers.map((c) => `${c}컷`).join(", ") || "없음"}
               </span>
@@ -290,7 +290,7 @@ export function ProductionShotGridVersionLineageSuite() {
               >
                 <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "0.4rem" }}>
                   <strong style={{ fontSize: "0.8rem", color: "#0f172a" }}>[{region.cutNumber}컷] {region.label}</strong>
-                  <span style={{ fontSize: "0.72rem", fontWeight: 700, color: "#475569" }}>
+                  <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "#475569" }}>
                     변경 픽셀 {Math.round(region.changedPixelRatio * 100)}% · ΔE {region.deltaE} · 영역 ({region.xPercent}%, {region.yPercent}%)
                   </span>
                 </div>
@@ -321,7 +321,7 @@ export function ProductionShotGridVersionLineageSuite() {
                   <strong style={{ fontSize: "0.8rem", color: "#0f172a" }}>
                     {ver.versionCode} · {SHOTGRID_STEP_LABELS[ver.step]} ({ver.cutRange[0]}~{ver.cutRange[1]}컷)
                   </strong>
-                  <span style={{ fontSize: "0.68rem", fontWeight: 800, padding: "0.15rem 0.45rem", borderRadius: 999, background: statusMeta.bg, color: statusMeta.color }}>
+                  <span style={{ fontSize: "0.75rem", fontWeight: 800, padding: "0.15rem 0.45rem", borderRadius: 999, background: statusMeta.bg, color: statusMeta.color }}>
                     {statusMeta.labelKo}
                   </span>
                 </div>
@@ -335,7 +335,7 @@ export function ProductionShotGridVersionLineageSuite() {
                       style={{
                         minHeight: 36,
                         padding: "0.2rem 0.55rem",
-                        fontSize: "0.7rem",
+                        fontSize: "0.75rem",
                         fontWeight: 700,
                         borderRadius: 6,
                         border: "1px solid #cbd5e1",

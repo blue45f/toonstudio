@@ -79,7 +79,7 @@ function StudioManuscriptLineExtractDialog({ src, material, onResult, onClose }:
   }
 
   const button = "min-h-11 rounded-lg border border-line bg-card px-3 text-sm text-fg disabled:opacity-50";
-  return createPortal(<div className={`fixed inset-0 flex items-center justify-center bg-black/55 p-3 ${STUDIO_Z_CLASS.modal}`}>
+  return createPortal(<div className={`fixed inset-0 flex items-center justify-center bg-scrim/55 p-3 ${STUDIO_Z_CLASS.modal}`}>
     <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} data-studio-shortcut-boundary="true" data-studio-onnx-line-extract-panel="true"
       className="max-h-[90dvh] w-full max-w-md space-y-4 overflow-y-auto rounded-2xl border border-line bg-panel p-4 text-fg">
       <div className="flex items-center justify-between gap-3">
@@ -112,7 +112,7 @@ function StudioManuscriptLineExtractDialog({ src, material, onResult, onClose }:
       </fieldset>
       {preview && <div className="flex gap-2">
         {preview.original && <figure className="min-w-0 flex-1"><img src={preview.original} alt={t("studio.lineExtract.original", "원본 사진에서 추출한 선화")} className="max-h-52 w-full object-contain" /><figcaption>{t("studio.ltConvert.tabOriginal", "원본")}</figcaption></figure>}
-        <figure className="min-w-0 flex-1 rounded bg-white"><img src={preview.dataUrl} alt={t("studio.lineExtract.result", "적용할 선화")} className="max-h-52 w-full object-contain" /></figure>
+        <figure className="min-w-0 flex-1 rounded bg-card"><img src={preview.dataUrl} alt={t("studio.lineExtract.result", "적용할 선화")} className="max-h-52 w-full object-contain" /></figure>
       </div>}
       {error && <p role="alert" className="text-sm text-bad">{error}</p>}
       <div className="flex flex-wrap gap-2">

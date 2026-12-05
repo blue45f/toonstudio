@@ -94,7 +94,7 @@ export function StudioMagicPoserIntensitySection({
           readout={`${track.intensity}%`}
         />
       </div>
-      <p role="status" className="text-[0.66rem] text-fg-3">
+      <p role="status" className="text-xs text-fg-3">
         {track.intensity === STUDIO_POSE_INTENSITY_MAX
           ? "지금 포즈를 그대로 쓰고 있어요(강도 100%)."
           : `지금 포즈의 ${track.intensity}% 강도로 누그러뜨렸어요. 100%로 올리면 원래 포즈로 돌아가요.`}

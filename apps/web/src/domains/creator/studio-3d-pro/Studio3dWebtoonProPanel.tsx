@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Brush, Check, Home, Sparkles, Sun, UserRound } from "lucide-react";
+import { Brush, Check, Home, Compass, Sun, UserRound } from "lucide-react";
 
 import {
   KWEBTOON_ARCHETYPE_STAGE_BRIDGE,
@@ -158,10 +158,10 @@ export function Studio3dWebtoonProPanel({
     >
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Sparkles size={16} aria-hidden />
+          <Compass size={16} aria-hidden />
           <h4 className="text-sm font-semibold [word-break:keep-all]">한국 웹툰 3D 프로 랩</h4>
         </div>
-        <span className="rounded-full border border-[var(--color-line,oklch(0.86_0.012_75))] px-2 py-0.5 text-[11px] tabular-nums">
+        <span className="rounded-full border border-[var(--color-line,oklch(0.86_0.012_75))] px-2 py-0.5 text-xs tabular-nums">
           선 굵기 {inkContract.inkPx.toFixed(1)}px · {inkContract.toneBandCount}단 셀
         </span>
       </header>
@@ -198,7 +198,7 @@ export function Studio3dWebtoonProPanel({
               <strong className="text-xs font-semibold [word-break:keep-all]">
                 웹툰 3·4단 셀 셰이딩 & 통합 선 굵기
               </strong>
-              <span className="text-[11px] opacity-80 tabular-nums">
+              <span className="text-xs opacity-80 tabular-nums">
                 1080p 비율 {(outlineFactor1080 * 1000).toFixed(2)}‰
               </span>
             </div>
@@ -222,7 +222,7 @@ export function Studio3dWebtoonProPanel({
                     />
                     {preset.labelKo}
                   </span>
-                  <span className="text-[11px] opacity-80 tabular-nums">
+                  <span className="text-xs opacity-80 tabular-nums">
                     {preset.toneBandCount}단 명암 · {preset.inkPx.toFixed(1)}px
                   </span>
                 </button>
@@ -290,7 +290,7 @@ export function Studio3dWebtoonProPanel({
                     <strong className="text-xs font-semibold [word-break:keep-all]">
                       {asset.titleKo}
                     </strong>
-                    <span className="text-[11px] opacity-75 tabular-nums">
+                    <span className="text-xs opacity-75 tabular-nums">
                       {asset.triangles.toLocaleString("ko-KR")}면 · {Math.round(asset.glbBytes / 1024)}KB · 품질 {asset.glbforgeMobileScore}점
                     </span>
                   </div>
@@ -337,7 +337,7 @@ export function Studio3dWebtoonProPanel({
                 ))}
               </select>
             </label>
-            <p className="text-[11px] opacity-80 tabular-nums [word-break:keep-all]">
+            <p className="text-xs opacity-80 tabular-nums [word-break:keep-all]">
               추천 키 {stageBridgePayload.characterHeightScaleMeters}m · 추천 선 굵기{" "}
               {stageBridgePayload.contract.inkPx.toFixed(1)}px 자동 동기화 준비 완료
             </p>
@@ -430,7 +430,7 @@ export function Studio3dWebtoonProPanel({
               </button>
             </div>
             {snapEnabled ? (
-              <p className="text-[11px] opacity-80 tabular-nums [word-break:keep-all]">
+              <p className="text-xs opacity-80 tabular-nums [word-break:keep-all]">
                 맞춤 상태: {snapPreview.guideKo} (좌표 {snapPreview.snapped.x}, {snapPreview.snapped.z}m)
               </p>
             ) : null}
@@ -465,7 +465,7 @@ export function Studio3dWebtoonProPanel({
                 </button>
               ))}
             </div>
-            <p className="text-[11px] opacity-80 tabular-nums [word-break:keep-all]">
+            <p className="text-xs opacity-80 tabular-nums [word-break:keep-all]">
               태양 고도 {atmosphere.sunElevationDeg}° · 색온도 {atmosphere.kelvin}K · 연출 효과:{" "}
               {atmosphere.weatherParticleKo}
             </p>

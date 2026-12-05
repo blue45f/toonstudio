@@ -1,4 +1,4 @@
-import { Check, Copy, PenLine, Shuffle, Sparkles, Target } from "lucide-react";
+import { Check, Copy, PenLine, Shuffle, Compass, Target } from "lucide-react";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 
 import { SiteRail } from "@/domains/legal/public/site-rail";
@@ -189,7 +189,7 @@ export function NowVariationLab({
         <div className="flex flex-wrap items-start justify-between gap-5">
           <div className="max-w-3xl">
             <div className="flex items-center gap-2 text-xs font-bold tracking-[0.14em] text-accent">
-              <Sparkles size={16} aria-hidden="true" /> EXPLICIT VARIATION LAB
+              <Compass size={16} aria-hidden="true" /> EXPLICIT VARIATION LAB
             </div>
             <h2 id="variation-lab-title" className="mt-2 text-2xl font-bold text-fg sm:text-3xl">
               오늘의 변주 랩
@@ -268,7 +268,7 @@ export function NowVariationLab({
               >
                 <span className="flex items-center justify-between gap-3">
                   <span className="text-xs font-bold tracking-[0.13em] text-accent">{candidate.routeLabel}</span>
-                  <span className="font-display text-3xl font-black tabular-nums text-fg-3">0{index + 1}</span>
+                  <span className="font-display text-3xl font-bold tabular-nums text-fg-3">0{index + 1}</span>
                 </span>
                 <strong className="mt-5 block text-lg text-fg">{candidate.title}</strong>
                 <span className="mt-2 block text-xs font-semibold leading-5 text-fg-3">{candidate.signature}</span>

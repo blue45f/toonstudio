@@ -1,3 +1,4 @@
+import "./catalog-page-controls.css";
 import "./discover-hub-layout.css";
 
 import {
@@ -77,7 +78,7 @@ function DiscoverCardArt({
       aria-hidden="true"
       data-testid="discover-art-fallback"
       className={cn(
-        "grid place-items-center bg-panel px-2 text-center text-[11px] font-semibold text-fg-2",
+        "grid place-items-center bg-panel px-2 text-center text-xs font-semibold text-fg-2",
         className,
       )}
     >

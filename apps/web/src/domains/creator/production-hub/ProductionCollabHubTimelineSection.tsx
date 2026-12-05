@@ -26,7 +26,7 @@ export function ProductionCollabHubRbacCard({
           <ShieldCheck size={16} className="text-accent" aria-hidden="true" />
           {bt("② 웹툰 4대 직무별 권한 & 레이어 보호 (RBAC)", "2. Webtoon 4-Role RBAC & Layer Protection")}
         </h3>
-        <span className="inline-flex items-center gap-1 rounded-full border border-line bg-panel px-2.5 py-0.5 text-[0.68rem] font-semibold text-fg-2">
+        <span className="inline-flex items-center gap-1 rounded-full border border-line bg-panel px-2.5 py-0.5 text-xs font-semibold text-fg-2">
           <Lock size={12} className="text-accent" aria-hidden="true" />
           {bt(activePreset.layerGuardKo, activePreset.layerGuardEn)}
         </span>
@@ -54,12 +54,12 @@ export function ProductionCollabHubRbacCard({
               )}
             >
               <strong className="text-xs font-semibold text-fg">{bt(preset.titleKo, preset.titleEn)}</strong>
-              <span className="mt-1 text-[0.68rem] leading-4 text-fg-2">{bt(preset.summaryKo, preset.summaryEn)}</span>
+              <span className="mt-1 text-xs leading-4 text-fg-2">{bt(preset.summaryKo, preset.summaryEn)}</span>
             </button>
           );
         })}
       </div>
-      <div className="mt-3 flex flex-wrap items-center gap-2 text-[0.7rem]">
+      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
         <span className="inline-flex items-center gap-1 rounded-lg border border-line bg-panel px-2.5 py-1 text-fg-2">
           <Layers size={12} className="text-accent" aria-hidden="true" />
           {bt("말풍선·식자 레이어: 총괄 작가 외 잠금", "Speech & lettering: locked except Lead")}
@@ -139,24 +139,24 @@ export function ProductionCollabHubTimelineSection({
                 <div className="flex flex-wrap items-center gap-1.5">
                   <strong className="text-xs font-semibold tabular-nums text-fg">{item.versionId}</strong>
                   {isLatest ? (
-                    <span className="rounded-full border border-good/35 bg-good/10 px-2 py-0.5 text-[0.625rem] font-semibold text-good">
+                    <span className="rounded-full border border-good/35 bg-good/10 px-2 py-0.5 text-xs font-semibold text-good">
                       {bt("최신본", "Latest")}
                     </span>
                   ) : (
-                    <span className="rounded-full border border-line bg-card px-2 py-0.5 text-[0.625rem] font-medium text-fg-3">
+                    <span className="rounded-full border border-line bg-card px-2 py-0.5 text-xs font-medium text-fg-3">
                       {bt("이전본", "Older")}
                     </span>
                   )}
                   {!isLatest && (item.status === "approved" || item.decisions.some((d) => d.decision === "approved")) ? (
                     <span
                       data-stale-approval-badge={item.versionId}
-                      className="rounded-full border border-warning/45 bg-warning-soft/20 px-2 py-0.5 text-[0.625rem] font-semibold text-warning"
+                      className="rounded-full border border-warning/45 bg-warning-soft/20 px-2 py-0.5 text-xs font-semibold text-warning"
                     >
                       {bt("구버전 승인 · 최신본 승인 아님", "Older rev. approval · not latest")}
                     </span>
                   ) : null}
                 </div>
-                <span className="text-[0.65rem] tabular-nums text-fg-3">{item.updatedAt.slice(0, 16).replace("T", " ")}</span>
+                <span className="text-xs tabular-nums text-fg-3">{item.updatedAt.slice(0, 16).replace("T", " ")}</span>
               </div>
               <p className="mt-1 text-xs font-medium text-fg-2">
                 {meta ? `${meta.authorKo} — ${bt(meta.memoKo, meta.memoEn)}` : bt(`보관된 핀 스레드 ${item.threads.length}건 스냅샷`, `Saved snapshot (${item.threads.length} pin threads)`)}

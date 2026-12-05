@@ -49,6 +49,14 @@
   );
 }
 
+/* 커맨드 팔레트 검색 입력 초점 링: 모달 외곽선과 겹치지 않는 동심원 안쪽 링 */
+:root[data-design-theme] [data-dialog-layout="command"] [data-slot="input"][data-variant="command"]:focus-visible,
+[data-dialog-layout="command"] [data-slot="input"][data-variant="command"]:focus-visible {
+  border-radius: 8px;
+  outline: 2px solid var(--color-focus-ring, var(--color-accent));
+  outline-offset: -2px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .command-palette-spring-enter {
     animation: none;

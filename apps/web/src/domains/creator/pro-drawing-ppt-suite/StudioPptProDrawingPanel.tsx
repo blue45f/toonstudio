@@ -19,7 +19,7 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   Smartphone,
-  Sparkles,
+  Layers,
   Wand2,
   Wrench,
 } from "lucide-react";
@@ -299,7 +299,7 @@ function SuiteTabIcon({ id }: { readonly id: PptProDrawingTabId }) {
     case "hologram":
       return <Box size={16} aria-hidden="true" />;
     case "idea":
-      return <Sparkles size={16} aria-hidden="true" />;
+      return <Layers size={16} aria-hidden="true" />;
     case "voice":
       return <Mic size={16} aria-hidden="true" />;
     case "craft":

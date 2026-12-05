@@ -178,7 +178,7 @@ export function ProductionShotGridMediaMatrixSuite() {
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
         <div>
           <div className="flex items-center gap-2">
-            <span className="rounded-md bg-accent-soft px-2 py-0.5 text-[11px] font-bold text-accent">
+            <span className="rounded-md bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent">
               ShotGrid / Flow Production Tracking 내재화
             </span>
             <span className="text-xs text-fg-3">
@@ -248,7 +248,7 @@ export function ProductionShotGridMediaMatrixSuite() {
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-mono text-xs font-bold text-fg">{ver.versionCode}</span>
                     <span
-                      className={`rounded-md border px-2 py-0.5 text-[11px] font-bold ${badgeClassForTone(statusMeta.badgeTone)}`}
+                      className={`rounded-md border px-2 py-0.5 text-xs font-bold ${badgeClassForTone(statusMeta.badgeTone)}`}
                     >
                       {statusMeta.shortCode} · {statusMeta.labelKo}
                     </span>
@@ -256,7 +256,7 @@ export function ProductionShotGridMediaMatrixSuite() {
                   <p className="mt-1 text-xs font-medium text-fg">
                     {ver.cutCode} · {ver.cutTitle}
                   </p>
-                  <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-fg-2">
+                  <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-fg-2">
                     <span>
                       {ver.sourceSpec.fileFormat} · {ver.sourceSpec.widthPx}×{ver.sourceSpec.heightPx}px · {ver.sourceSpec.colorSpace}
                     </span>
@@ -304,7 +304,7 @@ export function ProductionShotGridMediaMatrixSuite() {
           {/* Burn-in Slate 미니 프리뷰 */}
           <div
             data-testid="shotgrid-burnin-slate-preview"
-            className="rounded-xl border border-line bg-canvas p-3.5 font-mono text-[11px] text-fg space-y-2"
+            className="rounded-xl border border-line bg-canvas p-3.5 font-mono text-xs text-fg space-y-2"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-1.5">
               <span>{burnInSlate.topLeft}</span>
@@ -349,13 +349,13 @@ export function ProductionShotGridMediaMatrixSuite() {
                       type="button"
                       data-testid={`publish-asset-rev-btn-${asset.assetId}`}
                       onClick={() => handlePublishNewAssetRevision(asset.assetId)}
-                      className="rounded border border-line bg-raised px-1.5 py-0.5 text-[10px] font-semibold text-fg-2 hover:text-fg"
+                      className="rounded border border-line bg-raised px-1.5 py-0.5 text-xs font-semibold text-fg-2 hover:text-fg"
                     >
                       +신규 리비전 배포(v{asset.latestRevision + 1})
                     </button>
                   </div>
                   <p className="mt-0.5 font-medium text-fg">{asset.assetName}</p>
-                  <p className="mt-1 text-[11px] text-fg-2">
+                  <p className="mt-1 text-xs text-fg-2">
                     최신: <strong>v{asset.latestRevision}</strong> ({asset.fileFormat}) ·{" "}
                     {pin
                       ? isOutdated
@@ -479,7 +479,7 @@ export function ProductionShotGridMediaMatrixSuite() {
                 {SHOTGRID_PIPELINE_STEPS.map((stepMeta) => (
                   <th key={stepMeta.step} scope="col" className="border-b border-line px-2.5 py-2 font-bold">
                     <div>{stepMeta.labelKo}</div>
-                    <div className="text-[10px] font-normal text-fg-3">
+                    <div className="text-xs font-normal text-fg-3">
                       평균 {matrixSummary.stepProgressByKey[stepMeta.step]}%
                     </div>
                   </th>
@@ -497,7 +497,7 @@ export function ProductionShotGridMediaMatrixSuite() {
                     className="sticky left-0 z-10 border-b border-line bg-card px-3 py-2.5 font-semibold text-fg"
                   >
                     <div className="font-mono text-xs">{row.cutCode}</div>
-                    <div className="text-[11px] font-normal text-fg-2">{row.cutTitle}</div>
+                    <div className="text-xs font-normal text-fg-2">{row.cutTitle}</div>
                   </th>
                   {SHOTGRID_PIPELINE_STEPS.map((stepMeta) => {
                     const currentStatus = row.stepStatuses[stepMeta.step];
@@ -515,7 +515,7 @@ export function ProductionShotGridMediaMatrixSuite() {
                               e.target.value as ShotGridStatusCode,
                             )
                           }
-                          className={`rounded-md border px-2 py-1 text-[11px] font-bold ${badgeClassForTone(statusMeta.badgeTone)}`}
+                          className={`rounded-md border px-2 py-1 text-xs font-bold ${badgeClassForTone(statusMeta.badgeTone)}`}
                         >
                           {STATUS_CYCLE_OPTIONS.map((code) => {
                             const optMeta = getShotGridStatusMeta(code);
@@ -568,7 +568,7 @@ export function ProductionShotGridMediaMatrixSuite() {
             <p>{burnInSlate.topRight}</p>
             <p className="text-fg-2">{burnInSlate.bottomLeft}</p>
             <p className="text-fg-2">{burnInSlate.bottomRight}</p>
-            <p className="text-[11px] text-fg-3">워터마크: {burnInSlate.watermarkText}</p>
+            <p className="text-xs text-fg-3">워터마크: {burnInSlate.watermarkText}</p>
           </div>
           <div className="space-y-1.5">
             <h5 className="text-xs font-bold text-fg-2">타임코드 / 스크롤 Y축 감독 노트</h5>

@@ -121,7 +121,7 @@ export function StudioArtCraftAppLiveInspector({
             <strong className="text-fg">{app.industryCounterpart}</strong>
           </p>
         </div>
-        <div className="text-right text-[11px] font-mono text-fg-3">
+        <div className="text-right text-xs font-mono text-fg-3">
           <div>Bundle: {app.bundleId}</div>
           <div>REA: {app.reaViewEvidenceId.slice(0, 18)}…</div>
         </div>

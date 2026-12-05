@@ -120,7 +120,7 @@ export function StudioSubmissionPackagePanel({ projectId, locale, draftStorage, 
           <PackageOpen aria-hidden="true" className="size-4" />
           {bt("투고 준비", "SUBMISSION PREP")}
         </p>
-        <h2 id={titleId} className="mt-2 text-2xl font-black tracking-tight text-fg">
+        <h2 id={titleId} className="mt-2 text-2xl font-bold tracking-tight text-fg">
           {bt("투고 패키지 내보내기", "Export a submission package")}
         </h2>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-fg-2">

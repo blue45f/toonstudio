@@ -10,7 +10,7 @@ import {
   Moon,
   RotateCcw,
   Search,
-  Sparkles,
+  Compass,
   Sun,
   X,
 } from "lucide-react";
@@ -445,7 +445,7 @@ export function GlobalMasterBrushGalleryPanel({
           <p className="gm-brush-subtitle">{copy.subtitle}</p>
         </div>
         <div className="gm-brush-count-badge" data-testid="gm-brush-count-badge">
-          <Sparkles size={14} aria-hidden="true" />
+          <Compass size={14} aria-hidden="true" />
           <span>{countBadge}</span>
         </div>
       </header>

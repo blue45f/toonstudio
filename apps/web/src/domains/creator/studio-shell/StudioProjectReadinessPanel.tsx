@@ -45,9 +45,9 @@ function statusLabel(
 }
 
 function statusClasses(status: StudioProjectReadinessStatus): string {
-  if (status === "ready") return "border-success/35 bg-success/10 text-success";
-  if (status === "warning") return "border-warning/35 bg-warning/10 text-warning";
-  return "border-danger/35 bg-danger/10 text-danger";
+  if (status === "ready") return "bg-success/12 text-success";
+  if (status === "warning") return "bg-warning/12 text-warning";
+  return "bg-danger/12 text-danger";
 }
 
 function ReadinessStatusIcon({
@@ -157,8 +157,8 @@ export function StudioProjectReadinessPanel({
     return (
       <section
         className={cn(
-          "mt-5 rounded-2xl border bg-card p-4 sm:p-5",
-          failure ? "border-warning/40" : "border-line",
+          "mt-3 rounded-2xl p-4 sm:p-5",
+          failure ? "bg-warning/10" : "bg-raised/65",
         )}
         aria-live={failure ? "assertive" : "polite"}
         role={failure ? "alert" : undefined}
@@ -183,7 +183,7 @@ export function StudioProjectReadinessPanel({
                 : (bi("스토리·제작·권리·검토·현지화·출력 상태가 연결되면 실제 결과를 계산해요. 데이터가 없을 때 준비 완료로 표시하지 않아요.", "Readiness is calculated from connected story, production, rights, review, localization and export data. Missing data is never shown as ready."))}
             </p>
             {failure ? (
-              <p className="mt-2 rounded-lg border border-line bg-panel/60 px-2.5 py-2 text-[0.68rem] text-fg-3">
+              <p className="mt-2 rounded-lg bg-panel/75 px-2.5 py-2 text-xs text-fg-3">
                 {failure.code} · {failure.message}
               </p>
             ) : null}
@@ -206,9 +206,9 @@ export function StudioProjectReadinessPanel({
   const { report } = snapshot;
   const percentage = Math.round(report.completion * 100);
   return (
-    <section className="mt-5 rounded-2xl border border-line bg-card p-4 sm:p-5" aria-live="polite">
+    <section className="mt-3 rounded-2xl bg-raised/65 p-4 sm:p-5" aria-live="polite">
       {failure ? (
-        <div className="mb-4 rounded-xl border border-warning/40 bg-warning-soft/15 px-3 py-2 text-xs text-warning" role="alert">
+        <div className="mb-4 rounded-xl bg-warning-soft/20 px-3 py-2 text-xs text-warning" role="alert">
           {bi(`최신 재검사에 실패해 ${new Date(snapshot.updatedAt).toLocaleString("ko-KR")}의 마지막 정상 결과를 유지해요.`, `The latest refresh failed, so the last valid result from ${new Date(snapshot.updatedAt).toLocaleString("en-US")} remains visible.`)}
           <span className="ml-1 text-fg-3">({failure.code})</span>
         </div>
@@ -217,7 +217,7 @@ export function StudioProjectReadinessPanel({
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <span className={cn(
-              "inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-bold",
+              "inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-xs font-bold",
               statusClasses(report.status),
             )}>
               <ReadinessStatusIcon status={report.status} size={14} />
@@ -248,7 +248,7 @@ export function StudioProjectReadinessPanel({
               <Link
                 key={section.id}
                 href={projectSectionHref(projectId, section.id)}
-                className="rounded-xl border border-line bg-panel/55 p-3 transition-colors hover:border-accent/40 hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+                className="rounded-xl bg-card/90 p-3 transition-colors hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
               >
                 <span className="flex items-center justify-between gap-2">
                   <strong className="text-xs text-fg">{bi((SECTION_LABELS[section.id]).ko, (SECTION_LABELS[section.id]).en)}</strong>
@@ -258,10 +258,10 @@ export function StudioProjectReadinessPanel({
                     className={statusClasses(section.status).split(" ").at(-1)}
                   />
                 </span>
-                <span className="mt-2 block text-lg font-black text-fg">
+                <span className="mt-2 block text-lg font-bold text-fg">
                   {Math.round(section.completion * 100)}%
                 </span>
-                <span className="mt-1 block text-[0.65rem] text-fg-3">
+                <span className="mt-1 block text-xs text-fg-3">
                   {statusLabel(section.status, locale)}
                 </span>
               </Link>
@@ -276,7 +276,7 @@ export function StudioProjectReadinessPanel({
             <Link
               key={action.id}
               href={projectSectionHref(projectId, action.section)}
-              className="flex min-h-11 items-center gap-3 rounded-xl border border-line bg-panel/50 px-3 py-2.5 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/40 hover:bg-raised hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+              className="flex min-h-11 items-center gap-3 rounded-xl bg-card/90 px-3 py-2.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-card hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
             >
               <span className={cn(
                 "size-2 shrink-0 rounded-full",

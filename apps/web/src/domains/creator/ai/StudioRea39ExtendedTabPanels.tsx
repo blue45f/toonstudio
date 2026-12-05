@@ -1,4 +1,4 @@
-import { BookOpen, Clapperboard, Cpu, Film, Globe, Music, Palette, Sparkles, Store, Video, Wrench } from "lucide-react";
+import { BookOpen, Clapperboard, Cpu, Film, Globe, Music, Palette, Compass, Store, Video, Wrench } from "lucide-react";
 
 import type {
   CotransVroidSkyboxWorldLocalizerReport,
@@ -68,7 +68,7 @@ export function StudioRea39ExtendedTabPanels({
             {currentKrSuite.tootoonFiveStudios.map((mod) => (
               <div
                 key={mod.moduleId}
-                className="rounded border border-line bg-card p-1.5 text-[0.54rem]"
+                className="rounded border border-line bg-card p-1.5 text-xs"
               >
                 <div className="font-bold text-accent">{mod.routePath}</div>
                 <div className="font-semibold text-fg">{mod.stageTitleKo}</div>
@@ -81,7 +81,7 @@ export function StudioRea39ExtendedTabPanels({
             {currentKrSuite.tooningSixPartCharacterRecipe.map((part) => (
               <div
                 key={part.partRoute}
-                className="flex items-center justify-between rounded border border-line bg-card px-2 py-1 text-[0.54rem]"
+                className="flex items-center justify-between rounded border border-line bg-card px-2 py-1 text-xs"
               >
                 <div>
                   <div className="font-bold text-fg">
@@ -115,7 +115,7 @@ export function StudioRea39ExtendedTabPanels({
           <p className="text-fg-2">{currentRealtimeShader.realtimePipelineSummaryKo}</p>
 
           <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
-            <div className="rounded border border-line bg-card p-1.5 text-[0.55rem]">
+            <div className="rounded border border-line bg-card p-1.5 text-xs">
               <div className="font-bold text-fg">Krea Realtime Director</div>
               <div className="text-fg-2">
                 {currentRealtimeShader.kreaRealtimeDirector.directorCoachingKo}
@@ -125,7 +125,7 @@ export function StudioRea39ExtendedTabPanels({
                 업스케일 {currentRealtimeShader.kreaRealtimeDirector.enhanceUpscaleFactor}x
               </div>
             </div>
-            <div className="rounded border border-line bg-card p-1.5 text-[0.55rem]">
+            <div className="rounded border border-line bg-card p-1.5 text-xs">
               <div className="font-bold text-fg">
                 Spline 3D & Hana ({currentRealtimeShader.spline3dAndHanaBridge.activeRoute})
               </div>
@@ -138,7 +138,7 @@ export function StudioRea39ExtendedTabPanels({
                 {currentRealtimeShader.spline3dAndHanaBridge.interactiveStateTriggerKo}
               </div>
             </div>
-            <div className="rounded border border-line bg-card p-1.5 text-[0.55rem]">
+            <div className="rounded border border-line bg-card p-1.5 text-xs">
               <div className="font-bold text-fg">Lumiere · Graphite · PixiEditor</div>
               <div className="text-fg-2">
                 Kuwahara {currentRealtimeShader.lumiereAndNodeGraphShaders.kuwaharaPaintRadiusPx}px ·
@@ -179,7 +179,7 @@ export function StudioRea39ExtendedTabPanels({
             {currentAnimatic.ltxAndBoordsAnimaticShots.map((shot) => (
               <div
                 key={shot.shotNumber}
-                className="rounded border border-line bg-card px-2 py-1 text-[0.54rem]"
+                className="rounded border border-line bg-card px-2 py-1 text-xs"
               >
                 <div className="flex items-center justify-between font-bold text-fg">
                   <span>
@@ -193,7 +193,7 @@ export function StudioRea39ExtendedTabPanels({
             ))}
           </div>
 
-          <div className="rounded border border-line bg-card px-2 py-1 text-[0.54rem] text-fg-2">
+          <div className="rounded border border-line bg-card px-2 py-1 text-xs text-fg-2">
             <strong>
               Rive & Jitter 상태머신 ({currentAnimatic.riveAndJitterStateMachine.stateMachineName},
               스크롤 트리거 {currentAnimatic.riveAndJitterStateMachine.scrollTriggerThresholdPct}%):
@@ -225,7 +225,7 @@ export function StudioRea39ExtendedTabPanels({
           <p className="text-fg-2">{currentWorldLocalizer.worldLocalizerSummaryKo}</p>
 
           <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
-            <div className="rounded border border-line bg-card p-1.5 text-[0.55rem]">
+            <div className="rounded border border-line bg-card p-1.5 text-xs">
               <div className="font-bold text-fg">Cotrans OCR & Inpaint</div>
               <div className="text-fg-2">
                 검출 {currentWorldLocalizer.cotransLetteringAndInpaint.ocrDetectorModel} · 마스크 확장{" "}
@@ -237,7 +237,7 @@ export function StudioRea39ExtendedTabPanels({
                   .join(" | ")}
               </div>
             </div>
-            <div className="rounded border border-line bg-card p-1.5 text-[0.55rem]">
+            <div className="rounded border border-line bg-card p-1.5 text-xs">
               <div className="font-bold text-fg">VRoid Studio VRM Avatar</div>
               <div className="text-fg-2">
                 {currentWorldLocalizer.vroidParametricAvatar.expressionBlendshapePresetKo}
@@ -248,7 +248,7 @@ export function StudioRea39ExtendedTabPanels({
                 {currentWorldLocalizer.vroidParametricAvatar.hairSpringBoneStiffness}
               </div>
             </div>
-            <div className="rounded border border-line bg-card p-1.5 text-[0.55rem]">
+            <div className="rounded border border-line bg-card p-1.5 text-xs">
               <div className="font-bold text-fg">Skybox AI 360° HDRI</div>
               <div className="text-fg-2">
                 {currentWorldLocalizer.skybox360Environment.skyboxStylePresetKo}
@@ -283,7 +283,7 @@ export function StudioRea39ExtendedTabPanels({
           <p className="text-fg-2">{currentDreamsKritaDirector.directorExecutiveSummaryKo}</p>
 
           <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
-            <div className="rounded border border-line bg-card p-1.5 text-[0.55rem]">
+            <div className="rounded border border-line bg-card p-1.5 text-xs">
               <div className="font-bold text-fg">Shot Generator & Comic Factory</div>
               <div className="text-fg-2">
                 {currentDreamsKritaDirector.shotGeneratorAndComicFactory.comicGridTemplateKo}
@@ -293,7 +293,7 @@ export function StudioRea39ExtendedTabPanels({
                 선화 정밀도 {currentDreamsKritaDirector.shotGeneratorAndComicFactory.inkLineCleanlinessPct}%
               </div>
             </div>
-            <div className="rounded border border-line bg-card p-1.5 text-[0.55rem]">
+            <div className="rounded border border-line bg-card p-1.5 text-xs">
               <div className="font-bold text-fg">Procreate Dreams Performing</div>
               <div className="text-fg-2">
                 {currentDreamsKritaDirector.procreateDreamsPerformingTrack.liveMotionGestureSummaryKo}
@@ -303,7 +303,7 @@ export function StudioRea39ExtendedTabPanels({
                 어니언스킨 {currentDreamsKritaDirector.procreateDreamsPerformingTrack.flipbookOnionSkinFrames}프레임
               </div>
             </div>
-            <div className="rounded border border-line bg-card p-1.5 text-[0.55rem]">
+            <div className="rounded border border-line bg-card p-1.5 text-xs">
               <div className="font-bold text-fg">Krita Diffusion & Artbreeder</div>
               <div className="text-fg-2">
                 ControlNet:{" "}
@@ -329,7 +329,7 @@ export function StudioRea39ExtendedTabPanels({
         >
           <div className="flex items-center justify-between font-bold text-fg">
             <span className="inline-flex items-center gap-1">
-              <Sparkles className="size-3 text-accent" aria-hidden="true" />
+              <Compass className="size-3 text-accent" aria-hidden="true" />
               Niji V6 (--sref/--cref) · Civitai/PixAI/SeaArt LoRA 스택 · Picrew/WaifuLabs 캐릭터
             </span>
             <span className="text-accent">
@@ -341,7 +341,7 @@ export function StudioRea39ExtendedTabPanels({
           <p className="text-fg-2">{currentLoraSrefDirector.loraAndSrefSummaryKo}</p>
 
           <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
-            <div className="rounded border border-line bg-card p-1.5 text-[0.55rem]">
+            <div className="rounded border border-line bg-card p-1.5 text-xs">
               <div className="font-bold text-fg">Niji V6 Style & Character Lock</div>
               <div className="text-fg-2">
                 {currentLoraSrefDirector.nijiJourneyV6Spec.compiledNijiPrompt}
@@ -351,7 +351,7 @@ export function StudioRea39ExtendedTabPanels({
                 {currentLoraSrefDirector.nijiJourneyV6Spec.characterWeightCw}
               </div>
             </div>
-            <div className="rounded border border-line bg-card p-1.5 text-[0.55rem]">
+            <div className="rounded border border-line bg-card p-1.5 text-xs">
               <div className="font-bold text-fg">Civitai · Tensor · SeaArt · PixAI LoRA</div>
               <div className="text-fg-2">
                 {currentLoraSrefDirector.civitaiPixaiTensorLoraStack.loraAdapters
@@ -363,7 +363,7 @@ export function StudioRea39ExtendedTabPanels({
                 {currentLoraSrefDirector.civitaiPixaiTensorLoraStack.controlNetPreprocessor}
               </div>
             </div>
-            <div className="rounded border border-line bg-card p-1.5 text-[0.55rem]">
+            <div className="rounded border border-line bg-card p-1.5 text-xs">
               <div className="font-bold text-fg">Picrew · WaifuLabs · Charat Parts</div>
               <div className="text-fg-2">
                 {currentLoraSrefDirector.waifuLabsPicrewCharatModularParts.waifuLabs4StepSeedGridKo}
@@ -397,7 +397,7 @@ export function StudioRea39ExtendedTabPanels({
           <p className="text-fg-2">{currentTripoSunoOsmu.osmuExecutiveSummaryKo}</p>
 
           <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
-            <div className="rounded border border-line bg-card p-1.5 text-[0.55rem]">
+            <div className="rounded border border-line bg-card p-1.5 text-xs">
               <div className="font-bold text-fg">Tripo3D · Meshy · HeroForge</div>
               <div className="text-fg-2">
                 {currentTripoSunoOsmu.tripoMeshyHeroforge3dPropSpec.targetPropAndArmorNameKo}
@@ -407,7 +407,7 @@ export function StudioRea39ExtendedTabPanels({
                 {currentTripoSunoOsmu.tripoMeshyHeroforge3dPropSpec.toonOutlineThicknessMm}mm
               </div>
             </div>
-            <div className="rounded border border-line bg-card p-1.5 text-[0.55rem]">
+            <div className="rounded border border-line bg-card p-1.5 text-xs">
               <div className="font-bold text-fg">Suno V6 OST & ElevenLabs Dubbing</div>
               <div className="text-fg-2">
                 {currentTripoSunoOsmu.sunoAndElevenLabsAudioScore.sunoV6TrackTitleKo}
@@ -417,7 +417,7 @@ export function StudioRea39ExtendedTabPanels({
                 {currentTripoSunoOsmu.sunoAndElevenLabsAudioScore.foleySfxPromptKo}
               </div>
             </div>
-            <div className="rounded border border-line bg-card p-1.5 text-[0.55rem]">
+            <div className="rounded border border-line bg-card p-1.5 text-xs">
               <div className="font-bold text-fg">MANGA Plus Creators Global</div>
               <div className="text-fg-2">
                 {currentTripoSunoOsmu.mangaPlusCreatorsGlobalRelease.globalPromoHookKo}
@@ -451,7 +451,7 @@ export function StudioRea39ExtendedTabPanels({
           <p className="text-fg-2">{currentRunwayMotion.movingToonExecutiveSummaryKo}</p>
 
           <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
-            <div className="rounded border border-line bg-card p-1.5 text-[0.55rem]">
+            <div className="rounded border border-line bg-card p-1.5 text-xs">
               <div className="font-bold text-fg">Runway Motion Brush & Luma Keyframe</div>
               <div className="text-fg-2">
                 {currentRunwayMotion.motionBrushAndCameraRig.lumaStartEndKeyframeLock.cameraOrbitAndDollyKo}
@@ -462,7 +462,7 @@ export function StudioRea39ExtendedTabPanels({
                   .join(" · ")}
               </div>
             </div>
-            <div className="rounded border border-line bg-card p-1.5 text-[0.55rem]">
+            <div className="rounded border border-line bg-card p-1.5 text-xs">
               <div className="font-bold text-fg">Pika 2.2 & Viggle JST-2 Motion</div>
               <div className="text-fg-2">
                 {currentRunwayMotion.motionBrushAndCameraRig.viggleJst2MotionTransfer.drivingMotionSourceKo}
@@ -472,7 +472,7 @@ export function StudioRea39ExtendedTabPanels({
                 배경 {currentRunwayMotion.motionBrushAndCameraRig.viggleJst2MotionTransfer.backgroundPlateMode}
               </div>
             </div>
-            <div className="rounded border border-line bg-card p-1.5 text-[0.55rem]">
+            <div className="rounded border border-line bg-card p-1.5 text-xs">
               <div className="font-bold text-fg">Live2D Cubism 5 & Spine 2D Rig</div>
               <div className="text-fg-2">{currentRunwayMotion.live2dAndSpine2dRig.warpDeformerGrid}</div>
               <div className="text-fg-3">
@@ -504,7 +504,7 @@ export function StudioRea39ExtendedTabPanels({
           <p className="text-fg-2">{currentSketchupStudio.hybridStudioExecutiveSummaryKo}</p>
 
           <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
-            <div className="rounded border border-line bg-card p-1.5 text-[0.55rem]">
+            <div className="rounded border border-line bg-card p-1.5 text-xs">
               <div className="font-bold text-fg">공간 모델러 & Blender Grease Pencil</div>
               <div className="text-fg-2">
                 {currentSketchupStudio.sketchupAndGreasePencil3d.warehouseDynamicComponentKo}
@@ -513,7 +513,7 @@ export function StudioRea39ExtendedTabPanels({
                 {currentSketchupStudio.sketchupAndGreasePencil3d.hiddenLineStyleAndShadowTime}
               </div>
             </div>
-            <div className="rounded border border-line bg-card p-1.5 text-[0.55rem]">
+            <div className="rounded border border-line bg-card p-1.5 text-xs">
               <div className="font-bold text-fg">Petalica · OpenArt · Playground AI</div>
               <div className="text-fg-2">
                 {currentSketchupStudio.petalicaAndOpenArtColorStudio.playgroundMixedCanvasStickerSpecKo}
@@ -523,7 +523,7 @@ export function StudioRea39ExtendedTabPanels({
                 선 단순화 Lv.{currentSketchupStudio.petalicaAndOpenArtColorStudio.lineSimplifyLevel}
               </div>
             </div>
-            <div className="rounded border border-line bg-card p-1.5 text-[0.55rem]">
+            <div className="rounded border border-line bg-card p-1.5 text-xs">
               <div className="font-bold text-fg">Magma · Recraft V3 SVG · Cara Glaze</div>
               <div className="text-fg-2">
                 {currentSketchupStudio.magmaRecraftCaraProduction.recraftCanvaskitSvgEmblemKo}
@@ -556,7 +556,7 @@ export function StudioRea39ExtendedTabPanels({
           <p className="text-fg-2">{currentTapasCodex.publishingAndCodexSummaryKo}</p>
 
           <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
-            <div className="rounded border border-line bg-card p-1.5 text-[0.55rem]">
+            <div className="rounded border border-line bg-card p-1.5 text-xs">
               <div className="font-bold text-fg">Tapas · Tappytoon · RIDI · Postype</div>
               <div className="text-fg-2">
                 {currentTapasCodex.globalPublishingEconomics.tappytoonClubPointBundleKo}
@@ -565,7 +565,7 @@ export function StudioRea39ExtendedTabPanels({
                 {currentTapasCodex.globalPublishingEconomics.ridiWaitFreeAndNoblesseTierKo}
               </div>
             </div>
-            <div className="rounded border border-line bg-card p-1.5 text-[0.55rem]">
+            <div className="rounded border border-line bg-card p-1.5 text-xs">
               <div className="font-bold text-fg">Sudowrite & Novelcrafter Codex</div>
               <div className="text-fg-2">
                 {currentTapasCodex.novelToWebtoonStoryCodex.sudowriteStoryEngineBeatKo}
@@ -574,7 +574,7 @@ export function StudioRea39ExtendedTabPanels({
                 {currentTapasCodex.novelToWebtoonStoryCodex.novelcrafterCodexEntries.join(" · ")}
               </div>
             </div>
-            <div className="rounded border border-line bg-card p-1.5 text-[0.55rem]">
+            <div className="rounded border border-line bg-card p-1.5 text-xs">
               <div className="font-bold text-fg">Campfire · Milanote · PureRef</div>
               <div className="text-fg-2">
                 {currentTapasCodex.novelToWebtoonStoryCodex.campfireTimelineArcKo}
@@ -606,7 +606,7 @@ export function StudioRea39ExtendedTabPanels({
           <p className="text-fg-2">{currentMixamoToonboom.productionPipelineSummaryKo}</p>
 
           <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
-            <div className="rounded border border-line bg-card p-1.5 text-[0.55rem]">
+            <div className="rounded border border-line bg-card p-1.5 text-xs">
               <div className="font-bold text-fg">Mixamo · Marvelous · Substance 3D</div>
               <div className="text-fg-2">
                 {currentMixamoToonboom.mixamoMarvelousSubstance3dRig.mixamoMocapFbxClipKo}
@@ -616,7 +616,7 @@ export function StudioRea39ExtendedTabPanels({
                 {currentMixamoToonboom.mixamoMarvelousSubstance3dRig.substanceStylizedToonMaterialKo}
               </div>
             </div>
-            <div className="rounded border border-line bg-card p-1.5 text-[0.55rem]">
+            <div className="rounded border border-line bg-card p-1.5 text-xs">
               <div className="font-bold text-fg">Coolors · Adobe Color · 눈누 · Blambot</div>
               <div className="text-fg-2">
                 팔레트 {currentMixamoToonboom.colorHarmonyAndWebtoonTypography.coolorsAndAdobeColorMoodHexes.join(" / ")}
@@ -625,7 +625,7 @@ export function StudioRea39ExtendedTabPanels({
                 {currentMixamoToonboom.colorHarmonyAndWebtoonTypography.noonnuDialogueAndSfxFontsKo.join(" · ")}
               </div>
             </div>
-            <div className="rounded border border-line bg-card p-1.5 text-[0.55rem]">
+            <div className="rounded border border-line bg-card p-1.5 text-xs">
               <div className="font-bold text-fg">ToonBoom · TVPaint · Moho · Eagle</div>
               <div className="text-fg-2">
                 {currentMixamoToonboom.toonBoomTvpaintMohoAndEagleHub.toonBoomHarmonyNodeCompositeKo}

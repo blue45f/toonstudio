@@ -198,7 +198,7 @@ export function StudioKaistoryDesignTabPanel({
           <code>{relinkPreview[0]?.linkedDialogueId}</code>)
         </p>
         <div className="overflow-x-auto rounded-xl border border-line bg-card">
-          <table className="w-full text-left text-[0.7rem]">
+          <table className="w-full text-left text-xs">
             <thead className="border-b border-line bg-panel text-fg-2">
               <tr>
                 <th className="px-2 py-1.5">쪽/순서</th>
@@ -287,7 +287,7 @@ export function StudioKaistoryEditorTabPanel({
             컷 #1 말풍선 X 좌표:{" "}
             {editorBubbles.map((b) => `${b.speakerName}(X=${b.x}px)`).join(" · ")}
           </p>
-          <p className="mt-1 text-[0.7rem] text-fg-3">
+          <p className="mt-1 text-xs text-fg-3">
             말풍선 넘침 자동 줄이기(fontfit) 예시: 26px →{" "}
             {
               fitBubbleFontSizeToBounds({
@@ -299,7 +299,7 @@ export function StudioKaistoryEditorTabPanel({
             }
             px
           </p>
-          <ul className="mt-2 space-y-1 text-[0.7rem]">
+          <ul className="mt-2 space-y-1 text-xs">
             {KAISTORY_LANG_CODES.map((lang) => (
               <li key={lang}>
                 <strong>{lang.toUpperCase()}</strong>:{" "}
@@ -311,7 +311,7 @@ export function StudioKaistoryEditorTabPanel({
 
         <div className="rounded-xl border border-line bg-card p-3 text-xs">
           <p className="font-bold text-fg">{dialogueReport.fileName}</p>
-          <pre className="mt-1 whitespace-pre-wrap text-[0.7rem] text-fg-2">
+          <pre className="mt-1 whitespace-pre-wrap text-xs text-fg-2">
             {dialogueReport.reportText}
           </pre>
         </div>
@@ -359,7 +359,7 @@ export function StudioKaistoryEditorTabPanel({
               그래픽노블 A4 조판 설정 ({KAISTORY_A4_WIDTH_PT} × {KAISTORY_A4_HEIGHT_PT} pt) 원고 (
               {activeLang.toUpperCase()})
             </p>
-            <pre className="mt-1.5 whitespace-pre-wrap text-[0.72rem]">
+            <pre className="mt-1.5 whitespace-pre-wrap text-xs">
               {graphicNovelManuscript}
             </pre>
           </div>
@@ -368,7 +368,7 @@ export function StudioKaistoryEditorTabPanel({
             <p className="font-bold text-fg">
               학습카드 자동 끼워넣기 내보내기 순서 ({activeLang.toUpperCase()})
             </p>
-            <ol className="mt-1.5 list-inside list-decimal space-y-0.5 text-[0.72rem]">
+            <ol className="mt-1.5 list-inside list-decimal space-y-0.5 text-xs">
               {exportPlan.map((asset) => (
                 <li key={asset.fileName}>
                   [{asset.kind}] <code>{asset.fileName}</code>
@@ -383,7 +383,7 @@ export function StudioKaistoryEditorTabPanel({
             등장인물 + 나레이터 TTS 자동 배정 (지수={ttsVoiceAssignments["char-1"]}, 민준=
             {ttsVoiceAssignments["char-2"]}, 나레이터={ttsVoiceAssignments["narrator"]})
           </p>
-          <pre className="mt-1.5 overflow-x-auto whitespace-pre text-[0.68rem] text-fg-3">
+          <pre className="mt-1.5 overflow-x-auto whitespace-pre text-xs text-fg-3">
             {ttsManifest}
           </pre>
         </div>

@@ -442,14 +442,14 @@ export function BrushWasm3dFrontierHubPanel() {
               ? "Pre-Baked Atelier Visual Pack (Physical Media · Paper · 6 Spaces · Onboarding)"
               : "아틀리에 실물 화구 · 종이결 · 가상 스튜디오 6종 · 온보딩 비주얼 팩"}
           </span>
-          <span className="rounded-full border border-line bg-card px-2 py-0.5 text-[11px] font-semibold tabular-nums text-fg-2">
+          <span className="rounded-full border border-line bg-card px-2 py-0.5 text-xs font-semibold tabular-nums text-fg-2">
             30 WebP
           </span>
         </summary>
         <div className="mt-3 flex flex-col gap-3">
           {ATELIER_PREBAKED_ASSET_GROUPS.map((group) => (
             <div key={group.id} className="flex flex-col gap-1.5">
-              <p className="text-[11px] font-semibold text-fg-2">{isEn ? group.titleEn : group.titleKo}</p>
+              <p className="text-xs font-semibold text-fg-2">{isEn ? group.titleEn : group.titleKo}</p>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-6">
                 {group.items.map((item) => (
                   <figure
@@ -463,7 +463,7 @@ export function BrushWasm3dFrontierHubPanel() {
                       decoding="async"
                       className="aspect-square w-full rounded object-cover outline-1 -outline-offset-1 outline-border"
                     />
-                    <figcaption className="truncate text-center text-[11px] font-medium text-fg [word-break:keep-all]">
+                    <figcaption className="truncate text-center text-xs font-medium text-fg [word-break:keep-all]">
                       {isEn ? item.labelEn : item.labelKo}
                     </figcaption>
                   </figure>

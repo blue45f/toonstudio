@@ -179,7 +179,7 @@ export function EngineeringLicensesPage() {
         aside={
           <div className="rounded-3xl border border-accent/25 bg-accent-soft/30 p-5">
             <PackageCheck size={21} className="text-accent" aria-hidden="true" />
-            <p className="mt-4 text-sm font-black text-fg">
+            <p className="mt-4 text-sm font-bold text-fg">
               {bi("고지 생성과 라이선스 audit를 CI에 포함", "Notice generation and license audit run in CI")}
             </p>
             <p className="mt-2 text-xs leading-6 text-fg-3">
@@ -208,17 +208,17 @@ export function EngineeringLicensesPage() {
       <EngineeringLongformLayout groups={tocGroups} bodyId={BODY_ID} tocLabel={bi("라이선스 문서 목차", "Licensing document contents")} collapsible={false}>
       <section id="license-roles" className="scroll-mt-32" aria-labelledby="open-source-map-title">
         <p className="eyebrow text-accent">{translateCurrentStaticSourceText("domains.legal.technology.EngineeringLicensesPage", "en", "OPEN-SOURCE ROLE MAP")}</p>
-        <h2 id="open-source-map-title" className="mt-3 text-2xl font-black tracking-tight text-fg sm:text-3xl">
+        <h2 id="open-source-map-title" className="mt-3 text-2xl font-bold tracking-tight text-fg sm:text-3xl">
           {bi("사용한 기술과 소유하지 않는 역할을 함께 공개합니다.", "Document what each technology does—and what it does not own.")}
         </h2>
         <div className="mt-7 grid gap-4 lg:grid-cols-3">
           {OPEN_SOURCE_ROLES.map((item) => (
             <article key={item.role.en} className="rounded-[1.75rem] border border-line/70 bg-panel/60 p-6 shadow-sm">
               <Boxes size={21} className="text-accent" aria-hidden="true" />
-              <h3 className="mt-4 text-lg font-black text-fg">{bi((item.role).ko, (item.role).en)}</h3>
+              <h3 className="mt-4 text-lg font-bold text-fg">{bi((item.role).ko, (item.role).en)}</h3>
               <div className="mt-4 flex flex-wrap gap-2">
                 {item.examples.map((example) => (
-                  <span key={example} className="rounded-full border border-line bg-card px-3 py-1.5 font-display text-[0.67rem] font-bold text-fg-2">
+                  <span key={example} className="rounded-full border border-line bg-card px-3 py-1.5 font-display text-xs font-bold text-fg-2">
                     {example}
                   </span>
                 ))}
@@ -233,24 +233,24 @@ export function EngineeringLicensesPage() {
 
       <section id="rights-layers" className="mt-16 scroll-mt-32" aria-labelledby="rights-layers-title">
         <p className="eyebrow text-accent">{translateCurrentStaticSourceText("domains.legal.technology.EngineeringLicensesPage", "en", "RIGHTS LAYERS")}</p>
-        <h2 id="rights-layers-title" className="mt-3 text-2xl font-black tracking-tight text-fg sm:text-3xl">
+        <h2 id="rights-layers-title" className="mt-3 text-2xl font-bold tracking-tight text-fg sm:text-3xl">
           {bi("코드 라이선스 하나로 모든 권리를 판단하지 않습니다.", "One code license cannot answer every rights question.")}
         </h2>
         <div className="mt-7 grid gap-4 md:grid-cols-2">
           {RIGHTS_LAYERS.map((layer, index) => (
             <article key={layer.title.en} className="rounded-[1.75rem] border border-line/70 bg-card/70 p-6">
               <div className="flex items-start gap-4">
-                <span className="grid size-10 shrink-0 place-items-center rounded-2xl border border-accent/25 bg-accent-soft font-display text-xs font-black text-accent">
+                <span className="grid size-10 shrink-0 place-items-center rounded-2xl border border-accent/25 bg-accent-soft font-display text-xs font-bold text-accent">
                   {String(index + 1).padStart(2, "0")}
                 </span>
                 <div>
-                  <h3 className="text-lg font-black text-fg">{bi((layer.title).ko, (layer.title).en)}</h3>
+                  <h3 className="text-lg font-bold text-fg">{bi((layer.title).ko, (layer.title).en)}</h3>
                   <p className="mt-3 text-sm leading-7 text-fg-2">{bi((layer.rule).ko, (layer.rule).en)}</p>
                 </div>
               </div>
               <div className="mt-5 flex flex-wrap gap-2">
                 {layer.examples.map((example) => (
-                  <span key={example} className="rounded-lg bg-raised px-2.5 py-1.5 font-display text-[0.64rem] font-semibold text-fg-3">
+                  <span key={example} className="rounded-lg bg-raised px-2.5 py-1.5 font-display text-xs font-semibold text-fg-3">
                     {example}
                   </span>
                 ))}
@@ -262,7 +262,7 @@ export function EngineeringLicensesPage() {
 
       <section id="license-families" className="mt-16 scroll-mt-32" aria-labelledby="license-groups-title">
         <p className="eyebrow text-accent">{translateCurrentStaticSourceText("domains.legal.technology.EngineeringLicensesPage", "en", "LICENSE FAMILIES")}</p>
-        <h2 id="license-groups-title" className="mt-3 text-2xl font-black tracking-tight text-fg sm:text-3xl">
+        <h2 id="license-groups-title" className="mt-3 text-2xl font-bold tracking-tight text-fg sm:text-3xl">
           {bi("종류별 기본 의무와 추가 확인 지점", "Baseline obligations and review points by license family")}
         </h2>
         <p className="mt-4 max-w-3xl text-sm leading-7 text-fg-2">
@@ -270,7 +270,7 @@ export function EngineeringLicensesPage() {
           }
         </p>
         <div className="mt-6 max-w-xl">
-          <label htmlFor="engineering-license-search" className="text-xs font-black text-fg">
+          <label htmlFor="engineering-license-search" className="text-xs font-bold text-fg">
             {bi("라이선스 이름 검색", "Search by license name")}
           </label>
           <div className="relative mt-2">
@@ -284,12 +284,12 @@ export function EngineeringLicensesPage() {
               className="min-h-11 w-full rounded-2xl border border-line bg-card py-2 pl-10 pr-4 text-sm text-fg outline-none transition-colors placeholder:text-fg-3 focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/40"
             />
           </div>
-          <p className="mt-2 text-[0.72rem] text-fg-3" role="status">
+          <p className="mt-2 text-xs text-fg-3" role="status">
             {formatI18nTemplate(String(bi("{value0}개 / 전체 {value1}개 종류", "{value0} of {value1} families")), { value0: visibleGroups.length, value1: ENGINEERING_LICENSE_GROUPS.length })}
           </p>
         </div>
         <div className="mt-7 overflow-hidden rounded-[1.75rem] border border-line/70 bg-panel/55">
-          <div className="hidden grid-cols-[0.8fr_1.1fr_1.45fr_1.45fr] gap-5 border-b border-line bg-raised/70 px-6 py-3 font-display text-[0.64rem] font-black uppercase tracking-[0.12em] text-fg-3 lg:grid">
+          <div className="hidden grid-cols-[0.8fr_1.1fr_1.45fr_1.45fr] gap-5 border-b border-line bg-raised/70 px-6 py-3 font-display text-xs font-bold uppercase tracking-[0.12em] text-fg-3 lg:grid">
             <span>{bi("종류", "Family")}</span>
             <span>{bi("예시", "Examples")}</span>
             <span>{bi("기본 의무", "Baseline obligation")}</span>
@@ -298,22 +298,22 @@ export function EngineeringLicensesPage() {
           {visibleGroups.map((group) => (
             <article key={group.id} className="grid gap-4 border-b border-line/70 px-5 py-6 last:border-b-0 sm:px-6 lg:grid-cols-[0.8fr_1.1fr_1.45fr_1.45fr] lg:gap-5">
               <div>
-                <span className="lg:hidden text-[0.62rem] font-black uppercase tracking-[0.12em] text-fg-3">{bi("종류", "Family")}</span>
-                <h3 className="mt-1 font-black text-fg lg:mt-0">{bi((group.title).ko, (group.title).en)}</h3>
+                <span className="lg:hidden text-xs font-bold uppercase tracking-[0.12em] text-fg-3">{bi("종류", "Family")}</span>
+                <h3 className="mt-1 font-bold text-fg lg:mt-0">{bi((group.title).ko, (group.title).en)}</h3>
               </div>
               <div>
-                <span className="lg:hidden text-[0.62rem] font-black uppercase tracking-[0.12em] text-fg-3">{bi("예시", "Examples")}</span>
+                <span className="lg:hidden text-xs font-bold uppercase tracking-[0.12em] text-fg-3">{bi("예시", "Examples")}</span>
                 <p className="mt-1 text-xs leading-6 text-fg-2 lg:mt-0">{group.examples.join(" · ")}</p>
               </div>
               <div>
-                <span className="lg:hidden text-[0.62rem] font-black uppercase tracking-[0.12em] text-fg-3">{bi("기본 의무", "Baseline obligation")}</span>
+                <span className="lg:hidden text-xs font-bold uppercase tracking-[0.12em] text-fg-3">{bi("기본 의무", "Baseline obligation")}</span>
                 <p className="mt-1 flex items-start gap-2 text-xs leading-6 text-fg-2 lg:mt-0">
                   <CheckCircle2 size={14} className="mt-1 shrink-0 text-good" aria-hidden="true" />
                   <span>{bi((group.obligation).ko, (group.obligation).en)}</span>
                 </p>
               </div>
               <div>
-                <span className="lg:hidden text-[0.62rem] font-black uppercase tracking-[0.12em] text-fg-3">{bi("주의", "Caution")}</span>
+                <span className="lg:hidden text-xs font-bold uppercase tracking-[0.12em] text-fg-3">{bi("주의", "Caution")}</span>
                 <p className="mt-1 flex items-start gap-2 text-xs leading-6 text-fg-2 lg:mt-0">
                   <AlertTriangle size={14} className="mt-1 shrink-0 text-accent" aria-hidden="true" />
                   <span>{bi((group.caution).ko, (group.caution).en)}</span>
@@ -323,7 +323,7 @@ export function EngineeringLicensesPage() {
           ))}
           {visibleGroups.length === 0 ? (
             <div className="px-6 py-10 text-center">
-              <p className="text-sm font-black text-fg">{bi("검색과 일치하는 라이선스 종류가 없습니다.", "No license family matches the search.")}</p>
+              <p className="text-sm font-bold text-fg">{bi("검색과 일치하는 라이선스 종류가 없습니다.", "No license family matches the search.")}</p>
               <p className="mx-auto mt-2 max-w-md text-xs leading-6 text-fg-3">
                 {bi("이름 일부만 입력하거나 다른 표기로 찾으면 나올 수 있습니다. 검색을 비우면 전체 종류를 다시 볼 수 있습니다.", "Try part of the name or another spelling. Clear the search to see every family again.")}
               </p>
@@ -348,13 +348,13 @@ export function EngineeringLicensesPage() {
           <div className="rounded-[2rem] border border-line/70 bg-panel/65 p-6 shadow-sm sm:p-8">
             <FileCheck2 size={23} className="text-accent" aria-hidden="true" />
             <p className="mt-5 eyebrow text-accent">{translateCurrentStaticSourceText("domains.legal.technology.EngineeringLicensesPage", "en", "AUTOMATED + HUMAN REVIEW")}</p>
-            <h2 id="license-pipeline-title" className="mt-3 text-2xl font-black tracking-tight text-fg">
+            <h2 id="license-pipeline-title" className="mt-3 text-2xl font-bold tracking-tight text-fg">
               {bi("고지는 자동화하고, 판단은 검토 기록으로 남깁니다.", "Automate notices and record human judgment.")}
             </h2>
             <ol className="mt-6 space-y-3">
               {REVIEW_PIPELINE.map((step, index) => (
                 <li key={step.en} className="flex gap-3 rounded-2xl border border-line/70 bg-card/70 p-4 text-sm leading-7 text-fg-2">
-                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent-soft font-display text-[0.64rem] font-black text-accent">
+                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent-soft font-display text-xs font-bold text-accent">
                     {index + 1}
                   </span>
                   <span>{bi((step).ko, (step).en)}</span>
@@ -371,7 +371,7 @@ export function EngineeringLicensesPage() {
         <div className="space-y-4">
           <article className="rounded-[1.75rem] border border-line/70 bg-card/70 p-6">
             <FileText size={21} className="text-accent" aria-hidden="true" />
-            <h3 className="mt-4 text-lg font-black text-fg">{translateCurrentStaticSourceText("domains.legal.technology.EngineeringLicensesPage", "en", "THIRD_PARTY_NOTICES.generated.md")}</h3>
+            <h3 className="mt-4 text-lg font-bold text-fg">{translateCurrentStaticSourceText("domains.legal.technology.EngineeringLicensesPage", "en", "THIRD_PARTY_NOTICES.generated.md")}</h3>
             <p className="mt-3 text-sm leading-7 text-fg-2">
               {bi("빌드 후 배포물에 포함되는 제3자 코드 고지를 생성합니다. 생성 결과가 현재 의존성과 달라지면 audit가 실패해 고지 누락을 조기에 드러냅니다.", "The build generates third-party code notices for distribution. License audit exposes missing updates when the generated result diverges from current dependencies.")
               }
@@ -383,7 +383,7 @@ export function EngineeringLicensesPage() {
 
           <article className="rounded-[1.75rem] border border-line/70 bg-card/70 p-6">
             <Scale size={21} className="text-accent" aria-hidden="true" />
-            <h3 className="mt-4 text-lg font-black text-fg">
+            <h3 className="mt-4 text-lg font-bold text-fg">
               {bi("Remotion은 일반적인 permissive 패키지로 단정하지 않습니다.", "Remotion is not assumed to be an ordinary permissive package.")}
             </h3>
             <p className="mt-3 text-sm leading-7 text-fg-2">
@@ -394,7 +394,7 @@ export function EngineeringLicensesPage() {
               href="https://www.remotion.dev/docs/licensing"
               target="_blank"
               rel="noreferrer"
-              className="mt-5 inline-flex min-h-10 items-center rounded-xl border border-line-strong bg-panel px-4 py-2 text-xs font-black text-fg-2 hover:border-accent/40 hover:text-accent"
+              className="mt-5 inline-flex min-h-10 items-center rounded-xl border border-line-strong bg-panel px-4 py-2 text-xs font-bold text-fg-2 hover:border-accent/40 hover:text-accent"
             >
               {bi("Remotion 공식 라이선스 확인", "Review Remotion licensing")}
             </a>
@@ -402,7 +402,7 @@ export function EngineeringLicensesPage() {
 
           <article className="rounded-[1.75rem] border border-accent/25 bg-accent-soft/25 p-6">
             <ShieldCheck size={21} className="text-accent" aria-hidden="true" />
-            <h3 className="mt-4 text-lg font-black text-fg">
+            <h3 className="mt-4 text-lg font-bold text-fg">
               {bi("출시 전 반드시 사람이 확인할 항목", "Human review required before release")}
             </h3>
             <ul className="mt-4 space-y-2 text-sm leading-7 text-fg-2">
@@ -425,7 +425,7 @@ export function EngineeringLicensesPage() {
       <aside className="mt-12 flex items-start gap-4 rounded-3xl border border-line/70 bg-raised/70 p-5" role="note">
         <Scale size={22} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
         <div>
-          <p className="font-black text-fg">{bi("검토 기준", "Review standard")}</p>
+          <p className="font-bold text-fg">{bi("검토 기준", "Review standard")}</p>
           <p className="mt-2 text-xs leading-6 text-fg-2">
             {bi("이 페이지의 예시는 기술 교육용 분류이며 법률 의견이 아닙니다. 실제로 출시할 때는 라이선스 원문과 계약, 배포 국가, 조직 정책에 따라 담당자나 법률 전문가가 검토합니다.", "Examples are engineering education categories, not legal opinions. A real release is reviewed against original license text, contracts, distribution jurisdictions and organizational policy by accountable owners or legal counsel.")
             }

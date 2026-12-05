@@ -349,7 +349,7 @@ export function ThreeDCompetitorChartSection(
           <SlidersHorizontal size={14} aria-hidden="true" />
           <span>{copy.eyebrow}</span>
         </p>
-        <h2 id="three-d-comparator-heading" className="tdb-ink text-xl font-black tracking-tight sm:text-2xl">
+        <h2 id="three-d-comparator-heading" className="tdb-ink text-xl font-bold tracking-tight sm:text-2xl">
           {copy.title}
         </h2>
         <p className="tdb-muted max-w-3xl text-xs leading-6 sm:text-sm">{copy.subtitle}</p>
@@ -478,7 +478,7 @@ export function ThreeDCompetitorChartSection(
               className="tdb-kpi-card tdb-card-lift rounded-2xl p-4 space-y-2.5"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className={cn("inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold", slot.badgeClass)}>
+                <span className={cn("inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-bold", slot.badgeClass)}>
                   <span aria-hidden="true">{slot.glyph}</span>
                   <span>{service.shortName}</span>
                 </span>
@@ -487,16 +487,16 @@ export function ThreeDCompetitorChartSection(
                 </span>
               </div>
               <div className="flex items-baseline justify-between gap-2">
-                <span className="tdb-ink font-display text-2xl font-black tabular-nums">
+                <span className="tdb-ink font-display text-2xl font-bold tabular-nums">
                   {avg.toFixed(1)}
                   <span className="tdb-subtle ml-0.5 text-xs font-semibold">/ 5.0</span>
                 </span>
-                <span className="tdb-subtle text-[11px] font-semibold tabular-nums">{pct}%</span>
+                <span className="tdb-subtle text-xs font-semibold tabular-nums">{pct}%</span>
               </div>
               <div className="tdb-meter-track" aria-hidden="true">
                 <span className="tdb-meter-fill" style={{ width: `${pct}%` }} />
               </div>
-              <p className="tdb-muted line-clamp-1 text-[11px]">
+              <p className="tdb-muted line-clamp-1 text-xs">
                 {locale === "en" ? service.name : service.koSubtitle}
               </p>
             </div>
@@ -516,7 +516,7 @@ export function ThreeDCompetitorChartSection(
       <details open className="tdb-disclosure space-y-3">
         <summary className="tdb-linen flex min-h-11 items-center justify-between gap-3 rounded-xl px-4 py-2.5">
           <span className="flex flex-wrap items-center gap-2">
-            <h3 className="tdb-ink text-sm font-black sm:text-base">{copy.matrixHeading}</h3>
+            <h3 className="tdb-ink text-sm font-bold sm:text-base">{copy.matrixHeading}</h3>
             <span className="tdb-badge tdb-badge-neutral">{copy.matrixFoldHint}</span>
           </span>
           <ChevronDown size={16} className="tdb-disclosure-chevron tdb-subtle shrink-0" aria-hidden="true" />
@@ -527,19 +527,19 @@ export function ThreeDCompetitorChartSection(
             <table data-testid="three-d-head-to-head-table" className="tdb-table w-full min-w-[42rem] border-collapse text-left text-xs">
             <thead>
               <tr className="tdb-linen">
-                <th scope="col" className="w-48 px-4 py-3.5 font-black tdb-ink">
+                <th scope="col" className="w-48 px-4 py-3.5 font-bold tdb-ink">
                   {copy.axisCol}
                 </th>
                 {selectedServices.map((service, slotIdx) => {
                   const slot = THREE_D_SLOT_STYLES[slotIdx] ?? THREE_D_SLOT_STYLES[0];
                   return (
-                    <th key={service.id} scope="col" className="px-4 py-3.5 font-black tdb-ink">
+                    <th key={service.id} scope="col" className="px-4 py-3.5 font-bold tdb-ink">
                       <div className="space-y-1">
-                        <span className={cn("inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold", slot.badgeClass)}>
+                        <span className={cn("inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-bold", slot.badgeClass)}>
                           <span aria-hidden="true">{slot.glyph}</span>
                           <span>{service.shortName}</span>
                         </span>
-                        <p className="tdb-subtle text-[11px] font-semibold">
+                        <p className="tdb-subtle text-xs font-semibold">
                           {locale === "en" ? service.name : service.koSubtitle}
                         </p>
                       </div>
@@ -555,7 +555,7 @@ export function ThreeDCompetitorChartSection(
                   <tr key={axis.id} data-testid={`three-d-matrix-row-${axis.id}`}>
                     <th scope="row" className="px-4 py-3.5 font-bold tdb-ink">
                       <p className="font-bold">{pickThreeDText(axis.label, locale)}</p>
-                      <p className="tdb-subtle mt-0.5 text-[11px] font-normal leading-5">
+                      <p className="tdb-subtle mt-0.5 text-xs font-normal leading-5">
                         {pickThreeDText(axis.description, locale)}
                       </p>
                     </th>
@@ -574,7 +574,7 @@ export function ThreeDCompetitorChartSection(
                               {pickThreeDText(scoreMeta.label, locale)}
                             </span>
                             {isLeader ? (
-                              <span className="tdb-eyebrow inline-flex items-center gap-0.5 text-[11px] font-bold">
+                              <span className="tdb-eyebrow inline-flex items-center gap-0.5 text-xs font-bold">
                                 <Award size={12} aria-hidden="true" />
                                 <span>{copy.leaderBadge}</span>
                               </span>
@@ -590,12 +590,12 @@ export function ThreeDCompetitorChartSection(
                 );
               })}
               <tr className="tdb-linen">
-                <th scope="row" className="px-4 py-3.5 font-black tdb-ink">
+                <th scope="row" className="px-4 py-3.5 font-bold tdb-ink">
                   <p>{copy.avgRowLabel}</p>
-                  <p className="tdb-subtle mt-0.5 text-[11px] font-normal">{copy.avgRowHint}</p>
+                  <p className="tdb-subtle mt-0.5 text-xs font-normal">{copy.avgRowHint}</p>
                 </th>
                 {selectedServices.map((service) => (
-                  <td key={`avg-${service.id}`} className="px-4 py-3.5 font-display text-base font-black tdb-ink tabular-nums">
+                  <td key={`avg-${service.id}`} className="px-4 py-3.5 font-display text-base font-bold tdb-ink tabular-nums">
                     {computeServiceAverageScore(service).toFixed(1)} / 5.0
                   </td>
                 ))}

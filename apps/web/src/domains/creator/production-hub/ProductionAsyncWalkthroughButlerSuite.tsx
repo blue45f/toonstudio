@@ -5,7 +5,7 @@
  */
 
 import { useId, useMemo, useState } from "react";
-import { CheckCircle2, Film, Play, Sparkles, Zap } from "lucide-react";
+import { CheckCircle2, Film, Play, Compass, Zap } from "lucide-react";
 
 import {
   DEFAULT_WALKTHROUGH_PINS,
@@ -113,7 +113,7 @@ export function ProductionAsyncWalkthroughButlerSuite(
               )}
             </span>
           </div>
-          <h3 className="mt-2 text-base font-black text-fg sm:text-lg">
+          <h3 className="mt-2 text-base font-bold text-fg sm:text-lg">
             {bt(
               "비동기 화면·음성 타임스탬프 워크스루 & Butler 공정 카드 자동 전환",
               "Async Screen/Voice Timestamp Walkthrough & Butler Stage Card Automation",
@@ -133,7 +133,7 @@ export function ProductionAsyncWalkthroughButlerSuite(
           onClick={resolveAllPins}
           className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-accent/40 bg-accent/10 px-3 py-1.5 text-xs font-bold text-accent hover:bg-accent/15"
         >
-          <Sparkles className="size-3.5" aria-hidden="true" />
+          <Compass className="size-3.5" aria-hidden="true" />
           {bt("전 구간 타임스탬프 핀 일괄 해결", "Resolve all timestamp pins")}
         </button>
       </div>
@@ -202,7 +202,7 @@ export function ProductionAsyncWalkthroughButlerSuite(
             onChange={(event) => setClipCode(event.target.value)}
             className="rounded-lg border border-line bg-panel px-2.5 py-1.5 font-mono text-xs text-fg"
           />
-          <span className="text-[0.6875rem] text-fg-3 tabular-nums">
+          <span className="text-xs text-fg-3 tabular-nums">
             {bt(`현재 재생 헤드: ${activeTimestampSec}초 구간`, `Playhead: ${activeTimestampSec}s`)}
           </span>
         </div>
@@ -258,7 +258,7 @@ export function ProductionAsyncWalkthroughButlerSuite(
                   <div className="font-semibold text-fg">
                     {bt(pin.targetLayerKo, pin.targetLayerEn)}
                   </div>
-                  <div className="text-[0.6875rem] text-fg-3">
+                  <div className="text-xs text-fg-3">
                     {bt(pin.authorRoleKo, pin.authorRoleEn)}
                   </div>
                 </td>
@@ -268,7 +268,7 @@ export function ProductionAsyncWalkthroughButlerSuite(
                 <td className="px-3 py-2.5">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[0.6875rem] font-bold ${
+                      className={`rounded-full px-2 py-0.5 text-xs font-bold ${
                         pin.severity === "blocker"
                           ? "bg-bad/15 text-bad"
                           : pin.severity === "polish"
@@ -287,7 +287,7 @@ export function ProductionAsyncWalkthroughButlerSuite(
                       aria-pressed={pin.resolved}
                       data-testid={`toggle-walkthrough-pin-${pin.pinId}`}
                       onClick={() => togglePinResolved(pin.pinId)}
-                      className={`rounded-lg border px-2 py-0.5 text-[0.6875rem] font-bold ${
+                      className={`rounded-lg border px-2 py-0.5 text-xs font-bold ${
                         pin.resolved
                           ? "border-good/40 bg-good/10 text-good"
                           : "border-line bg-raised text-fg-2"

@@ -1,4 +1,4 @@
-import { BookOpenCheck, HeartHandshake, Send, ShieldCheck, Sparkles } from "lucide-react";
+import { BookOpenCheck, HeartHandshake, Send, ShieldCheck, Compass } from "lucide-react";
 
 import Link from "@/shared/navigation/router-link";
 
@@ -21,8 +21,8 @@ export function PublishSurfaceCrossBridge({
       <div aria-hidden="true" className="h-0.5 w-full bg-gradient-to-r from-accent via-cool to-accent-2" />
       <div className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0">
-          <span className="inline-flex items-center gap-1.5 font-display text-[11px] font-extrabold uppercase tracking-[0.08em] text-accent">
-            <Sparkles size={13} aria-hidden="true" />
+          <span className="inline-flex items-center gap-1.5 font-display text-xs font-extrabold uppercase tracking-[0.08em] text-accent">
+            <Compass size={13} aria-hidden="true" />
             <span>{pick("원고 출력 · 제작·권리 안내", "MANUSCRIPT EXPORT · PRODUCTION & RIGHTS GUIDE")}</span>
           </span>
           <p className="mt-1 text-xs font-semibold text-fg-2 sm:text-sm">

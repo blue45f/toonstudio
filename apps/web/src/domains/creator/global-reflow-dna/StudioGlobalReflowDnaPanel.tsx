@@ -4,7 +4,7 @@
  */
 
 import {
-  AlertTriangle, BookOpen, CheckCircle2, Compass, Download, GitBranch, Layers, RotateCcw, ShieldCheck, Sparkles,
+  AlertTriangle, BookOpen, CheckCircle2, Compass, Download, GitBranch, Layers, RotateCcw, ShieldCheck, SlidersHorizontal,
 } from "lucide-react";
 import { useId, useMemo, useState, type ReactElement } from "react";
 
@@ -143,14 +143,14 @@ export function StudioGlobalReflowDnaPanel({
     <section aria-label={pick("글로벌 출판 리플로우 · 소실점 역산 · 스타일 DNA · 분기형 웹툰 패널", "Global Reflow, Perspective Solver, Style DNA & Interactive Webtoon Panel")} className={`flex flex-col gap-4 rounded-2xl border border-line bg-panel p-4 text-fg [word-break:keep-all] ${className ?? ""}`}>
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-[11px] font-semibold text-fg-2">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-fg-2">
             <BookOpen className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             <span>{pick("출판 리플로우 · 2D→3D 소실점 · 스타일 DNA 락 · 분기 웹툰", "Print Reflow · 2D→3D Camera · Style DNA · Branching Webtoon")}</span>
           </div>
           <h2 className="text-base font-bold text-fg">{pick("글로벌 연재 · 출판 리플로우 & 스타일 DNA 스튜디오", "Global Reflow, Perspective & Style DNA Studio")}</h2>
           <p className="text-xs text-fg-2">{pick("세로 웹툰과 단행본 규격을 양방향으로 자동 배치하고, 2D 투시선 3D 역산·스타일 DNA 락·독립 HTML5 분기 웹툰을 한 곳에서 검증해요.", "Reflow vertical scroll and print books bidirectionally, solve 3D cameras from 2D lines, guard work Style DNA, and export XSS-safe HTML5 branching webtoons.")}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold tabular-nums">
+        <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold tabular-nums">
           <span className="rounded-full bg-accent-soft px-2.5 py-1 text-accent">{pick("300 DPI · 도련 3mm", "300 DPI · 3mm Bleed")}</span>
           <span className="rounded-full bg-good-soft px-2.5 py-1 text-good">{pick(`DNA ${styleAudit.consistencyScore}점`, `DNA ${styleAudit.consistencyScore}/100`)}</span>
         </div>
@@ -196,17 +196,17 @@ export function StudioGlobalReflowDnaPanel({
 
           {reflowMode === "scroll-to-print" ? (
             <div data-testid="reflow-print-summary" className="grid gap-2.5 rounded-xl border border-line bg-card p-3 sm:grid-cols-4 tabular-nums">
-              <div><p className="text-[11px] text-fg-3">{pick("재단 + 도련 3mm (300DPI)", "Trim + 3mm Bleed (300DPI)")}</p><p className="text-sm font-bold text-fg">{scrollToPrint.dimensions.fullWidthPx}×{scrollToPrint.dimensions.fullHeightPx}px</p></div>
-              <div><p className="text-[11px] text-fg-3">{pick("자동 배치 페이지", "Reflowed Pages")}</p><p className="text-sm font-bold text-fg">{pick(`${scrollToPrint.totalPages}p (총 ${scrollToPrint.totalCuts}컷)`, `${scrollToPrint.totalPages}p (${scrollToPrint.totalCuts} cuts)`)}</p></div>
-              <div><p className="text-[11px] text-fg-3">{pick("최소 컷 폭", "Min Panel Width")}</p><p className="text-sm font-bold text-fg">{scrollToPrint.minPanelWidthMm.toFixed(1)}mm / {scrollToPrint.minReadableWidthMm}mm</p></div>
-              <div><p className="text-[11px] text-fg-3">{pick("말풍선 잘림", "Clipped Balloons")}</p><p className="text-sm font-bold text-good">{pick(`${scrollToPrint.clippedBalloonCount}건 (무손실)`, `${scrollToPrint.clippedBalloonCount} (Safe)`)}</p></div>
+              <div><p className="text-xs text-fg-3">{pick("재단 + 도련 3mm (300DPI)", "Trim + 3mm Bleed (300DPI)")}</p><p className="text-sm font-bold text-fg">{scrollToPrint.dimensions.fullWidthPx}×{scrollToPrint.dimensions.fullHeightPx}px</p></div>
+              <div><p className="text-xs text-fg-3">{pick("자동 배치 페이지", "Reflowed Pages")}</p><p className="text-sm font-bold text-fg">{pick(`${scrollToPrint.totalPages}p (총 ${scrollToPrint.totalCuts}컷)`, `${scrollToPrint.totalPages}p (${scrollToPrint.totalCuts} cuts)`)}</p></div>
+              <div><p className="text-xs text-fg-3">{pick("최소 컷 폭", "Min Panel Width")}</p><p className="text-sm font-bold text-fg">{scrollToPrint.minPanelWidthMm.toFixed(1)}mm / {scrollToPrint.minReadableWidthMm}mm</p></div>
+              <div><p className="text-xs text-fg-3">{pick("말풍선 잘림", "Clipped Balloons")}</p><p className="text-sm font-bold text-good">{pick(`${scrollToPrint.clippedBalloonCount}건 (무손실)`, `${scrollToPrint.clippedBalloonCount} (Safe)`)}</p></div>
             </div>
           ) : (
             <div data-testid="reflow-scroll-summary" className="grid gap-2.5 rounded-xl border border-line bg-card p-3 sm:grid-cols-4 tabular-nums">
-              <div><p className="text-[11px] text-fg-3">{pick("세로 스크롤 폭", "Scroll Strip Width")}</p><p className="text-sm font-bold text-fg">{printToScroll.canvasWidthPx}px</p></div>
-              <div><p className="text-[11px] text-fg-3">{pick("전개 컷 · 총 높이", "Expanded Cuts · Height")}</p><p className="text-sm font-bold text-fg">{printToScroll.totalCuts} / {printToScroll.totalHeightPx}px</p></div>
-              <div><p className="text-[11px] text-fg-3">{pick("평균 호흡 여백", "Avg Breathing Gap")}</p><p className="text-sm font-bold text-fg">{printToScroll.averageBreathingGapPx}px</p></div>
-              <div><p className="text-[11px] text-fg-3">{pick("읽기 방향 · 잘림", "Order · Clipped")}</p><p className="text-sm font-bold text-good">{printToScroll.readingDirection.toUpperCase()} · {printToScroll.clippedBalloonCount}</p></div>
+              <div><p className="text-xs text-fg-3">{pick("세로 스크롤 폭", "Scroll Strip Width")}</p><p className="text-sm font-bold text-fg">{printToScroll.canvasWidthPx}px</p></div>
+              <div><p className="text-xs text-fg-3">{pick("전개 컷 · 총 높이", "Expanded Cuts · Height")}</p><p className="text-sm font-bold text-fg">{printToScroll.totalCuts} / {printToScroll.totalHeightPx}px</p></div>
+              <div><p className="text-xs text-fg-3">{pick("평균 호흡 여백", "Avg Breathing Gap")}</p><p className="text-sm font-bold text-fg">{printToScroll.averageBreathingGapPx}px</p></div>
+              <div><p className="text-xs text-fg-3">{pick("읽기 방향 · 잘림", "Order · Clipped")}</p><p className="text-sm font-bold text-good">{printToScroll.readingDirection.toUpperCase()} · {printToScroll.clippedBalloonCount}</p></div>
             </div>
           )}
 
@@ -218,7 +218,7 @@ export function StudioGlobalReflowDnaPanel({
                       <span>{pick(`${page.pageNumber}페이지 (${page.side === "recto" ? "홀수면" : "짝수면"})`, `Page ${page.pageNumber} (${page.side})`)}</span>
                       <span className="text-accent">{pick(`${page.cutCount}컷 · 점유 ${(page.fillRatio * 100).toFixed(0)}%`, `${page.cutCount} cuts · ${(page.fillRatio * 100).toFixed(0)}%`)}</span>
                     </div>
-                    <p className="mt-1 text-[11px] text-fg-2">{page.panels.map((p) => `${p.sourceCutId}(${p.widthMm.toFixed(0)}×${p.heightMm.toFixed(0)}mm)`).join(" · ")}</p>
+                    <p className="mt-1 text-xs text-fg-2">{page.panels.map((p) => `${p.sourceCutId}(${p.widthMm.toFixed(0)}×${p.heightMm.toFixed(0)}mm)`).join(" · ")}</p>
                   </div>
                 ))
               : printToScroll.cuts.slice(0, 4).map((cut) => (
@@ -227,7 +227,7 @@ export function StudioGlobalReflowDnaPanel({
                       <span>No.{cut.scrollOrder} · {cut.sourcePanelId}</span>
                       <span className="text-accent">{cut.widthPx}×{cut.heightPx}px</span>
                     </div>
-                    <p className="mt-1 text-[11px] text-fg-2">{pick(`Y=${cut.yPx}px · 호흡 여백 +${cut.breathingGapAfterPx}px (${cut.pacingReason})`, `Y=${cut.yPx}px · gap +${cut.breathingGapAfterPx}px (${cut.pacingReason})`)}</p>
+                    <p className="mt-1 text-xs text-fg-2">{pick(`Y=${cut.yPx}px · 호흡 여백 +${cut.breathingGapAfterPx}px (${cut.pacingReason})`, `Y=${cut.yPx}px · gap +${cut.breathingGapAfterPx}px (${cut.pacingReason})`)}</p>
                   </div>
                 ))}
           </div>
@@ -259,13 +259,13 @@ export function StudioGlobalReflowDnaPanel({
               </div>
             </div>
             <div data-testid="perspective-camera-readout" className="grid gap-2 rounded-lg border border-line bg-canvas p-2.5 text-xs sm:grid-cols-4 tabular-nums">
-              <div><p className="text-[11px] text-fg-3">{pick("소실점 VP1 / VP2", "VP1 / VP2")}</p><p className="font-semibold text-fg">({solvedCamera.vp1?.x.toFixed(0)}, {solvedCamera.vp1?.y.toFixed(0)}) / ({solvedCamera.vp2?.x.toFixed(0)}, {solvedCamera.vp2?.y.toFixed(0)})</p></div>
-              <div><p className="text-[11px] text-fg-3">{pick("지평선 Y · 초점거리", "Horizon Y · Focal")}</p><p className="font-semibold text-fg">Y={solvedCamera.horizonYAtCenterPx.toFixed(1)}px · {solvedCamera.focalLength35mm.toFixed(1)}mm</p></div>
-              <div><p className="text-[11px] text-fg-3">{pick("수직 FOV", "Vertical FOV")}</p><p className="font-semibold text-accent">{solvedCamera.fovDeg.toFixed(2)}°</p></div>
-              <div><p className="text-[11px] text-fg-3">Pitch / Yaw / Roll</p><p className="font-semibold text-fg">{solvedCamera.pitchDeg.toFixed(1)}° / {solvedCamera.yawDeg.toFixed(1)}° / {solvedCamera.rollDeg.toFixed(1)}°</p></div>
+              <div><p className="text-xs text-fg-3">{pick("소실점 VP1 / VP2", "VP1 / VP2")}</p><p className="font-semibold text-fg">({solvedCamera.vp1?.x.toFixed(0)}, {solvedCamera.vp1?.y.toFixed(0)}) / ({solvedCamera.vp2?.x.toFixed(0)}, {solvedCamera.vp2?.y.toFixed(0)})</p></div>
+              <div><p className="text-xs text-fg-3">{pick("지평선 Y · 초점거리", "Horizon Y · Focal")}</p><p className="font-semibold text-fg">Y={solvedCamera.horizonYAtCenterPx.toFixed(1)}px · {solvedCamera.focalLength35mm.toFixed(1)}mm</p></div>
+              <div><p className="text-xs text-fg-3">{pick("수직 FOV", "Vertical FOV")}</p><p className="font-semibold text-accent">{solvedCamera.fovDeg.toFixed(2)}°</p></div>
+              <div><p className="text-xs text-fg-3">Pitch / Yaw / Roll</p><p className="font-semibold text-fg">{solvedCamera.pitchDeg.toFixed(1)}° / {solvedCamera.yawDeg.toFixed(1)}° / {solvedCamera.rollDeg.toFixed(1)}°</p></div>
             </div>
             <button type="button" onClick={handleSolveCamera} className={BTN_PRIMARY}>
-              <Sparkles className="h-4 w-4" aria-hidden="true" />
+              <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
               {pick("역산 3D 카메라 씬 동기화", "Sync Solved 3D Camera")}
             </button>
           </div>
@@ -282,10 +282,10 @@ export function StudioGlobalReflowDnaPanel({
               </div>
             </div>
             <div data-testid="style-dna-score-card" className="grid gap-2 rounded-lg border border-line bg-canvas p-2.5 text-xs sm:grid-cols-4 tabular-nums">
-              <div><p className="text-[11px] text-fg-3">{pick("DNA 통일성 점수", "DNA Score")}</p><p className={`text-sm font-bold ${styleAudit.passed ? "text-good" : "text-bad"}`}>{styleAudit.consistencyScore} / 100 ({styleAudit.grade})</p></div>
-              <div><p className="text-[11px] text-fg-3">{pick("선 굵기 보정 배율", "Stroke Multiplier")}</p><p className="font-semibold text-fg">×{styleAudit.autoCorrectionParams.strokeScaleMultiplier.toFixed(2)}</p></div>
-              <div><p className="text-[11px] text-fg-3">{pick("그림자 OKLCH H 보정", "Shadow Hue Shift")}</p><p className="font-semibold text-fg">{styleAudit.autoCorrectionParams.shadowHueShiftDeg > 0 ? "+" : ""}{styleAudit.autoCorrectionParams.shadowHueShiftDeg.toFixed(1)}°</p></div>
-              <div><p className="text-[11px] text-fg-3">{pick("잠금 말풍선 폰트", "Locked Balloon Font")}</p><p className="font-semibold text-fg">{workDna.balloon.primaryFontFamily} ({workDna.balloon.meanOutlineWidthPx.toFixed(1)}px)</p></div>
+              <div><p className="text-xs text-fg-3">{pick("DNA 통일성 점수", "DNA Score")}</p><p className={`text-sm font-bold ${styleAudit.passed ? "text-good" : "text-bad"}`}>{styleAudit.consistencyScore} / 100 ({styleAudit.grade})</p></div>
+              <div><p className="text-xs text-fg-3">{pick("선 굵기 보정 배율", "Stroke Multiplier")}</p><p className="font-semibold text-fg">×{styleAudit.autoCorrectionParams.strokeScaleMultiplier.toFixed(2)}</p></div>
+              <div><p className="text-xs text-fg-3">{pick("그림자 OKLCH H 보정", "Shadow Hue Shift")}</p><p className="font-semibold text-fg">{styleAudit.autoCorrectionParams.shadowHueShiftDeg > 0 ? "+" : ""}{styleAudit.autoCorrectionParams.shadowHueShiftDeg.toFixed(1)}°</p></div>
+              <div><p className="text-xs text-fg-3">{pick("잠금 말풍선 폰트", "Locked Balloon Font")}</p><p className="font-semibold text-fg">{workDna.balloon.primaryFontFamily} ({workDna.balloon.meanOutlineWidthPx.toFixed(1)}px)</p></div>
             </div>
             {styleAudit.deviations.length > 0 ? (
               <ul data-testid="style-dna-deviations" className="space-y-1 text-xs text-fg-2">
@@ -321,7 +321,7 @@ export function StudioGlobalReflowDnaPanel({
                 {pick("결함 진단 (고립·데드엔드·순환)", "Defect Check (Dead-End/Cycle)")}
               </button>
             </div>
-            <span data-testid="interactive-graph-badge" className={`rounded-full px-2.5 py-1 text-[11px] font-semibold tabular-nums ${graphValidation.valid ? "bg-good-soft text-good" : "bg-bad-soft text-bad"}`}>
+            <span data-testid="interactive-graph-badge" className={`rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums ${graphValidation.valid ? "bg-good-soft text-good" : "bg-bad-soft text-bad"}`}>
               {graphValidation.valid
                 ? pick(`검증 통과 · 엔딩 ${graphValidation.endingNodeIds.length}개`, `Valid · ${graphValidation.endingNodeIds.length} Endings`)
                 : pick(`오류 ${graphValidation.issues.length}건 · 고립 ${graphValidation.unreachableNodeIds.length} · 데드엔드 ${graphValidation.deadEndNodeIds.length} · 순환 ${graphValidation.cycles.length}`, `${graphValidation.issues.length} Issue(s) · Unreachable ${graphValidation.unreachableNodeIds.length} · Dead-End ${graphValidation.deadEndNodeIds.length} · Cycles ${graphValidation.cycles.length}`)}
@@ -332,7 +332,7 @@ export function StudioGlobalReflowDnaPanel({
             <div data-testid="interactive-preview-stage" className="space-y-2.5 rounded-xl border border-line bg-card p-3.5">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-sm font-bold text-fg">{currentPreviewNode.title}</h3>
-                <span className="text-[11px] text-fg-3 tabular-nums">{pick(`진행 ${previewPath.length}단계`, `Step ${previewPath.length}`)}</span>
+                <span className="text-xs text-fg-3 tabular-nums">{pick(`진행 ${previewPath.length}단계`, `Step ${previewPath.length}`)}</span>
               </div>
               <p className="text-xs text-fg-2">{currentPreviewNode.caption}</p>
               {currentPreviewNode.dialogueText ? (
@@ -370,7 +370,7 @@ export function StudioGlobalReflowDnaPanel({
           </div>
 
           {showBundlePreview ? (
-            <pre data-testid="interactive-html-preview" className="max-h-40 overflow-auto rounded-lg border border-line bg-canvas p-2.5 text-[11px] text-fg-2">{htmlBundle.html.slice(0, 600)}</pre>
+            <pre data-testid="interactive-html-preview" className="max-h-40 overflow-auto rounded-lg border border-line bg-canvas p-2.5 text-xs text-fg-2">{htmlBundle.html.slice(0, 600)}</pre>
           ) : null}
         </div>
       ) : null}

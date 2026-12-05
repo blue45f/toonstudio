@@ -11,7 +11,7 @@
  */
 import { useMemo, useState } from "react";
 import type { ReactElement } from "react";
-import { FlaskConical, PenLine, Sparkles, Wand2 } from "lucide-react";
+import { FlaskConical, PenLine, Compass, Wand2 } from "lucide-react";
 
 import type { SpeechEmotionKind } from "../ai/studio-ai-emotion-bubble-matcher";
 import {
@@ -282,7 +282,7 @@ export function StudioBubbleEmotionGallery(): ReactElement {
       {/* 헤더 */}
       <header className="flex items-start gap-3">
         <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-accent to-warn text-on-accent shadow-lg">
-          <Sparkles className="size-5" aria-hidden="true" />
+          <Compass className="size-5" aria-hidden="true" />
         </span>
         <div>
           <h2 className="text-lg font-bold text-fg-1">{tx("감정 말풍선 갤러리")}</h2>

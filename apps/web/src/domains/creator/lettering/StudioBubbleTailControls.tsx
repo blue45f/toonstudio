@@ -78,7 +78,7 @@ function RangeRow({
     <label className={`block ${disabled ? "opacity-45" : ""}`}>
       <span className="flex items-center justify-between gap-3 text-xs text-fg-2">
         <span>{label}</span>
-        <output className="min-w-16 text-right font-display text-[0.68rem] tabular-nums text-fg-3">
+        <output className="min-w-16 text-right font-display text-xs tabular-nums text-fg-3">
           {valueLabel}
         </output>
       </span>
@@ -208,7 +208,7 @@ export function StudioBubbleTailControls({
         </span>
         <div className="min-w-0">
           <h3 id="bubble-tail-heading" className="text-sm font-bold text-fg">{t("studio.bubbleTail.title")}</h3>
-          <p className="mt-0.5 text-[0.68rem] leading-relaxed text-fg-3">
+          <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
             {t("studio.bubbleTail.description")}
           </p>
         </div>
@@ -268,7 +268,7 @@ export function StudioBubbleTailControls({
           </fieldset>
 
           {anchored ? (
-            <p className="rounded-lg border border-cool/30 bg-cool/10 px-3 py-2 text-[0.68rem] leading-relaxed text-cool">
+            <p className="rounded-lg border border-cool/30 bg-cool/10 px-3 py-2 text-xs leading-relaxed text-cool">
               {t("studio.bubbleTail.autoAttachHint")}
             </p>
           ) : null}
@@ -325,7 +325,7 @@ export function StudioBubbleTailControls({
                   <p className="flex items-center gap-1.5 text-xs font-bold text-fg">
                     <GitBranch size={13} aria-hidden /> {t("studio.bubbleTail.multiTailTitle")}
                   </p>
-                  <p className="mt-0.5 text-[0.65rem] text-fg-3">{t("studio.bubbleTail.multiTailHint")}</p>
+                  <p className="mt-0.5 text-xs text-fg-3">{t("studio.bubbleTail.multiTailHint")}</p>
                 </div>
                 <button
                   type="button"
@@ -350,7 +350,7 @@ export function StudioBubbleTailControls({
               </div>
 
             {extraTails.length === 0 ? (
-              <p className="mt-2 rounded-lg border border-dashed border-line px-3 py-3 text-center text-[0.68rem] text-fg-3">
+              <p className="mt-2 rounded-lg border border-dashed border-line px-3 py-3 text-center text-xs text-fg-3">
                 {t("studio.bubbleTail.multiTailPlaceholder")}
               </p>
             ) : (
@@ -358,19 +358,19 @@ export function StudioBubbleTailControls({
                 {extraTails.map((extraTail, index) => (
                   <details key={index} className="group rounded-xl border border-line bg-panel/70">
                     <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-xs font-semibold text-fg marker:hidden">
-                      <span className="grid size-6 place-items-center rounded-full bg-accent-soft font-display text-[0.65rem] text-accent">
+                      <span className="grid size-6 place-items-center rounded-full bg-accent-soft font-display text-xs text-accent">
                         {index + 2}
                       </span>
                       <span className="min-w-0 flex-1">
                         {t("studio.bubbleTail.multiTailIndex")} {index + 1}
                       </span>
-                      <span className="text-[0.65rem] font-normal text-fg-3 group-open:hidden">
+                      <span className="text-xs font-normal text-fg-3 group-open:hidden">
                         {t("studio.bubbleTail.multiTailExpand")}
                       </span>
                     </summary>
                     <div className="space-y-2 border-t border-line px-3 py-3">
                       <div className="flex min-h-11 items-center justify-between gap-3">
-                        <p className="text-[0.68rem] leading-relaxed text-fg-3">
+                        <p className="text-xs leading-relaxed text-fg-3">
                           {t("studio.bubbleTail.multiTailDescription")}
                         </p>
                         <button
@@ -385,7 +385,7 @@ export function StudioBubbleTailControls({
                         </button>
                       </div>
                       <fieldset>
-                        <legend className="mb-1 text-[0.68rem] font-semibold text-fg-2">{t("studio.bubbleTail.multiTailAttach")}</legend>
+                        <legend className="mb-1 text-xs font-semibold text-fg-2">{t("studio.bubbleTail.multiTailAttach")}</legend>
                         <div className="grid grid-cols-4 gap-1 rounded-lg bg-card p-1">
                           {(["top", "bottom", "left", "right"] as const).map((value) => (
                             <button
@@ -401,7 +401,7 @@ export function StudioBubbleTailControls({
                         </div>
                       </fieldset>
                       <fieldset>
-                        <legend className="mb-1 text-[0.68rem] font-semibold text-fg-2">{t("studio.bubbleTail.endAngle")}</legend>
+                        <legend className="mb-1 text-xs font-semibold text-fg-2">{t("studio.bubbleTail.endAngle")}</legend>
                         <div className="grid grid-cols-3 gap-1 rounded-lg bg-card p-1">
                           {(["left", "center", "right"] as const).map((value: BubbleTailSide) => (
                             <button
@@ -459,7 +459,7 @@ export function StudioBubbleTailControls({
             )}
           </div>
           ) : (
-            <p className="rounded-lg border border-line bg-card/35 px-3 py-2 text-[0.68rem] leading-relaxed text-fg-3">
+            <p className="rounded-lg border border-line bg-card/35 px-3 py-2 text-xs leading-relaxed text-fg-3">
               {t("studio.bubbleTail.continueSpeechSingleTail")}
             </p>
           )}
@@ -467,7 +467,7 @@ export function StudioBubbleTailControls({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="min-w-0">
                 <p className="text-xs font-bold text-fg">단일 외곽선 합집합 미리보기</p>
-                <p className="text-[0.65rem] text-fg-3">
+                <p className="text-xs text-fg-3">
                   본체({safeBubbleW}×{safeBubbleH}px)와 꼬리 이음새 선을 실시간 합집합으로 합쳐요
                 </p>
               </div>
@@ -497,7 +497,7 @@ export function StudioBubbleTailControls({
                     strokeLinejoin="round"
                   />
                 </svg>
-                <p role="status" className="text-[0.68rem] leading-relaxed text-fg-2">
+                <p role="status" className="text-xs leading-relaxed text-fg-2">
                   외곽선 {unionPreview.polygonCount}개로 깔끔하게 결합됨
                   {unionPreview.applied ? " · 선택 말풍선 꼬리 비율을 안전 범위로 맞췄어요." : ""}
                 </p>

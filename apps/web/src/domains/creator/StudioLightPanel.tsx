@@ -53,7 +53,7 @@ export function StudioLightPanel({
     <div className="space-y-2">
       {/* 헤더 + 항등 복귀 */}
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[0.66rem] font-semibold text-fg-3 uppercase tracking-wider">조명 효과 (Light)</p>
+        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">조명 효과 (Light)</p>
         <button
           type="button"
           onClick={onReset}

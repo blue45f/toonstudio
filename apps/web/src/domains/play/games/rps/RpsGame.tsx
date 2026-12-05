@@ -329,11 +329,11 @@ export function RpsGame({ onExit }: PlayGameProps) {
       <div className="flex items-center justify-between rounded-xl border border-line bg-card/50 px-4 py-2 text-sm">
         <span className="font-semibold text-good">
           나 {score.win}
-          {mode === "muk" && initiative === "player" && <span className="ml-1 text-[0.7rem] text-warn">●선</span>}
+          {mode === "muk" && initiative === "player" && <span className="ml-1 text-xs text-warn">●선</span>}
         </span>
         <span className="text-fg-3">선승 {TARGET}{mode === "rps" ? ` · ${score.draw}무` : ""}</span>
         <span className="font-semibold text-bad">
-          {mode === "muk" && initiative === "ai" && <span className="mr-1 text-[0.7rem] text-warn">선●</span>}
+          {mode === "muk" && initiative === "ai" && <span className="mr-1 text-xs text-warn">선●</span>}
           {score.lose} 봇
         </span>
       </div>
@@ -343,15 +343,15 @@ export function RpsGame({ onExit }: PlayGameProps) {
         {/* 플레이어 */}
         <div className="flex flex-col items-center gap-2 rounded-2xl border border-good/40 bg-good/5 p-3">
           {camera ? (
-            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-black/40">
+            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-scrim/40">
               <video ref={videoRef} playsInline muted className="h-full w-full -scale-x-100 object-cover" />
               {status === "ready" && (
-                <div className="absolute bottom-1 left-1 rounded-md bg-black/60 px-1.5 py-0.5 text-lg">
+                <div className="absolute bottom-1 left-1 rounded-md bg-scrim/60 px-1.5 py-0.5 text-lg">
                   {gesture ? HAND_EMOJI[gesture] : "🖐?"}
                 </div>
               )}
               {status !== "ready" && (
-                <div className="absolute inset-0 grid place-items-center px-2 text-center text-[0.7rem] text-white/90">
+                <div className="absolute inset-0 grid place-items-center px-2 text-center text-xs text-on-scrim/90">
                   {status === "loading" && playStatusText("play.status.rps.cameraLoading", "카메라 준비 중…")}
                   {status === "denied" && playStatusText("play.status.rps.cameraDenied", "카메라 권한이 거부됐어요. 버튼으로 플레이하세요")}
                   {status === "error" && playStatusText("play.status.rps.cameraError", "카메라를 열 수 없어요. 버튼으로 플레이하세요")}
@@ -381,7 +381,7 @@ export function RpsGame({ onExit }: PlayGameProps) {
                 {!vrmReady && <div className="absolute inset-0 grid place-items-center text-5xl">{aiFace}</div>}
                 {/* 제스처 가독성 보조 오버레이 */}
                 {phase === "result" && ai && (
-                  <div className="absolute bottom-1 right-1 rounded-md bg-black/55 px-1.5 py-0.5 text-2xl">{HAND_EMOJI[ai]}</div>
+                  <div className="absolute bottom-1 right-1 rounded-md bg-scrim/55 px-1.5 py-0.5 text-2xl">{HAND_EMOJI[ai]}</div>
                 )}
                 {phase === "counting" && <div className="absolute bottom-1 right-1 text-2xl">❓</div>}
               </>
@@ -394,7 +394,7 @@ export function RpsGame({ onExit }: PlayGameProps) {
           <button
             type="button"
             onClick={() => setUse3d((v) => !v)}
-            className="inline-flex items-center gap-1 text-[0.66rem] text-fg-3 hover:text-fg-2"
+            className="inline-flex items-center gap-1 text-xs text-fg-3 hover:text-fg-2"
           >
             <Box className="h-3 w-3" /> {use3d ? "웹툰봇 (3D)" : "웹툰봇 (2D)"}
           </button>
@@ -487,7 +487,7 @@ export function RpsGame({ onExit }: PlayGameProps) {
                 aria-label="음성 선택"
                 value={voiceURI ?? ""}
                 onChange={(e) => setVoiceURI(e.target.value)}
-                className="max-w-[11rem] rounded-lg border border-line bg-card px-2 py-1 text-[0.72rem] text-fg-2"
+                className="max-w-[11rem] rounded-lg border border-line bg-card px-2 py-1 text-xs text-fg-2"
               >
                 {voices.map((v) => (
                   <option key={v.voiceURI} value={v.voiceURI}>
@@ -497,7 +497,7 @@ export function RpsGame({ onExit }: PlayGameProps) {
               </select>
             )}
             {!camera && (
-              <span className="inline-flex items-center gap-1 text-[0.7rem] text-fg-3">
+              <span className="inline-flex items-center gap-1 text-xs text-fg-3">
                 <HandIcon className="h-3.5 w-3.5" /> 버튼을 눌러 한 판
               </span>
             )}

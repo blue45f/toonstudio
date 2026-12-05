@@ -1,4 +1,4 @@
-import { CalendarClock, Sparkles, X } from "lucide-react";
+import { CalendarClock, Compass, X } from "lucide-react";
 
 import type {
   FreshIdeasCrossSurfaceBridgeEnvelope,
@@ -37,7 +37,7 @@ export function FreshIdeasCrossSurfaceBridgeBar({
           className="flex flex-wrap items-center justify-between gap-2"
         >
           <div className="flex min-w-0 flex-1 items-center gap-2 text-xs text-fg-2">
-            <Sparkles size={14} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
+            <Compass size={14} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
             <span className="truncate">
               챌린지 스파크 수신: <strong className="text-fg">{envelope.sparkHandoff.challengeTitle}</strong> ·{" "}
               {envelope.sparkHandoff.moodLabelKo} ({envelope.sparkHandoff.cameraLabelKo})

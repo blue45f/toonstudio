@@ -295,7 +295,7 @@ export function StudioPageThumbnail({
       ) : null}
       {skipped > 0 ? (
         <span
-          className="absolute bottom-0.5 right-1 rounded bg-black/55 px-1 text-[8px] font-semibold leading-3 text-white"
+          className="absolute bottom-0.5 right-1 rounded bg-scrim/55 px-1 text-xs font-semibold leading-3 text-on-scrim"
           title={`요소 ${skipped}개는 경량 미리보기에서 생략됨`}
         >
           +{skipped}

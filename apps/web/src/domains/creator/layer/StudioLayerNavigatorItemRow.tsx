@@ -476,7 +476,7 @@ export const StudioLayerNavigatorItemRow = memo(
                 {renameInput ?? (
                   <span
                     className={cn(
-                      "block truncate text-[0.72rem] font-semibold",
+                      "block truncate text-xs font-semibold",
                       selected ? "text-fg" : "text-fg-2",
                       item.hidden && "line-through decoration-fg-3/80"
                     )}
@@ -485,13 +485,13 @@ export const StudioLayerNavigatorItemRow = memo(
                   </span>
                 )}
                 <span className={cn(
-                  "flex min-w-0 items-center gap-1 overflow-hidden text-[0.68rem] lg:text-[0.58rem]",
+                  "flex min-w-0 items-center gap-1 overflow-hidden text-xs lg:text-xs",
                   selected ? "text-fg-2" : "text-fg-3"
                 )}>
                   <span
                     data-studio-layer-kind-badge={semanticKind}
                     className={cn(
-                      "inline-flex h-4 shrink-0 items-center rounded border px-1 text-[0.58rem] font-bold leading-none",
+                      "inline-flex h-4 shrink-0 items-center rounded border px-1 text-xs font-bold leading-none",
                       STUDIO_LAYER_SEMANTIC_KIND_CLASSES[semanticKind]
                     )}
                   >
@@ -517,7 +517,7 @@ export const StudioLayerNavigatorItemRow = memo(
                     >
                       <span
                         aria-hidden
-                        className="size-2 rounded-full border border-white/25"
+                        className="size-2 rounded-full border border-on-scrim/25"
                         style={{ backgroundColor: previewSwatchRgb ?? normalizedExpression.layerColorTint.mainColor }}
                       />
                       컬러
@@ -558,7 +558,7 @@ export const StudioLayerNavigatorItemRow = memo(
                         <span
                           aria-hidden
                           data-studio-layer-status-overflow={visibleStatuses.hiddenCount}
-                          className="inline-flex h-4 shrink-0 items-center rounded border border-line bg-card px-1 text-[0.52rem] font-bold tabular-nums text-fg-3"
+                          className="inline-flex h-4 shrink-0 items-center rounded border border-line bg-card px-1 text-xs font-bold tabular-nums text-fg-3"
                         >
                           +{visibleStatuses.hiddenCount}
                         </span>
@@ -574,8 +574,8 @@ export const StudioLayerNavigatorItemRow = memo(
                 title={liveStatusLabel ?? undefined}
                 aria-label={liveStatusLabel ?? "협업 편집 상태"}
                 className={cn(
-                  "grid size-5 shrink-0 place-items-center rounded-full border text-[0.58rem] font-bold leading-none text-white shadow-sm",
-                  peerBlocked ? "border-white/25 ring-1 ring-bad/40" : "border-white/20 ring-1 ring-good/35"
+                  "grid size-5 shrink-0 place-items-center rounded-full border text-xs font-bold leading-none text-on-scrim shadow-sm",
+                  peerBlocked ? "border-on-scrim/25 ring-1 ring-bad/40" : "border-on-scrim/20 ring-1 ring-good/35"
                 )}
                 style={{ backgroundColor: liveOwnership!.ownerColor ?? "var(--color-fg-3)" }}
               >
@@ -664,7 +664,7 @@ export const StudioLayerNavigatorItemRow = memo(
                   stableHandlers.onSetItemOpacity(item.id, next / 100);
                 }}
                 className={cn(
-                  "grid h-7 w-9 shrink-0 place-items-center rounded text-[0.58rem] font-bold tabular-nums text-fg-3 transition-colors hover:bg-raised hover:text-fg",
+                  "grid h-7 w-9 shrink-0 place-items-center rounded text-xs font-bold tabular-nums text-fg-3 transition-colors hover:bg-raised hover:text-fg",
                   STUDIO_LAYER_NAVIGATOR_COARSE_TARGET,
                   STUDIO_LAYER_NAVIGATOR_FOCUS_RING
                 )}
@@ -770,7 +770,7 @@ export const StudioLayerNavigatorItemRow = memo(
                 <span
                   role="status"
                   data-studio-layer-gesture-feedback="true"
-                  className="shrink-0 rounded-full border border-accent/45 bg-accent-soft px-2 py-0.5 text-[0.62rem] font-semibold text-accent transition-[transform,opacity] duration-150 motion-reduce:transition-none"
+                  className="shrink-0 rounded-full border border-accent/45 bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent transition-[transform,opacity] duration-150 motion-reduce:transition-none"
                 >
                   {gestureFeedback}
                 </span>

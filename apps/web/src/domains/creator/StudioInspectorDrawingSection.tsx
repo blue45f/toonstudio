@@ -375,7 +375,7 @@ export function StudioInspectorDrawingSection({
               {/* 도형 모드 — Photopea/Canva visual shape picker */}
               {drawMode === "shape" && (
                 <div className="space-y-1.5">
-                  <p className="text-[0.66rem] font-semibold uppercase tracking-wider text-fg-3">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-fg-3">
                     도형 종류
                   </p>
                   <Suspense fallback={<div className="h-20 rounded-xl bg-raised/40" aria-hidden />}>

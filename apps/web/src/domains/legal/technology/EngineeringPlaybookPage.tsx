@@ -115,7 +115,7 @@ const RELOCATED = [
 function BulletList({ icon: Icon, title, items }: { readonly icon: LucideIcon; readonly title: string; readonly items: readonly string[] }) {
   return (
     <section className="rounded-3xl border border-line/65 bg-card/65 p-5">
-      <h4 className="flex items-center gap-2 text-sm font-black text-fg">
+      <h4 className="flex items-center gap-2 text-sm font-bold text-fg">
         <Icon size={16} className="text-accent" aria-hidden="true" />
         {title}
       </h4>
@@ -135,7 +135,7 @@ function SectionHeading({ id, eyebrow, title, description }: { readonly id: stri
   return (
     <header className="grid gap-3">
       <p className="eyebrow text-accent">{eyebrow}</p>
-      <h2 id={id} className="max-w-4xl text-balance break-keep text-2xl font-black tracking-tight text-fg sm:text-3xl">{title}</h2>
+      <h2 id={id} className="max-w-4xl text-balance break-keep text-2xl font-bold tracking-tight text-fg sm:text-3xl">{title}</h2>
       {description ? <p className="max-w-3xl text-sm leading-7 text-fg-2">{description}</p> : null}
     </header>
   );
@@ -220,9 +220,9 @@ export function EngineeringPlaybookPage() {
                     <span className="grid size-10 place-items-center rounded-2xl bg-accent-soft text-accent">
                       <ShieldCheck size={18} aria-hidden="true" />
                     </span>
-                    <span className="font-display text-xs font-black text-fg-3">{String(index + 1).padStart(2, "0")}</span>
+                    <span className="font-display text-xs font-bold text-fg-3">{String(index + 1).padStart(2, "0")}</span>
                   </span>
-                  <h3 className="mt-4 text-base font-black text-fg">{bi(principle.title.ko, principle.title.en)}</h3>
+                  <h3 className="mt-4 text-base font-bold text-fg">{bi(principle.title.ko, principle.title.en)}</h3>
                   <p className="mt-2 text-xs leading-6 text-fg-2">{bi(principle.body.ko, principle.body.en)}</p>
                 </li>
               ))}
@@ -257,13 +257,13 @@ export function EngineeringPlaybookPage() {
                       <span className="grid size-11 place-items-center rounded-2xl border border-accent/25 bg-accent-soft text-accent">
                         <Icon size={20} aria-hidden="true" />
                       </span>
-                      <span className="font-display text-[0.68rem] font-black uppercase tracking-[0.16em] text-accent-2">
+                      <span className="font-display text-xs font-bold uppercase tracking-[0.16em] text-accent-2">
                         {String(index + 1).padStart(2, "0")} · {dossier.eyebrow.split(" · ").slice(1).join(" · ")}
                       </span>
                     </span>
                     <EngineeringStatusBadge status={dossier.status} />
                   </div>
-                  <h3 className="mt-5 text-balance break-keep text-2xl font-black tracking-tight text-fg">{bi(dossier.title.ko, dossier.title.en)}</h3>
+                  <h3 className="mt-5 text-balance break-keep text-2xl font-bold tracking-tight text-fg">{bi(dossier.title.ko, dossier.title.en)}</h3>
                   <p className="mt-4 rounded-2xl border-l-4 border-accent-2 bg-accent-2/8 px-4 py-3 text-sm font-bold leading-7 text-fg">
                     {bi(dossier.question.ko, dossier.question.en)}
                   </p>
@@ -283,13 +283,13 @@ export function EngineeringPlaybookPage() {
                       <BulletList icon={Sparkles} title={bi("다른 서비스에 적용", "Apply elsewhere")} items={dossier.portability.map((item) => bi(item.ko, item.en))} />
                       <BulletList icon={ShieldCheck} title={bi("한계와 금지된 주장", "Limits and prohibited claims")} items={dossier.limits.map((item) => bi(item.ko, item.en))} />
                     </div>
-                    <h4 className="mt-5 flex items-center gap-2 text-sm font-black text-fg">
+                    <h4 className="mt-5 flex items-center gap-2 text-sm font-bold text-fg">
                       <LibraryBig size={15} className="text-accent" aria-hidden="true" />
                       {bi("확인 가능한 코드·문서 근거", "Inspectable code and document evidence")}
                     </h4>
                     <ul className="mt-3 grid gap-2 md:grid-cols-2">
                       {dossier.evidence.map((path) => (
-                        <li key={path}><code className="eng-code block max-w-full break-all rounded-xl px-3 py-2 font-mono text-[0.68rem]">{path}</code></li>
+                        <li key={path}><code className="eng-code block max-w-full break-all rounded-xl px-3 py-2 font-mono text-xs">{path}</code></li>
                       ))}
                     </ul>
                   </EngineeringDisclosure>
@@ -311,10 +311,10 @@ export function EngineeringPlaybookPage() {
             <div className="grid gap-4 xl:grid-cols-2">
               {ENGINEERING_BENCHMARK_GROUPS.map((group) => (
                 <article key={group.id} className="rounded-[2rem] border border-line/70 bg-card/65 p-5 shadow-sm sm:p-6">
-                  <h3 className="text-lg font-black tracking-tight text-fg">{bi(group.title.ko, group.title.en)}</h3>
+                  <h3 className="text-lg font-bold tracking-tight text-fg">{bi(group.title.ko, group.title.en)}</h3>
                   <ul className="mt-3 flex flex-wrap gap-1.5" aria-label={bi("비교 제품", "Compared products")}>
                     {group.products.map((product) => (
-                      <NameChip key={product} name={product} className="rounded-full border border-line bg-panel px-2.5 py-1 text-[0.68rem] font-bold text-fg-2" />
+                      <NameChip key={product} name={product} className="rounded-full border border-line bg-panel px-2.5 py-1 text-xs font-bold text-fg-2" />
                     ))}
                   </ul>
                   <p className="mt-4 rounded-2xl bg-raised/70 p-4 text-sm leading-7 text-fg-2">{bi(group.marketSignal.ko, group.marketSignal.en)}</p>
@@ -331,7 +331,7 @@ export function EngineeringPlaybookPage() {
                       <BulletList icon={ShieldCheck} title={bi("주장하지 않음", "Do not claim")} items={group.doNotClaim.map((item) => bi(item.ko, item.en))} />
                     </div>
                     {group.evidenceNote ? (
-                      <p className="mt-4 border-t border-line/70 pt-3 text-[0.72rem] leading-6 text-fg-3">{bi(group.evidenceNote.ko, group.evidenceNote.en)}</p>
+                      <p className="mt-4 border-t border-line/70 pt-3 text-xs leading-6 text-fg-3">{bi(group.evidenceNote.ko, group.evidenceNote.en)}</p>
                     ) : null}
                   </EngineeringDisclosure>
                 </article>
@@ -363,24 +363,24 @@ export function EngineeringPlaybookPage() {
                     <span className="grid size-10 place-items-center rounded-2xl bg-accent-soft text-accent">
                       <Bot size={18} aria-hidden="true" />
                     </span>
-                    <span className="rounded-full border border-line bg-card px-3 py-1 text-[0.66rem] font-black text-fg-2">{bi(item.layer.ko, item.layer.en)}</span>
+                    <span className="rounded-full border border-line bg-card px-3 py-1 text-xs font-bold text-fg-2">{bi(item.layer.ko, item.layer.en)}</span>
                   </div>
                   <ul className="mt-4 flex flex-wrap gap-1.5" aria-label={bi("도구", "Tools")}>
                     {item.tools.map((tool) => (
-                      <NameChip key={tool} name={tool} className="rounded-full bg-raised px-2.5 py-1 text-[0.66rem] font-semibold text-fg-2" />
+                      <NameChip key={tool} name={tool} className="rounded-full bg-raised px-2.5 py-1 text-xs font-semibold text-fg-2" />
                     ))}
                   </ul>
                   <dl className="mt-4 grid gap-3 text-xs leading-6">
                     <div>
-                      <dt className="font-black text-fg">{bi("활용", "Use")}</dt>
+                      <dt className="font-bold text-fg">{bi("활용", "Use")}</dt>
                       <dd className="mt-1 text-fg-2">{bi(item.use.ko, item.use.en)}</dd>
                     </div>
                     <div>
-                      <dt className="font-black text-fg">{bi("남기는 산출물", "Artifact")}</dt>
+                      <dt className="font-bold text-fg">{bi("남기는 산출물", "Artifact")}</dt>
                       <dd className="mt-1 text-fg-2">{bi(item.artifact.ko, item.artifact.en)}</dd>
                     </div>
                     <div className="rounded-2xl border border-warn/30 bg-warn/10 p-3">
-                      <dt className="font-black text-warn">{bi("안전장치", "Guardrail")}</dt>
+                      <dt className="font-bold text-warn">{bi("안전장치", "Guardrail")}</dt>
                       <dd className="mt-1 text-fg-2">{bi(item.guardrail.ko, item.guardrail.en)}</dd>
                     </div>
                   </dl>
@@ -409,7 +409,7 @@ export function EngineeringPlaybookPage() {
                       className="group flex h-full flex-col gap-2 rounded-3xl border border-line/70 bg-card/60 p-5 transition-colors hover:border-accent/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                     >
                       <Icon size={20} className="text-accent" aria-hidden="true" />
-                      <span className="text-base font-black text-fg group-hover:text-accent">{bi(item.title.ko, item.title.en)}</span>
+                      <span className="text-base font-bold text-fg group-hover:text-accent">{bi(item.title.ko, item.title.en)}</span>
                       <span className="text-sm leading-6 text-fg-2">{bi(item.body.ko, item.body.en)}</span>
                     </Link>
                   </li>

@@ -325,7 +325,7 @@ export function MultiDeviceTestPadCard({
                     >
                       <span className="flex flex-col items-center text-center leading-tight">
                         <span>{pedal.label}</span>
-                        <span className="text-[11px] opacity-80">{pedal.hint}</span>
+                        <span className="text-xs opacity-80">{pedal.hint}</span>
                       </span>
                     </button>
                   );

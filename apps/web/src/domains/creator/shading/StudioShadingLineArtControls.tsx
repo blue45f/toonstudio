@@ -61,7 +61,7 @@ export function StudioShadingLineArtControls({ state, mode, disabled = false, gr
   const strengthText = t("studio.shadingLineArt.strengthValue", { percent: state.partStrength }, "부위 나누기 {percent}%");
 
   return (
-    <div ref={groupRef} tabIndex={-1} role="group" aria-label={label} data-studio-shading-lineart="true" className="flex flex-col gap-1.5 rounded-xl border border-line/75 bg-card/70 p-2.5 text-[0.72rem] leading-relaxed text-fg-2">
+    <div ref={groupRef} tabIndex={-1} role="group" aria-label={label} data-studio-shading-lineart="true" className="flex flex-col gap-1.5 rounded-xl border border-line/75 bg-card/70 p-2.5 text-xs leading-relaxed text-fg-2">
       <span className="inline-flex items-center gap-1.5 font-semibold text-fg-2">
         <ScanLine size={13} aria-hidden />
         {label}

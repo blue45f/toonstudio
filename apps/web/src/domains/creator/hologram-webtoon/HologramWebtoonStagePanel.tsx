@@ -17,7 +17,7 @@ import {
   PauseCircle,
   RotateCcw,
   ShieldCheck,
-  Sparkles,
+  SlidersHorizontal,
 } from "lucide-react";
 
 import { useI18n } from "@/shared/lib/i18n";
@@ -512,7 +512,7 @@ export function HologramWebtoonStagePanel({
       <header className="holo-stage-header">
         <div className="holo-stage-title-group">
           <span className="holo-stage-kicker">
-            <Sparkles size={13} aria-hidden="true" />
+            <SlidersHorizontal size={13} aria-hidden="true" />
             {text("ToonStudio 공간 웹툰 엔진", "ToonStudio Spatial Webtoon Engine")}
           </span>
           <h2 id={`${instanceId}-heading`} className="holo-stage-title">

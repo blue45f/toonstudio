@@ -8,7 +8,7 @@ import { cleanupLineArt, DEFAULT_LINE_ART_CLEANUP, LINE_ART_CLEANUP_RANGES } fro
 // StudioImageFilterPanel과 동일한 라벨+슬라이더 한 줄 컨벤션(우측 readout 폭 고정).
 const LABEL_ROW = "flex items-center justify-between gap-2 text-xs text-fg-2";
 const RANGE_CLASS = "w-24 accent-accent cursor-pointer";
-const READOUT_CLASS = "w-8 text-right text-[10px] tabular-nums text-fg-3";
+const READOUT_CLASS = "w-8 text-right text-xs tabular-nums text-fg-3";
 
 // 스케치 선화 정리 패널 — 흐릿한 연필 스케치를 또렷한 흑백 잉크 선으로 정리한다. 100% 브라우저 실행, 무료.
 // 임계값/선명도는 로컬 상태로만 조정하고(드래그마다 픽셀 파이프라인을 돌리면 큰 이미지에서 버벅일 수
@@ -123,7 +123,7 @@ export function StudioLineCleanupPanel({
       {error ? (
         <p className="text-xs text-bad">{error}</p>
       ) : (
-        <p className="text-[0.7rem] leading-relaxed text-fg-3">
+        <p className="text-xs leading-relaxed text-fg-3">
           흐릿한 스케치를 또렷하게 정리해요 — 100% 브라우저 실행(무료). 임계값을 0으로 두면 이진화 없이
           그레이 톤 정리만 적용돼요.
         </p>

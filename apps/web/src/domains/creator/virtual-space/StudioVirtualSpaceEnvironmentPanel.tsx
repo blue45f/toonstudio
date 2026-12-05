@@ -1,4 +1,4 @@
-import { CloudRain, Flower2, MoonStar, Snowflake, Sparkles, SunMedium, Sunrise, Sunset } from "lucide-react";
+import { CloudRain, Flower2, MoonStar, Snowflake, Compass, SunMedium, Sunrise, Sunset } from "lucide-react";
 
 import "./studio-virtual-space-environment-panel.css";
 import { StudioAtmospherePresets } from "./experience/StudioAtmospherePresets";
@@ -46,7 +46,7 @@ function DayIcon({ phase }: { readonly phase: StudioVirtualDayPhasePreference })
   if (phase === "day") return <SunMedium size={15} aria-hidden />;
   if (phase === "dusk") return <Sunset size={15} aria-hidden />;
   if (phase === "night") return <MoonStar size={15} aria-hidden />;
-  return <Sparkles size={15} aria-hidden />;
+  return <Compass size={15} aria-hidden />;
 }
 
 function WeatherIcon({ weather }: { readonly weather: StudioVirtualWeather }) {
@@ -62,7 +62,7 @@ export function StudioVirtualSpaceEnvironmentPanel({ value, onChange, artStyle =
   return (
     <section className="studio-environment-panel" aria-labelledby="studio-environment-title">
       <div className="studio-environment-panel__heading">
-        <p><Sparkles size={14} aria-hidden />{bt("나만의 공간 연출", "Your studio atmosphere")}</p>
+        <p><Compass size={14} aria-hidden />{bt("나만의 공간 연출", "Your studio atmosphere")}</p>
         <h2 id="studio-environment-title">{bt("배경과 환경", "Backdrop & environment")}</h2>
         <span>{bt("장소 배경, 시간대와 날씨를 분리해 같은 공간을 다른 분위기로 연출해요.", "Combine a backdrop, time of day and weather without changing the workspace layout.")}</span>
         <span>{bt("이 설정은 모든 장소에 함께 적용되어 이 브라우저에만 저장돼요. 장소마다 다른 배경을 쓰려면 꾸미기의 배경 장소를 고르세요.",

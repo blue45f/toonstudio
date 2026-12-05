@@ -5,7 +5,7 @@ import {
   FileText,
   LogIn,
   RotateCcw,
-  WandSparkles,
+  Compass,
 } from "lucide-react";
 
 import type { UserAiTextKeyOrder } from "@/shared/ai/user-ai-store";
@@ -103,12 +103,12 @@ export function DirectorStatusBadge({
     <span
       title={model || undefined}
       className={cn(
-        "inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-bold",
+        "inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-xs font-bold",
         ready
-          ? "border-good/45 bg-good/12 text-fg"
+          ? "bg-good/12 text-fg"
           : availability === "checking"
-            ? "border-line bg-raised text-fg-2"
-            : "border-warn/45 bg-warn/12 text-fg",
+            ? "bg-raised text-fg-2"
+            : "bg-warn/12 text-fg",
       )}
     >
       <span
@@ -138,7 +138,7 @@ export function DirectorUnavailableNotice({
 }) {
   const bt = useBilingual("AiCreativeDirectorPanel.unavailable");
   return (
-    <div role="status" className="mt-4 rounded-2xl border border-warn/40 bg-warn/10 p-4 text-sm leading-6">
+    <div role="status" className="mt-4 rounded-2xl bg-warn/10 p-4 text-sm leading-6">
       <p className="font-extrabold text-fg">
         {state === "login"
           ? bt("로그인하면 자동 무료 AI로 바로 요청할 수 있어요.", "Sign in to ask with the free AI pool.")
@@ -173,22 +173,22 @@ export function DirectorUnavailableNotice({
           disabled={localCoachBusy}
           data-testid="luna-local-smart-coach-btn"
           onClick={onRunLocalCoach}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-accent bg-accent-soft px-3 text-xs font-bold text-accent hover:bg-raised disabled:opacity-50"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent-soft px-3 text-xs font-bold text-accent hover:bg-raised disabled:opacity-50"
         >
-          <WandSparkles size={14} aria-hidden="true" />
+          <Compass size={14} aria-hidden="true" />
           {localCoachBusy
             ? bt("로컬 코치 분석 중…", "Analyzing locally…")
             : bt("₩0 로컬 스마트 코치 실행", "Run Free Local Coach")}
         </button>
         <Link
           href="/settings/ai"
-          className="inline-flex min-h-11 items-center rounded-xl border border-line bg-card px-3 text-xs font-bold text-fg-2 hover:text-fg"
+          className="inline-flex min-h-11 items-center rounded-xl bg-card px-3 text-xs font-bold text-fg-2 hover:bg-raised hover:text-fg"
         >
           {bt("내 무료 키 연결", "Connect a free key")}
         </Link>
         <Link
           href={suggestion.tool.href}
-          className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-accent/40 bg-card px-3 text-xs font-bold text-accent hover:bg-accent-soft"
+          className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-card px-3 text-xs font-bold text-accent hover:bg-accent-soft"
         >
           {bt(suggestion.tool.label.ko, suggestion.tool.label.en)}
           <ChevronRight size={14} aria-hidden="true" />
@@ -222,11 +222,11 @@ export function DirectorLocalCoachResultCard({
     <article
       data-testid="luna-local-coach-result"
       aria-label={bt("로컬 스마트 코치 초안", "Local smart coach draft")}
-      className="mt-4 rounded-2xl border border-line bg-card p-4"
+      className="mt-4 rounded-2xl bg-card p-4"
     >
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <span className="inline-block rounded-full border border-accent/35 bg-accent-soft px-2.5 py-0.5 text-xs font-bold text-accent">
+          <span className="inline-block rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-bold text-accent">
             {bt("로컬 스마트 코치 · ₩0 오프라인 즉시 분석", "Local Smart Coach · Free Offline Brief")}
           </span>
           <h3 className="mt-1.5 text-sm font-bold text-fg">{brief.headline}</h3>
@@ -241,7 +241,7 @@ export function DirectorLocalCoachResultCard({
         <button
           type="button"
           onClick={() => onCopy(brief.markdown)}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line px-3 text-xs font-bold text-fg-2 hover:text-fg"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-raised/75 px-3 text-xs font-bold text-fg-2 hover:bg-raised hover:text-fg"
         >
           <Copy size={14} aria-hidden="true" />
           {bt("브리프 복사", "Copy brief")}
@@ -250,7 +250,7 @@ export function DirectorLocalCoachResultCard({
           type="button"
           data-testid="luna-local-handoff-storylab-btn"
           onClick={() => onHandoffStoryLab(brief.markdown)}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3 text-xs font-bold text-fg hover:border-accent/50"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-panel px-3 text-xs font-bold text-fg hover:bg-raised"
         >
           <FileText size={14} aria-hidden="true" />
           {bt("스토리 연구실에 채우기", "Send to Story Lab")}

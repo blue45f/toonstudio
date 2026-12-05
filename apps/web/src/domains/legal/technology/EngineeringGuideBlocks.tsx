@@ -77,26 +77,26 @@ export function GuideSectionHeader({
       <div className="flex items-start gap-4">
         <span
           aria-hidden="true"
-          className="grid size-12 shrink-0 place-items-center rounded-2xl bg-accent font-display text-xl font-black text-on-accent shadow-sm sm:size-14 sm:text-2xl"
+          className="grid size-12 shrink-0 place-items-center rounded-2xl bg-accent font-display text-xl font-bold text-on-accent shadow-sm sm:size-14 sm:text-2xl"
         >
           {number}
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             {kicker ? (
-              <p className="font-display text-[0.68rem] font-black uppercase tracking-[0.15em] text-accent-2">{kicker}</p>
+              <p className="font-display text-xs font-bold uppercase tracking-[0.15em] text-accent-2">{kicker}</p>
             ) : (
               <span />
             )}
             {status ? <EngineeringStatusBadge status={status} /> : null}
           </div>
-          <Heading id={titleId} className="mt-1.5 text-balance break-keep text-2xl font-black tracking-tight text-fg sm:text-3xl">
+          <Heading id={titleId} className="mt-1.5 text-balance break-keep text-2xl font-bold tracking-tight text-fg sm:text-3xl">
             <span className="sr-only">{number}. </span>
             {title}
           </Heading>
           {question ? (
             <p className="mt-2 flex items-start gap-2 text-sm font-bold leading-7 text-fg-3 sm:text-base">
-              <span aria-hidden="true" className="font-display font-black text-accent">Q</span>
+              <span aria-hidden="true" className="font-display font-bold text-accent">Q</span>
               <span className="sr-only">{bi("질문", "Question")}: </span>
               <span>{question}</span>
             </p>
@@ -155,7 +155,7 @@ export function GuideSteps({ steps, label }: { readonly steps: readonly string[]
   const heading = label ?? bi("도식을 말로 따라 읽기", "Reading the diagram in order");
   return (
     <div className="grid gap-3">
-      <p className="text-sm font-black text-fg">{heading}</p>
+      <p className="text-sm font-bold text-fg">{heading}</p>
       <ol aria-label={heading} className="grid gap-2.5 sm:grid-cols-2">
         {steps.map((step, index) => (
           <li
@@ -164,7 +164,7 @@ export function GuideSteps({ steps, label }: { readonly steps: readonly string[]
           >
             <span
               aria-hidden="true"
-              className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-accent-soft font-display text-xs font-black text-accent"
+              className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-accent-soft font-display text-xs font-bold text-accent"
             >
               {index + 1}
             </span>
@@ -251,7 +251,7 @@ export function GuidePathList({ paths, label }: { readonly paths: readonly strin
     <ul className="mt-3 flex flex-wrap gap-1.5" aria-label={label ?? bi("근거 파일", "Evidence files")}>
       {paths.map((path) => (
         <li key={path} className="min-w-0 max-w-full">
-          <code className="eng-code block max-w-full break-all rounded-lg px-2 py-1 font-mono text-[0.68rem] leading-5">{path}</code>
+          <code className="eng-code block max-w-full break-all rounded-lg px-2 py-1 font-mono text-xs leading-5">{path}</code>
         </li>
       ))}
     </ul>
@@ -268,9 +268,9 @@ export function GuideFactList({
     <dl className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
       {facts.map((fact) => (
         <div key={`${fact.label}-${fact.source}`} className="rounded-2xl border border-line/65 bg-card/65 p-3.5">
-          <dt className="text-[0.72rem] font-bold leading-5 text-fg-3">{fact.label}</dt>
-          <dd className="mt-1 break-words font-display text-lg font-black leading-7 text-fg">{fact.value}</dd>
-          <dd className="mt-1 break-all font-mono text-[0.62rem] leading-5 text-fg-3">{fact.source}</dd>
+          <dt className="text-xs font-bold leading-5 text-fg-3">{fact.label}</dt>
+          <dd className="mt-1 break-words font-display text-lg font-bold leading-7 text-fg">{fact.value}</dd>
+          <dd className="mt-1 break-all font-mono text-xs leading-5 text-fg-3">{fact.source}</dd>
         </div>
       ))}
     </dl>
@@ -409,7 +409,7 @@ export function GuideLinkRow({
     <nav aria-label={contextLabel ? `${contextLabel} — ${bi("더 깊이 보기", "Go deeper")}` : bi("더 깊이 보기", "Go deeper")} aria-busy={groups.some((group) => group.loading) || undefined} className={cx("grid gap-3", className)}>
       {groups.map((group) => (
         <div key={group.key} className="grid gap-1.5 sm:grid-cols-[9.5rem_minmax(0,1fr)] sm:items-start sm:gap-3">
-          <p className="pt-2 text-xs font-black text-fg-3">{group.label}</p>
+          <p className="pt-2 text-xs font-bold text-fg-3">{group.label}</p>
           {group.loading ? (
             <ul className="flex flex-wrap gap-2" aria-hidden="true">
               {group.items.map((item) => (

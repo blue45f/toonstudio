@@ -214,7 +214,7 @@ export function MembershipCreditGatePanel({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-black tracking-[0.06em] text-accent">
+          <p className="text-xs font-bold tracking-[0.06em] text-accent">
             {creditPurchasesEnabled
               ? "CREDIT SUBSCRIPTION & TOP-UP"
               : paidOn
@@ -223,7 +223,7 @@ export function MembershipCreditGatePanel({
           </p>
           <h2
             id="credit-billing-gate-heading"
-            className="mt-1 text-lg font-black text-fg sm:text-xl [word-break:keep-all]"
+            className="mt-1 text-lg font-bold text-fg sm:text-xl [word-break:keep-all]"
           >
             {creditPurchasesEnabled
               ? bi(
@@ -281,14 +281,14 @@ export function MembershipCreditGatePanel({
               <span className="inline-flex items-center gap-1 text-xs font-bold text-accent">
                 <Coins size={13} aria-hidden />+{formatter.format(item.amountCredits)} C
               </span>
-              <span className="text-[11px] text-fg-3">
+              <span className="text-xs text-fg-3">
                 {bi(`일 ${item.dailyCapPerAccount}회`, `${item.dailyCapPerAccount}/day`)}
               </span>
             </div>
             <p className="mt-1.5 text-xs font-semibold text-fg [word-break:keep-all]">
               {bi(item.labelKo, item.labelEn)}
             </p>
-            <p className="mt-0.5 text-[11px] text-fg-3">
+            <p className="mt-0.5 text-xs text-fg-3">
               {bi(
                 `${item.expiryDays}일 유효 · 선입선출 우선 차감`,
                 `Valid ${item.expiryDays}d · spent first`,
@@ -321,14 +321,14 @@ export function MembershipCreditGatePanel({
                   className="flex flex-col justify-between rounded-lg border border-line bg-card p-3"
                 >
                   <div>
-                    <p className="text-xs font-black uppercase text-accent">
+                    <p className="text-xs font-bold uppercase text-accent">
                       {plan.label}
                     </p>
                     <p className="mt-1 text-sm font-extrabold tabular-nums text-fg">
                       {formatter.format(plan.monthlyPriceKrw)}
                       {bi("원/월", " KRW/mo")}
                     </p>
-                    <p className="mt-0.5 text-[11px] tabular-nums text-fg-2">
+                    <p className="mt-0.5 text-xs tabular-nums text-fg-2">
                       {bi(
                         `월 ${formatter.format(plan.monthlyIncludedCredits)} C 포함`,
                         `${formatter.format(plan.monthlyIncludedCredits)} C/mo`,
@@ -366,7 +366,7 @@ export function MembershipCreditGatePanel({
                     className="flex flex-col justify-between rounded-lg border border-line bg-card p-3"
                   >
                     <div>
-                      <p className="text-sm font-black tabular-nums text-fg">
+                      <p className="text-sm font-bold tabular-nums text-fg">
                         {formatter.format(pack.credits)} C
                       </p>
                       <p className="mt-0.5 text-xs tabular-nums text-fg-3">
@@ -408,7 +408,7 @@ export function MembershipCreditGatePanel({
                 "Official Launch Alert · Pre-Register Credit Plan (0 KRW)",
               )}
             </p>
-            <p className="mt-0.5 text-[11px] text-fg-3 [word-break:keep-all]">
+            <p className="mt-0.5 text-xs text-fg-3 [word-break:keep-all]">
               {bi(
                 "활동 보너스 크레딧은 현금 환전·환불 대상이 아닌 무상 리워드이며, 정식 유료 전환 시 사전 안내 후 선택하신 플랜 알림을 보내 드려요.",
                 "Activity credits are non-cash promotional rewards. Get notified when your chosen plan opens.",

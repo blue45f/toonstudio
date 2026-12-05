@@ -108,8 +108,8 @@ function ToolCard({ icon: Icon, eyebrow, title, description, children }: {
         <Icon className="size-4" aria-hidden="true" />
       </span>
       <div className="min-w-0">
-        <p className="text-[0.625rem] font-black uppercase tracking-[0.14em] text-fg-3">{eyebrow}</p>
-        <h3 className="mt-1 font-black text-fg">{title}</h3>
+        <p className="text-xs font-bold uppercase tracking-[0.14em] text-fg-3">{eyebrow}</p>
+        <h3 className="mt-1 font-bold text-fg">{title}</h3>
         <p className="mt-1 text-xs leading-5 text-fg-2">{description}</p>
       </div>
     </div>
@@ -285,8 +285,8 @@ function ProductionManuscriptDeliveryHubForActor({
     <section className="rounded-3xl border border-line bg-card p-4 sm:p-6" aria-labelledby="delivery-hub-title">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <p className="text-[0.6875rem] font-black uppercase tracking-[0.14em] text-accent">SHARE · DELIVERY · EXPORT</p>
-          <h2 id="delivery-hub-title" className="mt-2 text-xl font-black text-fg">링크 공유, 외부 검토, 공식 전달을 구분해요</h2>
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">SHARE · DELIVERY · EXPORT</p>
+          <h2 id="delivery-hub-title" className="mt-2 text-xl font-bold text-fg">링크 공유, 외부 검토, 공식 전달을 구분해요</h2>
           <p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">
             현재 화면 URL은 내부 탐색 위치만 전달해요. 외부 검토는 고정 snapshot, 공식 전달은 승인 원본과 manifest, 일반 내보내기는 목적별 변환 규칙을 사용해요.
           </p>
@@ -348,7 +348,7 @@ function ProductionManuscriptDeliveryHubForActor({
         <div>
           <div className="flex items-center gap-2">
             <ShieldCheck className="size-4 text-accent" aria-hidden="true" />
-            <h3 className="text-sm font-black text-fg">전달 준비 점검</h3>
+            <h3 className="text-sm font-bold text-fg">전달 준비 점검</h3>
           </div>
           <ul className="mt-3 grid gap-2 sm:grid-cols-2">
             <CheckRow ok={Boolean(subject)}>고정 검수 snapshot 선택</CheckRow>
@@ -376,13 +376,13 @@ function ProductionManuscriptDeliveryHubForActor({
 
     {!checking && !subject ? <section className="rounded-2xl border border-dashed border-line bg-card p-8 text-center">
       <FileArchive className="mx-auto size-8 text-fg-3" aria-hidden="true" />
-      <h3 className="mt-3 font-black text-fg">공유할 고정 검수본을 먼저 선택하세요</h3>
+      <h3 className="mt-3 font-bold text-fg">공유할 고정 검수본을 먼저 선택하세요</h3>
       <p className="mt-1 text-sm text-fg-2">편집 중인 HEAD를 바로 외부에 노출하지 않아요. 검수 snapshot을 만든 뒤 피드백 탭에서 선택하세요.</p>
       <button type="button" onClick={onOpenFeedback} className={buttonClass({ variant: "outline", size: "sm", className: "mt-4" })}>검수본 선택</button>
     </section> : null}
 
     {!checking && subject && gateReason ? <section className="rounded-2xl border border-warn/35 bg-warn/10 p-5" role="alert">
-      <h3 className="font-black text-fg">{gateReason === "offline"
+      <h3 className="font-bold text-fg">{gateReason === "offline"
         ? "연결이 끊겨 공유·전달 권한을 숨겼어요"
         : gateReason === "signed-out"
           ? "로그인한 계정으로 다시 확인해야 해요"
@@ -395,7 +395,7 @@ function ProductionManuscriptDeliveryHubForActor({
     </section> : null}
 
     {!checking && subject && !gateReason && verification && !verification.ok ? <section className="rounded-2xl border border-warn/35 bg-warn/10 p-5" role="alert">
-      <h3 className="font-black text-fg">선택한 검수본을 다시 확인해야 해요</h3>
+      <h3 className="font-bold text-fg">선택한 검수본을 다시 확인해야 해요</h3>
       <p className="mt-1 text-sm text-fg-2">현재 권한, 고정 revision 또는 원고 해시가 달라 다른 버전으로 자동 대체하지 않았어요.</p>
     </section> : null}
 
@@ -411,7 +411,7 @@ function ProductionManuscriptDeliveryHubForActor({
       <div className="flex items-center gap-2">
         <FileArchive className="size-5 text-accent" aria-hidden="true" />
         <div>
-          <h2 id="project-export-title" className="font-black text-fg">프로젝트 내보내기</h2>
+          <h2 id="project-export-title" className="font-bold text-fg">프로젝트 내보내기</h2>
           <p className="mt-1 text-xs leading-5 text-fg-2">승인 검수본의 원본 ZIP·공식 전달과 별개로, 목적별 변환 프로필을 사용해요.</p>
         </div>
       </div>

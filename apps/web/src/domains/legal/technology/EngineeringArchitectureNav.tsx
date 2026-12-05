@@ -100,7 +100,7 @@ export function ArchitectureSectionStrip({ items, bodyId }: { readonly items: re
       <div className="flex items-center gap-2 p-1.5">
         {items.length > 0 ? (
           <span
-            className="hidden shrink-0 items-center rounded-xl border border-line bg-card px-2.5 py-1.5 font-display text-xs font-black tabular-nums text-fg-3 sm:inline-flex"
+            className="hidden shrink-0 items-center rounded-xl border border-line bg-card px-2.5 py-1.5 font-display text-xs font-bold tabular-nums text-fg-3 sm:inline-flex"
             aria-label={formatI18nTemplate(String(bi("전체 {value1}개 중 {value0}번 구간", "Section {value0} of {value1}")), {
               value0: activeIndex + 1,
               value1: items.length,
@@ -134,7 +134,7 @@ export function ArchitectureSectionStrip({ items, bodyId }: { readonly items: re
                     <span
                       aria-hidden="true"
                       className={cx(
-                        "grid size-6 shrink-0 place-items-center rounded-full font-display text-xs font-black tabular-nums",
+                        "grid size-6 shrink-0 place-items-center rounded-full font-display text-xs font-bold tabular-nums",
                         current ? "bg-accent text-on-accent" : "bg-accent-soft text-accent",
                       )}
                     >

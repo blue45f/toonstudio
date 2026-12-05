@@ -283,12 +283,12 @@ export function StudioPointCommentComposer({
         }}
       >
         <header className="flex shrink-0 items-center gap-2 border-b border-line px-3 py-2.5">
-          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-accent-soft text-xs font-black text-accent">
+          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-accent-soft text-xs font-bold text-accent">
             {initial(authorName)}
           </span>
           <span className="min-w-0 flex-1">
             <strong className="block truncate text-xs font-bold">위치 댓글</strong>
-            <span className="block truncate text-[0.65rem] text-fg-3">
+            <span className="block truncate text-xs text-fg-3">
               {Math.round(anchor.x * 100)}%, {Math.round(anchor.y * 100)}% · {authorName}
             </span>
           </span>
@@ -308,7 +308,7 @@ export function StudioPointCommentComposer({
               title={body.trim()
                 ? "작성 중인 댓글을 등록하거나 취소한 뒤 검토함을 열 수 있어요"
                 : "댓글 검토함 열기"}
-              className="min-h-11 rounded-lg px-2 text-[0.68rem] font-semibold text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-45"
+              className="min-h-11 rounded-lg px-2 text-xs font-semibold text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-45"
             >
               검토함
             </button>
@@ -357,7 +357,7 @@ export function StudioPointCommentComposer({
             <p
               id={errorId}
               role="alert"
-              className="mt-2 rounded-lg border border-bad/35 bg-bad/10 px-2.5 py-2 text-[0.7rem] leading-relaxed text-bad"
+              className="mt-2 rounded-lg border border-bad/35 bg-bad/10 px-2.5 py-2 text-xs leading-relaxed text-bad"
             >
               {error}
             </p>
@@ -366,16 +366,16 @@ export function StudioPointCommentComposer({
             <p
               id={noticeId}
               role="status"
-              className="mt-2 rounded-lg border border-cool/35 bg-cool/10 px-2.5 py-2 text-[0.7rem] leading-relaxed text-cool"
+              className="mt-2 rounded-lg border border-cool/35 bg-cool/10 px-2.5 py-2 text-xs leading-relaxed text-cool"
             >
               {notice}
             </p>
           ) : null}
           <footer className="mt-2 flex items-center gap-2">
-            <span id={hintId} className="min-w-0 flex-1 text-[0.65rem] text-fg-3">
+            <span id={hintId} className="min-w-0 flex-1 text-xs text-fg-3">
               Esc 취소 · ⌘/Ctrl + Enter 등록
             </span>
-            <span id={countId} className="text-[0.62rem] tabular-nums text-fg-3">
+            <span id={countId} className="text-xs tabular-nums text-fg-3">
               {body.length.toLocaleString("ko-KR")}/{STUDIO_COMMENTS_MAX_BODY_LENGTH.toLocaleString("ko-KR")}
             </span>
             <button

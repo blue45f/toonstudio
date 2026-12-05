@@ -124,7 +124,7 @@ export function StudioFigmaDesignPanel({
           <p className="text-xs font-extrabold tracking-tight text-fg">
             {multi ? `${metrics.elementCount}개 선택 · 공통 속성` : "선택 대상"}
           </p>
-          <p className="truncate text-[0.6875rem] font-medium text-fg-3">
+          <p className="truncate text-xs font-medium text-fg-3">
             {multi
               ? precisionControls
                 ? "위치, 크기, 회전, 불투명도를 묶음 전체에 적용해요"
@@ -171,7 +171,7 @@ export function StudioFigmaDesignPanel({
         <span className="flex min-w-0 items-baseline gap-2">
           <span className="shrink-0 text-xs font-bold text-fg">변형</span>
           <span
-            className="truncate text-[0.6875rem] font-medium tabular-nums text-fg-3"
+            className="truncate text-xs font-medium tabular-nums text-fg-3"
             data-studio-selection-geometry-summary="true"
           >
             {studioSelectionGeometrySummary(metrics)}

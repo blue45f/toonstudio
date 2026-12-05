@@ -1595,7 +1595,7 @@ export function StudioPublishingCommandCenter({
           </span>
           <StudioPublishingHandoffLocalBadge loggedIn={loggedIn} />
           {handoffContext.sourceWorkId ? (
-            <span className="max-w-full truncate rounded-full border border-line bg-card/70 px-2.5 py-1 font-mono text-[0.65rem] text-fg-3">
+            <span className="max-w-full truncate rounded-full border border-line bg-card/70 px-2.5 py-1 font-mono text-xs text-fg-3">
               {handoffContext.sourceWorkId}
             </span>
           ) : null}
@@ -1801,7 +1801,7 @@ export function StudioPublishingCommandCenter({
                     className="h-full w-full object-cover"
                     style={{ objectPosition: `${coverFocalX * 100}% ${coverFocalY * 100}%` }}
                   />
-                  <span className="absolute bottom-2 right-2 rounded-full bg-[oklch(0.14_0.015_70/0.82)] px-2 py-0.5 text-[0.65rem] font-bold text-[oklch(0.96_0.008_85)]">3:4</span>
+                  <span className="absolute bottom-2 right-2 rounded-full bg-[oklch(0.14_0.015_70/0.82)] px-2 py-0.5 text-xs font-bold text-[oklch(0.96_0.008_85)]">3:4</span>
                 </div>
                 <div className="min-w-0">
                   <h3 id="studio-publish-cover-heading" className="text-sm font-bold text-fg">표지 크롭과 초점</h3>
@@ -1869,7 +1869,7 @@ export function StudioPublishingCommandCenter({
                   className="mt-1 w-full resize-y rounded-xl border border-line bg-canvas px-3 py-2.5 text-sm text-fg outline-none focus:border-accent/55 focus-visible:ring-2 focus-visible:ring-accent/35 disabled:opacity-60"
                   placeholder="장르, 분위기, 이번 화의 내용을 소개해 주세요."
                 />
-                <span className="numeral mt-1 block text-right text-[0.7rem] text-fg-3">{description.length}/1000</span>
+                <span className="numeral mt-1 block text-right text-xs text-fg-3">{description.length}/1000</span>
               </label>
               <label className="block text-xs text-fg-2">
                 태그 · 최대 8개
@@ -1974,7 +1974,7 @@ export function StudioPublishingCommandCenter({
                 <div className="flex items-start gap-3 py-2.5"><dt className="w-20 shrink-0 text-fg-3">출력 규칙</dt><dd className="font-medium leading-relaxed text-fg">원고 최대 1600px · WebP 품질 88 · 원고 크롭 없음 · 표지만 3:4 크롭</dd></div>
               </dl>
               {conversionSummary.sourceByteLength === null ? (
-                <p className="mt-2 text-[0.7rem] leading-relaxed text-fg-3">기존 저장본은 원본 파일 용량을 다시 추정하지 않고 지금 게시본을 그대로 둬요.</p>
+                <p className="mt-2 text-xs leading-relaxed text-fg-3">기존 저장본은 원본 파일 용량을 다시 추정하지 않고 지금 게시본을 그대로 둬요.</p>
               ) : null}
             </section>
             <section className={cn("rounded-2xl border p-4", preflight.errors.length ? "border-bad/40 bg-bad/5" : preflight.warnings.length ? "border-warn/40 bg-warn/5" : "border-good/40 bg-good/5")}>
@@ -1996,7 +1996,7 @@ export function StudioPublishingCommandCenter({
                       )}
                     >
                       <span className="block">{issue.message}</span>
-                      <span className="mt-1 block font-mono text-[0.62rem] text-fg-3">
+                      <span className="mt-1 block font-mono text-xs text-fg-3">
                         {issue.code} · {issue.path}
                       </span>
                     </li>

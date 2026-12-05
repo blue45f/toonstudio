@@ -138,12 +138,12 @@ function CraftStationCard(cardProps: StationCardProps): ReactElement {
         <div className="flex flex-1 flex-col gap-2 p-3">
           <div className="flex flex-wrap items-center justify-between gap-1.5">
             <span
-              className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold [word-break:keep-all] ${stageBadgeTone(station.stageId)}`}
+              className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-semibold [word-break:keep-all] ${stageBadgeTone(station.stageId)}`}
             >
               {stageLabel}
             </span>
-            <div className="flex items-center gap-1.5 text-[11px] text-fg-3 tabular-nums">
-              <kbd className="rounded border border-line bg-canvas px-1.5 py-0.5 font-mono text-[10px] font-semibold text-fg-2">
+            <div className="flex items-center gap-1.5 text-xs text-fg-3 tabular-nums">
+              <kbd className="rounded border border-line bg-canvas px-1.5 py-0.5 font-mono text-xs font-semibold text-fg-2">
                 {station.shortcutHint}
               </kbd>
             </div>
@@ -153,7 +153,7 @@ function CraftStationCard(cardProps: StationCardProps): ReactElement {
             {title}
           </h3>
 
-          <ul className="space-y-1 text-[11px] leading-relaxed text-fg-2 [word-break:keep-all]">
+          <ul className="space-y-1 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
             {highlights.map((feature) => (
               <li key={feature} className="flex items-start gap-1.5">
                 <span aria-hidden="true" className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-fg-3" />
@@ -167,7 +167,7 @@ function CraftStationCard(cardProps: StationCardProps): ReactElement {
       <div className="flex items-center justify-between gap-2 border-t border-line bg-panel px-3 py-1.5">
         <code
           data-testid={`craft-station-href-${station.id}`}
-          className="truncate font-mono text-[11px] text-fg-3"
+          className="truncate font-mono text-xs text-fg-3"
         >
           {station.href}
         </code>
@@ -182,7 +182,7 @@ function CraftStationCard(cardProps: StationCardProps): ReactElement {
               : `${title} ${isPinned ? "즐겨찾기 핀 해제" : "즐겨찾기 핀 고정"}`
           }
           onClick={() => onTogglePin(station.id)}
-          className={`inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg border px-2.5 text-[11px] font-semibold [word-break:keep-all] transition-colors motion-reduce:transition-none ${
+          className={`inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg border px-2.5 text-xs font-semibold [word-break:keep-all] transition-colors motion-reduce:transition-none ${
             isPinned
               ? "border-accent bg-accent-soft text-accent"
               : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg"
@@ -460,7 +460,7 @@ export function StudioAtelierCraftLauncherPanel(
                 className={`${TAB_BTN} ${active ? ACTIVE_TAB : IDLE_TAB}`}
               >
                 <span>{tab.label}</span>
-                <span className="rounded bg-canvas px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-fg-3">
+                <span className="rounded bg-canvas px-1.5 py-0.5 text-xs font-bold tabular-nums text-fg-3">
                   {tab.count}
                 </span>
               </button>
@@ -519,7 +519,7 @@ export function StudioAtelierCraftLauncherPanel(
               )}
             </span>
           </div>
-          <span className="text-[11px] text-fg-3 [word-break:keep-all]">
+          <span className="text-xs text-fg-3 [word-break:keep-all]">
             {isEn ? currentStageSpec.summaryEn : currentStageSpec.summaryKo}
           </span>
         </div>
@@ -538,11 +538,11 @@ export function StudioAtelierCraftLauncherPanel(
                 <span className="text-xs font-bold text-fg [word-break:keep-all]">
                   {isEn ? item.station.titleEn : item.station.titleKo}
                 </span>
-                <span className="font-mono text-[10px] text-fg-3 tabular-nums">
+                <span className="font-mono text-xs text-fg-3 tabular-nums">
                   {item.station.shortcutHint}
                 </span>
               </div>
-              <span className="text-[11px] leading-snug text-fg-2 [word-break:keep-all]">
+              <span className="text-xs leading-snug text-fg-2 [word-break:keep-all]">
                 {isEn ? item.reasonEn : item.reasonKo}
               </span>
             </button>
@@ -643,11 +643,11 @@ export function StudioAtelierCraftLauncherPanel(
                 </span>
                 <code
                   data-testid="craft-preview-href"
-                  className="rounded border border-line bg-card px-2 py-0.5 font-mono text-[11px] font-semibold text-accent"
+                  className="rounded border border-line bg-card px-2 py-0.5 font-mono text-xs font-semibold text-accent"
                 >
                   {selectedStation.href}
                 </code>
-                <span className="text-[11px] text-fg-3 tabular-nums">
+                <span className="text-xs text-fg-3 tabular-nums">
                   {selectedStation.waveRange} ·{" "}
                   {pick(`${selectedStation.engineCount}종 엔진`, `${selectedStation.engineCount} engines`)}
                 </span>
@@ -660,7 +660,7 @@ export function StudioAtelierCraftLauncherPanel(
           </div>
 
           <div className="flex shrink-0 flex-wrap items-center gap-2">
-            <span className="rounded-lg border border-line bg-card px-2.5 py-2 text-[11px] text-fg-2 tabular-nums">
+            <span className="rounded-lg border border-line bg-card px-2.5 py-2 text-xs text-fg-2 tabular-nums">
               <kbd className="font-mono font-semibold text-fg">{selectedStation.shortcutHint}</kbd>
             </span>
             <a

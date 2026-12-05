@@ -101,7 +101,7 @@ export function FreshIdeasMeetingPrepTabPanel({
               disabled={disabled}
               data-testid={`fresh-ideas-meeting-type-${typeId}`}
               onClick={() => setSyncType(typeId)}
-              className={`min-h-11 rounded-lg border px-2.5 py-1 text-[11px] ${
+              className={`min-h-11 rounded-lg border px-2.5 py-1 text-xs ${
                 syncType === typeId
                   ? "border-accent bg-raised font-medium text-fg"
                   : "border-line bg-card text-fg-3 hover:bg-raised"
@@ -119,7 +119,7 @@ export function FreshIdeasMeetingPrepTabPanel({
             aria-pressed={brief.walkInEscapeHatchActive}
             data-testid="fresh-ideas-meeting-walkin-toggle"
             onClick={() => setHorizon((prev) => (prev === "walk-in-15m" ? "standard-30m" : "walk-in-15m"))}
-            className={`inline-flex min-h-11 items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] ${
+            className={`inline-flex min-h-11 items-center gap-1 rounded-lg border px-2.5 py-1 text-xs ${
               brief.walkInEscapeHatchActive
                 ? "border-warn bg-warn/10 font-medium text-warn"
                 : "border-line bg-card text-fg-2 hover:bg-raised"
@@ -146,7 +146,7 @@ export function FreshIdeasMeetingPrepTabPanel({
           data-testid="fresh-ideas-meeting-relayed-advisory-badge"
           className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-accent/50 bg-card px-2.5 py-1.5 text-xs text-fg-2"
         >
-          <span className="font-mono text-[11px] tabular-nums text-fg">
+          <span className="font-mono text-xs tabular-nums text-fg">
             5인 자문단 인계 반영 · {relayedAdvisory.voteSummaryKo} · 반전 임계치 {relayedAdvisory.decisionFlipThresholdKo}
           </span>
           {onClearAdvisoryRelay && (
@@ -155,7 +155,7 @@ export function FreshIdeasMeetingPrepTabPanel({
               disabled={disabled}
               data-testid="fresh-ideas-meeting-clear-advisory-relay-btn"
               onClick={onClearAdvisoryRelay}
-              className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-2 py-1 text-[11px] text-fg-3 hover:bg-raised ${MOTION_BTN}`}
+              className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-2 py-1 text-xs text-fg-3 hover:bg-raised ${MOTION_BTN}`}
             >
               <X size={11} strokeWidth={1.5} aria-hidden />
               <span>인계 해제</span>
@@ -197,7 +197,7 @@ export function FreshIdeasMeetingPrepTabPanel({
         data-testid="fresh-ideas-meeting-glance-card"
         className="space-y-1 rounded-lg border border-accent/60 bg-panel p-2.5 text-xs"
       >
-        <p className="font-mono text-[11px] text-fg-3">{brief.headerLineKo}</p>
+        <p className="font-mono text-xs text-fg-3">{brief.headerLineKo}</p>
         <p className="font-medium text-fg">Context &amp; Goal: {brief.glanceCard.contextAndGoalKo}</p>
         <p className="text-fg-2">Your Core Move: {brief.glanceCard.yourCoreMoveKo}</p>
         <p className="text-warn">Top Risk: {brief.glanceCard.topRiskKo}</p>
@@ -205,7 +205,7 @@ export function FreshIdeasMeetingPrepTabPanel({
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <div data-testid="fresh-ideas-meeting-must-do" className="rounded border border-line bg-panel p-2.5 text-xs">
-          <span className="font-mono text-[11px] font-medium text-accent">
+          <span className="font-mono text-xs font-medium text-accent">
             [01 Must Do] {brief.walkInEscapeHatchActive ? "· 입실 직전 구두 핵심 1건" : "· 내가 챙길 필수 준비"}
           </span>
           <ul className="mt-1 space-y-1 text-fg">
@@ -216,7 +216,7 @@ export function FreshIdeasMeetingPrepTabPanel({
         </div>
 
         <div data-testid="fresh-ideas-meeting-must-know" className="rounded border border-line bg-panel p-2.5 text-xs">
-          <span className="font-mono text-[11px] font-medium text-good">[02 Must Know] · 확정 전제·핵심 수치</span>
+          <span className="font-mono text-xs font-medium text-good">[02 Must Know] · 확정 전제·핵심 수치</span>
           <ul className="mt-1 space-y-1 text-fg-2">
             {brief.mustKnowItemsKo.map((item) => (
               <li key={item}>{item}</li>
@@ -225,7 +225,7 @@ export function FreshIdeasMeetingPrepTabPanel({
         </div>
 
         <div data-testid="fresh-ideas-meeting-watch-out" className="rounded border border-line bg-panel p-2.5 text-xs">
-          <span className="font-mono text-[11px] font-medium text-warn">[03 Watch Out] · 검수·권리·일정 지뢰</span>
+          <span className="font-mono text-xs font-medium text-warn">[03 Watch Out] · 검수·권리·일정 지뢰</span>
           <ul className="mt-1 space-y-1 text-fg-2">
             {brief.watchOutItemsKo.map((item) => (
               <li key={item}>{item}</li>
@@ -234,7 +234,7 @@ export function FreshIdeasMeetingPrepTabPanel({
         </div>
 
         <div data-testid="fresh-ideas-meeting-opening-move" className="rounded border border-line bg-panel p-2.5 text-xs">
-          <span className="font-mono text-[11px] font-medium text-fg">[04 Opening Move] · 첫 30초 아젠다 잠금 멘트</span>
+          <span className="font-mono text-xs font-medium text-fg">[04 Opening Move] · 첫 30초 아젠다 잠금 멘트</span>
           <p className="mt-1 font-medium leading-5 text-fg">{brief.openingMoveKo}</p>
         </div>
       </div>

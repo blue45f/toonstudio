@@ -680,7 +680,7 @@ export function StudioScene3dAssetToolsPanel({
             <summary className="cursor-pointer py-2 text-xs">
               {t("기술 보고서·제약사항", "Technical report and limitations")}
             </summary>
-            <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all text-[10px]">
+            <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all text-xs">
               {JSON.stringify(
                 {
                   ...result,

@@ -180,7 +180,7 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
           className="grid grid-cols-1 gap-3 rounded-xl border border-line/70 bg-panel/60 p-3 md:grid-cols-2"
         >
           <StudioAsset3dRigFilePanel />
-          <div className="flex flex-col justify-between gap-2 rounded-lg border border-line/60 bg-card p-2.5 text-[0.72rem] text-fg-2">
+          <div className="flex flex-col justify-between gap-2 rounded-lg border border-line/60 bg-card p-2.5 text-xs text-fg-2">
             <div className="flex flex-col gap-2">
               <p>브러시 모양과 강도를 견본에서 확인할 수 있어요. GLB의 정점은 ‘스킨 웨이트 옮기기’에서 편집하세요.</p>
               <div className="flex items-center justify-between">
@@ -189,7 +189,7 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
                 </span>
                 <span
                   data-testid="varco3d-weight-brush-size-readout"
-                  className="rounded bg-panel px-1.5 py-0.5 text-[0.68rem] font-semibold text-fg"
+                  className="rounded bg-panel px-1.5 py-0.5 text-xs font-semibold text-fg"
                 >
                   {props.weightBrushSizePx}px
                 </span>
@@ -207,7 +207,7 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
                     data-testid={`varco3d-weight-mode-${m.id}`}
                     aria-pressed={props.weightBrushMode === m.id}
                     onClick={() => props.onWeightBrushModeChange(m.id)}
-                    className={`rounded border px-1.5 py-1 text-[0.68rem] font-medium ${
+                    className={`rounded border px-1.5 py-1 text-xs font-medium ${
                       props.weightBrushMode === m.id
                         ? "border-accent bg-accent-soft text-fg"
                         : "border-line bg-card text-fg-2"
@@ -220,7 +220,7 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
 
               <label
                 htmlFor={`${baseId}-weight-size`}
-                className="flex flex-col gap-1 text-[0.7rem]"
+                className="flex flex-col gap-1 text-xs"
               >
                 <span>브러시 크기 ({props.weightBrushSizePx}px · [ / ] 로 ±2px 조절)</span>
                 <input
@@ -238,7 +238,7 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
 
               <label
                 htmlFor={`${baseId}-weight-strength`}
-                className="flex flex-col gap-1 text-[0.7rem]"
+                className="flex flex-col gap-1 text-xs"
               >
                 <span>브러시 강도 ({Math.round(props.weightBrushStrength * 100)}%)</span>
                 <input
@@ -256,7 +256,7 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
 
               <label
                 htmlFor={`${baseId}-weight-target`}
-                className="flex flex-col gap-1 text-[0.7rem]"
+                className="flex flex-col gap-1 text-xs"
               >
                 <span>목표 웨이트 히트맵 ({Math.round(props.weightBrushTarget * 100)}%)</span>
                 <div
@@ -333,7 +333,7 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
                   data-testid={`varco3d-anim-clip-${clip.id}`}
                   aria-pressed={props.selectedClipId === clip.id}
                   onClick={() => props.onSelectClipId(clip.id)}
-                  className={`rounded-lg border px-2.5 py-1 text-[0.7rem] font-medium ${
+                  className={`rounded-lg border px-2.5 py-1 text-xs font-medium ${
                     props.selectedClipId === clip.id
                       ? "border-accent bg-accent-soft text-fg"
                       : "border-line bg-card text-fg-2"
@@ -352,7 +352,7 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
               />
               <span>제자리 재생 (In-Place Root Lock)</span>
             </label>
-            <div className="text-[0.68rem] text-fg-3">
+            <div className="text-xs text-fg-3">
               카메라 자동 추적 본 (findBestTrackingBone):{" "}
               <strong data-testid="varco3d-best-tracking-bone" className="text-fg">
                 {trackingBone.bestBoneName ?? "없음"}
@@ -361,7 +361,7 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
             </div>
           </div>
 
-          <div className="flex flex-col gap-2 rounded-lg border border-line/60 bg-card p-2.5 text-[0.72rem] text-fg-2">
+          <div className="flex flex-col gap-2 rounded-lg border border-line/60 bg-card p-2.5 text-xs text-fg-2">
             <div className="font-semibold text-fg">코사인 제2법칙 2-Bone 해석적 IK 솔버</div>
             <p>
               중간 관절(팔꿈치) 해석 위치:{" "}
@@ -376,7 +376,7 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
               <strong>{props.ikSolution.solvedDistance.toFixed(3)}m</strong> · 핸들 반경:{" "}
               <strong>{props.ikSolution.controlScale.toFixed(3)}m</strong>
             </p>
-            <label htmlFor={`${baseId}-ik-target-y`} className="flex flex-col gap-1 text-[0.7rem]">
+            <label htmlFor={`${baseId}-ik-target-y`} className="flex flex-col gap-1 text-xs">
               <span>IK 이펙터 목표 높이 Y ({props.ikTargetY.toFixed(2)}m)</span>
               <input
                 id={`${baseId}-ik-target-y`}
@@ -414,7 +414,7 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
             </label>
             <label
               htmlFor={`${baseId}-comparer-split`}
-              className="flex flex-col gap-1 text-[0.72rem]"
+              className="flex flex-col gap-1 text-xs"
             >
               <span>비교 분할선 위치: {props.comparerSplitPercent}%</span>
               <input
@@ -431,7 +431,7 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
             </label>
           </div>
 
-          <div className="flex flex-col gap-1.5 rounded-lg border border-line/60 bg-card p-2.5 text-[0.72rem] text-fg-2">
+          <div className="flex flex-col gap-1.5 rounded-lg border border-line/60 bg-card p-2.5 text-xs text-fg-2">
             <div className="font-semibold text-fg">
               멀티뷰 4방위 자동 감지 & Scissor 렌더 플랜 ({props.multiViewPlan.scissorPasses.length}뷰)
             </div>
@@ -442,7 +442,7 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
                   <div
                     key={filename}
                     data-testid={`varco3d-multiview-slot-${dir ?? "unknown"}`}
-                    className="flex items-center justify-between rounded border border-line/50 px-2 py-1 text-[0.68rem]"
+                    className="flex items-center justify-between rounded border border-line/50 px-2 py-1 text-xs"
                   >
                     <span className="truncate">{filename}</span>
                     <span className="font-semibold uppercase text-accent">{dir}</span>
@@ -468,7 +468,7 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
           <summary className="cursor-pointer font-semibold text-fg">
             리메시 (5K~100K · Tri/Quad) & AI 언랩 (50K→20K 자동 감축) & 바닥 피벗
           </summary>
-          <div className="mt-2 grid grid-cols-1 gap-2.5 text-[0.72rem] text-fg-2 md:grid-cols-3">
+          <div className="mt-2 grid grid-cols-1 gap-2.5 text-xs text-fg-2 md:grid-cols-3">
             <div className="flex flex-col gap-1">
               <span className="font-medium text-fg">타깃 폴리곤 프리셋 & 토폴로지</span>
               <div className="flex flex-wrap gap-1">
@@ -479,7 +479,7 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
                     data-testid={`varco3d-remesh-preset-${count}`}
                     aria-pressed={remeshPolygonCount === count}
                     onClick={() => setRemeshPolygonCount(count)}
-                    className={`rounded border px-2 py-0.5 text-[0.68rem] ${
+                    className={`rounded border px-2 py-0.5 text-xs ${
                       remeshPolygonCount === count
                         ? "border-accent bg-accent-soft font-semibold text-fg"
                         : "border-line bg-panel text-fg-2"
@@ -495,7 +495,7 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
                     data-testid={`varco3d-remesh-topology-${topo}`}
                     aria-pressed={remeshTopology === topo}
                     onClick={() => setRemeshTopology(topo)}
-                    className={`rounded border px-2 py-0.5 text-[0.68rem] uppercase ${
+                    className={`rounded border px-2 py-0.5 text-xs uppercase ${
                       remeshTopology === topo
                         ? "border-accent bg-accent-soft font-semibold text-fg"
                         : "border-line bg-panel text-fg-2"
@@ -505,7 +505,7 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
                   </button>
                 ))}
               </div>
-              <span data-testid="varco3d-remesh-readout" className="text-[0.68rem] text-fg-3">
+              <span data-testid="varco3d-remesh-readout" className="text-xs text-fg-3">
                 유효 리메시: {remeshEval.effectivePolygonCount.toLocaleString()}면 (
                 {remeshEval.effectiveTopology.toUpperCase()})
               </span>
@@ -526,7 +526,7 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
                 style={createRangeTrackStyle(10000, 100000)}
                 onChange={(e) => setUnwrapInputFaces(Number(e.target.value))}
               />
-              <span data-testid="varco3d-unwrap-plan-readout" className="text-[0.68rem] text-fg-3">
+              <span data-testid="varco3d-unwrap-plan-readout" className="text-xs text-fg-3">
                 실제 언랩 면 수: {unwrapPlan.effectiveUnwrapFaceCount.toLocaleString()}면{" "}
                 {unwrapPlan.autoReducedTo20k ? "(50K 초과 → 20K 자동 감축)" : "(원본 유지)"}
               </span>
@@ -542,7 +542,7 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
                     data-testid={`varco3d-output-type-${type}`}
                     aria-pressed={outputType === type}
                     onClick={() => setOutputType(type)}
-                    className={`rounded border px-2 py-0.5 text-[0.68rem] ${
+                    className={`rounded border px-2 py-0.5 text-xs ${
                       outputType === type
                         ? "border-accent bg-accent-soft font-semibold text-fg"
                         : "border-line bg-panel text-fg-2"
@@ -552,14 +552,14 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
                   </button>
                 ))}
               </div>
-              <span data-testid="varco3d-pivot-bottom-readout" className="text-[0.68rem] text-fg-3">
+              <span data-testid="varco3d-pivot-bottom-readout" className="text-xs text-fg-3">
                 바닥 원점 정렬 기본값: {pivotToBottom ? "ON (true)" : "OFF (false)"}
               </span>
             </div>
           </div>
           <div
             data-testid="varco3d-geometry-rig-telemetry"
-            className="mt-2 border-t border-line/50 pt-1.5 text-[0.66rem] text-fg-3"
+            className="mt-2 border-t border-line/50 pt-1.5 text-xs text-fg-3"
           >
             UV 심 선분: {SAMPLE_UV_SEAM_INDICES.length / 2}개 · 쿼드 와이어프레임 인덱스:{" "}
             {SAMPLE_QUAD_WIREFRAME_INDICES.length} · 환경 Matcap 색조: (
@@ -576,7 +576,7 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
           <summary className="cursor-pointer font-semibold text-fg">
             정밀 모델러 외부 연동 & 3D 프린팅 슬라이서
           </summary>
-          <div className="mt-2 grid grid-cols-1 gap-2.5 text-[0.72rem] text-fg-2 md:grid-cols-2">
+          <div className="mt-2 grid grid-cols-1 gap-2.5 text-xs text-fg-2 md:grid-cols-2">
             <div className="flex flex-col gap-1">
               <span className="font-medium text-fg">
                 DCC 로컬호스트 원클릭 임포트 포트 (GET /status · POST /import)
@@ -586,7 +586,7 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
                   <span
                     key={dcc.name}
                     data-testid={`varco3d-dcc-port-${dcc.port}`}
-                    className="rounded border border-line/70 bg-panel px-2 py-0.5 text-[0.68rem]"
+                    className="rounded border border-line/70 bg-panel px-2 py-0.5 text-xs"
                   >
                     {dcc.name}: <strong>:{dcc.port}</strong>
                   </span>
@@ -604,7 +604,7 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
                     data-testid={`varco3d-slicer-btn-${slicer.format}-${slicer.name.replace(/\s+/g, "-")}`}
                     aria-pressed={selectedSlicer === slicer.name}
                     onClick={() => setSelectedSlicer(slicer.name)}
-                    className={`rounded border px-2 py-0.5 text-[0.68rem] ${
+                    className={`rounded border px-2 py-0.5 text-xs ${
                       selectedSlicer === slicer.name
                         ? "border-accent bg-accent-soft font-semibold text-fg"
                         : "border-line bg-panel text-fg-2"
@@ -616,7 +616,7 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
               </div>
               <code
                 data-testid="varco3d-slicer-uri-readout"
-                className="truncate text-[0.65rem] text-fg-3"
+                className="truncate text-xs text-fg-3"
               >
                 {slicerDeepLink}
               </code>
@@ -632,19 +632,19 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
           <summary className="cursor-pointer font-semibold text-fg">
             노드 캔버스 DAG 파이프라인 (3차 베지어 포트 라우팅 & Topological Wave 스케줄러)
           </summary>
-          <div className="mt-2 flex flex-col gap-1.5 text-[0.72rem] text-fg-2">
+          <div className="mt-2 flex flex-col gap-1.5 text-xs text-fg-2">
             <div className="flex flex-wrap items-center gap-2">
               {dagSchedule.scheduledNodes.map((n) => (
                 <span
                   key={n.id}
                   data-testid={`varco3d-dag-node-${n.id}`}
-                  className="rounded border border-line bg-panel px-2 py-0.5 text-[0.68rem]"
+                  className="rounded border border-line bg-panel px-2 py-0.5 text-xs"
                 >
                   {n.id} (등장: <strong>{n.appearAtMs}ms</strong>)
                 </span>
               ))}
             </div>
-            <div className="text-[0.66rem] text-fg-3">
+            <div className="text-xs text-fg-3">
               첫 번째 엣지 SVG 경로:{" "}
               <code data-testid="varco3d-dag-first-edge-path">{firstEdgeGeom.pathSvg}</code>
             </div>

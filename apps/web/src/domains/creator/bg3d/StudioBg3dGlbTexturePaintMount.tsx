@@ -91,11 +91,11 @@ function StudioBg3dHeadPaintModelSection({ h }: { readonly h: StudioBg3dGlbTextu
   return (
     <section hidden={hidden} className="border-t border-line pt-4" aria-label="머리 모델 불러오기">
       <h3 className="mb-2 text-sm font-bold text-fg">머리 모델 불러오기</h3>
-      <p className="mb-2 text-[0.68rem] leading-relaxed text-fg-3">
+      <p className="mb-2 text-xs leading-relaxed text-fg-3">
         얼굴을 그릴 모델을 골라 장면에 불러오세요. 불러온 모델이 선택되면 표면 그리기가 열려요.
       </p>
       <label className="flex flex-col gap-1">
-        <span className="text-[0.68rem] font-bold text-fg-2">머리·얼굴 그리기용 모델</span>
+        <span className="text-xs font-bold text-fg-2">머리·얼굴 그리기용 모델</span>
         <select
           aria-label="머리·얼굴 그리기용 모델"
           value={selectedId}
@@ -104,7 +104,7 @@ function StudioBg3dHeadPaintModelSection({ h }: { readonly h: StudioBg3dGlbTextu
             setSelectedId(event.target.value);
             setNotice(null);
           }}
-          className="min-h-11 rounded-lg border border-line bg-field px-2 py-1 text-[0.65rem]"
+          className="min-h-11 rounded-lg border border-line bg-field px-2 py-1 text-xs"
         >
           {models.map((model) => (
             <option key={model.id} value={model.id}>
@@ -115,7 +115,7 @@ function StudioBg3dHeadPaintModelSection({ h }: { readonly h: StudioBg3dGlbTextu
         </select>
       </label>
       {selected ? (
-        <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">{selected.noteKo}</p>
+        <p className="mt-1 text-xs leading-relaxed text-fg-3">{selected.noteKo}</p>
       ) : null}
       <button
         type="button"
@@ -126,16 +126,16 @@ function StudioBg3dHeadPaintModelSection({ h }: { readonly h: StudioBg3dGlbTextu
         {loading ? "머리 모델을 불러오는 중…" : "장면에 불러오기"}
       </button>
       {!importer ? (
-        <p role="status" className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
+        <p role="status" className="mt-1 text-xs leading-relaxed text-fg-3">
           이 화면에서는 머리 모델을 바로 불러올 수 없어요. 모델 보관함에서 가져온 뒤 선택해 주세요.
         </p>
       ) : null}
       {notice ? (
-        <p role="status" className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
+        <p role="status" className="mt-1 text-xs leading-relaxed text-fg-3">
           {notice}
         </p>
       ) : null}
-      <p className="mt-2 text-[0.68rem] leading-relaxed text-fg-3">
+      <p className="mt-2 text-xs leading-relaxed text-fg-3">
         {STUDIO_BG3D_HEAD_MODEL_GAP_NOTE}
       </p>
     </section>

@@ -389,16 +389,16 @@ export function PersonalInferencePage() {
             <div className="space-y-3 border-t border-line p-3 sm:p-4">
               <div
                 data-testid="ai-lab-live-status-strip"
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel/60 px-3 py-2 text-xs"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-raised/65 px-3 py-2 text-xs"
               >
                 <div className="flex flex-wrap items-center gap-2">
                   <span
                     data-testid="ai-lab-server-status"
                     className={cn(
-                      "rounded-full border px-2.5 py-1 font-semibold",
+                      "rounded-full px-2.5 py-1 font-semibold",
                       serverAiStatus?.premium?.configured || serverAiStatus?.configured
-                        ? "border-good/35 bg-good/10 text-good"
-                        : "border-warn/35 bg-warn/10 text-warn",
+                        ? "bg-good/12 text-good"
+                        : "bg-warn/12 text-warn",
                     )}
                   >
                     {serverStatusBadgeKo}
@@ -406,10 +406,10 @@ export function PersonalInferencePage() {
                   <span
                     data-testid="ai-lab-user-key-status"
                     className={cn(
-                      "rounded-full border px-2.5 py-1 font-semibold",
+                      "rounded-full px-2.5 py-1 font-semibold",
                       activeUserByok?.configured
-                        ? "border-accent/35 bg-accent/10 text-accent"
-                        : "border-line bg-card text-fg-2",
+                        ? "bg-accent-soft text-accent"
+                        : "bg-card text-fg-2",
                     )}
                   >
                     {userKeyStatusBadgeKo}
@@ -426,7 +426,7 @@ export function PersonalInferencePage() {
                 <p
                   data-testid="ai-lab-setup-feedback"
                   role="status"
-                  className="rounded-lg border border-good/30 bg-good/10 px-3 py-2 text-xs font-medium text-fg"
+                  className="rounded-lg bg-good/10 px-3 py-2 text-xs font-medium text-fg"
                 >
                   {setupFeedbackKo}
                 </p>
@@ -448,11 +448,11 @@ export function PersonalInferencePage() {
         <section id="ai-stage-workbench" aria-labelledby="ai-stage-workbench-title" className="scroll-mt-24 rounded-3xl border border-line bg-card/75 p-5 sm:p-6">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-2xl">
-              <p className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-[0.16em] text-accent">
+              <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.16em] text-accent">
                 <Cpu size={13} aria-hidden="true" />
                 {bt("단계별 AI 보조 도구", "Smart AI assist by stage")}
               </p>
-              <h2 id="ai-stage-workbench-title" className="mt-1 text-2xl font-black tracking-[-0.03em] text-fg">
+              <h2 id="ai-stage-workbench-title" className="mt-1 text-2xl font-bold tracking-[-0.03em] text-fg">
                 {bt("공정별 스마트 AI 창작 보조 워크벤치", "Smart AI Assist Workbench by Creation Stage")}
               </h2>
               <p className="mt-1.5 text-sm leading-6 text-fg-2">
@@ -472,10 +472,10 @@ export function PersonalInferencePage() {
                     aria-pressed={active}
                     onClick={() => setStageCategory(cat.id)}
                     className={cn(
-                      "min-h-11 min-w-11 rounded-full border px-3.5 text-xs font-bold transition-colors",
+                      "min-h-11 min-w-11 rounded-full px-3.5 text-xs font-bold transition-colors",
                       active
-                        ? "border-accent bg-accent text-on-accent"
-                        : "border-line bg-panel/70 text-fg-2 hover:border-line-strong hover:text-fg",
+                        ? "bg-accent text-on-accent"
+                        : "bg-raised/70 text-fg-2 hover:bg-raised hover:text-fg",
                     )}
                   >
                     {bt(cat.label.ko, cat.label.en)}
@@ -488,17 +488,17 @@ export function PersonalInferencePage() {
           <ul className="mt-5 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
             {visibleStageCards.map((card) => (
               <li key={card.id} className="min-w-0">
-                <article className="flex h-full flex-col justify-between rounded-2xl border border-line bg-panel/75 p-4 transition-colors hover:border-accent/45">
+                <article className="flex h-full flex-col justify-between rounded-2xl bg-raised/65 p-4 transition-colors hover:bg-raised">
                   <div>
                     <span
                       aria-hidden="true"
-                      className="mb-3 block h-28 w-full rounded-xl border border-line/60 bg-cover bg-center"
+                      className="mb-3 block h-28 w-full rounded-xl bg-cover bg-center"
                       style={{ backgroundImage: `url(${card.image})` }}
                     />
-                    <p className="text-xs font-black uppercase tracking-[0.13em] text-accent">
+                    <p className="text-xs font-bold uppercase tracking-[0.13em] text-accent">
                       {bt(card.badge.ko, card.badge.en)}
                     </p>
-                    <h3 className="mt-1 text-base font-black leading-snug text-fg">
+                    <h3 className="mt-1 text-base font-bold leading-snug text-fg">
                       {bt(card.title.ko, card.title.en)}
                     </h3>
                     <p className="mt-1.5 text-xs leading-5 text-fg-2">
@@ -507,7 +507,7 @@ export function PersonalInferencePage() {
                   </div>
                   <Link
                     href={card.href}
-                    className="mt-3.5 inline-flex min-h-11 items-center gap-1 self-start rounded-xl border border-accent/35 bg-accent-soft/45 px-3 text-xs font-bold text-accent hover:bg-accent-soft"
+                    className="mt-3.5 inline-flex min-h-11 items-center gap-1 self-start rounded-xl bg-accent-soft/70 px-3 text-xs font-bold text-accent hover:bg-accent-soft"
                   >
                     {bt(card.cta.ko, card.cta.en)}
                     <span aria-hidden="true">→</span>
@@ -528,8 +528,8 @@ export function PersonalInferencePage() {
         >
           <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left transition-colors hover:border-line-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
             <div className="min-w-0 max-w-3xl">
-              <p className="text-xs font-black uppercase tracking-[0.16em] text-accent">{bt("지원 범위와 조건", "What AI can do")}</p>
-              <h2 id="ai-tools-title" className="mt-0.5 text-lg font-black tracking-[-0.02em] text-fg sm:text-xl">
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-accent">{bt("지원 범위와 조건", "What AI can do")}</p>
+              <h2 id="ai-tools-title" className="mt-0.5 text-lg font-bold tracking-[-0.02em] text-fg sm:text-xl">
                 {bt("AI로 할 수 있는 일 · 사용 조건", "What AI can do · conditions")}
               </h2>
               <p className="mt-1 text-xs leading-5 text-fg-2">
@@ -554,7 +554,7 @@ export function PersonalInferencePage() {
               <Cpu size={18} />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-base font-black text-fg">{bt("내 AI 런타임 · 고급", "My AI runtime · advanced")}</span>
+              <span className="block text-base font-bold text-fg">{bt("내 AI 런타임 · 고급", "My AI runtime · advanced")}</span>
               <span className="mt-0.5 block text-sm leading-6 text-fg-2">
                 {bt("내가 연결한 클라우드 런타임으로 영상·3D를 변환해요. 처음이라면 건너뛰어도 괜찮아요.", "Convert video and 3D on a cloud runtime you connect yourself. Safe to skip if you're just starting.")}
               </span>

@@ -19,7 +19,7 @@
   --mfl-tone-cinema: oklch(0.69 0.15 212);
   --mfl-tone-print: oklch(0.68 0.19 352);
   --mfl-tone-optical: oklch(0.74 0.15 84);
-  --mfl-tone-retro: oklch(0.69 0.16 292);
+  --mfl-tone-retro: oklch(0.69 0.16 198);
   --mfl-tone-paper: oklch(0.71 0.13 158);
 
   --mfl-checker-a: oklch(0.3 0.01 264);
@@ -191,7 +191,7 @@
   border-radius: 999px;
   border: 1px solid color-mix(in oklch, var(--mfl-active-tone, var(--mfl-accent)) 45%, var(--mfl-line));
   background-color: color-mix(in oklch, var(--mfl-active-tone, var(--mfl-accent)) 14%, var(--mfl-raised));
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--mfl-fg);
 }
@@ -272,7 +272,7 @@
   border: 1px solid var(--mfl-line);
   background-color: color-mix(in oklch, var(--mfl-surface) 84%, transparent);
   color: var(--mfl-fg);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
   pointer-events: none;
 }
@@ -467,7 +467,7 @@
   padding: 0.1rem 0.42rem;
   border-radius: 999px;
   background-color: var(--mfl-raised);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: var(--mfl-fg-2);
 }
 
@@ -516,7 +516,7 @@
 }
 
 .mfl-card-tag {
-  font-size: 0.71rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--mfl-fg-2);
 }

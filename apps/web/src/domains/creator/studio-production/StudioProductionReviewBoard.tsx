@@ -47,9 +47,9 @@ const SEVERITY_LABELS: Readonly<Record<ProductionReviewSeverity, string>> = {
 };
 
 function reviewTone(severity: ProductionReviewSeverity): string {
-  if (severity === "blocker") return "border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300";
-  if (severity === "major") return "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300";
-  return "border-line bg-raised text-fg-2";
+  if (severity === "blocker") return "bg-bad/10 text-bad";
+  if (severity === "major") return "bg-warn/10 text-warn";
+  return "bg-card text-fg-2";
 }
 
 function ReviewEditor({
@@ -141,27 +141,27 @@ function ReviewEditor({
   };
 
   return (
-    <article className="rounded-xl border border-line bg-panel p-3">
+    <article className="rounded-xl bg-raised/65 p-3">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="truncate text-sm font-bold">{issue.title}</h3>
             <span className={cn(
-              "rounded-full border px-2 py-0.5 text-[0.6875rem] font-bold",
+              "rounded-full px-2 py-0.5 text-xs font-bold",
               reviewTone(issue.severity),
             )}>
               {SEVERITY_LABELS[issue.severity]}
             </span>
             <span className={cn(
-              "rounded-full border px-2 py-0.5 text-[0.6875rem] font-bold",
+              "rounded-full px-2 py-0.5 text-xs font-bold",
               issue.status === "resolved"
-                ? "border-good/30 bg-good/10 text-good"
-                : "border-accent/30 bg-accent-soft text-accent",
+                ? "bg-good/10 text-good"
+                : "bg-accent-soft text-accent",
             )}>
               {issue.status === "resolved" ? "해결" : "열림"}
             </span>
             {issue.approvalRequired ? (
-              <span className="rounded-full border border-cool/30 bg-cool/10 px-2 py-0.5 text-[0.6875rem] font-bold text-cool">
+              <span className="rounded-full bg-cool/10 px-2 py-0.5 text-xs font-bold text-cool">
                 승인 필수
               </span>
             ) : null}
@@ -183,11 +183,11 @@ function ReviewEditor({
         </button>
       </div>
 
-      <details className="mt-3 rounded-xl border border-line bg-card">
+      <details className="mt-3 rounded-xl bg-card/85">
         <summary className="min-h-11 cursor-pointer px-3 py-3 text-xs font-bold">
           범위·승인 조건 편집
         </summary>
-        <div className="grid gap-3 border-t border-line p-3 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-3 border-t border-line/60 p-3 md:grid-cols-2 xl:grid-cols-4">
           <label className="grid gap-1 text-xs font-semibold text-fg-2 md:col-span-2">
             제목
             <input
@@ -317,7 +317,7 @@ export function StudioProductionReviewBoard({
 }: StudioProductionReviewBoardProps) {
   if (workspace.reviews.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-line p-6 text-center">
+      <div className="rounded-xl bg-raised/65 p-6 text-center">
         <p className="text-sm font-bold">{r3c04StatusText("studio.r3c04Status.production.reviewBoard.empty", "검수 항목이 없어요")}</p>
         <p className="mx-auto mt-1 max-w-xl text-xs leading-relaxed text-fg-2">
           수정 요청을 추가하고 제작 범위·페이지·승인 필수 여부를 지정하세요.

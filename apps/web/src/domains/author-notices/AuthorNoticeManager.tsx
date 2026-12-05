@@ -241,7 +241,7 @@ export function AuthorNoticeManager({
               <button
                 type="button"
                 onClick={handleSubmit}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-accent-2"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-on-scrim transition hover:bg-accent-2"
               >
                 <Plus size={14} aria-hidden />
                 {editingId
@@ -291,7 +291,7 @@ export function AuthorNoticeManager({
                 >
                   <div className="flex flex-wrap items-center gap-2">
                     <span
-                      className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                      className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${
                         item.status === "published"
                           ? "bg-success/12 text-success"
                           : "bg-panel text-fg-3"
@@ -301,7 +301,7 @@ export function AuthorNoticeManager({
                         ? t("게시 중", "Published")
                         : t("초안", "Draft")}
                     </span>
-                    <span className="inline-flex items-center rounded-full bg-panel px-2 py-0.5 text-[11px] font-medium text-fg-2">
+                    <span className="inline-flex items-center rounded-full bg-panel px-2 py-0.5 text-xs font-medium text-fg-2">
                       {kindLabel(item.kind)}
                     </span>
                     <span className="text-xs text-fg-3">

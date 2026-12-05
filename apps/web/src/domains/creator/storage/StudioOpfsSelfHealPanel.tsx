@@ -452,12 +452,12 @@ function OpfsSelfHealPanelSession({
                       <p className="truncate font-semibold text-fg">
                         #{entry.revision >= 0 ? entry.revision : "?"} · {entry.label}
                       </p>
-                      <p className="text-[11px] text-fg-3 tabular-nums">
+                      <p className="text-xs text-fg-3 tabular-nums">
                         SHA-256 {entry.sha256Prefix} · {formatStorageBytes(entry.byteLength)}
                       </p>
                     </div>
                     <span
-                      className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
+                      className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${
                         entry.isRecoveryTarget && report.timeline.selfHealed
                           ? "border-accent/45 bg-accent-soft/25 text-accent"
                           : entry.integrity.valid

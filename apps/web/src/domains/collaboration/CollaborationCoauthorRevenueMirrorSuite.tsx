@@ -5,7 +5,7 @@
  */
 
 import { useId, useMemo, useState } from "react";
-import { CheckCircle2, Coins, Layers, Sparkles } from "lucide-react";
+import { CheckCircle2, Coins, Layers, Compass } from "lucide-react";
 
 import {
   DEFAULT_COAUTHOR_LANES,
@@ -141,7 +141,7 @@ export function CollaborationCoauthorRevenueMirrorSuite({
             onClick={applyStandardWebtoonCrewPreset}
             className="inline-flex items-center gap-1 rounded-xl border border-accent/40 bg-accent/10 px-3 py-1.5 text-xs font-bold text-accent"
           >
-            <Sparkles className="size-3.5" aria-hidden="true" />
+            <Compass className="size-3.5" aria-hidden="true" />
             {bt("웹툰 표준 지분 (35:35:20:10)", "Standard Crew (35:35:20:10)")}
           </button>
         </div>
@@ -211,7 +211,7 @@ export function CollaborationCoauthorRevenueMirrorSuite({
             type="button"
             data-testid="coauthor-gross-boost-btn"
             onClick={() => setProjectedGrossKrw((v) => v + 3_000_000)}
-            className="rounded-lg border border-line bg-panel px-2 py-1 text-[0.6875rem] font-semibold text-fg-2 hover:border-accent"
+            className="rounded-lg border border-line bg-panel px-2 py-1 text-xs font-semibold text-fg-2 hover:border-accent"
           >
             {bt(
               `예상 월 총매출: ${projectedGrossKrw.toLocaleString("ko-KR")}원 (+300만 시뮬레이션)`,
@@ -296,7 +296,7 @@ export function CollaborationCoauthorRevenueMirrorSuite({
             type="button"
             data-testid="coauthor-insert-terms-btn"
             onClick={() => onApplySummaryToTerms(evaluation.statusSummaryKo)}
-            className="rounded-lg border border-accent/40 bg-panel px-2.5 py-1 text-[0.6875rem] font-bold text-accent hover:bg-accent/10"
+            className="rounded-lg border border-accent/40 bg-panel px-2.5 py-1 text-xs font-bold text-accent hover:bg-accent/10"
           >
             {bt("공고 권리·보수 조건에 반영", "Insert into post terms")}
           </button>

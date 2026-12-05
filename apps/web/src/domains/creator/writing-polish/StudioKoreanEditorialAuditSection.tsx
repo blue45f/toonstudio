@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { CheckCircle2, RotateCcw, ShieldCheck, Sparkles } from "lucide-react";
+import { CheckCircle2, RotateCcw, ShieldCheck, Compass } from "lucide-react";
 
 import { getActiveI18nLocale } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -119,7 +119,7 @@ export function StudioKoreanEditorialAuditSection({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <Sparkles size={14} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
+          <Compass size={14} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
           <h3 className="text-xs font-semibold text-fg">
             {tr(
               "3단계 한국어 윤문 · 어문 교열 · 일관성 감사",
@@ -129,7 +129,7 @@ export function StudioKoreanEditorialAuditSection({
           {proseReports.length > 0 && (
             <span
               data-testid="writing-polish-humanizer-grade-badge"
-              className="inline-flex items-center gap-1 rounded border border-line bg-card px-2 py-0.5 font-mono text-[11px] tabular-nums text-fg-2"
+              className="inline-flex items-center gap-1 rounded border border-line bg-card px-2 py-0.5 font-mono text-xs tabular-nums text-fg-2"
             >
               <ShieldCheck size={12} strokeWidth={1.5} className="shrink-0 text-good" aria-hidden />
               <span>
@@ -176,7 +176,7 @@ export function StudioKoreanEditorialAuditSection({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-semibold text-fg">
               [1단계 윤문] {report.documentLabel} ·{" "}
-              <span className="font-mono text-[11px] tabular-nums text-fg-3">
+              <span className="font-mono text-xs tabular-nums text-fg-3">
                 {tr(
                   `교정 ${report.edits.length}건 · 음절 변경률 ${report.estimatedTokenChangePct}% (<=30% 안전선)`,
                   `${report.edits.length} edits · ${report.estimatedTokenChangePct}% delta`,
@@ -195,7 +195,7 @@ export function StudioKoreanEditorialAuditSection({
           <ul className="space-y-1 text-fg-2">
             {report.edits.map((edit, idx) => (
               <li key={`${edit.code}-${idx}`} className="leading-5">
-                <span className="mr-1.5 rounded border border-line bg-panel px-1.5 py-0.5 font-mono text-[10px] text-fg-3">
+                <span className="mr-1.5 rounded border border-line bg-panel px-1.5 py-0.5 font-mono text-xs text-fg-3">
                   {edit.code} · {edit.categoryLabelKo}
                 </span>
                 <del className="mr-1 text-fg-3">{edit.beforeSnippet}</del>
@@ -204,7 +204,7 @@ export function StudioKoreanEditorialAuditSection({
             ))}
           </ul>
           {report.warningsKo.map((w, idx) => (
-            <p key={idx} className="font-mono text-[11px] text-warn">
+            <p key={idx} className="font-mono text-xs text-warn">
               {w}
             </p>
           ))}
@@ -220,7 +220,7 @@ export function StudioKoreanEditorialAuditSection({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-semibold text-fg">
               [2단계 어문·조사 교열] {ortho.documentLabel} ·{" "}
-              <span className="font-mono text-[11px] tabular-nums text-fg-3">
+              <span className="font-mono text-xs tabular-nums text-fg-3">
                 {tr(`규정 위반 ${ortho.issues.length}건`, `${ortho.issues.length} orthography issues`)}
               </span>
             </span>
@@ -236,12 +236,12 @@ export function StudioKoreanEditorialAuditSection({
           <ul className="space-y-1 text-fg-2">
             {ortho.issues.map((issue, idx) => (
               <li key={`${issue.code}-${idx}`} className="leading-5">
-                <span className="mr-1.5 rounded border border-line bg-panel px-1.5 py-0.5 font-mono text-[10px] text-fg-3">
+                <span className="mr-1.5 rounded border border-line bg-panel px-1.5 py-0.5 font-mono text-xs text-fg-3">
                   {issue.code}
                 </span>
                 <del className="mr-1 text-fg-3">{issue.beforeSnippet}</del>
                 <span className="mr-1.5 font-medium text-fg">→ {issue.afterSnippet}</span>
-                <span className="text-[11px] text-fg-3">({issue.ruleBasisKo})</span>
+                <span className="text-xs text-fg-3">({issue.ruleBasisKo})</span>
               </li>
             ))}
           </ul>
@@ -274,7 +274,7 @@ export function StudioKoreanEditorialAuditSection({
                     {drift.conceptLabelKo}: <span className="font-mono text-fg-2">{breakdown}</span> →{" "}
                     <strong className="text-accent">{drift.recommendedTerm}</strong>
                   </p>
-                  <p className="text-[11px] text-fg-3">{drift.rationaleKo}</p>
+                  <p className="text-xs text-fg-3">{drift.rationaleKo}</p>
                 </div>
                 <button
                   type="button"
@@ -292,7 +292,7 @@ export function StudioKoreanEditorialAuditSection({
             <p
               key={warn.documentId}
               data-testid={`writing-polish-register-mix-${warn.documentId}`}
-              className="font-mono text-[11px] text-warn"
+              className="font-mono text-xs text-warn"
             >
               [{warn.documentLabel}] {tr("어조 혼용 감지:", "Mixed speech registers:")}{" "}
               {warn.detectedRegistersKo.join(" + ")}
@@ -300,7 +300,7 @@ export function StudioKoreanEditorialAuditSection({
           ))}
 
           {consistency.hasDateDrift && (
-            <p data-testid="writing-polish-date-drift" className="font-mono text-[11px] text-warn">
+            <p data-testid="writing-polish-date-drift" className="font-mono text-xs text-warn">
               {tr("날짜 표기 형식 혼용:", "Mixed date formats:")} {consistency.dateFormatsDetected.join(" / ")}
             </p>
           )}

@@ -84,9 +84,9 @@ export function StudioSceneTemplateBrowser({ templates, categories, loading, err
     <div className="studio-catalog-grid max-h-96 overflow-y-auto overscroll-contain" data-view={preferences.state.view}>
       {visible.map((template) => <article key={template.id} className="studio-catalog-card rounded-xl border border-line bg-card" data-studio-scene-card={template.id}>
         <button type="button" aria-label={`${template.label} 구성 미리보기`} onClick={() => setPreviewId(template.id)} className="studio-catalog-primary block w-full rounded-lg p-2 text-left focus-visible:ring-2 focus-visible:ring-accent">
-          <div className="studio-catalog-thumbnail overflow-hidden rounded-lg bg-white p-1"><StudioSceneTemplateMap summary={summaries.get(template.id)!} label={template.label} /></div>
+          <div className="studio-catalog-thumbnail overflow-hidden rounded-lg bg-card p-1"><StudioSceneTemplateMap summary={summaries.get(template.id)!} label={template.label} /></div>
           <span className="studio-catalog-name mt-2 block truncate text-xs font-semibold text-fg">{template.label}</span>
-          <span className="block truncate text-[0.65rem] text-fg-3">{template.description}</span>
+          <span className="block truncate text-xs text-fg-3">{template.description}</span>
         </button>
         <div className="studio-catalog-card-actions flex gap-1 border-t border-line p-1">
           <button type="button" aria-label={`${template.label} 즐겨찾기`} aria-pressed={preferences.state.favoriteIds.includes(template.id)} onClick={() => toggleFavorite(template)} className={`${STUDIO_CATALOG_CONTROL} w-11 shrink-0`}><Star size={14} className="mx-auto" fill={preferences.state.favoriteIds.includes(template.id) ? "currentColor" : "none"} aria-hidden /></button>
@@ -94,7 +94,7 @@ export function StudioSceneTemplateBrowser({ templates, categories, loading, err
         </div>
       </article>)}
     </div>
-    <p className="text-[0.65rem] text-fg-3">카드는 요소 배치 구성도예요. 글꼴·효과의 최종 모습은 캔버스에서 확인하세요.</p>
+    <p className="text-xs text-fg-3">카드는 요소 배치 구성도예요. 글꼴·효과의 최종 모습은 캔버스에서 확인하세요.</p>
     {notice && <p role="status" className="rounded-lg border border-line p-2 text-xs text-fg-2">{notice}</p>}
     {preview && previewSummary && <StudioCatalogPreviewDialog title={preview.label} onClose={() => setPreviewId(null)}
       preview={<StudioSceneTemplateMap summary={previewSummary} label={preview.label} />}

@@ -1,4 +1,7 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -60,5 +63,14 @@ describe("맥락 메뉴의 수평 1클릭 리본과 현재 위치 표시", () =>
     const activeLink = screen.getByRole("link", { name: new RegExp(label, "u") });
     expect(activeLink.getAttribute("href")).toBe(href);
     expect(current[0]?.getAttribute("href")).toBe(href);
+  });
+
+  it("모바일 폭에서 가로 스크롤 링크 트랙과 더보기 트리거를 분리된 행으로 배치해 겹침을 원천 차단한다", () => {
+    const css = readFileSync(resolve(__dirname, "./site-contextual-subnav.css"), "utf8");
+    expect(css).toContain("min-width: 0;");
+    expect(css).toContain("flex-shrink: 0;");
+    expect(css).toContain("white-space: nowrap;");
+    expect(css).toMatch(/@media \(max-width: 767px\)[\s\S]*\.site-contextual-subnav__ribbon\s*\{[\s\S]*flex-direction:\s*column/u);
+    expect(css).toMatch(/@media \(max-width: 767px\)[\s\S]*\.site-contextual-subnav__more\s*\{[\s\S]*width:\s*100%/u);
   });
 });

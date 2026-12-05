@@ -42,7 +42,7 @@ export function StudioExpandedShadingOpenCard({ history, onActivity, onCloseDraw
         {t("studio.expandedUnderpainting.open", "선택한 그림에서 자동 명암 열기")}
       </button>
       {history.length > 0 ? (
-        <div data-testid="underpainting-history" className="flex flex-wrap items-center gap-1.5 border-t border-line pt-2 text-[11px] text-fg-3">
+        <div data-testid="underpainting-history" className="flex flex-wrap items-center gap-1.5 border-t border-line pt-2 text-xs text-fg-3">
           <span>{t("studio.expandedUnderpainting.history", "이전 기록(문서에는 반영되지 않았어요)")}</span>
           {history.map((layer) => <span key={layer.id} className="rounded border border-line bg-panel px-2 py-0.5">{layer.labelKo}</span>)}
         </div>

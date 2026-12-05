@@ -41,14 +41,14 @@ export function StudioContextualLearningPanel({
           <div className="min-w-0">
             <div className="flex items-center gap-2 text-accent">
               <BookOpen className="size-4 shrink-0" aria-hidden />
-              <span className="text-[0.72rem] font-black tracking-wide">{tx("지금 작업에 맞는 학습")}</span>
+              <span className="text-xs font-bold tracking-wide">{tx("지금 작업에 맞는 학습")}</span>
             </div>
-            <h3 className="mt-2 text-sm font-black text-fg">{tx(focus.label)}</h3>
-            <p className="mt-1 max-w-2xl text-[0.68rem] leading-relaxed text-fg-2">{tx(focus.reason)}</p>
+            <h3 className="mt-2 text-sm font-bold text-fg">{tx(focus.label)}</h3>
+            <p className="mt-1 max-w-2xl text-xs leading-relaxed text-fg-2">{tx(focus.reason)}</p>
           </div>
           <div className="flex flex-wrap gap-1.5" aria-label={tx("추천 제작 단계")}>
             {focus.primarySteps.map((step) => (
-              <span key={step} className="rounded-full border border-accent/40 bg-card px-2 py-1 text-[0.6rem] font-bold text-accent">
+              <span key={step} className="rounded-full border border-accent/40 bg-card px-2 py-1 text-xs font-bold text-accent">
                 {tx(PRODUCTION_STEP_LABELS[step])}
               </span>
             ))}
@@ -58,7 +58,7 @@ export function StudioContextualLearningPanel({
       <section aria-labelledby="studio-learning-recommendations-title">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="text-[0.58rem] font-black tracking-[0.12em] text-fg-3">LEARN → PRACTICE</p>
+            <p className="text-xs font-bold tracking-[0.12em] text-fg-3">LEARN → PRACTICE</p>
             <h3 id="studio-learning-recommendations-title" className="mt-1 text-[0.82rem] font-bold text-fg">
               {tx("지금 바로 도움이 되는 강좌와 자료")}
             </h3>
@@ -68,7 +68,7 @@ export function StudioContextualLearningPanel({
             target="_blank"
             rel="noopener noreferrer"
             className={cn(
-              "inline-flex items-center gap-1 rounded-lg border border-line bg-card px-2.5 text-[0.65rem] font-bold text-fg hover:bg-raised",
+              "inline-flex items-center gap-1 rounded-lg border border-line bg-card px-2.5 text-xs font-bold text-fg hover:bg-raised",
               STUDIO_EASE,
               STUDIO_FOCUS_RING,
               STUDIO_TOUCH_TARGET,
@@ -81,19 +81,19 @@ export function StudioContextualLearningPanel({
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {resources.map((resource) => (
             <article key={resource.id} className="flex min-w-0 flex-col rounded-xl border border-line bg-card/70 p-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[0.58rem] text-fg-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-fg-3">
                 <span>{resource.provider}</span>
                 <span>{tx(RESOURCE_FORMAT_LABELS[resource.format])} · {resource.external ? tx("외부 공식 자료") : tx("자체 강좌")}</span>
               </div>
               <h4 className="mt-2 text-[0.76rem] font-bold leading-snug text-fg">{tx(resource.title)}</h4>
-              <p className="mt-1 flex-1 text-[0.64rem] leading-relaxed text-fg-3">{tx(resource.summary)}</p>
+              <p className="mt-1 flex-1 text-xs leading-relaxed text-fg-3">{tx(resource.summary)}</p>
               <div className="mt-3 flex flex-wrap gap-1.5">
                 <a
                   href={resource.url}
                   target="_blank"
                   rel="noopener noreferrer"
                   className={cn(
-                    "inline-flex items-center gap-1 rounded-lg border border-accent/40 bg-accent-soft px-2.5 text-[0.62rem] font-bold text-accent hover:bg-accent/15",
+                    "inline-flex items-center gap-1 rounded-lg border border-accent/40 bg-accent-soft px-2.5 text-xs font-bold text-accent hover:bg-accent/15",
                     STUDIO_EASE,
                     STUDIO_FOCUS_RING,
                     STUDIO_TOUCH_TARGET,
@@ -107,7 +107,7 @@ export function StudioContextualLearningPanel({
                     target="_blank"
                     rel="noopener noreferrer"
                     className={cn(
-                      "inline-flex items-center gap-1 rounded-lg border border-line bg-raised px-2.5 text-[0.62rem] font-bold text-fg hover:bg-card",
+                      "inline-flex items-center gap-1 rounded-lg border border-line bg-raised px-2.5 text-xs font-bold text-fg hover:bg-card",
                       STUDIO_EASE,
                       STUDIO_FOCUS_RING,
                       STUDIO_TOUCH_TARGET,
@@ -122,7 +122,7 @@ export function StudioContextualLearningPanel({
         </div>
       </section>
 
-      <p className="rounded-lg border border-line bg-card px-3 py-2 text-[0.61rem] leading-relaxed text-fg-3">
+      <p className="rounded-lg border border-line bg-card px-3 py-2 text-xs leading-relaxed text-fg-3">
         {tx("학습 링크는 현재 작업을 잃지 않도록 새 탭에서 열어요. 외부 자료는 검증된 공식·공공 출처의 원문으로 이동해요.")}
       </p>
     </div>

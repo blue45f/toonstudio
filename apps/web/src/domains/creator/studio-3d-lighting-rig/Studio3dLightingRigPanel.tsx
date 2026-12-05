@@ -84,7 +84,7 @@ function RangeSlider(p: RangeSliderProps): ReactElement {
 function MetricCell(p: { readonly label: string; readonly value: string; readonly testId?: string; readonly toneClass?: string }): ReactElement {
   return (
     <div className="rounded-lg border border-line bg-canvas p-2">
-      <div className="text-[10px] text-fg-3">{p.label}</div>
+      <div className="text-xs text-fg-3">{p.label}</div>
       <div data-testid={p.testId} className={`font-bold ${p.toneClass ?? "text-fg"}`}>{p.value}</div>
     </div>
   );
@@ -224,11 +224,11 @@ export function Studio3dLightingRigPanel(props: Studio3dLightingRigPanelProps): 
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-md border border-accent/40 bg-accent-soft px-2 py-0.5 text-[11px] font-bold text-accent">
+            <span className="inline-flex items-center gap-1 rounded-md border border-accent/40 bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent">
               <Sun className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{pick("3D 통합 조명 릭", "3D Lighting Rig")}</span>
             </span>
-            <span className="text-[11px] font-semibold text-fg-2 tabular-nums">
+            <span className="text-xs font-semibold text-fg-2 tabular-nums">
               {pick(`서울 ${SEOUL_LATITUDE_DISPLAY}°N · ${evaluation.sun.formattedHourKst} KST`, `Seoul ${SEOUL_LATITUDE_DISPLAY}°N · ${evaluation.sun.formattedHourKst} KST`)}
             </span>
           </div>
@@ -275,7 +275,7 @@ export function Studio3dLightingRigPanel(props: Studio3dLightingRigPanelProps): 
           <div className="space-y-2.5 rounded-xl border border-line bg-card p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-xs font-bold text-fg">{pick("서울 물리 하늘 · 대기 산란 프리셋 (6종)", "Seoul Physical Sky Presets (6)")}</h3>
-              <span data-testid="sky-phase-badge" className={`rounded-md border px-2 py-0.5 text-[11px] font-bold ${phaseBadgeTone}`}>
+              <span data-testid="sky-phase-badge" className={`rounded-md border px-2 py-0.5 text-xs font-bold ${phaseBadgeTone}`}>
                 {getSkyPhaseLabel(evaluation.sun.skyPhase, isEn)}
               </span>
             </div>
@@ -296,7 +296,7 @@ export function Studio3dLightingRigPanel(props: Studio3dLightingRigPanelProps): 
             <div className="space-y-3 rounded-xl border border-line bg-card p-3.5">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-xs font-bold text-fg">{pick("서울(37.57°N) 태양 궤적 SVG 돔", "Seoul (37.57°N) Sun Trajectory Dome")}</h3>
-                <span data-testid="seoul-sun-readout" className="text-[11px] font-bold text-accent tabular-nums">
+                <span data-testid="seoul-sun-readout" className="text-xs font-bold text-accent tabular-nums">
                   {pick(`고도 ${evaluation.sun.elevationDeg.toFixed(1)}° · 방위 ${evaluation.sun.azimuthDeg.toFixed(1)}° (${evaluation.sun.compassDirectionKo})`, `El ${evaluation.sun.elevationDeg.toFixed(1)}° · Az ${evaluation.sun.azimuthDeg.toFixed(1)}° (${evaluation.sun.compassDirectionEn})`)}
                 </span>
               </div>
@@ -333,7 +333,7 @@ export function Studio3dLightingRigPanel(props: Studio3dLightingRigPanelProps): 
                 <text x={domeCx + 4} y={domeCy - domeR * 0.33 + 10} fill="var(--color-fg-3)" fontSize="9">60°</text>
               </svg>
 
-              <div data-testid="sky-telemetry-grid" className="grid grid-cols-2 gap-2 text-[11px] tabular-nums sm:grid-cols-4">
+              <div data-testid="sky-telemetry-grid" className="grid grid-cols-2 gap-2 text-xs tabular-nums sm:grid-cols-4">
                 <MetricCell label={pick("추정 색온도", "Est. Kelvin")} value={`${evaluation.sky.dominantSkyKelvin}K`} />
                 <MetricCell label={pick("대기질량 / 조도", "Air Mass / Lux")} value={`AM ${evaluation.sun.airMass.toFixed(1)} · ${(evaluation.sky.hemisphereIrradianceLux / 1000).toFixed(1)}k`} />
                 <MetricCell label={pick("남중 최고 고도", "Solar Noon Peak")} value={`${dailyArc.maxElevationDeg.toFixed(1)}°`} toneClass="text-accent" />
@@ -368,7 +368,7 @@ export function Studio3dLightingRigPanel(props: Studio3dLightingRigPanelProps): 
               <div className="space-y-2.5 border-t border-line pt-3">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-bold text-fg">{pick("대기 산란 · 구름 파라미터", "Atmospheric Scattering Controls")}</span>
-                  <span className="text-[11px] text-fg-2 tabular-nums">
+                  <span className="text-xs text-fg-2 tabular-nums">
                     {pick(`하늘 확산비 ${(evaluation.sky.skyToSunRatio * 100).toFixed(0)}%`, `Sky Diff ${(evaluation.sky.skyToSunRatio * 100).toFixed(0)}%`)}
                   </span>
                 </div>
@@ -380,7 +380,7 @@ export function Studio3dLightingRigPanel(props: Studio3dLightingRigPanelProps): 
                 </div>
               </div>
 
-              <div className="grid grid-cols-4 gap-2 border-t border-line pt-3 text-center text-[10px]">
+              <div className="grid grid-cols-4 gap-2 border-t border-line pt-3 text-center text-xs">
                 {([
                   [pick("천정", "Zenith"), evaluation.sky.zenith.oklchCss],
                   [pick("중천", "Mid Sky"), evaluation.sky.midSky.oklchCss],
@@ -404,7 +404,7 @@ export function Studio3dLightingRigPanel(props: Studio3dLightingRigPanelProps): 
             <div className="space-y-3 rounded-xl border border-line bg-card p-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-xs font-bold text-fg">{pick("3점 조명 릭 · 바닥 그림자 캐처 평면 프리뷰", "3-Point Rig & Floor Shadow Catcher Preview")}</h3>
-                <span data-testid="rig-contrast-readout" className="rounded-md border border-line bg-canvas px-2 py-0.5 text-[11px] font-bold text-accent tabular-nums">
+                <span data-testid="rig-contrast-readout" className="rounded-md border border-line bg-canvas px-2 py-0.5 text-xs font-bold text-accent tabular-nums">
                   {pick(`키:필 ${evaluation.metrics.keyToFillRatio.toFixed(2)}:1`, `Key:Fill ${evaluation.metrics.keyToFillRatio.toFixed(2)}:1`)}
                 </span>
               </div>
@@ -449,7 +449,7 @@ export function Studio3dLightingRigPanel(props: Studio3dLightingRigPanelProps): 
                 <circle cx={stageCx} cy={stageCy} r="3.5" fill={evaluation.key.enabled ? evaluation.key.color.oklchCss : "var(--color-fg-3)"} />
               </svg>
 
-              <div data-testid="shadow-catcher-metrics" className="grid grid-cols-2 gap-2 text-[11px] tabular-nums sm:grid-cols-4">
+              <div data-testid="shadow-catcher-metrics" className="grid grid-cols-2 gap-2 text-xs tabular-nums sm:grid-cols-4">
                 <MetricCell label={pick("그림자 길이", "Cast Length")} value={`${shadow.castLengthM.toFixed(2)} m`} testId="shadow-length-readout" />
                 <MetricCell label={pick("그림자 방향", "Shadow Azimuth")} value={shadow.isAmbientOnly ? pick("발밑 그림자만", "Ambient") : `${shadow.shadowAzimuthDeg.toFixed(0)}°`} />
                 <MetricCell label={pick("그림자 진하기", "Catcher Opacity")} value={`${Math.round(shadow.castOpacity * 100)}%`} testId="shadow-opacity-readout" toneClass="text-accent" />
@@ -482,13 +482,13 @@ export function Studio3dLightingRigPanel(props: Studio3dLightingRigPanelProps): 
                         <span className="h-3.5 w-3.5 shrink-0 rounded-full border border-line" style={{ backgroundColor: light.color.oklchCss }} />
                         <span className="min-w-0 truncate">
                           <span className="block truncate">{isEn ? light.labelEn : light.labelKo}</span>
-                          <span className="block text-[10px] font-normal text-fg-3 tabular-nums">{light.kelvin}K · {light.intensity.toFixed(2)}</span>
+                          <span className="block text-xs font-normal text-fg-3 tabular-nums">{light.kelvin}K · {light.intensity.toFixed(2)}</span>
                         </span>
                       </button>
                       <button
                         type="button" data-testid={`rig-toggle-${light.id}`} aria-pressed={light.enabled}
                         onClick={() => toggleLightById(light.id)}
-                        className={`min-h-11 min-w-11 cursor-pointer rounded-md border px-2 text-[11px] font-bold transition-colors motion-reduce:transition-none ${FOCUS_RING} ${
+                        className={`min-h-11 min-w-11 cursor-pointer rounded-md border px-2 text-xs font-bold transition-colors motion-reduce:transition-none ${FOCUS_RING} ${
                           light.enabled ? "border-good/40 bg-good-soft text-good" : "border-line bg-panel text-fg-3"
                         }`}
                       >
@@ -552,7 +552,7 @@ export function Studio3dLightingRigPanel(props: Studio3dLightingRigPanelProps): 
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="space-y-0.5">
                 <h3 className="text-xs font-bold text-fg">{pick("2D 컷 리라이트 엔진용 JSON 조명 브리지", "2D Cut Relight Engine JSON Bridge")}</h3>
-                <p className="text-[11px] text-fg-2 tabular-nums">
+                <p className="text-xs text-fg-2 tabular-nums">
                   {pick(
                     `스키마 ${RELIGHT_BRIDGE_SCHEMA_VERSION} · 활성 광원 ${evaluation.metrics.activeLightCount}/4 · 추천 2D 프리셋 ${bridgePayload.threeLayer2dRelight.suggestedPresetId}`,
                     `Schema ${RELIGHT_BRIDGE_SCHEMA_VERSION} · Active ${evaluation.metrics.activeLightCount}/4 · Suggested 2D preset ${bridgePayload.threeLayer2dRelight.suggestedPresetId}`,
@@ -582,7 +582,7 @@ export function Studio3dLightingRigPanel(props: Studio3dLightingRigPanelProps): 
               <summary className="cursor-pointer text-xs font-semibold text-fg">
                 {pick("브리지 JSON 페이로드 미리보기", "Preview Bridge JSON Payload")}
               </summary>
-              <pre data-testid="relight-bridge-json-preview" className="mt-2 max-h-44 overflow-auto rounded-md border border-line bg-panel p-2 text-[10px] text-fg-2 tabular-nums">
+              <pre data-testid="relight-bridge-json-preview" className="mt-2 max-h-44 overflow-auto rounded-md border border-line bg-panel p-2 text-xs text-fg-2 tabular-nums">
                 {bridgeJson}
               </pre>
             </details>

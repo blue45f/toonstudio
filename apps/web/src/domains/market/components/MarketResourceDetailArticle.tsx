@@ -11,7 +11,7 @@ import {
   LogIn,
   ShieldCheck,
   Sliders,
-  Sparkles,
+  Compass,
   Store,
   Upload,
   UserCheck,
@@ -313,7 +313,7 @@ export function MarketResourceDetailArticle({
                       </button>
                     ))}
                   </div>
-                  <p className="mt-1.5 text-[0.68rem] leading-relaxed text-fg-3">
+                  <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
                     {translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "선택은 상세 미리보기만 바꾸며 Studio 동작은 패키지 적용 정책을 따라요.")}</p>
                 </div>
               ) : null}
@@ -516,7 +516,7 @@ export function MarketResourceDetailArticle({
               className={buttonClass({ variant: "ghost", size: "sm", className: "w-full" })}
             />
             <CreatorMarketplaceReportAction record={record} />
-            <p className="text-center text-[0.68rem] leading-relaxed text-fg-3">
+            <p className="text-center text-xs leading-relaxed text-fg-3">
               {studioActionSummary}
             </p>
           </div>
@@ -543,7 +543,7 @@ export function MarketResourceDetailArticle({
                 <span className="flex flex-wrap items-center justify-end gap-1.5">
                   <Link
                     href={`/market/creator/${encodeURIComponent(record.publisher.id)}`}
-                    className="inline-flex min-h-6 items-center gap-1 rounded border border-line bg-panel px-2 py-0.5 text-[0.68rem] font-semibold text-fg transition-colors hover:border-accent/50 hover:text-accent"
+                    className="inline-flex min-h-6 items-center gap-1 rounded border border-line bg-panel px-2 py-0.5 text-xs font-semibold text-fg transition-colors hover:border-accent/50 hover:text-accent"
                   >
                     <Store className="size-3 text-accent" aria-hidden="true" />
                     {translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "배급자 스토어 열기")}
@@ -553,7 +553,7 @@ export function MarketResourceDetailArticle({
                     aria-pressed={followingPublisher}
                     onClick={() => toggleFollowCreator(record.publisher)}
                     className={cn(
-                      "inline-flex min-h-6 items-center gap-1 rounded border px-2 py-0.5 text-[0.68rem] font-semibold transition-colors",
+                      "inline-flex min-h-6 items-center gap-1 rounded border px-2 py-0.5 text-xs font-semibold transition-colors",
                       followingPublisher
                         ? "border-accent/50 bg-accent/15 text-accent"
                         : "border-line bg-panel text-fg-2 hover:border-accent/40 hover:text-fg",
@@ -571,7 +571,7 @@ export function MarketResourceDetailArticle({
                 </span>
                 <Link
                   href={formatI18nTemplate(translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "en", "/market/browse?publisher={v0}"), { v0: String(encodeURIComponent(record.publisher.id)) })}
-                  className="inline-flex min-h-6 items-center text-[0.68rem] font-normal text-fg-3 underline decoration-line-strong underline-offset-2 transition-colors duration-150 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 pointer-coarse:min-h-11"
+                  className="inline-flex min-h-6 items-center text-xs font-normal text-fg-3 underline decoration-line-strong underline-offset-2 transition-colors duration-150 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 pointer-coarse:min-h-11"
                 >
                   {translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "이 배급자의 마켓 리소스")}</Link>
               </span>
@@ -603,7 +603,7 @@ export function MarketResourceDetailArticle({
             </MetaRow>
             <MetaRow label={translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "AI 사용")}>
               <span className="inline-flex items-center gap-1">
-                <Sparkles className={`h-3.5 w-3.5 ${record.containsAi ? "text-warn" : "text-good"}`} aria-hidden="true" />
+                <Compass className={`h-3.5 w-3.5 ${record.containsAi ? "text-warn" : "text-good"}`} aria-hidden="true" />
                 {record.containsAi ? translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "포함") : translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "미포함")}
               </span>
             </MetaRow>

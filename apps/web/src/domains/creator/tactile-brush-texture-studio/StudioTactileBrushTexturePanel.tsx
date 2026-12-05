@@ -69,7 +69,7 @@ function TextureSliderRow(props: {
         onChange={(event) => props.onChange(Number(event.target.value))}
         className="min-h-11 w-full cursor-pointer accent-accent"
       />
-      <p className="text-[11px] text-fg-3 [word-break:keep-all]">{props.hint}</p>
+      <p className="text-xs text-fg-3 [word-break:keep-all]">{props.hint}</p>
     </div>
   );
 }
@@ -430,11 +430,11 @@ export function StudioTactileBrushTexturePanel(props: StudioTactileBrushTextureP
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent [word-break:keep-all]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent [word-break:keep-all]">
               <Brush className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {pick("5층 질감 모델 · 목표 120Hz", "5-Layer Texture Model · 120Hz Target")}
             </span>
-            <span data-testid="tactile-session-status-badge" className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2.5 py-0.5 text-[11px] font-medium text-fg-2 tabular-nums [word-break:keep-all]">
+            <span data-testid="tactile-session-status-badge" className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-medium text-fg-2 tabular-nums [word-break:keep-all]">
               <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
               {statusBadgeText}
             </span>
@@ -476,7 +476,7 @@ export function StudioTactileBrushTexturePanel(props: StudioTactileBrushTextureP
               <Brush className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
               {pick("5종 아티스트 브러시 프리셋", "5 Artist Brush Presets")}
             </h3>
-            <span className="text-[11px] text-fg-3 [word-break:keep-all]">{isEn ? activeBrush.categoryEn : activeBrush.categoryKo}</span>
+            <span className="text-xs text-fg-3 [word-break:keep-all]">{isEn ? activeBrush.categoryEn : activeBrush.categoryKo}</span>
           </div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {TACTILE_BRUSH_PRESETS.map((preset) => {
@@ -489,7 +489,7 @@ export function StudioTactileBrushTexturePanel(props: StudioTactileBrushTextureP
               );
             })}
           </div>
-          <p className="text-[11px] text-fg-2 [word-break:keep-all]">{isEn ? activeBrush.summaryEn : activeBrush.summaryKo}</p>
+          <p className="text-xs text-fg-2 [word-break:keep-all]">{isEn ? activeBrush.summaryEn : activeBrush.summaryKo}</p>
         </div>
 
         <div className="space-y-2 rounded-xl border border-line bg-raised p-3.5 xl:col-span-5">
@@ -498,7 +498,7 @@ export function StudioTactileBrushTexturePanel(props: StudioTactileBrushTextureP
               <Layers className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
               {pick("4종 종이 요철 64×64 LUT", "4 Paper Grain 64×64 LUTs")}
             </h3>
-            <span className="font-mono text-[11px] text-fg-3 tabular-nums">{`${Math.round(paperLut.memoryBytes / 1024)}KiB · σ ${paperLut.peakStdDev.toFixed(2)}`}</span>
+            <span className="font-mono text-xs text-fg-3 tabular-nums">{`${Math.round(paperLut.memoryBytes / 1024)}KiB · σ ${paperLut.peakStdDev.toFixed(2)}`}</span>
           </div>
           <div className="grid grid-cols-2 gap-2">
             {PAPER_GRAIN_PRESETS.map((paper) => {
@@ -506,12 +506,12 @@ export function StudioTactileBrushTexturePanel(props: StudioTactileBrushTextureP
               return (
                 <button key={paper.id} type="button" data-testid={`tactile-paper-preset-${paper.id}`} aria-pressed={selected} onClick={() => handleSelectPaper(paper.id)} className={`${selected ? BTN_ACTIVE : BTN_OUTLINE} flex-col items-start gap-0.5 py-2 text-left`}>
                   <span className="text-xs font-semibold">{isEn ? paper.nameEn : paper.nameKo}</span>
-                  <span className="text-[10px] font-normal text-fg-3">{isEn ? paper.grainTagEn : paper.grainTagKo}</span>
+                  <span className="text-xs font-normal text-fg-3">{isEn ? paper.grainTagEn : paper.grainTagKo}</span>
                 </button>
               );
             })}
           </div>
-          <p className="text-[11px] text-fg-2 [word-break:keep-all]">{isEn ? activePaper.descriptionEn : activePaper.descriptionKo}</p>
+          <p className="text-xs text-fg-2 [word-break:keep-all]">{isEn ? activePaper.descriptionEn : activePaper.descriptionKo}</p>
         </div>
       </div>
 
@@ -521,7 +521,7 @@ export function StudioTactileBrushTexturePanel(props: StudioTactileBrushTextureP
           <h3 className="text-xs font-semibold text-fg [word-break:keep-all]">
             {pick("평면·질감 모델의 합성 SVG 비교", "Synthetic SVG Comparison of Flat and Textured Models")}
           </h3>
-          <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-fg-2 tabular-nums">
+          <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-fg-2 tabular-nums">
             <span>{`${pick("봉우리 투과", "Tooth Cov")} ${Math.round(metrics.paperTooth.peakCoverageRatio * 100)}%`}</span>
             <span>·</span>
             <span>{`${pick("갈필", "Bristles")} ${metrics.splitBristle.activeFilamentCount}`}</span>
@@ -590,7 +590,7 @@ export function StudioTactileBrushTexturePanel(props: StudioTactileBrushTextureP
                 <Gauge className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                 {pick("120Hz / 60Hz 목표 비용 모델", "120Hz / 60Hz Target Cost Model")}
               </h3>
-              <span data-testid="tactile-budget-status-badge" className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold tabular-nums ${budgetBadgeClass}`}>
+              <span data-testid="tactile-budget-status-badge" className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold tabular-nums ${budgetBadgeClass}`}>
                 {budget.withinBudget ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
                 {budget.withinBudget ? pick("모델 예산 이내", "Within Model Budget") : pick("모델 예산 초과", "Over Model Budget")}
               </span>
@@ -619,21 +619,21 @@ export function StudioTactileBrushTexturePanel(props: StudioTactileBrushTextureP
               <div role="meter" aria-label={pick("프레임 예산 사용률", "Frame budget utilization")} aria-valuemin={0} aria-valuemax={budget.budgetMs} aria-valuenow={budget.estimatedFrameMs} className="h-2.5 w-full overflow-hidden rounded-full bg-raised">
                 <div className={`h-full rounded-full transition-[width] motion-reduce:transition-none ${budget.withinBudget ? "bg-accent" : "bg-bad"}`} style={{ width: `${gaugeFillPct}%` }} />
               </div>
-              <div className="grid grid-cols-3 gap-2 pt-1 text-center text-[11px] tabular-nums">
+              <div className="grid grid-cols-3 gap-2 pt-1 text-center text-xs tabular-nums">
                 <div className="rounded-md border border-line bg-raised px-2 py-1.5">
-                  <div className="text-[10px] text-fg-3">{pick("모델 캐시율", "Model Cache Rate")}</div>
+                  <div className="text-xs text-fg-3">{pick("모델 캐시율", "Model Cache Rate")}</div>
                   <div data-testid="tactile-cache-hit-readout" className="font-mono font-bold text-fg">{`${Math.round(budget.atlasCacheHitRate * 100)}%`}</div>
                 </div>
                 <div className="rounded-md border border-line bg-raised px-2 py-1.5">
-                  <div className="text-[10px] text-fg-3">{pick("LOD 단계", "LOD Tier")}</div>
+                  <div className="text-xs text-fg-3">{pick("LOD 단계", "LOD Tier")}</div>
                   <div data-testid="tactile-lod-readout" className="font-mono font-bold text-fg">{`LOD ${budget.lodTier}`}</div>
                 </div>
                 <div className="rounded-md border border-line bg-raised px-2 py-1.5">
-                  <div className="text-[10px] text-fg-3">{pick("모델 Dirty 타일", "Model Dirty Tiles")}</div>
+                  <div className="text-xs text-fg-3">{pick("모델 Dirty 타일", "Model Dirty Tiles")}</div>
                   <div className="font-mono font-bold text-fg">{`${budget.dirtyTileCount}×256px`}</div>
                 </div>
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-1 pt-1 font-mono text-[10px] text-fg-3 tabular-nums">
+              <div className="flex flex-wrap items-center justify-between gap-1 pt-1 font-mono text-xs text-fg-3 tabular-nums">
                 <span>{`LUT ${budget.stageBreakdownMs.lutLookupMs}ms`}</span>
                 <span>{`BRISTLE ${budget.stageBreakdownMs.bristleCompositeMs}ms`}</span>
                 <span>{`WET ${budget.stageBreakdownMs.wetEdgeShaderMs}ms`}</span>
@@ -643,7 +643,7 @@ export function StudioTactileBrushTexturePanel(props: StudioTactileBrushTextureP
             </div>
           </div>
 
-          <p data-testid="tactile-cost-model-note" className="rounded-lg border border-line bg-card px-3 py-2 text-[11px] text-fg-3 [word-break:keep-all]">
+          <p data-testid="tactile-cost-model-note" className="rounded-lg border border-line bg-card px-3 py-2 text-xs text-fg-3 [word-break:keep-all]">
             {isEn ? budget.modelNoteEn : budget.modelNoteKo}
           </p>
         </div>
@@ -659,7 +659,7 @@ export function StudioTactileBrushTexturePanel(props: StudioTactileBrushTextureP
           </button>
         </div>
         {showJson ? (
-          <pre data-testid="tactile-json-preview" className="max-h-60 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] text-fg-2">
+          <pre data-testid="tactile-json-preview" className="max-h-60 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs text-fg-2">
             {recipeJson}
           </pre>
         ) : null}

@@ -113,7 +113,7 @@ function CalendarCoverTile({
       className="ink-frame group flex flex-col gap-2 rounded-xl border border-line bg-card p-2 transition-colors duration-150 hover:border-line-strong hover:bg-raised motion-reduce:transition-none"
     >
       <span
-        className="ink-cover ink-sheen relative block aspect-[3/4] w-full overflow-hidden rounded-lg border border-line/70"
+        className="ink-cover ink-sheen relative block aspect-[3/4] w-full overflow-hidden rounded-lg bg-panel"
         style={{
           background: `linear-gradient(145deg, color-mix(in oklch, ${coverFrom} 82%, var(--color-panel)), color-mix(in oklch, ${coverTo} 78%, var(--color-canvas)))`,
         }}
@@ -139,7 +139,7 @@ function CalendarCoverTile({
         )}
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute right-2 top-2 rounded-md border border-line/60 bg-canvas/75 px-1.5 py-0.5 font-display text-[11px] font-medium tabular-nums text-fg backdrop-blur-sm [-webkit-backdrop-filter:blur(4px)]"
+          className="pointer-events-none absolute right-2 top-2 rounded-md bg-scrim/80 px-1.5 py-0.5 font-display text-xs font-medium tabular-nums text-on-scrim backdrop-blur-sm [-webkit-backdrop-filter:blur(4px)]"
         >
           {String(index + 1).padStart(2, "0")}
         </span>
@@ -245,7 +245,7 @@ function CalendarDayItems({ items, day, compact = false }: { items: TitleCard[];
                 type="button"
                 aria-controls={listId}
                 onClick={loadMoreDayItems}
-                className="min-h-11 w-full rounded-lg border border-line bg-panel px-3 py-2 text-xs font-medium text-fg-2 transition-colors duration-150 hover:border-line-strong hover:bg-raised hover:text-fg motion-reduce:transition-none"
+                className="min-h-11 w-full rounded-lg bg-raised/70 px-3 py-2 text-xs font-medium text-fg-2 transition-colors duration-150 hover:bg-raised hover:text-fg motion-reduce:transition-none"
               >
                 {formatI18nTemplate(bt("{v0} {v1}편 더 보기", "Show {v1} more on {v0}"), {
                   v0: dayLabel,
@@ -558,7 +558,7 @@ export function CalendarPage() {
       ) : loading ? (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-7">
           {WEEK_DAYS.map((day) => (
-            <section key={day} data-calendar-loading-day={day} className={cn("rounded-xl border border-line bg-panel/30 p-3", day === WEEK_DAYS[selDay] ? "block" : "hidden xl:block")}>
+            <section key={day} data-calendar-loading-day={day} className={cn("rounded-xl bg-panel/60 p-3", day === WEEK_DAYS[selDay] ? "block" : "hidden xl:block")}>
               <div className="mb-3 flex items-center justify-between">
                 <span className="font-display text-sm font-semibold">{day}</span>
                 <span className="skeleton h-4 w-8" />
@@ -612,7 +612,7 @@ export function CalendarPage() {
                   >
                     <span className={cn("font-display text-sm font-medium", isToday && !on && "text-accent", on && "font-semibold text-fg")}>
                       {day}
-                      {isToday && <span aria-hidden="true" className="ml-1 align-top text-[0.55rem] text-accent">●</span>}
+                      {isToday && <span aria-hidden="true" className="ml-1 align-top text-xs text-accent">●</span>}
                     </span>
                     <span className="numeral text-xs tabular-nums text-fg-3">{items.length}</span>
                   </button>
@@ -662,14 +662,16 @@ export function CalendarPage() {
                     key={day}
                     id={isToday ? "calendar-today-col" : undefined}
                     className={cn(
-                      "relative flex scroll-mt-[calc(var(--site-header-sticky-offset,5rem)+5rem)] flex-col overflow-hidden rounded-xl border",
-                      isToday ? "border-accent/55 bg-card" : "border-line bg-panel/35",
+                      "relative flex scroll-mt-[calc(var(--site-header-sticky-offset,5rem)+5rem)] flex-col overflow-hidden rounded-xl",
+                      isToday
+                        ? "bg-card shadow-[inset_0_2px_0_var(--color-accent)]"
+                        : "bg-panel/65",
                     )}
                   >
                     <header
                       className={cn(
-                        "flex items-center justify-between border-b px-3 py-2.5",
-                        isToday ? "border-accent/30" : "border-line",
+                        "flex items-center justify-between px-3 py-2.5",
+                        isToday ? "bg-accent-soft/45" : "bg-raised/45",
                       )}
                     >
                       <span className={cn("font-display text-sm font-semibold", isToday ? "text-accent" : "text-fg")}>
@@ -694,7 +696,7 @@ export function CalendarPage() {
       )}
 
       {!loading && !error && totalScheduled === 0 && (
-        <div className="mt-4 flex flex-col items-center gap-3 rounded-xl border border-dashed border-line bg-card/40 p-10 text-center">
+        <div className="mt-4 flex flex-col items-center gap-3 rounded-xl bg-panel/65 p-10 text-center">
           <span className="grid size-12 place-items-center rounded-xl bg-raised text-fg-3">
             <CalendarDays size={22} strokeWidth={1.5} aria-hidden="true" />
           </span>

@@ -367,7 +367,7 @@ export function StudioEffortlessUxAndCrewPanel(
           {workspacePreset.visibleControls.map((tool) => (
             <li key={tool.id} className="flex min-h-11 items-center justify-between gap-2 rounded-lg border border-line bg-card px-3 py-2 text-xs">
               <span className="font-semibold text-fg [word-break:keep-all]">{tool.plainLabelKo}</span>
-              <kbd className="rounded border border-line bg-panel px-1.5 py-0.5 text-[11px] text-fg-2 tabular-nums">{tool.shortcut}</kbd>
+              <kbd className="rounded border border-line bg-panel px-1.5 py-0.5 text-xs text-fg-2 tabular-nums">{tool.shortcut}</kbd>
             </li>
           ))}
         </ul>
@@ -416,7 +416,7 @@ export function StudioEffortlessUxAndCrewPanel(
               <Compass className="h-4 w-4 text-accent" aria-hidden="true" />
               상황 인지 4방향 방사형 퀵 링
             </h3>
-            <span className="rounded-lg border border-line bg-card px-2 py-0.5 text-[11px] font-semibold text-fg-2 tabular-nums">
+            <span className="rounded-lg border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg-2 tabular-nums">
               반경 {radialRing.ringRadiusPx}px · 딱 4액션
             </span>
           </div>
@@ -448,7 +448,7 @@ export function StudioEffortlessUxAndCrewPanel(
             선택 동작: <strong className="text-fg">{selectedRadialAction.plainLabelKo}</strong> — {selectedRadialAction.outcomeKo}
           </p>
 
-          <div className="flex flex-wrap gap-1.5 text-[11px] text-fg-2">
+          <div className="flex flex-wrap gap-1.5 text-xs text-fg-2">
             {radialRing.gestureBindings.map((g) => (
               <span key={g.id} className="rounded-lg border border-line bg-card px-2 py-1">
                 {g.gestureKo} = {g.actionKo}
@@ -463,7 +463,7 @@ export function StudioEffortlessUxAndCrewPanel(
               <Users className="h-4 w-4 text-accent" aria-hidden="true" />
               1인 작가 가상 팀원 (비파괴 제안)
             </h3>
-            <span className="rounded-lg border border-line bg-card px-2 py-0.5 text-[11px] font-semibold text-fg-2 tabular-nums">
+            <span className="rounded-lg border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg-2 tabular-nums">
               로컬 ₩0 · 자동 덮어쓰기 금지
             </span>
           </div>
@@ -485,7 +485,7 @@ export function StudioEffortlessUxAndCrewPanel(
                       <p className="font-bold text-fg [word-break:keep-all]">{profile.roleNameKo}</p>
                       <p className="text-fg-2 [word-break:keep-all]">{profile.specialtyKo}</p>
                     </div>
-                    <span data-testid={`crew-status-${role}`} className="rounded-lg border border-line bg-panel px-2 py-0.5 text-[11px] font-semibold text-fg-2 tabular-nums">
+                    <span data-testid={`crew-status-${role}`} className="rounded-lg border border-line bg-panel px-2 py-0.5 text-xs font-semibold text-fg-2 tabular-nums">
                       {task ? task.status : "대기"} · ₩0
                     </span>
                   </div>
@@ -527,7 +527,7 @@ export function StudioEffortlessUxAndCrewPanel(
             <History className="h-4 w-4 text-accent" aria-hidden="true" />
             비파괴 타임머신 스크러버 (되돌리기 공포 0%)
           </label>
-          <span className="rounded-lg border border-line bg-card px-2 py-0.5 text-[11px] font-semibold text-fg-2 tabular-nums">
+          <span className="rounded-lg border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg-2 tabular-nums">
             {activeScrub.selectedIndex + 1}/{timeline.checkpoints.length} · 원본 이력 100% 보존
           </span>
         </div>

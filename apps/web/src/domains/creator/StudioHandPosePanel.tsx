@@ -150,7 +150,7 @@ export function StudioHandPosePanel({
               className="flex w-full items-center justify-between rounded-md px-2 py-1 text-xs text-fg-2 hover:bg-card/60"
             >
               <span>{FINGER_LABELS[finger]}</span>
-              <span className="text-[0.65rem] tabular-nums text-fg-3">
+              <span className="text-xs tabular-nums text-fg-3">
                 flex={handPose[finger].flex.toFixed(2)} spread=
                 {handPose[finger].spread.toFixed(2)}
               </span>

@@ -99,12 +99,12 @@ export function StudioFreshIdeasQualityInspector({
             <ShieldAlert size={15} strokeWidth={1.5} className="shrink-0 text-warn" aria-hidden />
           )}
           <span>Unslop 직교성·구체성·인용 감사 상세</span>
-          <span className="rounded border border-line bg-panel px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-fg-2">
+          <span className="rounded border border-line bg-panel px-1.5 py-0.5 font-mono text-xs tabular-nums text-fg-2">
             위반 {audit.violations.length}건
           </span>
         </button>
 
-        <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] tabular-nums text-fg-2">
+        <div className="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums text-fg-2">
           <span data-testid="fresh-ideas-overlap-readout" className="rounded border border-line bg-card px-2 py-1">
             최대 중복률 {Math.round(audit.maxPairwiseOverlap * 100)}% (한계 45%)
           </span>
@@ -166,13 +166,13 @@ export function StudioFreshIdeasQualityInspector({
               {specificity.concreteTokens.map((tok) => (
                 <span
                   key={tok}
-                  className="rounded border border-line bg-panel px-2 py-0.5 font-mono text-[11px] text-fg-2"
+                  className="rounded border border-line bg-panel px-2 py-0.5 font-mono text-xs text-fg-2"
                 >
                   {tok}
                 </span>
               ))}
             </div>
-            <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] text-fg-3">
+            <div className="flex flex-wrap items-center gap-3 font-mono text-xs text-fg-3">
               <span>
                 직접 인용구 원문 일치: {audit.verbatimQuotesVerified ? "검증 통과" : "원문 미일치 인용 감지"}
               </span>
@@ -181,20 +181,20 @@ export function StudioFreshIdeasQualityInspector({
               </span>
             </div>
             {copyFeedbackKo && (
-              <p role="status" data-testid="fresh-ideas-audit-copy-notice" className="font-mono text-[11px] text-good">
+              <p role="status" data-testid="fresh-ideas-audit-copy-notice" className="font-mono text-xs text-good">
                 {copyFeedbackKo}
               </p>
             )}
             {audit.violations.length > 0 ? (
               <ul data-testid="fresh-ideas-inspector-violations" className="space-y-1 text-warn">
                 {audit.violations.map((v, idx) => (
-                  <li key={`${v.code}-${idx}`} className="rounded border border-warn/35 bg-warn/10 px-2 py-1 text-[11px]">
+                  <li key={`${v.code}-${idx}`} className="rounded border border-warn/35 bg-warn/10 px-2 py-1 text-xs">
                     <strong className="font-mono">{v.code}</strong> · {v.detailKo}
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="text-[11px] text-fg-3">
+              <p className="text-xs text-fg-3">
                 감지된 AI 상투어, 장식 이모지, 느낌표, 출처 유실이 없어요.
               </p>
             )}

@@ -40,7 +40,7 @@ function ChangeBadge({ changePct, halfDays }: { changePct: number | null; halfDa
   return (
     <div>
       <dt className="text-xs font-semibold text-fg-3">전반 {halfDays}일 대비 최근 {halfDays}일</dt>
-      <dd className={`mt-1 text-lg font-black tabular-nums ${tone}`}>
+      <dd className={`mt-1 text-lg font-bold tabular-nums ${tone}`}>
         {direction} {Math.abs(changePct)}%
       </dd>
     </div>
@@ -76,7 +76,7 @@ export function WikimediaInterestDashboard({
           </div>
           <div className="shrink-0 text-right">
             <p className="text-xs font-semibold text-fg-3">기간 총 조회수</p>
-            <p className="mt-0.5 text-4xl font-black tabular-nums leading-none">{formatViews(summary.total)}<span className="ml-1 text-base font-bold text-fg-2">회</span></p>
+            <p className="mt-0.5 text-4xl font-bold tabular-nums leading-none">{formatViews(summary.total)}<span className="ml-1 text-base font-bold text-fg-2">회</span></p>
           </div>
         </header>
 
@@ -96,7 +96,7 @@ export function WikimediaInterestDashboard({
               />
             ))}
           </div>
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-fg-3">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-fg-3">
             <span>{formatDateLabel(summary.start)}</span>
             <span className="font-semibold text-fg-2">가장 많이 본 날 · {formatDateLabel(summary.peak.date)} {formatViews(summary.peak.views)}회</span>
             <span>{formatDateLabel(summary.end)}</span>
@@ -106,11 +106,11 @@ export function WikimediaInterestDashboard({
         <dl className="grid grid-cols-2 gap-4 border-t border-line pt-4 lg:grid-cols-3">
           <div>
             <dt className="text-xs font-semibold text-fg-3">일평균 조회수</dt>
-            <dd className="mt-1 text-lg font-black tabular-nums">{formatViews(summary.average)}회</dd>
+            <dd className="mt-1 text-lg font-bold tabular-nums">{formatViews(summary.average)}회</dd>
           </div>
           <div>
             <dt className="text-xs font-semibold text-fg-3">가장 많이 본 날</dt>
-            <dd className="mt-1 text-lg font-black tabular-nums">
+            <dd className="mt-1 text-lg font-bold tabular-nums">
               {formatDateLabel(summary.peak.date)} <span className="text-sm font-bold text-fg-2">{formatViews(summary.peak.views)}회</span>
             </dd>
           </div>

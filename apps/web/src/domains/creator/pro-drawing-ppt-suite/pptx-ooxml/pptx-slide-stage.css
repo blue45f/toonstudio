@@ -44,7 +44,7 @@
   --pptx-slide-accent-1: oklch(0.72 0.15 248);
   --pptx-slide-accent-2: oklch(0.76 0.15 62);
   --pptx-slide-accent-3: oklch(0.75 0.14 160);
-  --pptx-slide-accent-4: oklch(0.74 0.14 300);
+  --pptx-slide-accent-4: oklch(0.74 0.14 198);
 }
 
 .pptx-slide-canvas[data-slide-theme="editorial-sage"] {
@@ -140,7 +140,7 @@
 }
 
 .pptx-visual-caption {
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--pptx-slide-muted);
 }
@@ -168,13 +168,13 @@
 
 .pptx-svg-node-title {
   fill: var(--pptx-slide-on-accent);
-  font-size: 11px;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
 .pptx-svg-node-detail {
   fill: color-mix(in oklch, var(--pptx-slide-on-accent) 88%, transparent);
-  font-size: 9px;
+  font-size: 0.75rem;
 }
 
 .pptx-svg-hub {
@@ -185,7 +185,7 @@
 
 .pptx-svg-hub-label {
   fill: var(--pptx-slide-fg);
-  font-size: 11px;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
@@ -198,12 +198,12 @@
 .pptx-svg-axis-label,
 .pptx-svg-legend-label {
   fill: var(--pptx-slide-muted);
-  font-size: 10px;
+  font-size: 0.75rem;
 }
 
 .pptx-svg-value-label {
   fill: var(--pptx-slide-fg);
-  font-size: 10px;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
@@ -250,7 +250,7 @@
 .pptx-slide-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--pptx-slide-fg);
 }
 
@@ -284,7 +284,7 @@
   align-items: center;
   justify-content: center;
   padding: 4px 8px;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--pptx-slide-on-accent);
   background: var(--pptx-slide-accent-1);
@@ -321,7 +321,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--pptx-slide-muted);
   border-top: 1px solid var(--pptx-slide-border);
   padding-top: 6px;

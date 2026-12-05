@@ -6,7 +6,7 @@
 import {
   AlertTriangle, ArrowDown, ArrowUp, CheckCircle2, Cpu, Database,
   GitMerge, HardDrive, Layers, Lock, Pause, Play, RefreshCw, RotateCcw,
-  ShieldCheck, Sparkles,
+  ShieldCheck, Compass,
 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type ReactElement } from "react";
 
@@ -276,7 +276,7 @@ export function StudioFederatedLoraStreamPanel(props: StudioFederatedLoraStreamP
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-accent" aria-hidden="true" />
+            <Compass className="h-4 w-4 text-accent" aria-hidden="true" />
             <h2 className="text-sm font-semibold text-fg">{pick("CPU 저랭크 MSE · 합성 FedAvg · LOD 메타데이터 예제", "CPU Low-Rank MSE · Synthetic FedAvg · LOD Metadata Example")}</h2>
           </div>
           <p className="text-xs text-fg-2">

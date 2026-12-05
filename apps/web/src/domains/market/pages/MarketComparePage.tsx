@@ -12,7 +12,7 @@ import {
   Palette,
   Plus,
   ShieldCheck,
-  Sparkles,
+  Compass,
   Trash2,
 } from "lucide-react";
 import { useMemo, useRef, useState, type CSSProperties } from "react";
@@ -387,7 +387,7 @@ export function MarketComparePage() {
               </div>
               <div className="rounded-[12px] border border-line bg-card p-4">
                 <p className="flex items-center gap-1.5 text-xs font-medium text-fg">
-                  <Sparkles className="size-3.5 text-warn" aria-hidden="true" />
+                  <Compass className="size-3.5 text-warn" aria-hidden="true" />
                   {t("AI 사용 공개", "AI usage disclosure")}
                 </p>
                 <p className="mt-1 text-xs text-fg-2 tabular-nums">
@@ -576,7 +576,7 @@ export function MarketComparePage() {
                         >
                           {comparisonRow.label}
                           {comparisonRow.different ? (
-                            <span className="ml-1.5 rounded-[4px] bg-accent/15 px-1.5 py-0.5 text-[0.65rem] font-medium text-accent">
+                            <span className="ml-1.5 rounded-[4px] bg-accent/15 px-1.5 py-0.5 text-xs font-medium text-accent">
                               {t("차이", "Differs")}
                             </span>
                           ) : null}

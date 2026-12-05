@@ -322,7 +322,7 @@ export function StudioAutoStyleDnaPipelinePanel({
     >
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-[11px] font-semibold text-fg-2">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-fg-2">
             <Palette className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             <span>{pick("로컬 자동 화풍 DNA · 대본→3D · 5개국어 조판·심의 · AES-GCM", "Auto Style DNA · Script-to-3D · 5-Lang Balloon · AES-GCM")}</span>
           </div>
@@ -334,7 +334,7 @@ export function StudioAutoStyleDnaPipelinePanel({
             )}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold tabular-nums">
+        <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold tabular-nums">
           <span className="rounded-full bg-accent-soft px-2.5 py-1 text-accent">
             {activeDna ? `DNA v${activeDna.version}` : "DNA v0"}
           </span>
@@ -380,29 +380,29 @@ export function StudioAutoStyleDnaPipelinePanel({
 
           <div data-testid="style-dna-metrics-grid" className="grid gap-2.5 rounded-xl border border-line bg-card p-3 sm:grid-cols-4 tabular-nums">
             <div>
-              <p className="text-[11px] text-fg-3">{pick("선화 굵기 (평균 / p10~p90)", "Linework (Mean / p10–90)")}</p>
+              <p className="text-xs text-fg-3">{pick("선화 굵기 (평균 / p10~p90)", "Linework (Mean / p10–90)")}</p>
               <p className="text-sm font-bold text-fg">{activeDna.linework.meanPx.toFixed(2)}px ({activeDna.linework.p10Px.toFixed(1)}–{activeDna.linework.p90Px.toFixed(1)})</p>
             </div>
             <div>
-              <p className="text-[11px] text-fg-3">{pick("그림자 색온도 · Hue", "Shadow Temp · Hue")}</p>
+              <p className="text-xs text-fg-3">{pick("그림자 색온도 · Hue", "Shadow Temp · Hue")}</p>
               <p className="text-sm font-bold text-fg">{activeDna.shadowTemperature.estimatedKelvin}K · {activeDna.shadowTemperature.meanHueDeg.toFixed(0)}°</p>
             </div>
             <div>
-              <p className="text-[11px] text-fg-3">{pick("명암 레인지 · 톤 단계", "Contrast Range · Steps")}</p>
+              <p className="text-xs text-fg-3">{pick("명암 레인지 · 톤 단계", "Contrast Range · Steps")}</p>
               <p className="text-sm font-bold text-fg">{(activeDna.contrast.dynamicRange * 100).toFixed(0)}% · {activeDna.contrast.detectedToneSteps}단계</p>
             </div>
             <div>
-              <p className="text-[11px] text-fg-3">{pick("스크린톤 밀도 · 패턴", "Screentone · Pattern")}</p>
+              <p className="text-xs text-fg-3">{pick("스크린톤 밀도 · 패턴", "Screentone · Pattern")}</p>
               <p className="text-sm font-bold text-fg">{(activeDna.screentone.coverageRatio * 100).toFixed(1)}% · {activeDna.screentone.patternKind}</p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-canvas p-3">
             <div className="space-y-1">
-              <p className="text-[11px] font-semibold text-fg-2">{pick(`자동 추출 OKLCH 주조 팔레트 (${dnaHistory.length}개 버전 누적)`, `Auto-Extracted OKLCH Palette (${dnaHistory.length} version(s))`)}</p>
+              <p className="text-xs font-semibold text-fg-2">{pick(`자동 추출 OKLCH 주조 팔레트 (${dnaHistory.length}개 버전 누적)`, `Auto-Extracted OKLCH Palette (${dnaHistory.length} version(s))`)}</p>
               <div className="flex flex-wrap items-center gap-2">
                 {activeDna.dominantPalette.map((swatch, idx) => (
-                  <div key={`${swatch.role}-${idx}`} className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-card px-2 py-1 text-[11px] tabular-nums">
+                  <div key={`${swatch.role}-${idx}`} className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-card px-2 py-1 text-xs tabular-nums">
                     <span className="h-3.5 w-3.5 rounded-sm border border-line" style={{ backgroundColor: swatch.cssOklch }} aria-hidden="true" />
                     <span className="font-semibold text-fg">{swatch.role}</span>
                     <span className="text-fg-3">{Math.round(swatch.share * 100)}%</span>
@@ -426,7 +426,7 @@ export function StudioAutoStyleDnaPipelinePanel({
                 <SlidersHorizontal className="h-4 w-4 text-accent" aria-hidden="true" />
                 {pick("실시간 화풍 이탈 감지와 자동 보정", "Live Style Drift Monitor & One-Click Harmonize")}
               </h3>
-              <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold tabular-nums ${liveDrift.severity === "aligned" ? "bg-good-soft text-good" : "bg-bad-soft text-bad"}`}>
+              <span className={`rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums ${liveDrift.severity === "aligned" ? "bg-good-soft text-good" : "bg-bad-soft text-bad"}`}>
                 {pick(`일치도 ${liveDrift.consistencyScore}점 · ΔE ${liveDrift.paletteDeltaE.toFixed(1)}`, `Score ${liveDrift.consistencyScore}/100 · ΔE ${liveDrift.paletteDeltaE.toFixed(1)}`)}
               </span>
             </div>
@@ -495,10 +495,10 @@ export function StudioAutoStyleDnaPipelinePanel({
           </div>
 
           <div data-testid="staging-blueprint-summary" className="grid gap-2.5 rounded-xl border border-line bg-card p-3 sm:grid-cols-4 tabular-nums">
-            <div><p className="text-[11px] text-fg-3">{pick("3D 배경 프리셋", "3D Backdrop Preset")}</p><p className="text-xs font-bold text-fg">{pick(activeBlueprint.backgroundPreset.labelKo, activeBlueprint.backgroundPreset.labelEn)}</p><p className="text-[11px] text-fg-3">{activeBlueprint.backgroundPreset.presetId}</p></div>
-            <div><p className="text-[11px] text-fg-3">{pick("카메라 화각 (24~85mm)", "Camera Lens (24–85mm)")}</p><p className="text-sm font-bold text-accent">{activeBlueprint.camera.focalLengthMm}mm · FOV {activeBlueprint.camera.verticalFovDeg.toFixed(1)}°</p><p className="text-[11px] text-fg-3">{activeBlueprint.camera.shotScale}</p></div>
-            <div><p className="text-[11px] text-fg-3">{pick("조명 색온도 (Key/Rim)", "Lighting Kelvin")}</p><p className="text-sm font-bold text-fg">{activeBlueprint.lighting.keyLightKelvin}K / {activeBlueprint.lighting.rimLightKelvin}K</p><p className="text-[11px] text-fg-3">{activeBlueprint.parsed.timeOfDay} · {activeBlueprint.parsed.emotion}</p></div>
-            <div><p className="text-[11px] text-fg-3">{pick("배치 인물 · 충돌 검증", "Actors · Collisions")}</p><p className="text-sm font-bold text-good">{activeBlueprint.characters.length}{pick("인 · 겹침 ", " · Overlaps ")}{activeBlueprint.validation.overlapCount}</p><p className="text-[11px] text-fg-3">{pick(activeBlueprint.validation.allPropsGrounded ? "Y=0 바닥 접지 완료" : "접지 확인", activeBlueprint.validation.allPropsGrounded ? "Y=0 Grounded" : "Check Ground")}</p></div>
+            <div><p className="text-xs text-fg-3">{pick("3D 배경 프리셋", "3D Backdrop Preset")}</p><p className="text-xs font-bold text-fg">{pick(activeBlueprint.backgroundPreset.labelKo, activeBlueprint.backgroundPreset.labelEn)}</p><p className="text-xs text-fg-3">{activeBlueprint.backgroundPreset.presetId}</p></div>
+            <div><p className="text-xs text-fg-3">{pick("카메라 화각 (24~85mm)", "Camera Lens (24–85mm)")}</p><p className="text-sm font-bold text-accent">{activeBlueprint.camera.focalLengthMm}mm · FOV {activeBlueprint.camera.verticalFovDeg.toFixed(1)}°</p><p className="text-xs text-fg-3">{activeBlueprint.camera.shotScale}</p></div>
+            <div><p className="text-xs text-fg-3">{pick("조명 색온도 (Key/Rim)", "Lighting Kelvin")}</p><p className="text-sm font-bold text-fg">{activeBlueprint.lighting.keyLightKelvin}K / {activeBlueprint.lighting.rimLightKelvin}K</p><p className="text-xs text-fg-3">{activeBlueprint.parsed.timeOfDay} · {activeBlueprint.parsed.emotion}</p></div>
+            <div><p className="text-xs text-fg-3">{pick("배치 인물 · 충돌 검증", "Actors · Collisions")}</p><p className="text-sm font-bold text-good">{activeBlueprint.characters.length}{pick("인 · 겹침 ", " · Overlaps ")}{activeBlueprint.validation.overlapCount}</p><p className="text-xs text-fg-3">{pick(activeBlueprint.validation.allPropsGrounded ? "Y=0 바닥 접지 완료" : "접지 확인", activeBlueprint.validation.allPropsGrounded ? "Y=0 Grounded" : "Check Ground")}</p></div>
           </div>
 
           <div className="grid gap-2 sm:grid-cols-2">
@@ -507,9 +507,9 @@ export function StudioAutoStyleDnaPipelinePanel({
                 <div className="inline-flex items-center gap-1.5">
                   <Box className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                   <span className="font-semibold text-fg">{pick(prop.labelKo, prop.labelEn)}</span>
-                  <span className="rounded bg-raised px-1.5 py-0.5 text-[10px] text-fg-3">{prop.source === "script-triggered" ? pick("대본 소품", "Script") : pick("필수", "Preset")}</span>
+                  <span className="rounded bg-raised px-1.5 py-0.5 text-xs text-fg-3">{prop.source === "script-triggered" ? pick("대본 소품", "Script") : pick("필수", "Preset")}</span>
                 </div>
-                <span className="text-[11px] text-fg-2">({prop.position[0]}, {prop.position[1]}, {prop.position[2]})m</span>
+                <span className="text-xs text-fg-2">({prop.position[0]}, {prop.position[1]}, {prop.position[2]})m</span>
               </div>
             ))}
           </div>
@@ -544,8 +544,8 @@ export function StudioAutoStyleDnaPipelinePanel({
                   <span className="uppercase text-accent">{layout.language}</span>
                   <span className={layout.overflow ? "text-bad" : "text-good"}>{layout.optimalFontSizePx.toFixed(1)}px</span>
                 </div>
-                <p className="text-[11px] text-fg-3">{layout.lines.length}{pick("줄 · 점유 ", " lines · ")}{Math.round(layout.areaFillRatio * 100)}%</p>
-                <p className="line-clamp-3 text-[11px] leading-snug text-fg-2">{layout.lines.map((l) => l.text).join(" / ")}</p>
+                <p className="text-xs text-fg-3">{layout.lines.length}{pick("줄 · 점유 ", " lines · ")}{Math.round(layout.areaFillRatio * 100)}%</p>
+                <p className="line-clamp-3 text-xs leading-snug text-fg-2">{layout.lines.map((l) => l.text).join(" / ")}</p>
               </div>
             ))}
           </div>
@@ -578,12 +578,12 @@ export function StudioAutoStyleDnaPipelinePanel({
                 <div key={item.region} className="space-y-1 rounded-lg border border-line bg-canvas p-2.5 text-xs">
                   <div className="flex items-center justify-between font-bold">
                     <span className="text-fg">{item.region}</span>
-                    <span className={`rounded-full px-2 py-0.5 text-[10px] ${item.compliant ? "bg-good-soft text-good" : "bg-bad-soft text-bad"}`}>
+                    <span className={`rounded-full px-2 py-0.5 text-xs ${item.compliant ? "bg-good-soft text-good" : "bg-bad-soft text-bad"}`}>
                       {item.compliant ? pick("적합", "PASS") : pick("보정필요", "BLOCK")}
                     </span>
                   </div>
                   <p className="font-semibold text-accent">{item.computedLabel}</p>
-                  <p className="text-[11px] text-fg-2">
+                  <p className="text-xs text-fg-2">
                     {item.findings[0] ? pick(item.findings[0].messageKo, item.findings[0].messageEn) : pick("지적 사항 없음", "No issues found")}
                   </p>
                 </div>
@@ -596,9 +596,9 @@ export function StudioAutoStyleDnaPipelinePanel({
       {activeTab === "crypto-vfs" ? (
         <div id={`${uid}-panel-crypto-vfs`} role="tabpanel" aria-labelledby={`${uid}-tab-crypto-vfs`} className="space-y-3">
           <div className="grid gap-2.5 rounded-xl border border-line bg-card p-3 sm:grid-cols-3 text-xs tabular-nums">
-            <div><p className="text-[11px] text-fg-3">{pick("암호화 엔진", "Cipher Engine")}</p><p className="font-bold text-fg">WebCrypto AES-256-GCM · PBKDF2</p></div>
-            <div><p className="text-[11px] text-fg-3">{pick("Web Storage 격리", "Storage Isolation")}</p><p className="font-bold text-good">{pick("Web Storage 미사용 · 샌드박스 VFS", "Zero Web Storage · Sandboxed VFS")}</p></div>
-            <div><p className="text-[11px] text-fg-3">{pick("런타임 WebCrypto", "Runtime WebCrypto")}</p><p className="font-bold text-fg">{cryptoCaps.hasWebCryptoSubtle ? "SubtleCrypto Ready" : "Unavailable"}</p></div>
+            <div><p className="text-xs text-fg-3">{pick("암호화 엔진", "Cipher Engine")}</p><p className="font-bold text-fg">WebCrypto AES-256-GCM · PBKDF2</p></div>
+            <div><p className="text-xs text-fg-3">{pick("Web Storage 격리", "Storage Isolation")}</p><p className="font-bold text-good">{pick("Web Storage 미사용 · 샌드박스 VFS", "Zero Web Storage · Sandboxed VFS")}</p></div>
+            <div><p className="text-xs text-fg-3">{pick("런타임 WebCrypto", "Runtime WebCrypto")}</p><p className="font-bold text-fg">{cryptoCaps.hasWebCryptoSubtle ? "SubtleCrypto Ready" : "Unavailable"}</p></div>
           </div>
 
           <div className="flex flex-wrap items-end gap-2 rounded-xl border border-line bg-card p-3">
@@ -638,7 +638,7 @@ export function StudioAutoStyleDnaPipelinePanel({
                   {cryptoReport.entryCount} files · {cryptoReport.sealedBytes} B
                 </span>
               </div>
-              <p className="text-[11px] text-fg-2">
+              <p className="text-xs text-fg-2">
                 {`${cryptoReport.algorithm} / ${cryptoReport.kdf} · lossless=${String(cryptoReport.losslessVerified)} · tamperRejected=${String(cryptoReport.tamperRejected)}`}
               </p>
             </div>

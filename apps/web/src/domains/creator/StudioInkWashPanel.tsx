@@ -54,7 +54,7 @@ export function StudioInkWashPanel({
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[0.66rem] font-semibold uppercase tracking-wider text-fg-3">수묵/번짐 재질 (Ink Wash)</p>
+        <p className="text-xs font-semibold uppercase tracking-wider text-fg-3">수묵/번짐 재질 (Ink Wash)</p>
         <button
           type="button"
           onClick={onReset}
@@ -67,7 +67,7 @@ export function StudioInkWashPanel({
         </button>
       </div>
 
-      <p className="text-[0.68rem] leading-relaxed text-fg-3">
+      <p className="text-xs leading-relaxed text-fg-3">
         원본을 바꾸지 않고 먹의 농담, 젖은 번짐, 한지 섬유와 안료 과립을 합성해요. 사진, AI 소스, 3D 배경 캡처에도 같은 결과로 적용돼요.
       </p>
 
@@ -109,7 +109,7 @@ export function StudioInkWashPanel({
             aria-label="수묵 안료색"
             className="size-7 cursor-pointer rounded border border-line bg-card"
           />
-          <code className="w-[4.8rem] text-right text-[0.68rem] uppercase tabular-nums text-fg-3">{value.inkColor}</code>
+          <code className="w-[4.8rem] text-right text-xs uppercase tabular-nums text-fg-3">{value.inkColor}</code>
         </span>
       </label>
 

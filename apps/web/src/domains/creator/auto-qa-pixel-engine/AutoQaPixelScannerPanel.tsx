@@ -3,7 +3,7 @@
  * Calm Atelier 시맨틱 토큰 전용 (원시 색상 미사용 · 명시적 transition 속성만 사용 · 500줄 이하).
  */
 
-import { AlertTriangle, CheckCircle2, RotateCcw, ScanSearch, SlidersHorizontal, Sparkles } from "lucide-react";
+import { AlertTriangle, CheckCircle2, RotateCcw, ScanSearch, SlidersHorizontal, Compass } from "lucide-react";
 import { useId, useMemo, useState, type ReactElement } from "react";
 
 import { useI18n } from "@/shared/lib/i18n";
@@ -194,7 +194,7 @@ export function AutoQaPixelScannerPanel({
       className={`rounded-2xl border border-line bg-panel p-4 text-fg [word-break:keep-all] ${className ?? ""}`}
     >
       <header className="space-y-1 border-b border-line pb-3">
-        <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-[11px] font-semibold text-fg-2">
+        <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-fg-2">
           <ScanSearch className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
           <span>{pick("브라우저 로컬 픽셀 자동 검수", "Local Browser Pixel QA")}</span>
         </div>
@@ -234,29 +234,29 @@ export function AutoQaPixelScannerPanel({
         <div id={`${uid}-panel-pinhole-bleed`} role="tabpanel" aria-labelledby={`${uid}-tab-pinhole-bleed`} className="mt-4 space-y-4">
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             <div className="rounded-xl border border-line bg-card p-3">
-              <div className="text-[11px] font-medium text-fg-3">{pick("미채색 구멍", "Pinholes")}</div>
+              <div className="text-xs font-medium text-fg-3">{pick("미채색 구멍", "Pinholes")}</div>
               <div className="mt-1 flex items-baseline gap-1.5 tabular-nums">
                 <span className="text-xl font-bold text-fg" data-testid="pinhole-count">{liveScan.pinholes.length}</span>
                 <span className="text-xs text-fg-3">({pick("초기", "init")} {initialScan.pinholes.length} → {liveScan.pinholes.length})</span>
               </div>
             </div>
             <div className="rounded-xl border border-line bg-card p-3">
-              <div className="text-[11px] font-medium text-fg-3">{pick("선화 삐져나옴", "Color Bleeds")}</div>
+              <div className="text-xs font-medium text-fg-3">{pick("선화 삐져나옴", "Color Bleeds")}</div>
               <div className="mt-1 flex items-baseline gap-1.5 tabular-nums">
                 <span className="text-xl font-bold text-fg" data-testid="bleed-count">{liveScan.colorBleeds.length}</span>
                 <span className="text-xs text-fg-3">({pick("초기", "init")} {initialScan.colorBleeds.length} → {liveScan.colorBleeds.length})</span>
               </div>
             </div>
             <div className="rounded-xl border border-line bg-card p-3">
-              <div className="text-[11px] font-medium text-fg-3">{pick("보정된 픽셀", "Fixed Pixels")}</div>
+              <div className="text-xs font-medium text-fg-3">{pick("보정된 픽셀", "Fixed Pixels")}</div>
               <div className="mt-1 text-xl font-bold tabular-nums text-good" data-testid="modified-pixel-count">
                 {lastSealResult ? `${lastSealResult.modifiedPixelCount}px` : "0px"}
               </div>
             </div>
             <div className="rounded-xl border border-line bg-card p-3">
-              <div className="text-[11px] font-medium text-fg-3">{pick("검수 상태", "QA Status")}</div>
+              <div className="text-xs font-medium text-fg-3">{pick("검수 상태", "QA Status")}</div>
               <div className="mt-1">
-                <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${liveScan.totalDefectCount === 0 ? "border-good/40 bg-good-soft text-good" : "border-bad/40 bg-bad-soft text-bad"}`}>
+                <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold ${liveScan.totalDefectCount === 0 ? "border-good/40 bg-good-soft text-good" : "border-bad/40 bg-bad-soft text-bad"}`}>
                   {liveScan.totalDefectCount === 0
                     ? pick("결함 0건 · 출고 가능", "0 Defects · Ready")
                     : pick(`결함 ${liveScan.totalDefectCount}건 검출`, `${liveScan.totalDefectCount} Defects Found`)}
@@ -278,13 +278,13 @@ export function AutoQaPixelScannerPanel({
                   <rect key={item.id} x={Math.max(1, item.centerX - 3.5)} y={Math.max(1, item.centerY - 3.5)} width="7" height="7" rx="1.5" className="fill-warn stroke-canvas" strokeWidth="1.2" />
                 ))}
               </svg>
-              <span className="mt-2 text-[11px] tabular-nums text-fg-3">{baseCut.width}×{baseCut.height}px · {liveScan.elapsedMs}ms</span>
+              <span className="mt-2 text-xs tabular-nums text-fg-3">{baseCut.width}×{baseCut.height}px · {liveScan.elapsedMs}ms</span>
             </div>
 
             <div className="flex flex-col justify-between gap-3 rounded-xl border border-line bg-card p-3">
               <div className="flex flex-wrap items-center gap-2">
                 <button type="button" onClick={handleApplyAutoSealTrim} disabled={liveScan.totalDefectCount === 0} className={BTN_PRIMARY}>
-                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Compass className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{pick("1클릭 Auto-Seal · Auto-Trim 적용", "Apply 1-Click Auto-Seal & Trim")}</span>
                 </button>
                 <button type="button" onClick={handleResetDemoCut} className={BTN_OUTLINE}>
@@ -371,10 +371,10 @@ export function AutoQaPixelScannerPanel({
                 <li key={item.id} data-verdict={item.verdict} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-card p-3">
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${meta.badge}`}>{pick(meta.ko, meta.en)}</span>
+                      <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${meta.badge}`}>{pick(meta.ko, meta.en)}</span>
                       <span className="text-xs font-semibold text-fg">{isKo ? item.label : item.labelEn}</span>
                     </div>
-                    <div className="text-[11px] tabular-nums text-fg-3">
+                    <div className="text-xs tabular-nums text-fg-3">
                       {item.id} · ({item.xPx}, {item.yPx}) r={item.radiusPx}px · {pick("변화율", "Changed")} {(item.changedRatio * 100).toFixed(1)}% ({item.changedPixelCount}/{item.sampledPixelCount}px)
                     </div>
                   </div>
@@ -414,11 +414,11 @@ export function AutoQaPixelScannerPanel({
           <div className="rounded-xl border border-line bg-card p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <div className="text-[11px] font-medium text-fg-3">{pick("2D↔3D 시각 조화 점수", "2D↔3D Cohesion Score")}</div>
+                <div className="text-xs font-medium text-fg-3">{pick("2D↔3D 시각 조화 점수", "2D↔3D Cohesion Score")}</div>
                 <div className="mt-0.5 flex items-baseline gap-2">
                   <span className="text-2xl font-bold tabular-nums text-fg" data-testid="cohesion-score">{cohesion.cohesionScore}</span>
                   <span className="text-xs text-fg-3">/ 100</span>
-                  <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${gradeMeta.badge}`}>{pick(gradeMeta.ko, gradeMeta.en)}</span>
+                  <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${gradeMeta.badge}`}>{pick(gradeMeta.ko, gradeMeta.en)}</span>
                 </div>
               </div>
               <div className="text-right text-xs tabular-nums text-fg-2">

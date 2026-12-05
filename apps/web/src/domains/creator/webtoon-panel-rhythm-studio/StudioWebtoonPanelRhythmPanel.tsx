@@ -99,9 +99,9 @@ function RhythmMetricCard(props: {
   const { label, value, subtext, testId, valueTone = "text-fg" } = props;
   return (
     <div className="rounded-lg border border-line bg-raised px-3 py-2.5">
-      <div className="text-[11px] font-medium text-fg-3 [word-break:keep-all]">{label}</div>
+      <div className="text-xs font-medium text-fg-3 [word-break:keep-all]">{label}</div>
       <div data-testid={testId} className={`mt-0.5 text-base font-bold tabular-nums ${valueTone}`}>{value}</div>
-      <div className="mt-0.5 text-[11px] text-fg-3 tabular-nums [word-break:keep-all]">{subtext}</div>
+      <div className="mt-0.5 text-xs text-fg-3 tabular-nums [word-break:keep-all]">{subtext}</div>
     </div>
   );
 }
@@ -422,11 +422,11 @@ export function StudioWebtoonPanelRhythmPanel(props: StudioWebtoonPanelRhythmPan
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent">
+            <span className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent">
               <Layers className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {pick("세로 스크롤 연출", "Vertical Pacing")}
             </span>
-            <span data-testid="rhythm-estimate-badge" className="inline-flex items-center gap-1 rounded-full border border-line-strong bg-raised px-2.5 py-0.5 text-[11px] font-semibold text-fg-2">
+            <span data-testid="rhythm-estimate-badge" className="inline-flex items-center gap-1 rounded-full border border-line-strong bg-raised px-2.5 py-0.5 text-xs font-semibold text-fg-2">
               <Gauge className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {pick("추정 시뮬레이션", "Estimated Simulation")}
             </span>
@@ -496,7 +496,7 @@ export function StudioWebtoonPanelRhythmPanel(props: StudioWebtoonPanelRhythmPan
         <div className="space-y-2.5 rounded-xl border border-line bg-canvas p-3.5">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-xs font-bold text-fg [word-break:keep-all]">{pick("1. 연재 플랫폼 규격 (3종)", "1. Platform Spec (3 Presets)")}</h3>
-            <span className="text-[11px] font-medium text-fg-3 tabular-nums">
+            <span className="text-xs font-medium text-fg-3 tabular-nums">
               {pick(`표준 여백 ${analysis.platform.recommendedGutterMinPx}~${analysis.platform.recommendedGutterMaxPx}px`, `Gutter ${analysis.platform.recommendedGutterMinPx}-${analysis.platform.recommendedGutterMaxPx}px`)}
             </span>
           </div>
@@ -507,7 +507,7 @@ export function StudioWebtoonPanelRhythmPanel(props: StudioWebtoonPanelRhythmPan
               </button>
             ))}
           </div>
-          <p className="text-[11px] text-fg-3 [word-break:keep-all]">{isEn ? analysis.platform.pacingNoteEn : analysis.platform.pacingNoteKo}</p>
+          <p className="text-xs text-fg-3 [word-break:keep-all]">{isEn ? analysis.platform.pacingNoteEn : analysis.platform.pacingNoteKo}</p>
         </div>
 
         <div className="space-y-2.5 rounded-xl border border-line bg-canvas p-3.5">
@@ -536,7 +536,7 @@ export function StudioWebtoonPanelRhythmPanel(props: StudioWebtoonPanelRhythmPan
       <div className="space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-xs font-bold text-fg [word-break:keep-all]">{pick("3. 한국 상업 웹툰 세로 연출 리듬 템플릿 8종", "3. Eight Commercial Webtoon Rhythm Templates")}</h3>
-          <span className="text-[11px] text-fg-3 [word-break:keep-all]">{isEn ? activeTemplate.rhythmSignatureEn : activeTemplate.rhythmSignatureKo}</span>
+          <span className="text-xs text-fg-3 [word-break:keep-all]">{isEn ? activeTemplate.rhythmSignatureEn : activeTemplate.rhythmSignatureKo}</span>
         </div>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
           {PANEL_RHYTHM_TEMPLATES.map((tpl) => {
@@ -551,9 +551,9 @@ export function StudioWebtoonPanelRhythmPanel(props: StudioWebtoonPanelRhythmPan
               >
                 <div className="flex w-full items-center justify-between gap-1.5">
                   <span className="text-xs font-bold text-fg">{isEn ? tpl.shortLabelEn : tpl.shortLabelKo}</span>
-                  <span className="rounded border border-line bg-card px-1.5 py-0.5 text-[10px] font-semibold text-fg-3">{isEn ? tpl.genreEn : tpl.genreKo}</span>
+                  <span className="rounded border border-line bg-card px-1.5 py-0.5 text-xs font-semibold text-fg-3">{isEn ? tpl.genreEn : tpl.genreKo}</span>
                 </div>
-                <span className="text-[11px] text-fg-3">{isEn ? tpl.rhythmSignatureEn : tpl.rhythmSignatureKo}</span>
+                <span className="text-xs text-fg-3">{isEn ? tpl.rhythmSignatureEn : tpl.rhythmSignatureKo}</span>
               </button>
             );
           })}
@@ -570,7 +570,7 @@ export function StudioWebtoonPanelRhythmPanel(props: StudioWebtoonPanelRhythmPan
                 : pick(`리듬 경고 ${analysis.warnings.length}건: 자동 보정으로 고칠 수 있어요`, `${analysis.warnings.length} Rhythm Warnings Detected`)}
             </span>
           </div>
-          <span className="text-[11px] text-fg-3 tabular-nums">
+          <span className="text-xs text-fg-3 tabular-nums">
             {pick(`평균 여백 ${analysis.summary.averageGutterPx}px · 표준편차 ${analysis.summary.gutterStdDevPx}px`, `Avg Gutter ${analysis.summary.averageGutterPx}px · SD ${analysis.summary.gutterStdDevPx}px`)}
           </span>
         </div>
@@ -599,7 +599,7 @@ export function StudioWebtoonPanelRhythmPanel(props: StudioWebtoonPanelRhythmPan
                 <Activity className="h-4 w-4 text-accent" aria-hidden="true" />
                 <span>{pick("실시간 긴장도 곡선 (0~100)", "Live Tension Curve (0-100)")}</span>
               </div>
-              <span className="text-[11px] text-fg-3 tabular-nums">
+              <span className="text-xs text-fg-3 tabular-nums">
                 {analysis.summary.peakTensionPanelIndex >= 0
                   ? pick(`최고 정점: ${analysis.summary.peakTensionPanelIndex + 1}컷 (${analysis.summary.peakTension}점)`, `Peak: P${analysis.summary.peakTensionPanelIndex + 1} (${analysis.summary.peakTension})`)
                   : "-"}
@@ -619,7 +619,7 @@ export function StudioWebtoonPanelRhythmPanel(props: StudioWebtoonPanelRhythmPan
                 {pick("컷 추가", "Add Panel")}
               </button>
             </div>
-            <p className="text-[11px] text-fg-3">{pick(`현재 ${panels.length}컷 · 예제 상한 ${MAX_RHYTHM_PANELS}컷`, `${panels.length} panels · example limit ${MAX_RHYTHM_PANELS}`)}</p>
+            <p className="text-xs text-fg-3">{pick(`현재 ${panels.length}컷 · 예제 상한 ${MAX_RHYTHM_PANELS}컷`, `${panels.length} panels · example limit ${MAX_RHYTHM_PANELS}`)}</p>
             <div className="space-y-2.5">
               {analysis.panels.map((panel) => {
                 const pace = paceBadge(panel.paceTag, isEn);
@@ -630,12 +630,12 @@ export function StudioWebtoonPanelRhythmPanel(props: StudioWebtoonPanelRhythmPan
                   <div key={panel.id} data-testid={`rhythm-panel-row-${panel.index}`} className={`space-y-2 rounded-xl border p-3 ${panel.inMonotoneStreak ? "border-warn bg-warning-soft" : "border-line bg-card"}`}>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="rounded bg-raised px-1.5 py-0.5 text-[11px] font-bold text-fg tabular-nums">{isEn ? `P${panel.index + 1}` : `${panel.index + 1}컷`}</span>
+                        <span className="rounded bg-raised px-1.5 py-0.5 text-xs font-bold text-fg tabular-nums">{isEn ? `P${panel.index + 1}` : `${panel.index + 1}컷`}</span>
                         <span className="text-xs font-bold text-fg [word-break:keep-all]">{isEn ? panel.labelEn : panel.labelKo}</span>
-                        <span className="rounded border border-line bg-raised px-1.5 py-0.5 text-[10px] font-semibold text-fg-2">{roleLabel(panel.role, isEn)}</span>
-                        <span className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${pace.tone}`}>{pace.label}</span>
+                        <span className="rounded border border-line bg-raised px-1.5 py-0.5 text-xs font-semibold text-fg-2">{roleLabel(panel.role, isEn)}</span>
+                        <span className={`rounded border px-1.5 py-0.5 text-xs font-semibold ${pace.tone}`}>{pace.label}</span>
                       </div>
-                      <div className="flex items-center gap-2 text-[11px] text-fg-2 tabular-nums">
+                      <div className="flex items-center gap-2 text-xs text-fg-2 tabular-nums">
                         <span data-testid={`panel-dwell-${panel.index}`}>{pick(`체류 ${panel.dwellTimeSec}s`, `Dwell ${panel.dwellTimeSec}s`)}</span>
                         <span data-testid={`panel-silence-${panel.index}`}>{pick(`침묵 ${panel.silenceBreathSec}s`, `Silence ${panel.silenceBreathSec}s`)}</span>
                         <span data-testid={`panel-tension-${panel.index}`} className="font-bold text-accent">{pick(`긴장 ${panel.tensionScore}`, `T${panel.tensionScore}`)}</span>
@@ -651,21 +651,21 @@ export function StudioWebtoonPanelRhythmPanel(props: StudioWebtoonPanelRhythmPan
                     </div>
                     <div className="grid gap-3 sm:grid-cols-3">
                       <div className="space-y-1">
-                        <div className="flex items-center justify-between text-[11px]">
+                        <div className="flex items-center justify-between text-xs">
                           <label htmlFor={hId} className="font-medium text-fg-2">{pick("컷 높이", "Height")}</label>
                           <span className="font-semibold text-fg tabular-nums">{`${panel.heightPx}px`}</span>
                         </div>
                         <input id={hId} data-testid={`panel-height-${panel.index}`} type="range" min={220} max={2000} step={20} value={panel.heightPx} onChange={(e) => handleUpdatePanel(panel.index, { heightPx: Number(e.target.value) })} className={`h-2 w-full cursor-pointer accent-accent ${FOCUS_RING}`} />
                       </div>
                       <div className="space-y-1">
-                        <div className="flex items-center justify-between text-[11px]">
+                        <div className="flex items-center justify-between text-xs">
                           <label htmlFor={gId} className="font-medium text-fg-2">{pick("하단 여백", "Gutter")}</label>
                           <span className="font-semibold text-fg tabular-nums">{`${panel.gutterAfterPx}px`}</span>
                         </div>
                         <input id={gId} data-testid={`panel-gutter-${panel.index}`} type="range" min={40} max={800} step={10} value={panel.gutterAfterPx} onChange={(e) => handleUpdatePanel(panel.index, { gutterAfterPx: Number(e.target.value) })} className={`h-2 w-full cursor-pointer accent-accent ${FOCUS_RING}`} />
                       </div>
                       <div className="space-y-1">
-                        <div className="flex items-center justify-between text-[11px]">
+                        <div className="flex items-center justify-between text-xs">
                           <label htmlFor={dId} className="font-medium text-fg-2">{pick("대사 글자 수", "Dialogue")}</label>
                           <span className="font-semibold text-fg tabular-nums">{isEn ? `${panel.dialogueCharCount} ch` : `${panel.dialogueCharCount}자`}</span>
                         </div>
@@ -682,12 +682,12 @@ export function StudioWebtoonPanelRhythmPanel(props: StudioWebtoonPanelRhythmPan
         <aside className="space-y-3 rounded-xl border border-line bg-canvas p-3.5">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-xs font-bold text-fg [word-break:keep-all]">{pick("세로 스크롤 컷 스트립 프리뷰", "Vertical Beat Strip Preview")}</h3>
-            <span className="text-[11px] text-fg-3 tabular-nums">{`${analysis.summary.panelCount}${isEn ? " cuts" : "컷"}`}</span>
+            <span className="text-xs text-fg-3 tabular-nums">{`${analysis.summary.panelCount}${isEn ? " cuts" : "컷"}`}</span>
           </div>
           <div className="max-h-[640px] overflow-y-auto rounded-lg border border-line bg-raised p-2.5">
             <VerticalRhythmStripPreview analysis={analysis} isEn={isEn} />
           </div>
-          <p className="text-[11px] text-fg-3 [word-break:keep-all]">
+          <p className="text-xs text-fg-3 [word-break:keep-all]">
             {pick("우측 궤적은 컷 중심의 긴장도(0~100)를, 점선은 컷 사이 침묵 여백(px·초)을 나타내요.", "The right rail plots per-panel tension (0-100); dashed lines mark gutter pixels and silence breath.")}
           </p>
         </aside>
@@ -703,7 +703,7 @@ export function StudioWebtoonPanelRhythmPanel(props: StudioWebtoonPanelRhythmPan
           </div>
         </div>
         {exportMode !== "hidden" ? (
-          <pre data-testid="rhythm-export-preview" className="max-h-52 overflow-auto rounded-lg border border-line bg-raised p-3 font-mono text-[11px] leading-relaxed text-fg-2">
+          <pre data-testid="rhythm-export-preview" className="max-h-52 overflow-auto rounded-lg border border-line bg-raised p-3 font-mono text-xs leading-relaxed text-fg-2">
             {exportMode === "json" ? layoutJson : stripSvg}
           </pre>
         ) : null}

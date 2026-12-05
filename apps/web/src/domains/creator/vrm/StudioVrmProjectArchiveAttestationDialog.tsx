@@ -222,11 +222,11 @@ export function StudioVrmProjectArchiveAttestationDialog({
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="rounded-full border border-line bg-card px-2 py-0.5 text-[0.65rem] font-semibold tabular-nums text-fg-2">
+              <span className="rounded-full border border-line bg-card px-2 py-0.5 text-xs font-semibold tabular-nums text-fg-2">
                 VRM {plan.modelCount}개
               </span>
               {queuedCount > 0 ? (
-                <span className="rounded-full border border-line bg-card px-2 py-0.5 text-[0.65rem] font-semibold tabular-nums text-fg-3">
+                <span className="rounded-full border border-line bg-card px-2 py-0.5 text-xs font-semibold tabular-nums text-fg-3">
                   뒤에 {queuedCount}건 대기
                 </span>
               ) : null}
@@ -285,7 +285,7 @@ export function StudioVrmProjectArchiveAttestationDialog({
                     />
                     <span className="min-w-0">
                       <span className="block text-xs font-bold text-fg">{option.label}</span>
-                      <span className="mt-0.5 block text-[0.68rem] leading-relaxed text-fg-3">
+                      <span className="mt-0.5 block text-xs leading-relaxed text-fg-3">
                         {option.description}
                       </span>
                     </span>
@@ -306,7 +306,7 @@ export function StudioVrmProjectArchiveAttestationDialog({
               {CONTENT_FIELDS.map((field) => (
                 <fieldset key={field.key} className="min-w-0 px-3 py-3 sm:px-4">
                   <legend className="px-0 text-xs font-bold text-fg">{field.label}</legend>
-                  <p id={`${id}-${field.key}-hint`} className="mt-0.5 text-[0.68rem] leading-relaxed text-fg-3">
+                  <p id={`${id}-${field.key}-hint`} className="mt-0.5 text-xs leading-relaxed text-fg-3">
                     {field.description}
                   </p>
                   <div
@@ -380,7 +380,7 @@ export function StudioVrmProjectArchiveAttestationDialog({
                     {text === "" ? (
                       <span
                         data-studio-vrm-project-archive-empty-attribution-note
-                        className="inline-flex min-h-6 items-center rounded-md border border-line bg-card px-2 text-[0.68rem] font-semibold text-fg-2"
+                        className="inline-flex min-h-6 items-center rounded-md border border-line bg-card px-2 text-xs font-semibold text-fg-2"
                       >
                         빈 문자열 · 추가 크레딧 문구 없음
                       </span>

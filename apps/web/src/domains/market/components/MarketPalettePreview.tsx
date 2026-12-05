@@ -61,7 +61,7 @@ export function MarketPalettePreview({
           <button
             type="button"
             onClick={handleDownloadPaletteJson}
-            className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-8 px-2 text-[0.68rem] pointer-coarse:min-h-11" })}
+            className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-8 px-2 text-xs pointer-coarse:min-h-11" })}
             title="JSON 파일로 다운로드"
           >
             <Download className="h-3 w-3 mr-1" aria-hidden="true" />
@@ -97,7 +97,7 @@ export function MarketPalettePreview({
                     className="relative flex aspect-[4/3] w-full items-center justify-center p-2 transition-opacity group-hover:opacity-95"
                     style={{ backgroundColor: color }}
                   >
-                    <span className="inline-flex min-h-6 items-center gap-1 rounded-md bg-canvas px-1.5 text-[0.65rem] font-bold text-fg opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
+                    <span className="inline-flex min-h-6 items-center gap-1 rounded-md bg-canvas px-1.5 text-xs font-bold text-fg opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
                       {isCopied ? (
                         <>
                           <Check className="h-3 w-3 text-good" aria-hidden="true" />
@@ -112,8 +112,8 @@ export function MarketPalettePreview({
                     </span>
                   </div>
                   <div className="flex items-center justify-between border-t border-line bg-card px-2 py-1.5">
-                    <span className="numeral tnum text-[0.68rem] font-semibold text-fg">{color}</span>
-                    <span className="text-[0.6rem] text-fg-3">#{index + 1}</span>
+                    <span className="numeral tnum text-xs font-semibold text-fg">{color}</span>
+                    <span className="text-xs text-fg-3">#{index + 1}</span>
                   </div>
                 </button>
               </li>
@@ -122,7 +122,7 @@ export function MarketPalettePreview({
         </ul>
       </div>
 
-      <div className="flex min-h-8 items-center justify-between gap-3 border-t border-line bg-panel/30 px-4 py-2 text-[0.68rem] text-fg-3">
+      <div className="flex min-h-8 items-center justify-between gap-3 border-t border-line bg-panel/30 px-4 py-2 text-xs text-fg-3">
         <span>색상 타일을 선택하면 HEX 코드를 클립보드에 복사해요.</span>
         {copiedColor ? (
           <span className="font-semibold text-good inline-flex items-center gap-1" aria-live="polite">

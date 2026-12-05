@@ -42,11 +42,11 @@ const GRADIENT_OPTIONS: ReadonlyArray<{ id: ScreentoneGradientKind; label: strin
 
 const LABEL_ROW = "flex items-center justify-between gap-2 text-xs text-fg-2";
 const RANGE_CLASS = "w-24 accent-accent cursor-pointer";
-const READOUT_CLASS = "w-10 text-right text-[10px] tabular-nums text-fg-3";
-const SECTION_LABEL = "text-[11px] text-fg-3";
+const READOUT_CLASS = "w-10 text-right text-xs tabular-nums text-fg-3";
+const SECTION_LABEL = "text-xs text-fg-3";
 
 const KIND_BUTTON_BASE =
-  "rounded border px-1 py-1 text-[10px] text-center transition-colors truncate focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent";
+  "rounded border px-1 py-1 text-xs text-center transition-colors truncate focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent";
 const KIND_BUTTON_ACTIVE = "border-accent bg-accent/15 text-accent font-medium";
 const KIND_BUTTON_IDLE = "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg";
 
@@ -180,7 +180,7 @@ export function ScreentoneLayerPanel({
         <div className="flex items-center gap-1.5 min-w-0">
           <Layers size={14} className="text-accent shrink-0" aria-hidden />
           <span className="font-semibold text-fg truncate">스크린톤 레이어</span>
-          <span className="px-1 py-0.2 text-[10px] rounded font-medium bg-accent/15 text-accent border border-accent/30 shrink-0">
+          <span className="px-1 py-0.2 text-xs rounded font-medium bg-accent/15 text-accent border border-accent/30 shrink-0">
             CSP
           </span>
         </div>
@@ -193,7 +193,7 @@ export function ScreentoneLayerPanel({
               aria-pressed={current.invert === true}
               title="망점과 여백의 잉크 커버리지를 뒤집어요 (백발 톤)"
               className={cn(
-                "rounded-md border px-2 py-0.5 text-[0.66rem] font-medium transition-colors",
+                "rounded-md border px-2 py-0.5 text-xs font-medium transition-colors",
                 current.invert === true
                   ? "border-accent/50 bg-accent/15 text-accent"
                   : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg",
@@ -209,7 +209,7 @@ export function ScreentoneLayerPanel({
             disabled={disabled}
             aria-pressed={isEnabled}
             className={cn(
-              "rounded-md border px-2 py-0.5 text-[0.66rem] font-medium transition-colors",
+              "rounded-md border px-2 py-0.5 text-xs font-medium transition-colors",
               isEnabled
                 ? "border-accent/50 bg-accent/15 text-accent"
                 : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg",
@@ -265,7 +265,7 @@ export function ScreentoneLayerPanel({
 
           {/* 선 수 */}
           <div className={LABEL_ROW}>
-            <label htmlFor="screentone-lines" className="text-[11px]">
+            <label htmlFor="screentone-lines" className="text-xs">
               선 수
             </label>
             <div className="flex items-center gap-1.5">
@@ -287,7 +287,7 @@ export function ScreentoneLayerPanel({
 
           {/* 농도 */}
           <div className={LABEL_ROW}>
-            <label htmlFor="screentone-density" className="text-[11px]">
+            <label htmlFor="screentone-density" className="text-xs">
               농도
             </label>
             <div className="flex items-center gap-1.5">
@@ -309,7 +309,7 @@ export function ScreentoneLayerPanel({
 
           {/* 각도 */}
           <div className={LABEL_ROW}>
-            <label htmlFor="screentone-angle" className="text-[11px]">
+            <label htmlFor="screentone-angle" className="text-xs">
               각도
             </label>
             <div className="flex items-center gap-1.5">
@@ -333,14 +333,14 @@ export function ScreentoneLayerPanel({
           {moireReport.hasWarning && moireReport.warnings[0] && (
             <div
               role="alert"
-              className="rounded-md border border-warn/50 bg-warn/10 p-2 text-[11px] leading-snug text-fg space-y-1.5"
+              className="rounded-md border border-warn/50 bg-warn/10 p-2 text-xs leading-snug text-fg space-y-1.5"
             >
               <p>{moireReport.warnings[0].messageKo}</p>
               <button
                 type="button"
                 disabled={disabled}
                 onClick={() => patch({ angle: moireReport.recommendedAngleDeg })}
-                className="rounded border border-accent/50 bg-card px-2 py-0.5 text-[10px] font-medium text-accent hover:bg-raised disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded border border-accent/50 bg-card px-2 py-0.5 text-xs font-medium text-accent hover:bg-raised disabled:cursor-not-allowed disabled:opacity-50"
               >
                 권장 각도 {moireReport.recommendedAngleDeg}° 적용
               </button>
@@ -349,13 +349,13 @@ export function ScreentoneLayerPanel({
 
           {/* 모래망점 시드 */}
           {current.kind === "sand" && (
-            <div className="flex items-center justify-between text-[11px]">
+            <div className="flex items-center justify-between text-xs">
               <span className="text-fg-3">노이즈 시드: {current.seed}</span>
               <button
                 type="button"
                 onClick={reshuffleSeed}
                 disabled={disabled}
-                className="rounded-md border border-line bg-card px-2 py-0.5 text-[10px] text-fg-2 transition-colors hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded-md border border-line bg-card px-2 py-0.5 text-xs text-fg-2 transition-colors hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-50"
               >
                 다시 섞기
               </button>
@@ -393,7 +393,7 @@ export function ScreentoneLayerPanel({
               <div className="space-y-2 pt-1">
                 {current.gradient.kind === "linear" && (
                   <div className={LABEL_ROW}>
-                    <label htmlFor="screentone-gradient-direction" className="text-[11px]">
+                    <label htmlFor="screentone-gradient-direction" className="text-xs">
                       그라데이션 방향
                     </label>
                     <div className="flex items-center gap-1.5">
@@ -414,7 +414,7 @@ export function ScreentoneLayerPanel({
                   </div>
                 )}
                 <div className={LABEL_ROW}>
-                  <label htmlFor="screentone-gradient-from" className="text-[11px]">
+                  <label htmlFor="screentone-gradient-from" className="text-xs">
                     시작 농도
                   </label>
                   <div className="flex items-center gap-1.5">
@@ -434,7 +434,7 @@ export function ScreentoneLayerPanel({
                   </div>
                 </div>
                 <div className={LABEL_ROW}>
-                  <label htmlFor="screentone-gradient-to" className="text-[11px]">
+                  <label htmlFor="screentone-gradient-to" className="text-xs">
                     끝 농도
                   </label>
                   <div className="flex items-center gap-1.5">

@@ -101,7 +101,7 @@ export function GenreSpectrum({
       {/* 스크럽 장르 라벨 */}
       {interactive && scrub && (
         <span
-          className="pointer-events-none absolute -top-7 z-10 -translate-x-1/2 whitespace-nowrap rounded-md border border-line bg-panel px-2 py-0.5 text-[0.68rem] font-medium shadow-sm"
+          className="pointer-events-none absolute -top-7 z-10 -translate-x-1/2 whitespace-nowrap rounded-md border border-line bg-panel px-2 py-0.5 text-xs font-medium shadow-sm"
           style={{
             left: `${Math.min(92, Math.max(8, scrub.x * 100))}%`,
             color: genreTextColor(scrub.genre, 0.82),
@@ -158,7 +158,7 @@ export function DistributionBars({
                 }}
               />
             </div>
-            <span className="tnum w-10 text-right text-[0.7rem] text-fg-3">
+            <span className="tnum w-10 text-right text-xs text-fg-3">
               {pct.toFixed(0)}%
             </span>
           </div>

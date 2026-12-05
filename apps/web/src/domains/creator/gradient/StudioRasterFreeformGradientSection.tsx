@@ -193,7 +193,7 @@ export function StudioRasterFreeformGradientSection({
       <details className="rounded-xl border border-line bg-card/55 p-2.5">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
           <span>래스터 · 만화 망점 · 등고선 채우기</span>
-          <span className="tabular-nums text-[0.72rem] text-fg-3">
+          <span className="tabular-nums text-xs text-fg-3">
             {OUTPUT_MODE_ITEMS.find((item) => item.id === current.outputMode)?.label}
           </span>
         </summary>
@@ -238,7 +238,7 @@ export function StudioRasterFreeformGradientSection({
           </div>
 
           <div className="space-y-1">
-            <p className="text-[0.72rem] font-semibold text-fg-3">래스터 출력 방식</p>
+            <p className="text-xs font-semibold text-fg-3">래스터 출력 방식</p>
             <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="래스터 그라데이션 출력 방식">
               {OUTPUT_MODE_ITEMS.map((mode) => {
                 const active = current.outputMode === mode.id;
@@ -330,14 +330,14 @@ export function StudioRasterFreeformGradientSection({
           <details className="rounded-lg border border-line/70 bg-card/70 px-2.5 py-1.5">
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-xs font-semibold text-fg-2 transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
               <span>자유형 그라데이션 · 등고선 채우기</span>
-              <span className="tabular-nums text-[0.72rem] text-fg-3">
+              <span className="tabular-nums text-xs text-fg-3">
                 {current.freeformMethod === "harmonic" ? "조화 보간" : "역거리 가중"}
               </span>
             </summary>
 
             <div className="space-y-2 pt-1.5 pb-1">
               <div className="space-y-1">
-                <p className="text-[0.72rem] font-semibold text-fg-3">자유형 그라데이션 보간법</p>
+                <p className="text-xs font-semibold text-fg-3">자유형 그라데이션 보간법</p>
                 <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="자유형 그라데이션 보간법">
                   <button
                     type="button"
@@ -369,7 +369,7 @@ export function StudioRasterFreeformGradientSection({
               </div>
 
               <div className="space-y-1">
-                <p className="text-[0.72rem] font-semibold text-fg-3">등고선 채우기 전이 곡선</p>
+                <p className="text-xs font-semibold text-fg-3">등고선 채우기 전이 곡선</p>
                 <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="등고선 채우기 전이 곡선">
                   {CONTOUR_CURVE_ITEMS.map((curve) => {
                     const active = current.contourCurve === curve.id;

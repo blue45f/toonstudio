@@ -418,11 +418,11 @@ export function StudioWebgpuCrowdDirectorPanel({
               data-testid="crowd-metric-drawcalls"
               className="rounded-lg border border-line bg-card p-2.5"
             >
-              <div className="text-[11px] font-medium text-fg-3">드로우콜 가정 (인물당 3회 → 전체 1회)</div>
+              <div className="text-xs font-medium text-fg-3">드로우콜 가정 (인물당 3회 → 전체 1회)</div>
               <div className="mt-0.5 text-sm font-bold text-fg tabular-nums">
                 {drawCallMetrics.naiveDrawCalls} → {drawCallMetrics.instancedDrawCalls}회
               </div>
-              <div className="text-[11px] text-good tabular-nums">
+              <div className="text-xs text-good tabular-nums">
                 {drawCallMetrics.drawCallReductionPct.toFixed(2)}% 감축 가정 · 실측 아님
               </div>
             </div>
@@ -431,11 +431,11 @@ export function StudioWebgpuCrowdDirectorPanel({
               data-testid="crowd-metric-svg"
               className="rounded-lg border border-line bg-card p-2.5"
             >
-              <div className="text-[11px] font-medium text-fg-3">SVG 군중 레이어</div>
+              <div className="text-xs font-medium text-fg-3">SVG 군중 레이어</div>
               <div className="mt-0.5 text-sm font-bold text-fg tabular-nums">
                 {formatKilobytes(svgLayer.byteLength)}
               </div>
-              <div className="text-[11px] text-fg-2 tabular-nums">
+              <div className="text-xs text-fg-2 tabular-nums">
                 인물 {svgLayer.agentElementCount} · 경로 {svgLayer.pathCount}
               </div>
             </div>
@@ -444,11 +444,11 @@ export function StudioWebgpuCrowdDirectorPanel({
               data-testid="crowd-metric-stroke"
               className="rounded-lg border border-line bg-card p-2.5"
             >
-              <div className="text-[11px] font-medium text-fg-3">근경→원경 잉크선</div>
+              <div className="text-xs font-medium text-fg-3">근경→원경 잉크선</div>
               <div className="mt-0.5 text-sm font-bold text-fg tabular-nums">
                 {metrics.nearStrokeWidthPx.toFixed(2)} → {metrics.farStrokeWidthPx.toFixed(2)}px
               </div>
-              <div className="text-[11px] text-fg-2 tabular-nums">
+              <div className="text-xs text-fg-2 tabular-nums">
                 시선 정렬 {(metrics.meanGazeAlignment * 100).toFixed(0)}%
               </div>
             </div>
@@ -457,11 +457,11 @@ export function StudioWebgpuCrowdDirectorPanel({
               data-testid="crowd-metric-gpu-buffer"
               className="rounded-lg border border-line bg-card p-2.5"
             >
-              <div className="text-[11px] font-medium text-fg-3">64B 인스턴스 버퍼</div>
+              <div className="text-xs font-medium text-fg-3">64B 인스턴스 버퍼</div>
               <div className="mt-0.5 text-sm font-bold text-fg tabular-nums">
                 {formatKilobytes(drawCallMetrics.instanceBufferBytes)}
               </div>
-              <div className="text-[11px] text-fg-2 tabular-nums">
+              <div className="text-xs text-fg-2 tabular-nums">
                 간접 인수 {drawCallMetrics.indirectArgsBytes}B
               </div>
             </div>
@@ -550,7 +550,7 @@ export function StudioWebgpuCrowdDirectorPanel({
           </div>
 
           <div className="space-y-2 border-t border-line pt-3">
-            <div className="flex items-center justify-between text-[11px] text-fg-2 tabular-nums">
+            <div className="flex items-center justify-between text-xs text-fg-2 tabular-nums">
               <span className="inline-flex items-center gap-1">
                 <Layers className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                 LOD 근경 {drawCallMetrics.lodDistribution.near} · 중경{" "}
@@ -624,7 +624,7 @@ export function StudioWebgpuCrowdDirectorPanel({
               크기 {formatKilobytes(svgLayer.byteLength)} · 최소/최대 선두께{" "}
               {svgLayer.minStrokeWidthPx.toFixed(2)}px ~ {svgLayer.maxStrokeWidthPx.toFixed(2)}px
             </p>
-            <pre className="max-h-24 overflow-auto rounded-lg border border-line bg-panel p-2 text-[11px] text-fg-2">
+            <pre className="max-h-24 overflow-auto rounded-lg border border-line bg-panel p-2 text-xs text-fg-2">
               {svgLayer.svgMarkup.slice(0, 420)}
             </pre>
           </div>

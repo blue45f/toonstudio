@@ -191,7 +191,7 @@ export function WebnovelBidirectionalTabView({
                   >
                     <div className="flex items-center justify-between gap-2">
                       <strong className="text-fg">{item.speaker}</strong>
-                      <span className="osmu-num text-[0.6875rem] text-fg-3">
+                      <span className="osmu-num text-xs text-fg-3">
                         컷 #{item.cutNumber} · {item.tone}
                       </span>
                     </div>
@@ -293,7 +293,7 @@ export function WebnovelBidirectionalTabView({
                     <p className="font-bold text-fg">
                       {card.name} · <span className="text-fg-2">{card.roleHint}</span>
                     </p>
-                    <p className="osmu-num text-[0.6875rem] text-fg-3">
+                    <p className="osmu-num text-xs text-fg-3">
                       대사 {card.dialogueCount}회 · 첫 등장 씬 #{card.firstAppearanceScene}
                     </p>
                   </div>
@@ -463,13 +463,13 @@ export function DramaOttPitchTabView({
           <dl className="grid grid-cols-2 gap-2 text-xs">
             <div className="rounded-xl border border-line bg-panel p-2.5">
               <dt className="text-fg-3">회당 제작비</dt>
-              <dd className="osmu-num mt-1 text-sm font-black text-fg">
+              <dd className="osmu-num mt-1 text-sm font-bold text-fg">
                 {pitch.budgetSummary.perEpisodeMillionKrw.toLocaleString("ko-KR")}백만 원
               </dd>
             </div>
             <div className="rounded-xl border border-line bg-panel p-2.5">
               <dt className="text-fg-3">시즌 총 예산</dt>
-              <dd className="osmu-num mt-1 text-sm font-black text-fg">
+              <dd className="osmu-num mt-1 text-sm font-bold text-fg">
                 {pitch.budgetSummary.totalSeasonMillionKrw.toLocaleString("ko-KR")}백만 원
               </dd>
             </div>
@@ -539,7 +539,7 @@ export function DramaOttPitchTabView({
               <li key={ep.episodeNumber} className="rounded-xl border border-line bg-panel p-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <strong className="text-fg">{ep.title}</strong>
-                  <span className="osmu-num text-[0.6875rem] text-fg-3">
+                  <span className="osmu-num text-xs text-fg-3">
                     {ep.actNumber}막 · 텐션 {ep.tensionScore}
                   </span>
                 </div>
@@ -548,7 +548,7 @@ export function DramaOttPitchTabView({
             ))}
           </ul>
           {pitch.seasonArc.length > 12 ? (
-            <p className="text-[0.6875rem] text-fg-3">
+            <p className="text-xs text-fg-3">
               총 {pitch.seasonArc.length}화 전체 시즌 아크가 JSON 패키지에 포함돼요.
             </p>
           ) : null}
@@ -568,7 +568,7 @@ export function DramaOttPitchTabView({
                   </span>
                 </div>
                 <p className="mt-1 text-fg-2">{profile.visualVibe}</p>
-                <p className="mt-1 text-[0.6875rem] text-fg-3">{profile.auditionSidePrompt}</p>
+                <p className="mt-1 text-xs text-fg-3">{profile.auditionSidePrompt}</p>
               </li>
             ))}
           </ul>

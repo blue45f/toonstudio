@@ -150,7 +150,7 @@ function LinkGroup({
             aria-expanded={!collapsed}
             onClick={() => setCollapsed((value) => !value)}
             className={cn(
-              "mb-1 hidden w-full items-center justify-between px-[0.6rem] text-[0.68rem] font-extrabold uppercase tracking-[0.06em] text-fg-3 lg:flex",
+              "mb-1 hidden w-full items-center justify-between px-[0.6rem] text-xs font-extrabold uppercase tracking-[0.06em] text-fg-3 lg:flex",
               ITEM_FOCUS,
             )}
           >
@@ -164,7 +164,7 @@ function LinkGroup({
         ) : (
           <p
             aria-hidden="true"
-            className="mb-1 hidden px-[0.6rem] text-[0.68rem] font-extrabold uppercase tracking-[0.06em] text-fg-3 lg:block"
+            className="mb-1 hidden px-[0.6rem] text-xs font-extrabold uppercase tracking-[0.06em] text-fg-3 lg:block"
           >
             {group.label}
           </p>

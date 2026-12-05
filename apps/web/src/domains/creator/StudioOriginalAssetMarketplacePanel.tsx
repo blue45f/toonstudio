@@ -62,9 +62,9 @@ import { cx } from "@/shared/lib/cx";
 const CONTROL_FOCUS =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-panel";
 const CONTROL =
-  `min-h-11 rounded-lg border border-line bg-card px-2.5 text-[0.65rem] font-semibold text-fg-2 transition-colors hover:border-line-strong hover:bg-raised ${CONTROL_FOCUS}`;
+  `min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 transition-colors hover:border-line-strong hover:bg-raised ${CONTROL_FOCUS}`;
 const PRIMARY_CONTROL =
-  `min-h-11 rounded-lg bg-accent px-3 text-[0.65rem] font-bold text-on-accent transition-colors hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50 ${CONTROL_FOCUS}`;
+  `min-h-11 rounded-lg bg-accent px-3 text-xs font-bold text-on-accent transition-colors hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50 ${CONTROL_FOCUS}`;
 
 const CATEGORY_FILTERS: readonly {
   id: StudioOriginalFreeAssetCategory;
@@ -120,7 +120,7 @@ function PackageAccessBadge({
   readonly pkg: StudioOriginalFreeAssetPackage;
 }) {
   return (
-    <span className="inline-flex min-h-6 items-center rounded-full border border-good/35 bg-good/10 px-2 text-[0.58rem] font-bold text-good">
+    <span className="inline-flex min-h-6 items-center rounded-full border border-good/35 bg-good/10 px-2 text-xs font-bold text-good">
       {pkg.accessLabel}
     </span>
   );
@@ -217,20 +217,20 @@ function OriginalAssetTile({
           draggable={false}
           className="size-full object-contain transition-transform duration-200 group-hover:scale-[1.025] motion-reduce:transition-none"
         />
-        <span className="absolute left-1.5 top-1.5 inline-flex min-h-6 items-center rounded-full border border-good/35 bg-panel/95 px-2 text-[0.55rem] font-black text-good">
+        <span className="absolute left-1.5 top-1.5 inline-flex min-h-6 items-center rounded-full border border-good/35 bg-panel/95 px-2 text-xs font-bold text-good">
           FREE
         </span>
         <span className="absolute right-1.5 top-1.5 grid size-8 place-items-center rounded-md border border-line bg-panel/95 text-fg-2">
           <Eye size={13} aria-hidden />
         </span>
-        <span className="absolute bottom-1.5 right-1.5 inline-flex min-h-7 items-center gap-1 rounded-md border border-line bg-panel/95 px-2 text-[0.55rem] font-semibold text-fg-2">
+        <span className="absolute bottom-1.5 right-1.5 inline-flex min-h-7 items-center gap-1 rounded-md border border-line bg-panel/95 px-2 text-xs font-semibold text-fg-2">
           <Grip size={11} aria-hidden />
           끌어 놓기
         </span>
       </button>
       <div className="p-2">
-        <p className="truncate text-[0.66rem] font-bold text-fg">{asset.name}</p>
-        <p className="mt-0.5 truncate text-[0.55rem] text-fg-3">
+        <p className="truncate text-xs font-bold text-fg">{asset.name}</p>
+        <p className="mt-0.5 truncate text-xs text-fg-3">
           원본 절차형 · CC0 · SVG
         </p>
         <button
@@ -283,10 +283,10 @@ function AssetPreviewDialog({
       >
         <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-line bg-panel/95 px-4 py-3 backdrop-blur">
           <div className="min-w-0">
-            <h3 id="original-asset-preview-title" className="truncate text-sm font-black text-fg">
+            <h3 id="original-asset-preview-title" className="truncate text-sm font-bold text-fg">
               {asset.name}
             </h3>
-            <p className="mt-0.5 truncate text-[0.65rem] text-fg-3">
+            <p className="mt-0.5 truncate text-xs text-fg-3">
               {pkg.name} · v{pkg.version}
             </p>
           </div>
@@ -313,7 +313,7 @@ function AssetPreviewDialog({
               draggable={false}
               className="max-h-[28rem] size-full object-contain"
             />
-            <span className="absolute bottom-2 right-2 inline-flex min-h-8 items-center gap-1 rounded-md border border-line bg-panel/95 px-2 text-[0.6rem] font-semibold text-fg-2">
+            <span className="absolute bottom-2 right-2 inline-flex min-h-8 items-center gap-1 rounded-md border border-line bg-panel/95 px-2 text-xs font-semibold text-fg-2">
               <Grip size={12} aria-hidden />
               포인터 위치로 끌기
             </span>
@@ -321,14 +321,14 @@ function AssetPreviewDialog({
           <div className="min-w-0">
             <div className="flex flex-wrap gap-1.5">
               <PackageAccessBadge pkg={pkg} />
-              <span className="inline-flex min-h-6 items-center rounded-full border border-line bg-card px-2 text-[0.58rem] font-bold text-fg-2">
+              <span className="inline-flex min-h-6 items-center rounded-full border border-line bg-card px-2 text-xs font-bold text-fg-2">
                 CC0
               </span>
-              <span className="inline-flex min-h-6 items-center rounded-full border border-line bg-card px-2 text-[0.58rem] font-bold text-fg-2">
+              <span className="inline-flex min-h-6 items-center rounded-full border border-line bg-card px-2 text-xs font-bold text-fg-2">
                 SVG
               </span>
             </div>
-            <dl className="mt-3 grid gap-2 text-[0.65rem]">
+            <dl className="mt-3 grid gap-2 text-xs">
               <div>
                 <dt className="font-semibold text-fg-3">제작·출처</dt>
                 <dd className="mt-0.5 text-fg-2">ToonStudio Lab · original-procedural</dd>
@@ -537,11 +537,11 @@ export function StudioOriginalAssetMarketplacePanel({
           <span className="min-w-0 flex-1">
             <span className="flex flex-wrap items-center gap-1.5">
               <strong className="text-xs text-fg">독자 무료 스타터 마켓</strong>
-              <span className="rounded-full border border-good/35 bg-good/10 px-2 py-0.5 text-[0.55rem] font-black text-good">
+              <span className="rounded-full border border-good/35 bg-good/10 px-2 py-0.5 text-xs font-bold text-good">
                 {`${STUDIO_ORIGINAL_FREE_ASSET_PACKAGES.reduce((count, pkg) => count + pkg.includedItems.length, 0)} FREE`}
               </span>
             </span>
-            <span className="mt-0.5 block truncate text-[0.58rem] text-fg-3">
+            <span className="mt-0.5 block truncate text-xs text-fg-3">
               ToonStudio 원본 SVG · 기기 로컬
             </span>
           </span>
@@ -561,17 +561,17 @@ export function StudioOriginalAssetMarketplacePanel({
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
-              <h3 className="text-xs font-black text-fg">로컬 원본 카탈로그</h3>
-              <span className="rounded-full border border-line bg-card px-2 py-0.5 text-[0.55rem] font-semibold text-fg-3">
+              <h3 className="text-xs font-bold text-fg">로컬 원본 카탈로그</h3>
+              <span className="rounded-full border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg-3">
                 LOCAL PHASE 1
               </span>
             </div>
-            <p className="mt-1 text-[0.62rem] leading-relaxed text-fg-3">
+            <p className="mt-1 text-xs leading-relaxed text-fg-3">
               고를 수 있는 원본 SVG는 외부 마켓 상품을 복제하지 않은 ToonStudio 자체 소재예요. 결제나 클라우드 동기화 없이 이 기기에서 바로 배치해요.
             </p>
           </div>
         </div>
-        <div className="mt-2 grid grid-cols-2 gap-1 rounded-lg border border-accent/20 bg-accent-soft/35 p-1.5 text-[0.58rem] leading-snug text-fg-2">
+        <div className="mt-2 grid grid-cols-2 gap-1 rounded-lg border border-accent/20 bg-accent-soft/35 p-1.5 text-xs leading-snug text-fg-2">
           <span id={placementHelpId} className="flex min-h-11 items-center gap-1.5 rounded-md bg-panel/70 px-2">
             <Plus size={12} className="shrink-0 text-accent" aria-hidden />
             <span><strong className="font-bold text-fg">클릭·탭</strong><br />선택 컷·현재 화면</span>
@@ -630,7 +630,7 @@ export function StudioOriginalAssetMarketplacePanel({
             <Filter size={13} aria-hidden />
             필터
             {selectedCategories.length > 0 ? (
-              <span className="grid size-5 place-items-center rounded-full bg-accent text-[0.55rem] text-on-accent">
+              <span className="grid size-5 place-items-center rounded-full bg-accent text-xs text-on-accent">
                 {selectedCategories.length}
               </span>
             ) : null}
@@ -642,7 +642,7 @@ export function StudioOriginalAssetMarketplacePanel({
           hidden={!filtersOpen}
           className="mt-2 rounded-lg border border-line bg-card p-2"
         >
-          <p className="text-[0.58rem] font-bold text-fg-3">카테고리 · 복수 선택</p>
+          <p className="text-xs font-bold text-fg-3">카테고리 · 복수 선택</p>
           <div className="mt-1.5 flex flex-wrap gap-1">
             {CATEGORY_FILTERS.map((category) => {
               const selected = selectedCategories.includes(category.id);
@@ -653,7 +653,7 @@ export function StudioOriginalAssetMarketplacePanel({
                   onClick={() => toggleCategory(category.id)}
                   aria-pressed={selected}
                   className={cx(
-                    "inline-flex min-h-11 items-center gap-1 rounded-md border px-2 text-[0.6rem] font-semibold transition-colors",
+                    "inline-flex min-h-11 items-center gap-1 rounded-md border px-2 text-xs font-semibold transition-colors",
                     CONTROL_FOCUS,
                     selected
                       ? "border-accent bg-accent-soft text-accent"
@@ -666,7 +666,7 @@ export function StudioOriginalAssetMarketplacePanel({
               );
             })}
           </div>
-          <label className="mt-2 block text-[0.58rem] font-bold text-fg-3">
+          <label className="mt-2 block text-xs font-bold text-fg-3">
             이용 방식
             <select
               value={access}
@@ -689,7 +689,7 @@ export function StudioOriginalAssetMarketplacePanel({
               })}
             </select>
           </label>
-          <p className="mt-1 text-[0.55rem] leading-relaxed text-fg-3">
+          <p className="mt-1 text-xs leading-relaxed text-fg-3">
             유료와 구독 필터는 공통 마켓 모델과 배지 규칙만 준비돼 있어요. 지금 번들에는 결제 상품이 없고 결제 기능도 꺼져 있어요.
           </p>
         </div>
@@ -706,7 +706,7 @@ export function StudioOriginalAssetMarketplacePanel({
               onClick={() => setLibraryView(id)}
               aria-pressed={libraryView === id}
               className={cx(
-                "min-h-11 rounded-md px-1 text-[0.58rem] font-semibold transition-colors",
+                "min-h-11 rounded-md px-1 text-xs font-semibold transition-colors",
                 CONTROL_FOCUS,
                 libraryView === id
                   ? "bg-raised text-fg"
@@ -726,7 +726,7 @@ export function StudioOriginalAssetMarketplacePanel({
             onClick={() => setSelectedPackageId("all")}
             aria-pressed={selectedPackageId === "all"}
             className={cx(
-              "min-h-11 shrink-0 rounded-lg border px-3 text-[0.62rem] font-semibold transition-colors",
+              "min-h-11 shrink-0 rounded-lg border px-3 text-xs font-semibold transition-colors",
               CONTROL_FOCUS,
               selectedPackageId === "all"
                 ? "border-accent bg-accent-soft text-accent"
@@ -749,8 +749,8 @@ export function StudioOriginalAssetMarketplacePanel({
                   : "border-line bg-card hover:bg-raised"
               )}
             >
-              <span className="block text-[0.62rem] font-bold text-fg">{pkg.name}</span>
-              <span className="mt-0.5 block text-[0.54rem] text-fg-3">
+              <span className="block text-xs font-bold text-fg">{pkg.name}</span>
+              <span className="mt-0.5 block text-xs text-fg-3">
                 {pkg.includedItems.length}개 · v{pkg.version}
               </span>
             </button>
@@ -775,16 +775,16 @@ export function StudioOriginalAssetMarketplacePanel({
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-1.5">
-                    <strong className="truncate text-[0.66rem] text-fg">{pkg.name}</strong>
+                    <strong className="truncate text-xs text-fg">{pkg.name}</strong>
                     <PackageAccessBadge pkg={pkg} />
                     {installed ? (
-                      <span className="inline-flex min-h-6 items-center gap-1 rounded-full border border-cool/35 bg-cool/10 px-2 text-[0.55rem] font-semibold text-cool">
+                      <span className="inline-flex min-h-6 items-center gap-1 rounded-full border border-cool/35 bg-cool/10 px-2 text-xs font-semibold text-cool">
                         <Check size={10} aria-hidden />
                         로컬
                       </span>
                     ) : null}
                   </span>
-                  <span className="mt-0.5 block truncate text-[0.55rem] text-fg-3">
+                  <span className="mt-0.5 block truncate text-xs text-fg-3">
                     ToonStudio Lab · v{pkg.version} · {pkg.includedItems.length}개
                   </span>
                 </span>
@@ -795,8 +795,8 @@ export function StudioOriginalAssetMarketplacePanel({
                 />
               </summary>
               <div className="border-t border-line p-2.5">
-                <p className="text-[0.62rem] leading-relaxed text-fg-2">{pkg.summary}</p>
-                <dl className="mt-2 grid grid-cols-2 gap-1 text-[0.57rem]">
+                <p className="text-xs leading-relaxed text-fg-2">{pkg.summary}</p>
+                <dl className="mt-2 grid grid-cols-2 gap-1 text-xs">
                   <div className="rounded-md bg-panel px-2 py-1.5">
                     <dt className="font-semibold text-fg-3">출처·라이선스</dt>
                     <dd className="mt-0.5 text-fg-2">original-procedural · CC0</dd>
@@ -821,8 +821,8 @@ export function StudioOriginalAssetMarketplacePanel({
                   </div>
                 </dl>
                 <div className="mt-2 rounded-md bg-panel px-2 py-1.5">
-                  <p className="text-[0.57rem] font-semibold text-fg-3">v{pkg.version} 변경 사항</p>
-                  <p className="mt-0.5 text-[0.57rem] leading-relaxed text-fg-2">
+                  <p className="text-xs font-semibold text-fg-3">v{pkg.version} 변경 사항</p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-fg-2">
                     {pkg.changelog[0]?.changes.join(" · ")}
                   </p>
                 </div>
@@ -851,10 +851,10 @@ export function StudioOriginalAssetMarketplacePanel({
         {visibleAssets.length > 0 ? (
           <>
             <div className="mb-2 flex items-center justify-between gap-2">
-              <p className="text-[0.62rem] font-bold text-fg-2">
+              <p className="text-xs font-bold text-fg-2">
                 배치 가능한 원본 <span className="tabular-nums text-accent">{visibleAssets.length}</span>
               </p>
-              <p className="text-[0.55rem] text-fg-3">클릭 또는 드래그</p>
+              <p className="text-xs text-fg-3">클릭 또는 드래그</p>
             </div>
             <div className="grid max-h-[30rem] grid-cols-2 gap-2 overflow-y-auto overscroll-contain pr-0.5 [scrollbar-width:thin]">
               {visibleAssets.map((asset) => (
@@ -878,7 +878,7 @@ export function StudioOriginalAssetMarketplacePanel({
               <p className="mt-2 text-xs font-bold text-fg-2">
                 {frozenStatus4Text("studio.frozenStatus4.market.emptyNoAssets", "조건에 맞는 원본 소재가 없어요")}
               </p>
-              <p className="mt-1 text-[0.6rem] leading-relaxed text-fg-3">
+              <p className="mt-1 text-xs leading-relaxed text-fg-3">
                 검색어·카테고리·라이브러리 보기를 바꿔보세요.
               </p>
             </div>
@@ -886,12 +886,12 @@ export function StudioOriginalAssetMarketplacePanel({
         )}
 
         <details className="group/rights mt-3 rounded-lg border border-warn/25 bg-warn/5">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-2.5 text-[0.62rem] font-bold text-warn [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-2.5 text-xs font-bold text-warn [&::-webkit-details-marker]:hidden">
             <ShieldCheck size={14} aria-hidden />
             업로드·공유 권리 체크
             <ChevronDown size={13} className="ml-auto transition-transform group-open/rights:rotate-180" aria-hidden />
           </summary>
-          <div className="border-t border-warn/20 px-2.5 py-2 text-[0.58rem] leading-relaxed text-fg-2">
+          <div className="border-t border-warn/20 px-2.5 py-2 text-xs leading-relaxed text-fg-2">
             <ul className="grid gap-1">
               <li className="flex gap-1.5"><BadgeCheck size={12} className="mt-0.5 shrink-0 text-good" aria-hidden />직접 만든 원본·절차형 자료</li>
               <li className="flex gap-1.5"><BadgeCheck size={12} className="mt-0.5 shrink-0 text-good" aria-hidden />CC0 또는 재배포를 명시적으로 허용한 라이선스</li>
@@ -906,7 +906,7 @@ export function StudioOriginalAssetMarketplacePanel({
           </div>
         </details>
 
-        <div className="mt-2 flex items-start gap-1.5 rounded-lg border border-line bg-card px-2.5 py-2 text-[0.57rem] leading-relaxed text-fg-3">
+        <div className="mt-2 flex items-start gap-1.5 rounded-lg border border-line bg-card px-2.5 py-2 text-xs leading-relaxed text-fg-3">
           <CloudOff size={13} className="mt-0.5 shrink-0" aria-hidden />
           <span>
             패키지를 받은 상태는 이 브라우저에만 저장돼요. 로그인 동기화, 결제, 구독, 판매자 정산은 초기 체험 범위에 들어 있지 않아요.
@@ -918,7 +918,7 @@ export function StudioOriginalAssetMarketplacePanel({
             id={statusId}
             role={status.error ? "alert" : "status"}
             className={cx(
-              "mt-2 rounded-lg border px-2.5 py-2 text-[0.6rem] leading-relaxed",
+              "mt-2 rounded-lg border px-2.5 py-2 text-xs leading-relaxed",
               status.error
                 ? "border-bad/25 bg-bad/10 text-bad"
                 : "border-good/25 bg-good/10 text-good",

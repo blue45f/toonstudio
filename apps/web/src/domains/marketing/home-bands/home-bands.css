@@ -180,7 +180,7 @@
   border: 1px solid color-mix(in oklch, currentColor 26%, transparent);
   background: color-mix(in oklch, currentColor 10%, transparent);
   color: currentColor;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 750;
   line-height: 1.25;
 }
@@ -323,6 +323,12 @@
   box-shadow:
     inset 0 1px 0 var(--atelier-specular-top, color-mix(in oklch, var(--hb-on) 18%, transparent)),
     0 24px 48px -28px color-mix(in oklch, var(--hb-shade) 92%, transparent);
+}
+.hb-try-stage:has(> .hip-pad-demo) {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
 }
 
 .hb-try-placeholder {

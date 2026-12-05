@@ -1,4 +1,4 @@
-import { ChevronDown, Sparkles } from "lucide-react";
+import { ChevronDown, Compass } from "lucide-react";
 import { Suspense, useState } from "react";
 
 import type { ProductionProjectAggregate } from "@toonstudio/core/production";
@@ -48,7 +48,7 @@ export function ProductionOverviewCoverStage({ aggregate }: { readonly aggregate
         />
         <div className="min-w-0">
           <p className="text-xs font-bold tracking-[0.14em] text-accent">{bt("제작 중인 작품", "NOW IN PRODUCTION")}</p>
-          <h2 className="mt-2 text-2xl font-black tracking-tight text-fg sm:text-3xl">{aggregate.title}</h2>
+          <h2 className="mt-2 text-2xl font-bold tracking-tight text-fg sm:text-3xl">{aggregate.title}</h2>
           {logline ? <p className="mt-3 max-w-2xl text-base leading-7 text-fg-2">{logline}</p> : null}
         </div>
       </div>
@@ -60,7 +60,7 @@ export function ProductionOverviewCoverStage({ aggregate }: { readonly aggregate
         >
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-bold text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
             <span className="flex min-w-0 items-center gap-2.5">
-              <Sparkles className="size-4 shrink-0 text-accent" aria-hidden="true" />
+              <Compass className="size-4 shrink-0 text-accent" aria-hidden="true" />
               <span className="min-w-0 [word-break:keep-all]">
                 {bt(
                   "초보자용 간소화 보기, 원클릭 스타터 킷, 음성 명령, 1초 안전 복구",

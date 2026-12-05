@@ -1,5 +1,8 @@
 // @vitest-environment jsdom
 
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -103,5 +106,19 @@ describe("PwaOfflinePage", () => {
       ? "연결이 돌아오면 저장 상태와 필요한 동기화를 확인해 주세요."
       : "When the connection returns, check the save status and any required sync.")).toBeTruthy();
     expect(container.textContent).not.toMatch(/사라지지 않아요|자동으로 올라가요|never lost|uploads automatically/iu);
+  });
+
+  it("오프라인 CSS는 원시 HEX와 보라(270~320°) 없이 draw·3d 안료 CTA와 라이트/다크 시맨틱 대비를 유지한다", () => {
+    const css = readFileSync(resolve(__dirname, "./pwa-offline.css"), "utf8").replace(/\/\*[\s\S]*?\*\//gu, "");
+    expect(css.match(/#[0-9a-fA-F]{3,8}\b/gu) ?? []).toEqual([]);
+    const violetHues = Array.from(css.matchAll(/oklch\(\s*[0-9.]+\s+[0-9.]+\s+([0-9.]+)/gu))
+      .map((match) => Number.parseFloat(match[1] ?? ""))
+      .filter((hue) => Number.isFinite(hue) && hue >= 270 && hue <= 320);
+    expect(violetHues).toEqual([]);
+    expect(css).toContain("var(--spectrum-pigment-draw");
+    expect(css).toContain("var(--spectrum-pigment-3d");
+    expect(css).toContain("color: var(--color-bad);");
+    expect(css).toContain("color: var(--color-good);");
+    expect(css).toContain("min-height: 48px;");
   });
 });

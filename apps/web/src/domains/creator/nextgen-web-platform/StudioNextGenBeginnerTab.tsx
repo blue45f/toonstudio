@@ -106,7 +106,7 @@ export function StudioNextGenBeginnerTab({
       <div className="nextgen-hub__card space-y-3 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h4 className="text-sm font-black text-fg">
+            <h4 className="text-sm font-bold text-fg">
               {bt("60초 ‘첫 1컷 완성’ 인터랙티브 가이드", "60-Second ‘First Panel’ Guide")}
             </h4>
             <p className="mt-0.5 text-xs text-fg-2 tabular-nums">
@@ -164,9 +164,9 @@ export function StudioNextGenBeginnerTab({
                 >
                   <span className="flex w-full items-center justify-between gap-1 font-extrabold text-fg">
                     <span>{bt(step.titleKo, step.titleEn)}</span>
-                    <span className="text-[0.65rem] text-fg-3 tabular-nums">{step.badgeKo}</span>
+                    <span className="text-xs text-fg-3 tabular-nums">{step.badgeKo}</span>
                   </span>
-                  <span className="mt-1 text-[0.68rem] text-fg-2">
+                  <span className="mt-1 text-xs text-fg-2">
                     {isDone ? bt("완료됨", "Done") : isCurrent ? bt("진행 중", "Current") : bt("대기", "Up next")}
                   </span>
                 </button>
@@ -237,7 +237,7 @@ export function StudioNextGenBeginnerTab({
       <div className="nextgen-hub__card space-y-3 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h4 className="flex items-center gap-1.5 text-sm font-black text-fg">
+            <h4 className="flex items-center gap-1.5 text-sm font-bold text-fg">
               <Smartphone size={15} className="text-accent" aria-hidden="true" />
               {bt("모바일 한손 엄지 독 (320~430px 최적화)", "Mobile Thumb-Zone 5-Action Dock")}
             </h4>

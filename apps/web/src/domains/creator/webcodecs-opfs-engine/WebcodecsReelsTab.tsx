@@ -132,7 +132,7 @@ export function WebcodecsReelsTab({ onNotify }: WebcodecsReelsTabProps): ReactEl
       {/* 핵심 진단 지표 */}
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] text-fg-3">선택 프로파일의 설정 지원</div>
+          <div className="text-xs text-fg-3">선택 프로파일의 설정 지원</div>
           <div className="mt-1 text-xs font-bold text-fg">
             {probeReport?.recommendedMode === "webcodecs-hardware"
               ? "하드웨어 선호 설정 지원"
@@ -142,19 +142,19 @@ export function WebcodecsReelsTab({ onNotify }: WebcodecsReelsTabProps): ReactEl
           </div>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] text-fg-3">목표 비트레이트 · 프레임 예산</div>
+          <div className="text-xs text-fg-3">목표 비트레이트 · 프레임 예산</div>
           <div className="mt-1 text-xs font-bold tabular-nums text-fg">
             {(activePreset.targetBitrateBps / 1_000_000).toFixed(1)} Mbps · {schedulePlan.frameBudgetMs}ms/f
           </div>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] text-fg-3">15초 예상 용량 · GOP</div>
+          <div className="text-xs text-fg-3">15초 예상 용량 · GOP</div>
           <div className="mt-1 text-xs font-bold tabular-nums text-fg">
             {probeReport ? `${probeReport.estimatedMegabytesFor15s} MB` : "-"} · {schedulePlan.gopCount} GOP
           </div>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] text-fg-3">실행 프로브 범위</div>
+          <div className="text-xs text-fg-3">실행 프로브 범위</div>
           <div className="mt-1 text-xs font-bold text-fg">
             64×64 합성 샘플 · 영상 출력 없음
           </div>
@@ -209,7 +209,7 @@ export function WebcodecsReelsTab({ onNotify }: WebcodecsReelsTabProps): ReactEl
                     className={toneClass}
                     strokeWidth={1.5}
                   />
-                  <text x={cx + 8} y={cy + 16} className="fill-fg text-[10px] font-semibold">
+                  <text x={cx + 8} y={cy + 16} className="fill-fg text-xs font-semibold">
                     {layer.nameKo} (Z={layer.depthZ.toFixed(2)} · ×{layer.parallaxGain})
                   </text>
                 </g>
@@ -250,12 +250,12 @@ export function WebcodecsReelsTab({ onNotify }: WebcodecsReelsTabProps): ReactEl
               >
                 <div className="min-w-0">
                   <div className="font-semibold text-fg">{entry.candidate.labelKo}</div>
-                  <div className="text-[11px] tabular-nums text-fg-3">
+                  <div className="text-xs tabular-nums text-fg-3">
                     {entry.candidate.codecString} · {(entry.effectiveBitrateBps / 1_000_000).toFixed(1)} Mbps
                   </div>
                 </div>
                 <span
-                  className={`shrink-0 rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
+                  className={`shrink-0 rounded-md border px-2 py-0.5 text-xs font-semibold ${
                     entry.hardwareSupported
                       ? "border-good/40 bg-good/15 text-good"
                       : entry.softwareSupported

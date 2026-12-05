@@ -257,7 +257,7 @@ function DraftTextarea({
 
 function FieldLabel({ htmlFor, children }: { htmlFor: string; children: React.ReactNode }) {
   return (
-    <label htmlFor={htmlFor} className="mb-1 block text-[0.7rem] font-semibold text-fg-2">
+    <label htmlFor={htmlFor} className="mb-1 block text-xs font-semibold text-fg-2">
       {children}
     </label>
   );
@@ -265,7 +265,7 @@ function FieldLabel({ htmlFor, children }: { htmlFor: string; children: React.Re
 
 function FieldHelp({ id, children }: { id: string; children: React.ReactNode }) {
   return (
-    <p id={id} className="mt-1 text-[0.65rem] leading-relaxed text-fg-2">
+    <p id={id} className="mt-1 text-xs leading-relaxed text-fg-2">
       {children}
     </p>
   );
@@ -322,7 +322,7 @@ export function StudioContinuityMetadataEditor({
     >
       <fieldset disabled={disabled}>
         <legend className="px-1 text-xs font-bold text-fg">장면 설정</legend>
-        <p className="mt-1 max-w-[70ch] text-[0.68rem] leading-relaxed text-fg-2">
+        <p className="mt-1 max-w-[70ch] text-xs leading-relaxed text-fg-2">
           이 장면에서 분명히 드러난 사실만 적어 주세요. 이름과 상태는 공백을 정리하고 중복을 없앤 뒤 저장해요.
         </p>
 
@@ -402,7 +402,7 @@ export function StudioContinuityMetadataEditor({
 
       <fieldset disabled={disabled} className={cn("border-t border-line", compact ? "mt-3 pt-3" : "mt-4 pt-4")}>
         <legend className="px-1 text-xs font-bold text-fg">전환 설명</legend>
-        <p className="mt-1 max-w-[70ch] text-[0.68rem] leading-relaxed text-fg-2">
+        <p className="mt-1 max-w-[70ch] text-xs leading-relaxed text-fg-2">
           바로 앞 장면과 값이 일부러 달라졌다면 이유를 남겨 주세요. 이유를 적은 변화는 연속성 경고에서 빠져요.
         </p>
 

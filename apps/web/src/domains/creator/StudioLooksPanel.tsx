@@ -24,7 +24,7 @@ import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
 const CHIP_CLASS =
-  "rounded-md border border-line bg-card px-2 py-0.5 text-[0.6rem] text-fg-2 transition-colors hover:bg-raised hover:text-fg";
+  "rounded-md border border-line bg-card px-2 py-0.5 text-xs text-fg-2 transition-colors hover:bg-raised hover:text-fg";
 
 const CATEGORY_ORDER: StudioLookCategory[] = ["만화", "시네마틱", "빈티지", "감성", "흑백", "실험"];
 
@@ -91,7 +91,7 @@ export function StudioLooksPanel({
 
   return (
     <div className="space-y-2">
-      <p className="text-[0.66rem] font-semibold text-fg-3 uppercase tracking-wider">원클릭 룩 (Looks)</p>
+      <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">원클릭 룩 (Looks)</p>
 
       <StudioDrawingStyleEditor imageTarget onApply={(_description, recipe) => {
         const look = imageLookForDrawingStyle(recipe);
@@ -132,7 +132,7 @@ export function StudioLooksPanel({
         </button>
       </div>
 
-      <div className="grid gap-1 text-[0.66rem] text-fg-2">
+      <div className="grid gap-1 text-xs text-fg-2">
         <div className="flex items-center justify-between gap-2">
           <label htmlFor={strengthId} className="font-semibold">
             {t("studio.looks.strength", STUDIO_LOOK_STRENGTH_I18N_KO["studio.looks.strength"])}
@@ -151,7 +151,7 @@ export function StudioLooksPanel({
           onChange={(event) => changeStrength(Number(event.currentTarget.value))}
           className="w-full cursor-pointer accent-accent"
         />
-        <p id={strengthHintId} className="text-[0.6rem] text-fg-3">
+        <p id={strengthHintId} className="text-xs text-fg-3">
           {lastLook
             ? t("studio.looks.strengthHint", { label: lastLook.label }, STUDIO_LOOK_STRENGTH_I18N_KO["studio.looks.strengthHint"])
             : t("studio.looks.strengthIdle", STUDIO_LOOK_STRENGTH_I18N_KO["studio.looks.strengthIdle"])}
@@ -167,7 +167,7 @@ export function StudioLooksPanel({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="룩 검색…"
-            className="min-h-9 w-full rounded-lg border border-line bg-card py-1.5 pl-7 pr-2 text-[0.7rem] text-fg placeholder:text-fg-3"
+            className="min-h-9 w-full rounded-lg border border-line bg-card py-1.5 pl-7 pr-2 text-xs text-fg placeholder:text-fg-3"
           />
         </label>
         <button
@@ -175,7 +175,7 @@ export function StudioLooksPanel({
           aria-pressed={favoritesOnly}
           onClick={() => setFavoritesOnly((value) => !value)}
           className={cn(
-            "inline-flex min-h-9 items-center gap-1 rounded-lg border px-2 text-[0.65rem] font-semibold",
+            "inline-flex min-h-9 items-center gap-1 rounded-lg border px-2 text-xs font-semibold",
             favoritesOnly
               ? "border-accent/50 bg-accent-soft text-accent"
               : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg"
@@ -188,7 +188,7 @@ export function StudioLooksPanel({
 
       {recentLooks.length > 0 && !favoritesOnly && !q ? (
         <div className="space-y-1">
-          <p className="text-[0.6rem] font-medium text-fg-3 uppercase tracking-wide">최근</p>
+          <p className="text-xs font-medium text-fg-3 uppercase tracking-wide">최근</p>
           <div className="flex flex-wrap gap-1.5">
             {recentLooks.map((look) => (
               <button
@@ -206,7 +206,7 @@ export function StudioLooksPanel({
       ) : null}
 
       {filtered.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-line bg-card/40 px-3 py-4 text-center text-[0.7rem] text-fg-3">
+        <p className="rounded-lg border border-dashed border-line bg-card/40 px-3 py-4 text-center text-xs text-fg-3">
           {favoritesOnly ? r3c07StatusText("studio.panelStatus.r3c07.looks.favoritesEmpty", "즐겨찾기한 룩이 없어요. 별 아이콘으로 추가해 보세요.") : r3c07StatusText("studio.panelStatus.r3c07.looks.searchEmpty", "검색 결과가 없어요.")}
         </p>
       ) : (
@@ -215,7 +215,7 @@ export function StudioLooksPanel({
           if (looks.length === 0) return null;
           return (
             <div key={category} className="space-y-1">
-              <p className="text-[0.6rem] font-medium text-fg-3 uppercase tracking-wide">{category}</p>
+              <p className="text-xs font-medium text-fg-3 uppercase tracking-wide">{category}</p>
               <div className="flex flex-wrap gap-1.5">
                 {looks.map((look) => {
                   const effectId = lookEffectId(look.id);

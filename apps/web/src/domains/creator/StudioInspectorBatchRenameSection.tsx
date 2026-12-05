@@ -121,7 +121,7 @@ export function StudioInspectorBatchRenameSection({
           <Tag size={14} className="shrink-0 text-accent" aria-hidden />
           <span className="min-w-0">
             <span className="block text-xs font-bold text-fg">일괄 이름 변경</span>
-            <span className="block truncate text-[0.6875rem] font-medium text-fg-3">
+            <span className="block truncate text-xs font-medium text-fg-3">
               미리보기 후 {selectedIds.length}개를 한 번에 적용
             </span>
           </span>
@@ -175,7 +175,7 @@ export function StudioInspectorBatchRenameSection({
 
             {mode === "template" ? (
               <>
-                <label className="grid gap-1 text-[0.6875rem] font-bold text-fg-3">
+                <label className="grid gap-1 text-xs font-bold text-fg-3">
                   이름 형식
                   <input
                     type="text"
@@ -191,10 +191,10 @@ export function StudioInspectorBatchRenameSection({
                     className={inputClass}
                   />
                 </label>
-                <p className="text-[0.6875rem] leading-relaxed text-fg-3">
+                <p className="text-xs leading-relaxed text-fg-3">
                   <code>{"{n}"}</code> 번호 · <code>{"{type}"}</code> 요소 유형 · <code>{"{name}"}</code> 현재 이름
                 </p>
-                <label className="grid gap-1 text-[0.6875rem] font-bold text-fg-3">
+                <label className="grid gap-1 text-xs font-bold text-fg-3">
                   번호 순서
                   <select
                     value={order}
@@ -213,7 +213,7 @@ export function StudioInspectorBatchRenameSection({
                   </select>
                 </label>
                 <div className="grid grid-cols-3 gap-1.5">
-                  <label className="grid gap-1 text-[0.6875rem] font-bold text-fg-3">
+                  <label className="grid gap-1 text-xs font-bold text-fg-3">
                     시작
                     <input
                       type="number"
@@ -228,7 +228,7 @@ export function StudioInspectorBatchRenameSection({
                       className={inputClass}
                     />
                   </label>
-                  <label className="grid gap-1 text-[0.6875rem] font-bold text-fg-3">
+                  <label className="grid gap-1 text-xs font-bold text-fg-3">
                     증가
                     <input
                       type="number"
@@ -243,7 +243,7 @@ export function StudioInspectorBatchRenameSection({
                       className={inputClass}
                     />
                   </label>
-                  <label className="grid gap-1 text-[0.6875rem] font-bold text-fg-3">
+                  <label className="grid gap-1 text-xs font-bold text-fg-3">
                     자릿수
                     <input
                       type="number"
@@ -264,7 +264,7 @@ export function StudioInspectorBatchRenameSection({
               </>
             ) : (
               <>
-                <label className="grid gap-1 text-[0.6875rem] font-bold text-fg-3">
+                <label className="grid gap-1 text-xs font-bold text-fg-3">
                   찾을 문자열
                   <input
                     type="text"
@@ -279,7 +279,7 @@ export function StudioInspectorBatchRenameSection({
                     className={inputClass}
                   />
                 </label>
-                <label className="grid gap-1 text-[0.6875rem] font-bold text-fg-3">
+                <label className="grid gap-1 text-xs font-bold text-fg-3">
                   바꿀 문자열
                   <input
                     type="text"
@@ -313,15 +313,15 @@ export function StudioInspectorBatchRenameSection({
 
             <div className="rounded-lg border border-line/70 bg-card/70 p-2" aria-label="이름 변경 미리보기">
               <div className="mb-1.5 flex items-center justify-between gap-2">
-                <p className="text-[0.6875rem] font-bold text-fg">미리보기</p>
-                <span className="text-[0.6875rem] font-semibold tabular-nums text-fg-3">
+                <p className="text-xs font-bold text-fg">미리보기</p>
+                <span className="text-xs font-semibold tabular-nums text-fg-3">
                   {plan.previews.length}개
                 </span>
               </div>
               {preview.length > 0 ? (
                 <ol className="space-y-1">
                   {preview.map((item) => (
-                    <li key={item.id} className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1 text-[0.6875rem]">
+                    <li key={item.id} className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1 text-xs">
                       <span className="truncate text-fg-3" title={item.currentName}>{item.currentName}</span>
                       <span aria-hidden className="text-fg-3">→</span>
                       <span className="truncate font-semibold text-fg" title={item.nextName}>{item.nextName || "(빈 이름)"}</span>
@@ -329,21 +329,21 @@ export function StudioInspectorBatchRenameSection({
                   ))}
                 </ol>
               ) : (
-                <p className="text-[0.6875rem] leading-relaxed text-fg-3">입력하면 바뀔 이름을 먼저 보여 줘요.</p>
+                <p className="text-xs leading-relaxed text-fg-3">입력하면 바뀔 이름을 먼저 보여 줘요.</p>
               )}
               {remainingPreviewCount > 0 ? (
-                <p className="mt-1 text-[0.6875rem] font-medium text-fg-3">외 {remainingPreviewCount}개</p>
+                <p className="mt-1 text-xs font-medium text-fg-3">외 {remainingPreviewCount}개</p>
               ) : null}
             </div>
 
             {plan.kind === "changed" && plan.duplicateNames.length > 0 ? (
-              <p className="flex items-start gap-1.5 rounded-lg bg-warn/10 px-2 py-1.5 text-[0.6875rem] leading-relaxed text-warn">
+              <p className="flex items-start gap-1.5 rounded-lg bg-warn/10 px-2 py-1.5 text-xs leading-relaxed text-warn">
                 <AlertTriangle size={13} className="mt-0.5 shrink-0" aria-hidden />
                 같은 이름이 {plan.duplicateNames.length}개 생겨요. 이름이 겹쳐도 되지만 구분하기 어려울 수 있어요.
               </p>
             ) : null}
 
-            <p id={statusId} aria-live="polite" className="min-h-4 text-[0.6875rem] leading-relaxed text-fg-3">
+            <p id={statusId} aria-live="polite" className="min-h-4 text-xs leading-relaxed text-fg-3">
               {status ?? planReason ?? "미리보기를 확인한 뒤 한 번에 적용해요."}
             </p>
 

@@ -7,7 +7,7 @@
  * ③ 3종 대안 프리셋 원클릭 전환 + 빈칸 발생 시 즉시 추천값 1클릭 채움 가드를 제공한다.
  */
 
-import { RotateCcw, Sparkles, Wand2 } from "lucide-react";
+import { RotateCcw, Compass, Wand2 } from "lucide-react";
 import type { ReactNode } from "react";
 
 import {
@@ -149,7 +149,7 @@ export function StudioSmartFieldGuide({
       ) : null}
 
       <p className="ts-smart-field__why">
-        <Sparkles size={13} aria-hidden="true" /> <strong>추천 근거:</strong> {field.recommendedWhy}
+        <Compass size={13} aria-hidden="true" /> <strong>추천 근거:</strong> {field.recommendedWhy}
       </p>
 
       <div

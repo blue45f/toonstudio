@@ -201,7 +201,7 @@ export function NextgenLabSettingsSection() {
         <h2 id="nextgen-lab-heading" className="text-base font-semibold">
           {bi("실험 기능", "Experimental features")}
         </h2>
-        <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-bold text-accent">
+        <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent">
           {bi("실험", "Beta")}
         </span>
       </div>
@@ -257,7 +257,7 @@ export function NextgenLabSettingsSection() {
               </div>
               <span
                 className={cn(
-                  "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold",
+                  "shrink-0 rounded-full px-2 py-0.5 text-xs font-bold",
                   supported ? "bg-accent-soft text-accent" : "bg-raised text-fg-3",
                 )}
               >

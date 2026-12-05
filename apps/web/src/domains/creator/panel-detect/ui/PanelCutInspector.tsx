@@ -65,7 +65,7 @@ export function PanelCutInspector(props: PanelCutInspectorProps): ReactElement {
 
   return (
     <div className={cn(PANEL_SUBSURFACE, "grid gap-3")}>
-      <p className="text-sm font-black text-fg">{t("panelImport.inspector.title", { order })}</p>
+      <p className="text-sm font-bold text-fg">{t("panelImport.inspector.title", { order })}</p>
       {/* 값이 바뀌면(끌기·되돌리기) 입력칸을 새 값으로 다시 만든다 — 상태 복제 없이 항상 현재 컷과 일치한다. */}
       <div key={`${panel.id}:${panel.x}:${panel.y}:${panel.width}:${panel.height}`} className="grid grid-cols-2 gap-2">
         {FIELDS.map((field) => (

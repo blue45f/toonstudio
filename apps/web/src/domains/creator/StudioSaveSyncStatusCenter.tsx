@@ -355,7 +355,7 @@ export function StudioSaveSyncStatusCenter({
           <div data-studio-drawing-save-header={drawing ? "true" : undefined} className={drawing ? "studio-drawing-dialog-header" : "flex items-center justify-between border-b border-line/50 pb-2"}>
             <div>
               <p className="font-semibold text-fg">{drawing ? bi("저장과 복구", "Save and recovery") : "저장 상태"}</p>
-              <p className="mt-0.5 text-[0.72rem] text-fg-3">
+              <p className="mt-0.5 text-xs text-fg-3">
                 내 작업이 어디까지 안전하게 보관됐는지 확인해요.
               </p>
             </div>
@@ -438,7 +438,7 @@ export function StudioSaveSyncStatusCenter({
             <summary className="flex min-h-11 cursor-pointer items-center px-2.5 py-2 text-xs font-semibold text-fg-2">
               고급 진단 보기
             </summary>
-            <div className="space-y-2 border-t border-line/60 px-2.5 py-2 text-[0.68rem] text-fg-3">
+            <div className="space-y-2 border-t border-line/60 px-2.5 py-2 text-xs text-fg-3">
               <p className="flex items-center justify-between gap-3">
                 <span className="flex items-center gap-1.5">
                   <Database className="size-3.5" aria-hidden />

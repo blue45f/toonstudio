@@ -633,7 +633,7 @@ export function StudioVrmHairTransplantPanel({
               />
               <div className="min-w-0 space-y-0.5">
                 <div className="text-xs font-semibold text-fg">{isEn ? swatch.en : swatch.ko}</div>
-                <div className="text-[11px] text-fg-2 tabular-nums">{formatOklchCompact(swatch.color)}</div>
+                <div className="text-xs text-fg-2 tabular-nums">{formatOklchCompact(swatch.color)}</div>
               </div>
             </div>
           ))}

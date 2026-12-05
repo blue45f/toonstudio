@@ -12,7 +12,7 @@ import {
   Download,
   FileCheck2,
   Scissors,
-  Sparkles,
+  Compass,
   Wand2,
 } from "lucide-react";
 import { useMemo, useState, type ReactElement } from "react";
@@ -178,15 +178,15 @@ export function StudioCreatorPlusSuitePanel({
     <section
       aria-label="크리에이터 플러스 통합 워크스페이스"
       data-testid="studio-tooning-plus-suite-panel"
-      className="flex flex-col gap-2.5 rounded-xl border border-accent/45 bg-card/90 p-3 text-[0.65rem] text-fg"
+      className="flex flex-col gap-2.5 rounded-xl border border-accent/45 bg-card/90 p-3 text-xs text-fg"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
-          <Sparkles size={14} className="text-accent" aria-hidden />
-          <strong className="text-xs font-black text-fg">
+          <Compass size={14} className="text-accent" aria-hidden />
+          <strong className="text-xs font-bold text-fg">
             크리에이터 플러스 7종 도구 통합 워크스페이스
           </strong>
-          <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[0.58rem] font-bold text-accent">
+          <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent">
             {CREATOR_PLUS_SERVICES.length}개 서비스 완전 내장
           </span>
         </div>
@@ -210,7 +210,7 @@ export function StudioCreatorPlusSuitePanel({
                 aria-selected={active}
                 onClick={() => setServiceTab(tab.id)}
                 className={cn(
-                  "inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[0.61rem] font-bold",
+                  "inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-xs font-bold",
                   STUDIO_EASE,
                   STUDIO_FOCUS_RING,
                   active
@@ -243,7 +243,7 @@ export function StudioCreatorPlusSuitePanel({
                   type="button"
                   aria-pressed={tgAgent === ag.id}
                   onClick={() => setTgAgent(ag.id)}
-                  className={`rounded border px-2 py-0.5 text-[0.6rem] font-bold ${
+                  className={`rounded border px-2 py-0.5 text-xs font-bold ${
                     tgAgent === ag.id
                       ? "border-accent bg-accent-soft text-accent"
                       : "border-line bg-card text-fg-2"
@@ -257,14 +257,14 @@ export function StudioCreatorPlusSuitePanel({
               <button
                 type="button"
                 onClick={() => handleAddCharacterConcept("male")}
-                className="rounded border border-line bg-raised px-2 py-0.5 text-[0.58rem] font-semibold text-fg-2"
+                className="rounded border border-line bg-raised px-2 py-0.5 text-xs font-semibold text-fg-2"
               >
                 + 남주인공 설정 추천 추가
               </button>
               <button
                 type="button"
                 onClick={() => handleAddCharacterConcept("female")}
-                className="rounded border border-line bg-raised px-2 py-0.5 text-[0.58rem] font-semibold text-fg-2"
+                className="rounded border border-line bg-raised px-2 py-0.5 text-xs font-semibold text-fg-2"
               >
                 + 여주인공 설정 추천 추가
               </button>
@@ -277,14 +277,14 @@ export function StudioCreatorPlusSuitePanel({
                 key={sample.id}
                 type="button"
                 onClick={() => setTgCanvasText(`[C#1] ${sample.promptText}`)}
-                className="rounded border border-line bg-raised px-2 py-0.5 text-[0.58rem] text-fg-2 hover:border-accent"
+                className="rounded border border-line bg-raised px-2 py-0.5 text-xs text-fg-2 hover:border-accent"
               >
                 예시: {sample.titleKo} ({sample.genreKo})
               </button>
             ))}
           </div>
 
-          <div className="rounded-lg border border-accent/30 bg-accent-soft/30 px-2.5 py-1.5 text-[0.6rem]">
+          <div className="rounded-lg border border-accent/30 bg-accent-soft/30 px-2.5 py-1.5 text-xs">
             <strong className="text-accent">AI 전개 제안 (ReceiveSuggestion):</strong>{" "}
             {tgSuggestion.plotSuggestion}
           </div>
@@ -301,7 +301,7 @@ export function StudioCreatorPlusSuitePanel({
                   type="button"
                   data-testid="tg-apply-split-cuts-to-storyboard-btn"
                   onClick={() => onApplyScript(activeCuts.map((c) => c.description).join("\n"))}
-                  className="rounded border border-accent bg-accent px-2 py-0.5 text-[0.6rem] font-bold text-on-accent"
+                  className="rounded border border-accent bg-accent px-2 py-0.5 text-xs font-bold text-on-accent"
                 >
                   분할된 {activeCuts.length}개 컷 콘티 대본에 즉시 적용
                 </button>
@@ -314,7 +314,7 @@ export function StudioCreatorPlusSuitePanel({
                 return (
                   <div
                     key={cut.markerCode}
-                    className="flex flex-wrap items-center justify-between gap-1.5 rounded border border-line bg-card px-2 py-1 text-[0.6rem]"
+                    className="flex flex-wrap items-center justify-between gap-1.5 rounded border border-line bg-card px-2 py-1 text-xs"
                   >
                     <div className="flex min-w-0 flex-1 items-center gap-1.5">
                       <span className="rounded bg-accent-soft px-1.5 py-0.5 font-mono font-bold text-accent">
@@ -329,10 +329,10 @@ export function StudioCreatorPlusSuitePanel({
                             updateTgSplitCutDescription(activeCuts, cut.cutIndex, e.target.value),
                           )
                         }
-                        className="min-w-0 flex-1 rounded border border-line bg-field px-1.5 py-0.5 text-[0.6rem]"
+                        className="min-w-0 flex-1 rounded border border-line bg-field px-1.5 py-0.5 text-xs"
                       />
                     </div>
-                    <div className="flex items-center gap-1 text-[0.56rem] text-fg-3">
+                    <div className="flex items-center gap-1 text-xs text-fg-3">
                       {tdSpec ? (
                         <span>
                           3D: {tdSpec.cameraShotSize} · {tdSpec.cameraAngle} · {tdSpec.cameraLens}
@@ -357,7 +357,7 @@ export function StudioCreatorPlusSuitePanel({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-line bg-card px-2 py-1.5">
-            <div className="flex flex-wrap items-center gap-1.5 text-[0.6rem]">
+            <div className="flex flex-wrap items-center gap-1.5 text-xs">
               <label>
                 폰트(9종):
                 <select
@@ -407,14 +407,14 @@ export function StudioCreatorPlusSuitePanel({
             <button
               type="button"
               onClick={handleRunTgExport}
-              className="inline-flex items-center gap-1 rounded border border-accent bg-accent-soft px-2 py-0.5 text-[0.6rem] font-bold text-accent"
+              className="inline-flex items-center gap-1 rounded border border-accent bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent"
             >
               <Download size={11} aria-hidden />
               스토리 내보내기 & 노하우 발행
             </button>
           </div>
           {tgLastExportSummary ? (
-            <p className="text-[0.58rem] font-semibold text-good">{tgLastExportSummary}</p>
+            <p className="text-xs font-semibold text-good">{tgLastExportSummary}</p>
           ) : null}
         </div>
       )}
@@ -428,9 +428,9 @@ export function StudioCreatorPlusSuitePanel({
                 <Camera size={12} className="text-accent" aria-hidden />
                 다각도 카메라 생성기 (8방위 × 5고도 × 3거리 · &lt;sks&gt; 토큰)
               </span>
-              <span className="font-mono text-[0.58rem] text-accent">{multiAnglePrompt}</span>
+              <span className="font-mono text-xs text-accent">{multiAnglePrompt}</span>
             </div>
-            <div className="grid grid-cols-3 gap-1.5 text-[0.6rem]">
+            <div className="grid grid-cols-3 gap-1.5 text-xs">
               <label className="flex flex-col gap-0.5">
                 방위각 (Azimuth)
                 <select
@@ -482,7 +482,7 @@ export function StudioCreatorPlusSuitePanel({
           </div>
 
           <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
-            <div className="rounded border border-line bg-card p-2 text-[0.6rem]">
+            <div className="rounded border border-line bg-card p-2 text-xs">
               <strong className="block text-fg">
                 3D 마네킹 ({ED_MANNEQUIN_19_MIXAMO_JOINTS.length}관절 · {ED_MANNEQUIN_10_FINGERS.length}손가락)
               </strong>
@@ -498,7 +498,7 @@ export function StudioCreatorPlusSuitePanel({
               </select>
             </div>
 
-            <div className="rounded border border-line bg-card p-2 text-[0.6rem]">
+            <div className="rounded border border-line bg-card p-2 text-xs">
               <strong className="block text-fg">AI 엑스포 웹캠 7종 화풍 변환</strong>
               <select
                 aria-label="AI 엑스포 웹캠 화풍 선택"
@@ -514,7 +514,7 @@ export function StudioCreatorPlusSuitePanel({
               </select>
             </div>
 
-            <div className="rounded border border-line bg-card p-2 text-[0.6rem]">
+            <div className="rounded border border-line bg-card p-2 text-xs">
               <strong className="block text-fg">
                 AI 보이스 TTS ({ED_TTS_SUPPORTED_LANGUAGES.length}개 언어 · 필터 스냅{" "}
                 {snapEdImageFilterValue(3)})
@@ -534,7 +534,7 @@ export function StudioCreatorPlusSuitePanel({
             </div>
           </div>
 
-          <div className="rounded-lg border border-line bg-card p-2 text-[0.6rem]">
+          <div className="rounded-lg border border-line bg-card p-2 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-1.5">
               <div className="flex items-center gap-1.5">
                 <strong className="text-fg">매직 (MG) 스타일 & 후처리 비트마스크:</strong>
@@ -628,7 +628,7 @@ export function StudioCreatorPlusSuitePanel({
                     </option>
                   ))}
                 </select>
-                <span className="font-mono text-[0.56rem] text-good">
+                <span className="font-mono text-xs text-good">
                   {retouchJob.valid ? `합성 준비 (${retouchJob.acceptedImages.length}장)` : retouchJob.reasonKo}
                 </span>
               </div>

@@ -565,7 +565,7 @@ export function StudioFreshIdeasV2WorkbenchCard({
       </div>
 
       {pipeline.audit.violations.length > 0 && (
-        <div data-testid="fresh-ideas-audit-violations" className="rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-[11px] text-fg-2">
+        <div data-testid="fresh-ideas-audit-violations" className="rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-xs text-fg-2">
           {pipeline.audit.violations.map((v, idx) => (
             <p key={`${v.code}-${idx}`} className="font-mono">[{v.code}] {v.detailKo}</p>
           ))}
@@ -624,7 +624,7 @@ export function StudioFreshIdeasV2WorkbenchCard({
             <Layers size={14} strokeWidth={1.5} className="shrink-0" aria-hidden />
             <span>3대 랩스 통합 리믹스</span>
             {pipeline.crossLabsTelemetryState === "missing" && (
-              <span data-testid="fresh-ideas-cross-labs-status-badge" className="rounded border border-warn/40 bg-warn/10 px-1.5 py-0.5 font-mono text-[11px] text-warn">[측정 필요]</span>
+              <span data-testid="fresh-ideas-cross-labs-status-badge" className="rounded border border-warn/40 bg-warn/10 px-1.5 py-0.5 font-mono text-xs text-warn">[측정 필요]</span>
             )}
           </button>
 
@@ -674,7 +674,7 @@ export function StudioFreshIdeasV2WorkbenchCard({
             >
               <div className="flex w-full items-center justify-between gap-1">
                 <span className="rounded bg-card px-1.5 py-0.5 font-mono text-xs tabular-nums text-fg-2">{lens.indexTag}</span>
-                <span className="truncate font-mono text-[11px] tabular-nums text-fg-3">
+                <span className="truncate font-mono text-xs tabular-nums text-fg-3">
                   {lens.recommendedForUser ? `선호 · ${lens.effortTagKo}` : lens.effortTagKo}
                 </span>
               </div>

@@ -23,9 +23,9 @@ export function RangeRow({ label, value, min, max, step, display, onChange, hint
     <label className="block min-h-14 rounded-xl border border-line bg-card/55 px-3 py-2.5 transition-colors duration-150 hover:border-line-strong hover:bg-card/80">
       <span className="flex items-center justify-between gap-3 text-xs font-semibold text-fg-2">
         <span>{label}</span>
-        <span className="rounded-md bg-raised px-1.5 py-0.5 tabular-nums text-[0.7rem] text-fg">{display}</span>
+        <span className="rounded-md bg-raised px-1.5 py-0.5 tabular-nums text-xs text-fg">{display}</span>
       </span>
-      {hint ? <span className="mt-0.5 block text-[0.65rem] leading-relaxed text-fg-3">{hint}</span> : null}
+      {hint ? <span className="mt-0.5 block text-xs leading-relaxed text-fg-3">{hint}</span> : null}
       <input
         type="range"
         min={min}
@@ -61,7 +61,7 @@ export function ToggleRow({ label, description, checked, onChange }: ToggleRowPr
     >
       <span>
         <span className="block text-xs font-semibold text-fg-2">{label}</span>
-        <span className="block text-[0.65rem] leading-relaxed text-fg-3">{description}</span>
+        <span className="block text-xs leading-relaxed text-fg-3">{description}</span>
       </span>
       <SwitchIndicator checked={checked} />
     </button>

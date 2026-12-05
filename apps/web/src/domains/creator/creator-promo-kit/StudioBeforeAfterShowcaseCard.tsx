@@ -353,20 +353,20 @@ export function StudioBeforeAfterShowcaseCard({
       <header className="flex items-start justify-between gap-2 border-b border-line/60 pb-2">
         <div className="min-w-0 space-y-0.5">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="rounded-md border border-line bg-panel px-1.5 py-0.5 text-[0.65rem] font-semibold text-fg-2">
+            <span className="rounded-md border border-line bg-panel px-1.5 py-0.5 text-xs font-semibold text-fg-2">
               {categoryLabel}
             </span>
-            <span className="text-[0.68rem] text-fg-3">{asset.creatorHandle}</span>
+            <span className="text-xs text-fg-3">{asset.creatorHandle}</span>
           </div>
           <h3 className="text-sm font-semibold leading-[1.35] tracking-[-0.01em] text-fg">
             {asset.title}
           </h3>
           {!compact ? (
-            <p className="text-[0.72rem] leading-[1.5] text-fg-2">{asset.summary}</p>
+            <p className="text-xs leading-[1.5] text-fg-2">{asset.summary}</p>
           ) : null}
         </div>
         <span
-          className="shrink-0 rounded-md bg-panel px-2 py-1 text-[0.7rem] font-semibold tabular-nums text-fg-2"
+          className="shrink-0 rounded-md bg-panel px-2 py-1 text-xs font-semibold tabular-nums text-fg-2"
           aria-hidden="true"
         >
           {positionPct}%
@@ -418,10 +418,10 @@ export function StudioBeforeAfterShowcaseCard({
         </div>
 
         {/* 전/후 배지 */}
-        <span className="pointer-events-none absolute top-2 left-2 rounded-md border border-line bg-card/90 px-2 py-0.5 text-[0.66rem] font-semibold text-fg">
+        <span className="pointer-events-none absolute top-2 left-2 rounded-md border border-line bg-card/90 px-2 py-0.5 text-xs font-semibold text-fg">
           {asset.afterLabel}
         </span>
-        <span className="pointer-events-none absolute top-2 right-2 rounded-md border border-line bg-card/90 px-2 py-0.5 text-[0.66rem] font-semibold text-fg-2">
+        <span className="pointer-events-none absolute top-2 right-2 rounded-md border border-line bg-card/90 px-2 py-0.5 text-xs font-semibold text-fg-2">
           {asset.beforeLabel}
         </span>
 
@@ -458,7 +458,7 @@ export function StudioBeforeAfterShowcaseCard({
               type="button"
               onClick={() => commitPosition(presetPct)}
               aria-pressed={positionPct === presetPct}
-              className={`inline-flex min-h-11 items-center rounded-lg border px-2.5 text-[0.7rem] font-semibold tabular-nums ${transitionClass} ${
+              className={`inline-flex min-h-11 items-center rounded-lg border px-2.5 text-xs font-semibold tabular-nums ${transitionClass} ${
                 positionPct === presetPct
                   ? "border-accent bg-accent-soft text-accent"
                   : "border-line bg-panel text-fg-2 hover:bg-raised hover:text-fg"
@@ -474,7 +474,7 @@ export function StudioBeforeAfterShowcaseCard({
           aria-expanded={embedOpen}
           aria-controls={`${idPrefix}-embed-panel`}
           onClick={() => setEmbedOpen((open) => !open)}
-          className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-[0.72rem] font-semibold text-fg-2 hover:bg-raised hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${transitionClass}`}
+          className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${transitionClass}`}
         >
           <Code2 className="size-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />
           <span>{embedOpen ? "임베드 코드 닫기" : "임베드 코드 보기"}</span>
@@ -500,7 +500,7 @@ export function StudioBeforeAfterShowcaseCard({
                       setEmbedKind(option.kind);
                       setCopiedKind(null);
                     }}
-                    className={`inline-flex min-h-11 items-center rounded-md border px-2.5 text-[0.7rem] font-semibold ${transitionClass} ${
+                    className={`inline-flex min-h-11 items-center rounded-md border px-2.5 text-xs font-semibold ${transitionClass} ${
                       active
                         ? "border-accent bg-accent-soft text-accent"
                         : "border-line bg-card text-fg-2 hover:bg-raised"
@@ -517,7 +517,7 @@ export function StudioBeforeAfterShowcaseCard({
               onClick={() => {
                 void handleCopySnippet();
               }}
-              className={`inline-flex min-h-11 items-center gap-1.5 rounded-md border border-line-strong bg-card px-3 text-[0.72rem] font-semibold text-fg hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${transitionClass}`}
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-md border border-line-strong bg-card px-3 text-xs font-semibold text-fg hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${transitionClass}`}
             >
               {copiedKind === embedKind ? (
                 <>
@@ -533,7 +533,7 @@ export function StudioBeforeAfterShowcaseCard({
             </button>
           </div>
 
-          <pre className="overflow-x-auto rounded-md border border-line bg-card p-2 text-[0.68rem] leading-[1.45] text-fg-2">
+          <pre className="overflow-x-auto rounded-md border border-line bg-card p-2 text-xs leading-[1.45] text-fg-2">
             <code data-embed-code="true">{activeSnippetCode}</code>
           </pre>
         </div>

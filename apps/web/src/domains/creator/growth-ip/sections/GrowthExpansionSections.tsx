@@ -298,7 +298,7 @@ export function SocialShareSection({
               {pendingSeed?.summaryKo ?? pendingPacket?.summaryKo ?? growthUndo?.summaryKo}
             </p>
             {growthUndo ? (
-              <p data-testid="growth-share-apply-status" className="font-mono text-[11px] text-good">
+              <p data-testid="growth-share-apply-status" className="font-mono text-xs text-good">
                 {growthUndo.summaryKo}
               </p>
             ) : null}

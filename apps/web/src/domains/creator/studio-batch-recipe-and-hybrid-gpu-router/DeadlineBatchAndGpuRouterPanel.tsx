@@ -377,7 +377,7 @@ export function DeadlineBatchAndGpuRouterPanel({
                 {active ? "✓ " : ""}
                 {preset.labelKo}
               </span>
-              <span className={`mt-0.5 text-[0.7rem] ${active ? "text-on-accent/90" : "text-fg-3"}`}>
+              <span className={`mt-0.5 text-xs ${active ? "text-on-accent/90" : "text-fg-3"}`}>
                 타깃 {preset.targetIds.length}종{active ? " · 선택됨" : ""}
               </span>
             </button>
@@ -388,19 +388,19 @@ export function DeadlineBatchAndGpuRouterPanel({
       <div className="flex flex-col gap-2.5 rounded-xl border border-line bg-card p-3">
         <div className="grid grid-cols-3 gap-2 text-center">
           <div className="rounded-lg border border-line bg-raised px-2 py-2">
-            <div className="text-[0.68rem] text-fg-3 [word-break:keep-all]">예상 슬라이스</div>
+            <div className="text-xs text-fg-3 [word-break:keep-all]">예상 슬라이스</div>
             <div data-testid="slice-preview-count" className="mt-0.5 text-sm font-bold tabular-nums text-fg">
               {slicePreview.totalSlices}장
             </div>
           </div>
           <div className="rounded-lg border border-line bg-raised px-2 py-2">
-            <div className="text-[0.68rem] text-fg-3 [word-break:keep-all]">예상 출력 용량</div>
+            <div className="text-xs text-fg-3 [word-break:keep-all]">예상 출력 용량</div>
             <div data-testid="slice-preview-bytes" className="mt-0.5 text-sm font-bold tabular-nums text-fg">
               {formatMegabytes(slicePreview.totalBytes)}
             </div>
           </div>
           <div className="rounded-lg border border-line bg-raised px-2 py-2">
-            <div className="text-[0.68rem] text-fg-3 [word-break:keep-all]">말풍선·얼굴 회피</div>
+            <div className="text-xs text-fg-3 [word-break:keep-all]">말풍선·얼굴 회피</div>
             <div data-testid="slice-preview-avoided" className="mt-0.5 text-sm font-bold tabular-nums text-good">
               {slicePreview.totalAvoided}건
             </div>
@@ -415,7 +415,7 @@ export function DeadlineBatchAndGpuRouterPanel({
             <p className="font-semibold">
               상업 납품이 안전 차단되었습니다. PD 내부 검수 교정본에는 권리 경고가 자동 각인됩니다.
             </p>
-            <p className="mt-1 text-[0.72rem] text-fg-2">
+            <p className="mt-1 text-xs text-fg-2">
               {rightsAuditState.audit.allFindings[0]?.recommendedActionKo}
             </p>
           </div>
@@ -428,7 +428,7 @@ export function DeadlineBatchAndGpuRouterPanel({
         ) : null}
 
         {usingLocalPreviewKey ? (
-          <p data-testid="ephemeral-key-notice" className="text-[0.7rem] text-fg-3 [word-break:keep-all]">
+          <p data-testid="ephemeral-key-notice" className="text-xs text-fg-3 [word-break:keep-all]">
             로컬 미리보기 세션 키(CSPRNG 32B) 활성 · 실배포 환경에서는 서버 서명 키를 주입하세요.
           </p>
         ) : null}
@@ -469,7 +469,7 @@ export function DeadlineBatchAndGpuRouterPanel({
                     <span className="tabular-nums">{formatKrw(batchResult.estimatedServerCostKrw)}</span>
                   </span>
                 </span>
-                <span className="font-mono text-[0.68rem] text-fg-3">
+                <span className="font-mono text-xs text-fg-3">
                   SHA-256 {batchResult.recipeDigestHex.slice(0, 12)}
                 </span>
               </div>
@@ -477,12 +477,12 @@ export function DeadlineBatchAndGpuRouterPanel({
                 {batchResult.targets.map((target) => (
                   <li
                     key={target.targetId}
-                    className="flex flex-wrap items-center justify-between gap-1 text-[0.72rem] text-fg-2"
+                    className="flex flex-wrap items-center justify-between gap-1 text-xs text-fg-2"
                   >
                     <span className="font-medium text-fg">
                       {PLATFORM_DELIVERY_PROFILES[target.targetId].labelKo}
                     </span>
-                    <span className="font-mono text-[0.68rem] text-fg-3">
+                    <span className="font-mono text-xs text-fg-3">
                       {target.status} · {target.outputDirectory}
                     </span>
                   </li>

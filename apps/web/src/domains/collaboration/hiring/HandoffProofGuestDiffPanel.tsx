@@ -151,7 +151,7 @@ export function HandoffProofGuestDiffPanel({
       <p className="font-semibold text-fg">
         연재처 납품 확인 · 외부 무가입 검수 · 수정 영역 스캔 · 자체 AI 키 분리
       </p>
-      <p className="mt-0.5 text-[11px] leading-[1.45] text-fg-3 [word-break:keep-all]">
+      <p className="mt-0.5 text-xs leading-[1.45] text-fg-3 [word-break:keep-all]">
         사용권 확인 내역에 위변조 방지 해시를 찍어 납품하고, 외부 담당 PD에게는 회원가입 없는 비교 검수 링크만 건넨 뒤 마감 직후 바로 회수해요.
       </p>
 
@@ -167,7 +167,7 @@ export function HandoffProofGuestDiffPanel({
               value={episodeLabel}
               onChange={(e) => setEpisodeLabel(e.target.value)}
               aria-label="납품 회차명"
-              className="h-7 w-28 rounded border border-line bg-card px-2 text-[11px] text-fg"
+              className="h-7 w-28 rounded border border-line bg-card px-2 text-xs text-fg"
             />
           </div>
           <button
@@ -179,7 +179,7 @@ export function HandoffProofGuestDiffPanel({
             해시 서명 확인서 만들기
           </button>
           {certResult ? (
-            <p className="mt-1.5 text-[11px] tabular-nums text-good">
+            <p className="mt-1.5 text-xs tabular-nums text-good">
               발급 완료 #{certResult.shortVerifyCode}
             </p>
           ) : null}
@@ -211,7 +211,7 @@ export function HandoffProofGuestDiffPanel({
             ) : null}
           </div>
           {guestToken ? (
-            <p className="mt-1.5 text-[11px] tabular-nums text-fg-2">
+            <p className="mt-1.5 text-xs tabular-nums text-fg-2">
               {guestRevoked
                 ? "링크 회수됨 · 외부 열람 차단 완료"
                 : `활성 토큰: ${guestToken}`}
@@ -233,7 +233,7 @@ export function HandoffProofGuestDiffPanel({
             바뀐 픽셀 영역·타임랩스 확인
           </button>
           {diffSummaryKo ? (
-            <p className="mt-1.5 text-[11px] leading-[1.4] text-fg-2 [word-break:keep-all]">
+            <p className="mt-1.5 text-xs leading-[1.4] text-fg-2 [word-break:keep-all]">
               {diffSummaryKo}
             </p>
           ) : null}
@@ -251,7 +251,7 @@ export function HandoffProofGuestDiffPanel({
               value={keyTail}
               onChange={(e) => setKeyTail(e.target.value)}
               aria-label="키 끝 4자리 표시용"
-              className="h-7 w-16 rounded border border-line bg-card px-2 text-center text-[11px] tabular-nums text-fg"
+              className="h-7 w-16 rounded border border-line bg-card px-2 text-center text-xs tabular-nums text-fg"
             />
           </div>
           <button
@@ -263,7 +263,7 @@ export function HandoffProofGuestDiffPanel({
             원가 분리 모드 켜기
           </button>
           {byokNoticeKo ? (
-            <p className="mt-1.5 text-[11px] text-good [word-break:keep-all]">
+            <p className="mt-1.5 text-xs text-good [word-break:keep-all]">
               {byokNoticeKo}
             </p>
           ) : null}

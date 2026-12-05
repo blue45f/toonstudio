@@ -83,7 +83,7 @@ function MessageRow({
             <button
               type="button"
               onClick={() => onWalkToSpeaker(speakerPerson.id)}
-              className={`inline-flex min-h-8 items-center gap-1 rounded-md border border-line bg-canvas px-2 text-[11px] text-fg-2 hover:border-line-strong hover:text-fg ${FOCUS}`}
+              className={`inline-flex min-h-8 items-center gap-1 rounded-md border border-line bg-canvas px-2 text-xs text-fg-2 hover:border-line-strong hover:text-fg ${FOCUS}`}
             >
               <MapPin className="size-3 shrink-0" aria-hidden="true" />
               <span>{pc("people.showOnFloor")}</span>

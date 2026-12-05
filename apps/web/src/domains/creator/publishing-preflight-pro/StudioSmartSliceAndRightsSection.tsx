@@ -1,4 +1,4 @@
-import { CheckCircle2, Scissors, ShieldAlert, Sparkles } from "lucide-react";
+import { CheckCircle2, Scissors, ShieldAlert, Compass } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import {
@@ -163,7 +163,7 @@ export function StudioSmartSliceAndRightsSection({
             data-testid="ppf-rights-apply-cc0"
             onClick={() => setCc0Replaced((prev) => !prev)}
           >
-            <Sparkles size={14} aria-hidden="true" />
+            <Compass size={14} aria-hidden="true" />
             {cc0Replaced
               ? "원본 Rights BOM 상태로 되돌리기"
               : `차단 소재 ${substitutionOutcome.substitutions.length}건 검증 CC0로 일괄 대체`}

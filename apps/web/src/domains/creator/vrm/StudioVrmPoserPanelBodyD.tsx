@@ -8,8 +8,8 @@ import {
   ChevronDown,
   Loader2,
   Lock,
-  Sparkles,
-  WandSparkles,
+  Compass,
+  Layers,
   Webcam,
 } from "lucide-react";
 import { StudioDeviceStorageMessage } from "../storage-feedback/StudioDeviceStorageMessage";
@@ -101,21 +101,21 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
               <>
               <details hidden={hideOnTab("scene")} className="group mt-4 rounded-xl border border-line bg-card/45 p-3">
                 <summary className="mb-2 flex cursor-pointer list-none items-center gap-1.5 text-sm font-bold text-fg [&::-webkit-details-marker]:hidden">
-                  <WandSparkles size={15} className="text-accent" aria-hidden />
+                  <Layers size={15} className="text-accent" aria-hidden />
                   흔들림 물리 (머리카락·치마)
                   <ChevronDown size={14} className="ml-auto text-fg-3 transition-transform group-open:rotate-180" aria-hidden />
                 </summary>
                 {springJointCount === 0 ? (
-                  <p className="rounded-lg border border-dashed border-line/70 bg-card/40 px-2.5 py-2 text-[0.68rem] text-fg-3">
+                  <p className="rounded-lg border border-dashed border-line/70 bg-card/40 px-2.5 py-2 text-xs text-fg-3">
                     {vrm ? frozenStatus4Text("studio.frozenStatus4.vrmD.noSpringBones", "이 모델에는 흔들림 뼈 정보가 없어요.") : frozenStatus4Text("studio.frozenStatus4.vrmD.loadModelFirst", "모델을 먼저 불러오세요.")}
                   </p>
                 ) : (
                   <>
-                    <p className="mb-2.5 text-[0.68rem] leading-relaxed text-fg-3">
+                    <p className="mb-2.5 text-xs leading-relaxed text-fg-3">
                       흔들림 뼈 {springJointCount}개. 강도, 중력, 바람을 조절하면 정착된 정지 컷에 반영돼요.
                     </p>
                     <div className="space-y-2.5">
-                      <label className="block text-[0.68rem] text-fg-2">
+                      <label className="block text-xs text-fg-2">
                         <span className="flex justify-between"><span>흔들림 강도(탄성)</span><span>{vrmPhysics.stiffnessScale.toFixed(2)}</span></span>
                         <input
                           type="range" min="0" max="2" step="0.05"
@@ -125,7 +125,7 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
                           onChange={(e) => updatePhysics({ stiffnessScale: Number(e.target.value) })}
                         />
                       </label>
-                      <label className="block text-[0.68rem] text-fg-2">
+                      <label className="block text-xs text-fg-2">
                         <span className="flex justify-between"><span>중력</span><span>{vrmPhysics.gravityScale.toFixed(2)}</span></span>
                         <input
                           type="range" min="0" max="2" step="0.05"
@@ -135,7 +135,7 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
                           onChange={(e) => updatePhysics({ gravityScale: Number(e.target.value) })}
                         />
                       </label>
-                      <label className="block text-[0.68rem] text-fg-2">
+                      <label className="block text-xs text-fg-2">
                         <span className="flex justify-between"><span>바람 방향</span><span>{Math.round(vrmPhysics.windDirectionDeg)}°</span></span>
                         <input
                           type="range" min="-180" max="180"
@@ -145,7 +145,7 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
                           onChange={(e) => updatePhysics({ windDirectionDeg: Number(e.target.value) })}
                         />
                       </label>
-                      <label className="block text-[0.68rem] text-fg-2">
+                      <label className="block text-xs text-fg-2">
                         <span className="flex justify-between"><span>바람 세기</span><span>{vrmPhysics.windStrength.toFixed(2)}</span></span>
                         <input
                           type="range" min="0" max="2" step="0.05"
@@ -197,12 +197,12 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
                   <ChevronDown size={14} className="ml-auto text-fg-3 transition-transform group-open:rotate-180" aria-hidden />
                 </summary>
                 {!vrm ? (
-                  <p className="rounded-lg border border-dashed border-line/70 bg-card/40 px-2.5 py-2 text-[0.68rem] text-fg-3">
+                  <p className="rounded-lg border border-dashed border-line/70 bg-card/40 px-2.5 py-2 text-xs text-fg-3">
                     {frozenStatus4Text("studio.frozenStatus4.vrmD.loadModelFirst", "모델을 먼저 불러오세요.")}
                   </p>
                 ) : (
                   <>
-                    <p className="mb-2.5 text-[0.68rem] leading-relaxed text-fg-3">
+                    <p className="mb-2.5 text-xs leading-relaxed text-fg-3">
                       내 행동이나 표정을 실시간으로 따라하게 만들어요. 포즈 캡처를 클릭하면 현재 표정과 머리 각도가 저장돼요.
                     </p>
 
@@ -281,17 +281,17 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
                             <AlertTriangle className="shrink-0 mt-0.5" size={16} strokeWidth={1.5} aria-hidden />
                             <div className="flex-1">
                               <p className="font-semibold mb-1 text-xs">{frozenStatus4Text("studio.frozenStatus4.vrmD.cameraDeniedTitle", "⚠️ 카메라 권한 차단됨 (팝업이 뜨지 않음)").replace(/^(?:\u26a0\ufe0f?|\s)+/u, "")}</p>
-                              <p className="text-[0.65rem] opacity-90 text-left mb-1.5">
+                              <p className="text-xs opacity-90 text-left mb-1.5">
                                 브라우저 UI에서는 허용한 것처럼 보이지만, 여전히 즉시 차단돼요. (두 단계 권한 모두 확인 필요)
                               </p>
-                              <ol className="list-decimal pl-4 text-[0.68rem] space-y-0.5 opacity-95">
+                              <ol className="list-decimal pl-4 text-xs space-y-0.5 opacity-95">
                                 <li>이 사이트 <strong>정확한 주소</strong>(https://www.toonstudio.cloud) 에서 브라우저 '자물쇠' → 카메라 '허용' (localhost와 별개)</li>
                                 <li><strong>macOS 시스템:</strong> 시스템 설정 → 개인정보 보호 및 보안 → 카메라 → 브라우저 앱 스위치 <strong>켜기</strong></li>
                                 <li>설정 바꾼 후 브라우저 완전 종료 → 재시작 → 이 페이지 F5</li>
                               </ol>
                               <button
                                 type="button"
-                                className="mt-2 rounded border border-line bg-card px-2.5 py-1 text-[0.65rem] text-fg-2 hover:bg-raised hover:text-fg"
+                                className="mt-2 rounded border border-line bg-card px-2.5 py-1 text-xs text-fg-2 hover:bg-raised hover:text-fg"
                                 onClick={() => handlePanelTabChange("pose")}
                               >
                                 웹캠 없이 포즈 프리셋 사용
@@ -307,16 +307,16 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
                         <div className="flex items-start gap-2">
                           <AlertTriangle className="shrink-0 mt-0.5" size={16} strokeWidth={1.5} aria-hidden />
                           <div>
-                            <p className="font-semibold mb-1 text-[0.72rem]">
+                            <p className="font-semibold mb-1 text-xs">
                               {webcamErrorStage === "engine" ? frozenStatus4Text("studio.frozenStatus4.vrmD.errorEngineTitle", "동작 인식 엔진 오류") : frozenStatus4Text("studio.frozenStatus4.vrmD.errorCameraTitle", "카메라 권한 및 연결 오류")}
                             </p>
-                            <p className="whitespace-pre-line text-[0.65rem] opacity-90">{webcamError}</p>
+                            <p className="whitespace-pre-line text-xs opacity-90">{webcamError}</p>
                           </div>
                         </div>
                         <div className="flex gap-2 pl-6">
                           <button
                             type="button"
-                            className="rounded border border-bad/40 px-2.5 py-1 text-[0.65rem] hover:bg-bad/10"
+                            className="rounded border border-bad/40 px-2.5 py-1 text-xs hover:bg-bad/10"
                             onClick={() => {
                               setWebcamError(null);
                               setWebcamErrorStage(null);
@@ -328,7 +328,7 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
                           {webcamErrorStage !== "engine" ? (
                             <button
                               type="button"
-                              className="rounded border border-bad/40 px-2.5 py-1 text-[0.65rem] hover:bg-bad/10"
+                              className="rounded border border-bad/40 px-2.5 py-1 text-xs hover:bg-bad/10"
                               onClick={() => {
                                 // Re-check permission state
                                 setBrowserPermissionState("prompt");
@@ -341,7 +341,7 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
                           ) : null}
                           <button
                             type="button"
-                            className="rounded border border-line bg-card px-2.5 py-1 text-[0.65rem] text-fg-2 hover:bg-raised hover:text-fg"
+                            className="rounded border border-line bg-card px-2.5 py-1 text-xs text-fg-2 hover:bg-raised hover:text-fg"
                             onClick={() => handlePanelTabChange("pose")}
                           >
                             웹캠 없이 포즈 프리셋 사용
@@ -422,7 +422,7 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
 
                         {webcamActive && (
                           <div className="mt-2.5 space-y-2.5 rounded-lg border border-line/60 bg-card/20 p-2">
-                            <label className="flex cursor-pointer items-center justify-between text-[0.6875rem] text-fg-2">
+                            <label className="flex cursor-pointer items-center justify-between text-xs text-fg-2">
                               <span>거울 모드 (좌우 반전)</span>
                               <input
                                 type="checkbox"
@@ -433,7 +433,7 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
                                 }
                               />
                             </label>
-                            <label className="flex cursor-pointer items-center justify-between text-[0.6875rem] text-fg-2">
+                            <label className="flex cursor-pointer items-center justify-between text-xs text-fg-2">
                               <span>시선 고정 (정면 바라보기)</span>
                               <input
                                 type="checkbox"
@@ -444,7 +444,7 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
                                 }
                               />
                             </label>
-                            <label className="flex cursor-pointer items-center justify-between text-[0.6875rem] text-fg-2">
+                            <label className="flex cursor-pointer items-center justify-between text-xs text-fg-2">
                               <span>손가락 추적 (재시작 시 적용)</span>
                               <input
                                 type="checkbox"
@@ -455,7 +455,7 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
                                 }
                               />
                             </label>
-                            <div className="block text-[0.68rem] text-fg-2">
+                            <div className="block text-xs text-fg-2">
                               <label htmlFor="tracking-sensitivity" className="flex justify-between mb-1">
                                 <span>트래킹 감도</span>
                                 <span>{trackingOptions.sensitivity.toFixed(1)}x</span>
@@ -473,7 +473,7 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
                                 }
                               />
                             </div>
-                            <div className="block text-[0.68rem] text-fg-2 mt-2">
+                            <div className="block text-xs text-fg-2 mt-2">
                               <label htmlFor="tracking-smoothing" className="flex justify-between mb-1">
                                 <span>트래킹 부드러움</span>
                                 <span>{Math.round((1 - trackingOptions.smoothing) * 100)}%</span>
@@ -491,7 +491,7 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
                                 }
                               />
                             </div>
-                            <div className="space-y-1.5 border-t border-line/60 pt-2.5 text-[0.68rem] text-fg-2">
+                            <div className="space-y-1.5 border-t border-line/60 pt-2.5 text-xs text-fg-2">
                               <div className="flex items-center justify-between">
                                 <span>
                                   정면 캘리브레이션
@@ -505,7 +505,7 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
                                 {calibrated && !calibrating && (
                                   <button
                                     type="button"
-                                    className="rounded border border-line px-2 py-0.5 text-[0.66rem] text-fg-3 hover:bg-raised hover:text-fg"
+                                    className="rounded border border-line px-2 py-0.5 text-xs text-fg-3 hover:bg-raised hover:text-fg"
                                     onClick={handleClearCalibration}
                                   >
                                     초기화
@@ -528,12 +528,12 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
                                   {calibrated ? "다시 캘리브레이션" : "정면 캘리브레이션"}
                                 </button>
                               )}
-                              <p className="text-[0.64rem] leading-relaxed text-fg-3">
+                              <p className="text-xs leading-relaxed text-fg-3">
                                 정면·무표정 기준으로 머리 각도와 시선, 눈 크기를 보정해요. 비스듬히 앉아도 정면 응시가 유지돼요.
                               </p>
                               {calibrationPersistenceMessage && (
                                 <div
-                                  className="rounded border border-warn/25 bg-warn/10 px-2 py-1.5 text-[0.64rem] leading-relaxed text-warn dark:text-warn"
+                                  className="rounded border border-warn/25 bg-warn/10 px-2 py-1.5 text-xs leading-relaxed text-warn dark:text-warn"
                                   role="status"
                                 >
                                   <StudioDeviceStorageMessage message={calibrationPersistenceMessage} />
@@ -550,13 +550,13 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
 
               <details hidden={hideOnTab("props")} className="group mt-3 rounded-xl border border-line bg-card/35">
                 <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 px-3 text-sm font-bold text-fg [&::-webkit-details-marker]:hidden">
-                  <Sparkles size={15} className="text-accent" aria-hidden />
+                  <Compass size={15} className="text-accent" aria-hidden />
                   주변 장면 오브젝트
-                  {activeProps.length > 0 && <span className="rounded-full bg-accent-soft px-1.5 py-0.5 text-[0.62rem] text-accent">{activeProps.length}</span>}
+                  {activeProps.length > 0 && <span className="rounded-full bg-accent-soft px-1.5 py-0.5 text-xs text-accent">{activeProps.length}</span>}
                   <ChevronDown size={14} className="ml-auto text-fg-3 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
                 </summary>
                 <div className="border-t border-line/40 px-3 pb-3 pt-2.5">
-                  <p className="mb-3 text-[0.68rem] leading-relaxed text-fg-3">
+                  <p className="mb-3 text-xs leading-relaxed text-fg-3">
                     동물, 효과, 장면 장식을 월드에 놓거나 본에 연결해요. 손에 쥐는 소품은 위의 스마트 그립을 사용하세요.
                   </p>
                 {(["animal", "item", "effect"] as const).map((cat) => {
@@ -564,7 +564,7 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
                   if (items.length === 0) return null;
                   return (
                     <div key={cat} className="mb-3">
-                      <p className="mb-1.5 text-[0.65rem] font-bold text-fg-2">{PROP_CATEGORY_LABELS[cat]}</p>
+                      <p className="mb-1.5 text-xs font-bold text-fg-2">{PROP_CATEGORY_LABELS[cat]}</p>
                       <div className="grid grid-cols-4 gap-1.5">
                         {items.map((prop) => {
                           const isActive = activeProps.includes(prop.id);
@@ -589,7 +589,7 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
                               }}
                             >
                               <StudioVrmScenePropVisual prop={prop} className="size-9" />
-                              <span className="text-[0.68rem] font-semibold leading-tight">{prop.label}</span>
+                              <span className="text-xs font-semibold leading-tight">{prop.label}</span>
                               {isActive && (
                                 <span 
                                   className="absolute top-0.5 right-0.5 size-1.5 rounded-full bg-accent"
@@ -647,7 +647,7 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
                         <div className="flex items-center gap-1">
                           <button
                             type="button"
-                            className="min-h-9 rounded px-2 text-[0.68rem] text-bad hover:bg-bad/10 pointer-coarse:min-h-11"
+                            className="min-h-9 rounded px-2 text-xs text-bad hover:bg-bad/10 pointer-coarse:min-h-11"
                             onClick={() => {
                               setActiveProps((prev: string[]) => prev.filter((id: string) => id !== selectedPropId));
                               setSelectedPropId(null);
@@ -657,7 +657,7 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
                           </button>
                           <button
                             type="button"
-                            className="min-h-9 rounded px-2 text-[0.68rem] text-fg-3 hover:bg-raised pointer-coarse:min-h-11"
+                            className="min-h-9 rounded px-2 text-xs text-fg-3 hover:bg-raised pointer-coarse:min-h-11"
                             onClick={() => setSelectedPropId(null)}
                           >
                             닫기
@@ -666,7 +666,7 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
                       </div>
 
                       <div>
-                        <label htmlFor={`prop-attach-bone-${selectedPropId}`} className="block text-[0.68rem] font-semibold text-fg-2 mb-1">장착 부위 (Bone)</label>
+                        <label htmlFor={`prop-attach-bone-${selectedPropId}`} className="block text-xs font-semibold text-fg-2 mb-1">장착 부위 (Bone)</label>
                         <select
                           id={`prop-attach-bone-${selectedPropId}`}
                           className="w-full rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
@@ -698,9 +698,9 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
                       {(
                         <div className="space-y-2.5">
                           <div className="border-t border-line/40 pt-2.5">
-                            <p className="text-[0.68rem] font-semibold text-fg-3 mb-1.5">위치 미세조정 (X / Y / Z)</p>
+                            <p className="text-xs font-semibold text-fg-3 mb-1.5">위치 미세조정 (X / Y / Z)</p>
                             <div className="grid grid-cols-3 gap-2">
-                              <label className="block text-[0.68rem] text-fg-3">
+                              <label className="block text-xs text-fg-3">
                                 X: {(config.offsetX || 0).toFixed(2)}
                                 <input
                                   type="range"
@@ -712,7 +712,7 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
                                   onChange={(e) => handleConfigChange({ offsetX: Number(e.target.value) })}
                                 />
                               </label>
-                              <label className="block text-[0.68rem] text-fg-3">
+                              <label className="block text-xs text-fg-3">
                                 Y: {(config.offsetY || 0).toFixed(2)}
                                 <input
                                   type="range"
@@ -724,7 +724,7 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
                                   onChange={(e) => handleConfigChange({ offsetY: Number(e.target.value) })}
                                 />
                               </label>
-                              <label className="block text-[0.68rem] text-fg-3">
+                              <label className="block text-xs text-fg-3">
                                 Z: {(config.offsetZ || 0).toFixed(2)}
                                 <input
                                   type="range"
@@ -740,9 +740,9 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
                           </div>
 
                           <div className="border-t border-line/40 pt-2.5">
-                            <p className="text-[0.68rem] font-semibold text-fg-3 mb-1.5">회전 조정 (앞/뒤, 뒤틀기, 안/밖)</p>
+                            <p className="text-xs font-semibold text-fg-3 mb-1.5">회전 조정 (앞/뒤, 뒤틀기, 안/밖)</p>
                             <div className="grid grid-cols-3 gap-2">
-                              <label className="block text-[0.68rem] text-fg-3">
+                              <label className="block text-xs text-fg-3">
                                 앞/뒤: {Math.round(config.rotX)}°
                                 <input
                                   type="range"
@@ -753,7 +753,7 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
                                   onChange={(e) => handleConfigChange({ rotX: Number(e.target.value) })}
                                 />
                               </label>
-                              <label className="block text-[0.68rem] text-fg-3">
+                              <label className="block text-xs text-fg-3">
                                 뒤틀기: {Math.round(config.rotY)}°
                                 <input
                                   type="range"
@@ -764,7 +764,7 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
                                   onChange={(e) => handleConfigChange({ rotY: Number(e.target.value) })}
                                 />
                               </label>
-                              <label className="block text-[0.68rem] text-fg-3">
+                              <label className="block text-xs text-fg-3">
                                 안/밖: {Math.round(config.rotZ)}°
                                 <input
                                   type="range"
@@ -780,7 +780,7 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
 
                           <div className="border-t border-line/40 pt-2.5">
                             <label className="block">
-                              <span className="flex items-center justify-between text-[0.65rem] text-fg-3">
+                              <span className="flex items-center justify-between text-xs text-fg-3">
                                 <span>크기 배율</span>
                                 <span>{config.scale.toFixed(1)}x</span>
                               </span>

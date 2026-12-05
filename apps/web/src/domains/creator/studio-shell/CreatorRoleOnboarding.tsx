@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, Loader2, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, Loader2, Compass } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { creatorRoleWorkspacePreset } from "../creator-role-workspace-presets";
@@ -222,10 +222,10 @@ export function CreatorRoleOnboarding({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-2 text-accent">
-              <Sparkles size={15} aria-hidden="true" />
-              <p className="text-[0.68rem] font-black uppercase tracking-[0.15em]">ROLE ONBOARDING</p>
+              <Compass size={15} aria-hidden="true" />
+              <p className="text-xs font-bold uppercase tracking-[0.15em]">ROLE ONBOARDING</p>
             </div>
-            <h2 id="creator-role-onboarding-title" className="mt-1 text-xl font-black text-fg">
+            <h2 id="creator-role-onboarding-title" className="mt-1 text-xl font-bold text-fg">
               {locale === "ko" ? "내 일에 맞는 작업공간 만들기" : "Build a workspace around your role"}
             </h2>
             <p className="mt-1 text-sm leading-6 text-fg-2">
@@ -251,7 +251,7 @@ export function CreatorRoleOnboarding({
             return (
               <li key={label} className="min-w-0">
                 <div className={cn("h-1 rounded-full", completed ? "bg-good" : active ? "bg-accent" : "bg-line")} />
-                <p className={cn("mt-1 truncate text-[0.65rem] font-bold", active ? "text-accent" : completed ? "text-good" : "text-fg-3")}>
+                <p className={cn("mt-1 truncate text-xs font-bold", active ? "text-accent" : completed ? "text-good" : "text-fg-3")}>
                   {number}. {label}
                 </p>
               </li>
@@ -263,7 +263,7 @@ export function CreatorRoleOnboarding({
       <div className="p-5 sm:p-6">
         {step === 1 ? (
           <div>
-            <h3 className="text-base font-black text-fg">지금 주로 어떤 일을 하나요?</h3>
+            <h3 className="text-base font-bold text-fg">지금 주로 어떤 일을 하나요?</h3>
             <p className="mt-1 text-xs leading-5 text-fg-2">
               {locale === "ko" ? "직군을 선택해 추천 작업 환경을 미리 확인하세요. 다음 단계에서 프로필을 저장해요." : "Choose a role to preview a suggested workspace. Your profile is saved in the next step."}
             </p>
@@ -308,7 +308,7 @@ export function CreatorRoleOnboarding({
                       selected ? "border-accent bg-accent-soft" : "border-line bg-panel hover:border-accent/40",
                     )}
                   >
-                    <span className={cn("flex items-center gap-1.5 text-sm font-black", selected ? "text-accent" : "text-fg")}>
+                    <span className={cn("flex items-center gap-1.5 text-sm font-bold", selected ? "text-accent" : "text-fg")}>
                       {selected ? <Check size={14} aria-hidden="true" /> : null}
                       {creatorText(definition.label, locale)}
                     </span>
@@ -324,7 +324,7 @@ export function CreatorRoleOnboarding({
                 className="mt-4 rounded-2xl border border-accent/30 bg-accent-soft/25 p-3.5"
                 data-testid="onboarding-role-environment-preview"
               >
-                <p className="text-[0.68rem] font-black uppercase tracking-[0.12em] text-accent">
+                <p className="text-xs font-bold uppercase tracking-[0.12em] text-accent">
                   {locale === "ko" ? "선택한 직무의 추천 환경" : "Suggested workspace for your role"}
                 </p>
                 <p className="mt-1 text-xs font-bold text-fg">
@@ -332,17 +332,17 @@ export function CreatorRoleOnboarding({
                     ? selectedRolePreset.reason
                     : selectedRoleDefinition ? creatorText(selectedRoleDefinition.description, locale) : "Review the suggested workspace for this role."}
                 </p>
-                <p className="mt-1 text-[0.72rem] text-fg-2">
+                <p className="mt-1 text-xs text-fg-2">
                   {locale === "ko" ? "참고 도구: " : "Reference tools: "}{selectedRolePreset.familiarTools.join(" · ")}
                 </p>
                 {selectedRolePipeline ? (
                   <div
                     data-testid="onboarding-role-rbac-preview"
-                    className="mt-2 rounded-xl border border-line bg-card/80 p-2.5 text-[0.7rem]"
+                    className="mt-2 rounded-xl border border-line bg-card/80 p-2.5 text-xs"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-1 font-bold text-fg">
                       <span>{locale === "ko" ? "직무별 작업분담 미리보기" : "Role work plan preview"}</span>
-                      <span className="font-mono text-[0.65rem] text-accent">
+                      <span className="font-mono text-xs text-accent">
                         {locale === "ko"
                           ? `담당 그룹 예시 ${selectedRolePipeline.allowedLayerGroups.length}개 · 다른 담당 그룹 ${selectedRolePipeline.lockedLayerGroups.length}개`
                           : `${selectedRolePipeline.allowedLayerGroups.length} suggested ${selectedRolePipeline.allowedLayerGroups.length === 1 ? "group" : "groups"} · ${selectedRolePipeline.lockedLayerGroups.length} other groups`}
@@ -358,7 +358,7 @@ export function CreatorRoleOnboarding({
                       {(locale === "ko" ? selectedRolePipeline.tailoredMenusKo : ROLE_WORK_PLAN_MENUS_EN[selectedRolePipeline.stage.id]).map((menu) => (
                         <span
                           key={menu}
-                          className="rounded border border-accent/30 bg-accent-soft/40 px-1.5 py-0.5 text-[0.64rem] font-semibold text-fg"
+                          className="rounded border border-accent/30 bg-accent-soft/40 px-1.5 py-0.5 text-xs font-semibold text-fg"
                         >
                           {menu}
                         </span>
@@ -388,7 +388,7 @@ export function CreatorRoleOnboarding({
 
         {step === 2 ? (
           <div>
-            <h3 className="text-base font-black text-fg">어떤 작업에 강점이 있나요?</h3>
+            <h3 className="text-base font-bold text-fg">어떤 작업에 강점이 있나요?</h3>
             <p className="mt-1 text-xs leading-5 text-fg-2">현재 직무와 가까운 분야를 먼저 표시해요. 선택 없이 넘어가도 돼요.</p>
             <div className="mt-4 flex flex-wrap gap-2">
               {[...CREATOR_SPECIALTY_DEFINITIONS]
@@ -410,7 +410,7 @@ export function CreatorRoleOnboarding({
                             : "border-line bg-panel text-fg-2",
                       )}
                     >
-                      {selected ? <Check size={12} aria-hidden="true" /> : recommended.has(definition.id) ? <Sparkles size={12} aria-hidden="true" /> : null}
+                      {selected ? <Check size={12} aria-hidden="true" /> : recommended.has(definition.id) ? <Compass size={12} aria-hidden="true" /> : null}
                       {creatorText(definition.label, locale)}
                     </button>
                   );
@@ -421,7 +421,7 @@ export function CreatorRoleOnboarding({
 
         {step === 3 ? (
           <div>
-            <h3 className="text-base font-black text-fg">툰스튜디오를 어디에 사용할까요?</h3>
+            <h3 className="text-base font-bold text-fg">툰스튜디오를 어디에 사용할까요?</h3>
             <p className="mt-1 text-xs leading-5 text-fg-2">목적에 맞는 시작 화면과 체크리스트를 우선 추천해요.</p>
             <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {CREATOR_USAGE_PURPOSE_DEFINITIONS.map((definition) => {
@@ -437,11 +437,11 @@ export function CreatorRoleOnboarding({
                       selected ? "border-accent/50 bg-accent-soft" : "border-line bg-panel",
                     )}
                   >
-                    <span className={cn("flex items-center gap-1.5 text-xs font-black", selected ? "text-accent" : "text-fg")}>
+                    <span className={cn("flex items-center gap-1.5 text-xs font-bold", selected ? "text-accent" : "text-fg")}>
                       {selected ? <Check size={12} aria-hidden="true" /> : null}
                       {creatorText(definition.label, locale)}
                     </span>
-                    <span className="mt-1.5 block text-[0.7rem] leading-5 text-fg-3">
+                    <span className="mt-1.5 block text-xs leading-5 text-fg-3">
                       {creatorText(definition.description, locale)}
                     </span>
                   </button>
@@ -453,7 +453,7 @@ export function CreatorRoleOnboarding({
 
         {step === 4 ? (
           <div>
-            <h3 className="text-base font-black text-fg">공개할 정보만 선택하세요</h3>
+            <h3 className="text-base font-bold text-fg">공개할 정보만 선택하세요</h3>
             <p className="mt-1 text-xs leading-5 text-fg-2">모든 항목은 기본 비공개이며, 공개 설정은 작업공간 개인화에 영향을 주지 않아요.</p>
             <div className="mt-4 grid gap-2 sm:grid-cols-2">
               {([
@@ -481,8 +481,8 @@ export function CreatorRoleOnboarding({
             </div>
             {draft.primaryRole ? (
               <div className="mt-4 rounded-2xl border border-accent/25 bg-accent-soft/30 p-4">
-                <p className="text-[0.68rem] font-bold uppercase tracking-[0.12em] text-accent">PREVIEW</p>
-                <p className="mt-2 text-sm font-black text-fg">
+                <p className="text-xs font-bold uppercase tracking-[0.12em] text-accent">PREVIEW</p>
+                <p className="mt-2 text-sm font-bold text-fg">
                   {creatorText(
                     creatorRoleDefinition(draft.primaryRole)?.label
                       ?? { ko: draft.primaryRole, en: draft.primaryRole },

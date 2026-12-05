@@ -1,12 +1,12 @@
 // 운세 캐릭터별 무드 색상(hue) — WebtoonStrip·ShareCard·FortunePage 공용 단일 출처.
 // 선택 캐릭터의 hue를 결과 영역 CSS 변수(--char-accent 등)로 주입해 데이터·게이지·배지
-// 강조색까지 캐릭터 아이덴티티(아라=청록·단우=금빛·레오나=보라·가온=강철)를 입힌다.
+// 강조색까지 캐릭터 아이덴티티(아라=청록·단우=금빛·레오나=로즈·가온=코발트)를 입힌다.
 
 export const CHAR_HUE: Record<string, number> = {
   ara: 162,
   danwoo: 70,
-  leona: 292,
-  gaon: 248,
+  leona: 348,
+  gaon: 245,
 };
 
 const FALLBACK_HUE = 42; // persimmon 계열(기본 accent에 근접)

@@ -4,10 +4,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  DeveloperPlatformPage,
-  buildDeveloperContractCsv,
-} from "./DeveloperPlatformPage";
+import { DeveloperPlatformPage } from "./DeveloperPlatformPage";
+import { buildDeveloperContractCsv } from "./developer-contract-csv";
 
 const mocks = vi.hoisted(() => ({
   developerManifest: vi.fn(),

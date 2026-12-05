@@ -276,8 +276,8 @@ export function StudioLiveQuickCollaborationControls({
       {autoDegrade.degraded ? (
         <div
           className={recoveryBadge
-            ? "hidden h-9 shrink-0 items-center gap-2 rounded-lg border border-line/60 bg-card/85 px-3 text-[11px] font-medium tabular-nums text-fg-2 sm:flex"
-            : "flex h-9 shrink-0 items-center gap-2 rounded-lg border border-line/60 bg-card/85 px-3 text-[11px] font-medium tabular-nums text-fg-2"}
+            ? "hidden h-9 shrink-0 items-center gap-2 rounded-lg border border-line/60 bg-card/85 px-3 text-xs font-medium tabular-nums text-fg-2 sm:flex"
+            : "flex h-9 shrink-0 items-center gap-2 rounded-lg border border-line/60 bg-card/85 px-3 text-xs font-medium tabular-nums text-fg-2"}
           data-studio-live-auto-degrade-hud="true"
           role="status"
           title="동시 접속 인원이 많아 원격 획 트레일을 일시적으로 단순화했어요."
@@ -297,7 +297,7 @@ export function StudioLiveQuickCollaborationControls({
             {attention.participant.displayName} 위치 초대
           </span>
           <button
-            className="min-h-8 shrink-0 rounded-md bg-accent px-3 text-[11px] font-medium text-on-accent transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+            className="min-h-8 shrink-0 rounded-md bg-accent px-3 text-xs font-medium text-on-accent transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
             type="button"
             onClick={acceptAttention}
           >
@@ -343,7 +343,7 @@ export function StudioLiveQuickCollaborationControls({
           />
           <span
             aria-hidden="true"
-            className="shrink-0 px-1 text-[10px] font-medium tabular-nums text-fg-3"
+            className="shrink-0 px-1 text-xs font-medium tabular-nums text-fg-3"
             data-testid="studio-live-cursor-chat-count"
           >
             {draft.length}/{STUDIO_LIVE_CURSOR_CHAT_MAX_LENGTH}

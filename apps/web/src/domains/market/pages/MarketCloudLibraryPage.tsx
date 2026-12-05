@@ -5,6 +5,10 @@ import { useSearchParams } from "react-router-dom";
 import { MarketAccountEntryActions } from "../components/MarketAccountEntryActions";
 import { MarketDeviceInstallStatus } from "../components/MarketDeviceInstallStatus";
 import { MarketLibraryExplorerToolbar } from "../components/MarketLibraryExplorerToolbar";
+import {
+  buildCloudLibraryCsv,
+  hasNewerCatalogRelease,
+} from "../models/market-cloud-library-csv";
 import { DEFAULT_LIBRARY_FILTERS, exploreMarketLibrary } from "../models/market-library-explorer";
 import type { MarketLibraryFilters } from "../models/market-library-explorer";
 import type { MarketLayout } from "../components/MarketViewToggle";
@@ -40,33 +44,6 @@ import {
 const PAGE_SIZE = 50;
 type LoadState = "idle" | "loading" | "ready" | "error";
 
-export function escapeCloudLibraryCsvCell(raw: string): string {
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
-
-export function buildCloudLibraryCsv(items: readonly CreatorMarketplaceCloudLibraryItem[]): string {
-  const rows: string[][] = [
-    ["id", "packageId", "name", "kind", "membership", "addedVersion", "latestCatalogVersion", "newerRelease", "updateState", "addedAt"],
-  ];
-  for (const entry of items) {
-    const head = entry.catalog.state === "available" ? entry.catalog.head : null;
-    rows.push([
-      entry.id,
-      entry.packageId,
-      entry.name,
-      entry.kind,
-      entry.membership,
-      entry.addedFrom.resourceVersion,
-      head ? head.resourceVersion : "unavailable",
-      String(hasNewerCatalogRelease(entry)),
-      entry.updateState,
-      entry.addedAt,
-    ]);
-  }
-  return `\uFEFF${rows.map((cols) => cols.map(escapeCloudLibraryCsvCell).join(",")).join("\r\n")}`;
-}
-
 function catalogMessage(
   item: CreatorMarketplaceCloudLibraryItem,
   t: (ko: string, en: string) => string,
@@ -101,15 +78,6 @@ type MarketCloudLibraryCatalogHead = Extract<
   CreatorMarketplaceCloudLibraryItem["catalog"],
   { readonly state: "available" }
 >["head"];
-
-function hasNewerCatalogRelease(item: CreatorMarketplaceCloudLibraryItem): boolean {
-  if (item.catalog.state !== "available") return false;
-  const head = item.catalog.head;
-  return (
-    head.releaseOrdinal > item.addedFrom.releaseOrdinal
-    || head.manifestHash !== item.addedFrom.manifestHash
-  );
-}
 
 function buildLibraryCreditsManifestText(
   items: readonly CreatorMarketplaceCloudLibraryItem[],
@@ -534,7 +502,7 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
                   >
                     <ArrowUpCircle className="size-3.5" aria-hidden="true" />
                     {t("새 릴리스 있는 소재만", "Only newer releases")}
-                    <span className="numeral tnum rounded-full bg-accent/15 px-1.5 py-0.5 text-[0.65rem] font-bold">
+                    <span className="numeral tnum rounded-full bg-accent/15 px-1.5 py-0.5 text-xs font-bold">
                       {newerReleaseCount}
                     </span>
                   </button>
@@ -605,13 +573,13 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
                           <KindIcon className="size-5" aria-hidden="true" />
                         </span>
                         <div className="min-w-0">
-                          <p className="text-[0.68rem] font-semibold text-accent">{kind.label}</p>
+                          <p className="text-xs font-semibold text-accent">{kind.label}</p>
                           <h2 className="mt-0.5 line-clamp-2 text-sm font-bold text-fg">{head ? <Link href={`/market/resource/${encodeURIComponent(head.id)}`} className="hover:text-accent">{item.name}</Link> : item.name}</h2>
                           <p className="mt-1 text-xs text-fg-3"><time dateTime={item.addedAt}>{formatMarketDate(item.addedAt)}</time> {t("추가", "added")}</p>
                         </div>
                       </div>
                       <span className={cn(
-                        "shrink-0 rounded-full px-2 py-1 text-[0.62rem] font-bold",
+                        "shrink-0 rounded-full px-2 py-1 text-xs font-bold",
                         head ? "bg-good/15 text-fg" : "bg-warn/15 text-fg",
                       )}>
                         {head ? t("마켓 공개 중", "Listed on market") : t("마켓 비공개", "Unlisted on market")}

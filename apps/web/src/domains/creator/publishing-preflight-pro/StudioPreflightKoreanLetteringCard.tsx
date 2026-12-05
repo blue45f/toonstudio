@@ -1,4 +1,4 @@
-import { CheckCircle2, Sparkles } from "lucide-react";
+import { CheckCircle2, Compass } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import {
@@ -38,7 +38,7 @@ export function StudioPreflightKoreanLetteringCard({
       <div className="ppf-header">
         <div>
           <h4 className="ppf-title">
-            <Sparkles size={14} aria-hidden="true" style={{ display: "inline", marginRight: 6 }} />
+            <Compass size={14} aria-hidden="true" style={{ display: "inline", marginRight: 6 }} />
             한국어 식자 · 어문 조사 · 모바일 390px 말풍선 검수
           </h4>
           <p className="ppf-subtitle">

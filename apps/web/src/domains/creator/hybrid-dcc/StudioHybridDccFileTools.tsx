@@ -30,7 +30,7 @@ function WorkfileReplacement({ model }: { readonly model: StudioHybridDccFileToo
       aria-labelledby={`${id}-title`}
       aria-describedby={`${id}-description`}
       data-studio-escape-scope="true"
-      className="m-auto w-[min(28rem,calc(100vw-2rem))] overscroll-contain rounded-2xl border border-line bg-panel p-5 text-fg shadow-2xl backdrop:bg-black/60"
+      className="m-auto w-[min(28rem,calc(100vw-2rem))] overscroll-contain rounded-2xl border border-line bg-panel p-5 text-fg shadow-2xl backdrop:bg-scrim/60"
       onCancel={(event) => {
         event.preventDefault();
         model.cancel();

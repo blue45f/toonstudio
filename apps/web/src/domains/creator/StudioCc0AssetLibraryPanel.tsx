@@ -28,7 +28,7 @@ function categoryLabel(asset: StudioCc0Asset): string {
   return asset.category === "pbr-detailed-prop" ? "디테일 가구 · 생활 소품" : STUDIO_CC0_CATEGORY_LABELS[asset.category] ?? asset.category;
 }
 function imageClass(asset: StudioCc0Asset): string {
-  return asset.kind === "effect-mask" ? "bg-slate-600" : "bg-slate-200";
+  return asset.kind === "effect-mask" ? "bg-panel" : "bg-raised";
 }
 
 export function StudioCc0AssetLibraryPanel({
@@ -163,10 +163,10 @@ export function StudioCc0AssetLibraryPanel({
       {place3dBtn}
       <a className={`${CONTROL} flex items-center justify-center text-center`} href={studioCc0AssetUrl(asset.path)} download={`${asset.id}.glb`}>경량본 받기</a>
       <a className={`${CONTROL} flex items-center justify-center text-center`} href={studioCc0AssetUrl(original.path)} download={`${asset.id}-original.glb`}>고품질 원본 받기</a>
-      <p className="text-[0.65rem] leading-relaxed text-fg-3">{original.visuallyEquivalentToDefault
+      <p className="text-xs leading-relaxed text-fg-3">{original.visuallyEquivalentToDefault
         ? "두 파일의 화질은 같아요. 원본은 중복 텍스처 때문에 메모리를 더 써요."
         : "경량본은 색상, 노멀, 형상은 그대로 두고 ORM 텍스처만 줄였어요. 경량은 GPU 메모리 기준이라 다운로드 크기는 더 클 수 있어요."}</p>
-      <p className="text-[0.65rem] leading-relaxed text-fg-3">원본 텍스처는 약 {originalTextureMiB}MiB예요. 배경 3D 모델 탭에서 고품질 모드를 고른 뒤 원본 GLB를 가져오세요. 다운로드만 해서는 모드가 바뀌지 않아요.</p>
+      <p className="text-xs leading-relaxed text-fg-3">원본 텍스처는 약 {originalTextureMiB}MiB예요. 배경 3D 모델 탭에서 고품질 모드를 고른 뒤 원본 GLB를 가져오세요. 다운로드만 해서는 모드가 바뀌지 않아요.</p>
     </div>;
   }
   return (
@@ -185,15 +185,15 @@ export function StudioCc0AssetLibraryPanel({
             <p role="status" className="text-xs text-fg-3">검색 결과 {filtered.length}종 · {currentPage + 1}/{pages}페이지</p>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{visible.map(asset => <article key={asset.id} className="min-w-0 rounded-lg border border-line bg-panel p-2" data-cc0-asset-id={asset.id}>
               <button type="button" className={`block aspect-square w-full rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${imageClass(asset)}`} aria-label={`${asset.name} 확대 미리보기`} onClick={() => setPreview(asset)}><img src={studioCc0AssetUrl(asset.previewPath ?? asset.path)} alt="" loading="lazy" decoding="async" width={384} height={384} className="aspect-square w-full rounded-md object-contain" /></button>
-              <p className="mt-1 break-words text-xs font-semibold text-fg">{asset.name}</p><p className="mt-1 text-[0.65rem] leading-relaxed text-fg-3">{categoryLabel(asset)}<br />{studioCc0StyleLabel(asset)}{isStudioCc0AssemblyComponent(asset) ? " · 조립부품" : ""}<br />{asset.kind === "model" && <>{studioCc0ReviewLabel(asset)}<br /></>}{asset.width && asset.height ? `${asset.width}×${asset.height} · ` : ""}<a href={asset.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline">{asset.provider}</a> · CC0</p>{renderUseButton(asset)}
+              <p className="mt-1 break-words text-xs font-semibold text-fg">{asset.name}</p><p className="mt-1 text-xs leading-relaxed text-fg-3">{categoryLabel(asset)}<br />{studioCc0StyleLabel(asset)}{isStudioCc0AssemblyComponent(asset) ? " · 조립부품" : ""}<br />{asset.kind === "model" && <>{studioCc0ReviewLabel(asset)}<br /></>}{asset.width && asset.height ? `${asset.width}×${asset.height} · ` : ""}<a href={asset.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline">{asset.provider}</a> · CC0</p>{renderUseButton(asset)}
             </article>)}</div>
             {filtered.length === 0 && <p className="py-4 text-center text-xs text-fg-3">{panelStatusText("studio.panelStatus.cc0Library.searchEmpty", "검색 결과가 없어요. 검색어나 스타일을 바꾸거나 조립부품 포함을 선택해 주세요.")}</p>}
             {pages > 1 && <nav className="flex items-center justify-between gap-2" aria-label="소재 페이지"><button type="button" className={CONTROL} disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>이전</button><span className="text-xs text-fg-3">{currentPage + 1} / {pages}</span><button type="button" className={CONTROL} disabled={currentPage + 1 >= pages} onClick={() => setPage(currentPage + 1)}>다음</button></nav>}
           </>}
         <p role="status" aria-live="polite" className="text-xs leading-relaxed text-fg-2">{notice}</p>
-        <p className="text-[0.65rem] leading-relaxed text-fg-3">3D 소품은 실제 렌더와 미리보기 검수 기록이 있는 것만 보여 줘요. 검수하지 않았거나 제외 판정을 받은 모델은 새 선택 목록에서 빠지고, 미리보기 검수가 모든 각도와 확대 상태를 검수했다는 뜻은 아니에요. 조립 부품은 따로 표시하고, 기존 작품의 원본은 그대로 보존해요.</p>
+        <p className="text-xs leading-relaxed text-fg-3">3D 소품은 실제 렌더와 미리보기 검수 기록이 있는 것만 보여 줘요. 검수하지 않았거나 제외 판정을 받은 모델은 새 선택 목록에서 빠지고, 미리보기 검수가 모든 각도와 확대 상태를 검수했다는 뜻은 아니에요. 조립 부품은 따로 표시하고, 기존 작품의 원본은 그대로 보존해요.</p>
       </div>}
-      {preview && <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 p-3"><div ref={previewRef} role="dialog" aria-modal="true" aria-labelledby={previewTitleId} tabIndex={-1} className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl border border-line bg-panel p-4 shadow-xl">
+      {preview && <div className="fixed inset-0 z-[200] flex items-center justify-center bg-scrim/60 p-3"><div ref={previewRef} role="dialog" aria-modal="true" aria-labelledby={previewTitleId} tabIndex={-1} className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl border border-line bg-panel p-4 shadow-xl">
         <div className="flex items-center justify-between gap-3"><h3 id={previewTitleId} className="text-sm font-bold text-fg">{preview.name}</h3><button type="button" data-autofocus="true" className={CONTROL} onClick={dismissPreview}>닫기</button></div>
         <img src={studioCc0AssetUrl(preview.kind === "model" ? preview.previewPath ?? preview.path : preview.path)} alt={`${preview.name} 실제 파일 미리보기`} className={`mt-3 max-h-[60dvh] w-full rounded-lg object-contain ${imageClass(preview)}`} />
         <p className="mt-2 text-xs leading-relaxed text-fg-2">{studioCc0StyleLabel(preview)} · {categoryLabel(preview)} · {preview.provider} · CC0<br />{preview.kind === "model" ? `${studioCc0ReviewLabel(preview)} · 이 이미지는 해당 GLB를 렌더한 거예요. 실제 모델은 돌리거나 확대해서 쓸 수 있어요.` : `원본 ${preview.width}×${preview.height}px. 화면에 맞춰 줄여서 보여 줘요.`}</p>{renderUseButton(preview)}

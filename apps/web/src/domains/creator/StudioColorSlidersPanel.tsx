@@ -105,7 +105,7 @@ export function StudioColorSlidersPanel({
               }}
               aria-label={`${labels[space]} 슬라이더`}
               onClick={() => setColorSpace(space)}
-              className={`min-h-9 min-w-12 flex-1 rounded-lg px-1 py-1 text-xs pointer-coarse:min-h-11 font-medium uppercase transition-all ${
+              className={`min-h-9 min-w-12 flex-1 rounded-lg px-1 py-1 text-xs pointer-coarse:min-h-11 font-medium uppercase transition-[background-color,border-color,color,transform,opacity] ${
                 isActive
                   ? "bg-card text-accent font-semibold shadow-sm border border-accent/40"
                   : "text-fg-3 hover:text-fg"
@@ -126,7 +126,7 @@ export function StudioColorSlidersPanel({
         <div className="space-y-2.5">
           {/* Red */}
           <div className="flex items-center gap-2">
-            <span className="w-5 shrink-0 rounded bg-bad/15 py-0.5 text-center font-mono text-[0.62rem] font-bold text-bad border border-bad/30">
+            <span className="w-5 shrink-0 rounded bg-bad/15 py-0.5 text-center font-mono text-xs font-bold text-bad border border-bad/30">
               R
             </span>
             <input
@@ -147,7 +147,7 @@ export function StudioColorSlidersPanel({
 
           {/* Green */}
           <div className="flex items-center gap-2">
-            <span className="w-5 shrink-0 rounded bg-good/15 py-0.5 text-center font-mono text-[0.62rem] font-bold text-good border border-good/30">
+            <span className="w-5 shrink-0 rounded bg-good/15 py-0.5 text-center font-mono text-xs font-bold text-good border border-good/30">
               G
             </span>
             <input
@@ -168,7 +168,7 @@ export function StudioColorSlidersPanel({
 
           {/* Blue */}
           <div className="flex items-center gap-2">
-            <span className="w-5 shrink-0 rounded bg-accent/15 py-0.5 text-center font-mono text-[0.62rem] font-bold text-accent border border-accent/30">
+            <span className="w-5 shrink-0 rounded bg-accent/15 py-0.5 text-center font-mono text-xs font-bold text-accent border border-accent/30">
               B
             </span>
             <input
@@ -194,7 +194,7 @@ export function StudioColorSlidersPanel({
         <div className="space-y-2.5">
           {/* Hue */}
           <div className="flex items-center gap-2">
-            <span className="w-5 shrink-0 rounded bg-raised py-0.5 text-center font-mono text-[0.62rem] font-bold text-fg-2 border border-line/70">
+            <span className="w-5 shrink-0 rounded bg-raised py-0.5 text-center font-mono text-xs font-bold text-fg-2 border border-line/70">
               H
             </span>
             <input
@@ -216,7 +216,7 @@ export function StudioColorSlidersPanel({
 
           {/* Saturation */}
           <div className="flex items-center gap-2">
-            <span className="w-5 shrink-0 rounded bg-raised py-0.5 text-center font-mono text-[0.62rem] font-bold text-fg-2 border border-line/70">
+            <span className="w-5 shrink-0 rounded bg-raised py-0.5 text-center font-mono text-xs font-bold text-fg-2 border border-line/70">
               S
             </span>
             <input
@@ -237,7 +237,7 @@ export function StudioColorSlidersPanel({
 
           {/* Brightness/Value */}
           <div className="flex items-center gap-2">
-            <span className="w-5 shrink-0 rounded bg-raised py-0.5 text-center font-mono text-[0.62rem] font-bold text-fg-2 border border-line/70">
+            <span className="w-5 shrink-0 rounded bg-raised py-0.5 text-center font-mono text-xs font-bold text-fg-2 border border-line/70">
               V
             </span>
             <input
@@ -261,14 +261,14 @@ export function StudioColorSlidersPanel({
       {/* CIELAB Mode */}
       {colorSpace === "lab" && (
         <div className="space-y-2.5">
-          <div className="flex items-center justify-between text-[0.62rem] text-fg-3 px-0.5">
+          <div className="flex items-center justify-between text-xs text-fg-3 px-0.5">
             <span>지각 균일 색공간 (CIELAB)</span>
             <span className="font-mono text-fg-2 font-medium">{formatLabString(lab)}</span>
           </div>
 
           {/* L* */}
           <div className="flex items-center gap-2">
-            <span className="w-5 shrink-0 rounded bg-raised py-0.5 text-center font-mono text-[0.60rem] font-bold text-fg-2 border border-line/70">
+            <span className="w-5 shrink-0 rounded bg-raised py-0.5 text-center font-mono text-xs font-bold text-fg-2 border border-line/70">
               L*
             </span>
             <input
@@ -289,7 +289,7 @@ export function StudioColorSlidersPanel({
 
           {/* a* */}
           <div className="flex items-center gap-2">
-            <span className="w-5 shrink-0 rounded bg-raised py-0.5 text-center font-mono text-[0.60rem] font-bold text-fg-2 border border-line/70">
+            <span className="w-5 shrink-0 rounded bg-raised py-0.5 text-center font-mono text-xs font-bold text-fg-2 border border-line/70">
               a*
             </span>
             <input
@@ -310,7 +310,7 @@ export function StudioColorSlidersPanel({
 
           {/* b* */}
           <div className="flex items-center gap-2">
-            <span className="w-5 shrink-0 rounded bg-raised py-0.5 text-center font-mono text-[0.60rem] font-bold text-fg-2 border border-line/70">
+            <span className="w-5 shrink-0 rounded bg-raised py-0.5 text-center font-mono text-xs font-bold text-fg-2 border border-line/70">
               b*
             </span>
             <input

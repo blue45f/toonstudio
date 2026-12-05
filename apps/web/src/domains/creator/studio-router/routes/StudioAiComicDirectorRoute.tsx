@@ -9,7 +9,7 @@ import {
   Play,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
+  Compass,
 } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
@@ -435,7 +435,7 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
                   : "border-line bg-card text-fg hover:bg-raised",
               )}
             >
-              <Sparkles size={13} aria-hidden />
+              <Compass size={13} aria-hidden />
               {automationOpen ? "디렉터 보기" : "통합 제작 자동화"}
             </button>
             <span
@@ -704,7 +704,7 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
             {session.stage === "production" ? (
               <div className="grid gap-4 xl:grid-cols-2">
                 <section className="rounded-2xl border border-line bg-panel p-4">
-                  <div className="flex items-center gap-2"><Sparkles size={16} className="text-accent" aria-hidden /><h2 className="text-sm font-bold">제작 작업</h2></div>
+                  <div className="flex items-center gap-2"><Compass size={16} className="text-accent" aria-hidden /><h2 className="text-sm font-bold">제작 작업</h2></div>
                   <p className="mt-1 text-xs text-fg-3">생성, 부분 수리, 품질 분석, 레이어 분리 작업은 작업 번호와 안전 잠금과 함께 기록돼 복구할 수 있어요.</p>
                   <div className="mt-3 space-y-2">
                     {session.jobs.length ? session.jobs.map((job) => (

@@ -105,7 +105,7 @@ function Action({
         )}
       >
         <Icon size={14} strokeWidth={1.75} aria-hidden />
-        {showLabel ? <span className="text-[0.68rem] font-semibold">{label}</span> : null}
+        {showLabel ? <span className="text-xs font-semibold">{label}</span> : null}
       </button>
     </StudioToolHintTarget>
   );
@@ -162,12 +162,12 @@ export function StudioSelectOptionsBar({
         title={selectionCount > 1 ? `${selectionCount}개 선택` : badgeText}
         className={cn(
           "mr-0.5 inline-flex max-w-[11rem] items-center gap-1.5 truncate rounded-lg border border-accent/30",
-          "bg-accent-soft/50 px-2 py-1 text-[0.68rem] font-bold tracking-tight text-fg"
+          "bg-accent-soft/50 px-2 py-1 text-xs font-bold tracking-tight text-fg"
         )}
       >
         <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-md bg-accent text-on-accent">
           {selectionCount > 1 ? (
-            <span className="text-[0.58rem] font-black tabular-nums">{countChip}</span>
+            <span className="text-xs font-bold tabular-nums">{countChip}</span>
           ) : (
             <MousePointer2 size={12} strokeWidth={1.75} />
           )}

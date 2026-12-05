@@ -246,11 +246,11 @@ export function StudioCspUrmlPuppetStoryAnimationSection(): ReactElement {
           <span className="font-semibold">
             1. URML* 머신러닝 (HandCapture 21관절·AutoPaint·PalmDetection)
           </span>
-          <span className="rounded bg-card px-1.5 py-0.5 text-[0.62rem] text-accent">
+          <span className="rounded bg-card px-1.5 py-0.5 text-xs text-accent">
             {CSP_URML_SUBSYSTEM_MANIFEST.rttiClasses.length} RTTI Classes
           </span>
         </div>
-        <div className="mb-2 flex flex-wrap gap-1.5 text-[0.66rem]">
+        <div className="mb-2 flex flex-wrap gap-1.5 text-xs">
           <button
             type="button"
             onClick={() => setHandSide(handSide === "right" ? "left" : "right")}
@@ -285,7 +285,7 @@ export function StudioCspUrmlPuppetStoryAnimationSection(): ReactElement {
         </div>
         <div
           data-testid="csp-urml-hand-readout"
-          className="mt-1.5 rounded bg-card p-1.5 text-[0.65rem]"
+          className="mt-1.5 rounded bg-card p-1.5 text-xs"
         >
           21관절 키포인트: {handPose.filteredKeypoints21.length}개 · 검지 PIP:{" "}
           {handPose.clampedJointAnglesDeg[1]?.pipFlexDeg ?? 0}° / DIP:{" "}
@@ -299,7 +299,7 @@ export function StudioCspUrmlPuppetStoryAnimationSection(): ReactElement {
           <span className="font-semibold">
             2. 퍼핏 변형(ARAP) · 레이어 콤프 · 정렬/분포(VectorCoreLine)
           </span>
-          <span className="rounded bg-card px-1.5 py-0.5 text-[0.62rem] text-accent">
+          <span className="rounded bg-card px-1.5 py-0.5 text-xs text-accent">
             ODCDrawElemArray×6
           </span>
         </div>
@@ -311,7 +311,7 @@ export function StudioCspUrmlPuppetStoryAnimationSection(): ReactElement {
           unit="°"
           onChange={setPuppetPinRotDeg}
         />
-        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[0.65rem]">
+        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
           {[1, 2, 3].map((d) => (
             <button
               key={d}
@@ -345,7 +345,7 @@ export function StudioCspUrmlPuppetStoryAnimationSection(): ReactElement {
         </div>
         <div
           data-testid="csp-puppet-layercomp-readout"
-          className="mt-1.5 rounded bg-card p-1.5 text-[0.65rem]"
+          className="mt-1.5 rounded bg-card p-1.5 text-xs"
         >
           최대 변위: {puppetSolution.maxDisplacementPx}px · 콤프 내보내기:{" "}
           <strong>{layerCompSample.exportFileName}</strong> ({layerCompSample.visibleLayerIds.length}레이어) ·
@@ -359,7 +359,7 @@ export function StudioCspUrmlPuppetStoryAnimationSection(): ReactElement {
           <span className="font-semibold">
             3. 2D 셀 애니메이션(어니언스킨·트랙라벨) & .cmc 제본·말풍선·유선
           </span>
-          <span className="rounded bg-card px-1.5 py-0.5 text-[0.62rem] text-accent">
+          <span className="rounded bg-card px-1.5 py-0.5 text-xs text-accent">
             트랙기호 {cameraTrack.trackSymbol} · 책등 {flatplan.spineWidthMm}mm
           </span>
         </div>
@@ -385,7 +385,7 @@ export function StudioCspUrmlPuppetStoryAnimationSection(): ReactElement {
             }}
           />
         </div>
-        <div className="mt-1.5 flex flex-wrap gap-1.5 text-[0.65rem]">
+        <div className="mt-1.5 flex flex-wrap gap-1.5 text-xs">
           <button
             type="button"
             onClick={() =>
@@ -422,7 +422,7 @@ export function StudioCspUrmlPuppetStoryAnimationSection(): ReactElement {
         </div>
         <div
           data-testid="csp-anim-story-readout"
-          className="mt-1.5 rounded bg-card p-1.5 text-[0.65rem]"
+          className="mt-1.5 rounded bg-card p-1.5 text-xs"
         >
           어니언스킨: {onionStack.length}장 · 카메라 PanX: {cameraTrack.interpolatedPanX}px (Zoom{" "}
           {cameraTrack.interpolatedZoom}x) · 표지 펼침폭: {flatplan.fullSpreadCoverWidthMm}mm · 유선:{" "}
@@ -436,7 +436,7 @@ export function StudioCspUrmlPuppetStoryAnimationSection(): ReactElement {
           <span className="font-semibold">
             4. 듀얼브러시·습식수채·LMS 감산혼색·원형텍스트·한국어 255도구·PWRokuLib
           </span>
-          <span className="rounded bg-card px-1.5 py-0.5 text-[0.62rem] text-accent">
+          <span className="rounded bg-card px-1.5 py-0.5 text-xs text-accent">
             {CSP_KOREAN_EDIT_IMAGE_TOOL_TODB_SPEC.totalToolNodes}노드 /{" "}
             {CSP_CLIP_STUDIO_LAUNCHER_NATIVE_ARCHITECTURE.pwRokuLibModuleCount}모듈
           </span>
@@ -459,7 +459,7 @@ export function StudioCspUrmlPuppetStoryAnimationSection(): ReactElement {
             onChange={setWaterEdgeStrengthPercent}
           />
         </div>
-        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[0.65rem]">
+        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
           <select
             aria-label="듀얼 브러시 합성 모드"
             value={dualCompositeMode}
@@ -480,7 +480,7 @@ export function StudioCspUrmlPuppetStoryAnimationSection(): ReactElement {
         </div>
         <div
           data-testid="csp-dualbrush-roku-readout"
-          className="mt-1.5 rounded bg-card p-1.5 text-[0.65rem]"
+          className="mt-1.5 rounded bg-card p-1.5 text-xs"
         >
           노랑+파랑 LMS 혼색: <strong>{lmsWetMix.mixedHex}</strong> · 물 경계 배율:{" "}
           {lmsWetMix.wetEdgeRingMultiplier}x · 원형 글리프: {circularGlyphs.length}자 · 클라우드 동기화:{" "}

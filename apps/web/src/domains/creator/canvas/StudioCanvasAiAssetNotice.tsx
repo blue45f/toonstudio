@@ -1,4 +1,4 @@
-import { Sparkles } from "lucide-react";
+import { Compass } from "lucide-react";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -48,7 +48,7 @@ export function AiAssetNotice({ onCancel, onAcknowledge }: { onCancel: () => voi
       <div className="w-full max-w-sm rounded-2xl border border-line bg-panel p-5 shadow-xl">
         <div className="mb-2 flex items-center gap-2">
           <span className="grid size-8 place-items-center rounded-full bg-accent-soft text-accent">
-          <Sparkles size={16} aria-hidden />
+          <Compass size={16} aria-hidden />
           </span>
           <h2 id={titleId} className="text-base font-bold text-fg">
             {localizeText(t, "생성형 AI 이미지 안내", "studio.aiNotice.title")}
@@ -79,7 +79,7 @@ export function AiAssetNotice({ onCancel, onAcknowledge }: { onCancel: () => voi
             ref={confirmRef}
             type="button"
             onClick={onAcknowledge}
-            className="min-h-12 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-accent/90"
+            className="min-h-12 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-on-scrim transition-colors hover:bg-accent/90"
           >
             {localizeText(t, "이해했어요, 생성하기", "studio.aiNotice.confirm")}
           </button>

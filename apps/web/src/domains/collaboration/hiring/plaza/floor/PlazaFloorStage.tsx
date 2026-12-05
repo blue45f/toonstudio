@@ -272,7 +272,7 @@ export function PlazaFloorStage(props: PlazaFloorStageProps) {
             <button
               type="button"
               onClick={handleTickerJump}
-              className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-line-strong bg-canvas px-2.5 text-[11px] font-semibold text-fg hover:border-accent hover:text-accent"
+              className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-line-strong bg-canvas px-2.5 text-xs font-semibold text-fg hover:border-accent hover:text-accent"
             >
               {pc("ticker.go")}
             </button>

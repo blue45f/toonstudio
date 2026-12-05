@@ -5,7 +5,7 @@
  * 본 서비스 3D 셰이퍼 인스펙터 안에서 바로 적용할 수 있게 한다.
  * 기본 상태는 접힘(`<details>`)으로 두어 작업실의 5–9개 핵심 조작 밀도를 지킨다.
  */
-import { Palette, Sparkles } from "lucide-react";
+import { Palette, Compass } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
@@ -76,24 +76,24 @@ export function CharacterShaperArtStyleSection({
     >
       <div
         data-testid="shaper-art-style-section"
-        className="space-y-3 rounded-xl border border-line/70 bg-card/70 p-2.5 text-[0.7rem]"
+        className="space-y-3 rounded-xl border border-line/70 bg-card/70 p-2.5 text-xs"
       >
         <div className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 font-semibold text-fg [word-break:keep-all]">
-            <Sparkles size={13} aria-hidden className="text-accent" />
+            <Compass size={13} aria-hidden className="text-accent" />
             장르 화풍 팩 (8종)
           </span>
           {selectedPack ? (
             <span
               data-testid="shaper-art-style-active-badge"
-              className="rounded-md border border-accent/40 bg-accent-soft px-1.5 py-0.5 text-[0.62rem] font-semibold text-accent"
+              className="rounded-md border border-accent/40 bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent"
             >
               {selectedPack.labelKo}
             </span>
           ) : null}
         </div>
 
-        <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-line/70 bg-panel px-2.5 py-1.5 text-[0.66rem] text-fg-2 [word-break:keep-all]">
+        <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-line/70 bg-panel px-2.5 py-1.5 text-xs text-fg-2 [word-break:keep-all]">
           <input
             type="checkbox"
             aria-label="추천 피부·헤어 색도 함께 맞추기"
@@ -126,8 +126,8 @@ export function CharacterShaperArtStyleSection({
                     : "border-line bg-panel text-fg-2 hover:border-line-strong hover:bg-raised hover:text-fg",
                 )}
               >
-                <span className="truncate text-[0.72rem] font-bold leading-tight">{pack.labelKo}</span>
-                <span className="mt-0.5 line-clamp-1 text-[0.58rem] tabular-nums text-fg-3">
+                <span className="truncate text-xs font-bold leading-tight">{pack.labelKo}</span>
+                <span className="mt-0.5 line-clamp-1 text-xs tabular-nums text-fg-3">
                   {summarizeArtStylePackKo(pack)}
                 </span>
               </button>
@@ -140,12 +140,12 @@ export function CharacterShaperArtStyleSection({
             data-testid="shaper-art-style-pack-palette"
             className="space-y-2 rounded-lg border border-line/70 bg-panel p-2"
           >
-            <p className="text-[0.64rem] font-semibold text-fg-2 [word-break:keep-all]">
+            <p className="text-xs font-semibold text-fg-2 [word-break:keep-all]">
               {selectedPack.labelKo} 추천 팔레트 · 누르면 바로 칠해요
             </p>
             <div className="space-y-1.5">
               <div className="flex items-center gap-1.5">
-                <span className="w-8 shrink-0 text-[0.62rem] text-fg-3">피부</span>
+                <span className="w-8 shrink-0 text-xs text-fg-3">피부</span>
                 <div className="flex flex-wrap gap-1">
                   {selectedPack.palette.skin.map((hex) => (
                     <button
@@ -174,7 +174,7 @@ export function CharacterShaperArtStyleSection({
                 </div>
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="w-8 shrink-0 text-[0.62rem] text-fg-3">헤어</span>
+                <span className="w-8 shrink-0 text-xs text-fg-3">헤어</span>
                 <div className="flex flex-wrap gap-1">
                   {selectedPack.palette.hair.map((hex) => (
                     <button
@@ -221,7 +221,7 @@ export function CharacterShaperArtStyleSection({
               disabled={locked}
               onClick={() => binding.commitColor("hairTip", harmony.recommendedHairTipHex)}
               className={cn(
-                "inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-2.5 text-[0.64rem] font-semibold text-fg-2 [word-break:keep-all]",
+                "inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-2.5 text-xs font-semibold text-fg-2 [word-break:keep-all]",
                 "transition-[background-color,border-color,color] duration-150 hover:border-line-strong hover:bg-raised hover:text-fg disabled:opacity-45 motion-reduce:transition-none",
                 STUDIO_FOCUS_RING,
               )}
@@ -237,14 +237,14 @@ export function CharacterShaperArtStyleSection({
           <div className="space-y-1.5">
             {harmony.groups.map((group) => (
               <div key={group.id} className="rounded-lg border border-line/60 bg-panel/80 p-2">
-                <p className="text-[0.62rem] font-semibold text-fg-3 [word-break:keep-all]">{group.titleKo}</p>
+                <p className="text-xs font-semibold text-fg-3 [word-break:keep-all]">{group.titleKo}</p>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {group.swatches.map((swatch) => (
                     <span
                       key={swatch.key}
                       data-testid={`shaper-oklab-swatch-${swatch.key}`}
                       title={`${swatch.labelKo} ${swatch.hex} (${swatch.originLabelKo})`}
-                      className="inline-flex items-center gap-1 rounded-md border border-line/70 bg-card px-1.5 py-0.5 text-[0.6rem] text-fg-2"
+                      className="inline-flex items-center gap-1 rounded-md border border-line/70 bg-card px-1.5 py-0.5 text-xs text-fg-2"
                     >
                       <span
                         className="size-2.5 shrink-0 rounded-full outline-1 -outline-offset-1 outline-black/15"

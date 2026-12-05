@@ -99,7 +99,7 @@ export function ReviewTrustCard({
             </span>
             <span className="text-xs text-fg-3">/ 5.0</span>
           </div>
-          <p className="text-[0.7rem] tabular-nums text-fg-3">
+          <p className="text-xs tabular-nums text-fg-3">
             단순 평균 {summary.totalCount > 0 ? summary.rawAverage.toFixed(2) : "—"} · 사전 보정 C=
             {summary.priorMean.toFixed(1)}, m={summary.priorWeight}
           </p>
@@ -118,7 +118,7 @@ export function ReviewTrustCard({
                   style={{ width: `${Math.max(bucket.sharePercent, bucket.count > 0 ? 4 : 0)}%` }}
                 />
               </div>
-              <span className="text-right font-display text-[0.7rem] tabular-nums text-fg-3">
+              <span className="text-right font-display text-xs tabular-nums text-fg-3">
                 {bucket.sharePercent}%
               </span>
             </li>
@@ -153,7 +153,7 @@ export function ReviewTrustCard({
             <div className="flex items-center gap-2">
               <span
                 data-testid="review-trust-ecosystem-tier"
-                className={cn("rounded-full border px-2 py-0.5 text-[0.65rem] font-bold", tierMeta.pillClass)}
+                className={cn("rounded-full border px-2 py-0.5 text-xs font-bold", tierMeta.pillClass)}
               >
                 {bi(tierMeta.labelKo, tierMeta.labelEn)}
               </span>
@@ -170,7 +170,7 @@ export function ReviewTrustCard({
             />
           </div>
 
-          <div className="flex flex-wrap gap-1.5 text-[0.68rem] text-fg-2">
+          <div className="flex flex-wrap gap-1.5 text-xs text-fg-2">
             <span className="inline-flex items-center gap-1 rounded-md bg-raised px-2 py-0.5">
               <EyeOff size={11} className="text-cool" aria-hidden="true" />
               {bi("스포일러 가림 보호", "Spoiler shield")}

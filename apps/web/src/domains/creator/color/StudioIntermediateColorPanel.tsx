@@ -7,7 +7,7 @@
  * for seamless webtoon shading and midtone selection.
  */
 
-import { Grid, Sparkles } from "lucide-react";
+import { Grid, Compass } from "lucide-react";
 import { useMemo, useRef, useState, type KeyboardEvent } from "react";
 
 import {
@@ -139,7 +139,7 @@ export function StudioIntermediateColorPanel({
         <div className="flex items-center gap-1.5 min-w-0">
           <Grid size={14} className="text-accent shrink-0" aria-hidden />
           <span className="font-semibold truncate text-fg">중간색 (Intermediate Color)</span>
-          <span className="px-1 py-0.2 text-[10px] rounded font-semibold bg-accent/15 text-accent border border-accent/30 shrink-0">
+          <span className="px-1 py-0.2 text-xs rounded font-semibold bg-accent/15 text-accent border border-accent/30 shrink-0">
             CSP
           </span>
         </div>
@@ -159,9 +159,9 @@ export function StudioIntermediateColorPanel({
                 aria-pressed={interpolationSpace === space}
                 onClick={() => setInterpolationSpace(space)}
                 className={cn(
-                  "px-1.5 py-0.5 rounded text-[10px] font-mono transition-colors",
+                  "px-1.5 py-0.5 rounded text-xs font-mono transition-colors",
                   interpolationSpace === space
-                    ? "bg-accent text-white font-semibold"
+                    ? "bg-accent text-on-scrim font-semibold"
                     : "text-fg-3 hover:text-fg",
                 )}
                 title={
@@ -183,7 +183,7 @@ export function StudioIntermediateColorPanel({
               onClick={() => setGridSize(size)}
               aria-pressed={gridSize === size}
               className={cn(
-                "px-1.5 py-0.5 rounded text-[10px] font-mono transition-colors border",
+                "px-1.5 py-0.5 rounded text-xs font-mono transition-colors border",
                 gridSize === size
                   ? "bg-accent text-on-accent border-accent font-semibold"
                   : "bg-card text-fg-2 border-line hover:text-fg hover:bg-raised",
@@ -199,13 +199,13 @@ export function StudioIntermediateColorPanel({
 
       {/* Preset Chips */}
       <div className="flex items-center gap-1 my-2 overflow-x-auto no-scrollbar">
-        <Sparkles size={12} className="text-warn shrink-0" aria-hidden />
+        <Compass size={12} className="text-warn shrink-0" aria-hidden />
         {STUDIO_INTERMEDIATE_COLOR_PRESETS.map((preset) => (
           <button
             key={preset.id}
             type="button"
             onClick={() => handleApplyPreset(preset.corners)}
-            className="px-2 py-0.5 rounded-full text-[10px] bg-card hover:bg-raised border border-line text-fg-2 hover:text-fg whitespace-nowrap transition-colors"
+            className="px-2 py-0.5 rounded-full text-xs bg-card hover:bg-raised border border-line text-fg-2 hover:text-fg whitespace-nowrap transition-colors"
           >
             {preset.name}
           </button>
@@ -213,7 +213,7 @@ export function StudioIntermediateColorPanel({
       </div>
 
       {/* 4 Corner Anchors Control Bar */}
-      <div className="grid grid-cols-2 gap-2 mb-2 p-2 rounded-lg bg-card border border-line/70 text-[11px]">
+      <div className="grid grid-cols-2 gap-2 mb-2 p-2 rounded-lg bg-card border border-line/70 text-xs">
         {/* Top-Left */}
         <div className="flex items-center justify-between gap-1.5">
           <div className="flex items-center gap-1">
@@ -227,12 +227,12 @@ export function StudioIntermediateColorPanel({
               />
               <span className="block size-full [forced-color-adjust:none]" style={{ background: corners.c00 }} />
             </label>
-            <span className="text-fg-2 text-[10px]">좌상 (C00)</span>
+            <span className="text-fg-2 text-xs">좌상 (C00)</span>
           </div>
           <button
             type="button"
             onClick={() => handleSetCornerToActive("c00")}
-            className="text-[9px] text-accent hover:text-fg px-1.5 py-0.5 rounded border border-accent/25 bg-accent/10 hover:bg-accent/20 font-medium"
+            className="text-xs text-accent hover:text-fg px-1.5 py-0.5 rounded border border-accent/25 bg-accent/10 hover:bg-accent/20 font-medium"
             title="현재 선택된 색으로 좌상단 코너 설정"
           >
             현재색
@@ -252,12 +252,12 @@ export function StudioIntermediateColorPanel({
               />
               <span className="block size-full [forced-color-adjust:none]" style={{ background: corners.c10 }} />
             </label>
-            <span className="text-fg-2 text-[10px]">우상 (C10)</span>
+            <span className="text-fg-2 text-xs">우상 (C10)</span>
           </div>
           <button
             type="button"
             onClick={() => handleSetCornerToActive("c10")}
-            className="text-[9px] text-accent hover:text-fg px-1.5 py-0.5 rounded border border-accent/25 bg-accent/10 hover:bg-accent/20 font-medium"
+            className="text-xs text-accent hover:text-fg px-1.5 py-0.5 rounded border border-accent/25 bg-accent/10 hover:bg-accent/20 font-medium"
             title="현재 선택된 색으로 우상단 코너 설정"
           >
             현재색
@@ -277,12 +277,12 @@ export function StudioIntermediateColorPanel({
               />
               <span className="block size-full [forced-color-adjust:none]" style={{ background: corners.c01 }} />
             </label>
-            <span className="text-fg-2 text-[10px]">좌하 (C01)</span>
+            <span className="text-fg-2 text-xs">좌하 (C01)</span>
           </div>
           <button
             type="button"
             onClick={() => handleSetCornerToActive("c01")}
-            className="text-[9px] text-accent hover:text-fg px-1.5 py-0.5 rounded border border-accent/25 bg-accent/10 hover:bg-accent/20 font-medium"
+            className="text-xs text-accent hover:text-fg px-1.5 py-0.5 rounded border border-accent/25 bg-accent/10 hover:bg-accent/20 font-medium"
             title="현재 선택된 색으로 좌하단 코너 설정"
           >
             현재색
@@ -302,12 +302,12 @@ export function StudioIntermediateColorPanel({
               />
               <span className="block size-full [forced-color-adjust:none]" style={{ background: corners.c11 }} />
             </label>
-            <span className="text-fg-2 text-[10px]">우하 (C11)</span>
+            <span className="text-fg-2 text-xs">우하 (C11)</span>
           </div>
           <button
             type="button"
             onClick={() => handleSetCornerToActive("c11")}
-            className="text-[9px] text-accent hover:text-fg px-1.5 py-0.5 rounded border border-accent/25 bg-accent/10 hover:bg-accent/20 font-medium"
+            className="text-xs text-accent hover:text-fg px-1.5 py-0.5 rounded border border-accent/25 bg-accent/10 hover:bg-accent/20 font-medium"
             title="현재 선택된 색으로 우하단 코너 설정"
           >
             현재색
@@ -368,7 +368,7 @@ export function StudioIntermediateColorPanel({
       </div>
 
       {/* Hover Info Readout */}
-      <div className="flex items-center justify-between mt-2 pt-1 border-t border-line/50 text-[10px] text-fg-2 font-mono">
+      <div className="flex items-center justify-between mt-2 pt-1 border-t border-line/50 text-xs text-fg-2 font-mono">
         <span>
           선택 색상: {readoutHex} · 명도 {readoutLuminancePct}%
         </span>

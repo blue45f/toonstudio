@@ -136,8 +136,8 @@ export function StudioCollagePanel({
       <div className="flex items-start gap-2 rounded-lg border border-line bg-card px-2 py-1.5">
         <Grid2X2 size={14} className="mt-0.5 shrink-0 text-accent" aria-hidden />
         <div className="min-w-0">
-          <p className="text-[0.72rem] font-semibold text-fg">콜라주 레이아웃</p>
-          <p className="text-[0.62rem] leading-snug text-fg-3">
+          <p className="text-xs font-semibold text-fg">콜라주 레이아웃</p>
+          <p className="text-xs leading-snug text-fg-3">
             PicsArt·Canva급 다중 사진 그리드. 간격·여백·테두리·맞춤을 조절한 뒤 적용하세요.
           </p>
         </div>
@@ -152,7 +152,7 @@ export function StudioCollagePanel({
             aria-selected={category === chip.id}
             onClick={() => setCategory(chip.id)}
             className={cn(
-              "min-h-8 rounded-full border px-2 text-[0.64rem] font-medium",
+              "min-h-8 rounded-full border px-2 text-xs font-medium",
               STUDIO_EASE,
               STUDIO_FOCUS_RING,
               category === chip.id
@@ -190,12 +190,12 @@ export function StudioCollagePanel({
               )}
             >
               <CollagePreviewTile layout={layout} active={active} />
-              <span className="w-full truncate text-center text-[0.58rem] font-semibold">
+              <span className="w-full truncate text-center text-xs font-semibold">
                 {layout.label}
               </span>
               <span
                 className={cn(
-                  "text-[0.52rem] tabular-nums",
+                  "text-xs tabular-nums",
                   active ? "text-on-accent/80" : "text-fg-3"
                 )}
               >
@@ -207,7 +207,7 @@ export function StudioCollagePanel({
       </div>
 
       <div className="grid gap-1.5 rounded-lg border border-line bg-card/80 p-2">
-        <p className="text-[0.64rem] font-semibold text-fg-2">캔버스 비율</p>
+        <p className="text-xs font-semibold text-fg-2">캔버스 비율</p>
         <div className="flex flex-wrap gap-1">
           {STUDIO_COLLAGE_CANVAS_H_PRESETS.map((preset) => (
             <button
@@ -216,7 +216,7 @@ export function StudioCollagePanel({
               aria-pressed={canvasH === preset.height}
               onClick={() => setCanvasH(preset.height)}
               className={cn(
-                "min-h-8 rounded-md border px-2 text-[0.62rem] font-medium",
+                "min-h-8 rounded-md border px-2 text-xs font-medium",
                 canvasH === preset.height
                   ? "border-accent bg-accent-soft text-accent"
                   : "border-line bg-canvas text-fg-3 hover:bg-raised"
@@ -228,7 +228,7 @@ export function StudioCollagePanel({
           ))}
         </div>
 
-        <label className="grid gap-0.5 text-[0.62rem] text-fg-3">
+        <label className="grid gap-0.5 text-xs text-fg-3">
           <span className="flex justify-between">
             <span>칸 간격</span>
             <span className="tabular-nums text-fg">{gap}px</span>
@@ -243,7 +243,7 @@ export function StudioCollagePanel({
             aria-label="콜라주 칸 간격"
           />
         </label>
-        <label className="grid gap-0.5 text-[0.62rem] text-fg-3">
+        <label className="grid gap-0.5 text-xs text-fg-3">
           <span className="flex justify-between">
             <span>바깥 여백</span>
             <span className="tabular-nums text-fg">{padding}px</span>
@@ -258,7 +258,7 @@ export function StudioCollagePanel({
             aria-label="콜라주 바깥 여백"
           />
         </label>
-        <label className="grid gap-0.5 text-[0.62rem] text-fg-3">
+        <label className="grid gap-0.5 text-xs text-fg-3">
           <span className="flex justify-between">
             <span>칸 테두리</span>
             <span className="tabular-nums text-fg">{borderWidth}px</span>
@@ -275,7 +275,7 @@ export function StudioCollagePanel({
         </label>
 
         <div className="flex flex-wrap items-center gap-2 pt-0.5">
-          <label className="flex items-center gap-1 text-[0.62rem] text-fg-3">
+          <label className="flex items-center gap-1 text-xs text-fg-3">
             <span>칸 배경</span>
             <input
               type="color"
@@ -285,7 +285,7 @@ export function StudioCollagePanel({
               aria-label="칸 배경색"
             />
           </label>
-          <label className="flex items-center gap-1 text-[0.62rem] text-fg-3">
+          <label className="flex items-center gap-1 text-xs text-fg-3">
             <span>캔버스</span>
             <input
               type="color"
@@ -295,7 +295,7 @@ export function StudioCollagePanel({
               aria-label="캔버스 배경색"
             />
           </label>
-          <label className="flex items-center gap-1 text-[0.62rem] text-fg-3">
+          <label className="flex items-center gap-1 text-xs text-fg-3">
             <span>테두리</span>
             <input
               type="color"
@@ -313,7 +313,7 @@ export function StudioCollagePanel({
             aria-pressed={fit === "cover"}
             onClick={() => setFit("cover")}
             className={cn(
-              "min-h-8 rounded-md border px-2 text-[0.62rem] font-medium",
+              "min-h-8 rounded-md border px-2 text-xs font-medium",
               fit === "cover"
                 ? "border-accent bg-accent-soft text-accent"
                 : "border-line text-fg-3 hover:bg-raised"
@@ -326,7 +326,7 @@ export function StudioCollagePanel({
             aria-pressed={fit === "contain"}
             onClick={() => setFit("contain")}
             className={cn(
-              "min-h-8 rounded-md border px-2 text-[0.62rem] font-medium",
+              "min-h-8 rounded-md border px-2 text-xs font-medium",
               fit === "contain"
                 ? "border-accent bg-accent-soft text-accent"
                 : "border-line text-fg-3 hover:bg-raised"
@@ -336,7 +336,7 @@ export function StudioCollagePanel({
           </button>
         </div>
 
-        <label className="flex items-center gap-2 text-[0.64rem] text-fg-2">
+        <label className="flex items-center gap-2 text-xs text-fg-2">
           <input
             type="checkbox"
             checked={useCanvasImages}
@@ -347,7 +347,7 @@ export function StudioCollagePanel({
           캔버스 이미지 {Math.min(availableImages.length, selected.cells)}/
           {selected.cells}장 자동 배치
         </label>
-        <label className="flex items-center gap-2 text-[0.64rem] text-fg-2">
+        <label className="flex items-center gap-2 text-xs text-fg-2">
           <input
             type="checkbox"
             checked={replaceExisting}

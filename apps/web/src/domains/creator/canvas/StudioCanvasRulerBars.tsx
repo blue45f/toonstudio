@@ -310,7 +310,7 @@ export function StudioCanvasRulerBars({
       <div
         aria-hidden="true"
         data-studio-ruler-corner="true"
-        className="pointer-events-none absolute left-0 top-0 flex items-center justify-center border-b border-r border-line bg-panel text-[9px] text-fg-3"
+        className="pointer-events-none absolute left-0 top-0 flex items-center justify-center border-b border-r border-line bg-panel text-xs text-fg-3"
         style={{
           width: "var(--studio-ruler-thickness)",
           height: "var(--studio-ruler-thickness)",

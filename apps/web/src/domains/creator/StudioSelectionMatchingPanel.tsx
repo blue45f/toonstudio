@@ -56,7 +56,7 @@ export function StudioSelectionMatchingPanel({
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-xs font-extrabold tracking-tight text-fg">같은 항목 선택</p>
-          <p className="mt-0.5 text-[0.6875rem] font-medium leading-relaxed text-fg-3">
+          <p className="mt-0.5 text-xs font-medium leading-relaxed text-fg-3">
             현재 페이지의 보이는 레이어에서 같은 속성을 한 번에 찾아요.
           </p>
         </div>
@@ -110,7 +110,7 @@ export function StudioSelectionMatchingPanel({
       <p
         id={descriptionId}
         aria-live="polite"
-        className="mt-1.5 text-[0.6875rem] font-medium leading-relaxed text-fg-3"
+        className="mt-1.5 text-xs font-medium leading-relaxed text-fg-3"
       >
         {activeOption.description}
       </p>

@@ -172,25 +172,25 @@ export function ExtendedEngineMetricsSection(
                 </p>
 
                 <div className="dpb-linen rounded-lg p-3 space-y-1">
-                  <p className="dpb-ink text-[11px] font-bold flex items-center gap-1.5">
+                  <p className="dpb-ink text-xs font-bold flex items-center gap-1.5">
                     <ShieldAlert size={13} aria-hidden="true" />
                     <span>{copy.honestyLabel}</span>
                   </p>
-                  <p className="dpb-muted text-[11px] leading-relaxed">
+                  <p className="dpb-muted text-xs leading-relaxed">
                     {pickDomainText(metric.honestyNote, locale)}
                   </p>
                 </div>
               </div>
 
               <div className="border-t dpb-divider pt-3 space-y-1.5">
-                <p className="dpb-subtle text-[11px] font-bold flex items-center gap-1.5">
+                <p className="dpb-subtle text-xs font-bold flex items-center gap-1.5">
                   <FileCode2 size={12} aria-hidden="true" />
                   <span>{copy.evidenceLabel}</span>
                 </p>
                 <ul className="space-y-1">
                   {metric.evidencePaths.map((repoPath) => (
                     <li key={repoPath}>
-                      <code className="block truncate rounded bg-panel/70 px-2 py-0.5 text-[11px] dpb-muted">
+                      <code className="block truncate rounded bg-panel/70 px-2 py-0.5 text-xs dpb-muted">
                         {repoPath}
                       </code>
                     </li>

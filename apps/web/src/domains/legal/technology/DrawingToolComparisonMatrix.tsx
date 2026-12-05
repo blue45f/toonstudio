@@ -81,7 +81,7 @@ function DrawingSupportBadge({
   return (
     <span
       className={cx(
-        "inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-bold",
+        "inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-bold",
         statusChipClasses(status),
       )}
     >
@@ -134,7 +134,7 @@ function TechnicalDetailDisclosure({
           className="mt-2 space-y-2.5 rounded-2xl border border-line/70 bg-raised/65 p-3.5 text-xs leading-5 text-fg-2"
         >
           <div className="flex flex-wrap items-center gap-2">
-            <span className={cx("inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-bold", maturityClass)}>
+            <span className={cx("inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-bold", maturityClass)}>
               {maturityLabel}
             </span>
             <span className="font-bold text-fg">
@@ -143,16 +143,16 @@ function TechnicalDetailDisclosure({
           </div>
           <p className="break-keep">{pick(evidence.rationale, locale)}</p>
           <div className="rounded-xl border border-line/60 bg-card/80 px-3 py-2">
-            <p className="text-[11px] font-bold text-fg">
+            <p className="text-xs font-bold text-fg">
               {locale === "ko" ? "경쟁 툴과의 구현 차이" : "Architecture difference vs. peers"}
             </p>
             <p className="mt-1 break-keep text-fg-2">{pick(evidence.implementationDiff, locale)}</p>
           </div>
           <div>
-            <p className="text-[11px] font-bold text-fg-3">
+            <p className="text-xs font-bold text-fg-3">
               {locale === "ko" ? "검증된 저장소 경로" : "Verified repository paths"}
             </p>
-            <ul className="mt-1 space-y-1 font-mono text-[11px] text-fg-3">
+            <ul className="mt-1 space-y-1 font-mono text-xs text-fg-3">
               {evidence.repoPaths.map((repoPath) => (
                 <li key={repoPath} className="break-all">
                   {repoPath}
@@ -271,7 +271,7 @@ export function DrawingToolComparisonMatrix({ locale }: DrawingToolComparisonMat
           <p className="eyebrow text-accent">7-DOMAIN · 8-TOOL TECHNICAL MATRIX</p>
           <h2
             id="drawing-matrix-heading"
-            className="mt-1.5 break-keep text-xl font-black tracking-tight text-fg sm:text-2xl"
+            className="mt-1.5 break-keep text-xl font-bold tracking-tight text-fg sm:text-2xl"
           >
             {locale === "ko"
               ? "7개 기술 영역 · 37개 드로잉 기능 실측 대조표"
@@ -308,7 +308,7 @@ export function DrawingToolComparisonMatrix({ locale }: DrawingToolComparisonMat
           )}
         >
           <span>{locale === "ko" ? "전체 영역" : "All domains"}</span>
-          <span className="rounded-full bg-panel px-1.5 py-0.5 text-[11px] tabular-nums text-fg-3">
+          <span className="rounded-full bg-panel px-1.5 py-0.5 text-xs tabular-nums text-fg-3">
             {ALL_DRAWING_CRITERIA.length}
           </span>
         </button>
@@ -331,7 +331,7 @@ export function DrawingToolComparisonMatrix({ locale }: DrawingToolComparisonMat
               )}
             >
               <span>{pick(category.shortLabel, locale)}</span>
-              <span className="rounded-full bg-panel px-1.5 py-0.5 text-[11px] tabular-nums text-fg-3">
+              <span className="rounded-full bg-panel px-1.5 py-0.5 text-xs tabular-nums text-fg-3">
                 {category.criteria.length}
               </span>
             </button>
@@ -489,7 +489,7 @@ export function DrawingToolComparisonMatrix({ locale }: DrawingToolComparisonMat
       {/* 현재 필터 상태 요약 + 전체 근거 펼치기/접기 */}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="break-keep text-base font-black text-fg sm:text-lg">
+          <h3 className="break-keep text-base font-bold text-fg sm:text-lg">
             {activeCategoryMeta
               ? `${activeCategoryMeta.number}. ${pick(activeCategoryMeta.title, locale)}`
               : (locale === "ko" ? "전체 7개 드로잉 기술 영역" : "All 7 drawing engineering domains")}
@@ -560,7 +560,7 @@ export function DrawingToolComparisonMatrix({ locale }: DrawingToolComparisonMat
                 <tr className="border-b border-line bg-card/90">
                   <th
                     scope="col"
-                    className="sticky left-0 z-10 w-[19rem] border-r border-line/60 bg-card px-4 py-3.5 align-bottom text-xs font-black text-fg-2"
+                    className="sticky left-0 z-10 w-[19rem] border-r border-line/60 bg-card px-4 py-3.5 align-bottom text-xs font-bold text-fg-2"
                   >
                     {locale === "ko" ? "비교 항목 · 기술 근거" : "Feature & technical basis"}
                   </th>
@@ -573,8 +573,8 @@ export function DrawingToolComparisonMatrix({ locale }: DrawingToolComparisonMat
                         profile.id === "toonstudio" ? "bg-accent-soft/55 text-accent" : "text-fg",
                       )}
                     >
-                      <div className="text-sm font-black">{profile.name}</div>
-                      <div className="mt-0.5 break-keep text-[11px] font-medium text-fg-3">
+                      <div className="text-sm font-bold">{profile.name}</div>
+                      <div className="mt-0.5 break-keep text-xs font-medium text-fg-3">
                         {pick(profile.platforms, locale)}
                       </div>
                     </th>
@@ -596,11 +596,11 @@ export function DrawingToolComparisonMatrix({ locale }: DrawingToolComparisonMat
                         className="sticky left-0 z-10 border-r border-line/60 bg-panel px-4 py-4 font-normal"
                       >
                         {activeCategory === "all" && categoryShort ? (
-                          <span className="inline-block rounded-full border border-line bg-card px-2 py-0.5 text-[10px] font-bold text-fg-3">
+                          <span className="inline-block rounded-full border border-line bg-card px-2 py-0.5 text-xs font-bold text-fg-3">
                             {pick(categoryShort, locale)}
                           </span>
                         ) : null}
-                        <div className="mt-1 break-keep text-sm font-black text-fg">
+                        <div className="mt-1 break-keep text-sm font-bold text-fg">
                           {pick(criterion.title, locale)}
                         </div>
                         <p className="mt-1 break-keep text-xs leading-5 text-fg-2">
@@ -652,11 +652,11 @@ export function DrawingToolComparisonMatrix({ locale }: DrawingToolComparisonMat
                   className="rounded-2xl border border-line/70 bg-card/85 p-4"
                 >
                   {activeCategory === "all" && categoryShort ? (
-                    <span className="inline-block rounded-full border border-line bg-panel px-2.5 py-0.5 text-[11px] font-bold text-fg-3">
+                    <span className="inline-block rounded-full border border-line bg-panel px-2.5 py-0.5 text-xs font-bold text-fg-3">
                       {pick(categoryShort, locale)}
                     </span>
                   ) : null}
-                  <h4 className="mt-1.5 break-keep text-base font-black text-fg">
+                  <h4 className="mt-1.5 break-keep text-base font-bold text-fg">
                     {pick(criterion.title, locale)}
                   </h4>
                   <p className="mt-1 break-keep text-xs leading-5 text-fg-2">
@@ -674,7 +674,7 @@ export function DrawingToolComparisonMatrix({ locale }: DrawingToolComparisonMat
                           )}
                         >
                           <dt className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="text-xs font-black text-fg sm:text-sm">{profile.name}</span>
+                            <span className="text-xs font-bold text-fg sm:text-sm">{profile.name}</span>
                             <DrawingSupportBadge status={cellData.status} locale={locale} />
                           </dt>
                           <dd className="mt-1 break-keep text-xs leading-5 text-fg-2">

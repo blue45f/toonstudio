@@ -43,12 +43,12 @@ export function ProductionRiskMultiFilter({
       </summary>
       <div className="absolute z-30 mt-2 max-h-72 w-full min-w-56 overflow-y-auto rounded-xl border border-line bg-card p-2 shadow-lg">
         <div className="mb-1 flex items-center justify-between gap-2 px-1 py-1">
-          <span className="text-[0.6875rem] font-black text-fg">{label}</span>
+          <span className="text-xs font-bold text-fg">{label}</span>
           <button
             type="button"
             onClick={() => onChange([])}
             disabled={selected.length === 0}
-            className="inline-flex min-h-7 items-center gap-1 rounded-lg px-2 text-[0.6875rem] font-bold text-fg-3 hover:bg-raised hover:text-fg disabled:opacity-40"
+            className="inline-flex min-h-7 items-center gap-1 rounded-lg px-2 text-xs font-bold text-fg-3 hover:bg-raised hover:text-fg disabled:opacity-40"
           >
             <X className="size-3" aria-hidden="true" /> 전체 해제
           </button>

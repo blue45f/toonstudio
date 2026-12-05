@@ -176,7 +176,7 @@ export function CreatorCareerGalleryPage() {
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-[11px] font-bold tracking-wider text-accent uppercase">
+            <p className="text-xs font-bold tracking-wider text-accent uppercase">
               {bt(
                 "REA PORTFOLIO CREDIT & LAYER PROVENANCE · 커리어 증빙 인스펙터",
                 "REA PORTFOLIO CREDIT & LAYER PROVENANCE · CAREER PROOF INSPECTOR",
@@ -189,7 +189,7 @@ export function CreatorCareerGalleryPage() {
               )}
             </h2>
           </div>
-          <span className="rounded-full border border-line bg-card px-3 py-1 text-[11px] font-semibold text-fg-2">
+          <span className="rounded-full border border-line bg-card px-3 py-1 text-xs font-semibold text-fg-2">
             ArtStation Pro · Behance · Cara · CGWire Kitsu · KOCCA
           </span>
         </div>
@@ -367,11 +367,11 @@ export function CreatorCareerGalleryPage() {
                   >
                     <div className="relative">
                       <CareerCoverArt item={item} className="aspect-[16/8] w-full" />
-                      <span className="absolute bottom-3 left-3 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur-sm">
+                      <span className="absolute bottom-3 left-3 rounded-full bg-scrim/55 px-2.5 py-1 text-xs font-bold text-on-scrim backdrop-blur-sm">
                         {CREATOR_HIRING_ROLES[item.role]}
                       </span>
                       {summary ? (
-                        <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur-sm">
+                        <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-scrim/55 px-2.5 py-1 text-xs font-bold text-on-scrim backdrop-blur-sm">
                           <BadgeCheck size={12} className="text-good" aria-hidden="true" />
                           상대방 확인
                         </span>

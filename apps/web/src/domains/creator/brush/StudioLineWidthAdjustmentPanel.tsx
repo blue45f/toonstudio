@@ -104,12 +104,12 @@ export function StudioLineWidthAdjustmentPanel({
           <Edit3 size={14} className="shrink-0 text-accent" aria-hidden />
           <span className="truncate font-semibold">선 굵기 조절</span>
           {hasSelectedVectorStroke ? (
-            <span className="rounded-full bg-accent/12 px-1.5 py-0.5 text-[10px] font-medium text-accent">
+            <span className="rounded-full bg-accent/12 px-1.5 py-0.5 text-xs font-medium text-accent">
               벡터 비파괴
             </span>
           ) : null}
         </div>
-        <span className="font-mono text-[10px] text-fg-3">
+        <span className="font-mono text-xs text-fg-3">
           {effectiveBaseWidth}px → {previewWidth}px
         </span>
       </div>
@@ -118,10 +118,10 @@ export function StudioLineWidthAdjustmentPanel({
       {onToggleEraseToIntersection ? (
         <div className="flex items-center justify-between gap-2 rounded-lg border border-line/70 bg-panel/70 px-2.5 py-1.5">
           <div className="min-w-0">
-            <div className="text-[11px] font-medium text-fg">
+            <div className="text-xs font-medium text-fg">
               {STUDIO_ERASE_TO_INTERSECTION_LABEL}
             </div>
-            <div className="truncate text-[10px] text-fg-3" title={STUDIO_ERASE_TO_INTERSECTION_TIP}>
+            <div className="truncate text-xs text-fg-3" title={STUDIO_ERASE_TO_INTERSECTION_TIP}>
               교차선 사이 삐져나온 벡터 선분만 깔끔히 절단
             </div>
           </div>
@@ -132,7 +132,7 @@ export function StudioLineWidthAdjustmentPanel({
             data-studio-vector-ink-intersection-eraser="true"
             onClick={onToggleEraseToIntersection}
             className={cn(
-              "inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-1 text-[10px] font-semibold transition-colors disabled:opacity-50",
+              "inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-1 text-xs font-semibold transition-colors disabled:opacity-50",
               eraseToIntersectionActive
                 ? "border-accent bg-accent text-on-accent"
                 : "border-line bg-card text-fg-2 hover:border-accent/40 hover:text-fg",
@@ -153,7 +153,7 @@ export function StudioLineWidthAdjustmentPanel({
             type="button"
             onClick={() => handleApplyPreset(preset.options)}
             disabled={disabled}
-            className="whitespace-nowrap rounded-full border border-line bg-raised px-2 py-0.5 text-[10px] text-fg-2 transition-colors hover:border-accent/35 hover:text-fg disabled:opacity-50"
+            className="whitespace-nowrap rounded-full border border-line bg-raised px-2 py-0.5 text-xs text-fg-2 transition-colors hover:border-accent/35 hover:text-fg disabled:opacity-50"
           >
             {preset.label}
           </button>
@@ -169,7 +169,7 @@ export function StudioLineWidthAdjustmentPanel({
             onClick={() => setAction(tab.id)}
             disabled={disabled}
             className={cn(
-              "py-1 rounded text-[10px] text-center font-medium transition-colors",
+              "py-1 rounded text-xs text-center font-medium transition-colors",
               action === tab.id
                 ? "bg-accent text-on-accent shadow-sm"
                 : "text-fg-3 hover:bg-raised hover:text-fg",
@@ -182,7 +182,7 @@ export function StudioLineWidthAdjustmentPanel({
 
       {/* Segment Range Tabs (Whole line vs Start / Middle / End non-destructive taper) */}
       <div className="space-y-1">
-        <div className="flex items-center justify-between text-[10px] text-fg-3">
+        <div className="flex items-center justify-between text-xs text-fg-3">
           <span>편집 구간 (벡터 정점 유지)</span>
           <span>{segment === "all" ? "선 전체" : `${SEGMENT_TABS.find((t) => t.id === segment)?.label ?? ""} 부분 변조`}</span>
         </div>
@@ -199,7 +199,7 @@ export function StudioLineWidthAdjustmentPanel({
               onClick={() => setSegment(tab.id)}
               disabled={disabled}
               className={cn(
-                "py-0.5 rounded text-[10px] text-center font-medium transition-colors",
+                "py-0.5 rounded text-xs text-center font-medium transition-colors",
                 segment === tab.id
                   ? "bg-raised text-accent shadow-sm"
                   : "text-fg-3 hover:text-fg",
@@ -213,7 +213,7 @@ export function StudioLineWidthAdjustmentPanel({
 
       {/* Value Slider & Controls */}
       <div className="space-y-1">
-        <div className="flex items-center justify-between text-[11px] text-fg-2">
+        <div className="flex items-center justify-between text-xs text-fg-2">
           <span>{action === "scale" ? "배율" : "변화 폭"}</span>
           <span className="font-mono text-accent">
             {action === "scale" ? `${value}x` : `${value}px`}
@@ -233,7 +233,7 @@ export function StudioLineWidthAdjustmentPanel({
       </div>
 
       {/* Stylus Pressure Scaling Checkbox */}
-      <label className="flex cursor-pointer items-center gap-1.5 pt-0.5 text-[11px] text-fg-2">
+      <label className="flex cursor-pointer items-center gap-1.5 pt-0.5 text-xs text-fg-2">
         <input
           type="checkbox"
           checked={scalePressures}
@@ -261,7 +261,7 @@ export function StudioLineWidthAdjustmentPanel({
             onClick={onRestoreOriginalWidth}
             disabled={disabled}
             aria-label="선택한 벡터 선 원본 굵기 복원"
-            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-[11px] font-medium text-fg-2 transition-colors hover:border-accent/40 hover:text-fg disabled:opacity-50"
+            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs font-medium text-fg-2 transition-colors hover:border-accent/40 hover:text-fg disabled:opacity-50"
           >
             <RotateCcw size={12} aria-hidden />
             <span>원본 굵기</span>

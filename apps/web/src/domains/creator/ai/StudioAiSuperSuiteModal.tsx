@@ -10,7 +10,7 @@
  *   studio-workbench-prefs     — 버전 붙은 저장 키로 탭·파라미터 복원
  *   use-studio-copy-feedback   — await·타이머 정리·실패 상태까지 가진 복사(“복사됨”이 거짓말하지 않게)
  */
-import { Compass, Palette, Sparkles, X, Zap } from "lucide-react";
+import { Compass, Palette, Layers, X, Zap } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -287,7 +287,7 @@ export function StudioAiSuperSuiteModal({
         {/* Header */}
         <header className="flex shrink-0 items-start justify-between gap-2 border-b border-line bg-raised px-3 py-2.5 sm:px-4 sm:py-3">
           <div className="flex min-w-0 items-start gap-2">
-            <Sparkles
+            <Layers
               aria-hidden
               className="mt-0.5 size-5 shrink-0 animate-pulse text-accent motion-reduce:animate-none"
             />
@@ -295,7 +295,7 @@ export function StudioAiSuperSuiteModal({
               <h2 id={titleId} className="text-sm font-bold tracking-tight text-fg">
                 AI + 스마트 웹툰 제작 스위트
               </h2>
-              <p id={descriptionId} className="text-[0.68rem] leading-relaxed text-fg-3">
+              <p id={descriptionId} className="text-xs leading-relaxed text-fg-3">
                 툰 필터 화풍 변환 · 음영 어시스트 · 프롬프트 증강 · 콘티 디렉터 ·
                 감정 말풍선
               </p>
@@ -369,13 +369,13 @@ export function StudioAiSuperSuiteModal({
                     >
                       <span
                         className={cn(
-                          "text-[0.72rem] font-bold",
+                          "text-xs font-bold",
                           isSelected ? "text-accent" : undefined
                         )}
                       >
                         {st.name}
                       </span>
-                      <span className="mt-1 line-clamp-2 text-[0.62rem] text-fg-3">
+                      <span className="mt-1 line-clamp-2 text-xs text-fg-3">
                         {st.description}
                       </span>
                     </button>
@@ -387,7 +387,7 @@ export function StudioAiSuperSuiteModal({
               <div className={PANEL_CARD_CLASS}>
                 <label
                   htmlFor={`${idPrefix}-concept`}
-                  className="text-[0.72rem] font-bold text-fg"
+                  className="text-xs font-bold text-fg"
                 >
                   원하는 장면 아이디어 입력:
                 </label>
@@ -404,7 +404,7 @@ export function StudioAiSuperSuiteModal({
                 {!conceptReady && (
                   <p
                     id={`${idPrefix}-concept-error`}
-                    className="rounded-md border border-bad/35 bg-bad/10 px-2 py-1 text-[0.65rem] font-semibold text-bad"
+                    className="rounded-md border border-bad/35 bg-bad/10 px-2 py-1 text-xs font-semibold text-bad"
                   >
                     장면 아이디어를 {MIN_IDEA_LENGTH}자 이상 적어 주세요. 지금은 화풍 키워드만 남아
                     생성기에 그대로 넣을 수 없어요.
@@ -427,13 +427,13 @@ export function StudioAiSuperSuiteModal({
                       onCopy={clipboard.copy}
                     />
                   </div>
-                  <p className="break-words font-mono text-[0.68rem] leading-relaxed text-fg">
+                  <p className="break-words font-mono text-xs leading-relaxed text-fg">
                     {compiledStylePrompt.positivePrompt}
                   </p>
 
                   <div className="mt-2 border-t border-line/50 pt-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[0.68rem] font-bold text-fg-3">네거티브 프롬프트:</span>
+                      <span className="text-xs font-bold text-fg-3">네거티브 프롬프트:</span>
                       <StudioCopyTextButton
                         copyKey="style-negative"
                         label="네거티브 프롬프트"
@@ -443,7 +443,7 @@ export function StudioAiSuperSuiteModal({
                         variant="quiet"
                       />
                     </div>
-                    <p className="mt-0.5 break-words font-mono text-[0.62rem] leading-tight text-fg-3">
+                    <p className="mt-0.5 break-words font-mono text-xs leading-tight text-fg-3">
                       {compiledStylePrompt.negativePrompt}
                     </p>
                   </div>
@@ -453,7 +453,7 @@ export function StudioAiSuperSuiteModal({
                     포지티브 한 줄뿐이다(배경 패널에 네거티브 입력이 아직 없음).
                     버려지는 값을 화면에 남겨 최소한 손으로 옮길 수 있게 한다.
                   */}
-                  <dl className="mt-1 grid grid-cols-2 gap-x-3 gap-y-1 rounded-lg bg-card/70 p-2 font-mono text-[0.62rem] text-fg-2 sm:grid-cols-4">
+                  <dl className="mt-1 grid grid-cols-2 gap-x-3 gap-y-1 rounded-lg bg-card/70 p-2 font-mono text-xs text-fg-2 sm:grid-cols-4">
                     <div className="flex justify-between gap-1">
                       <dt className="text-fg-3">디노이즈</dt>
                       <dd className="font-bold">{compiledStylePrompt.denoiseStrength}</dd>
@@ -502,14 +502,14 @@ export function StudioAiSuperSuiteModal({
                           STUDIO_TOUCH_TARGET
                         )}
                       >
-                        <Sparkles className="size-3.5" aria-hidden />
+                        <Layers className="size-3.5" aria-hidden />
                         <span>
                           {onApplyPromptRecipe
                             ? "전체 화풍 레시피를 배경 생성기로 전송"
                             : "포지티브 프롬프트만 배경/캐릭터 생성기로 전송"}
                         </span>
                       </button>
-                      <p className="text-[0.62rem] leading-relaxed text-fg-3">
+                      <p className="text-xs leading-relaxed text-fg-3">
                         {onApplyPromptRecipe
                           ? "포지티브, 네거티브, 디노이즈, 선 두께, 대비, 채도를 제공자 호환 프롬프트로 보존해 전달해요."
                           : "현재 연결은 포지티브 프롬프트만 전달해요. 나머지 값은 위에서 복사해 주세요."}
@@ -542,7 +542,7 @@ export function StudioAiSuperSuiteModal({
                   <div
                     role="group"
                     aria-labelledby={`${idPrefix}-light-direction`}
-                    className="grid grid-cols-3 gap-1.5 text-center text-[0.68rem] font-bold"
+                    className="grid grid-cols-3 gap-1.5 text-center text-xs font-bold"
                   >
                     {LIGHT_DIRECTION_BUTTONS.map((btn) => {
                       const isSelected = lightDirection === btn.id;
@@ -574,7 +574,7 @@ export function StudioAiSuperSuiteModal({
                   <span className="text-[0.75rem] font-bold">광원 파라미터 조절</span>
 
                   <div className="flex flex-col gap-1">
-                    <div className="flex justify-between text-[0.68rem]">
+                    <div className="flex justify-between text-xs">
                       <label htmlFor={`${idPrefix}-intensity`} className="text-fg-3">
                         빛 강도:
                       </label>
@@ -592,13 +592,13 @@ export function StudioAiSuperSuiteModal({
                   </div>
 
                   <div className="flex flex-col gap-1">
-                    <span id={`${idPrefix}-ambient`} className="text-[0.68rem] text-fg-3">
+                    <span id={`${idPrefix}-ambient`} className="text-xs text-fg-3">
                       환경광 색온도:
                     </span>
                     <div
                       role="group"
                       aria-labelledby={`${idPrefix}-ambient`}
-                      className="grid grid-cols-2 gap-1 text-[0.65rem] font-bold sm:grid-cols-4 lg:grid-cols-2"
+                      className="grid grid-cols-2 gap-1 text-xs font-bold sm:grid-cols-4 lg:grid-cols-2"
                     >
                       {AMBIENT_TEMPERATURE_BUTTONS.map((temp) => {
                         const isSelected = lightTemperature === temp.id;
@@ -627,7 +627,7 @@ export function StudioAiSuperSuiteModal({
 
                   <label
                     className={cn(
-                      "flex cursor-pointer items-center gap-2 rounded-lg px-1 text-[0.68rem] font-bold",
+                      "flex cursor-pointer items-center gap-2 rounded-lg px-1 text-xs font-bold",
                       STUDIO_TOUCH_TARGET,
                       "focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent"
                     )}
@@ -648,7 +648,7 @@ export function StudioAiSuperSuiteModal({
                 <span className="text-[0.75rem] font-bold">계산된 셀 음영 벡터 &amp; 컬러 스펙</span>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                   <div className="flex flex-col items-center rounded-lg border border-line bg-card p-2 text-center">
-                    <span className="text-[0.62rem] text-fg-3">
+                    <span className="text-xs text-fg-3">
                       1차 셀 음영 (투명도 {computedShading.shadow1Opacity})
                     </span>
                     <div
@@ -656,13 +656,13 @@ export function StudioAiSuperSuiteModal({
                       className="my-1.5 h-6 w-full rounded border border-line/40"
                       style={{ backgroundColor: computedShading.shadow1ColorHex }}
                     />
-                    <span className="font-mono text-[0.62rem] font-bold">
+                    <span className="font-mono text-xs font-bold">
                       {computedShading.shadow1ColorHex}
                     </span>
                   </div>
 
                   <div className="flex flex-col items-center rounded-lg border border-line bg-card p-2 text-center">
-                    <span className="text-[0.62rem] text-fg-3">
+                    <span className="text-xs text-fg-3">
                       2차 딥 음영 (투명도 {computedShading.shadow2Opacity})
                     </span>
                     <div
@@ -670,13 +670,13 @@ export function StudioAiSuperSuiteModal({
                       className="my-1.5 h-6 w-full rounded border border-line/40"
                       style={{ backgroundColor: computedShading.shadow2ColorHex }}
                     />
-                    <span className="font-mono text-[0.62rem] font-bold">
+                    <span className="font-mono text-xs font-bold">
                       {computedShading.shadow2ColorHex}
                     </span>
                   </div>
 
                   <div className="flex flex-col items-center rounded-lg border border-line bg-card p-2 text-center">
-                    <span className="text-[0.62rem] text-fg-3">림라이트 컬러</span>
+                    <span className="text-xs text-fg-3">림라이트 컬러</span>
                     {/*
                       값이 없으면 색을 지어내지 않는다. 예전의 흰색 hex 폴백은 흰 림라이트가
                       계산된 것처럼 보여서, 바로 아래 "없음" 글자와 정면으로 어긋났다.
@@ -693,13 +693,13 @@ export function StudioAiSuperSuiteModal({
                         className="my-1.5 h-6 w-full rounded border border-dashed border-line bg-raised"
                       />
                     )}
-                    <span className="font-mono text-[0.62rem] font-bold">
+                    <span className="font-mono text-xs font-bold">
                       {computedShading.rimLightColorHex ?? "없음"}
                     </span>
                   </div>
                 </div>
 
-                <p className="mt-2 rounded bg-raised p-2 font-mono text-[0.65rem] text-fg-2">
+                <p className="mt-2 rounded bg-raised p-2 font-mono text-xs text-fg-2">
                   {computedShading.promptInstruction}
                 </p>
               </div>
@@ -717,7 +717,7 @@ export function StudioAiSuperSuiteModal({
                   >
                     자연어 아이디어 입력
                   </label>
-                  <span className="rounded bg-accent-soft px-2 py-0.5 text-[0.62rem] font-bold text-accent">
+                  <span className="rounded bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent">
                     {genreHint === "" ? "감지된 장르" : "지정 장르"}:{" "}
                     {enhancedResult.detectedGenre.toUpperCase()}
                   </span>
@@ -735,7 +735,7 @@ export function StudioAiSuperSuiteModal({
                 {!rawPromptReady && (
                   <p
                     id={`${idPrefix}-raw-prompt-error`}
-                    className="rounded-md border border-bad/35 bg-bad/10 px-2 py-1 text-[0.65rem] font-semibold text-bad"
+                    className="rounded-md border border-bad/35 bg-bad/10 px-2 py-1 text-xs font-semibold text-bad"
                   >
                     아이디어를 {MIN_IDEA_LENGTH}자 이상 적어 주세요. 지금은 장르 키워드만 남아
                     증강할 원문이 없어요.
@@ -743,13 +743,13 @@ export function StudioAiSuperSuiteModal({
                 )}
 
                 <div className="flex flex-col gap-1">
-                  <span id={`${idPrefix}-genre`} className="text-[0.68rem] text-fg-3">
+                  <span id={`${idPrefix}-genre`} className="text-xs text-fg-3">
                     장르 힌트 (자동 감지를 덮어써요):
                   </span>
                   <div
                     role="group"
                     aria-labelledby={`${idPrefix}-genre`}
-                    className="grid grid-cols-2 gap-1 text-[0.65rem] font-bold sm:grid-cols-3 lg:grid-cols-6"
+                    className="grid grid-cols-2 gap-1 text-xs font-bold sm:grid-cols-3 lg:grid-cols-6"
                   >
                     {GENRE_HINT_CHOICES.map((choice) => {
                       const isSelected = genreHint === choice.id;
@@ -792,7 +792,7 @@ export function StudioAiSuperSuiteModal({
                         onCopy={clipboard.copy}
                       />
                     </div>
-                    <p className="mt-1.5 break-words font-mono text-[0.68rem] leading-relaxed text-fg">
+                    <p className="mt-1.5 break-words font-mono text-xs leading-relaxed text-fg">
                       {enhancedResult.enhancedPositivePrompt}
                     </p>
                   </div>
@@ -811,7 +811,7 @@ export function StudioAiSuperSuiteModal({
                         variant="quiet"
                       />
                     </div>
-                    <p className="mt-1 break-words font-mono text-[0.62rem] leading-tight text-fg-3">
+                    <p className="mt-1 break-words font-mono text-xs leading-tight text-fg-3">
                       {enhancedResult.recommendedNegativePrompt}
                     </p>
                   </div>

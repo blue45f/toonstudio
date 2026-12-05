@@ -5,7 +5,7 @@
  * 비대칭 5영역 표정 및 3×3 시선 그리드·북마크) + 23종 카메라 구도 프리셋 + 10종 3D 기본 도형 +
  * 3D 에셋 스토어(3dasset.tooning.io 5종 카테고리) 및 씬 템플릿 슬롯 매핑 통합 패널.
  */
-import { Box, Bookmark, Camera, Eye, Move3d, Palette, Sliders, Sparkles, Video } from "lucide-react";
+import { Box, Bookmark, Camera, Eye, Move3d, Palette, Sliders, Compass, Video } from "lucide-react";
 import { useMemo, useState, type ReactElement } from "react";
 
 import {
@@ -182,7 +182,7 @@ export function Studio3dCharacterStudioInspectorPanel({
     <section
       aria-label="투닝 3D 스튜디오 정밀 인스펙터 및 소재 스토어"
       data-testid="tooning-3d-studio-inspector-panel"
-      className="flex flex-col gap-2.5 rounded-xl border border-line bg-card/70 p-2.5 text-[0.68rem] text-fg"
+      className="flex flex-col gap-2.5 rounded-xl border border-line bg-card/70 p-2.5 text-xs text-fg"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center gap-2 font-bold text-fg">
@@ -193,7 +193,7 @@ export function Studio3dCharacterStudioInspectorPanel({
           type="button"
           disabled={disabled}
           onClick={handleSaveBookmark}
-          className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-accent/40 bg-accent-soft px-3 py-1.5 text-[0.65rem] font-bold text-accent hover:bg-raised"
+          className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-accent/40 bg-accent-soft px-3 py-1.5 text-xs font-bold text-accent hover:bg-raised"
         >
           <Bookmark className="h-3.5 w-3.5" aria-hidden />
           북마크 저장 ({bookmarks.length})
@@ -226,7 +226,7 @@ export function Studio3dCharacterStudioInspectorPanel({
               aria-selected={active}
               disabled={disabled}
               onClick={() => setInspectorTab(tab.id)}
-              className={`flex min-h-11 items-center justify-center gap-1 rounded-lg border px-2 py-1.5 text-[0.65rem] font-bold transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none [word-break:keep-all] ${
+              className={`flex min-h-11 items-center justify-center gap-1 rounded-lg border px-2 py-1.5 text-xs font-bold transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none [word-break:keep-all] ${
                 active
                   ? "border-accent bg-accent/15 text-accent"
                   : "border-line bg-card text-fg-3 hover:text-fg"
@@ -250,7 +250,7 @@ export function Studio3dCharacterStudioInspectorPanel({
                   type="button"
                   aria-pressed={boneGroup === grp}
                   onClick={() => setBoneGroup(grp)}
-                  className={`inline-flex min-h-11 items-center rounded-lg border px-2.5 py-1 text-[0.65rem] font-bold ${
+                  className={`inline-flex min-h-11 items-center rounded-lg border px-2.5 py-1 text-xs font-bold ${
                     boneGroup === grp
                       ? "border-accent bg-accent-soft text-accent"
                       : "border-line bg-card text-fg-2"
@@ -263,7 +263,7 @@ export function Studio3dCharacterStudioInspectorPanel({
             <button
               type="button"
               onClick={() => setBodyBones(createDefaultTdBodyBoneValues())}
-              className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-2.5 py-1 text-[0.65rem] text-fg-3 hover:bg-raised"
+              className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-2.5 py-1 text-xs text-fg-3 hover:bg-raised"
             >
               21종 본 초기화 (0)
             </button>
@@ -276,7 +276,7 @@ export function Studio3dCharacterStudioInspectorPanel({
               return (
                 <label
                   key={spec.key}
-                  className="flex flex-col gap-0.5 rounded border border-line bg-card p-1.5 text-[0.62rem]"
+                  className="flex flex-col gap-0.5 rounded border border-line bg-card p-1.5 text-xs"
                 >
                   <span className="flex items-center justify-between font-semibold">
                     <span>{spec.labelKo}</span>
@@ -315,7 +315,7 @@ export function Studio3dCharacterStudioInspectorPanel({
               />
               비대칭 5영역 표정 제어 (좌·우 눈썹/눈/입 독립 블렌드셰이프)
             </label>
-            <label className="inline-flex items-center gap-1.5 text-[0.62rem] font-semibold text-accent">
+            <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent">
               <input
                 type="checkbox"
                 checked={expressionState.isDirectionLink}
@@ -408,7 +408,7 @@ export function Studio3dCharacterStudioInspectorPanel({
           )}
 
           <div className="rounded border border-line bg-card p-2">
-            <span className="mb-1 block text-[0.62rem] font-bold text-fg-2">
+            <span className="mb-1 block text-xs font-bold text-fg-2">
               9방향 3×3 아일릿 시선 그리드 (좌안: {expressionState.leftEyeGaze} / 우안:{" "}
               {expressionState.rightEyeGaze})
             </span>
@@ -423,7 +423,7 @@ export function Studio3dCharacterStudioInspectorPanel({
                     onClick={() =>
                       setExpressionState((prev) => setTdEyeGazeDirection(prev, "left", cell.direction))
                     }
-                    className={`inline-flex min-h-11 items-center justify-center rounded-lg border py-1 text-[0.65rem] font-semibold ${
+                    className={`inline-flex min-h-11 items-center justify-center rounded-lg border py-1 text-xs font-semibold ${
                       isSelected
                         ? "border-accent bg-accent-soft text-accent"
                         : "border-line bg-raised text-fg-2"
@@ -442,13 +442,13 @@ export function Studio3dCharacterStudioInspectorPanel({
       {inspectorTab === "camera23" && (
         <div className="flex flex-col gap-2" data-testid="td-camera-23-presets-tab">
           <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-            <label className="flex flex-col gap-0.5 text-[0.6rem] font-semibold">
+            <label className="flex flex-col gap-0.5 text-xs font-semibold">
               샷 사이즈 (7종)
               <select
                 aria-label="3D 카메라 샷 사이즈"
                 value={shotSize}
                 onChange={(e) => setShotSize(e.target.value as TdShotSizePreset)}
-                className="min-h-11 rounded-lg border border-line bg-field px-2 py-1 text-[0.65rem]"
+                className="min-h-11 rounded-lg border border-line bg-field px-2 py-1 text-xs"
               >
                 {TD_SHOT_SIZE_SPECS.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -457,13 +457,13 @@ export function Studio3dCharacterStudioInspectorPanel({
                 ))}
               </select>
             </label>
-            <label className="flex flex-col gap-0.5 text-[0.6rem] font-semibold">
+            <label className="flex flex-col gap-0.5 text-xs font-semibold">
               카메라 앵글 (5종)
               <select
                 aria-label="3D 카메라 앵글"
                 value={cameraAngle}
                 onChange={(e) => setCameraAngle(e.target.value as TdCameraAnglePreset)}
-                className="min-h-11 rounded-lg border border-line bg-field px-2 py-1 text-[0.65rem]"
+                className="min-h-11 rounded-lg border border-line bg-field px-2 py-1 text-xs"
               >
                 {TD_CAMERA_ANGLE_SPECS.map((a) => (
                   <option key={a.id} value={a.id}>
@@ -472,13 +472,13 @@ export function Studio3dCharacterStudioInspectorPanel({
                 ))}
               </select>
             </label>
-            <label className="flex flex-col gap-0.5 text-[0.6rem] font-semibold">
+            <label className="flex flex-col gap-0.5 text-xs font-semibold">
               카메라 방위 (8종)
               <select
                 aria-label="3D 카메라 방위"
                 value={cameraPosition}
                 onChange={(e) => setCameraPosition(e.target.value as TdCameraPositionPreset)}
-                className="min-h-11 rounded-lg border border-line bg-field px-2 py-1 text-[0.65rem]"
+                className="min-h-11 rounded-lg border border-line bg-field px-2 py-1 text-xs"
               >
                 {TD_CAMERA_POSITION_SPECS.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -487,13 +487,13 @@ export function Studio3dCharacterStudioInspectorPanel({
                 ))}
               </select>
             </label>
-            <label className="flex flex-col gap-0.5 text-[0.6rem] font-semibold">
+            <label className="flex flex-col gap-0.5 text-xs font-semibold">
               렌즈 화각 (3종)
               <select
                 aria-label="3D 카메라 렌즈 화각"
                 value={cameraLens}
                 onChange={(e) => setCameraLens(e.target.value as TdCameraLensPreset)}
-                className="min-h-11 rounded-lg border border-line bg-field px-2 py-1 text-[0.65rem]"
+                className="min-h-11 rounded-lg border border-line bg-field px-2 py-1 text-xs"
               >
                 {TD_CAMERA_LENS_SPECS.map((l) => (
                   <option key={l.id} value={l.id}>
@@ -504,7 +504,7 @@ export function Studio3dCharacterStudioInspectorPanel({
             </label>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-line bg-card px-2 py-1.5 font-mono text-[0.6rem]">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-line bg-card px-2 py-1.5 font-mono text-xs">
             <span>
               Camera XYZ: [{cameraTransform.cameraPositionWorld.join(", ")}] · FOV:{" "}
               {cameraTransform.fovDeg}°
@@ -524,14 +524,14 @@ export function Studio3dCharacterStudioInspectorPanel({
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[0.6rem] font-semibold text-fg-3">10종 기본 3D 도형:</span>
+            <span className="text-xs font-semibold text-fg-3">10종 기본 3D 도형:</span>
             {TD_ELEMENT_PRIMITIVES.map((prim) => (
               <button
                 key={prim}
                 type="button"
                 aria-pressed={selectedPrimitive === prim}
                 onClick={() => setSelectedPrimitive(prim)}
-                className={`inline-flex min-h-11 items-center rounded-lg border px-2.5 py-1 text-[0.62rem] font-semibold ${
+                className={`inline-flex min-h-11 items-center rounded-lg border px-2.5 py-1 text-xs font-semibold ${
                   selectedPrimitive === prim
                     ? "border-accent bg-accent-soft text-accent"
                     : "border-line bg-card text-fg-3"
@@ -555,7 +555,7 @@ export function Studio3dCharacterStudioInspectorPanel({
               return (
                 <div
                   key={slot.partType}
-                  className="flex flex-col gap-1 rounded border border-line bg-card p-1.5 text-[0.6rem]"
+                  className="flex flex-col gap-1 rounded border border-line bg-card p-1.5 text-xs"
                 >
                   <span className="font-bold text-fg">{label}</span>
                   <button
@@ -569,7 +569,7 @@ export function Studio3dCharacterStudioInspectorPanel({
                         ),
                       )
                     }
-                    className="inline-flex min-h-11 items-center justify-center rounded-lg border border-line bg-raised px-2 py-1 text-[0.62rem] text-fg-2"
+                    className="inline-flex min-h-11 items-center justify-center rounded-lg border border-line bg-raised px-2 py-1 text-xs text-fg-2"
                   >
                     {slot.presetId}
                   </button>
@@ -581,12 +581,12 @@ export function Studio3dCharacterStudioInspectorPanel({
             <button
               type="button"
               onClick={handleApplyStyleToAllSceneCuts}
-              className="inline-flex min-h-11 items-center rounded-lg border border-accent bg-accent-soft px-3 py-1.5 text-[0.65rem] font-bold text-accent hover:bg-raised"
+              className="inline-flex min-h-11 items-center rounded-lg border border-accent bg-accent-soft px-3 py-1.5 text-xs font-bold text-accent hover:bg-raised"
             >
               씬 내 모든 컷에 의상·헤어 일괄 동기화 (applyCharacterStyleToScene)
             </button>
             {sceneStyleAppliedCount > 0 && (
-              <span className="text-[0.6rem] font-bold text-good">
+              <span className="text-xs font-bold text-good">
                 {sceneStyleAppliedCount}개 컷 동기화 완료
               </span>
             )}
@@ -597,7 +597,7 @@ export function Studio3dCharacterStudioInspectorPanel({
       {/* 5. Motion Timeline Scrubber & MediaPipe Webcam Tracking */}
       {inspectorTab === "action" && (
         <div className="flex flex-col gap-2" data-testid="td-action-webcam-tab">
-          <label className="flex flex-col gap-1 rounded border border-line bg-card p-2 text-[0.62rem]">
+          <label className="flex flex-col gap-1 rounded border border-line bg-card p-2 text-xs">
             <span>모션 타임라인 프레임 고정 스크러버 ({actionState.playTimePercent}% 프레임)</span>
             <input
               type="range"
@@ -610,7 +610,7 @@ export function Studio3dCharacterStudioInspectorPanel({
               }
             />
           </label>
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-line bg-card p-2 text-[0.6rem]">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-line bg-card p-2 text-xs">
             <span>
               MediaPipe 웹캠 전신·손가락 리타겟팅 (Z_SCALE={TD_MEDIAPIPE_RETARGET_CONFIG.LANDMARK_Z_SCALE} ·
               Slerp={TD_MEDIAPIPE_RETARGET_CONFIG.QUATERNION_SLERP_FACTOR})
@@ -647,7 +647,7 @@ export function Studio3dCharacterStudioInspectorPanel({
                   type="button"
                   aria-pressed={assetCategory === cat}
                   onClick={() => setAssetCategory(cat)}
-                  className={`inline-flex min-h-11 items-center rounded-lg border px-2.5 py-1 text-[0.65rem] font-bold ${
+                  className={`inline-flex min-h-11 items-center rounded-lg border px-2.5 py-1 text-xs font-bold ${
                     assetCategory === cat
                       ? "border-accent bg-accent-soft text-accent"
                       : "border-line bg-card text-fg-2"
@@ -661,7 +661,7 @@ export function Studio3dCharacterStudioInspectorPanel({
               aria-label="씬 템플릿 적용 범위"
               value={templateScope}
               onChange={(e) => setTemplateScope(e.target.value as TdSceneTemplateApplyScope)}
-              className="min-h-11 rounded-lg border border-line bg-field px-2 py-1 text-[0.65rem]"
+              className="min-h-11 rounded-lg border border-line bg-field px-2 py-1 text-xs"
             >
               <option value="Both">배경 + 캐릭터 포즈 동시 적용 (Both)</option>
               <option value="Background">배경·조명만 적용 (Background)</option>
@@ -673,11 +673,11 @@ export function Studio3dCharacterStudioInspectorPanel({
             {filteredAssets.map((asset) => (
               <div
                 key={asset.assetId}
-                className="flex items-center justify-between rounded border border-line bg-card px-2 py-1.5 text-[0.62rem]"
+                className="flex items-center justify-between rounded border border-line bg-card px-2 py-1.5 text-xs"
               >
                 <div>
                   <span className="font-bold text-fg">{asset.titleKo}</span>
-                  <span className="ml-1.5 text-[0.58rem] text-fg-3">
+                  <span className="ml-1.5 text-xs text-fg-3">
                     ({asset.objectCount}개 오브젝트 · {asset.tagsKo.join("/")})
                   </span>
                 </div>
@@ -703,9 +703,9 @@ export function Studio3dCharacterStudioInspectorPanel({
                       slotMap: { slot1: "char-main" },
                     });
                   }}
-                  className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-accent bg-accent-soft px-3 py-1 text-[0.65rem] font-bold text-accent"
+                  className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-accent bg-accent-soft px-3 py-1 text-xs font-bold text-accent"
                 >
-                  <Sparkles className="h-3.5 w-3.5" aria-hidden />씬 적용
+                  <Compass className="h-3.5 w-3.5" aria-hidden />씬 적용
                 </button>
               </div>
             ))}

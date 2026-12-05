@@ -5,7 +5,7 @@
  * 모든 조작 컨트롤에 모바일 44px 터치 타깃(`pointer-coarse:min-h-11`)과 키보드 포커스 링(`STUDIO_FOCUS_RING`)을 보장한다.
  */
 
-import { Compass, Download, Eye, Hand, Lock, RotateCcw, Scale, Sparkles, Unlock, Upload } from "lucide-react";
+import { Compass, Download, Eye, Hand, Lock, RotateCcw, Scale, Layers, Unlock, Upload } from "lucide-react";
 import {
   useRef,
   useState,
@@ -123,10 +123,10 @@ const HEAD_SLIDERS: readonly {
 const BALANCE_LABELS: Readonly<
   Record<StudioMannequinBalanceReport["state"], { label: string; tone: string }>
 > = Object.freeze({
-  balanced: { label: "균형 안정", tone: "border-emerald-500/40 bg-emerald-500/10 text-emerald-400" },
-  edge: { label: "지지 경계", tone: "border-amber-500/40 bg-amber-500/10 text-amber-400" },
-  "off-balance": { label: "전도 위험", tone: "border-rose-500/40 bg-rose-500/10 text-rose-400" },
-  airborne: { label: "공중·도약", tone: "border-sky-500/40 bg-sky-500/10 text-sky-400" },
+  balanced: { label: "균형 안정", tone: "border-good/40 bg-good/10 text-good" },
+  edge: { label: "지지 경계", tone: "border-warn/40 bg-warn/10 text-warn" },
+  "off-balance": { label: "전도 위험", tone: "border-bad/40 bg-bad/10 text-bad" },
+  airborne: { label: "공중·도약", tone: "border-cool/40 bg-cool/10 text-cool" },
 });
 
 export function StudioMannequinBodySection({
@@ -170,9 +170,9 @@ export function StudioMannequinBodySection({
         <div className="space-y-1.5 rounded-xl border border-accent/25 bg-accent-soft/25 p-2.5">
           <div className="flex items-center justify-between gap-2">
             <span className="flex items-center gap-1 text-xs font-semibold text-fg-2">
-              <Sparkles size={13} className="text-accent" aria-hidden /> 웹툰 캐릭터 원형 프리셋
+              <Layers size={13} className="text-accent" aria-hidden /> 웹툰 캐릭터 원형 프리셋
             </span>
-            <span className="text-[0.7rem] text-fg-3">23종 해부·두상 통합</span>
+            <span className="text-xs text-fg-3">23종 해부·두상 통합</span>
           </div>
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="웹툰 캐릭터 원형 프리셋">
             {(Object.keys(STUDIO_MANNEQUIN_ARCHETYPE_PRESETS) as StudioMannequinArchetypePresetId[]).map((id) => (
@@ -201,7 +201,7 @@ export function StudioMannequinBodySection({
         <div className="space-y-2 rounded-xl border border-line/70 bg-card/50 p-2.5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-fg-2">에코르셰 조형 모드</span>
-            <span className="text-[0.7rem] text-accent">v5 연속 스키닝</span>
+            <span className="text-xs text-accent">v5 연속 스키닝</span>
           </div>
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="에코르셰 조형 모드">
             {STUDIO_MANNEQUIN_SURFACE_MODES.map((mode) => (
@@ -456,10 +456,10 @@ function HandSetupPad2D({
           STUDIO_FOCUS_RING,
         )}
       >
-        <span className="pointer-events-none absolute left-2 top-1.5 text-[0.68rem] text-fg-3">모으기 · 편 손</span>
-        <span className="pointer-events-none absolute right-2 top-1.5 text-[0.68rem] text-fg-3">최대 벌림</span>
-        <span className="pointer-events-none absolute bottom-1.5 left-2 text-[0.68rem] text-fg-3">주먹 쥐기</span>
-        <span className="pointer-events-none absolute bottom-1.5 right-2 text-[0.68rem] text-fg-3">갈퀴·파지</span>
+        <span className="pointer-events-none absolute left-2 top-1.5 text-xs text-fg-3">모으기 · 편 손</span>
+        <span className="pointer-events-none absolute right-2 top-1.5 text-xs text-fg-3">최대 벌림</span>
+        <span className="pointer-events-none absolute bottom-1.5 left-2 text-xs text-fg-3">주먹 쥐기</span>
+        <span className="pointer-events-none absolute bottom-1.5 right-2 text-xs text-fg-3">갈퀴·파지</span>
         <div
           className="pointer-events-none absolute size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-panel bg-accent shadow pointer-coarse:size-5"
           style={{ left: `${cursorLeftPct}%`, top: `${cursorTopPct}%` }}
@@ -593,7 +593,7 @@ export function StudioMannequinJointSection({
           }}
           aria-label="편집할 관절 선택"
           className={cn(
-            "h-8 min-w-0 flex-1 rounded-md border border-line bg-card px-2 text-[0.72rem] text-fg outline-none focus:border-accent/60 pointer-coarse:min-h-11",
+            "h-8 min-w-0 flex-1 rounded-md border border-line bg-card px-2 text-xs text-fg outline-none focus:border-accent/60 pointer-coarse:min-h-11",
             STUDIO_FOCUS_RING,
           )}
         >
@@ -657,7 +657,7 @@ export function StudioMannequinJointSection({
           ))}
         </div>
       ) : (
-        <p className="rounded-lg border border-dashed border-line/70 bg-card/60 p-3 text-[0.72rem] leading-relaxed text-fg-3">
+        <p className="rounded-lg border border-dashed border-line/70 bg-card/60 p-3 text-xs leading-relaxed text-fg-3">
           {noJointSelectedText}
         </p>
       )}
@@ -668,7 +668,7 @@ export function StudioMannequinJointSection({
             <span className="flex items-center gap-1 text-xs font-semibold text-fg-2">
               <Scale size={13} className="text-accent" aria-hidden /> 무게중심(CoM) 밸런스
             </span>
-            <span role="status" aria-live="polite" className={cn("rounded-full border px-2 py-0.5 text-[0.7rem] font-semibold", BALANCE_LABELS[balanceReport.state].tone)}>
+            <span role="status" aria-live="polite" className={cn("rounded-full border px-2 py-0.5 text-xs font-semibold", BALANCE_LABELS[balanceReport.state].tone)}>
               {BALANCE_LABELS[balanceReport.state].label} · 편차 {balanceReport.horizontalOffsetCm}cm
             </span>
           </div>
@@ -689,10 +689,10 @@ export function StudioMannequinJointSection({
         <div className="space-y-2 rounded-xl border border-line/70 bg-card/50 p-2.5">
           <div className="flex items-center justify-between gap-2">
             <span className="flex items-center gap-1 text-xs font-semibold text-fg-2">
-              <Sparkles size={13} className="text-accent" aria-hidden /> 동세, 콘트라포스토, 시선
+              <Layers size={13} className="text-accent" aria-hidden /> 동세, 콘트라포스토, 시선
             </span>
             {gestureAnalysis ? (
-              <span role="status" aria-live="polite" className="text-[0.7rem] text-fg-3">
+              <span role="status" aria-live="polite" className="text-xs text-fg-3">
                 반대기울기 {gestureAnalysis.contrappostoAngleDeg}° · 만곡 {gestureAnalysis.actionCurveBowCm}cm
               </span>
             ) : null}

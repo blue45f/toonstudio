@@ -7,10 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { EMPTY_CREATOR_ROLE_PROFILE } from "@/shared/lib/creator-role-contract";
 
-import {
-  AccountPage,
-  buildAccountProfileSnapshotCsv,
-} from "./AccountPage";
+import { AccountPage } from "./AccountPage";
+import { buildAccountProfileSnapshotCsv } from "./account-csv";
 
 const mocks = vi.hoisted(() => ({
   getProfile: vi.fn(),
@@ -42,6 +40,14 @@ vi.mock("@/domains/auth/public/session/auth-session-store", () => ({
   signOut: vi.fn(),
 }));
 
+vi.mock("@/domains/auth/public/session/auth-session-state", () => ({
+  getAuthSession: () => ({
+    user: { id: "writer-9", name: "원본작가", email: "w@toonstudio.cloud" },
+  }),
+  listeners: new Set(),
+}));
+
+vi.mock("@/domains/auth/public/account-auth-modal", () => ({ AuthModal: () => null }));
 vi.mock("@/shared/components/my-space-module-chrome", () => ({ MySpaceModuleChrome: () => null }));
 vi.mock("@/shared/components/avatar-uploader", () => ({ AvatarUploader: () => null }));
 vi.mock("@/shared/components/section", () => ({

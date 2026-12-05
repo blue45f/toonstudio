@@ -44,7 +44,7 @@ export function StudioBg3dTurntableController({
         disabled={disabled}
         aria-pressed={rotating}
         onClick={handleToggle}
-        className={`flex min-h-11 items-center gap-1 rounded-md px-2 py-1 text-[0.68rem] font-bold transition-all duration-150 ease-out-expo active:scale-[0.97] motion-reduce:transition-colors motion-reduce:active:scale-100 ${
+        className={`flex min-h-11 items-center gap-1 rounded-md px-2 py-1 text-xs font-bold transition-[background-color,border-color,color,transform,opacity] duration-150 ease-out-expo active:scale-[0.97] motion-reduce:transition-colors motion-reduce:active:scale-100 ${
           rotating
             ? "bg-accent text-on-accent shadow-sm"
             : "bg-raised text-fg hover:bg-line/40"
@@ -89,7 +89,7 @@ export function StudioBg3dTurntableController({
           onChange={(e) => handleSpeed(Number(e.target.value))}
           className="h-11 w-16 cursor-pointer accent-accent"
         />
-        <span className="w-8 text-right font-mono text-[0.62rem] text-fg-3">{speedRpm.toFixed(1)} RPM</span>
+        <span className="w-8 text-right font-mono text-xs text-fg-3">{speedRpm.toFixed(1)} RPM</span>
       </div>
     </div>
   );

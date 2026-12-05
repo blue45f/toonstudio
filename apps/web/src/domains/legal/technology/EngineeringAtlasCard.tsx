@@ -21,7 +21,7 @@ const categoryById = new Map(ENGINEERING_ATLAS_CATEGORIES.map((category) => [cat
 
 function TechChip({ name }: { readonly name: string }) {
   const url = externalLinkForName(name);
-  const chipClass = "rounded-full border border-line bg-card/75 px-3 py-1.5 font-display text-[0.68rem] font-semibold text-fg-2";
+  const chipClass = "rounded-full border border-line bg-card/75 px-3 py-1.5 font-display text-xs font-semibold text-fg-2";
   return url ? (
     <a
       href={url}
@@ -40,7 +40,7 @@ function TechChip({ name }: { readonly name: string }) {
 
 function SectionTitle({ id, icon: Icon, children }: { readonly id: string; readonly icon: typeof BookOpen; readonly children: string }) {
   return (
-    <h4 id={id} className="flex items-center gap-2 text-sm font-black text-fg">
+    <h4 id={id} className="flex items-center gap-2 text-sm font-bold text-fg">
       <Icon size={15} className="text-accent" aria-hidden="true" />
       {children}
     </h4>
@@ -53,7 +53,7 @@ function SampleBlock({ sample, locale }: { readonly sample: EngineeringAtlasSamp
   return (
     <div className="grid gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="rounded-full border border-accent/35 bg-accent-soft px-2.5 py-0.5 text-[0.66rem] font-black text-accent">
+        <span className="rounded-full border border-accent/35 bg-accent-soft px-2.5 py-0.5 text-xs font-bold text-accent">
           {sample.kind === "teaching" ? bi("교육용 최소 예제", "Teaching sample") : bi("실제 구현을 줄인 예제", "Simplified from the real code")}
         </span>
         <p className="text-sm font-bold text-fg">{text(sample.title)}</p>
@@ -89,15 +89,15 @@ export function EngineeringAtlasCard({ entry, locale, printing, hashTarget, cate
       data-atlas-card=""
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p id={categoryAnchor ? `category-${entry.category}` : undefined} className="font-display text-[0.68rem] font-black uppercase tracking-[0.17em] text-accent-2">
+        <p id={categoryAnchor ? `category-${entry.category}` : undefined} className="font-display text-xs font-bold uppercase tracking-[0.17em] text-accent-2">
           {category ? text(category.label) : entry.category}
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <EngineeringStatusBadge status={entry.status} />
-          <span className="text-[0.66rem] font-bold text-fg-3">{bi("코드 대조", "Verified")} {entry.reviewedAt}</span>
+          <span className="text-xs font-bold text-fg-3">{bi("코드 대조", "Verified")} {entry.reviewedAt}</span>
         </div>
       </div>
-      <h3 id={headingId} className="mt-3 text-balance break-keep text-lg font-black tracking-tight text-fg">
+      <h3 id={headingId} className="mt-3 text-balance break-keep text-lg font-bold tracking-tight text-fg">
         {entry.name}
         <span className="mt-1 block text-base font-bold text-fg-2">{text(entry.title)}</span>
       </h3>
@@ -157,12 +157,12 @@ export function EngineeringAtlasCard({ entry, locale, printing, hashTarget, cate
             <ul className="grid gap-3 lg:grid-cols-2">
               {entry.usage.map((usage) => (
                 <li key={usage.feature.ko} className="rounded-3xl border border-line/65 bg-card/65 p-4">
-                  <p className="text-sm font-black text-fg">{text(usage.feature)}</p>
+                  <p className="text-sm font-bold text-fg">{text(usage.feature)}</p>
                   <p className="mt-1.5 text-sm leading-7 text-fg-2">{text(usage.role)}</p>
                   <ul className="mt-3 flex flex-wrap gap-1.5" aria-label={bi("근거 파일", "Evidence files")}>
                     {usage.paths.map((path) => (
                       <li key={path}>
-                        <code className="eng-code block max-w-full break-all rounded-lg px-2 py-1 font-mono text-[0.68rem]">{path}</code>
+                        <code className="eng-code block max-w-full break-all rounded-lg px-2 py-1 font-mono text-xs">{path}</code>
                       </li>
                     ))}
                   </ul>
@@ -179,9 +179,9 @@ export function EngineeringAtlasCard({ entry, locale, printing, hashTarget, cate
               <dl className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {entry.facts.map((fact) => (
                   <div key={fact.label.ko} className="rounded-2xl border border-line/65 bg-card/65 p-3.5">
-                    <dt className="text-[0.7rem] font-bold text-fg-3">{text(fact.label)}</dt>
-                    <dd className="mt-1 font-display text-xl font-black text-fg">{fact.value}</dd>
-                    <dd className="mt-1 break-all font-mono text-[0.62rem] text-fg-3">{fact.source}</dd>
+                    <dt className="text-xs font-bold text-fg-3">{text(fact.label)}</dt>
+                    <dd className="mt-1 font-display text-xl font-bold text-fg">{fact.value}</dd>
+                    <dd className="mt-1 break-all font-mono text-xs text-fg-3">{fact.source}</dd>
                   </div>
                 ))}
               </dl>
@@ -200,7 +200,7 @@ export function EngineeringAtlasCard({ entry, locale, printing, hashTarget, cate
             <div className="grid gap-4 lg:grid-cols-2">
               {linkGroups.map(({ kind, links }) => (
                 <div key={kind} className="rounded-3xl border border-line/65 bg-card/65 p-4">
-                  <p className="font-display text-[0.64rem] font-black uppercase tracking-[0.14em] text-fg-3">{text(ENGINEERING_ATLAS_LINK_KIND_LABEL[kind])}</p>
+                  <p className="font-display text-xs font-bold uppercase tracking-[0.14em] text-fg-3">{text(ENGINEERING_ATLAS_LINK_KIND_LABEL[kind])}</p>
                   <ul className="mt-2 grid gap-2.5">
                     {links.map((link) => (
                       <li key={link.url}>
@@ -246,8 +246,8 @@ export function EngineeringAtlasCard({ entry, locale, printing, hashTarget, cate
             <dl className="grid gap-3">
               {entry.talk.questions.map((item) => (
                 <div key={item.question.ko} className="rounded-2xl border border-line/65 bg-card/65 p-4">
-                  <dt className="text-sm font-black text-fg"><span className="mr-2 text-accent" aria-hidden="true">Q</span>{text(item.question)}</dt>
-                  <dd className="mt-2 text-sm leading-7 text-fg-2"><span className="mr-2 font-black text-accent-2" aria-hidden="true">A</span>{text(item.answer)}</dd>
+                  <dt className="text-sm font-bold text-fg"><span className="mr-2 text-accent" aria-hidden="true">Q</span>{text(item.question)}</dt>
+                  <dd className="mt-2 text-sm leading-7 text-fg-2"><span className="mr-2 font-bold text-accent-2" aria-hidden="true">A</span>{text(item.answer)}</dd>
                 </div>
               ))}
             </dl>

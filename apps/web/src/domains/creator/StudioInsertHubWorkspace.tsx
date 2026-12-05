@@ -515,14 +515,14 @@ export function StudioInsertHubWorkspace({
               </span>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-sm font-black text-fg">
+                  <h3 className="text-sm font-bold text-fg">
                     한곳에서 찾아 바로 삽입
                   </h3>
-                  <kbd className="hidden rounded border border-line bg-panel px-1.5 py-0.5 text-[0.58rem] font-bold text-fg-3 sm:inline">
+                  <kbd className="hidden rounded border border-line bg-panel px-1.5 py-0.5 text-xs font-bold text-fg-3 sm:inline">
                     /
                   </kbd>
                 </div>
-                <p className="mt-1 text-[0.66rem] leading-relaxed text-fg-3">
+                <p className="mt-1 text-xs leading-relaxed text-fg-3">
                   텍스트, 말풍선, 이미지, 레이아웃, 효과, 3D, 내 소재를 한 번에
                   검색하고, 최근 사용과 즐겨찾기로 반복 작업을 줄여요.
                 </p>
@@ -584,10 +584,10 @@ export function StudioInsertHubWorkspace({
           {!query && category === "all" && collection === "all" ? (
             <div>
               <div className="mb-1.5 flex items-center justify-between gap-2">
-                <p className="text-[0.6rem] font-bold uppercase tracking-wide text-fg-3">
+                <p className="text-xs font-bold uppercase tracking-wide text-fg-3">
                   빠른 삽입
                 </p>
-                <span className="text-[0.58rem] text-fg-3">
+                <span className="text-xs text-fg-3">
                   자주 쓰는 6개
                 </span>
               </div>
@@ -599,7 +599,7 @@ export function StudioInsertHubWorkspace({
                     disabled={pendingId !== null}
                     onClick={() => void handleUseEntry(entry)}
                     className={cn(
-                      "flex min-h-[4.5rem] min-w-0 flex-col items-center justify-center gap-1 rounded-xl border border-line bg-card px-1.5 py-2 text-center text-[0.6rem] font-bold leading-tight text-fg-2 transition-colors hover:border-accent/45 hover:bg-raised disabled:cursor-not-allowed disabled:opacity-50",
+                      "flex min-h-[4.5rem] min-w-0 flex-col items-center justify-center gap-1 rounded-xl border border-line bg-card px-1.5 py-2 text-center text-xs font-bold leading-tight text-fg-2 transition-colors hover:border-accent/45 hover:bg-raised disabled:cursor-not-allowed disabled:opacity-50",
                       FOCUS,
                     )}
                   >
@@ -629,7 +629,7 @@ export function StudioInsertHubWorkspace({
                     setStatus(null);
                   }}
                   className={cn(
-                    "min-h-9 shrink-0 rounded-full border border-line bg-card px-3 text-[0.66rem] font-semibold text-fg-3 transition-colors hover:border-accent/50 hover:text-accent pointer-coarse:min-h-11",
+                    "min-h-9 shrink-0 rounded-full border border-line bg-card px-3 text-xs font-semibold text-fg-3 transition-colors hover:border-accent/50 hover:text-accent pointer-coarse:min-h-11",
                     FOCUS,
                   )}
                 >
@@ -641,10 +641,10 @@ export function StudioInsertHubWorkspace({
 
           <div>
             <div className="mb-1.5 flex items-center justify-between gap-2">
-              <p className="text-[0.6rem] font-bold uppercase tracking-wide text-fg-3">
+              <p className="text-xs font-bold uppercase tracking-wide text-fg-3">
                 작업 의도
               </p>
-              <span className="text-[0.55rem] text-fg-3">컷 목적 기준 탐색</span>
+              <span className="text-xs text-fg-3">컷 목적 기준 탐색</span>
             </div>
             <div className="flex gap-1.5 overflow-x-auto pb-1" aria-label="작업 의도 필터">
               {INTENT_OPTIONS.map((option) => (
@@ -654,7 +654,7 @@ export function StudioInsertHubWorkspace({
                   onClick={() => { setIntent(option); setStatus(null); }}
                   aria-pressed={intent === option}
                   className={cn(
-                    "min-h-10 shrink-0 rounded-full border px-3 text-[0.62rem] font-semibold transition-colors pointer-coarse:min-h-11",
+                    "min-h-10 shrink-0 rounded-full border px-3 text-xs font-semibold transition-colors pointer-coarse:min-h-11",
                     FOCUS,
                     intent === option
                       ? "border-accent bg-accent-soft text-accent"
@@ -668,7 +668,7 @@ export function StudioInsertHubWorkspace({
           </div>
 
           <div>
-            <p className="mb-1.5 text-[0.6rem] font-bold uppercase tracking-wide text-fg-3">
+            <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-fg-3">
               내 작업
             </p>
             <div className="grid grid-cols-3 gap-1 rounded-lg border border-line bg-card p-1">
@@ -689,7 +689,7 @@ export function StudioInsertHubWorkspace({
                     }}
                     aria-pressed={collection === option}
                     className={cn(
-                      "min-h-10 rounded-md px-1.5 text-[0.62rem] font-semibold transition-colors pointer-coarse:min-h-11",
+                      "min-h-10 rounded-md px-1.5 text-xs font-semibold transition-colors pointer-coarse:min-h-11",
                       FOCUS,
                       collection === option
                         ? "bg-accent-soft text-accent"
@@ -712,7 +712,7 @@ export function StudioInsertHubWorkspace({
           </div>
 
           <div>
-            <p className="mb-1.5 text-[0.6rem] font-bold uppercase tracking-wide text-fg-3">
+            <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-fg-3">
               종류
             </p>
             <div className="flex gap-1.5 overflow-x-auto pb-1">
@@ -726,7 +726,7 @@ export function StudioInsertHubWorkspace({
                   }}
                   aria-pressed={category === option}
                   className={cn(
-                    "min-h-10 shrink-0 rounded-lg border px-2.5 text-[0.65rem] font-semibold transition-colors pointer-coarse:min-h-11",
+                    "min-h-10 shrink-0 rounded-lg border px-2.5 text-xs font-semibold transition-colors pointer-coarse:min-h-11",
                     FOCUS,
                     category === option
                       ? "border-accent bg-accent-soft text-accent"
@@ -740,7 +740,7 @@ export function StudioInsertHubWorkspace({
           </div>
 
           <fieldset className="rounded-xl border border-line bg-card p-2.5">
-            <legend className="px-1 text-[0.6rem] font-bold uppercase tracking-wide text-fg-3">
+            <legend className="px-1 text-xs font-bold uppercase tracking-wide text-fg-3">
               내 소재 이미지 배치
             </legend>
             <div className="grid grid-cols-3 gap-1">
@@ -760,7 +760,7 @@ export function StudioInsertHubWorkspace({
                     }}
                     aria-pressed={preferences.placementMode === option}
                     className={cn(
-                      "min-h-10 rounded-lg border px-1.5 text-[0.61rem] font-semibold transition-colors pointer-coarse:min-h-11",
+                      "min-h-10 rounded-lg border px-1.5 text-xs font-semibold transition-colors pointer-coarse:min-h-11",
                       FOCUS,
                       preferences.placementMode === option
                         ? "border-accent bg-accent-soft text-accent"
@@ -773,7 +773,7 @@ export function StudioInsertHubWorkspace({
                 );
               })}
             </div>
-            <p className="mt-1.5 text-[0.58rem] leading-relaxed text-fg-3">
+            <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
               {selectionPlacementAvailable
                 ? "내 소재 이미지 카드에 적용돼요. 선택 영역은 지금 선택한 레이어의 경계에 비율을 유지한 채 맞춰요."
                 : "내 소재 이미지 카드에 적용돼요. 레이어를 선택하면 선택 영역 배치를 쓸 수 있어요."}
@@ -811,7 +811,7 @@ export function StudioInsertHubWorkspace({
                 type="button"
                 onClick={resetDiscovery}
                 className={cn(
-                  "min-h-9 px-1 text-[0.66rem] font-semibold text-fg-3 underline pointer-coarse:min-h-11",
+                  "min-h-9 px-1 text-xs font-semibold text-fg-3 underline pointer-coarse:min-h-11",
                   FOCUS,
                 )}
               >
@@ -837,7 +837,7 @@ export function StudioInsertHubWorkspace({
                   >
                     <div className="relative grid aspect-[4/3] place-items-center overflow-hidden bg-raised p-2">
                       <EntryPreview entry={entry} />
-                      <span className="absolute left-1.5 top-1.5 rounded-full border border-line bg-panel/95 px-2 py-0.5 text-[0.52rem] font-black text-fg-2">
+                      <span className="absolute left-1.5 top-1.5 rounded-full border border-line bg-panel/95 px-2 py-0.5 text-xs font-bold text-fg-2">
                         {entry.categoryLabel}
                       </span>
                       <button
@@ -882,16 +882,16 @@ export function StudioInsertHubWorkspace({
                         </button>
                       ) : null}
                       {isCaution ? (
-                        <span className="absolute bottom-1.5 left-1.5 rounded-full border border-warn/40 bg-panel/95 px-2 py-0.5 text-[0.52rem] font-bold text-warn">
+                        <span className="absolute bottom-1.5 left-1.5 rounded-full border border-warn/40 bg-panel/95 px-2 py-0.5 text-xs font-bold text-warn">
                           권리 확인 필요
                         </span>
                       ) : null}
                     </div>
                     <div className="p-2">
-                      <h4 className="line-clamp-2 min-h-8 text-[0.7rem] font-black leading-4 text-fg">
+                      <h4 className="line-clamp-2 min-h-8 text-xs font-bold leading-4 text-fg">
                         {entry.title}
                       </h4>
-                      <p className="mt-1 line-clamp-2 min-h-8 text-[0.58rem] leading-4 text-fg-3">
+                      <p className="mt-1 line-clamp-2 min-h-8 text-xs leading-4 text-fg-3">
                         {entry.description}
                       </p>
                       <div className="mt-1.5 flex min-h-5 flex-wrap gap-1">
@@ -899,7 +899,7 @@ export function StudioInsertHubWorkspace({
                           <span
                             key={badge}
                             className={cn(
-                              "rounded-full border px-1.5 py-0.5 text-[0.5rem] font-semibold",
+                              "rounded-full border px-1.5 py-0.5 text-xs font-semibold",
                               badge === "권리 미확인"
                                 ? "border-warn/40 text-warn"
                                 : "border-line text-fg-3",
@@ -909,7 +909,7 @@ export function StudioInsertHubWorkspace({
                           </span>
                         ))}
                         {entry.placementSupport === "image" ? (
-                          <span className="rounded-full border border-accent/30 px-1.5 py-0.5 text-[0.5rem] font-semibold text-accent">
+                          <span className="rounded-full border border-accent/30 px-1.5 py-0.5 text-xs font-semibold text-accent">
                             {
                               STUDIO_INSERT_PLACEMENT_LABELS[
                                 preferences.placementMode
@@ -935,7 +935,7 @@ export function StudioInsertHubWorkspace({
                             : `${entry.title} ${entry.useLabel}`
                         }
                         className={cn(
-                          "mt-2 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-2 text-[0.65rem] font-bold text-on-accent transition-colors hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50",
+                          "mt-2 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-2 text-xs font-bold text-on-accent transition-colors hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50",
                           FOCUS,
                         )}
                       >
@@ -971,7 +971,7 @@ export function StudioInsertHubWorkspace({
                     ? frozenStatus4Text("studio.frozenStatus4.insertHub.emptyRecent", "아직 사용한 삽입 항목이 없어요.")
                     : frozenStatus4Text("studio.frozenStatus4.insertHub.emptyNoMatch", "조건에 맞는 삽입 항목이 없어요.")}
               </p>
-              <p className="mt-1 text-[0.66rem] leading-relaxed text-fg-3">
+              <p className="mt-1 text-xs leading-relaxed text-fg-3">
                 조건을 초기화하거나, 검색 문맥을 AI 제작 도구로 넘겨 새 소재를
                 만들 수 있어요.
               </p>
@@ -1003,7 +1003,7 @@ export function StudioInsertHubWorkspace({
               role={status.tone === "error" ? "alert" : "status"}
               aria-live="polite"
               className={cn(
-                "rounded-lg border px-2.5 py-2 text-[0.65rem] leading-relaxed",
+                "rounded-lg border px-2.5 py-2 text-xs leading-relaxed",
                 status.tone === "error"
                   ? "border-bad/35 bg-bad/10 text-bad"
                   : "border-good/35 bg-good/10 text-good",

@@ -9,7 +9,7 @@ import {
   Paintbrush,
   Pencil,
   RefreshCw,
-  Sparkles,
+  Compass,
 } from "lucide-react";
 import {
   useEffect,
@@ -353,14 +353,14 @@ export function StudioHokusaiNaturalMediaInspectorSection({
           <span className="block truncate text-xs font-bold text-fg">
             Hokusai 자연매체 · 실험적
           </span>
-          <span className="block truncate text-[0.6rem] text-fg-3">
+          <span className="block truncate text-xs text-fg-3">
             선택 선화 → 연필 · 목탄 · 오일 · 붓 · 마커
           </span>
         </span>
         <span
           role="status"
           className={cn(
-            "shrink-0 rounded-full border px-1.5 py-0.5 text-[0.56rem] font-semibold",
+            "shrink-0 rounded-full border px-1.5 py-0.5 text-xs font-semibold",
             capability === "ready" && !busy
               ? "border-good/30 bg-good/10 text-good"
               : capability === "unavailable"
@@ -390,15 +390,15 @@ export function StudioHokusaiNaturalMediaInspectorSection({
       {open ? (
         <div className="space-y-3 border-t border-line/55 p-2.5">
           <div className="rounded-lg border border-line/60 bg-card/55 px-2.5 py-2">
-            <p className="text-[0.66rem] font-semibold text-fg-2">
+            <p className="text-xs font-semibold text-fg-2">
               {selectedDraw
                 ? `선택 획 · ${selectedDraw.name ?? selectedDraw.brush ?? "펜"} · ${formatNumber(Math.floor(selectedDraw.points.length / 2))}점`
                 : "캔버스에서 완성된 자유곡선 선화를 먼저 선택해 주세요."}
             </p>
-            <p className="mt-0.5 text-[0.6rem] leading-relaxed text-fg-3">
+            <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
               변환에 성공하면 원본 벡터는 숨겨서 보존하고, 같은 위치에 투명 래스터를 만들어요. 실행 취소로 바로 되돌릴 수 있어요.
             </p>
-            <p className="mt-1 text-[0.6rem] leading-relaxed text-warn">
+            <p className="mt-1 text-xs leading-relaxed text-warn">
               품질과 처리량 기준을 아직 통과하지 않은 실험 기능이라 직접 실행할 때만 변환해요. 기본 연필, 목탄, 오일 브러시에는 자동으로 적용되지 않아요.
             </p>
             {!selectedDraw && onRequestSelectStroke ? (
@@ -412,7 +412,7 @@ export function StudioHokusaiNaturalMediaInspectorSection({
                   "disabled:cursor-not-allowed disabled:opacity-45",
                 )}
               >
-                <Sparkles size={14} aria-hidden />
+                <Compass size={14} aria-hidden />
                 선화 선택하기
               </button>
             ) : null}
@@ -422,7 +422,7 @@ export function StudioHokusaiNaturalMediaInspectorSection({
             disabled={controlsDisabled}
             className="min-w-0"
           >
-            <legend className="mb-1.5 text-[0.68rem] font-semibold text-fg-2">
+            <legend className="mb-1.5 text-xs font-semibold text-fg-2">
               자연매체 프로필
             </legend>
             <div className="grid grid-cols-2 gap-1.5">
@@ -456,10 +456,10 @@ export function StudioHokusaiNaturalMediaInspectorSection({
                     />
                     <Icon size={14} aria-hidden className="shrink-0" />
                     <span className="min-w-0">
-                      <span className="block text-[0.68rem] font-semibold">
+                      <span className="block text-xs font-semibold">
                         {preset.label}
                       </span>
-                      <span className="block truncate text-[0.56rem] text-fg-3">
+                      <span className="block truncate text-xs text-fg-3">
                         {preset.description}
                       </span>
                     </span>
@@ -475,12 +475,12 @@ export function StudioHokusaiNaturalMediaInspectorSection({
               aria-describedby={materialProfileHintId}
               className="min-w-0"
             >
-              <legend className="mb-1.5 text-[0.68rem] font-semibold text-fg-2">
+              <legend className="mb-1.5 text-xs font-semibold text-fg-2">
                 재질 결
               </legend>
               <p
                 id={materialProfileHintId}
-                className="mb-2 text-[0.6rem] leading-relaxed text-fg-3"
+                className="mb-2 text-xs leading-relaxed text-fg-3"
               >
                 붓 움직임은 그대로 두고 표면의 입자와 도막만 바꿔요.
               </p>
@@ -526,10 +526,10 @@ export function StudioHokusaiNaturalMediaInspectorSection({
                         <Check size={10} strokeWidth={3} />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block text-[0.68rem] font-semibold">
+                        <span className="block text-xs font-semibold">
                           {profile.label}
                         </span>
-                        <span className="block break-words text-[0.58rem] leading-relaxed text-fg-3">
+                        <span className="block break-words text-xs leading-relaxed text-fg-3">
                           {profile.description}
                         </span>
                       </span>
@@ -541,7 +541,7 @@ export function StudioHokusaiNaturalMediaInspectorSection({
           ) : null}
 
           <div className="grid grid-cols-[minmax(0,1fr)_5.5rem] gap-2">
-            <label className="min-w-0 text-[0.68rem] font-semibold text-fg-2">
+            <label className="min-w-0 text-xs font-semibold text-fg-2">
               안료 색상
               <span className="mt-1 flex gap-1.5">
                 <input
@@ -566,7 +566,7 @@ export function StudioHokusaiNaturalMediaInspectorSection({
                 />
               </span>
             </label>
-            <div className="text-[0.68rem] font-semibold text-fg-2">
+            <div className="text-xs font-semibold text-fg-2">
               <span>시드</span>
               <button
                 type="button"
@@ -612,7 +612,7 @@ export function StudioHokusaiNaturalMediaInspectorSection({
             role="status"
             aria-live="polite"
             className={cn(
-              "rounded-lg border px-2.5 py-2 text-[0.64rem] leading-relaxed",
+              "rounded-lg border px-2.5 py-2 text-xs leading-relaxed",
               error
                 ? "border-danger/35 bg-danger/10 text-danger"
                 : "border-line/65 bg-card/50 text-fg-3",
@@ -655,7 +655,7 @@ export function StudioHokusaiNaturalMediaInspectorSection({
                   className="animate-spin motion-reduce:animate-none"
                 />
               ) : (
-                <Sparkles size={14} aria-hidden />
+                <Compass size={14} aria-hidden />
               )}
               {busy ? "자연매체 변환 중" : "선택 획을 자연매체로 변환"}
             </button>

@@ -76,9 +76,9 @@ type RoomPanelNotice =
     };
 
 const NUMBER_INPUT =
-  "w-full min-w-0 rounded-md border border-line bg-card px-1.5 py-1 text-right text-[0.7rem] tabular-nums text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
+  "w-full min-w-0 rounded-md border border-line bg-card px-1.5 py-1 text-right text-xs tabular-nums text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
 const SELECT_INPUT =
-  "min-h-8 w-full min-w-0 rounded-md border border-line bg-card px-1 text-[0.68rem] text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
+  "min-h-8 w-full min-w-0 rounded-md border border-line bg-card px-1 text-xs text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
 
 function updateOpening(
   spec: StudioBg3dRoomSpec,
@@ -142,7 +142,7 @@ export function StudioBg3dRoomBuilderPanel({
 
   return (
     <div>
-      <p className="mb-2.5 text-[0.68rem] leading-relaxed text-fg-3">
+      <p className="mb-2.5 text-xs leading-relaxed text-fg-3">
         바닥과 벽 4면, 문·창(모양·열림), 천장·몰딩, 가구를 수치로 조정해 방 한 칸을 만들어요. 씬 템플릿과 달리
         추가하기 전에 크기와 배치를 자유롭게 바꿀 수 있어요.
       </p>
@@ -154,7 +154,7 @@ export function StudioBg3dRoomBuilderPanel({
             type="button"
             title={preset.description}
             disabled={disabled}
-            className="rounded-full border border-line bg-card px-2.5 py-1 text-[0.68rem] font-semibold text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
+            className="rounded-full border border-line bg-card px-2.5 py-1 text-xs font-semibold text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
             onClick={() => onApplyPreset(preset.id)}
           >
             {preset.label}
@@ -208,7 +208,7 @@ export function StudioBg3dRoomBuilderPanel({
           onChange={(wallThickness) => onSpecChange({ ...spec, wallThickness })}
         />
         <div className="grid grid-cols-2 gap-2 pt-2">
-          <label className="flex items-center justify-between gap-2 text-[0.68rem] font-semibold text-fg-2">
+          <label className="flex items-center justify-between gap-2 text-xs font-semibold text-fg-2">
             바닥색
             <input
               type="color"
@@ -219,7 +219,7 @@ export function StudioBg3dRoomBuilderPanel({
               className="size-8 cursor-pointer rounded-md border border-line bg-transparent p-0.5"
             />
           </label>
-          <label className="flex items-center justify-between gap-2 text-[0.68rem] font-semibold text-fg-2">
+          <label className="flex items-center justify-between gap-2 text-xs font-semibold text-fg-2">
             벽색
             <input
               type="color"
@@ -237,7 +237,7 @@ export function StudioBg3dRoomBuilderPanel({
           data-testid="bg3d-room-surface-kit-bar"
           className="mt-2.5 space-y-2 border-t border-line/70 pt-2.5"
         >
-          <p className="text-[0.62rem] font-semibold text-fg-3">
+          <p className="text-xs font-semibold text-fg-3">
             2K PBR 공간 표면 키트 (6종) · 바닥·벽 82종 재질
           </p>
           <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="방 표면 재질 키트">
@@ -257,7 +257,7 @@ export function StudioBg3dRoomBuilderPanel({
                   title={kit.descriptionKo}
                   onClick={() => onSpecChange(applyStudioBg3dRoomSurfaceKitToSpec(spec, kit.id))}
                   className={cx(
-                    "flex items-center justify-between gap-1.5 rounded-lg border px-2 py-1 text-left text-[0.62rem] font-semibold transition-colors disabled:opacity-45",
+                    "flex items-center justify-between gap-1.5 rounded-lg border px-2 py-1 text-left text-xs font-semibold transition-colors disabled:opacity-45",
                     isActive
                       ? "border-accent bg-accent-soft text-accent"
                       : "border-line bg-panel text-fg-2 hover:bg-raised hover:text-fg",
@@ -279,7 +279,7 @@ export function StudioBg3dRoomBuilderPanel({
             })}
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <label className="min-w-0 text-[0.62rem] font-semibold text-fg-3">
+            <label className="min-w-0 text-xs font-semibold text-fg-3">
               바닥 2K PBR 재질
               <select
                 aria-label="방 바닥 2K PBR 재질"
@@ -310,7 +310,7 @@ export function StudioBg3dRoomBuilderPanel({
                 ))}
               </select>
             </label>
-            <label className="min-w-0 text-[0.62rem] font-semibold text-fg-3">
+            <label className="min-w-0 text-xs font-semibold text-fg-3">
               벽면 2K PBR 재질
               <select
                 aria-label="방 벽면 2K PBR 재질"
@@ -357,7 +357,7 @@ export function StudioBg3dRoomBuilderPanel({
             <button
               type="button"
               disabled={disabled || spec.openings.length >= limits.maxOpenings}
-              className="inline-flex min-h-8 items-center gap-1 rounded-md border border-line bg-card px-2 text-[0.64rem] font-semibold text-fg-2 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex min-h-8 items-center gap-1 rounded-md border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
               onClick={() => onSpecChange({
                 ...spec,
                 openings: [
@@ -372,7 +372,7 @@ export function StudioBg3dRoomBuilderPanel({
             <button
               type="button"
               disabled={disabled || spec.openings.length >= limits.maxOpenings}
-              className="inline-flex min-h-8 items-center gap-1 rounded-md border border-line bg-card px-2 text-[0.64rem] font-semibold text-fg-2 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex min-h-8 items-center gap-1 rounded-md border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
               onClick={() => onSpecChange({
                 ...spec,
                 openings: [
@@ -386,7 +386,7 @@ export function StudioBg3dRoomBuilderPanel({
           </span>
         </div>
         {spec.openings.length === 0 ? (
-          <p className="py-1 text-[0.66rem] leading-relaxed text-fg-3">
+          <p className="py-1 text-xs leading-relaxed text-fg-3">
             {t("studio.bg3dPanelStatus.roomBuilder.openingsEmpty", "아직 오프닝이 없어요. 문·창을 추가하면 벽이 자동으로 갈라져요.")}
           </p>
         ) : (
@@ -399,7 +399,7 @@ export function StudioBg3dRoomBuilderPanel({
                 <div className="mb-1.5 flex items-center gap-1.5">
                   <span
                     className={cx(
-                      "shrink-0 rounded-full px-1.5 py-0.5 text-[0.6rem] font-bold",
+                      "shrink-0 rounded-full px-1.5 py-0.5 text-xs font-bold",
                       opening.type === "door" ? "bg-accent-soft text-accent" : "bg-raised text-fg-2",
                     )}
                   >
@@ -432,7 +432,7 @@ export function StudioBg3dRoomBuilderPanel({
                   </button>
                 </div>
                 <div className={cx("grid gap-1.5", opening.type === "window" ? "grid-cols-4" : "grid-cols-3")}>
-                  <label className="min-w-0 text-[0.62rem] font-semibold text-fg-3">
+                  <label className="min-w-0 text-xs font-semibold text-fg-3">
                     위치
                     <input
                       type="number"
@@ -445,7 +445,7 @@ export function StudioBg3dRoomBuilderPanel({
                         onSpecChange(updateOpening(spec, index, { centerOffset })))}
                     />
                   </label>
-                  <label className="min-w-0 text-[0.62rem] font-semibold text-fg-3">
+                  <label className="min-w-0 text-xs font-semibold text-fg-3">
                     폭
                     <input
                       type="number"
@@ -459,7 +459,7 @@ export function StudioBg3dRoomBuilderPanel({
                         onSpecChange(updateOpening(spec, index, { width })))}
                     />
                   </label>
-                  <label className="min-w-0 text-[0.62rem] font-semibold text-fg-3">
+                  <label className="min-w-0 text-xs font-semibold text-fg-3">
                     높이
                     <input
                       type="number"
@@ -474,7 +474,7 @@ export function StudioBg3dRoomBuilderPanel({
                     />
                   </label>
                   {opening.type === "window" ? (
-                    <label className="min-w-0 text-[0.62rem] font-semibold text-fg-3">
+                    <label className="min-w-0 text-xs font-semibold text-fg-3">
                       창턱
                       <input
                         type="number"
@@ -529,17 +529,17 @@ export function StudioBg3dRoomBuilderPanel({
           </select>
         </div>
         {spec.furniture.length === 0 ? (
-          <p className="py-1 text-[0.66rem] leading-relaxed text-fg-3">
+          <p className="py-1 text-xs leading-relaxed text-fg-3">
             테이블, 의자, 침대, 책장, 기둥, 계단을 방 좌표(m)로 배치할 수 있어요.
           </p>
         ) : (
           <ul className="space-y-1.5">
             {spec.furniture.map((item, index) => (
               <li key={index} className="grid grid-cols-[minmax(0,1.2fr)_repeat(3,minmax(0,1fr))_auto] items-end gap-1.5 rounded-lg border border-line/70 bg-panel/60 p-2">
-                <span className="truncate text-[0.68rem] font-bold text-fg">
+                <span className="truncate text-xs font-bold text-fg">
                   {STUDIO_BG3D_ROOM_FURNITURE_LABELS[item.kind]}
                 </span>
-                <label className="min-w-0 text-[0.62rem] font-semibold text-fg-3">
+                <label className="min-w-0 text-xs font-semibold text-fg-3">
                   X
                   <input
                     type="number"
@@ -554,7 +554,7 @@ export function StudioBg3dRoomBuilderPanel({
                     }))}
                   />
                 </label>
-                <label className="min-w-0 text-[0.62rem] font-semibold text-fg-3">
+                <label className="min-w-0 text-xs font-semibold text-fg-3">
                   Z
                   <input
                     type="number"
@@ -569,7 +569,7 @@ export function StudioBg3dRoomBuilderPanel({
                     }))}
                   />
                 </label>
-                <label className="min-w-0 text-[0.62rem] font-semibold text-fg-3">
+                <label className="min-w-0 text-xs font-semibold text-fg-3">
                   방향
                   <select
                     aria-label={`${STUDIO_BG3D_ROOM_FURNITURE_LABELS[item.kind]} ${index + 1} 방향`}
@@ -615,7 +615,7 @@ export function StudioBg3dRoomBuilderPanel({
             disabled={disabled}
             onChange={onAutoCutawayChange}
           />
-          <p className="pb-2 text-[0.64rem] leading-relaxed text-fg-3">{STUDIO_BG3D_ROOM_PANEL_CUTAWAY_HELP}</p>
+          <p className="pb-2 text-xs leading-relaxed text-fg-3">{STUDIO_BG3D_ROOM_PANEL_CUTAWAY_HELP}</p>
         </div>
       ) : null}
 
@@ -633,7 +633,7 @@ export function StudioBg3dRoomBuilderPanel({
         disabled={disabled}
         onRestoreWalls={built && built.hiddenWalls.ids.length > 0 && !built.wallsRestored && onShowParts ? restoreWalls : undefined}
       />
-      <p className="mt-1.5 text-[0.64rem] leading-relaxed text-fg-3">
+      <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
         추가된 방은 일반 도형으로 저장되어 각 벽·가구를 따로 선택해 다듬을 수 있고, Ctrl+Z 한 번에
         방 전체가 되돌아가요.
       </p>

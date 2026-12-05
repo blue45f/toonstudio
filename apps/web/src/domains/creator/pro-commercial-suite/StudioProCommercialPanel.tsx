@@ -8,7 +8,7 @@
  */
 
 import {
-  AlertTriangle, Camera, CheckCircle2, FileArchive, Layers, Lock, Play, Plus, Scissors, Send, Sparkles, Sun, Type, Users,
+  AlertTriangle, Camera, CheckCircle2, FileArchive, Layers, Lock, Play, Plus, Scissors, Send, Compass, Sun, Type, Users,
 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type ReactElement } from "react";
 
@@ -101,8 +101,8 @@ function MetricBox({ label, value, testId, mono = false }: {
 }): ReactElement {
   return (
     <div className="rounded-lg border border-line bg-canvas p-2.5 text-xs tabular-nums">
-      <div className="text-[11px] text-fg-3">{label}</div>
-      <div data-testid={testId} className={`truncate font-bold text-fg ${mono ? "font-mono text-[11px]" : ""}`}>{value}</div>
+      <div className="text-xs text-fg-3">{label}</div>
+      <div data-testid={testId} className={`truncate font-bold text-fg ${mono ? "font-mono text-xs" : ""}`}>{value}</div>
     </div>
   );
 }
@@ -325,7 +325,7 @@ export function StudioProCommercialPanel({
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <Sparkles className="h-4 w-4 text-accent" aria-hidden="true" />
+            <Compass className="h-4 w-4 text-accent" aria-hidden="true" />
             <h2 className="text-base font-bold text-fg">상업 연재 프로 웹툰 8대 전문 엔진</h2>
           </div>
           <p className="text-xs text-fg-2">
@@ -408,7 +408,7 @@ export function StudioProCommercialPanel({
                   <div key={plan.layerId} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-canvas px-3 py-2 text-xs">
                     <div>
                       <div className="font-semibold text-fg">{plan.layerName}</div>
-                      <div className="text-[11px] text-fg-2 tabular-nums">
+                      <div className="text-xs text-fg-2 tabular-nums">
                         {plan.mode === "breakout-union" ? `돌파 합집합 · 오버플로 ${plan.overflowAreaPx2}px² (${(plan.overflowRatio * 100).toFixed(0)}%)` : "컷 경계 내부 클립 유지"}
                       </div>
                     </div>
@@ -426,7 +426,7 @@ export function StudioProCommercialPanel({
                     <rect key={l.layerId} x={l.overflowRect!.x} y={l.overflowRect!.y} width={l.overflowRect!.width} height={l.overflowRect!.height} fill="none" stroke="currentColor" strokeWidth={2} className="text-accent" />
                   ))}
                 </svg>
-                <p className="text-[11px] text-fg-2">실선 테두리는 컷 프레임, 점선은 페이지 안전 여백, 강조 박스는 수동 지우개 없이 계산된 돌파 합집합 클립 영역이에요.</p>
+                <p className="text-xs text-fg-2">실선 테두리는 컷 프레임, 점선은 페이지 안전 여백, 강조 박스는 수동 지우개 없이 계산된 돌파 합집합 클립 영역이에요.</p>
               </div>
             </div>
           </article>
@@ -471,8 +471,8 @@ export function StudioProCommercialPanel({
               <div className="grid gap-2 sm:grid-cols-2">
                 {lastPropagation.diffs.map((entry) => (
                   <div key={entry.balloonId} className="rounded-lg border border-line bg-canvas p-2.5 text-xs">
-                    <div className="flex items-center justify-between font-bold text-fg tabular-nums"><span>{entry.balloonId} · CUT #{entry.cutNumber}</span><span className="text-[11px] font-medium text-accent">{entry.changedFields.length}개 변경</span></div>
-                    <ul className="mt-1 space-y-0.5 text-[11px] text-fg-2 tabular-nums">
+                    <div className="flex items-center justify-between font-bold text-fg tabular-nums"><span>{entry.balloonId} · CUT #{entry.cutNumber}</span><span className="text-xs font-medium text-accent">{entry.changedFields.length}개 변경</span></div>
+                    <ul className="mt-1 space-y-0.5 text-xs text-fg-2 tabular-nums">
                       {entry.changedFields.slice(0, 3).map((d) => (<li key={d.field}>{d.field}: {String(d.before)} → {String(d.after)}</li>))}
                     </ul>
                   </div>
@@ -530,8 +530,8 @@ export function StudioProCommercialPanel({
                 <h4 className="text-xs font-bold text-fg">인수인계 영수증 ({handoffBoard.receipts.length})</h4>
                 {handoffBoard.receipts.slice(0, 4).map((rcpt) => (
                   <div key={rcpt.receiptId} data-testid={`handoff-receipt-${rcpt.receiptId}`} className="rounded-md bg-raised px-2.5 py-1.5 text-xs">
-                    <div className="flex items-center justify-between font-semibold text-fg tabular-nums"><span>{rcpt.receiptId} · {rcpt.cutId}</span><span className="font-mono text-[11px] text-accent">{rcpt.checksum}</span></div>
-                    <div className="text-[11px] text-fg-2">{getStageLabelKo(rcpt.fromStage)} → {getStageLabelKo(rcpt.toStage)} · {rcpt.toMemberName}</div>
+                    <div className="flex items-center justify-between font-semibold text-fg tabular-nums"><span>{rcpt.receiptId} · {rcpt.cutId}</span><span className="font-mono text-xs text-accent">{rcpt.checksum}</span></div>
+                    <div className="text-xs text-fg-2">{getStageLabelKo(rcpt.fromStage)} → {getStageLabelKo(rcpt.toStage)} · {rcpt.toMemberName}</div>
                   </div>
                 ))}
               </div>
@@ -594,7 +594,7 @@ export function StudioProCommercialPanel({
                 {moodRecipe.paletteOklch.map((swatch, idx) => (
                   <div key={`${swatch}-${idx}`} className="flex items-center gap-1.5 rounded-lg border border-line bg-canvas p-1.5">
                     <span className="h-5 w-5 shrink-0 rounded border border-line-strong" style={{ backgroundColor: swatch }} aria-hidden="true" />
-                    <span className="truncate font-mono text-[10px] text-fg-2 tabular-nums">#{idx + 1}</span>
+                    <span className="truncate font-mono text-xs text-fg-2 tabular-nums">#{idx + 1}</span>
                   </div>
                 ))}
               </div>
@@ -603,13 +603,13 @@ export function StudioProCommercialPanel({
             <article className="flex flex-col gap-3 rounded-xl border border-line bg-card p-4">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2"><Play className="h-4 w-4 text-accent" aria-hidden="true" /><h3 className="text-sm font-bold text-fg">7. .tsmacro 액션 매크로 레코더 · 리플레이어</h3></div>
-                <span className="rounded-full bg-raised px-2.5 py-1 font-mono text-[11px] font-semibold text-fg-2 tabular-nums">{macroDoc.steps.length}단계 · {macroDoc.checksum}</span>
+                <span className="rounded-full bg-raised px-2.5 py-1 font-mono text-xs font-semibold text-fg-2 tabular-nums">{macroDoc.steps.length}단계 · {macroDoc.checksum}</span>
               </div>
               <ul className="space-y-1.5 text-xs">
                 {macroDoc.steps.map((step) => (
                   <li key={step.stepId} className="flex items-center justify-between gap-2 rounded-lg border border-line bg-canvas px-2.5 py-1.5">
                     <span className="font-medium text-fg"><span className="mr-1.5 font-mono text-fg-3 tabular-nums">{step.stepId}</span>{step.labelKo}</span>
-                    <span className="font-mono text-[11px] text-fg-3">{step.action}</span>
+                    <span className="font-mono text-xs text-fg-3">{step.action}</span>
                   </li>
                 ))}
               </ul>
@@ -657,7 +657,7 @@ export function StudioProCommercialPanel({
               {submissionManifest.checks.map((chk) => (
                 <div key={chk.ruleId} className={`rounded-lg border px-3 py-2 text-xs tabular-nums ${chk.passed ? "border-line bg-canvas text-fg" : "border-bad/40 bg-bad-soft text-bad"}`}>
                   <div className="flex items-center justify-between font-bold"><span>{chk.labelKo}</span><span>{chk.passed ? "PASS" : "FAIL"}</span></div>
-                  <div className="mt-0.5 text-[11px] opacity-85">현재 {chk.actual} / 기준 {chk.expected}</div>
+                  <div className="mt-0.5 text-xs opacity-85">현재 {chk.actual} / 기준 {chk.expected}</div>
                 </div>
               ))}
             </div>

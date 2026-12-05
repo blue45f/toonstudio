@@ -318,15 +318,15 @@ export function StudioCalmIntentUxPanel(props: StudioCalmIntentUxPanelProps): Re
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span data-testid="calm-ux-canvas-badge" className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent tabular-nums [word-break:keep-all]">
+            <span data-testid="calm-ux-canvas-badge" className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent tabular-nums [word-break:keep-all]">
               <Maximize2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {pick(`캔버스 ${snapshot.tier.canvasViewportPercent}% · 컨트롤 ${snapshot.visibleControls.length}개`, `${snapshot.tier.canvasViewportPercent}% Canvas · ${snapshot.visibleControls.length} Controls`)}
             </span>
-            <span data-testid="calm-ux-jargon-badge" className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2.5 py-0.5 text-[11px] font-semibold text-good tabular-nums [word-break:keep-all]">
+            <span data-testid="calm-ux-jargon-badge" className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2.5 py-0.5 text-xs font-semibold text-good tabular-nums [word-break:keep-all]">
               <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {pick(`전문용어 ${snapshot.cognitiveAudit.toonStudioActive.jargonExposurePercent}% · 바이올렛 ${snapshot.designPolish.violetSlop.violetSlopPercent}%`, `Jargon ${snapshot.cognitiveAudit.toonStudioActive.jargonExposurePercent}% · Violet ${snapshot.designPolish.violetSlop.violetSlopPercent}%`)}
             </span>
-            <span data-testid="calm-ux-contrast-badge" className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2.5 py-0.5 text-[11px] font-semibold text-fg tabular-nums [word-break:keep-all]">
+            <span data-testid="calm-ux-contrast-badge" className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-fg tabular-nums [word-break:keep-all]">
               <Eye className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
               {`${snapshot.designPolish.activeTheme.contrastStandard} ${pick("팔레트 목표", "palette target")} · ${snapshot.designPolish.activeContrast.bodyContrastRatio}:1`}
             </span>
@@ -383,9 +383,9 @@ export function StudioCalmIntentUxPanel(props: StudioCalmIntentUxPanelProps): Re
                 >
                   <div className="flex w-full items-center justify-between gap-2">
                     <span className="text-xs font-bold">{isEn ? tier.labelEn : tier.labelKo}</span>
-                    <span className="font-mono text-[11px] font-semibold text-accent tabular-nums">{`${tier.canvasViewportPercent}% · ${tier.visibleControlCount}`}</span>
+                    <span className="font-mono text-xs font-semibold text-accent tabular-nums">{`${tier.canvasViewportPercent}% · ${tier.visibleControlCount}`}</span>
                   </div>
-                  <span className="text-[11px] text-fg-2">{isEn ? tier.summaryEn : tier.summaryKo}</span>
+                  <span className="text-xs text-fg-2">{isEn ? tier.summaryEn : tier.summaryKo}</span>
                 </button>
               );
             })}
@@ -398,7 +398,7 @@ export function StudioCalmIntentUxPanel(props: StudioCalmIntentUxPanelProps): Re
               <Compass className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
               {pick("6단계 작업 흐름별 최소 컨트롤 노출", "6-Stage Contextual Minimal Controls")}
             </h3>
-            <span className="font-mono text-[11px] text-fg-3 tabular-nums">
+            <span className="font-mono text-xs text-fg-3 tabular-nums">
               {pick(`노출 ${snapshot.visibleControls.length}개 / 과밀 72개 (-${snapshot.cognitiveAudit.controlReductionPercent}%)`, `${snapshot.visibleControls.length} vs 72 (-${snapshot.cognitiveAudit.controlReductionPercent}%)`)}
             </span>
           </div>
@@ -410,10 +410,10 @@ export function StudioCalmIntentUxPanel(props: StudioCalmIntentUxPanelProps): Re
             ))}
           </div>
           <div className="space-y-1.5 rounded-xl border border-line bg-card p-3">
-            <p className="text-[11px] text-fg-2 [word-break:keep-all]">{isEn ? snapshot.stage.summaryEn : snapshot.stage.summaryKo}</p>
+            <p className="text-xs text-fg-2 [word-break:keep-all]">{isEn ? snapshot.stage.summaryEn : snapshot.stage.summaryKo}</p>
             <div data-testid="calm-ux-visible-controls-list" className="flex flex-wrap gap-1.5">
               {snapshot.visibleControls.map((c) => (
-                <span key={c.id} className={`inline-flex items-center rounded-md border px-2 py-1 text-[11px] font-medium [word-break:keep-all] ${c.priority === "pro" ? "border-accent bg-accent-soft text-accent" : "border-line bg-raised text-fg"}`}>
+                <span key={c.id} className={`inline-flex items-center rounded-md border px-2 py-1 text-xs font-medium [word-break:keep-all] ${c.priority === "pro" ? "border-accent bg-accent-soft text-accent" : "border-line bg-raised text-fg"}`}>
                   {isEn ? c.labelEn : c.labelKo}
                 </span>
               ))}
@@ -429,7 +429,7 @@ export function StudioCalmIntentUxPanel(props: StudioCalmIntentUxPanelProps): Re
             <Search className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             {pick("0-용어 의도 커맨드 라우터 (평이한 말로 바로 요청)", "Zero-Jargon Intent Router (Ask in Plain Words)")}
           </label>
-          <span data-testid="calm-ux-intent-meta" data-intent-id={snapshot.intentResolution.intentId} className="text-[11px] text-fg-3">
+          <span data-testid="calm-ux-intent-meta" data-intent-id={snapshot.intentResolution.intentId} className="text-xs text-fg-3">
             {snapshot.intentResolution.matched ? pick("키워드 일치", "Keyword match") : pick("작업 단계별 예제", "Stage examples")}
           </span>
         </div>
@@ -467,10 +467,10 @@ export function StudioCalmIntentUxPanel(props: StudioCalmIntentUxPanelProps): Re
                 <div className="space-y-1">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-bold text-fg">{isEn ? c.titleEn : c.titleKo}</span>
-                    <span className="font-mono text-[10px] text-fg-3 tabular-nums">{`~${c.estimatedSeconds}s`}</span>
+                    <span className="font-mono text-xs text-fg-3 tabular-nums">{`~${c.estimatedSeconds}s`}</span>
                   </div>
-                  <p className="text-[11px] text-fg-2">{isEn ? c.summaryEn : c.summaryKo}</p>
-                  <p className="rounded-md border border-line bg-raised px-2 py-1 text-[11px] text-fg-2">
+                  <p className="text-xs text-fg-2">{isEn ? c.summaryEn : c.summaryKo}</p>
+                  <p className="rounded-md border border-line bg-raised px-2 py-1 text-xs text-fg-2">
                     <strong className="text-accent">{pick("고스트 미리보기: ", "Ghost Preview: ")}</strong>
                     {isEn ? c.ghostPreviewEn : c.ghostPreviewKo}
                   </p>
@@ -522,7 +522,7 @@ export function StudioCalmIntentUxPanel(props: StudioCalmIntentUxPanelProps): Re
           <button type="button" data-testid="calm-ux-left-handed-toggle" aria-pressed={leftHanded} onClick={handleToggleLeftHanded} className={leftHanded ? BTN_SOLID : BTN_OUTLINE}>
             {leftHanded ? pick("왼손잡이 미러링 켜짐", "Left-Handed Mirror ON") : pick("왼손잡이 미러링 켜기", "Enable Left-Handed Mirror")}
           </button>
-          <p className="text-[11px] text-fg-2 [word-break:keep-all]">
+          <p className="text-xs text-fg-2 [word-break:keep-all]">
             {pick(`동심원 곡률 R20→R12→R8 (오차 ${snapshot.designPolish.concentricRadius.maxDriftPx}px) · 아틀리에 점수 ${snapshot.designPolish.overallPolishScore}/100`, `Concentric R20→R12→R8 (${snapshot.designPolish.concentricRadius.maxDriftPx}px drift) · Score ${snapshot.designPolish.overallPolishScore}/100`)}
           </p>
         </div>
@@ -533,14 +533,14 @@ export function StudioCalmIntentUxPanel(props: StudioCalmIntentUxPanelProps): Re
         <div className="space-y-2 rounded-xl border border-line bg-raised p-3.5">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-xs font-semibold text-fg [word-break:keep-all]">{pick("94/86/82% 캔버스 · 8방향 방사형 파이 휠 · 고스트 프리뷰", "94/86/82% Canvas · 8-Way Pie Wheel · Ghost Preview")}</h3>
-            <span className="font-mono text-[11px] text-accent tabular-nums">{leftHanded ? pick("좌우 대칭 반전", "Mirrored") : pick("표준 8방향", "Standard 8-Way")}</span>
+            <span className="font-mono text-xs text-accent tabular-nums">{leftHanded ? pick("좌우 대칭 반전", "Mirrored") : pick("표준 8방향", "Standard 8-Way")}</span>
           </div>
           <ViewportRadialWheelSvg snapshot={snapshot} hoveredCard={hoveredCard} isEn={isEn} />
         </div>
         <div className="space-y-2 rounded-xl border border-line bg-raised p-3.5">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-xs font-semibold text-fg [word-break:keep-all]">{pick("Hick-Hyman · Fitts 절감률 & 85/10/5 · 동심원 곡률 감사", "Hick-Hyman · Fitts Savings & 85/10/5 · Concentric Audit")}</h3>
-            <span className="font-mono text-[11px] text-good tabular-nums">{`Calm ${snapshot.cognitiveAudit.calmIndexScore}/100`}</span>
+            <span className="font-mono text-xs text-good tabular-nums">{`Calm ${snapshot.cognitiveAudit.calmIndexScore}/100`}</span>
           </div>
           <CognitiveAndDesignSvg snapshot={snapshot} isEn={isEn} />
         </div>
@@ -549,19 +549,19 @@ export function StudioCalmIntentUxPanel(props: StudioCalmIntentUxPanelProps): Re
       {/* 핵심 KPI 4종 */}
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] text-fg-3 [word-break:keep-all]">{pick("Hick 선택 시간 단축", "Hick Decision Saved")}</div>
+          <div className="text-xs text-fg-3 [word-break:keep-all]">{pick("Hick 선택 시간 단축", "Hick Decision Saved")}</div>
           <div data-testid="calm-ux-kpi-hick" className="mt-1 font-mono text-sm font-bold text-accent tabular-nums">{`${snapshot.cognitiveAudit.toonStudioActive.hickDecisionMs}ms (-${snapshot.cognitiveAudit.hickTimeSavedPercent}%)`}</div>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] text-fg-3 [word-break:keep-all]">{pick("Fitts 이동거리 절감", "Fitts Travel Saved")}</div>
+          <div className="text-xs text-fg-3 [word-break:keep-all]">{pick("Fitts 이동거리 절감", "Fitts Travel Saved")}</div>
           <div data-testid="calm-ux-kpi-fitts" className="mt-1 font-mono text-sm font-bold text-good tabular-nums">{`-${snapshot.cognitiveAudit.fittsTravelSavedPercent}% (${snapshot.cognitiveAudit.toonStudioActive.fittsTravelDistancePx}px)`}</div>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] text-fg-3 [word-break:keep-all]">{pick("44×44px 터치 적합률", "44×44px Touch Ready")}</div>
+          <div className="text-xs text-fg-3 [word-break:keep-all]">{pick("44×44px 터치 적합률", "44×44px Touch Ready")}</div>
           <div data-testid="calm-ux-kpi-touch" className="mt-1 font-mono text-sm font-bold text-fg tabular-nums">{`${snapshot.cognitiveAudit.toonStudioActive.touchReadyPercent}%`}</div>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] text-fg-3 [word-break:keep-all]">{pick("대비비 (본문 / 액센트)", "Contrast (Body / Accent)")}</div>
+          <div className="text-xs text-fg-3 [word-break:keep-all]">{pick("대비비 (본문 / 액센트)", "Contrast (Body / Accent)")}</div>
           <div data-testid="calm-ux-kpi-contrast" className="mt-1 font-mono text-sm font-bold text-fg tabular-nums">{`${snapshot.designPolish.activeContrast.bodyContrastRatio}:1 / ${snapshot.designPolish.activeContrast.accentContrastRatio}:1`}</div>
         </div>
       </div>
@@ -577,17 +577,17 @@ export function StudioCalmIntentUxPanel(props: StudioCalmIntentUxPanelProps): Re
         </div>
         <div data-testid="calm-ux-gesture-list" className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 xl:grid-cols-4">
           {snapshot.gestures.map((g) => (
-            <div key={g.id} className="rounded-lg border border-line bg-card px-2.5 py-2 text-[11px] [word-break:keep-all]">
+            <div key={g.id} className="rounded-lg border border-line bg-card px-2.5 py-2 text-xs [word-break:keep-all]">
               <div className="flex items-center justify-between gap-1 font-semibold text-fg">
                 <span>{isEn ? g.triggerEn : g.triggerKo}</span>
-                <span className="font-mono text-[10px] text-accent tabular-nums">{`${g.responseTargetMs}ms`}</span>
+                <span className="font-mono text-xs text-accent tabular-nums">{`${g.responseTargetMs}ms`}</span>
               </div>
               <div className="mt-0.5 text-fg-2">{isEn ? g.actionEn : g.actionKo}</div>
             </div>
           ))}
         </div>
         {showJsonDrawer ? (
-          <pre data-testid="calm-ux-json-preview" className="max-h-56 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] text-fg-2 tabular-nums">
+          <pre data-testid="calm-ux-json-preview" className="max-h-56 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs text-fg-2 tabular-nums">
             {jsonOutput}
           </pre>
         ) : null}

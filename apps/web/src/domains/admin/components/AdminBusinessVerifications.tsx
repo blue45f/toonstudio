@@ -136,7 +136,7 @@ export function AdminBusinessVerifications() {
                   </span>
                   <span className="text-xs text-fg-3">{userName || userEmail || profile.userId}</span>
                 </div>
-                <h3 className="mt-3 text-lg font-black text-fg">{profile.organization}</h3>
+                <h3 className="mt-3 text-lg font-bold text-fg">{profile.organization}</h3>
                 <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
                   <a className="font-semibold text-accent hover:underline" href={`mailto:${profile.contactEmail}`}>
                     {profile.contactEmail}

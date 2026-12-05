@@ -911,7 +911,7 @@ export function StudioUploadPublish({ workId: routeWorkId }: StudioUploadPublish
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-fg">{page.name}</p>
-                    <p className="text-[0.72rem] text-fg-3">
+                    <p className="text-xs text-fg-3">
                       <span className="numeral">{page.width}</span>×<span className="numeral">{page.height}</span>
                     </p>
                   </div>

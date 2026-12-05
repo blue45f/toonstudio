@@ -44,7 +44,7 @@ function toggle<T>(arr: T[], value: T): T[] {
 
 function chip(active: boolean) {
   return cn(
-    "inline-flex min-h-11 items-center gap-1 rounded-full border px-3 text-[0.72rem] transition-colors",
+    "inline-flex min-h-11 items-center gap-1 rounded-full border px-3 text-xs transition-colors",
     "whitespace-nowrap",
     active
       ? "border-accent/60 bg-accent-soft/60 text-fg"
@@ -92,7 +92,7 @@ function minRatingLabel(value: number) {
 function FacetRow({ label, wide, children }: { label: string; wide?: boolean; children: ReactNode }) {
   return (
     <div className={cn("flex flex-col gap-1.5", wide && "sm:col-span-2 md:col-span-3")}>
-      <span className="text-[0.68rem] font-medium uppercase tracking-wide text-fg-3">{label}</span>
+      <span className="text-xs font-medium uppercase tracking-wide text-fg-3">{label}</span>
       <div className="flex flex-wrap gap-1.5">{children}</div>
     </div>
   );
@@ -131,7 +131,7 @@ export function TitleFilterPanel({
         <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-fg">
           <SlidersHorizontal size={15} className="text-accent" /> {t("titleFilter.header")}
           {active > 0 && (
-            <span className="rounded-full bg-accent/15 px-1.5 text-[0.68rem] text-accent">{active}</span>
+            <span className="rounded-full bg-accent/15 px-1.5 text-xs text-accent">{active}</span>
           )}
         </span>
         <div className="flex items-center gap-3">
@@ -141,7 +141,7 @@ export function TitleFilterPanel({
               onClick={onToggleRemember}
               role="checkbox"
               aria-checked={!!remember}
-              className="inline-flex min-h-11 items-center gap-1.5 px-2 text-[0.72rem] text-fg-3 hover:text-fg"
+              className="inline-flex min-h-11 items-center gap-1.5 px-2 text-xs text-fg-3 hover:text-fg"
               title={t("titleFilter.rememberTitle")}
             >
               <span
@@ -159,7 +159,7 @@ export function TitleFilterPanel({
             <button
               type="button"
               onClick={() => onChange({ ...value, ...emptyExceptSort(value) })}
-              className="inline-flex min-h-11 items-center gap-1 px-2 text-[0.72rem] text-fg-3 hover:text-fg"
+              className="inline-flex min-h-11 items-center gap-1 px-2 text-xs text-fg-3 hover:text-fg"
             >
               <X size={12} /> {t("titleFilter.reset")}
             </button>

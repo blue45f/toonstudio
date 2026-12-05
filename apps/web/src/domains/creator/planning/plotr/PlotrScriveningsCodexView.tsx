@@ -14,7 +14,7 @@ import {
   RotateCcw,
   Scissors,
   ShieldCheck,
-  Sparkles,
+  Compass,
   Undo2,
 } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -436,10 +436,10 @@ export function PlotrScriveningsCodexView({
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h4 className="flex items-center gap-1.5 text-xs font-bold text-fg">
-                  <Sparkles className="size-3.5 text-accent" aria-hidden="true" />
+                  <Compass className="size-3.5 text-accent" aria-hidden="true" />
                   <span>지문 3단계 한국어 교열 · 대사 말투 보호</span>
                 </h4>
-                <span className="inline-flex items-center gap-1 rounded border border-line bg-panel px-2 py-0.5 font-mono text-[11px] tabular-nums text-fg-2">
+                <span className="inline-flex items-center gap-1 rounded border border-line bg-panel px-2 py-0.5 font-mono text-xs tabular-nums text-fg-2">
                   <ShieldCheck className="size-3 text-good" aria-hidden="true" />
                   <span>
                     자연도 {editorialAudit.worstGrade} · 윤문 {editorialAudit.totalHumanizerEdits} · 어문{" "}
@@ -447,7 +447,7 @@ export function PlotrScriveningsCodexView({
                   </span>
                 </span>
               </div>
-              <p className="text-[11px] text-fg-3">
+              <p className="text-xs text-fg-3">
                 캐릭터 대사 줄과 Codex 고유명사는 건드리지 않고, 지문·연출 노트만 교열 전 자동 스냅샷과 함께 다듬어요.
               </p>
               {editorialAudit.actionableSceneCount > 0 ? (
@@ -465,7 +465,7 @@ export function PlotrScriveningsCodexView({
                   {editorialAudit.codexVoiceMismatches.slice(0, 3).map((mismatch) => (
                     <li
                       key={mismatch.utteranceId}
-                      className="rounded-lg border border-warn/45 bg-warn/10 px-2.5 py-1.5 text-[11px] text-warn"
+                      className="rounded-lg border border-warn/45 bg-warn/10 px-2.5 py-1.5 text-xs text-warn"
                     >
                       <strong>{mismatch.characterName}</strong> 말투 주의: {mismatch.reasonKo}
                     </li>
@@ -509,7 +509,7 @@ export function PlotrScriveningsCodexView({
                       </div>
                       <p className="mt-0.5 text-fg-2">{match.summary}</p>
                       {match.voiceTone ? (
-                        <p className="mt-0.5 text-[11px] text-fg-3">말투: {match.voiceTone}</p>
+                        <p className="mt-0.5 text-xs text-fg-3">말투: {match.voiceTone}</p>
                       ) : null}
                     </li>
                   ))}

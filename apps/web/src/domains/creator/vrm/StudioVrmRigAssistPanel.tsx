@@ -64,19 +64,19 @@ export function StudioVrmRigAssistPanel({
       aria-labelledby={headingId}
       className="mb-3 rounded-lg border border-line/60 bg-panel/35 p-2.5"
     >
-      <h3 id={headingId} className="text-[0.7rem] font-bold text-fg">
+      <h3 id={headingId} className="text-xs font-bold text-fg">
         드로잉 관절 보조
       </h3>
-      <p className="mt-1 text-[0.62rem] leading-relaxed text-fg-3">
+      <p className="mt-1 text-xs leading-relaxed text-fg-3">
         스타일화된 그림 참고용 프리셋이에요. 실제 사람의 연령, 건강, 장애, 해부학적 특성이나
         안전한 관절 가동 범위를 판단하는 의료 기능이 아니에요.
       </p>
 
-      <label className="mt-2.5 block text-[0.68rem] font-semibold text-fg-2">
+      <label className="mt-2.5 block text-xs font-semibold text-fg-2">
         관절 드로잉 프로필
         <select
           aria-label="관절 드로잉 프로필"
-          className="mt-1 min-h-9 w-full rounded-md border border-line bg-card px-2 text-[0.68rem] text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45 pointer-coarse:min-h-11"
+          className="mt-1 min-h-9 w-full rounded-md border border-line bg-card px-2 text-xs text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45 pointer-coarse:min-h-11"
           disabled={disabled}
           value={jointProfile}
           onChange={(event) => {
@@ -91,7 +91,7 @@ export function StudioVrmRigAssistPanel({
       </label>
 
       <div className="mt-2.5 grid gap-2">
-        <label className="flex min-h-9 cursor-pointer items-center justify-between gap-3 text-[0.68rem] font-semibold text-fg-2 pointer-coarse:min-h-11">
+        <label className="flex min-h-9 cursor-pointer items-center justify-between gap-3 text-xs font-semibold text-fg-2 pointer-coarse:min-h-11">
           <span>
             전신 IK 보조
             <span className="ml-1 font-normal text-fg-3">root, 골반, 척추와 여러 체인을 반복 계산</span>
@@ -105,7 +105,7 @@ export function StudioVrmRigAssistPanel({
             onChange={(event) => onFullBodyIkChange(event.target.checked)}
           />
         </label>
-        <label className="flex min-h-9 cursor-pointer items-center justify-between gap-3 text-[0.68rem] font-semibold text-fg-2 pointer-coarse:min-h-11">
+        <label className="flex min-h-9 cursor-pointer items-center justify-between gap-3 text-xs font-semibold text-fg-2 pointer-coarse:min-h-11">
           <span>
             양발 바닥 고정
             <span className="ml-1 font-normal text-fg-3">손·발 편집 중 두 발을 동시 제약</span>
@@ -121,7 +121,7 @@ export function StudioVrmRigAssistPanel({
         </label>
       </div>
 
-      <label className="mt-2.5 block text-[0.68rem] font-semibold text-fg-2">
+      <label className="mt-2.5 block text-xs font-semibold text-fg-2">
         <span className="flex items-center justify-between gap-2">
           <span>바닥 높이</span>
           <output className="numeral text-fg-3">{floorHeight.toFixed(2)}m</output>
@@ -139,24 +139,24 @@ export function StudioVrmRigAssistPanel({
         />
       </label>
       {fullBodyIk && !footPlant ? (
-        <p className="mt-1.5 text-[0.62rem] leading-relaxed text-fg-3" role="status">
+        <p className="mt-1.5 text-xs leading-relaxed text-fg-3" role="status">
           전신 이동은 활성 손·발의 도달 범위를 보조해요. 양발 고정을 켜면 두 다리까지
           같은 반복 solve에 참여해요.
         </p>
       ) : null}
       <div className="mt-2.5 rounded-md border border-line/60 bg-card/45 p-2">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[0.65rem] font-semibold text-fg-2">저장되는 전신 이동</span>
+          <span className="text-xs font-semibold text-fg-2">저장되는 전신 이동</span>
           <button
             type="button"
             disabled={disabled}
-            className="min-h-8 rounded-md border border-line px-2 text-[0.62rem] font-semibold text-fg-2 hover:bg-raised disabled:opacity-45 pointer-coarse:min-h-11"
+            className="min-h-8 rounded-md border border-line px-2 text-xs font-semibold text-fg-2 hover:bg-raised disabled:opacity-45 pointer-coarse:min-h-11"
             onClick={onResetTranslations}
           >
             이동 초기화
           </button>
         </div>
-        <dl className="mt-1.5 grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 text-[0.6rem] text-fg-3">
+        <dl className="mt-1.5 grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 text-xs text-fg-3">
           <dt>Root X/Y/Z</dt>
           <dd className="numeral text-right">{translations.root[0].toFixed(2)} / {rootYOffset.toFixed(2)} / {translations.root[2].toFixed(2)}m</dd>
           <dt>골반 X/Y/Z</dt>
@@ -164,17 +164,17 @@ export function StudioVrmRigAssistPanel({
           <dt>척추 X/Y/Z</dt>
           <dd className="numeral text-right">{translations.spine.map((value) => value.toFixed(2)).join(" / ")}m</dd>
         </dl>
-        <p className="mt-1.5 text-[0.58rem] leading-relaxed text-fg-3">
+        <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
           미리보기 동안에는 장면만 바뀌며, 핸들을 놓을 때 포즈와 이동값을 한 번만 저장해요.
         </p>
       </div>
       <div className="mt-2.5 rounded-md border border-line/60 bg-card/45 p-2">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[0.65rem] font-semibold text-fg-2">손·발 고정점</span>
-          <span className="numeral text-[0.58rem] text-fg-3">{ikConstraints.length}/4</span>
+          <span className="text-xs font-semibold text-fg-2">손·발 고정점</span>
+          <span className="numeral text-xs text-fg-3">{ikConstraints.length}/4</span>
         </div>
         {ikConstraints.length === 0 ? (
-          <p className="mt-1.5 text-[0.58rem] leading-relaxed text-fg-3">
+          <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
             손·발 마름모를 이동하면 장면 좌표에 고정점이 저장돼요.
           </p>
         ) : (
@@ -184,10 +184,10 @@ export function StudioVrmRigAssistPanel({
                 key={constraint.effector}
                 className="flex min-h-9 items-center gap-2 rounded-md border border-line/50 bg-panel/40 px-2 py-1 pointer-coarse:min-h-11"
               >
-                <span className="min-w-10 flex-1 text-[0.62rem] font-semibold text-fg-2">
+                <span className="min-w-10 flex-1 text-xs font-semibold text-fg-2">
                   {EFFECTOR_LABELS[constraint.effector]}
                 </span>
-                <label className="flex items-center gap-1 text-[0.58rem] text-fg-3">
+                <label className="flex items-center gap-1 text-xs text-fg-3">
                   <input
                     type="checkbox"
                     aria-label={`${EFFECTOR_LABELS[constraint.effector]} 고정점 사용`}
@@ -201,7 +201,7 @@ export function StudioVrmRigAssistPanel({
                   />
                   사용
                 </label>
-                <label className="flex items-center gap-1 text-[0.58rem] text-fg-3">
+                <label className="flex items-center gap-1 text-xs text-fg-3">
                   <input
                     type="checkbox"
                     aria-label={`${EFFECTOR_LABELS[constraint.effector]} 다른 포즈 편집 중 유지`}
@@ -219,7 +219,7 @@ export function StudioVrmRigAssistPanel({
                   type="button"
                   aria-label={`${EFFECTOR_LABELS[constraint.effector]} 고정점 삭제`}
                   disabled={disabled}
-                  className="min-h-7 rounded border border-line px-1.5 text-[0.56rem] font-semibold text-fg-3 hover:bg-raised disabled:opacity-45 pointer-coarse:min-h-10"
+                  className="min-h-7 rounded border border-line px-1.5 text-xs font-semibold text-fg-3 hover:bg-raised disabled:opacity-45 pointer-coarse:min-h-10"
                   onClick={() => onConstraintRemove(constraint.effector)}
                 >
                   삭제
@@ -228,7 +228,7 @@ export function StudioVrmRigAssistPanel({
             ))}
           </ul>
         )}
-        <p className="mt-1.5 text-[0.58rem] leading-relaxed text-fg-3">
+        <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
           사용을 끄면 핸들과 계산에서 제외돼요. ‘유지’는 다른 포즈 편집 중에도 목표를 함께 풀어요.
         </p>
       </div>

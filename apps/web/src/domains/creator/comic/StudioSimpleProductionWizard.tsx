@@ -4,7 +4,7 @@ import {
   ChevronLeft,
   ChevronRight,
   GraduationCap,
-  Sparkles,
+  Compass,
   X,
 } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
@@ -213,11 +213,11 @@ export function StudioSimpleProductionWizard({
         <header className="border-b border-line px-4 py-3.5 sm:px-5">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="flex items-center gap-1.5 text-[0.68rem] font-bold uppercase tracking-[0.14em] text-accent">
-                <Sparkles size={13} aria-hidden="true" />
+              <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.14em] text-accent">
+                <Compass size={13} aria-hidden="true" />
                 간편 제작
               </p>
-              <h2 className="mt-1 text-lg font-black text-fg">처음부터 한 컷씩 만들어요</h2>
+              <h2 className="mt-1 text-lg font-bold text-fg">처음부터 한 컷씩 만들어요</h2>
               <p className="mt-0.5 text-xs leading-relaxed text-fg-2">
                 배경 → 캐릭터 → 대사 → 효과 순서로 진행해요. 고르지 않은 항목은 기본값이
                 자동 적용돼요.
@@ -244,7 +244,7 @@ export function StudioSimpleProductionWizard({
               className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-card"
             >
               <div
-                className="h-full rounded-full bg-accent transition-all"
+                className="h-full rounded-full bg-accent transition-[background-color,border-color,color,transform,opacity]"
                 style={{
                   width: `${((step + 1) / SIMPLE_PRODUCTION_STEPS.length) * 100}%`,
                 }}
@@ -261,7 +261,7 @@ export function StudioSimpleProductionWizard({
                 key={item.id}
                 aria-current={index === step ? "step" : undefined}
                 className={cn(
-                  "flex min-h-8 items-center justify-center gap-1 rounded-full border px-2 text-[0.7rem] font-bold",
+                  "flex min-h-8 items-center justify-center gap-1 rounded-full border px-2 text-xs font-bold",
                   index === step
                     ? "border-accent bg-accent-soft text-accent"
                     : index < step

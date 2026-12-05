@@ -1065,10 +1065,10 @@ export function StudioHybridDccViewport({
               state={detectedWebgl === null ? "initializing" : detectedWebgl === false || contextLost ? "error" : "ready"}
             />
           </div>
-          <p className="mt-0.5 font-[var(--font-display)] text-[0.66rem] tabular-nums text-fg-2" aria-live="polite">
+          <p className="mt-0.5 font-[var(--font-display)] text-xs tabular-nums text-fg-2" aria-live="polite">
             V {snapshot.totalVertices.toLocaleString("ko-KR")} · △ {snapshot.totalTriangles.toLocaleString("ko-KR")}
           </p>
-          <p className="mt-0.5 text-[0.62rem] text-fg-3">
+          <p className="mt-0.5 text-xs text-fg-3">
             {effectiveSelectionMode === "object"
               ? snapshot.assets.some(({ renderSource }) => renderSource === "modifier-cache")
                 ? "검증된 변형 결과 표시"
@@ -1202,8 +1202,8 @@ export function StudioHybridDccViewport({
                       : "border-transparent text-fg-2 hover:border-line hover:bg-raised hover:text-fg",
                   )}
                 >
-                  <span className="block truncate text-[0.7rem] font-semibold">{asset.assetId}</span>
-                  <span className="block font-[var(--font-display)] text-[0.62rem] tabular-nums opacity-75">
+                  <span className="block truncate text-xs font-semibold">{asset.assetId}</span>
+                  <span className="block font-[var(--font-display)] text-xs tabular-nums opacity-75">
                     {asset.triangleCount.toLocaleString("ko-KR")} tris · {
                       asset.renderSource === "sculpt-preview"
                         ? bt("조형 미리보기", "Sculpt preview")
@@ -1248,7 +1248,7 @@ export function StudioHybridDccViewport({
               ? ` · 원본 대체 ${snapshot.warnings.length}개`
               : null}
           </span>
-          <span className="mt-0.5 block truncate text-[0.66rem] text-fg-2">
+          <span className="mt-0.5 block truncate text-xs text-fg-2">
             {leadingDiagnostic?.assetId}: {leadingDiagnostic?.message}
           </span>
         </div>

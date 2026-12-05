@@ -63,7 +63,7 @@ export function WebtoonPerspectiveGuidePreview({ guide }: { readonly guide: Pers
           ))}
         </g>
       </svg>
-      <dl className="grid flex-1 grid-cols-3 gap-2 text-center text-[0.62rem]">
+      <dl className="grid flex-1 grid-cols-3 gap-2 text-center text-xs">
         <div className="rounded border border-line bg-raised p-1.5">
           <dt className="text-fg-3">지평선 위치</dt>
           <dd className="mt-0.5 font-mono font-bold text-fg">

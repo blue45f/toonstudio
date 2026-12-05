@@ -373,7 +373,7 @@ export function StudioMultilingualBalloonFitCard({
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="flex items-center gap-1.5 text-[0.65rem] font-bold tracking-[0.08em] text-accent">
+          <p className="flex items-center gap-1.5 text-xs font-bold tracking-[0.08em] text-accent">
             <Globe2 size={13} aria-hidden="true" />
             다국어 말풍선 사전 진단
           </p>
@@ -381,7 +381,7 @@ export function StudioMultilingualBalloonFitCard({
         </div>
         <span
           className={cn(
-            "shrink-0 rounded-full border px-2.5 py-0.5 text-[0.65rem] font-bold tabular-nums",
+            "shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-bold tabular-nums",
             RISK_META[report.worstRisk].badgeClass,
           )}
         >
@@ -389,7 +389,7 @@ export function StudioMultilingualBalloonFitCard({
         </span>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-line bg-panel px-3 py-2 text-[0.68rem] text-fg-3 tabular-nums">
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-line bg-panel px-3 py-2 text-xs text-fg-3 tabular-nums">
         <span>원문 {report.sourceCharCount}자</span>
         <span>
           박스 {Math.round(report.boxWidthPx)}×{Math.round(report.boxHeightPx)}px
@@ -403,7 +403,7 @@ export function StudioMultilingualBalloonFitCard({
       {report.currentFontBelowMobileFloor || report.guardedLocaleCount > 0 ? (
         <p
           role="status"
-          className="mt-2.5 flex items-start gap-1.5 rounded-xl border border-warning/35 bg-warning-soft/15 px-3 py-2 text-[0.68rem] leading-5 text-warning"
+          className="mt-2.5 flex items-start gap-1.5 rounded-xl border border-warning/35 bg-warning-soft/15 px-3 py-2 text-xs leading-5 text-warning"
         >
           <ShieldAlert size={13} aria-hidden="true" className="mt-0.5 shrink-0" />
           <span>
@@ -436,13 +436,13 @@ export function StudioMultilingualBalloonFitCard({
               <div className="flex items-center justify-between gap-1">
                 <span className="font-bold text-fg">
                   {item.labelKo}
-                  <span className="ml-1 text-[0.62rem] font-normal tabular-nums text-fg-3">
+                  <span className="ml-1 text-xs font-normal tabular-nums text-fg-3">
                     {item.expansionFactor}x
                   </span>
                 </span>
                 <span
                   className={cn(
-                    "rounded-full border px-1.5 py-0.5 text-[0.58rem] font-bold leading-none",
+                    "rounded-full border px-1.5 py-0.5 text-xs font-bold leading-none",
                     riskMeta.badgeClass,
                   )}
                 >
@@ -450,7 +450,7 @@ export function StudioMultilingualBalloonFitCard({
                 </span>
               </div>
 
-              <dl className="mt-2 space-y-1 text-[0.64rem] text-fg-3 tabular-nums">
+              <dl className="mt-2 space-y-1 text-xs text-fg-3 tabular-nums">
                 <div className="flex justify-between gap-1">
                   <dt>예상 길이</dt>
                   <dd className="text-fg-2">
@@ -475,7 +475,7 @@ export function StudioMultilingualBalloonFitCard({
               </dl>
 
               {item.mobileReadabilityGuarded ? (
-                <p className="mt-1.5 text-[0.58rem] font-semibold text-warning">
+                <p className="mt-1.5 text-xs font-semibold text-warning">
                   390px 가독성 가드 ({item.effectiveMobileFontPx}px)
                 </p>
               ) : null}
@@ -529,7 +529,7 @@ export function StudioMultilingualBalloonFitCard({
             data-testid="reflow-overflow-badge"
             data-badge-tone={activeReflow.badgeTone}
             className={cn(
-              "rounded-full border px-2.5 py-1 text-[0.66rem] font-bold tabular-nums",
+              "rounded-full border px-2.5 py-1 text-xs font-bold tabular-nums",
               REFLOW_BADGE_CLASS[activeReflow.badgeTone],
             )}
           >
@@ -537,7 +537,7 @@ export function StudioMultilingualBalloonFitCard({
           </span>
         </div>
 
-        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.68rem] text-fg-3 tabular-nums">
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-3 tabular-nums">
           <span>
             세이프 패딩 {Math.round(activeReflow.safePaddingRatio * 100)}% (내부{" "}
             {Math.round(activeReflow.innerWidthPx)}×{Math.round(activeReflow.innerHeightPx)}px)
@@ -555,7 +555,7 @@ export function StudioMultilingualBalloonFitCard({
         {activeReflow.tategaki ? (
           <div
             data-testid="reflow-tategaki-summary"
-            className="mt-2 rounded-lg border border-line bg-card px-2.5 py-2 text-[0.68rem] text-fg-2"
+            className="mt-2 rounded-lg border border-line bg-card px-2.5 py-2 text-xs text-fg-2"
           >
             <p className="font-semibold text-fg">
               세로쓰기 글리프 경계 처리 · 90° 회전 {activeReflow.tategaki.transform.rotatedGlyphCount}자 ·
@@ -565,7 +565,7 @@ export function StudioMultilingualBalloonFitCard({
               {activeReflow.tategaki.transform.bracketCount} · 대시{" "}
               {activeReflow.tategaki.transform.dashCount})
             </p>
-            <p className="mt-1 truncate font-mono text-[0.65rem] text-fg-3">
+            <p className="mt-1 truncate font-mono text-xs text-fg-3">
               {activeReflow.tategaki.transform.verticalSubstitutedText}
             </p>
           </div>
@@ -642,7 +642,7 @@ export function StudioMultilingualBalloonFitCard({
               </g>
             </svg>
 
-            <div className="flex flex-col gap-1.5 text-[0.68rem] text-fg-2 tabular-nums">
+            <div className="flex flex-col gap-1.5 text-xs text-fg-2 tabular-nums">
               <p data-testid="multilingual-konva-tail-summary" className="font-semibold text-fg">
                 박스 {Math.round(boxWidthPx)}×{Math.round(boxHeightPx)}px → 리플로우{" "}
                 {simSnap.width}×{simSnap.height}px
@@ -681,7 +681,7 @@ export function StudioMultilingualBalloonFitCard({
 
         <div
           data-testid="reflow-sfx-metadata-strip"
-          className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-card px-2.5 py-2 text-[0.66rem] text-fg-3"
+          className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-card px-2.5 py-2 text-xs text-fg-3"
         >
           <span className="flex items-center gap-1.5 font-semibold text-fg-2">
             <Layers size={13} aria-hidden="true" />
@@ -725,14 +725,14 @@ export function StudioMultilingualBalloonFitCard({
         {interchangePayload ? (
           <pre
             data-testid="reflow-interchange-preview"
-            className="mt-2 max-h-28 overflow-auto rounded-lg border border-line bg-card p-2 font-mono text-[0.65rem] text-fg-3"
+            className="mt-2 max-h-28 overflow-auto rounded-lg border border-line bg-card p-2 font-mono text-xs text-fg-3"
           >
             {interchangePayload}
           </pre>
         ) : null}
 
         {reinjectSummaryKo ? (
-          <p data-testid="reflow-reinject-status" className="mt-1.5 text-[0.68rem] font-semibold text-success">
+          <p data-testid="reflow-reinject-status" className="mt-1.5 text-xs font-semibold text-success">
             {reinjectSummaryKo}
           </p>
         ) : null}
@@ -740,7 +740,7 @@ export function StudioMultilingualBalloonFitCard({
 
       {onApplyRecommendation && needsAdjustment ? (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
-          <p className="text-[0.66rem] leading-5 text-fg-3 tabular-nums">
+          <p className="text-xs leading-5 text-fg-3 tabular-nums">
             권장 반영값 · 말풍선 높이 {recommendedHeightPx}px · 폰트 {recommendedSafeFontPx}px
           </p>
           <button

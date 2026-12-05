@@ -9,7 +9,7 @@
  * - 원클릭 통합 합성 3패스 캡처(선화·음영·깊이) 및 원고 컷 굽기
  */
 
-import { Camera, Layers, Sparkles, UserMinus, UserPlus, Users } from "lucide-react";
+import { Camera, Layers, Compass, UserMinus, UserPlus, Users } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import {
@@ -213,7 +213,7 @@ export function StudioBg3dCharacterCompositePanel({
         </div>
         <span
           data-testid="bg3d-rich-scene-manifold-badge"
-          className="inline-flex items-center rounded-full border border-line bg-card px-2.5 py-1 text-[11px] font-medium text-good tabular-nums"
+          className="inline-flex items-center rounded-full border border-line bg-card px-2.5 py-1 text-xs font-medium text-good tabular-nums"
         >
           비다양체 {bgMetrics.nonManifoldEdgeCount} · 퇴화 {bgMetrics.degenerateTriangleCount} · Y={bgMetrics.boundsMin[1].toFixed(3)}m
         </span>
@@ -264,13 +264,13 @@ export function StudioBg3dCharacterCompositePanel({
                 className="flex min-h-11 cursor-pointer flex-col items-start justify-center rounded-lg border border-line bg-panel px-2.5 py-1.5 text-left transition-colors hover:border-accent aria-pressed:border-accent aria-pressed:text-fg motion-reduce:transition-none"
               >
                 <span className="text-xs font-semibold text-fg">{preset.labelKo}</span>
-                <span className="text-[11px] text-fg-3">{preset.categoryKo}</span>
+                <span className="text-xs text-fg-3">{preset.categoryKo}</span>
               </button>
             );
           })}
         </div>
 
-        <p data-testid="bg3d-rich-scene-metrics" className="text-[11px] text-fg-3 tabular-nums">
+        <p data-testid="bg3d-rich-scene-metrics" className="text-xs text-fg-3 tabular-nums">
           메시 {bgMetrics.meshCount}개 · 트라이앵글 {bgMetrics.totalTriangles}개 · 창틀/몰딩 {bgLayers.moldingMeshes} · 조명 {bgLayers.lightingMeshes} · 간판/액자 {bgLayers.signageFrameMeshes} · 식물 {bgLayers.foliageMeshes} · 난간 {bgLayers.railingMeshes} · 입자 {bgLayers.atmosphereParticles}
         </p>
       </div>
@@ -304,12 +304,12 @@ export function StudioBg3dCharacterCompositePanel({
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
                   <span className="font-semibold text-fg">{slot.profile.displayNameKo}</span>
-                  <span className="text-[11px] text-fg-3 tabular-nums">{slot.profile.roleLabelKo}</span>
-                  <span className="rounded bg-card px-1.5 py-0.5 text-[10px] text-good tabular-nums">
+                  <span className="text-xs text-fg-3 tabular-nums">{slot.profile.roleLabelKo}</span>
+                  <span className="rounded bg-card px-1.5 py-0.5 text-xs text-good tabular-nums">
                     Y={slot.groundedMinY.toFixed(3)}m
                   </span>
                 </div>
-                <p className="text-[11px] text-fg-3 tabular-nums">
+                <p className="text-xs text-fg-3 tabular-nums">
                   위치 ({slot.profile.positionM[0].toFixed(2)}, {slot.profile.positionM[2].toFixed(2)})m · {slot.profile.sourceKind === "vrm-bridge" ? "VRM 브리지 연결" : "프로시저럴 휴머노이드"}
                 </p>
               </div>
@@ -358,10 +358,10 @@ export function StudioBg3dCharacterCompositePanel({
       <details className="rounded-xl border border-line bg-card" open>
         <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-2.5 py-2 font-semibold text-fg">
           <span className="inline-flex items-center gap-1.5">
-            <Sparkles size={14} className="shrink-0 text-accent" aria-hidden />
+            <Compass size={14} className="shrink-0 text-accent" aria-hidden />
             3. MToon 조명 자동 동기화 · 5종 연출 카메라
           </span>
-          <span data-testid="bg3d-mtoon-sync-summary" className="text-[11px] font-medium text-accent tabular-nums">
+          <span data-testid="bg3d-mtoon-sync-summary" className="text-xs font-medium text-accent tabular-nums">
             {syncParams.labelKo} · {syncParams.colorTemperatureKelvin}K · 외곽선 {syncParams.outlineWidthPx.toFixed(1)}px
           </span>
         </summary>
@@ -385,7 +385,7 @@ export function StudioBg3dCharacterCompositePanel({
             ))}
           </div>
 
-          <p data-testid="bg3d-mtoon-sync-detail" className="text-[11px] text-fg-3 tabular-nums">
+          <p data-testid="bg3d-mtoon-sync-detail" className="text-xs text-fg-3 tabular-nums">
             동기화 머티리얼 {stageSession.lastSyncReceipt.syncedMaterialCount}개 · 림 강도 {Math.round(syncParams.rimLiftFactor * 100)}% · 안개 {Math.round(syncParams.fogDensity * 100)}% · 접지 그림자 {Math.round(syncParams.contactShadowOpacity * 100)}%
           </p>
 
@@ -412,7 +412,7 @@ export function StudioBg3dCharacterCompositePanel({
                 </button>
               ))}
             </div>
-            <p data-testid="bg3d-stage-camera-readout" className="text-[11px] text-fg-3 tabular-nums">
+            <p data-testid="bg3d-stage-camera-readout" className="text-xs text-fg-3 tabular-nums">
               카메라 ({stageSession.activeCamera.position.join(", ")})m · FOV {stageSession.activeCamera.fovDegrees}° · 더치 {stageSession.activeCamera.dutchRollDeg}°
             </p>
           </div>
@@ -448,15 +448,15 @@ export function StudioBg3dCharacterCompositePanel({
         >
           <figure className="space-y-1">
             <img src={lastCapture.snapshot.inkPassRef} alt="합본 선화 패스 미리보기" className="h-16 w-full rounded border border-line object-cover" />
-            <figcaption className="text-center text-[11px] text-fg-2">합본 선화</figcaption>
+            <figcaption className="text-center text-xs text-fg-2">합본 선화</figcaption>
           </figure>
           <figure className="space-y-1">
             <img src={lastCapture.snapshot.shadedPassRef} alt="합본 음영 패스 미리보기" className="h-16 w-full rounded border border-line object-cover" />
-            <figcaption className="text-center text-[11px] text-fg-2">합본 음영</figcaption>
+            <figcaption className="text-center text-xs text-fg-2">합본 음영</figcaption>
           </figure>
           <figure className="space-y-1">
             <img src={lastCapture.snapshot.depthPassRef ?? ""} alt="합본 깊이 패스 미리보기" className="h-16 w-full rounded border border-line object-cover" />
-            <figcaption className="text-center text-[11px] text-fg-2">합본 깊이</figcaption>
+            <figcaption className="text-center text-xs text-fg-2">합본 깊이</figcaption>
           </figure>
         </div>
       ) : null}

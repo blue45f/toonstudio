@@ -61,7 +61,7 @@ export function StudioSurfaceBoundStrokeControls({
         label="표면 구속 3D 직드로잉"
         description="메시 삼각형 표면에 선을 고정해 포즈를 바꿔도 선이 함께 따라가요."
         labelClassName="text-xs font-semibold text-fg"
-        descriptionClassName="text-[0.6875rem] text-fg-3"
+        descriptionClassName="text-xs text-fg-3"
         onChange={(enabled) => onChangeConfig({ ...config, enabled })}
       />
 
@@ -72,7 +72,7 @@ export function StudioSurfaceBoundStrokeControls({
           label="좌우 대칭(X) 자동 복제"
           description="한쪽 얼굴·의상에 그린 선을 반대쪽 표면에 대칭 고정해요."
           labelClassName="text-xs font-medium text-fg-2"
-          descriptionClassName="text-[0.6875rem] text-fg-3"
+          descriptionClassName="text-xs text-fg-3"
           onChange={(mirrorX) => onChangeConfig({ ...config, mirrorX })}
         />
         <StudioThreeDToggleControl
@@ -81,7 +81,7 @@ export function StudioSurfaceBoundStrokeControls({
           label="포즈 변형 실시간 추종"
           description="관절 회전·표정 블렌드셰이프마다 스트로크 정점을 다시 계산해요."
           labelClassName="text-xs font-medium text-fg-2"
-          descriptionClassName="text-[0.6875rem] text-fg-3"
+          descriptionClassName="text-xs text-fg-3"
           onChange={(liveDeformFollow) => onChangeConfig({ ...config, liveDeformFollow })}
         />
       </div>
@@ -90,7 +90,7 @@ export function StudioSurfaceBoundStrokeControls({
         <label className="block rounded-lg border border-line/80 bg-panel px-2.5 py-2">
           <div className="flex items-center justify-between text-xs">
             <span className="font-medium text-fg-2">선 굵기</span>
-            <span aria-hidden="true" className="tabular-nums text-[0.6875rem] text-fg-3">
+            <span aria-hidden="true" className="tabular-nums text-xs text-fg-3">
               {config.widthMm.toFixed(1)} mm
             </span>
           </div>
@@ -113,7 +113,7 @@ export function StudioSurfaceBoundStrokeControls({
         <label className="block rounded-lg border border-line/80 bg-panel px-2.5 py-2">
           <div className="flex items-center justify-between text-xs">
             <span className="font-medium text-fg-2">표면 띄움 (Z-충돌 방지)</span>
-            <span aria-hidden="true" className="tabular-nums text-[0.6875rem] text-fg-3">
+            <span aria-hidden="true" className="tabular-nums text-xs text-fg-3">
               {config.normalOffsetMm.toFixed(1)} mm
             </span>
           </div>
@@ -175,7 +175,7 @@ export function StudioSurfaceBoundStrokeControls({
         </button>
       </div>
 
-      <p role="status" className="mt-2 text-[0.6875rem] tabular-nums text-fg-3">
+      <p role="status" className="mt-2 text-xs tabular-nums text-fg-3">
         고정 선 {strokes.length}개 · {totalSegments} 세그먼트
         {typeof lastBuildTimeMs === "number" ? ` · 리본 갱신 ${lastBuildTimeMs.toFixed(2)}ms` : ""}
       </p>

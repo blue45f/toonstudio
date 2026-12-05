@@ -398,7 +398,7 @@ export function StudioScrollPacingComposerPanel(props: StudioScrollPacingCompose
             </h2>
             <span
               data-testid="pacing-mode-badge"
-              className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold [word-break:keep-all] ${previewProposal ? "border-accent bg-accent-soft text-accent" : "border-line bg-raised text-fg-2"}`}
+              className={`rounded-full border px-2 py-0.5 text-xs font-semibold [word-break:keep-all] ${previewProposal ? "border-accent bg-accent-soft text-accent" : "border-line bg-raised text-fg-2"}`}
             >
               {previewProposal ? pick("제안 곡선 미리보기 중", "Previewing Proposal") : pick("비파괴 편집 · 원복 가능", "Non-Destructive · Reversible")}
             </span>
@@ -408,25 +408,25 @@ export function StudioScrollPacingComposerPanel(props: StudioScrollPacingCompose
 
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <div className="rounded-xl border border-line bg-card px-3 py-2 text-right">
-            <div className="text-[10px] font-medium text-fg-3 [word-break:keep-all]">{pick("몰입 리듬 점수", "Immersion")}</div>
+            <div className="text-xs font-medium text-fg-3 [word-break:keep-all]">{pick("몰입 리듬 점수", "Immersion")}</div>
             <div data-testid="kpi-immersion-score" className={`text-sm font-bold tabular-nums ${scoreToneClass(activeAudit.immersionScore)}`}>
               {activeAudit.immersionScore}<span className="ml-1 text-xs text-fg-3">({activeAudit.grade})</span>
             </div>
           </div>
           <div className="rounded-xl border border-line bg-card px-3 py-2 text-right">
-            <div className="text-[10px] font-medium text-fg-3 [word-break:keep-all]">{pick("클리프행어 강도", "Cliffhanger")}</div>
+            <div className="text-xs font-medium text-fg-3 [word-break:keep-all]">{pick("클리프행어 강도", "Cliffhanger")}</div>
             <div data-testid="kpi-cliffhanger-strength" className={`text-sm font-bold tabular-nums ${scoreToneClass(activeAudit.cliffhangerStrength)}`}>
-              {activeAudit.cliffhangerStrength}<span className="ml-0.5 text-[11px] text-fg-3">/100</span>
+              {activeAudit.cliffhangerStrength}<span className="ml-0.5 text-xs text-fg-3">/100</span>
             </div>
           </div>
           <div className="rounded-xl border border-line bg-card px-3 py-2 text-right">
-            <div className="text-[10px] font-medium text-fg-3 [word-break:keep-all]">{pick("호흡 경고", "Warnings")}</div>
+            <div className="text-xs font-medium text-fg-3 [word-break:keep-all]">{pick("호흡 경고", "Warnings")}</div>
             <div data-testid="kpi-issue-count" className={`text-sm font-bold tabular-nums ${activeAudit.issues.length === 0 ? "text-good" : "text-warn"}`}>
               {activeAudit.issues.length}
             </div>
           </div>
           <div className="rounded-xl border border-line bg-card px-3 py-2 text-right">
-            <div className="text-[10px] font-medium text-fg-3 [word-break:keep-all]">{pick("세로 길이 · 정독", "Scroll · Read")}</div>
+            <div className="text-xs font-medium text-fg-3 [word-break:keep-all]">{pick("세로 길이 · 정독", "Scroll · Read")}</div>
             <div data-testid="kpi-scroll-length" className="text-xs font-bold text-fg tabular-nums">
               {activeAudit.totalScrollHeightPx.toLocaleString()}px · {activeAudit.estimatedTotalReadSec}s
             </div>
@@ -444,7 +444,7 @@ export function StudioScrollPacingComposerPanel(props: StudioScrollPacingCompose
               className={`${isCurrent ? BTN_ACTIVE : BTN_OUTLINE} flex-col items-start justify-center px-3 py-2 text-left`}
             >
               <span className="text-xs font-bold">{isEn ? item.titleEn : item.titleKo}</span>
-              <span className="text-[11px] font-normal text-fg-3 tabular-nums">{isEn ? item.episodeLabelEn : item.episodeLabelKo}</span>
+              <span className="text-xs font-normal text-fg-3 tabular-nums">{isEn ? item.episodeLabelEn : item.episodeLabelKo}</span>
             </button>
           );
         })}
@@ -474,7 +474,7 @@ export function StudioScrollPacingComposerPanel(props: StudioScrollPacingCompose
                 <Layers className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                 <span>{pick(`회차 컷 타임라인 (${activeCuts.length}컷)`, `Episode Cut Strip (${activeCuts.length} cuts)`)}</span>
               </div>
-              <span className="text-[11px] text-fg-3 tabular-nums">
+              <span className="text-xs text-fg-3 tabular-nums">
                 {pick(`피크 긴장도: #${activeAudit.peakTensionCutNumber}컷 (${activeAudit.peakTensionScore})`, `Peak: Cut #${activeAudit.peakTensionCutNumber} (${activeAudit.peakTensionScore})`)}
               </span>
             </div>
@@ -493,7 +493,7 @@ export function StudioScrollPacingComposerPanel(props: StudioScrollPacingCompose
                     onClick={() => handleSelectCut(cut.cutNumber)} className={`${BTN_BASE} border px-2.5 py-1.5 tabular-nums ${statusTone}`}
                   >
                     <span>#{cut.cutNumber}</span>
-                    <span className="text-[10px] opacity-80">{cut.tensionScore}</span>
+                    <span className="text-xs opacity-80">{cut.tensionScore}</span>
                   </button>
                 );
               })}
@@ -509,11 +509,11 @@ export function StudioScrollPacingComposerPanel(props: StudioScrollPacingCompose
                     {pick(`#${selectedCut.cutNumber}컷 · ${selectedCut.sceneLabelKo}`, `Cut #${selectedCut.cutNumber} · ${selectedCut.sceneLabelEn}`)}
                   </span>
                 </div>
-                <p className="text-[11px] text-fg-3 [word-break:keep-all]">
+                <p className="text-xs text-fg-3 [word-break:keep-all]">
                   {isEn ? BEAT_ROLE_LABELS[selectedCut.beatRole].en : BEAT_ROLE_LABELS[selectedCut.beatRole].ko} · {isEn ? getShotScaleMeta(selectedCut.shotScale).labelEn : getShotScaleMeta(selectedCut.shotScale).labelKo}
                 </p>
               </div>
-              <span data-testid="selected-cut-status-badge" className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold [word-break:keep-all] ${severityBadgeClass(selectedDiag?.status ?? "ok")}`}>
+              <span data-testid="selected-cut-status-badge" className={`rounded-full border px-2 py-0.5 text-xs font-semibold [word-break:keep-all] ${severityBadgeClass(selectedDiag?.status ?? "ok")}`}>
                 {selectedDiag?.status === "critical" ? pick("즉시 보정 권장", "Critical") : selectedDiag?.status === "warn" ? pick("호흡 주의", "Notice") : pick("호흡 안정", "Balanced")}
               </span>
             </div>
@@ -553,7 +553,7 @@ export function StudioScrollPacingComposerPanel(props: StudioScrollPacingCompose
             </div>
 
             <div className="space-y-1.5">
-              <div className="text-[11px] font-medium text-fg-3 [word-break:keep-all]">{pick("카메라 샷 스케일", "Shot Scale")}</div>
+              <div className="text-xs font-medium text-fg-3 [word-break:keep-all]">{pick("카메라 샷 스케일", "Shot Scale")}</div>
               <div className="flex flex-wrap gap-1.5">
                 {SHOT_SCALE_OPTIONS.map((option) => {
                   const active = selectedCut.shotScale === option.id;
@@ -572,7 +572,7 @@ export function StudioScrollPacingComposerPanel(props: StudioScrollPacingCompose
           <div className="space-y-2.5 rounded-xl border border-line bg-card p-3.5">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-xs font-bold text-fg [word-break:keep-all]">{pick("호흡 정체 · 이탈 구간 진단", "Pacing Stall & Drop-off Audit")}</h3>
-              <span className="font-mono text-[11px] text-fg-3 tabular-nums">{pick(`평균 여백 ${activeAudit.averageGutterPx}px`, `Avg gutter ${activeAudit.averageGutterPx}px`)}</span>
+              <span className="font-mono text-xs text-fg-3 tabular-nums">{pick(`평균 여백 ${activeAudit.averageGutterPx}px`, `Avg gutter ${activeAudit.averageGutterPx}px`)}</span>
             </div>
             {activeAudit.issues.length === 0 ? (
               <div data-testid="audit-clean-banner" className="flex items-center gap-2 rounded-lg border border-good bg-good-soft px-3 py-2 text-xs text-good [word-break:keep-all]">
@@ -587,7 +587,7 @@ export function StudioScrollPacingComposerPanel(props: StudioScrollPacingCompose
                       <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       <span>{isEn ? issue.titleEn : issue.titleKo}</span>
                     </div>
-                    <p className="mt-0.5 text-[11px] opacity-90 tabular-nums">{isEn ? issue.detailEn : issue.detailKo}</p>
+                    <p className="mt-0.5 text-xs opacity-90 tabular-nums">{isEn ? issue.detailEn : issue.detailKo}</p>
                   </li>
                 ))}
               </ul>
@@ -622,18 +622,18 @@ export function StudioScrollPacingComposerPanel(props: StudioScrollPacingCompose
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="space-y-0.5">
                         <div className="flex items-center gap-1.5 text-xs font-bold text-fg [word-break:keep-all]">
-                          <span className="rounded bg-card px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-accent">#{proposal.rank}</span>
+                          <span className="rounded bg-card px-1.5 py-0.5 font-mono text-xs tabular-nums text-accent">#{proposal.rank}</span>
                           <span>{isEn ? proposal.titleEn : proposal.titleKo}</span>
                         </div>
-                        <p className="text-[11px] text-fg-2 [word-break:keep-all]">{isEn ? proposal.summaryEn : proposal.summaryKo}</p>
+                        <p className="text-xs text-fg-2 [word-break:keep-all]">{isEn ? proposal.summaryEn : proposal.summaryKo}</p>
                       </div>
-                      <div className="rounded-lg bg-card px-2 py-1 text-right text-[11px] font-bold tabular-nums">
+                      <div className="rounded-lg bg-card px-2 py-1 text-right text-xs font-bold tabular-nums">
                         <span className="text-fg-3">{audit.immersionScore} → </span>
                         <span className={scoreToneClass(proposal.projectedAudit.immersionScore)}>{proposal.projectedAudit.immersionScore}</span>
                         <span className="ml-1 text-good">({proposal.scoreGain >= 0 ? "+" : ""}{proposal.scoreGain})</span>
                       </div>
                     </div>
-                    <ul className="space-y-0.5 text-[11px] text-fg-2 tabular-nums [word-break:keep-all]">
+                    <ul className="space-y-0.5 text-xs text-fg-2 tabular-nums [word-break:keep-all]">
                       {changes.map((line, idx) => <li key={idx}>· {line}</li>)}
                     </ul>
                     <div className="flex flex-wrap gap-2 pt-1">
@@ -658,11 +658,11 @@ export function StudioScrollPacingComposerPanel(props: StudioScrollPacingCompose
                 <History className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                 <span>{pick("연출 이력 · 리듬 시트 내보내기", "Revision Log & Rhythm Sheet Export")}</span>
               </div>
-              <span data-testid="pacing-revision-counter" className="font-mono text-[11px] text-fg-3 tabular-nums">
+              <span data-testid="pacing-revision-counter" className="font-mono text-xs text-fg-3 tabular-nums">
                 r{session.revision} · {session.history.length}
               </span>
             </div>
-            <div data-testid="pacing-history-list" className="max-h-24 space-y-1 overflow-y-auto rounded-lg bg-raised px-3 py-2 text-[11px] text-fg-2 [word-break:keep-all]">
+            <div data-testid="pacing-history-list" className="max-h-24 space-y-1 overflow-y-auto rounded-lg bg-raised px-3 py-2 text-xs text-fg-2 [word-break:keep-all]">
               {session.history.length === 0 ? (
                 <p className="text-fg-3">{pick("아직 반영된 호흡 수정이 없어요. 곡선을 미리본 뒤 적용하세요.", "No pacing edits yet. Preview a proposal before applying.")}</p>
               ) : (
@@ -686,7 +686,7 @@ export function StudioScrollPacingComposerPanel(props: StudioScrollPacingCompose
               </button>
             </div>
             {exportPreview !== "hidden" && (
-              <pre data-testid="pacing-export-preview" data-format={exportPreview} className="max-h-48 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] text-fg-2">
+              <pre data-testid="pacing-export-preview" data-format={exportPreview} className="max-h-48 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs text-fg-2">
                 {exportPreview === "markdown" ? markdownSheet : jsonSheet}
               </pre>
             )}

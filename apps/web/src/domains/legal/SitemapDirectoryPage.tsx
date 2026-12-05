@@ -8,7 +8,7 @@ import {
   Map as MapIcon,
   Palette,
   Search,
-  Sparkles,
+  Compass,
   Target,
   UserRound,
 } from "lucide-react";
@@ -141,7 +141,7 @@ export function SitemapDirectoryPage() {
               {copy.projects}
             </Link>
             <Link href="/product-tour" className={buttonClass({ variant: "ghost", size: "md", className: "min-h-11 text-accent" })}>
-              <Sparkles size={16} aria-hidden="true" />
+              <Compass size={16} aria-hidden="true" />
               {copy.brandFilm}
             </Link>
             <Link href="/search" className={buttonClass({ variant: "ghost", size: "md", className: "min-h-11" })}>
@@ -291,13 +291,13 @@ export function SitemapDirectoryPage() {
                     data-testid={`sitemap-pipeline-step-${step.stepNumber}`}
                     className="ink-frame flex h-full min-h-11 min-w-11 flex-col justify-between gap-1.5 rounded-lg border border-line bg-panel p-3 text-xs transition-colors hover:border-line-strong hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus-visible:ring-2 focus-visible:ring-accent/70"
                   >
-                    <span className="font-display text-[11px] font-medium tabular-nums text-accent">
+                    <span className="font-display text-xs font-medium tabular-nums text-accent">
                       0{step.stepNumber}
                     </span>
                     <strong className="break-words font-semibold text-fg">
                       {locale === "en" ? step.enTitle : step.koTitle}
                     </strong>
-                    <span className="line-clamp-2 break-words text-[11px] text-fg-3">
+                    <span className="line-clamp-2 break-words text-xs text-fg-3">
                       {locale === "en" ? step.enSummary : step.koSummary}
                     </span>
                   </Link>
@@ -521,7 +521,7 @@ export function SitemapDirectoryPage() {
                           href={item.href}
                           className="group/link flex min-h-11 min-h-[4.25rem] items-center gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-raised/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus-visible:ring-2 focus-visible:ring-accent/70"
                         >
-                          <span aria-hidden="true" className="h-px w-2.5 shrink-0 rounded-full bg-line-strong transition-all motion-reduce:transition-none group-hover/link:w-4 group-hover/link:bg-accent" />
+                          <span aria-hidden="true" className="h-px w-2.5 shrink-0 rounded-full bg-line-strong transition-[background-color,border-color,color,transform,opacity] motion-reduce:transition-none group-hover/link:w-4 group-hover/link:bg-accent" />
                           <span className="min-w-0 flex-1">
                             <strong className="block break-words text-sm font-semibold text-fg-2 transition-colors group-hover/link:text-accent">
                               {siteNavigationText(item.label, locale)}

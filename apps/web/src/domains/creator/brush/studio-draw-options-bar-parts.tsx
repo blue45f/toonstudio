@@ -28,7 +28,7 @@ export function SizePreview({
         style={{ width: halo, height: halo, background: color }}
       />
       <span
-        className="relative rounded-full shadow-[0_1px_3px_oklch(0.1_0.01_70/0.35)] ring-1 ring-black/15"
+        className="relative rounded-full shadow-[0_1px_3px_oklch(0.1_0.01_70/0.35)] ring-1 ring-scrim/15"
         style={{
           width: d,
           height: d,

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { AlertTriangle, CheckCircle2, Clock, Coins, Sparkles, UsersRound } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock, Coins, Compass, UsersRound } from "lucide-react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import { collabButton } from "./collaboration-ui";
@@ -77,7 +77,7 @@ export function CollaborationCrewDivisionPlanner({
           className={collabButton}
           onClick={handleApplyRecommendedDivision}
         >
-          <Sparkles size={15} aria-hidden="true" />
+          <Compass size={15} aria-hidden="true" />
           {bt("주간 연재 최적 분업 프리셋 적용", "Apply Optimal Weekly Serialization Preset")}
         </button>
       </div>
@@ -121,10 +121,10 @@ export function CollaborationCrewDivisionPlanner({
             <span>{bt("메인 작가 직접 투입 시간", "Main Creator Hours")}</span>
             <Clock size={14} className="text-accent" aria-hidden="true" />
           </div>
-          <p className="mt-1.5 text-lg font-black text-fg">
+          <p className="mt-1.5 text-lg font-bold text-fg">
             {simulation.totalCreatorHours}h
           </p>
-          <p className="mt-0.5 text-[0.6875rem] text-fg-3">
+          <p className="mt-0.5 text-xs text-fg-3">
             {bt(
               `어시 분업 ${simulation.totalAssistantHours}h 병렬 가동`,
               `Assistant parallel ${simulation.totalAssistantHours}h`,
@@ -143,7 +143,7 @@ export function CollaborationCrewDivisionPlanner({
           </div>
           <p
             className={cn(
-              "mt-1.5 text-lg font-black",
+              "mt-1.5 text-lg font-bold",
               simulation.burnoutRiskLevel === "overload"
                 ? "text-bad"
                 : simulation.burnoutRiskLevel === "caution"
@@ -155,7 +155,7 @@ export function CollaborationCrewDivisionPlanner({
               ? `+${simulation.deadlineBufferHours}h`
               : `${simulation.deadlineBufferHours}h`}
           </p>
-          <p className="mt-0.5 text-[0.6875rem] text-fg-3">
+          <p className="mt-0.5 text-xs text-fg-3">
             {simulation.burnoutRiskLevel === "overload"
               ? bt("마감 초과 위험 — 선화/채색 분업 권장", "Overload risk — delegate line/color")
               : simulation.burnoutRiskLevel === "caution"
@@ -169,10 +169,10 @@ export function CollaborationCrewDivisionPlanner({
             <span>{bt("회차당 예상 분업 외주비", "Est. Outsourcing / Ep")}</span>
             <Coins size={14} className="text-accent" aria-hidden="true" />
           </div>
-          <p className="mt-1.5 text-lg font-black text-accent">
+          <p className="mt-1.5 text-lg font-bold text-accent">
             {simulation.estimatedEpisodeOutsourcingKrw.toLocaleString("ko-KR")}{bt("원", " KRW")}
           </p>
-          <p className="mt-0.5 text-[0.6875rem] text-fg-3">
+          <p className="mt-0.5 text-xs text-fg-3">
             {bt(
               `최대 병목: ${simulation.bottleneckTrack.labelKo}`,
               `Top bottleneck: ${simulation.bottleneckTrack.labelEn}`,
@@ -191,7 +191,7 @@ export function CollaborationCrewDivisionPlanner({
           <caption id="crew-division-matrix-caption" className="sr-only">
             {bt("웹툰 6대 공정별 직접 수행 대 어시스턴트 분업 비교표", "Webtoon 6-stage solo vs assistant delegation matrix")}
           </caption>
-          <thead className="sticky top-0 z-10 border-b border-line bg-raised text-[0.6875rem] text-fg-3">
+          <thead className="sticky top-0 z-10 border-b border-line bg-raised text-xs text-fg-3">
             <tr>
               <th scope="col" className="px-3 py-2.5 font-semibold">{bt("분업 공정 트랙", "Division Track")}</th>
               <th scope="col" className="px-3 py-2.5 font-semibold">{bt("수행 방식 전환", "Execution Mode")}</th>
@@ -227,7 +227,7 @@ export function CollaborationCrewDivisionPlanner({
                   <td className="px-3 py-2.5 font-semibold text-fg">
                     {row.creatorHours}h
                     {isOutsourced ? (
-                      <span className="ml-1.5 text-[0.6875rem] font-normal text-good">
+                      <span className="ml-1.5 text-xs font-normal text-good">
                         ({bt(`어시 ${row.assistantHours}h 분담`, `Assistant ${row.assistantHours}h`)})
                       </span>
                     ) : null}
@@ -274,20 +274,20 @@ export function CollaborationCrewDivisionPlanner({
           <span className="font-extrabold text-accent">
             {bt("KITSU · FTRACK · LINEAR · FIGJAM · 크레페(CREPE) · 크몽 · 라우드소싱 · MAGMA SLA:", "KITSU · FTRACK · LINEAR · FIGJAM · CREPE · KMONG · LOUDSOURCING · MAGMA SLA:")}
           </span>
-          <span className="rounded-full border border-line bg-panel px-2.5 py-1 text-[11px] font-semibold">
+          <span className="rounded-full border border-line bg-panel px-2.5 py-1 text-xs font-semibold">
             {bt("18개 레이어 RBAC 잠금 보호", "18-Layer RBAC Lock Guard")}
           </span>
-          <span className="rounded-full border border-line bg-panel px-2.5 py-1 text-[11px] font-semibold">
+          <span className="rounded-full border border-line bg-panel px-2.5 py-1 text-xs font-semibold">
             {bt("동시 분업 레이어 충돌 0건 검증", "Zero-Conflict Parallel Layer Check")}
           </span>
-          <span className="rounded-full border border-line bg-panel px-2.5 py-1 text-[11px] font-semibold">
+          <span className="rounded-full border border-line bg-panel px-2.5 py-1 text-xs font-semibold">
             {bt("크레페 커미션 슬롯 · 크몽 3단 외주 에스크로 · 라우드소싱 시안 비교", "CREPE Commission Slots · Kmong 3-Tier Escrow · Loudsourcing Briefs")}
           </span>
-          <span className="rounded-full border border-line bg-panel px-2.5 py-1 text-[11px] font-semibold">
+          <span className="rounded-full border border-line bg-panel px-2.5 py-1 text-xs font-semibold">
             {bt("8단계 공정 핀포인트 레드라인 검수", "8-Stage Pinpoint Redline Review")}
           </span>
         </div>
-        <span className="font-mono text-[11px] font-bold text-good">
+        <span className="font-mono text-xs font-bold text-good">
           {bt(
             `병목 공정(${simulation.bottleneckTrack.labelKo}) 우선 인계 권장`,
             `Priority handoff: ${simulation.bottleneckTrack.labelEn}`,

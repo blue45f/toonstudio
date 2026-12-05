@@ -4,7 +4,7 @@ import {
   ExternalLink,
   Maximize2,
   Search,
-  Sparkles,
+  Compass,
 } from "lucide-react";
 
 import { AssetImage } from "./reference-asset-ui";
@@ -70,7 +70,7 @@ export function AssetCard({
         <span className="absolute right-3 top-3 flex items-center gap-1.5">
           {asset?.isHighlight ? (
             <span className="pointer-events-none inline-flex min-h-7 items-center gap-1 rounded-md bg-accent px-2 text-xs font-semibold text-on-accent">
-              <Sparkles size={12} aria-hidden="true" /> 대표작
+              <Compass size={12} aria-hidden="true" /> 대표작
             </span>
           ) : null}
           <button

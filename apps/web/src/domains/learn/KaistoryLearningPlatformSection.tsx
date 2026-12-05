@@ -275,11 +275,11 @@ export function KaistoryLearningPlatformSection() {
               : "border-line bg-panel/60 text-fg-2 hover:text-fg",
           )}
         >
-          <span className="flex items-center gap-1.5 text-xs font-black text-fg">
+          <span className="flex items-center gap-1.5 text-xs font-bold text-fg">
             <Layers size={15} className="text-accent" aria-hidden="true" />
             1. KAION · 교육과정·문제 등록
           </span>
-          <span className="mt-1 text-[0.7rem] text-fg-3">
+          <span className="mt-1 text-xs text-fg-3">
             6단계 트리 · 상향식 삭제 검증 · AI 문제 생성 · 수능 기출 분석
           </span>
         </button>
@@ -298,11 +298,11 @@ export function KaistoryLearningPlatformSection() {
               : "border-line bg-panel/60 text-fg-2 hover:text-fg",
           )}
         >
-          <span className="flex items-center gap-1.5 text-xs font-black text-fg">
+          <span className="flex items-center gap-1.5 text-xs font-bold text-fg">
             <GraduationCap size={15} className="text-accent" aria-hidden="true" />
             2. KAITOON · 만화+교육 학습·오답노트
           </span>
-          <span className="mt-1 text-[0.7rem] text-fg-3">
+          <span className="mt-1 text-xs text-fg-3">
             3유형 문제 풀이 · 반복 오답 추적 · 과목별 성취도 · 1주일 열람권
           </span>
         </button>
@@ -321,11 +321,11 @@ export function KaistoryLearningPlatformSection() {
               : "border-line bg-panel/60 text-fg-2 hover:text-fg",
           )}
         >
-          <span className="flex items-center gap-1.5 text-xs font-black text-fg">
+          <span className="flex items-center gap-1.5 text-xs font-bold text-fg">
             <BookOpen size={15} className="text-accent" aria-hidden="true" />
             3. 외부 STEM 실험·백과 15선
           </span>
-          <span className="mt-1 text-[0.7rem] text-fg-3">
+          <span className="mt-1 text-xs text-fg-3">
             PhET · Ptable · Desmos · 칸아카데미 · 사이언스올 등 연계
           </span>
         </button>
@@ -397,7 +397,7 @@ export function KaistoryLearningPlatformSection() {
             </label>
             <div className="rounded-xl border border-line bg-card p-2.5 text-xs text-fg-2">
               <p className="font-bold text-fg">KaTeX CJK 조사 분리 결과:</p>
-              <pre className="mt-1 whitespace-pre-wrap text-[0.72rem]">{normalizedKatexPreview}</pre>
+              <pre className="mt-1 whitespace-pre-wrap text-xs">{normalizedKatexPreview}</pre>
             </div>
           </div>
 
@@ -458,7 +458,7 @@ export function KaistoryLearningPlatformSection() {
               </label>
             </div>
 
-            <pre className="whitespace-pre-wrap rounded-xl border border-line bg-card p-2.5 text-[0.7rem] text-fg-2">
+            <pre className="whitespace-pre-wrap rounded-xl border border-line bg-card p-2.5 text-xs text-fg-2">
               {kaionPrompt}
             </pre>
 
@@ -467,7 +467,7 @@ export function KaistoryLearningPlatformSection() {
                 연관 추천 문항 ({relatedQuestions.length}개 / 최대 10개) & {suneungTrend.examYearRange}{" "}
                 소재 추천
               </p>
-              <p className="mt-1 text-[0.72rem] text-fg-3">
+              <p className="mt-1 text-xs text-fg-3">
                 추천 만화 스토리 훅: {suneungTrend.recommendedCartoonStoryHookKo}
               </p>
             </div>
@@ -658,7 +658,7 @@ export function KaistoryLearningPlatformSection() {
                 className="flex flex-col justify-between rounded-2xl border border-line bg-panel/50 p-3 text-xs"
               >
                 <div>
-                  <span className="text-[0.68rem] font-bold text-accent">{site.category}</span>
+                  <span className="text-xs font-bold text-accent">{site.category}</span>
                   <h4 className="mt-0.5 font-bold text-fg">{site.name}</h4>
                   <p className="mt-1 text-fg-2">{site.summaryKo}</p>
                 </div>

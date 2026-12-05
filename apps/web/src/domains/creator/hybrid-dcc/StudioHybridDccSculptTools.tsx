@@ -81,7 +81,7 @@ export function StudioHybridDccSculptTools({
                 disabled={busy}
                 onClick={() => model.setRadiusText(preset)}
                 className={cn(
-                  "min-h-11 min-w-11 rounded-md border px-2 font-mono text-[0.6875rem] font-semibold",
+                  "min-h-11 min-w-11 rounded-md border px-2 font-mono text-xs font-semibold",
                   model.radiusText === preset
                     ? "border-accent bg-accent-soft text-accent"
                     : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg",
@@ -116,7 +116,7 @@ export function StudioHybridDccSculptTools({
                 disabled={busy}
                 onClick={() => model.setStrengthText(preset)}
                 className={cn(
-                  "min-h-11 min-w-11 rounded-md border px-2 font-mono text-[0.6875rem] font-semibold",
+                  "min-h-11 min-w-11 rounded-md border px-2 font-mono text-xs font-semibold",
                   model.strengthText === preset
                     ? "border-accent bg-accent-soft text-accent"
                     : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg",
@@ -167,7 +167,7 @@ export function StudioHybridDccSculptTools({
           </button>
         );
       })}
-      <span className="ml-auto rounded-full bg-raised px-2 py-0.5 font-mono text-[0.65rem] text-fg-3">
+      <span className="ml-auto rounded-full bg-raised px-2 py-0.5 font-mono text-xs text-fg-3">
         {(["x", "y", "z"] as const).filter((axis) => model.symmetry[axis]).map((axis) => axis.toUpperCase()).join("·") || bt("꺼짐", "Off")}
       </span>
     </div>

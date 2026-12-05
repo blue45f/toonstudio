@@ -46,12 +46,12 @@ export function ThreadListItem({
         <span className="flex items-center gap-2">
           <strong className="truncate text-sm text-fg">{thread.otherUser.name}</strong>
           {thread.state === "pending" && (
-            <span className="shrink-0 rounded-full bg-warning-soft px-2 py-0.5 text-[0.6875rem] font-semibold text-warn">
+            <span className="shrink-0 rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warn">
               {thread.incomingRequest ? "요청" : "수락 대기"}
             </span>
           )}
           {thread.blocked && <CircleSlash2 size={13} className="shrink-0 text-danger" aria-label="차단됨" />}
-          <time className="ml-auto shrink-0 text-[0.6875rem] text-fg-3" dateTime={thread.lastMessageAt}>
+          <time className="ml-auto shrink-0 text-xs text-fg-3" dateTime={thread.lastMessageAt}>
             {formatMessageTime(thread.lastMessageAt)}
           </time>
         </span>
@@ -60,7 +60,7 @@ export function ThreadListItem({
             {preview}
           </span>
           {thread.unreadCount > 0 && (
-            <span className="ml-auto grid min-w-5 shrink-0 place-items-center rounded-full bg-accent px-1.5 py-0.5 text-[0.625rem] font-bold text-on-accent">
+            <span className="ml-auto grid min-w-5 shrink-0 place-items-center rounded-full bg-accent px-1.5 py-0.5 text-xs font-bold text-on-accent">
               {thread.unreadCount > 99 ? "99+" : thread.unreadCount}
             </span>
           )}

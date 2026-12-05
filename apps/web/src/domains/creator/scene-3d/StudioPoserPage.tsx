@@ -286,7 +286,7 @@ export function StudioPoserPage(): ReactElement {
         ) : null}
 
         <div className="relative flex min-h-0 flex-1 flex-col gap-2">
-          <div ref={panelWrapRef} className="relative flex min-h-0 flex-1 flex-col">
+          <div ref={panelWrapRef} className="relative flex min-h-0 shrink-0 flex-col overflow-hidden">
             <StudioMannequinPoserPanel
               key={panelNonce}
               open

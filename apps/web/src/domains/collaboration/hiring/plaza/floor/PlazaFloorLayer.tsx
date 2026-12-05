@@ -127,7 +127,7 @@ export function PlazaFloorLayer(props: PlazaFloorLayerProps) {
             <Icon aria-hidden="true" size={14} strokeWidth={1.5} className="shrink-0 text-fg-2" />
             <span className="truncate">{name}</span>
             {matchCount > 0 ? (
-              <span className="shrink-0 text-[11px] font-medium tabular-nums text-accent">
+              <span className="shrink-0 text-xs font-medium tabular-nums text-accent">
                 · {pc("zone.matches", { k: matchCount })}
               </span>
             ) : null}

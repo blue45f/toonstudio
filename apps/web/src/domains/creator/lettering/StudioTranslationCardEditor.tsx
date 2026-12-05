@@ -174,7 +174,7 @@ export function StudioTranslationCardEditor({
           onChange={(event) => onChange(event.target.value)}
         />
         {invalid ? (
-          <p id={`${id}-hint`} className="mt-0.5 text-[0.58rem] text-warn">
+          <p id={`${id}-hint`} className="mt-0.5 text-xs text-warn">
             {bi(
               "언어 코드 형식이 아니에요(예: en, ja, zh-Hans). 이 규칙은 어떤 언어에도 적용되지 않아요.",
               "Not a language code (e.g. en, ja, zh-Hans). This rule will not apply to any language.",
@@ -215,13 +215,13 @@ export function StudioTranslationCardEditor({
       </datalist>
 
       {lockedReason !== undefined ? (
-        <p role="note" className="rounded-lg border border-warn/35 bg-warn/10 px-2 py-1.5 text-[0.62rem] leading-relaxed text-warn">
+        <p role="note" className="rounded-lg border border-warn/35 bg-warn/10 px-2 py-1.5 text-xs leading-relaxed text-warn">
           {lockedReason}
         </p>
       ) : null}
 
       {card.origin === "orphan" ? (
-        <p role="note" className="rounded-lg border border-warn/35 bg-warn/10 px-2 py-1.5 text-[0.62rem] leading-relaxed text-warn">
+        <p role="note" className="rounded-lg border border-warn/35 bg-warn/10 px-2 py-1.5 text-xs leading-relaxed text-warn">
           {bi(
             "스토리 바이블에서 이 인물을 찾지 못했어요. 번역용 값은 보관돼 있으니, 인물이 돌아오거나 필요 없으면 카드를 지우세요.",
             "This character is no longer in the story bible. Its translation values are kept; delete the card if it is no longer needed.",
@@ -238,7 +238,7 @@ export function StudioTranslationCardEditor({
           {missing(card.filled.speechNote)}
         </div>
         {card.sheetSpeechNote !== "" ? (
-          <p className="rounded-lg border border-line bg-panel px-2 py-1 text-[0.62rem] leading-relaxed text-fg-2">
+          <p className="rounded-lg border border-line bg-panel px-2 py-1 text-xs leading-relaxed text-fg-2">
             <span className="font-semibold">{bi("캐릭터 시트(읽기 전용): ", "Character sheet (read-only): ")}</span>
             {card.sheetSpeechNote}
           </p>
@@ -275,7 +275,7 @@ export function StudioTranslationCardEditor({
           <option value="">{bi("미입력", "Not set")}</option>
           {registerOptions}
         </select>
-        <p className="text-[0.58rem] leading-relaxed text-fg-3">
+        <p className="text-xs leading-relaxed text-fg-3">
           {bi(
             "QA는 한국어·일본어 번역에서만 존대/반말을 판정해요. 다른 언어에서는 AI 요청에만 전달돼요.",
             "QA checks speech level only for Korean and Japanese translations; in other languages it is only passed to the AI request.",
@@ -286,7 +286,7 @@ export function StudioTranslationCardEditor({
       {/* ── 호칭 맵 ── */}
       <section aria-labelledby={`${baseId}-address-title`} className="space-y-1.5">
         <div className="flex items-center justify-between gap-2">
-          <h4 id={`${baseId}-address-title`} className="text-[0.66rem] font-bold text-fg">
+          <h4 id={`${baseId}-address-title`} className="text-xs font-bold text-fg">
             {bi("호칭 맵 (이 인물 → 청자)", "Address terms (this character → listener)")}
           </h4>
           {missing(card.filled.addressTerms)}
@@ -309,7 +309,7 @@ export function StudioTranslationCardEditor({
           </div>
         ) : null}
         {card.addressTerms.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-line px-2 py-2 text-[0.62rem] leading-relaxed text-fg-3">
+          <p className="rounded-lg border border-dashed border-line px-2 py-2 text-xs leading-relaxed text-fg-3">
             {bi(
               "아직 호칭이 없어요. 이 인물이 누구를 어떻게 부르는지 적어 두면 번역과 QA가 같은 호칭을 지키게 해요.",
               "No address terms yet. Record how this character addresses each person so translation and QA keep them consistent.",
@@ -323,7 +323,7 @@ export function StudioTranslationCardEditor({
             return (
               <li key={index} className="border-t border-line/60 pt-2">
                 <fieldset className="min-w-0 space-y-1.5">
-                  <legend className="text-[0.62rem] font-semibold text-fg-2">
+                  <legend className="text-xs font-semibold text-fg-2">
                     {biFormat("호칭 {v0}", "Address {v0}", index + 1)}
                     {relation ? (
                       <span className="ml-1 font-normal text-fg-3">
@@ -432,10 +432,10 @@ export function StudioTranslationCardEditor({
       {/* ── 고정어 ── */}
       <section aria-labelledby={`${baseId}-fixed-title`} className="space-y-1.5">
         <div className="flex items-center justify-between gap-2">
-          <h4 id={`${baseId}-fixed-title`} className="text-[0.66rem] font-bold text-fg">
+          <h4 id={`${baseId}-fixed-title`} className="text-xs font-bold text-fg">
             {bi("고정어 (원문 표현 → 반드시 이렇게)", "Fixed terms (source → always this)")}
           </h4>
-          {card.fixedTerms.length > 0 ? null : <span className="text-[0.58rem] text-fg-3">{bi("없음", "None")}</span>}
+          {card.fixedTerms.length > 0 ? null : <span className="text-xs text-fg-3">{bi("없음", "None")}</span>}
         </div>
         <ul className="space-y-2">
           {card.fixedTerms.map((row, index) => {
@@ -507,10 +507,10 @@ export function StudioTranslationCardEditor({
       {/* ── 금지어 ── */}
       <section aria-labelledby={`${baseId}-banned-title`} className="space-y-1.5">
         <div className="flex items-center justify-between gap-2">
-          <h4 id={`${baseId}-banned-title`} className="text-[0.66rem] font-bold text-fg">
+          <h4 id={`${baseId}-banned-title`} className="text-xs font-bold text-fg">
             {bi("금지어 (이 인물의 번역 대사에 쓰지 않음)", "Banned terms (never in this character's lines)")}
           </h4>
-          {card.bannedTerms.length > 0 ? null : <span className="text-[0.58rem] text-fg-3">{bi("없음", "None")}</span>}
+          {card.bannedTerms.length > 0 ? null : <span className="text-xs text-fg-3">{bi("없음", "None")}</span>}
         </div>
         <ul className="space-y-2">
           {card.bannedTerms.map((row, index) => {
@@ -566,7 +566,7 @@ export function StudioTranslationCardEditor({
         </button>
       </section>
 
-      <p className="text-[0.58rem] leading-relaxed text-fg-3">
+      <p className="text-xs leading-relaxed text-fg-3">
         {bi(
           "용어 일치는 형태소 분석 없이 글자 단위로 비교해요. 한글·가나·한자의 짧은 표기는 다른 단어 속에서도 일치할 수 있고(예: ‘야’ → ‘시야’), 영어는 복수형·소유형(-s, ’s)과 하이픈 표기를 같은 말로 봐요.",
           "Terms are matched by characters, without morphological analysis. Short Hangul, kana and kanji terms can also match inside other words (e.g. ‘야’ in ‘시야’); English plurals, possessives (-s, ’s) and hyphenated forms count as the same term.",
@@ -577,7 +577,7 @@ export function StudioTranslationCardEditor({
         <div className="border-t border-line/60 pt-2">
           {confirmingRemove ? (
             <div className="flex items-center gap-1.5" role="group" aria-label={bi("카드 삭제 확인", "Confirm card deletion")}>
-              <p className="min-w-0 flex-1 text-[0.62rem] text-fg-2" role="status">
+              <p className="min-w-0 flex-1 text-xs text-fg-2" role="status">
                 {bi("이 카드와 이 인물의 화자 지정을 지울까요?", "Delete this card and its speaker assignments?")}
               </p>
               {/* 누른 "이 카드 삭제" 버튼은 사라진다 — 확인 단계에서는 되돌리기 쉬운 "취소"로, 취소하면 원래 버튼으로 포커스를 옮긴다. */}

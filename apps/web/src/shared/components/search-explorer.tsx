@@ -567,7 +567,7 @@ export function SearchExplorer({
               <SlidersHorizontal size={15} />
               {t("search.explorer.filter")}
               {activeCount > 0 && (
-                <span className="numeral rounded-full bg-accent px-1.5 text-[0.7rem] text-on-accent">
+                <span className="numeral rounded-full bg-accent px-1.5 text-xs text-on-accent">
                   {activeCount}
                 </span>
               )}
@@ -663,14 +663,14 @@ export function SearchExplorer({
           {/* 최근 검색어 — 입력이 비었을 때만 노출, 칩 클릭으로 즉시 복귀(각 칩은 개별 삭제 가능). */}
           {!q && recentSearches.length > 0 && (
             <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-line pt-3">
-              <span className="inline-flex items-center gap-1 text-[0.72rem] font-medium text-fg-3">
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-fg-3">
                 <Clock3 size={13} />
                 {t("search.explorer.recent")}
               </span>
               {recentSearches.map((entry) => (
                 <span
                   key={entry}
-                  className="group inline-flex items-center overflow-hidden rounded-full border border-line bg-card text-[0.72rem] text-fg-2 transition-colors hover:border-line-strong"
+                  className="group inline-flex items-center overflow-hidden rounded-full border border-line bg-card text-xs text-fg-2 transition-colors hover:border-line-strong"
                 >
                   <button
                     type="button"
@@ -695,7 +695,7 @@ export function SearchExplorer({
               <button
                 type="button"
                 onClick={clearRecentSearches}
-                className="ml-0.5 inline-flex min-h-11 items-center rounded-full px-2.5 py-1 text-[0.72rem] text-fg-3 underline-offset-2 transition-colors hover:text-fg hover:underline"
+                className="ml-0.5 inline-flex min-h-11 items-center rounded-full px-2.5 py-1 text-xs text-fg-3 underline-offset-2 transition-colors hover:text-fg hover:underline"
               >
                 {t("search.explorer.recent.clearAll")}
               </button>
@@ -736,7 +736,7 @@ export function SearchExplorer({
                   </span>
                 )}
               </div>
-              <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[0.72rem] text-fg-3 sm:justify-end">
+              <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-fg-3 sm:justify-end">
                 {(filteredCoverage.length ? filteredCoverage : catalogCoverage).map((entry) => (
                   <span
                     key={entry.id}
@@ -765,7 +765,7 @@ export function SearchExplorer({
                   type="button"
                   key={`${token.key}:${token.category}`}
                   onClick={() => removeToken(token)}
-                  className="inline-flex items-center gap-1 rounded-full border border-line bg-panel/45 px-2.5 py-1 text-[0.7rem] text-fg-2 transition-[background-color,border-color,color] duration-150 hover:border-accent/50 hover:text-fg motion-reduce:transition-none max-md:min-h-11 pointer-coarse:min-h-11"
+                  className="inline-flex items-center gap-1 rounded-full border border-line bg-panel/45 px-2.5 py-1 text-xs text-fg-2 transition-[background-color,border-color,color] duration-150 hover:border-accent/50 hover:text-fg motion-reduce:transition-none max-md:min-h-11 pointer-coarse:min-h-11"
                   aria-label={t("search.explorer.token.remove").replace("{label}", token.label)}
                 >
                   <span>{token.label}</span>
@@ -919,7 +919,7 @@ export function SearchExplorer({
             </div>
             {q && recentSearches.filter((entry) => entry !== q).length > 0 && (
               <div className="mt-5 border-t border-line/70 pt-4">
-                <p className="mb-2 inline-flex items-center gap-1 text-[0.72rem] font-medium text-fg-3">
+                <p className="mb-2 inline-flex items-center gap-1 text-xs font-medium text-fg-3">
                   <Clock3 size={13} />
                   {t("search.explorer.recent.searchAgain")}
                 </p>
@@ -932,7 +932,7 @@ export function SearchExplorer({
                         key={entry}
                         type="button"
                         onClick={() => setQ(entry)}
-                        className="rounded-full border border-line bg-card px-2.5 py-1 text-[0.72rem] font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg"
+                        className="rounded-full border border-line bg-card px-2.5 py-1 text-xs font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg"
                       >
                         {entry}
                       </button>

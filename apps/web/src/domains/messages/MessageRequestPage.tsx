@@ -5,7 +5,7 @@ import {
   MailPlus,
   Send,
   ShieldCheck,
-  Sparkles,
+  Compass,
 } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -304,7 +304,7 @@ export function MessageRequestPage() {
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-fg-2">
-                <Sparkles size={13} className="text-accent" aria-hidden="true" />
+                <Compass size={13} className="text-accent" aria-hidden="true" />
                 {bt("목적별 빠른 초안 템플릿", "Starter message templates")}
               </span>
               <div className="flex flex-wrap gap-1.5">

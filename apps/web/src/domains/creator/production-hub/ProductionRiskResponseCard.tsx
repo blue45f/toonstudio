@@ -104,13 +104,13 @@ export function ProductionRiskResponseCard({
     <article className="rounded-xl border border-line bg-panel p-3">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-black text-fg">{response.title}</p>
-          <p className="mt-1 text-[0.6875rem] text-fg-3">
+          <p className="text-xs font-bold text-fg">{response.title}</p>
+          <p className="mt-1 text-xs text-fg-3">
             {ownerName(aggregate, response)} · 기한 {formatDate(response.dueAt)}
           </p>
         </div>
         <span className={cn(
-          "inline-flex min-h-6 items-center rounded-full border px-2 py-0.5 text-[0.6875rem] font-bold",
+          "inline-flex min-h-6 items-center rounded-full border px-2 py-0.5 text-xs font-bold",
           statusClass(response.status),
         )}>
           {STATUS_LABELS[response.status]}
@@ -119,17 +119,17 @@ export function ProductionRiskResponseCard({
       <p className="mt-3 text-xs leading-5 text-fg-2">{response.description}</p>
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
         <div className="rounded-lg border border-line bg-card p-2.5">
-          <p className="text-[0.625rem] font-bold text-fg-3">기대 효과</p>
+          <p className="text-xs font-bold text-fg-3">기대 효과</p>
           <p className="mt-1 text-xs leading-5 text-fg-2">{response.expectedEffect || "기대 효과 미정"}</p>
         </div>
         <div className="rounded-lg border border-line bg-card p-2.5">
-          <p className="text-[0.625rem] font-bold text-fg-3">실제 결과</p>
+          <p className="text-xs font-bold text-fg-3">실제 결과</p>
           <p className="mt-1 text-xs leading-5 text-fg-2">{response.actualEffect || "아직 기록되지 않음"}</p>
         </div>
       </div>
       {active ? (
         <label className="mt-3 block">
-          <span className="text-[0.6875rem] font-bold text-fg-3">결과 또는 취소 사유</span>
+          <span className="text-xs font-bold text-fg-3">결과 또는 취소 사유</span>
           <textarea
             value={resultNote}
             onChange={(event) => setResultNote(event.target.value)}
@@ -175,7 +175,7 @@ export function ProductionRiskResponseCard({
         ) : null}
       </div>
       {response.completedAt ? (
-        <p className="mt-2 text-[0.6875rem] text-fg-3">완료 {formatDate(response.completedAt)}</p>
+        <p className="mt-2 text-xs text-fg-3">완료 {formatDate(response.completedAt)}</p>
       ) : null}
     </article>
   );

@@ -3,7 +3,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { buildCloudLibraryCsv, MarketCloudLibraryPage } from "./MarketCloudLibraryPage";
+import { buildCloudLibraryCsv } from "../models/market-cloud-library-csv";
+import { MarketCloudLibraryPage } from "./MarketCloudLibraryPage";
 import type { CreatorMarketplaceCloudLibraryItem } from "@/shared/lib/creator-marketplace-cloud-library-contract";
 
 const api = vi.hoisted(() => ({ session: vi.fn(), list: vi.fn(), archive: vi.fn() }));
@@ -73,7 +74,7 @@ describe("MarketCloudLibraryPage URL 딥링크·44px 규격·CSV 내보내기", 
     const csv = buildCloudLibraryCsv([{ ...item, packageId: "@pack/evil" }]);
 
     expect(csv.startsWith("\uFEFFid,packageId,name,kind,membership")).toBe(true);
-    expect(csv).toContain(",'@pack/evil,'=SUM(1,2),brush,active,1.0.0,2.0.0,true");
+    expect(csv).toContain(`,'@pack/evil,"'=SUM(1,2)",brush,active,1.0.0,2.0.0,true`);
   });
 
   it("?newer=1 초기 딥링크를 반영하고 탭 전환 시 URL 쿼리를 동기화한다", async () => {

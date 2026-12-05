@@ -179,7 +179,7 @@ export function StudioBodyRatioMatrixPad({
       <header className="flex items-center justify-between gap-2 border-b border-line/70 pb-2">
         <div>
           <h3 className="text-xs font-semibold text-fg">체형 매트릭스 · 3분할 헤어</h3>
-          <p className="text-[0.6875rem] text-fg-3">
+          <p className="text-xs text-fg-3">
             2D 체형 패드, 21부위 비율, 앞, 옆, 뒷머리 독립 조합
           </p>
         </div>
@@ -274,16 +274,16 @@ export function StudioBodyRatioMatrixPad({
                 strokeWidth={1.6}
               />
             </svg>
-            <span className="pointer-events-none absolute left-1/2 top-1 -translate-x-1/2 text-[0.625rem] font-medium text-fg-3">
+            <span className="pointer-events-none absolute left-1/2 top-1 -translate-x-1/2 text-xs font-medium text-fg-3">
               슬림·긴 비율
             </span>
-            <span className="pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 text-[0.625rem] font-medium text-fg-3">
+            <span className="pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 text-xs font-medium text-fg-3">
               볼륨·중량감
             </span>
-            <span className="pointer-events-none absolute left-1.5 top-1/2 -translate-y-1/2 text-[0.625rem] font-medium text-fg-3">
+            <span className="pointer-events-none absolute left-1.5 top-1/2 -translate-y-1/2 text-xs font-medium text-fg-3">
               마름
             </span>
-            <span className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-[0.625rem] font-medium text-fg-3">
+            <span className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-xs font-medium text-fg-3">
               근육
             </span>
           </div>
@@ -297,7 +297,7 @@ export function StudioBodyRatioMatrixPad({
                 aria-selected={bodyGroup === group}
                 onClick={() => setBodyGroup(group)}
                 className={cn(
-                  "min-h-11 rounded-lg border px-1 text-[0.6875rem] font-medium transition-colors",
+                  "min-h-11 rounded-lg border px-1 text-xs font-medium transition-colors",
                   bodyGroup === group
                     ? "border-accent bg-accent/15 text-fg"
                     : "border-line bg-panel text-fg-3 hover:text-fg",
@@ -310,7 +310,7 @@ export function StudioBodyRatioMatrixPad({
 
           <div className="mt-2 space-y-1.5">
             {visibleSliders.some((spec) => isLocked(spec.id)) ? (
-              <p id={pendingReasonId} className="rounded-lg border border-line/80 bg-panel px-2.5 py-1.5 text-[0.6875rem] text-fg-3">
+              <p id={pendingReasonId} className="rounded-lg border border-line/80 bg-panel px-2.5 py-1.5 text-xs text-fg-3">
                 {girthLockReason ?? (jointsLocked ? "이 모델은 원본 관절 비율을 사용해요." : WEBTOON_BODY_GIRTH_UNAVAILABLE_REASON)}
               </p>
             ) : null}
@@ -320,7 +320,7 @@ export function StudioBodyRatioMatrixPad({
               <label key={spec.id} className={cn("block rounded-lg border border-line/80 bg-panel px-2.5 py-1.5", !applied && "opacity-60")}>
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-medium text-fg-2">{spec.labelKo}{applied ? null : " · 잠김"}</span>
-                  <span aria-hidden="true" className="tabular-nums text-[0.6875rem] text-fg-3">
+                  <span aria-hidden="true" className="tabular-nums text-xs text-fg-3">
                     {Math.round(resolved21[spec.id] * 100)}%
                   </span>
                 </div>
@@ -356,7 +356,7 @@ export function StudioBodyRatioMatrixPad({
             label="메인 헤어 색 고정"
             description="앞, 옆, 뒷머리 파츠를 바꿔도 캐릭터 고유 머리색이 바뀌지 않아요."
             labelClassName="text-xs font-medium text-fg-2"
-            descriptionClassName="text-[0.6875rem] text-fg-3"
+            descriptionClassName="text-xs text-fg-3"
             onChange={(lockMainColor) => onChange({
               ...state,
               hair: {
@@ -381,7 +381,7 @@ export function StudioBodyRatioMatrixPad({
                   hair: { ...state.hair, mainColorId: swatch.id },
                 })}
                 className={cn(
-                  "min-h-11 rounded-lg border px-1.5 text-[0.6875rem] font-medium transition-colors",
+                  "min-h-11 rounded-lg border px-1.5 text-xs font-medium transition-colors",
                   state.hair.mainColorId === swatch.id
                     ? "border-accent bg-accent text-on-accent"
                     : "border-line bg-panel text-fg-2 hover:bg-raised",
@@ -398,7 +398,7 @@ export function StudioBodyRatioMatrixPad({
             ["back", "뒷머리", BACK_HAIR_PART_OPTIONS, state.hair.backId],
           ] as const).map(([slot, titleKo, options, selectedId]) => (
             <div key={slot}>
-              <p className="mb-1 text-[0.6875rem] font-semibold text-fg-2">{titleKo}</p>
+              <p className="mb-1 text-xs font-semibold text-fg-2">{titleKo}</p>
               <div className="grid grid-cols-2 gap-1">
                 {options.map((opt) => (
                   <button
@@ -424,7 +424,7 @@ export function StudioBodyRatioMatrixPad({
             </div>
           ))}
 
-          <p role="status" className="text-[0.6875rem] text-fg-3">
+          <p role="status" className="text-xs text-fg-3">
             적용 색: 앞({resolvedHairColors.frontColorId}) · 옆({resolvedHairColors.sideColorId}) · 뒤(
             {resolvedHairColors.backColorId})
           </p>

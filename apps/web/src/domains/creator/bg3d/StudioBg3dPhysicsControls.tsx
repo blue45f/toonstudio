@@ -6,7 +6,7 @@ import {
   Loader2,
   Play,
   RotateCcw,
-  Sparkles,
+  Compass,
 } from "lucide-react";
 
 import { cn } from "../../../shared/lib/utils";
@@ -91,14 +91,14 @@ export function StudioBg3dPhysicsPanel({
             <h3 id="bg3d-physics-title" className="text-sm font-extrabold tracking-[-0.01em] text-fg">
               물리 배치 미리보기
             </h3>
-            <p className="mt-0.5 text-[0.68rem] leading-relaxed text-fg-3">
+            <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
               선택한 소품을 떨어뜨려 바닥과 주변 오브젝트에 자연스럽게 놓아요.
             </p>
           </div>
         </div>
         <span
           className={cn(
-            "shrink-0 rounded-full border px-2 py-1 text-[0.62rem] font-bold",
+            "shrink-0 rounded-full border px-2 py-1 text-xs font-bold",
             phase === "error"
               ? "border-bad/40 bg-bad/10 text-bad"
               : sessionActive
@@ -111,7 +111,7 @@ export function StudioBg3dPhysicsPanel({
       </div>
 
       <div className="relative mt-3 flex items-center justify-between rounded-xl border border-line/80 bg-panel/70 px-3 py-2">
-        <span className="text-[0.68rem] font-semibold text-fg-3">동적 오브젝트</span>
+        <span className="text-xs font-semibold text-fg-3">동적 오브젝트</span>
         <strong className="text-xs text-fg">
           {selectedCount > 0 ? `${selectedCount}개 선택` : "선택 필요"}
         </strong>
@@ -120,7 +120,7 @@ export function StudioBg3dPhysicsPanel({
       {!sessionActive ? (
         <div className="relative mt-3 space-y-3">
           <fieldset>
-            <legend className="mb-1.5 flex items-center gap-1.5 text-[0.68rem] font-bold text-fg-2">
+            <legend className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-fg-2">
               <Gauge size={13} className="text-accent" aria-hidden />
               미리보기 길이
             </legend>
@@ -145,7 +145,7 @@ export function StudioBg3dPhysicsPanel({
           </fieldset>
 
           <fieldset>
-            <legend className="mb-1.5 text-[0.68rem] font-bold text-fg-2">중력</legend>
+            <legend className="mb-1.5 text-xs font-bold text-fg-2">중력</legend>
             <div className="grid grid-cols-3 gap-1.5">
               {GRAVITY_OPTIONS.map((option) => (
                 <button
@@ -155,7 +155,7 @@ export function StudioBg3dPhysicsPanel({
                   title={option.detail}
                   onClick={() => onGravityPresetChange(option.id)}
                   className={cn(
-                    "min-h-11 rounded-xl border px-1.5 py-1.5 text-[0.68rem] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent",
+                    "min-h-11 rounded-xl border px-1.5 py-1.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent",
                     gravityPreset === option.id
                       ? "border-accent/55 bg-accent-soft text-accent"
                       : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg",
@@ -170,7 +170,7 @@ export function StudioBg3dPhysicsPanel({
           <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl border border-line bg-panel/75 px-3 py-2 text-xs font-semibold text-fg-2">
             <span>
               바닥 충돌
-              <span className="mt-0.5 block text-[0.64rem] font-normal text-fg-3">Y=0 기준 투명 바닥</span>
+              <span className="mt-0.5 block text-xs font-normal text-fg-3">Y=0 기준 투명 바닥</span>
             </span>
             <input
               type="checkbox"
@@ -188,13 +188,13 @@ export function StudioBg3dPhysicsPanel({
             onClick={onStart}
             className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-accent/60 bg-accent px-3 text-xs font-extrabold text-on-accent shadow-sm transition-[filter,transform] hover:brightness-105 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
-            <Sparkles size={15} aria-hidden />
+            <Compass size={15} aria-hidden />
             선택 오브젝트 시뮬레이션
           </button>
         </div>
       ) : (
         <div className="relative mt-3 rounded-xl border border-accent/25 bg-panel/75 px-3 py-2.5">
-          <div className="flex items-center justify-between gap-3 text-[0.68rem] font-semibold">
+          <div className="flex items-center justify-between gap-3 text-xs font-semibold">
             <span className="text-fg-2">{phase === "loading" ? "결정론적 물리 계산" : "뷰포트에서 결과 확인"}</span>
             <span className="tabular-nums text-accent">{progressPercent}%</span>
           </div>
@@ -204,13 +204,13 @@ export function StudioBg3dPhysicsPanel({
               style={{ width: `${safeProgress * 100}%` }}
             />
           </div>
-          <p className="mt-2 text-[0.64rem] leading-relaxed text-fg-3">
+          <p className="mt-2 text-xs leading-relaxed text-fg-3">
             임시 결과는 저장되지 않아요. 화면 아래 도구에서 초기화하거나 현재 자세를 적용하세요.
           </p>
         </div>
       )}
 
-      <div className="relative mt-2 min-h-4 text-[0.66rem] leading-relaxed" aria-live="polite" aria-atomic="true">
+      <div className="relative mt-2 min-h-4 text-xs leading-relaxed" aria-live="polite" aria-atomic="true">
         {errorMessage ? (
           <p role="alert" className="text-bad">{errorMessage}</p>
         ) : unavailableReason ? (
@@ -283,7 +283,7 @@ export function StudioBg3dPhysicsTransport({
         className="sr-only"
       />
       <div className="hidden min-w-0 flex-1 px-2 sm:block">
-        <div className="flex items-center justify-between gap-3 text-[0.66rem] font-bold text-fg-2">
+        <div className="flex items-center justify-between gap-3 text-xs font-bold text-fg-2">
           <span>{PHASE_LABELS[phase]}</span>
           <span className="tabular-nums text-fg-3">
             {currentSeconds.toFixed(1)} / {durationSeconds.toFixed(1)}초

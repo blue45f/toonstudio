@@ -149,10 +149,10 @@ export function CutTimelineAndAudioInspector({
                     : "border-line bg-canvas text-fg-2 hover:border-line-strong hover:bg-raised"
                 }`}
               >
-                <span className="text-[11px] font-bold tabular-nums">
+                <span className="text-xs font-bold tabular-nums">
                   C{cut.order} · {cut.durationFrames}f
                 </span>
-                <span className="truncate text-[11px] font-medium [word-break:keep-all]">
+                <span className="truncate text-xs font-medium [word-break:keep-all]">
                   {NARRATIVE_BEAT_LABELS_KO[cut.beat]}
                 </span>
               </button>
@@ -175,7 +175,7 @@ export function CutTimelineAndAudioInspector({
                   </p>
                 </div>
                 <span
-                  className={`inline-flex items-center rounded-md border px-2 py-1 text-[11px] font-semibold [word-break:keep-all] ${BEAT_TONE_CLASSES[activeCut.beat]}`}
+                  className={`inline-flex items-center rounded-md border px-2 py-1 text-xs font-semibold [word-break:keep-all] ${BEAT_TONE_CLASSES[activeCut.beat]}`}
                 >
                   {activeTrack.cameraStyleKo}
                 </span>
@@ -248,7 +248,7 @@ export function CutTimelineAndAudioInspector({
                 </label>
               </div>
 
-              <div className="grid grid-cols-3 gap-1.5 border-t border-line pt-2 text-[11px] tabular-nums">
+              <div className="grid grid-cols-3 gap-1.5 border-t border-line pt-2 text-xs tabular-nums">
                 {activeTrack.keyframes.map((kf) => (
                   <div key={kf.phase} className="rounded-md border border-line bg-card px-2 py-1.5">
                     <div className="font-semibold text-fg">
@@ -271,7 +271,7 @@ export function CutTimelineAndAudioInspector({
                 <Music className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                 BGM 에너지 전환 ({promoPlan.audioCueSheet.bgmTransitions.length}구간)
               </span>
-              <span className="text-[11px] text-fg-3 tabular-nums">
+              <span className="text-xs text-fg-3 tabular-nums">
                 박자 그리드 {promoPlan.audioCueSheet.beatGridFrames.length}박
               </span>
             </div>
@@ -284,7 +284,7 @@ export function CutTimelineAndAudioInspector({
                   className={`flex min-h-11 cursor-pointer flex-col items-start justify-center rounded-lg border px-2.5 py-1.5 text-left transition-colors motion-reduce:transition-none ${FOCUS_RING} ${BGM_SECTION_CLASSES[bgm.section]}`}
                 >
                   <span className="text-xs font-bold [word-break:keep-all]">{bgm.labelKo}</span>
-                  <span className="text-[11px] tabular-nums">
+                  <span className="text-xs tabular-nums">
                     {bgm.frame}f · B{bgm.beatIndex}
                   </span>
                 </button>
@@ -296,7 +296,7 @@ export function CutTimelineAndAudioInspector({
                 <Volume2 className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                 SFX 큐 마커 ({promoPlan.audioCueSheet.sfxMarkers.length}개)
               </span>
-              <span className="text-[11px] text-fg-3 [word-break:keep-all]">
+              <span className="text-xs text-fg-3 [word-break:keep-all]">
                 배지를 누르면 해당 프레임으로 이동
               </span>
             </div>
@@ -322,7 +322,7 @@ export function CutTimelineAndAudioInspector({
               <span className="text-xs font-bold text-fg tabular-nums">
                 {promoPlan.manifest.compositionId}
               </span>
-              <span className="text-[11px] text-fg-2 tabular-nums">
+              <span className="text-xs text-fg-2 tabular-nums">
                 {promoPlan.manifest.width}×{promoPlan.manifest.height} ·{" "}
                 {promoPlan.manifest.durationInFrames}f · 시퀀스{" "}
                 {promoPlan.manifest.sequences.length}개 · 오차 {promoPlan.manifest.frameDrift}f
@@ -351,7 +351,7 @@ export function CutTimelineAndAudioInspector({
 
           <pre
             data-testid="remotion-manifest-json"
-            className="max-h-[360px] overflow-auto rounded-lg border border-line bg-reader-canvas p-3 font-mono text-[11px] leading-relaxed text-fg"
+            className="max-h-[360px] overflow-auto rounded-lg border border-line bg-reader-canvas p-3 font-mono text-xs leading-relaxed text-fg"
           >
             {manifestJson}
           </pre>

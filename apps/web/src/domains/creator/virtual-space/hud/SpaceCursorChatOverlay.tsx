@@ -142,7 +142,7 @@ export function SpaceCursorChatOverlay({
                 setOpen(false);
                 onTypingChange?.(false);
               }}
-              className="min-h-11 rounded-lg border border-line bg-card px-2.5 text-[11px] font-medium text-fg-2 hover:border-accent hover:text-fg"
+              className="min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-fg-2 hover:border-accent hover:text-fg"
             >
               {bt(stamp.labelKo, stamp.labelEn)}
             </button>

@@ -63,7 +63,7 @@ function EventBadges({ event, status, now }: { event: MarketingEvent; status: Ev
   const dday = useDDayLabel(event, status, now);
   return (
     <div className="absolute left-3.5 top-3.5 flex flex-wrap items-center gap-1.5">
-      <span className="inline-flex items-center rounded-md border border-white/20 bg-black/65 px-2.5 py-1 text-xs font-medium text-white">
+      <span className="inline-flex items-center rounded-md bg-scrim/75 px-2.5 py-1 text-xs font-medium text-on-scrim">
         {t(EVENT_STATUS_I18N_KEY[status])}
       </span>
       {dday ? (
@@ -89,7 +89,7 @@ function BoardEventCard({
   return (
     <Link
       href={`/events/${event.slug}`}
-      className="ink-frame group block h-full overflow-hidden rounded-2xl border border-line bg-card/85 transition-colors duration-150 hover:bg-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+      className="ink-frame group block h-full overflow-hidden rounded-2xl bg-raised/65 transition-colors duration-150 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
     >
       <article className="flex h-full flex-col">
         <div className={cn("ink-cover ink-sheen relative aspect-[16/9] overflow-hidden bg-raised", status === "ended" && "saturate-[.55]")}>
@@ -118,7 +118,7 @@ function HeroEventCard({ event, now }: { event: MarketingEvent; now: Date }) {
   const text = useMarketingEventText();
   const period = useEventPeriod(event);
   return (
-    <article className="overflow-hidden rounded-2xl border border-line bg-card/85">
+    <article className="overflow-hidden rounded-2xl bg-raised/65 shadow-[inset_0_2px_0_var(--spectrum-pigment-collab)]">
       <div className="ink-cover ink-sheen relative aspect-[16/8] overflow-hidden bg-raised sm:aspect-[21/8]">
         <EventArtwork event={event} priority />
         <EventBadges event={event} status="active" now={now} />

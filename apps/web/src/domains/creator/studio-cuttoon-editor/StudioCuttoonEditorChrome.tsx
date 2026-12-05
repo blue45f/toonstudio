@@ -471,7 +471,7 @@ export function StudioCuttoonEditorChrome(s: StudioCuttoonEditorViewSession) {
             aria-label={`댓글 검토함${openStudioCommentCount > 0 ? `, 열린 댓글 ${openStudioCommentCount}개` : ""}`}
             className={cn(
               buttonClass({ size: "sm", variant: commentsOpen ? "solid" : "quiet" }),
-              "relative min-h-11 shrink-0 gap-1.5 px-2.5 text-[0.72rem] disabled:cursor-not-allowed disabled:opacity-50"
+              "relative min-h-11 shrink-0 gap-1.5 px-2.5 text-xs disabled:cursor-not-allowed disabled:opacity-50"
             )}
             title={
               collaborationDocumentLocked && !sharedDocument?.capabilities.view
@@ -491,7 +491,7 @@ export function StudioCuttoonEditorChrome(s: StudioCuttoonEditorViewSession) {
             {openStudioCommentCount > 0 ? (
               <span
                 aria-hidden
-                className="inline-flex min-w-5 items-center justify-center rounded-full bg-accent px-1.5 py-0.5 text-[0.6rem] font-bold tabular-nums text-on-accent"
+                className="inline-flex min-w-5 items-center justify-center rounded-full bg-accent px-1.5 py-0.5 text-xs font-bold tabular-nums text-on-accent"
               >
                 {openStudioCommentCount > 99 ? "99+" : openStudioCommentCount}
               </span>
@@ -647,7 +647,7 @@ export function StudioCuttoonEditorChrome(s: StudioCuttoonEditorViewSession) {
               </span>
             </span>
             {sharedDocument ? (
-              <span className="shrink-0 rounded-full border border-line bg-card px-2 py-1 text-[0.6875rem] font-semibold tabular-nums text-fg-2">
+              <span className="shrink-0 rounded-full border border-line bg-card px-2 py-1 text-xs font-semibold tabular-nums text-fg-2">
                 #{sharedDocument.revision}
               </span>
             ) : workHydrated ? (

@@ -347,7 +347,7 @@ export function SubRouterArchitecturePanel({
             <span className="text-xs text-fg-3">판정 사유</span>
             <p className="text-xs text-fg-2 [word-break:keep-all]">{plan.reasonLabel}</p>
             {lastExecutionStatus ? (
-              <p data-testid="vt-execution-status" className="font-mono text-[11px] text-cool">
+              <p data-testid="vt-execution-status" className="font-mono text-xs text-cool">
                 실행 결과: {lastExecutionStatus}
               </p>
             ) : null}
@@ -461,7 +461,7 @@ export function SubRouterArchitecturePanel({
                       <span className="font-medium text-fg [word-break:keep-all]">
                         {subRoute.label}
                       </span>
-                      <code className="font-mono text-[11px] text-fg-3">
+                      <code className="font-mono text-xs text-fg-3">
                         {subRoute.pathPattern}
                       </code>
                     </button>

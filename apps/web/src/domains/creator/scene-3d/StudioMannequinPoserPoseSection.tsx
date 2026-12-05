@@ -86,9 +86,9 @@ const FIGURE_FILTERS: readonly { readonly id: FiguresFilter; readonly label: str
 const BODY_CATEGORIES = STUDIO_MANNEQUIN_POSE_CATEGORIES.filter((meta) => meta.id !== "hand");
 
 const SMALL_ACTION_CLASS =
-  "rounded px-1.5 py-0.5 text-[0.64rem] text-fg-3 hover:bg-raised hover:text-fg pointer-coarse:min-h-11 pointer-coarse:px-3";
+  "rounded px-1.5 py-0.5 text-xs text-fg-3 hover:bg-raised hover:text-fg pointer-coarse:min-h-11 pointer-coarse:px-3";
 const RECENT_CHIP_CLASS =
-  "inline-flex max-w-full items-center gap-1 truncate rounded-full border border-accent/40 bg-accent-soft/30 px-2.5 py-1 text-[0.68rem] font-semibold text-fg-2 transition-colors hover:bg-accent-soft/60 disabled:opacity-50 pointer-coarse:min-h-11";
+  "inline-flex max-w-full items-center gap-1 truncate rounded-full border border-accent/40 bg-accent-soft/30 px-2.5 py-1 text-xs font-semibold text-fg-2 transition-colors hover:bg-accent-soft/60 disabled:opacity-50 pointer-coarse:min-h-11";
 
 export interface StudioMannequinPoseSectionProps {
   readonly selectedCategory: StudioMannequinPoseCategory | "all";
@@ -239,7 +239,7 @@ export function StudioMannequinPoseSection({
             <button
               type="button"
               onClick={onMirror}
-              className={buttonClass({ size: "sm", variant: "quiet", className: "min-h-11 gap-1 text-[0.7rem]" })}
+              className={buttonClass({ size: "sm", variant: "quiet", className: "min-h-11 gap-1 text-xs" })}
               title="포즈 좌우 반전"
             >
               <FlipHorizontal2 size={13} aria-hidden /> 미러
@@ -247,7 +247,7 @@ export function StudioMannequinPoseSection({
             <button
               type="button"
               onClick={onResetJoints}
-              className={buttonClass({ size: "sm", variant: "quiet", className: "min-h-11 gap-1 text-[0.7rem]" })}
+              className={buttonClass({ size: "sm", variant: "quiet", className: "min-h-11 gap-1 text-xs" })}
               title="모든 관절 초기화"
             >
               <RotateCcw size={13} aria-hidden /> 초기화
@@ -282,13 +282,13 @@ export function StudioMannequinPoseSection({
 
       <div
         data-testid="mannequin-text-to-motion-bar"
-        className="rounded-lg border border-line/70 bg-card/80 p-2 text-[0.7rem]"
+        className="rounded-lg border border-line/70 bg-card/80 p-2 text-xs"
       >
         <div className="mb-1 flex items-center justify-between gap-2">
           <span className="font-semibold text-fg">
             텍스트로 동작 만들기 · 리깅 모션 프리셋
           </span>
-          <span className="text-[0.68rem] text-fg-3">클릭 시 데생 인형 포즈 즉시 반영</span>
+          <span className="text-xs text-fg-3">클릭 시 데생 인형 포즈 즉시 반영</span>
         </div>
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="리깅 모션 프리셋">
           {GEN3D_TEXT_TO_MOTION_PRESETS.map((motion) => (
@@ -301,7 +301,7 @@ export function StudioMannequinPoseSection({
                 onApplyPreset(motion.mannequinPosePresetId);
               }}
               title={`${motion.motionPrompt} (${motion.tripoPresetId})`}
-              className="min-h-11 rounded-md border border-line bg-panel px-2.5 py-1 text-[0.7rem] text-fg-2 transition-colors hover:border-accent hover:bg-accent-soft hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50 pointer-coarse:min-h-11 pointer-coarse:px-2.5"
+              className="min-h-11 rounded-md border border-line bg-panel px-2.5 py-1 text-xs text-fg-2 transition-colors hover:border-accent hover:bg-accent-soft hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50 pointer-coarse:min-h-11 pointer-coarse:px-2.5"
             >
               {motion.labelKo}
             </button>
@@ -311,7 +311,7 @@ export function StudioMannequinPoseSection({
           data-testid="mannequin-tripo3d-mcp-calibration-bar"
           className="mt-1.5 flex flex-wrap items-center gap-1.5 border-t border-line/50 pt-1.5"
         >
-          <span className="text-[0.68rem] font-semibold text-fg-3">3D 데생 인형 교정 모델:</span>
+          <span className="text-xs font-semibold text-fg-3">3D 데생 인형 교정 모델:</span>
           {GEN3D_MCP_GENERATED_MODELS.filter((m) => m.domain === "mannequin").map((model) => (
             <button
               key={model.id}
@@ -324,7 +324,7 @@ export function StudioMannequinPoseSection({
                 }
               }}
               title={`${model.url} (${model.triangles.toLocaleString("ko-KR")} Tri · ${model.drawCalls} DC · GLBForge ${model.glbforgeScore}/100)`}
-              className="min-h-11 rounded-md border border-accent/40 bg-accent-soft/20 px-2.5 py-1 text-[0.7rem] font-medium text-fg-2 transition-colors hover:border-accent hover:bg-accent-soft/50 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50 pointer-coarse:min-h-11 pointer-coarse:px-2.5"
+              className="min-h-11 rounded-md border border-accent/40 bg-accent-soft/20 px-2.5 py-1 text-xs font-medium text-fg-2 transition-colors hover:border-accent hover:bg-accent-soft/50 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50 pointer-coarse:min-h-11 pointer-coarse:px-2.5"
             >
               {model.nameKo} ({model.triangles.toLocaleString("ko-KR")} Tri)
             </button>
@@ -334,7 +334,7 @@ export function StudioMannequinPoseSection({
 
       <div className="space-y-1.5">
         <div className="flex flex-wrap items-center gap-1" role="group" aria-label="포즈 출처">
-          <span className="mr-1 text-[0.66rem] font-semibold text-fg-3">출처</span>
+          <span className="mr-1 text-xs font-semibold text-fg-3">출처</span>
           <StudioToggleChip active={source === "all"} onClick={() => handleSourceChange("all")}>
             전체 {sourceCounts.all}
           </StudioToggleChip>
@@ -351,7 +351,7 @@ export function StudioMannequinPoseSection({
         </div>
         {source !== "hand" ? (
           <div className="flex flex-wrap items-center gap-1" role="group" aria-label="포즈 분류">
-            <span className="mr-1 text-[0.66rem] font-semibold text-fg-3">분류</span>
+            <span className="mr-1 text-xs font-semibold text-fg-3">분류</span>
             <StudioToggleChip active={selectedCategory === "all"} onClick={() => onCategorySelect("all")}>
               전체
             </StudioToggleChip>
@@ -369,7 +369,7 @@ export function StudioMannequinPoseSection({
           </div>
         ) : null}
         <div className="flex flex-wrap items-center gap-1" role="group" aria-label="인원수">
-          <span className="mr-1 text-[0.66rem] font-semibold text-fg-3">인원</span>
+          <span className="mr-1 text-xs font-semibold text-fg-3">인원</span>
           {FIGURE_FILTERS.map((meta) => (
             <StudioToggleChip
               key={String(meta.id)}
@@ -385,7 +385,7 @@ export function StudioMannequinPoseSection({
       {isDefaultFilter && recentEntries.length > 0 ? (
         <section aria-label="최근 사용한 포즈">
           <div className="mb-1 flex items-center justify-between">
-            <h4 className="text-[0.68rem] font-bold text-fg-2">최근 사용</h4>
+            <h4 className="text-xs font-bold text-fg-2">최근 사용</h4>
             <button
               type="button"
               onClick={handleClearRecent}
@@ -416,7 +416,7 @@ export function StudioMannequinPoseSection({
       {isDefaultFilter ? (
         <section aria-label="즐겨찾기 포즈">
           <div className="mb-1 flex items-center justify-between gap-2">
-            <h4 className="flex items-center gap-1 text-[0.68rem] font-bold text-fg-2">
+            <h4 className="flex items-center gap-1 text-xs font-bold text-fg-2">
               <Pin size={11} aria-hidden className="text-accent" /> 즐겨찾기
             </h4>
             <StudioWebtoonPoseFavoritesShare
@@ -427,7 +427,7 @@ export function StudioMannequinPoseSection({
             />
           </div>
           {shareMessage ? (
-            <p role="status" aria-live="polite" className="mb-1.5 rounded-lg border border-line bg-card/60 px-2 py-1.5 text-[0.68rem] text-fg-2">
+            <p role="status" aria-live="polite" className="mb-1.5 rounded-lg border border-line bg-card/60 px-2 py-1.5 text-xs text-fg-2">
               {shareMessage}
             </p>
           ) : null}
@@ -445,12 +445,12 @@ export function StudioMannequinPoseSection({
               ))}
             </div>
           ) : (
-            <p className="text-[0.66rem] text-fg-3">카드의 핀을 누르면 자주 쓰는 포즈가 여기에 모여요.</p>
+            <p className="text-xs text-fg-3">카드의 핀을 누르면 자주 쓰는 포즈가 여기에 모여요.</p>
           )}
         </section>
       ) : null}
 
-      <p className="text-[0.66rem] text-fg-3" role="status">
+      <p className="text-xs text-fg-3" role="status">
         결과 {results.length}개
         {source === "hand" ? ". 손 포즈는 지금 몸 포즈를 그대로 두고 손 모양만 바꿔요." : ""}
       </p>
@@ -477,14 +477,14 @@ export function StudioMannequinPoseSection({
             <button
               type="button"
               onClick={handleResetFilters}
-              className={buttonClass({ size: "sm", variant: "outline", className: "text-[0.7rem]" })}
+              className={buttonClass({ size: "sm", variant: "outline", className: "text-xs" })}
             >
               출처, 분류, 인원 필터 풀기
             </button>
           ) : null}
         </div>
       ) : null}
-      <p className="text-[0.66rem] text-fg-3">
+      <p className="text-xs text-fg-3">
         {lastApplied
           ? `${lastApplied.label} 포즈를 적용했어요. 위의 되돌리기 버튼으로 이전 포즈로 돌아갈 수 있어요.`
           : "아직 적용된 포즈가 없어요. 카드를 클릭해 보세요."}
@@ -495,7 +495,7 @@ export function StudioMannequinPoseSection({
           className={`flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs font-bold text-fg select-none hover:bg-raised/80 transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none ${STUDIO_FOCUS_RING}`}
         >
           <span>손 포즈 프리셋</span>
-          <span className="text-[0.68rem] font-normal tabular-nums text-fg-3">
+          <span className="text-xs font-normal tabular-nums text-fg-3">
             5손가락 세부 각도·스캐너
           </span>
         </summary>

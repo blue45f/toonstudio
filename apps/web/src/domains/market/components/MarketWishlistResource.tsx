@@ -106,7 +106,7 @@ export function MarketWishlistResource({
                       aria-pressed={assigned}
                       onClick={() => onToggleInCollection(collection.id, resourceId)}
                       className={cn(
-                        "min-h-6 rounded-full border px-2 py-0.5 text-[11px] font-semibold transition-colors",
+                        "min-h-6 rounded-full border px-2 py-0.5 text-xs font-semibold transition-colors",
                         assigned
                           ? "border-accent bg-accent-soft text-accent"
                           : "border-line bg-card text-fg-3 hover:text-fg",

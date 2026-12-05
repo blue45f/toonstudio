@@ -1,5 +1,5 @@
 import {
-  Camera, CheckCircle2, Eye, LampDesk, Layers, Monitor, Moon, ShieldAlert, Sparkles, Sun, Sunset, Users, Wand2,
+  Camera, CheckCircle2, Eye, LampDesk, Layers, Monitor, Moon, ShieldAlert, Compass, Sun, Sunset, Users, Wand2,
 } from "lucide-react";
 
 import {
@@ -513,7 +513,7 @@ export function VirtualWorkdeskTabView({
           data-testid="advance-pomodoro-btn"
           onClick={onAdvancePomodoro}
         >
-          <Sparkles size={15} aria-hidden="true" />
+          <Compass size={15} aria-hidden="true" />
           50/10 포모도로 다음 단계
         </button>
       </div>

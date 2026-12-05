@@ -10,7 +10,7 @@ export function FortuneCampusDirectory({ group, onSelect }: {
   const locale = useI18n((state) => state.lang.startsWith("ko") ? "ko" : "en");
   // 캠퍼스 착지의 첫 장면 — 관측소 밤 장면을 전폭 밴드로 깔고 제목·방 내비를
   // 그 위에 얹는다 (웨이브 20 무대 구도 교체, 스타일은 campus.css).
-  return <header className="fortune-campus-directory">
+  return <header className="fortune-campus-directory bg-scrim text-on-scrim">
     <div className="fortune-campus-directory-scene" aria-hidden="true">
       <FortuneSceneArt theme="violet" fill />
     </div>

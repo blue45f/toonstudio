@@ -62,7 +62,7 @@ export function EngineeringHubStart({ className }: { readonly className?: string
 
   return (
     <section className={className} aria-labelledby="engineering-start-title">
-      <h2 id="engineering-start-title" className="mt-2 text-balance text-2xl font-black tracking-tight text-fg sm:text-3xl">
+      <h2 id="engineering-start-title" className="mt-2 text-balance text-2xl font-bold tracking-tight text-fg sm:text-3xl">
         {bi("처음이라면 여기서 시작: 구조와 재료", "New here? Start with the structure and the materials")}
       </h2>
       <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
@@ -83,7 +83,7 @@ export function EngineeringHubStart({ className }: { readonly className?: string
                 className="group flex min-h-11 w-full flex-col gap-3 rounded-3xl border border-accent/40 bg-accent-soft/25 p-5 transition-colors hover:border-accent hover:bg-accent-soft/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 <span className="flex items-center justify-between gap-3">
-                  <span className="inline-flex items-center gap-2 rounded-full border border-accent/40 bg-card/70 px-3 py-1 text-xs font-black text-accent">
+                  <span className="inline-flex items-center gap-2 rounded-full bg-card/85 px-3 py-1 text-xs font-bold text-accent">
                     <Icon size={14} aria-hidden="true" />
                     {bi(entry.role.ko, entry.role.en)}
                   </span>
@@ -95,7 +95,7 @@ export function EngineeringHubStart({ className }: { readonly className?: string
                   ) : null}
                 </span>
                 <span className="grid gap-2">
-                  <span className="text-xl font-black tracking-tight text-fg group-hover:text-accent sm:text-2xl">{bi(entry.title.ko, entry.title.en)}</span>
+                  <span className="text-xl font-bold tracking-tight text-fg group-hover:text-accent sm:text-2xl">{bi(entry.title.ko, entry.title.en)}</span>
                   {page.question ? <span className="text-sm font-bold leading-6 text-fg">{bi(page.question.ko, page.question.en)}</span> : null}
                   <span className="text-sm leading-6 text-fg-2">{bi(entry.hook.ko, entry.hook.en)}</span>
                 </span>
@@ -124,16 +124,16 @@ function RouteStepRow({ step }: { readonly step: ReadingRouteStep }) {
     <li>
       <Link
         href={readingStepHref(step)}
-        className="group flex min-h-11 items-start gap-3 rounded-2xl border border-line/60 bg-panel/50 p-3 transition-colors hover:border-accent/45 hover:bg-raised/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className="group flex min-h-11 items-start gap-3 rounded-2xl bg-raised/60 p-3 transition-colors hover:bg-[var(--spectrum-pigment-3d-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
-        <span className="grid size-8 shrink-0 place-items-center rounded-xl border border-line bg-card text-fg-3 group-hover:text-accent">
+        <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-card/85 text-fg-3 transition-colors group-hover:text-[var(--spectrum-pigment-3d)]">
           <Icon size={16} aria-hidden="true" />
         </span>
         <span className="grid min-w-0 gap-0.5">
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-black text-fg group-hover:text-accent">
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-bold text-fg transition-colors group-hover:text-[var(--spectrum-pigment-3d)]">
             {stepLabelText(step)}
             {step.optional ? (
-              <span className="rounded-full border border-line px-2 py-0.5 text-[0.65rem] font-bold text-fg-3">{bi("필요할 때", "As needed")}</span>
+              <span className="rounded-full bg-card/85 px-2 py-0.5 text-xs font-bold text-fg-2">{bi("필요할 때", "As needed")}</span>
             ) : null}
             {time ? <span className="text-xs font-bold text-fg-3">{time}</span> : null}
           </span>
@@ -153,17 +153,17 @@ function RouteCard({ route, index }: { readonly route: ReadingRoute; readonly in
       <article aria-labelledby={titleId} className="flex w-full flex-col gap-4 rounded-3xl border border-line/70 bg-card/65 p-5 sm:p-6">
         <header className="grid gap-2">
           <div className="flex items-center justify-between gap-3">
-            <span className="grid size-9 place-items-center rounded-full bg-accent-soft font-display text-sm font-black text-accent" aria-hidden="true">
+            <span className="grid size-9 place-items-center rounded-full bg-accent-soft font-display text-sm font-bold text-accent" aria-hidden="true">
               {ROUTE_MARKS[index] ?? index + 1}
             </span>
             {time.complete ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-panel px-3 py-1 text-xs font-black text-fg-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-raised/70 px-3 py-1 text-xs font-bold text-fg-2">
                 <Clock3 size={13} aria-hidden="true" />
                 {approximateTime(time.minutes)}
               </span>
             ) : null}
           </div>
-          <h3 id={titleId} className="text-xl font-black tracking-tight text-fg">
+          <h3 id={titleId} className="text-xl font-bold tracking-tight text-fg">
             {bi(route.title.ko, route.title.en)}
           </h3>
           <p className="inline-flex items-center gap-2 text-xs font-bold text-accent">
@@ -197,7 +197,7 @@ export function EngineeringReadingRoutes({ className }: { readonly className?: s
 
   return (
     <section className={className} aria-labelledby="engineering-routes-title">
-      <h2 id="engineering-routes-title" className="mt-2 text-balance text-2xl font-black tracking-tight text-fg sm:text-3xl">
+      <h2 id="engineering-routes-title" className="mt-2 text-balance text-2xl font-bold tracking-tight text-fg sm:text-3xl">
         {bi("시간과 목적에 맞는 길 고르기", "Pick the route that fits your time and goal")}
       </h2>
       <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
@@ -223,7 +223,7 @@ export function EngineeringReadingFlow({ className }: { readonly className?: str
 
   return (
     <section className={className} aria-labelledby="engineering-flow-title">
-      <h2 id="engineering-flow-title" className="mt-2 text-balance text-2xl font-black tracking-tight text-fg sm:text-3xl">
+      <h2 id="engineering-flow-title" className="mt-2 text-balance text-2xl font-bold tracking-tight text-fg sm:text-3xl">
         {bi("한 장으로 보는 읽는 순서", "The reading order at a glance")}
       </h2>
       <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">

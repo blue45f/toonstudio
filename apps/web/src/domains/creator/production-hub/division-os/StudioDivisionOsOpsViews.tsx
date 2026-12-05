@@ -157,7 +157,7 @@ export function WorkerInboxView({
                   {slice.lease ? slice.lease.holderName : slice.status.toUpperCase()}
                 </span>
               </div>
-              <p className="mt-1 text-[11px] text-fg-2 [word-break:keep-all]">
+              <p className="mt-1 text-xs text-fg-2 [word-break:keep-all]">
                 {slice.previousCutContext
                   ? bt(slice.previousCutContext.summaryKo, slice.previousCutContext.summaryEn)
                   : bt("첫 구간(이전 컷 없음)", "Opening slice (no previous cut)")}
@@ -198,7 +198,7 @@ export function WorkerInboxView({
               <li key={assetPath} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-canvas p-3 text-xs">
                 <div className="min-w-0 flex-1">
                   <code className="block truncate font-semibold text-fg">{assetPath}</code>
-                  <p className="mt-0.5 text-[11px] text-fg-2">
+                  <p className="mt-0.5 text-xs text-fg-2">
                     {lock
                       ? bt(`${lock.holderName} 단독 점유 중`, `Locked exclusively by ${lock.holderName}`)
                       : bt("잠금 없음 · 체크아웃 가능", "Unlocked · Available for checkout")}
@@ -396,7 +396,7 @@ export function OutsourceRoyaltyDeskView({
             <p className="divos-num text-xs text-fg-2">
               Token: <code>{scopedLink.token}</code> · {scopedLink.sliceId} ({scopedLink.allowedFolders.join(", ")})
             </p>
-            <p className="mt-0.5 text-[11px] text-fg-3 [word-break:keep-all]">{scopedLinkStatusText}</p>
+            <p className="mt-0.5 text-xs text-fg-3 [word-break:keep-all]">{scopedLinkStatusText}</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <button type="button" className="divos-action-btn" onClick={onIssueOutsourceLink}>

@@ -114,7 +114,7 @@ export function PlayCover({
       {!mystery && !showImg && (
         <div className="absolute inset-0 grid place-items-center p-3">
           <span
-            className="text-center font-black [word-break:keep-all]"
+            className="text-center font-bold [word-break:keep-all]"
             style={{
               fontSize: titleFont(title.length, big),
               color: "rgba(255,255,255,0.95)",
@@ -146,7 +146,7 @@ export function PlayCover({
       {mystery && !revealed && (
         <div
           aria-hidden
-          className="absolute inset-0 grid place-items-center font-black text-white/90"
+          className="absolute inset-0 grid place-items-center font-bold text-on-scrim/90"
           style={{ fontSize: big ? 72 : 44, textShadow: "0 2px 12px rgba(0,0,0,0.6)" }}
         >
           ?

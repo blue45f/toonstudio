@@ -10,11 +10,11 @@ export interface TarotVisual {
 
 export const TAROT_VISUALS: Record<number, TarotVisual> = Object.fromEntries(
   [
-    [0, 82, "0"], [1, 300, "I"], [2, 255, "II"], [3, 150, "III"],
+    [0, 82, "0"], [1, 245, "I"], [2, 255, "II"], [3, 150, "III"],
     [4, 32, "IV"], [5, 64, "V"], [6, 350, "VI"], [7, 238, "VII"],
     [8, 44, "VIII"], [9, 72, "IX"], [10, 128, "X"], [11, 205, "XI"],
-    [12, 192, "XII"], [13, 322, "XIII"], [14, 172, "XIV"], [15, 18, "XV"],
-    [16, 8, "XVI"], [17, 228, "XVII"], [18, 272, "XVIII"], [19, 88, "XIX"],
+    [12, 192, "XII"], [13, 342, "XIII"], [14, 172, "XIV"], [15, 18, "XV"],
+    [16, 8, "XVI"], [17, 228, "XVII"], [18, 238, "XVIII"], [19, 88, "XIX"],
     [20, 52, "XX"], [21, 142, "XXI"],
   ].map(([motif, hue, roman]) => [motif, { motif, hue, roman }]),
 ) as Record<number, TarotVisual>;
@@ -23,7 +23,7 @@ export function getTarotVisual(id: number): TarotVisual {
   if (Number.isInteger(id) && id >= 22 && id < 78) {
     const suit = Math.floor((id - 22) / 14), rank = (id - 22) % 14;
     const labels = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "P", "Kn", "Q", "K"];
-    return { motif: [1, 14, 11, 21][suit], hue: [38, 235, 305, 142][suit], roman: `${["WANDS", "CUPS", "SWORDS", "PENTACLES"][suit]} · ${labels[rank]}` };
+    return { motif: [1, 14, 11, 21][suit], hue: [38, 235, 348, 142][suit], roman: `${["WANDS", "CUPS", "SWORDS", "PENTACLES"][suit]} · ${labels[rank]}` };
   }
   return TAROT_VISUALS[id] ?? { motif: 17, hue: 42, roman: String(id) };
 }

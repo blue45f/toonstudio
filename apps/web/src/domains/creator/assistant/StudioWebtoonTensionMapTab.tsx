@@ -66,7 +66,7 @@ const bi = (ko: string, en: string): string =>
 
 const CARD_CLASS = "rounded-xl border border-line bg-card/60 p-3";
 const CHIP_CLASS = cn(
-  "inline-flex items-center justify-center rounded-lg border px-2.5 text-[0.65rem] font-bold",
+  "inline-flex items-center justify-center rounded-lg border px-2.5 text-xs font-bold",
   STUDIO_EASE,
   STUDIO_FOCUS_RING,
   STUDIO_TOUCH_TARGET,
@@ -206,12 +206,12 @@ export function StudioWebtoonTensionMapTab({
             <Activity className="size-4 text-accent" aria-hidden />
             {bi("텐션 맵: 감정·사건 곡선", "Tension map — emotion & event curve")}
           </h3>
-          <span className="inline-flex shrink-0 items-center gap-1 rounded border border-warn/35 bg-warn/10 px-1.5 py-0.5 text-[0.58rem] font-bold text-warn">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded border border-warn/35 bg-warn/10 px-1.5 py-0.5 text-xs font-bold text-warn">
             <AlertTriangle size={11} aria-hidden />
             {bi("휴리스틱 추정", "Heuristic estimate")}
           </span>
         </div>
-        <p className="text-[0.65rem] text-fg-3">
+        <p className="text-xs text-fg-3">
           {bi(
             "컷마다 감정, 샷 크기, 체류 시간으로 긴장도(0~1)를 계산해 곡선으로 보여 줘요. 계산식과 임계값은 이 저장소가 정한 휴리스틱이며 공식 가이드나 독자 실험으로 검증한 값이 아니에요. 작품의 호흡을 훑어보는 참고용으로만 쓰세요.",
             "Each cut's tension (0–1) is estimated from its emotion, shot size and dwell time and drawn as a curve. The formula and thresholds are this repository's own heuristics, not values verified by an official guide or reader testing. Use them only as a rough look at your episode's rhythm.",
@@ -239,7 +239,7 @@ export function StudioWebtoonTensionMapTab({
             )}
           />
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p id={`${scriptId}-hint`} className="min-w-0 flex-1 text-[0.62rem] text-fg-3">
+            <p id={`${scriptId}-hint`} className="min-w-0 flex-1 text-xs text-fg-3">
               {bi(
                 "대본은 이 기기 안에서만 분석하고 어디에도 보내지 않아요.",
                 "The script is analysed on this device only and never sent anywhere.",
@@ -247,7 +247,7 @@ export function StudioWebtoonTensionMapTab({
             </p>
             {sampleButton}
           </div>
-          <p className="text-[0.62rem] text-fg-3">
+          <p className="text-xs text-fg-3">
             {formatI18nTemplate(
               bi(
                 "대본에는 실제 높이·간격이 없어 컷 높이 비율 × {height}px, 컷 사이 여백 {gutter}px로 가정해 체류 시간을 계산해요(휴리스틱).",
@@ -263,19 +263,19 @@ export function StudioWebtoonTensionMapTab({
       ) : (
         <div className="flex flex-wrap items-center gap-2">
           {panels.length > 0 ? (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded border border-good/35 bg-good/10 px-1.5 py-0.5 text-[0.58rem] font-bold text-good">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded border border-good/35 bg-good/10 px-1.5 py-0.5 text-xs font-bold text-good">
               <CheckCircle2 size={11} aria-hidden />
               {formatI18nTemplate(bi("실제 원고 컷 {n}개 분석", "Analysing {n} real manuscript panels"), {
                 n: panels.length,
               })}
             </span>
           ) : (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded border border-warn/35 bg-warn/10 px-1.5 py-0.5 text-[0.58rem] font-bold text-warn">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded border border-warn/35 bg-warn/10 px-1.5 py-0.5 text-xs font-bold text-warn">
               <AlertTriangle size={11} aria-hidden />
               {bi("현재 원고에서 컷을 찾지 못함", "No panels found in the current manuscript")}
             </span>
           )}
-          <span className="min-w-0 flex-1 text-[0.62rem] text-fg-3">
+          <span className="min-w-0 flex-1 text-xs text-fg-3">
             {bi(
               "원고의 컷에는 감정·샷 정보가 없어 체류 시간(실제 높이와 여백)만으로 계산하고, 절정 후보는 표시하지 않아요.",
               "Manuscript panels carry no emotion or shot data, so only dwell time (real heights and gaps) is used and no climax candidates are shown.",
@@ -391,7 +391,7 @@ function TensionMapBody(props: {
   return (
     <>
       {truncated ? (
-        <p role="status" className="rounded-lg border border-warn/35 bg-warn/10 p-2 text-[0.65rem] text-warn">
+        <p role="status" className="rounded-lg border border-warn/35 bg-warn/10 p-2 text-xs text-warn">
           {formatI18nTemplate(
             bi(
               "컷이 {max}개를 넘어 앞의 {max}컷만 분석했어요.",
@@ -402,7 +402,7 @@ function TensionMapBody(props: {
         </p>
       ) : null}
       {excluded.length > 0 ? (
-        <p role="status" className="rounded-lg border border-line bg-card/60 p-2 text-[0.65rem] text-fg-3">
+        <p role="status" className="rounded-lg border border-line bg-card/60 p-2 text-xs text-fg-3">
           {formatI18nTemplate(
             bi(
               "계산할 근거가 없어 곡선에서 뺀 컷이 {n}개 있어요.",
@@ -413,7 +413,7 @@ function TensionMapBody(props: {
         </p>
       ) : null}
 
-      <p id={props.summaryId} data-testid="tension-summary" className="text-[0.7rem] font-semibold text-fg-2">
+      <p id={props.summaryId} data-testid="tension-summary" className="text-xs font-semibold text-fg-2">
         {summarizeTensionMap(view.result)}
       </p>
 

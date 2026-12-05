@@ -22,7 +22,7 @@ import {
   KeyRound,
   Merge,
   Scissors,
-  Sparkles,
+  Compass,
   Trash2,
   TriangleAlert,
   Upload,
@@ -93,7 +93,7 @@ function SpeakerSourceBadge({ source }: { source: NovelSpeakerSource }) {
         ? "border-cool/40 bg-cool/10 text-cool"
         : "border-line bg-raised text-fg-3";
   return (
-    <span className={`rounded-full border px-1.5 py-0.5 text-[0.62rem] font-semibold ${tone}`}>
+    <span className={`rounded-full border px-1.5 py-0.5 text-xs font-semibold ${tone}`}>
       {SPEAKER_SOURCE_LABEL[source]}
     </span>
   );
@@ -114,13 +114,13 @@ function NovelCutRow({ cut, index, count, speakerOptions, canMerge, onChange, dr
     <li className="rounded-xl border border-line bg-card p-3">
       <div className="flex flex-wrap items-center gap-2">
         <span
-          className={`rounded-full px-2 py-0.5 text-[0.65rem] font-bold ${
+          className={`rounded-full px-2 py-0.5 text-xs font-bold ${
             cut.kind === "dialogue" ? "bg-accent-soft text-accent" : "bg-raised text-fg-2"
           }`}
         >
           {cut.kind === "dialogue" ? "대사" : "지문"}
         </span>
-        <span className="text-[0.65rem] tabular-nums text-fg-3">
+        <span className="text-xs tabular-nums text-fg-3">
           컷 {index + 1}/{count}
         </span>
         <span className="ml-auto flex items-center gap-1">
@@ -179,7 +179,7 @@ function NovelCutRow({ cut, index, count, speakerOptions, canMerge, onChange, dr
 
       {cut.kind === "dialogue" ? (
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-1.5 text-[0.68rem] font-semibold text-fg-2">
+          <label className="flex items-center gap-1.5 text-xs font-semibold text-fg-2">
             화자
             <select
               aria-label={`컷 ${index + 1} 화자`}
@@ -202,7 +202,7 @@ function NovelCutRow({ cut, index, count, speakerOptions, canMerge, onChange, dr
           </label>
           <SpeakerSourceBadge source={cut.speakerSource} />
           {cut.speakerSource === "inferred" ? (
-            <span className="text-[0.65rem] text-fg-3">
+            <span className="text-xs text-fg-3">
               원문 패턴으로 추정한 화자예요. 틀리면 바꿔 주세요.
             </span>
           ) : null}
@@ -347,14 +347,14 @@ export function StudioNovelConvertPanel({
         className="mt-4 rounded-xl border border-line bg-card p-3"
       >
         <div className="flex flex-wrap items-center gap-2">
-          <Sparkles size={14} className="text-accent" aria-hidden />
+          <Compass size={14} className="text-accent" aria-hidden />
           <h4 className="text-xs font-bold text-fg">AI 장면 감지 보강</h4>
           {aiTextReady ? (
-            <span className="rounded-full border border-good/40 bg-good/10 px-2 py-0.5 text-[0.65rem] font-semibold text-good">
+            <span className="rounded-full border border-good/40 bg-good/10 px-2 py-0.5 text-xs font-semibold text-good">
               텍스트 AI 키 등록됨
             </span>
           ) : (
-            <span className="rounded-full border border-line bg-raised px-2 py-0.5 text-[0.65rem] font-semibold text-fg-3">
+            <span className="rounded-full border border-line bg-raised px-2 py-0.5 text-xs font-semibold text-fg-3">
               키 없음 — 규칙 기반만 동작
             </span>
           )}
@@ -406,7 +406,7 @@ export function StudioNovelConvertPanel({
             />
           </label>
           <span
-            className={`text-[0.68rem] tabular-nums ${
+            className={`text-xs tabular-nums ${
               sourceText.length > NOVEL_SOURCE_MAX_CHARS ? "font-bold text-bad" : "text-fg-3"
             }`}
           >
@@ -439,7 +439,7 @@ export function StudioNovelConvertPanel({
               {parseResult.stats.dialogueCount}개 · 지문 {parseResult.stats.actionCount}개
             </span>
             {unknownDialogueCount > 0 ? (
-              <span className="rounded-full border border-bad/40 bg-bad/10 px-2 py-0.5 text-[0.65rem] font-semibold text-bad">
+              <span className="rounded-full border border-bad/40 bg-bad/10 px-2 py-0.5 text-xs font-semibold text-bad">
                 화자 미상 대사 {unknownDialogueCount}개
               </span>
             ) : null}
@@ -457,7 +457,7 @@ export function StudioNovelConvertPanel({
           {speakers.length > 0 ? (
             <div className="mt-4 rounded-xl border border-line bg-card p-3">
               <h4 className="text-xs font-bold text-fg">등장인물 연결</h4>
-              <p className="mt-0.5 text-[0.68rem] leading-relaxed text-fg-3">
+              <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
                 화자 이름을 캐릭터 사전의 인물과 연결하면 작가실 대사에 인물로 반영돼요. 연결하지
                 않은 화자는 이름 없이 대사만 반영돼요.
               </p>
@@ -470,7 +470,7 @@ export function StudioNovelConvertPanel({
                   return (
                     <li key={speaker.name} className="flex flex-wrap items-center gap-2">
                       <span className="min-w-16 text-xs font-semibold text-fg">{speaker.name}</span>
-                      <span className="text-[0.68rem] text-fg-3">
+                      <span className="text-xs text-fg-3">
                         대사 {speaker.dialogueCount}개
                         {speaker.inferredCount > 0 ? ` · 추정 ${speaker.inferredCount}개 포함` : ""}
                       </span>
@@ -545,7 +545,7 @@ export function StudioNovelConvertPanel({
                     setDraft((current) => (current ? renameNovelScene(current, scene.id, value) : current));
                   }}
                 />
-                <span className="text-[0.68rem] text-fg-3">컷 {scene.cuts.length}개</span>
+                <span className="text-xs text-fg-3">컷 {scene.cuts.length}개</span>
               </div>
               <ul className="mt-2 space-y-2">
                 {scene.cuts.map((cut, cutIndex) => (

@@ -88,7 +88,7 @@ export function FortuneSajuResult({
               {/* 오행 게이지 바 */}
               <div className="h-2 w-full rounded-full bg-card overflow-hidden">
                 <div
-                  className={cn("h-full rounded-full transition-all duration-500", el.col.dot)}
+                  className={cn("h-full rounded-full transition-[background-color,border-color,color,transform,opacity] duration-500", el.col.dot)}
                   style={{ width: `${el.ratio}%` }}
                 />
               </div>
@@ -117,12 +117,12 @@ export function FortuneSajuResult({
               style={{ backgroundImage: "radial-gradient(oklch(1 0 0 / 0.06) 1px, transparent 1.4px)", backgroundSize: "7px 7px" }}
             />
             {/* 干支 도장 워터마크 */}
-            <span aria-hidden className="pointer-events-none absolute -right-1 -top-2 select-none font-display text-5xl font-black opacity-10" style={{ color: "var(--char-accent)" }}>
+            <span aria-hidden className="pointer-events-none absolute -right-1 -top-2 select-none font-display text-5xl font-bold opacity-10" style={{ color: "var(--char-accent)" }}>
               {y.kanji}
             </span>
             <div className="relative">
               <div className="flex items-center justify-between">
-                <span className="rounded-full px-2 py-0.5 text-[10px] font-bold" style={{ background: "var(--char-accent)", color: "var(--color-on-accent)" }}>
+                <span className="rounded-full px-2 py-0.5 text-xs font-bold" style={{ background: "var(--char-accent)", color: "var(--color-on-accent)" }}>
                   {i === 0 ? "올해의 운세 · 세운" : "내년 미리보기"}
                 </span>
                 <span className="text-xs text-fg-3">{y.year} {y.kanji}年</span>

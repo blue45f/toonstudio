@@ -303,7 +303,7 @@ export function StudioBrushLabPage() {
         />
         <div className="relative z-10 flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-4xl">
-            <p className="inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent-soft/45 px-3 py-1 text-[0.68rem] font-black uppercase tracking-wide text-accent">
+            <p className="inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent-soft/45 px-3 py-1 text-xs font-bold uppercase tracking-wide text-accent">
               <img
                 src="/brand/luminous-atelier-20261114/icon-studio-pen-ink.webp"
                 alt=""
@@ -314,7 +314,7 @@ export function StudioBrushLabPage() {
               />
               BRUSH STUDIO · LUMINOUS ATELIER
             </p>
-            <h1 className="mt-2 text-pretty text-2xl font-black tracking-tight text-fg sm:text-4xl">
+            <h1 className="mt-2 text-pretty text-2xl font-bold tracking-tight text-fg sm:text-4xl">
               {isKo ? <>{context.workspaceTitle}</> : contextEn.title}
             </h1>
             <p className="mt-2 text-sm leading-6 text-fg-2">
@@ -344,7 +344,7 @@ export function StudioBrushLabPage() {
 
         {isRemixContext ? (
           <div className="relative z-10 mt-5 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-2xl border border-accent/35 bg-accent/10 px-4 py-3" role="status">
-            <span className="inline-flex items-center gap-1.5 text-xs font-black text-accent">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-accent">
               <GitFork size={14} aria-hidden />
               {pickLang("리믹스 작업 중", "Remix in progress")}
             </span>
@@ -362,15 +362,15 @@ export function StudioBrushLabPage() {
         <figure className="relative mt-4"><img src={heroArt.src} srcSet={heroArt.srcSet} sizes="(max-width: 1920px) 100vw, 1856px" width={1680} height={560} alt={heroArt.alt} loading="lazy" decoding="async" className="block aspect-[3/1] w-full rounded-2xl object-cover" /><figcaption className="mt-1 text-xs text-fg-3">{pickLang("브러시 엔진 · 필압·질감 아틀리에 일러스트", "Brush engine · pressure and texture atelier illustration")}</figcaption></figure>
         <section className="mt-6 grid gap-2 md:grid-cols-2" aria-label={pickLang("브러시 스튜디오 편집 깊이", "Brush Studio editing depth")}>
           <article className="rounded-2xl border border-line bg-panel/45 p-4">
-            <span className="text-[0.62rem] font-black uppercase tracking-wide text-fg-3">QUICK</span>
-            <h2 className="mt-1 text-sm font-black text-fg">{pickLang(STUDIO_BRUSH_LABELS.editCurrent, "Quick Canvas Brush Edit")}</h2>
+            <span className="text-xs font-bold uppercase tracking-wide text-fg-3">QUICK</span>
+            <h2 className="mt-1 text-sm font-bold text-fg">{pickLang(STUDIO_BRUSH_LABELS.editCurrent, "Quick Canvas Brush Edit")}</h2>
             <p className="mt-1 text-xs leading-5 text-fg-3">
               {pickLang("캔버스 안에서 크기·필압·펜촉·질감을 빠르게 조절해요. 현재 작업을 끊지 않는 간편 모드예요.", "Adjust size, pressure, nib, and grain right inside the canvas without interrupting drawing.")}
             </p>
           </article>
           <article aria-current="page" className="rounded-2xl border border-accent/45 bg-accent/10 p-4">
-            <span className="text-[0.62rem] font-black uppercase tracking-wide text-accent">FULL · CURRENT</span>
-            <h2 className="mt-1 text-sm font-black text-fg">{pickLang(`${STUDIO_BRUSH_LABELS.product} · ${STUDIO_BRUSH_LABELS.fullEditor}`, "Brush Studio · Full Editor")}</h2>
+            <span className="text-xs font-bold uppercase tracking-wide text-accent">FULL · CURRENT</span>
+            <h2 className="mt-1 text-sm font-bold text-fg">{pickLang(`${STUDIO_BRUSH_LABELS.product} · ${STUDIO_BRUSH_LABELS.fullEditor}`, "Brush Studio · Full Editor")}</h2>
             <p className="mt-1 text-xs leading-5 text-fg-3">
               {pickLang("시작점 선택, 실제 입력 시험, A/B 비교, 재료·물리·패턴·엔진 구성과 저장을 한 화면에서 진행해요.", "Choose recipes, test live stylus strokes, run A/B comparisons, and configure material physics in one studio.")}
             </p>
@@ -384,7 +384,7 @@ export function StudioBrushLabPage() {
                 <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
                   <Icon size={15} aria-hidden />
                 </span>
-                <span className="text-[0.62rem] font-black text-accent">STEP {number}</span>
+                <span className="text-xs font-bold text-accent">STEP {number}</span>
               </div>
               <strong className="mt-3 block text-sm text-fg">{pickLang(title, enTitle)}</strong>
               <span className="mt-1 block text-xs leading-5 text-fg-3">{pickLang(description, enDescription)}</span>
@@ -404,7 +404,7 @@ export function StudioBrushLabPage() {
                 "Default editing focuses on recipes, A/B comparison, material, stylus input, and patterns. Enable expert mode to inspect engine passes, physics nodes, and runtime cost.",
               )}
             </p>
-            <div className="mt-3 flex flex-wrap gap-1.5 text-[0.65rem] font-semibold text-fg-3">
+            <div className="mt-3 flex flex-wrap gap-1.5 text-xs font-semibold text-fg-3">
               {([
                 ["필압·기울기", "Pressure & Tilt"],
                 ["종이·재질", "Paper & Grain"],
@@ -425,31 +425,31 @@ export function StudioBrushLabPage() {
           data-testid="brush-lab-competitor-matching"
           className="mt-4 rounded-2xl border border-accent/25 bg-accent/5 p-3.5"
         >
-          <p className="text-[0.65rem] font-black uppercase tracking-wide text-accent">
+          <p className="text-xs font-bold uppercase tracking-wide text-accent">
             {pickLang("COMPETITOR 1:1 MATCHING GUIDE · 익숙한 타사 브러시 그대로 시작하기", "COMPETITOR 1:1 MATCHING GUIDE · START WITH FAMILIAR STUDIO BRUSHES")}
           </p>
           <div className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
             <div className="rounded-xl border border-line bg-card/85 px-3 py-2">
               <strong className="block text-xs font-bold text-fg">{pickLang("클립스튜디오 리얼 G펜·마루펜", "Clip Studio Real G-Pen & Maru")}</strong>
-              <span className="mt-0.5 block text-[0.68rem] leading-4 text-fg-3">
+              <span className="mt-0.5 block text-xs leading-4 text-fg-3">
                 {pickLang("→ 리얼 G펜 · 서브픽셀 칼선 (구심 Catmull 곡률 보간 + 서브픽셀 SDF AA)", "-> Real G-Pen · Subpixel AA (Centripetal Catmull + Subpixel SDF AA)")}
               </span>
             </div>
             <div className="rounded-xl border border-line bg-card/85 px-3 py-2">
               <strong className="block text-xs font-bold text-fg">{pickLang("프로크리에이트 6B 연필·시럽 잉크", "Procreate 6B Pencil & Syrup Ink")}</strong>
-              <span className="mt-0.5 block text-[0.68rem] leading-4 text-fg-3">
+              <span className="mt-0.5 block text-xs leading-4 text-fg-3">
                 {pickLang("→ 6B 틸트 그래파이트 (저고도 기울기 측면 셰이딩 + 판화지 요철 침착)", "-> 6B Tilt Graphite (Low-angle tilt shading + printmaking tooth)")}
               </span>
             </div>
             <div className="rounded-xl border border-line bg-card/85 px-3 py-2">
               <strong className="block text-xs font-bold text-fg">{pickLang("사이툴(SAI) 연필·수채 블렌더", "Paint Tool SAI Pencil & Water Blender")}</strong>
-              <span className="mt-0.5 block text-[0.68rem] leading-4 text-fg-3">
+              <span className="mt-0.5 block text-xs leading-4 text-fg-3">
                 {pickLang("→ 샤프·수채 혼색 브러시 (S-1~S-7 견인줄 평활화 + K/S 감산 혼색)", "-> Sharp & Water Mix Brush (Pulled-string stabilizer + K/S pigment mix)")}
               </span>
             </div>
             <div className="rounded-xl border border-line bg-card/85 px-3 py-2">
               <strong className="block text-xs font-bold text-fg">{pickLang("리벨 7·크리타 습식 수채·유화", "Rebelle 7 & Krita Wet Media")}</strong>
-              <span className="mt-0.5 block text-[0.68rem] leading-4 text-fg-3">
+              <span className="mt-0.5 block text-xs leading-4 text-fg-3">
                 {pickLang("→ 모세관 꽃양배추 수채 / 원심 강모 임파스토 믹서 (커피링·부채꼴 강모)", "-> Capillary Cauliflower Wash & Centrifugal Impasto Bristle")}
               </span>
             </div>
@@ -731,8 +731,8 @@ export function StudioBrushLabPage() {
           className="overflow-hidden rounded-[1.75rem] border border-line bg-card/55 p-5 shadow-sm sm:p-7"
         >
           <div className="max-w-4xl">
-            <p className="text-[0.68rem] font-black uppercase tracking-wide text-accent">TEXTURE · TONE LAB</p>
-            <h2 className="mt-2 text-xl font-black tracking-tight text-fg sm:text-2xl">
+            <p className="text-xs font-bold uppercase tracking-wide text-accent">TEXTURE · TONE LAB</p>
+            <h2 className="mt-2 text-xl font-bold tracking-tight text-fg sm:text-2xl">
               {pickLang("질감·톤 실험실", "Texture & Tone Lab")}
             </h2>
             <p className="mt-2 max-w-3xl text-sm leading-7 text-fg-2">

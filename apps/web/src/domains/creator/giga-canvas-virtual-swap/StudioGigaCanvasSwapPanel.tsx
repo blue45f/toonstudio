@@ -319,7 +319,7 @@ export function StudioGigaCanvasSwapPanel(props: StudioGigaCanvasSwapPanelProps)
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="font-bold text-fg [word-break:keep-all]">{pick("초거대 캔버스 프리셋 4종", "4 Giga-Canvas Presets")}</span>
-          <span className="font-mono text-[11px] text-fg-3 tabular-nums">
+          <span className="font-mono text-xs text-fg-3 tabular-nums">
             {pick(`원본 비압축 ${formatMiB(swapPlan.naiveUncompressedMiB)} · 타일 ${swapPlan.totalVirtualTiles.toLocaleString("en-US")}개`, `Naive ${formatMiB(swapPlan.naiveUncompressedMiB)} · ${swapPlan.totalVirtualTiles.toLocaleString("en-US")} tiles`)}
           </span>
         </div>
@@ -330,9 +330,9 @@ export function StudioGigaCanvasSwapPanel(props: StudioGigaCanvasSwapPanelProps)
               <button key={preset.id} type="button" data-testid={`preset-card-${preset.id}`} aria-pressed={isSelected} onClick={() => handleSelectPreset(preset.id)} className={`${isSelected ? BTN_ACTIVE : BTN_OUTLINE} flex-col items-stretch justify-between p-3 text-left`}>
                 <div className="flex w-full items-center justify-between gap-2">
                   <span className="text-xs font-bold text-fg [word-break:keep-all]">{isEn ? preset.shortLabelEn : preset.shortLabelKo}</span>
-                  <span className="rounded border border-line bg-canvas px-1.5 py-0.5 font-mono text-[10px] text-fg-2 tabular-nums">{preset.layerCount}L</span>
+                  <span className="rounded border border-line bg-canvas px-1.5 py-0.5 font-mono text-xs text-fg-2 tabular-nums">{preset.layerCount}L</span>
                 </div>
-                <span className="mt-1 text-[11px] font-normal text-fg-2 tabular-nums [word-break:keep-all]">{isEn ? preset.specLabelEn : preset.specLabelKo}</span>
+                <span className="mt-1 text-xs font-normal text-fg-2 tabular-nums [word-break:keep-all]">{isEn ? preset.specLabelEn : preset.specLabelKo}</span>
               </button>
             );
           })}
@@ -345,7 +345,7 @@ export function StudioGigaCanvasSwapPanel(props: StudioGigaCanvasSwapPanelProps)
             <Cpu className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             <span>{pick("기기 메모리 예산 (Soft 78% / Hard 90% Fail-Closed)", "Device Memory Budget (Soft 78% / Hard 90% Fail-Closed)")}</span>
           </div>
-          <span data-testid="watermark-state-badge" className={`rounded-md border px-2 py-0.5 font-mono text-[10px] font-bold ${watermarkToneClass(swapPlan.watermarkState)}`}>
+          <span data-testid="watermark-state-badge" className={`rounded-md border px-2 py-0.5 font-mono text-xs font-bold ${watermarkToneClass(swapPlan.watermarkState)}`}>
             {watermarkLabel(swapPlan.watermarkState, isEn)}
           </span>
         </div>
@@ -356,7 +356,7 @@ export function StudioGigaCanvasSwapPanel(props: StudioGigaCanvasSwapPanelProps)
             return (
               <button key={profile.id} type="button" data-testid={`budget-btn-${profile.budgetGb}`} aria-pressed={isSelected} onClick={() => handleSelectBudget(profile.budgetGb)} className={`${isSelected ? BTN_ACTIVE : BTN_OUTLINE} flex-col items-start justify-center px-3 py-2 text-left`}>
                 <span className="text-xs font-bold tabular-nums">{isEn ? profile.labelEn : profile.labelKo}</span>
-                <span className="font-mono text-[10px] font-normal text-fg-3 tabular-nums">VRAM {profile.vramCapMiB} · RAM {profile.ramCapMiB}MiB</span>
+                <span className="font-mono text-xs font-normal text-fg-3 tabular-nums">VRAM {profile.vramCapMiB} · RAM {profile.ramCapMiB}MiB</span>
               </button>
             );
           })}
@@ -366,28 +366,28 @@ export function StudioGigaCanvasSwapPanel(props: StudioGigaCanvasSwapPanelProps)
           <div className="space-y-1">
             <div className="flex items-center justify-between text-xs">
               <label htmlFor={scrollSliderId} className="font-semibold text-fg [word-break:keep-all]">{pick("스크롤 위치", "Scroll Position")}</label>
-              <span data-testid="readout-scroll-position" className="font-mono text-[11px] font-bold text-fg-2 tabular-nums">{scrollPositionPct}%</span>
+              <span data-testid="readout-scroll-position" className="font-mono text-xs font-bold text-fg-2 tabular-nums">{scrollPositionPct}%</span>
             </div>
             <input id={scrollSliderId} data-testid="slider-scroll-position" type="range" min={0} max={100} step={1} value={scrollPositionPct} className="w-full accent-accent" onChange={(e) => { const v = Number(e.target.value); setScrollPositionPct(v); emitPlanUpdate({ scrollPositionPct: v }, `뷰포트 스크롤 위치를 ${v}%로 이동했다.`, `Moved viewport scroll to ${v}%.`); }} />
           </div>
           <div className="space-y-1">
             <div className="flex items-center justify-between text-xs">
               <label htmlFor={zoomSliderId} className="font-semibold text-fg [word-break:keep-all]">{pick("줌 배율 · MIP", "Zoom · MIP")}</label>
-              <span data-testid="readout-zoom" className="font-mono text-[11px] font-bold text-fg-2 tabular-nums">{zoomPct}% · MIP {swapPlan.selectedMipLevel}</span>
+              <span data-testid="readout-zoom" className="font-mono text-xs font-bold text-fg-2 tabular-nums">{zoomPct}% · MIP {swapPlan.selectedMipLevel}</span>
             </div>
             <input id={zoomSliderId} data-testid="slider-zoom" type="range" min={5} max={1600} step={5} value={zoomPct} className="w-full accent-accent" onChange={(e) => { const v = Number(e.target.value); setZoomPct(v); emitPlanUpdate({ zoomPct: v }, `줌 배율을 ${v}%로 조정했다.`, `Adjusted zoom to ${v}%.`); }} />
           </div>
           <div className="space-y-1">
             <div className="flex items-center justify-between text-xs">
               <label htmlFor={densitySliderId} className="font-semibold text-fg [word-break:keep-all]">{pick("활성 드로잉 밀도", "Active Drawing Density")}</label>
-              <span data-testid="readout-active-density" className="font-mono text-[11px] font-bold text-fg-2 tabular-nums">{activeDensityPct}%</span>
+              <span data-testid="readout-active-density" className="font-mono text-xs font-bold text-fg-2 tabular-nums">{activeDensityPct}%</span>
             </div>
             <input id={densitySliderId} data-testid="slider-active-density" type="range" min={5} max={100} step={1} value={activeDensityPct} className="w-full accent-accent" onChange={(e) => { const v = Number(e.target.value); setActiveDensityPct(v); emitPlanUpdate({ activeDensityPct: v }, `활성 드로잉 밀도를 ${v}%로 조정했다.`, `Adjusted active tile density to ${v}%.`); }} />
           </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5">
-          <span className="text-[11px] font-semibold text-fg-2 [word-break:keep-all]">{pick("스크롤 속도 벡터 (2프레임 선행 프리페치 링)", "Scroll Velocity Vector (2-Frame Prefetch Ring)")}</span>
+          <span className="text-xs font-semibold text-fg-2 [word-break:keep-all]">{pick("스크롤 속도 벡터 (2프레임 선행 프리페치 링)", "Scroll Velocity Vector (2-Frame Prefetch Ring)")}</span>
           <div className="flex flex-wrap gap-1.5">
             {VELOCITY_OPTIONS.map((opt) => (
               <button key={opt.value} type="button" data-testid={`velocity-btn-${opt.value}`} aria-pressed={scrollVelocityPxPerSec === opt.value} onClick={() => { setScrollVelocityPxPerSec(opt.value); emitPlanUpdate({ scrollVelocityPxPerSec: opt.value }, `스크롤 속도를 ${opt.value}px/s로 설정했다.`, `Set scroll velocity to ${opt.value}px/s.`); }} className={scrollVelocityPxPerSec === opt.value ? BTN_ACTIVE : BTN_OUTLINE}>
@@ -400,24 +400,24 @@ export function StudioGigaCanvasSwapPanel(props: StudioGigaCanvasSwapPanelProps)
 
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="flex items-center justify-between text-[11px] font-semibold text-fg-3"><span>{pick("VRAM Hot 점유", "VRAM Hot Usage")}</span><span className="font-mono text-[9.5px]">budget-model</span></div>
+          <div className="flex items-center justify-between text-xs font-semibold text-fg-3"><span>{pick("VRAM Hot 점유", "VRAM Hot Usage")}</span><span className="font-mono text-xs">budget-model</span></div>
           <div data-testid="metric-vram-usage" className="mt-1 font-mono text-sm font-bold text-fg tabular-nums">{swapPlan.vramUsedMiB} / {swapPlan.vramCapMiB} MiB ({swapPlan.vramUtilizationPct}%)</div>
-          <div className="mt-0.5 text-[10px] text-fg-3 tabular-nums">Soft {swapPlan.softWatermarkMiB} · Hard {swapPlan.hardWatermarkMiB} MiB</div>
+          <div className="mt-0.5 text-xs text-fg-3 tabular-nums">Soft {swapPlan.softWatermarkMiB} · Hard {swapPlan.hardWatermarkMiB} MiB</div>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="flex items-center justify-between text-[11px] font-semibold text-fg-3"><span>{pick("OPFS Cold 스필 배치", "OPFS Cold Spill Batch")}</span><HardDrive className="h-3.5 w-3.5 text-fg-3" aria-hidden="true" /></div>
+          <div className="flex items-center justify-between text-xs font-semibold text-fg-3"><span>{pick("OPFS Cold 스필 배치", "OPFS Cold Spill Batch")}</span><HardDrive className="h-3.5 w-3.5 text-fg-3" aria-hidden="true" /></div>
           <div data-testid="metric-opfs-spill" className="mt-1 font-mono text-sm font-bold text-fg tabular-nums">{formatMiB(swapPlan.opfsColdSpillMiB)} · {swapPlan.opfsColdTiles.toLocaleString("en-US")}t</div>
-          <div className="mt-0.5 text-[10px] text-fg-3 tabular-nums">SyncAccessHandle · {swapPlan.opfsColdBatch.syncHandleStripes} stripes · ~{swapPlan.opfsColdBatch.estimatedWriteLatencyMs}ms</div>
+          <div className="mt-0.5 text-xs text-fg-3 tabular-nums">SyncAccessHandle · {swapPlan.opfsColdBatch.syncHandleStripes} stripes · ~{swapPlan.opfsColdBatch.estimatedWriteLatencyMs}ms</div>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="flex items-center justify-between text-[11px] font-semibold text-fg-3"><span>{pick("CoW 0-byte 절감", "CoW 0-Byte Savings")}</span><Database className="h-3.5 w-3.5 text-fg-3" aria-hidden="true" /></div>
+          <div className="flex items-center justify-between text-xs font-semibold text-fg-3"><span>{pick("CoW 0-byte 절감", "CoW 0-Byte Savings")}</span><Database className="h-3.5 w-3.5 text-fg-3" aria-hidden="true" /></div>
           <div data-testid="metric-cow-savings" className="mt-1 font-mono text-sm font-bold text-fg tabular-nums">{formatMiB(swapPlan.cowSentinelSavedMiB)}</div>
-          <div className="mt-0.5 text-[10px] text-fg-3 tabular-nums">{pick(`빈 센티널 ${swapPlan.sparseEmptyTiles.toLocaleString("en-US")} / 전체 ${swapPlan.totalVirtualTiles.toLocaleString("en-US")}`, `${swapPlan.sparseEmptyTiles.toLocaleString("en-US")} empty / ${swapPlan.totalVirtualTiles.toLocaleString("en-US")} total`)}</div>
+          <div className="mt-0.5 text-xs text-fg-3 tabular-nums">{pick(`빈 센티널 ${swapPlan.sparseEmptyTiles.toLocaleString("en-US")} / 전체 ${swapPlan.totalVirtualTiles.toLocaleString("en-US")}`, `${swapPlan.sparseEmptyTiles.toLocaleString("en-US")} empty / ${swapPlan.totalVirtualTiles.toLocaleString("en-US")} total`)}</div>
         </div>
         <div className="rounded-xl border border-good bg-good-soft p-3 text-good">
-          <div className="flex items-center justify-between text-[11px] font-semibold"><span>{pick("뷰포트 Pin 보호 불변식", "Viewport Pin Guard")}</span><Lock className="h-3.5 w-3.5" aria-hidden="true" /></div>
+          <div className="flex items-center justify-between text-xs font-semibold"><span>{pick("뷰포트 Pin 보호 불변식", "Viewport Pin Guard")}</span><Lock className="h-3.5 w-3.5" aria-hidden="true" /></div>
           <div data-testid="metric-viewport-pin" className="mt-1 font-mono text-sm font-bold tabular-nums">{pick(`Pin ${swapPlan.pinnedViewportTiles}t · 방출 ${swapPlan.evictedViewportTileCount}건`, `Pin ${swapPlan.pinnedViewportTiles}t · ${swapPlan.evictedViewportTileCount} evicted`)}</div>
-          <div className="mt-0.5 text-[10px] opacity-85 tabular-nums">{pick(`2F 선행 프리페치 ${swapPlan.prefetchRingTiles}타일 대기`, `2F prefetch ring: ${swapPlan.prefetchRingTiles} tiles`)}</div>
+          <div className="mt-0.5 text-xs opacity-85 tabular-nums">{pick(`2F 선행 프리페치 ${swapPlan.prefetchRingTiles}타일 대기`, `2F prefetch ring: ${swapPlan.prefetchRingTiles} tiles`)}</div>
         </div>
       </div>
 
@@ -430,13 +430,13 @@ export function StudioGigaCanvasSwapPanel(props: StudioGigaCanvasSwapPanelProps)
 
       <div className="space-y-2 rounded-xl border border-line bg-card p-3.5">
         <MemoryAtlasAndHeatmapSvg plan={swapPlan} isEn={isEn} />
-        <div data-testid="opfs-cold-batch-strip" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-canvas px-3 py-2 text-[11px]">
+        <div data-testid="opfs-cold-batch-strip" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-canvas px-3 py-2 text-xs">
           <div className="font-semibold text-fg-2 [word-break:keep-all]">
             {pick("OPFS Cold 스왑 배치", "OPFS Cold Swap Batch")} · <span className="font-mono text-fg">{swapPlan.opfsColdBatch.accessApi}</span>
             {" · "}
             <span className="font-mono text-fg-3">{swapPlan.opfsColdBatch.evictionPolicy}</span>
           </div>
-          <div className="flex flex-wrap items-center gap-1 font-mono text-[10px] text-fg-3 tabular-nums">
+          <div className="flex flex-wrap items-center gap-1 font-mono text-xs text-fg-3 tabular-nums">
             {swapPlan.opfsColdBatch.batchTileKeys.length > 0 ? (
               swapPlan.opfsColdBatch.batchTileKeys.slice(0, 4).map((key) => (
                 <span key={key} className="rounded border border-line bg-raised px-1.5 py-0.5 text-fg-2">{key}</span>
@@ -446,7 +446,7 @@ export function StudioGigaCanvasSwapPanel(props: StudioGigaCanvasSwapPanelProps)
             )}
           </div>
         </div>
-        <p data-testid="honesty-disclosure" className="text-[11px] text-fg-3 [word-break:keep-all]">{isEn ? swapPlan.honestyDisclosureEn : swapPlan.honestyDisclosureKo}</p>
+        <p data-testid="honesty-disclosure" className="text-xs text-fg-3 [word-break:keep-all]">{isEn ? swapPlan.honestyDisclosureEn : swapPlan.honestyDisclosureKo}</p>
       </div>
 
       <div className="space-y-3 rounded-xl border border-line bg-card p-3.5">
@@ -456,7 +456,7 @@ export function StudioGigaCanvasSwapPanel(props: StudioGigaCanvasSwapPanelProps)
               <ShieldCheck className="h-3.5 w-3.5 text-good" aria-hidden="true" />
               <span>{pick("실물 무손실 RLE-Delta 타일 스왑 라운드트립 검증 (measured-in-memory)", "Lossless RLE-Delta Tile Swap Round-Trip Verification (measured-in-memory)")}</span>
             </div>
-            <p className="text-[11px] text-fg-2 [word-break:keep-all]">{pick("256×256 RGBA Uint8ClampedArray를 RLE-Delta 압축 → 인메모리 스왑 슬롯(Web Storage 미사용) 기록 → 복원 후 FNV-1a 0-diff를 실측한다.", "Compresses a real 256x256 RGBA Uint8ClampedArray with RLE-Delta, stores in an in-memory swap slot, restores, and checks FNV-1a 0-diff.")}</p>
+            <p className="text-xs text-fg-2 [word-break:keep-all]">{pick("256×256 RGBA Uint8ClampedArray를 RLE-Delta 압축 → 인메모리 스왑 슬롯(Web Storage 미사용) 기록 → 복원 후 FNV-1a 0-diff를 실측한다.", "Compresses a real 256x256 RGBA Uint8ClampedArray with RLE-Delta, stores in an in-memory swap slot, restores, and checks FNV-1a 0-diff.")}</p>
           </div>
           <button type="button" data-testid="run-roundtrip-btn" onClick={handleRunRoundTrip} className={BTN_SOLID}>
             <Play className="h-3.5 w-3.5" aria-hidden="true" />
@@ -467,24 +467,24 @@ export function StudioGigaCanvasSwapPanel(props: StudioGigaCanvasSwapPanelProps)
         {roundTripResult ? (
           <div data-testid="roundtrip-result-card" className={`grid grid-cols-1 gap-2 rounded-lg border ${roundTripResult.isBitExact ? "border-good bg-good-soft" : "border-bad bg-bad-soft"} p-3 text-xs text-fg sm:grid-cols-4`}>
             <div>
-              <div className="text-[10px] font-semibold text-fg-3">{pick("실측 구분 · 코덱", "Provenance · Codec")}</div>
-              <div data-testid="roundtrip-provenance" className="mt-0.5 font-mono text-[11px] font-bold text-good">{roundTripResult.provenance}</div>
-              <div className="font-mono text-[10px] text-fg-2">{roundTripResult.codec} · {roundTripResult.storageBackend}</div>
+              <div className="text-xs font-semibold text-fg-3">{pick("실측 구분 · 코덱", "Provenance · Codec")}</div>
+              <div data-testid="roundtrip-provenance" className="mt-0.5 font-mono text-xs font-bold text-good">{roundTripResult.provenance}</div>
+              <div className="font-mono text-xs text-fg-2">{roundTripResult.codec} · {roundTripResult.storageBackend}</div>
             </div>
             <div>
-              <div className="text-[10px] font-semibold text-fg-3">{pick("원본 → 압축 바이트", "Raw -> Compressed")}</div>
-              <div data-testid="roundtrip-bytes" className="mt-0.5 font-mono text-[11px] font-bold tabular-nums">{roundTripResult.rawBytes.toLocaleString("en-US")}B → {roundTripResult.compressedBytes.toLocaleString("en-US")}B</div>
-              <div className="font-mono text-[10px] text-fg-2 tabular-nums">{roundTripResult.compressionRatio}x · {roundTripResult.spaceSavingPct}% {pick("절감", "saved")}</div>
+              <div className="text-xs font-semibold text-fg-3">{pick("원본 → 압축 바이트", "Raw -> Compressed")}</div>
+              <div data-testid="roundtrip-bytes" className="mt-0.5 font-mono text-xs font-bold tabular-nums">{roundTripResult.rawBytes.toLocaleString("en-US")}B → {roundTripResult.compressedBytes.toLocaleString("en-US")}B</div>
+              <div className="font-mono text-xs text-fg-2 tabular-nums">{roundTripResult.compressionRatio}x · {roundTripResult.spaceSavingPct}% {pick("절감", "saved")}</div>
             </div>
             <div>
-              <div className="text-[10px] font-semibold text-fg-3">{pick("FNV-1a 32-bit 체크섬", "FNV-1a 32-bit Checksum")}</div>
-              <div data-testid="roundtrip-fnv1a" className="mt-0.5 font-mono text-[11px] font-bold tabular-nums">{roundTripResult.originalFnv1aHex} {roundTripResult.isBitExact ? "===" : "≠"} {roundTripResult.restoredFnv1aHex}</div>
-              <div className="truncate font-mono text-[10px] text-fg-2">{roundTripResult.tileKey}</div>
+              <div className="text-xs font-semibold text-fg-3">{pick("FNV-1a 32-bit 체크섬", "FNV-1a 32-bit Checksum")}</div>
+              <div data-testid="roundtrip-fnv1a" className="mt-0.5 font-mono text-xs font-bold tabular-nums">{roundTripResult.originalFnv1aHex} {roundTripResult.isBitExact ? "===" : "≠"} {roundTripResult.restoredFnv1aHex}</div>
+              <div className="truncate font-mono text-xs text-fg-2">{roundTripResult.tileKey}</div>
             </div>
             <div>
-              <div className={`flex items-center gap-1 text-[10px] font-semibold ${roundTripResult.isBitExact ? "text-good" : "text-bad"}`}>{roundTripResult.isBitExact ? <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> : <AlertTriangle className="h-3 w-3" aria-hidden="true" />}<span>{pick("바이트 검증", "Byte verification")}</span></div>
-              <div data-testid="roundtrip-diff" className={`mt-0.5 font-mono text-[11px] font-bold ${roundTripResult.isBitExact ? "text-good" : "text-bad"} tabular-nums`}>diff {roundTripResult.diffByteCount} B · {roundTripResult.isBitExact ? "BIT-EXACT" : "MISMATCH"}</div>
-              <div className="font-mono text-[10px] text-fg-2 tabular-nums">{roundTripResult.elapsedMs} ms</div>
+              <div className={`flex items-center gap-1 text-xs font-semibold ${roundTripResult.isBitExact ? "text-good" : "text-bad"}`}>{roundTripResult.isBitExact ? <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> : <AlertTriangle className="h-3 w-3" aria-hidden="true" />}<span>{pick("바이트 검증", "Byte verification")}</span></div>
+              <div data-testid="roundtrip-diff" className={`mt-0.5 font-mono text-xs font-bold ${roundTripResult.isBitExact ? "text-good" : "text-bad"} tabular-nums`}>diff {roundTripResult.diffByteCount} B · {roundTripResult.isBitExact ? "BIT-EXACT" : "MISMATCH"}</div>
+              <div className="font-mono text-xs text-fg-2 tabular-nums">{roundTripResult.elapsedMs} ms</div>
             </div>
           </div>
         ) : (
@@ -512,7 +512,7 @@ export function StudioGigaCanvasSwapPanel(props: StudioGigaCanvasSwapPanelProps)
           </div>
         </div>
         {showJsonPreview && (
-          <pre data-testid="swap-json-preview" className="max-h-60 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] text-fg-2">{manifestJson}</pre>
+          <pre data-testid="swap-json-preview" className="max-h-60 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs text-fg-2">{manifestJson}</pre>
         )}
       </div>
 

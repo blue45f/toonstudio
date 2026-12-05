@@ -10,7 +10,7 @@
  * 데이터는 전부 props이며, 그리기 상태만 내부에 둔다.
  */
 import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
-import { Eraser, PencilLine, Search, Shapes, Sparkles } from "lucide-react";
+import { Eraser, PencilLine, Search, Shapes, Compass } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 
 import { svgToDataUrl } from "./studio-characters";
@@ -201,7 +201,7 @@ export function StudioSketchAssetRecommendPanel({
       {result.status === "ok" ? (
         <div className="space-y-2">
           <h4 className="flex items-center gap-1.5 text-xs font-bold text-fg">
-            <Sparkles size={14} aria-hidden="true" />
+            <Compass size={14} aria-hidden="true" />
             {guidanceText.headline}
             <span className="font-normal text-fg-3">
               {result.recommendations.length}개
@@ -233,7 +233,7 @@ export function StudioSketchAssetRecommendPanel({
                   <h5 className="mt-2 line-clamp-2 text-xs font-bold text-fg">
                     {item.title}
                   </h5>
-                  <p className="my-1 line-clamp-2 text-[0.65rem] text-fg-3">
+                  <p className="my-1 line-clamp-2 text-xs text-fg-3">
                     닮은 정도 {Math.round(recommendation.score * 100)}% ·{" "}
                     {firstReason ? resolveStudioSketchRecommendationReason(firstReason) : null}
                   </p>

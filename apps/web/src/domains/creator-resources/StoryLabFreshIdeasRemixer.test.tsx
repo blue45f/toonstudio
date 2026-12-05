@@ -2,10 +2,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 
-import {
-  buildStoryLabFreshIdeasAngles,
-  StoryLabFreshIdeasRemixer,
-} from "./StoryLabFreshIdeasRemixer";
+import { StoryLabFreshIdeasRemixer } from "./StoryLabFreshIdeasRemixer";
+import { buildStoryLabFreshIdeasAngles } from "./story-lab-remix-angles";
 
 describe("StoryLabFreshIdeasRemixer bilingual 5-lens narrative twists (AC-R2-05)", () => {
   it("generates 5 orthogonal Korean narrative angles using protagonist, desire, and world", () => {

@@ -158,7 +158,7 @@ export function StudioChoreRescueWorkbench() {
   return (
     <section className="role-rescue-section" aria-label="6대 작가 노가다 박멸 AI 보정 워크벤치">
       <div>
-        <h4 className="text-xs font-black text-fg">2. 6대 작가 노가다 박멸 AI 보정 도구</h4>
+        <h4 className="text-xs font-bold text-fg">2. 6대 작가 노가다 박멸 AI 보정 도구</h4>
         <p className="mt-0.5 text-xs text-fg-2">
           손, 프릴, 무기, 차 1초 보정부터 60컷 옥에 티 헌터까지, 원클릭으로 분리 레이어를 생성해요.
         </p>
@@ -185,7 +185,7 @@ export function StudioChoreRescueWorkbench() {
       {activeToolTab === "anatomy" ? (
         <div role="tabpanel" id="rescue-panel-anatomy" aria-labelledby="rescue-tab-anatomy" className="role-rescue-two-col">
           <div className="role-rescue-card">
-            <p className="flex items-center gap-1.5 text-xs font-black text-fg">
+            <p className="flex items-center gap-1.5 text-xs font-bold text-fg">
               <Layers className="size-4 text-accent" aria-hidden="true" />
               손·프릴·무기·자동차 1초 부분 보정
             </p>
@@ -262,11 +262,11 @@ export function StudioChoreRescueWorkbench() {
             </div>
             <p className="text-xs font-semibold text-fg">{anatomyResult.summaryKo}</p>
             <div className="space-y-1">
-              <p className="text-[0.6875rem] font-bold text-fg-2">수동 편집용 분리 레이어 ({anatomyResult.separatedLayers.length}장)</p>
+              <p className="text-xs font-bold text-fg-2">수동 편집용 분리 레이어 ({anatomyResult.separatedLayers.length}장)</p>
               {anatomyResult.separatedLayers.map((layer) => (
                 <div key={layer.layerId} className="flex items-center justify-between rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs">
                   <span className="font-semibold text-fg">{layer.nameKo}</span>
-                  <span className="text-[0.6875rem] text-fg-2">{layer.locked ? "원본 잠금" : "수동 편집 가능"}</span>
+                  <span className="text-xs text-fg-2">{layer.locked ? "원본 잠금" : "수동 편집 가능"}</span>
                 </div>
               ))}
             </div>
@@ -277,7 +277,7 @@ export function StudioChoreRescueWorkbench() {
       {activeToolTab === "bridge" ? (
         <div role="tabpanel" id="rescue-panel-bridge" aria-labelledby="rescue-tab-bridge" className="role-rescue-two-col">
           <div className="role-rescue-card">
-            <p className="flex items-center gap-1.5 text-xs font-black text-fg">
+            <p className="flex items-center gap-1.5 text-xs font-bold text-fg">
               <Film className="size-4 text-accent" aria-hidden="true" />
               컷 사이 연결 컷(브리지 컷) 자동 제안
             </p>
@@ -384,7 +384,7 @@ export function StudioChoreRescueWorkbench() {
       {activeToolTab === "redress" ? (
         <div role="tabpanel" id="rescue-panel-redress" aria-labelledby="rescue-tab-redress" className="role-rescue-two-col">
           <div className="role-rescue-card">
-            <p className="flex items-center gap-1.5 text-xs font-black text-fg">
+            <p className="flex items-center gap-1.5 text-xs font-bold text-fg">
               <CloudSun className="size-4 text-accent" aria-hidden="true" />
               복수 컷 의상 교체 · 날씨/시간대 일괄 전환
             </p>
@@ -432,7 +432,7 @@ export function StudioChoreRescueWorkbench() {
 
           <div className="role-rescue-card" data-testid="batch-redress-result">
             <div className="role-rescue-swatch" data-atmosphere={redressResult.atmosphereSpec.id}>
-              <span className="text-xs font-black text-fg">{redressResult.atmosphereSpec.labelKo}</span>
+              <span className="text-xs font-bold text-fg">{redressResult.atmosphereSpec.labelKo}</span>
               <span className="role-rescue-pill role-rescue-num">
                 ΔL {redressResult.atmosphereSpec.lightnessDelta} · ΔH {redressResult.atmosphereSpec.hueShiftDeg}°
               </span>
@@ -449,7 +449,7 @@ export function StudioChoreRescueWorkbench() {
       {activeToolTab === "expression" ? (
         <div role="tabpanel" id="rescue-panel-expression" aria-labelledby="rescue-tab-expression" className="role-rescue-two-col">
           <div className="role-rescue-card">
-            <p className="flex items-center gap-1.5 text-xs font-black text-fg">
+            <p className="flex items-center gap-1.5 text-xs font-bold text-fg">
               <Smile className="size-4 text-accent" aria-hidden="true" />
               대사 수정 연동 표정 1초 자동 싱크
             </p>
@@ -529,7 +529,7 @@ export function StudioChoreRescueWorkbench() {
       {activeToolTab === "props" ? (
         <div role="tabpanel" id="rescue-panel-props" aria-labelledby="rescue-tab-props" className="role-rescue-two-col">
           <div className="role-rescue-card">
-            <p className="flex items-center gap-1.5 text-xs font-black text-fg">
+            <p className="flex items-center gap-1.5 text-xs font-bold text-fg">
               <Store className="size-4 text-accent" aria-hidden="true" />
               휑한 3D 배경 소품 · 한글 간판 자동 채우기
             </p>
@@ -607,7 +607,7 @@ export function StudioChoreRescueWorkbench() {
         <div role="tabpanel" id="rescue-panel-flaws" aria-labelledby="rescue-tab-flaws" className="grid gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="flex items-center gap-1.5 text-xs font-black text-fg">
+              <span className="flex items-center gap-1.5 text-xs font-bold text-fg">
                 <ScanSearch className="size-4 text-accent" aria-hidden="true" />
                 60컷 원고 마감 직전 옥에 티 헌터
               </span>

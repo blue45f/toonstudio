@@ -146,11 +146,11 @@ export function RecommendOnboarding({
                     )}
                   >
                     <MiniPoster title={t} className="w-14 aspect-[3/4] rounded shadow-sm" />
-                    <span className="mt-1.5 block text-[0.65rem] font-semibold text-fg text-center line-clamp-1 w-full px-1">
+                    <span className="mt-1.5 block text-xs font-semibold text-fg text-center line-clamp-1 w-full px-1">
                       {t.title}
                     </span>
                     {selected && (
-                      <span className="absolute top-1.5 right-1.5 bg-accent text-on-accent rounded-full size-4 flex items-center justify-center text-[10px] font-bold shadow">
+                      <span className="absolute top-1.5 right-1.5 bg-accent text-on-accent rounded-full size-4 flex items-center justify-center text-xs font-bold shadow">
                         ✓
                       </span>
                     )}

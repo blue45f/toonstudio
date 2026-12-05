@@ -107,10 +107,10 @@ function EventChannelCard({
   readonly cta: { readonly href: string; readonly label: string };
 }) {
   return (
-    <article className="flex flex-col rounded-2xl border border-line bg-card/80 p-5">
+    <article className="flex flex-col rounded-2xl bg-raised/65 p-5 shadow-[inset_0_2px_0_var(--spectrum-pigment-collab)]">
       <div className="flex items-center justify-between gap-2">
-        <span className={`rounded-md border px-2.5 py-0.5 text-xs font-medium ${badgeTone}`}>{badge}</span>
-        <Icon size={18} className="text-fg-2" aria-hidden="true" />
+        <span className={`rounded-md px-2.5 py-0.5 text-xs font-medium ${badgeTone}`}>{badge}</span>
+        <Icon size={18} className="text-pigment-collab" aria-hidden="true" />
       </div>
       <h3 className="mt-3 text-base font-semibold text-fg">{title}</h3>
       <dl className="mt-3 space-y-2 text-sm">
@@ -125,7 +125,7 @@ function EventChannelCard({
       </dl>
       <Link
         to={cta.href}
-        className="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg border border-line px-4 text-sm font-medium text-fg hover:bg-raised"
+        className="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-card px-4 text-sm font-medium text-fg transition-colors hover:bg-panel"
       >
         {cta.label}
       </Link>
@@ -293,7 +293,7 @@ export function CommunityEventsPage() {
           <EventChannelCard
             icon={BadgeCheck}
             badge={t("공식", "Official")}
-            badgeTone="border-accent/35 bg-accent-soft text-accent"
+            badgeTone="bg-accent-soft text-accent"
             title={t("공식 이벤트", "Official events")}
             who={t("ToonStudio 운영팀이 직접 진행", "Run directly by the ToonStudio team")}
             what={t("공모전·프로모션·업데이트 안내", "Contests, promotions, and update announcements")}
@@ -302,7 +302,7 @@ export function CommunityEventsPage() {
           <EventChannelCard
             icon={Users}
             badge={t("커뮤니티 · 현재 페이지", "Community · this page")}
-            badgeTone="border-line bg-raised text-fg-2"
+            badgeTone="bg-pigment-collab/15 text-pigment-collab"
             title={t("이벤트 게시판", "Event board")}
             who={t("창작자·팬·행사 주최자가 자유롭게 공유", "Shared freely by creators, fans, and organizers")}
             what={t("전시·팬 행사·창작 모임 소식", "Exhibitions, fan events, and creator meetups")}
@@ -313,12 +313,12 @@ export function CommunityEventsPage() {
 
       <section aria-label={t("게시판 이용 가이드", "Board usage guide")} className="mt-6 grid gap-4 md:grid-cols-3">
         {EVENT_GUIDE.map(({ icon: Icon, title, titleEn, summary, summaryEn, detail, detailEn }, index) => (
-          <article key={title} className="rounded-2xl border border-line bg-card/80 p-5" {...introItemProps(index)}>
-            <Icon size={18} className="text-fg-2" aria-hidden="true" />
+          <article key={title} className="rounded-2xl bg-raised/65 p-5" {...introItemProps(index)}>
+            <Icon size={18} className="text-pigment-collab" aria-hidden="true" />
             <h2 className="mt-3 font-semibold text-fg">{t(title, titleEn)}</h2>
             <p className="mt-1 text-sm leading-6 text-fg-2">{t(summary, summaryEn)}</p>
-            <details className="mt-3 rounded-lg bg-raised/50 px-3 py-2 text-xs leading-6 text-fg-3">
-              <summary className="cursor-pointer font-medium text-fg-2 marker:text-accent">
+            <details className="mt-3 rounded-lg bg-panel/80 px-3 py-2 text-xs leading-6 text-fg-3">
+              <summary className="flex min-h-11 cursor-pointer items-center font-medium text-fg-2 marker:text-accent">
                 {t("자세히", "Details")}
               </summary>
               <p className="mt-1.5 pb-1">{t(detail, detailEn)}</p>

@@ -269,7 +269,7 @@ export function StudioSerialPlatformSubPanel(): ReactElement {
             <span
               data-testid="ggumtoon-author-status"
               className={cn(
-                "rounded px-1.5 py-0.5 text-[0.6rem] font-semibold",
+                "rounded px-1.5 py-0.5 text-xs font-semibold",
                 authorValidation.valid ? "bg-good/15 text-good" : "bg-bad/15 text-bad",
               )}
             >
@@ -279,31 +279,31 @@ export function StudioSerialPlatformSubPanel(): ReactElement {
 
           <div className="grid grid-cols-2 gap-1.5">
             <label className="space-y-0.5">
-              <span className="text-[0.6rem] text-fg-3">작가 이름 (한/영/숫자 2~12자)</span>
+              <span className="text-xs text-fg-3">작가 이름 (한/영/숫자 2~12자)</span>
               <input
                 type="text"
                 data-testid="ggumtoon-author-name-input"
                 value={authorName}
                 maxLength={12}
                 onChange={(e) => setAuthorName(e.target.value)}
-                className="w-full rounded border border-line bg-raised px-2 py-1 text-[0.65rem] text-fg"
+                className="w-full rounded border border-line bg-raised px-2 py-1 text-xs text-fg"
               />
             </label>
             <label className="space-y-0.5">
-              <span className="text-[0.6rem] text-fg-3">작품 제목 / 대표 장르</span>
+              <span className="text-xs text-fg-3">작품 제목 / 대표 장르</span>
               <div className="flex gap-1">
                 <input
                   type="text"
                   data-testid="ggumtoon-work-title-input"
                   value={workTitle}
                   onChange={(e) => setWorkTitle(e.target.value)}
-                  className="min-w-0 flex-1 rounded border border-line bg-raised px-2 py-1 text-[0.65rem] text-fg"
+                  className="min-w-0 flex-1 rounded border border-line bg-raised px-2 py-1 text-xs text-fg"
                 />
                 <select
                   aria-label="작품 장르 선택"
                   value={selectedGenre}
                   onChange={(e) => setSelectedGenre(e.target.value as SerialStudioGenre)}
-                  className="rounded border border-line bg-raised px-1.5 py-1 text-[0.62rem] text-fg"
+                  className="rounded border border-line bg-raised px-1.5 py-1 text-xs text-fg"
                 >
                   {SERIAL_STUDIO_GENRES.map((g) => (
                     <option key={g} value={g}>
@@ -334,8 +334,8 @@ export function StudioSerialPlatformSubPanel(): ReactElement {
                     : "border-line bg-raised text-fg-2",
                 )}
               >
-                <div className="text-[0.64rem] font-bold">{pol.label}</div>
-                <div className="text-[0.58rem] opacity-85">
+                <div className="text-xs font-bold">{pol.label}</div>
+                <div className="text-xs opacity-85">
                   작가 {pol.creatorSharePercent}% / 플랫폼 {pol.platformSharePercent}%
                 </div>
               </button>
@@ -344,14 +344,14 @@ export function StudioSerialPlatformSubPanel(): ReactElement {
 
           {serialType !== "free" ? (
             <div className="flex flex-wrap items-center gap-1">
-              <span className="text-[0.58rem] text-fg-3">연재 요일:</span>
+              <span className="text-xs text-fg-3">연재 요일:</span>
               {SERIAL_STUDIO_WEEKDAYS.map((day) => (
                 <button
                   key={day}
                   type="button"
                   onClick={() => toggleWeekday(day)}
                   className={cn(
-                    "h-6 w-6 rounded-full text-[0.6rem] font-bold",
+                    "h-6 w-6 rounded-full text-xs font-bold",
                     serialDays.includes(day)
                       ? "bg-accent text-fg"
                       : "bg-raised text-fg-3",
@@ -363,7 +363,7 @@ export function StudioSerialPlatformSubPanel(): ReactElement {
             </div>
           ) : null}
 
-          <div className="flex items-center justify-between text-[0.58rem] text-fg-3">
+          <div className="flex items-center justify-between text-xs text-fg-3">
             <span data-testid="ggumtoon-work-validation-summary">
               {workValidation.valid
                 ? `✓ 등록 가능 (${workValidation.payload?.serial_type} · 요일: ${workValidation.payload?.serial_day ?? "자유"})`
@@ -392,7 +392,7 @@ export function StudioSerialPlatformSubPanel(): ReactElement {
               <Coins size={12} className="text-accent" aria-hidden="true" />
               이중 지갑 (꿈 코인 · AI 크레딧) & 10일 개근 출석체크
             </span>
-            <label className="inline-flex items-center gap-1 text-[0.6rem] text-accent">
+            <label className="inline-flex items-center gap-1 text-xs text-accent">
               <input
                 type="checkbox"
                 checked={hasNeverCharged}
@@ -416,13 +416,13 @@ export function StudioSerialPlatformSubPanel(): ReactElement {
                     : "border-line bg-raised text-fg-2",
                 )}
               >
-                <div className="text-[0.64rem] font-bold">{plan.coins}꿈</div>
-                <div className="text-[0.56rem]">₩{plan.price.toLocaleString()}</div>
+                <div className="text-xs font-bold">{plan.coins}꿈</div>
+                <div className="text-xs">₩{plan.price.toLocaleString()}</div>
               </button>
             ))}
           </div>
 
-          <div className="flex items-center justify-between rounded bg-raised px-2 py-1 text-[0.6rem]">
+          <div className="flex items-center justify-between rounded bg-raised px-2 py-1 text-xs">
             <span data-testid="ggumtoon-coin-order-summary" className="font-semibold text-fg">
               지급: {coinChargeOrder.totalCoinsGranted}꿈 (기본 {coinChargeOrder.baseCoins} + 보너스{" "}
               {coinChargeOrder.bonusCoins}) · ₩{coinChargeOrder.paymentAmountKrw.toLocaleString()}
@@ -434,7 +434,7 @@ export function StudioSerialPlatformSubPanel(): ReactElement {
                   type="button"
                   onClick={() => setPayMethod(method)}
                   className={cn(
-                    "rounded px-1.5 py-0.5 text-[0.55rem] font-semibold",
+                    "rounded px-1.5 py-0.5 text-xs font-semibold",
                     payMethod === method
                       ? "bg-accent text-fg"
                       : "bg-card text-fg-3",
@@ -446,7 +446,7 @@ export function StudioSerialPlatformSubPanel(): ReactElement {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-1 rounded border border-line/70 bg-raised p-1.5 text-[0.58rem]">
+          <div className="flex flex-wrap items-center justify-between gap-1 rounded border border-line/70 bg-raised p-1.5 text-xs">
             <span className="inline-flex items-center gap-1 font-semibold text-fg">
               <CalendarCheck size={11} className="text-accent" aria-hidden="true" />
               출석 {attendanceSummary.totalAttendanceDays}일차 (사이클 {attendanceSummary.cycleDay}/10)
@@ -459,7 +459,7 @@ export function StudioSerialPlatformSubPanel(): ReactElement {
               data-testid="ggumtoon-attendance-check-btn"
               onClick={() => setAttendanceDays((d) => d + 1)}
               className={cn(
-                "rounded bg-accent px-2 py-0.5 text-[0.58rem] font-bold text-fg",
+                "rounded bg-accent px-2 py-0.5 text-xs font-bold text-fg",
                 STUDIO_EASE,
                 STUDIO_FOCUS_RING,
               )}
@@ -468,7 +468,7 @@ export function StudioSerialPlatformSubPanel(): ReactElement {
             </button>
           </div>
 
-          <p className="text-[0.56rem] text-fg-3">
+          <p className="text-xs text-fg-3">
             크레딧 단건 충전:{" "}
             {SERIAL_STUDIO_CREDIT_PURCHASE_PLANS.map((p) => `${p.credits}개(₩${p.price.toLocaleString()})`).join(
               " · ",
@@ -491,7 +491,7 @@ export function StudioSerialPlatformSubPanel(): ReactElement {
               type="button"
               data-testid="ggumtoon-toggle-waitfree-btn"
               onClick={() => setWaitFreeClaimable((v) => !v)}
-              className="rounded border border-line bg-raised px-1.5 py-0.5 text-[0.58rem] font-semibold text-fg-2"
+              className="rounded border border-line bg-raised px-1.5 py-0.5 text-xs font-semibold text-fg-2"
             >
               {waitFreeClaimable ? "🎁 무료 이용권 도착 상태" : "⏳ 대기 중 상태"}
             </button>
@@ -505,7 +505,7 @@ export function StudioSerialPlatformSubPanel(): ReactElement {
                 data-testid={`ggumtoon-check-ep-${epNum}`}
                 onClick={() => setCheckEpisodeNum(epNum)}
                 className={cn(
-                  "rounded border px-2 py-1 text-[0.6rem] font-bold",
+                  "rounded border px-2 py-1 text-xs font-bold",
                   checkEpisodeNum === epNum
                     ? "border-accent bg-accent-soft text-accent"
                     : "border-line bg-raised text-fg-2",
@@ -518,7 +518,7 @@ export function StudioSerialPlatformSubPanel(): ReactElement {
 
           <div
             data-testid="ggumtoon-episode-access-result"
-            className="rounded bg-raised px-2 py-1 text-[0.6rem] text-fg-2"
+            className="rounded bg-raised px-2 py-1 text-xs text-fg-2"
           >
             {checkEpisodeNum}화 열람 판정: <strong>{episodeAccess.access}</strong> (필요 꿈:{" "}
             {episodeAccess.coinsRequired}개
@@ -528,7 +528,7 @@ export function StudioSerialPlatformSubPanel(): ReactElement {
             )
           </div>
 
-          <div className="flex items-center justify-between rounded bg-raised px-2 py-1 text-[0.6rem]">
+          <div className="flex items-center justify-between rounded bg-raised px-2 py-1 text-xs">
             <span data-testid="ggumtoon-share-reward-status" className="font-semibold text-fg">
               카카오 공유 리워드: {shareProgress.statusText}
             </span>
@@ -537,7 +537,7 @@ export function StudioSerialPlatformSubPanel(): ReactElement {
                 type="button"
                 data-testid="ggumtoon-share-click-btn"
                 onClick={() => setShareClicks((c) => Math.min(15, c + 1))}
-                className="rounded bg-warn px-2 py-0.5 text-[0.58rem] font-bold text-fg"
+                className="rounded bg-warn px-2 py-0.5 text-xs font-bold text-fg"
               >
                 공유 클릭 +1꿈
               </button>
@@ -545,7 +545,7 @@ export function StudioSerialPlatformSubPanel(): ReactElement {
                 type="button"
                 data-testid="ggumtoon-paid-read-3rd-btn"
                 onClick={() => setPaidReadEpisodeIds(["ep-4", "ep-5", "ep-6"])}
-                className="rounded border border-line bg-card px-2 py-0.5 text-[0.58rem] font-semibold text-fg-2"
+                className="rounded border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg-2"
               >
                 {autoLikeStatus.triggerAutoLike
                   ? "❤️ 3화 유료열람 자동 좋아요 발동됨"
@@ -566,7 +566,7 @@ export function StudioSerialPlatformSubPanel(): ReactElement {
               type="button"
               data-testid="ggumtoon-viewer-translate-btn"
               onClick={() => setIsTranslatedEn((v) => !v)}
-              className="inline-flex items-center gap-1 rounded border border-accent bg-accent-soft px-2 py-0.5 text-[0.58rem] font-bold text-accent"
+              className="inline-flex items-center gap-1 rounded border border-accent bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent"
             >
               <Globe size={10} aria-hidden="true" />
               {isTranslatedEn ? "원문(KO) 보기" : "AI 영문 번역 (/api/translate-episode)"}
@@ -582,7 +582,7 @@ export function StudioSerialPlatformSubPanel(): ReactElement {
                   data-testid={`ggumtoon-viewer-theme-${theme.id}`}
                   onClick={() => setViewerTheme(theme.id)}
                   className={cn(
-                    "rounded border px-2 py-0.5 text-[0.58rem] font-semibold",
+                    "rounded border px-2 py-0.5 text-xs font-semibold",
                     viewerTheme === theme.id
                       ? "border-accent bg-accent-soft text-accent"
                       : "border-line bg-raised text-fg-2",
@@ -600,7 +600,7 @@ export function StudioSerialPlatformSubPanel(): ReactElement {
                   data-testid={`ggumtoon-viewer-fontsize-${sz}`}
                   onClick={() => setViewerFontSizeKey(sz)}
                   className={cn(
-                    "rounded border px-1.5 py-0.5 text-[0.58rem] font-bold",
+                    "rounded border px-1.5 py-0.5 text-xs font-bold",
                     viewerFontSizeKey === sz
                       ? "border-accent bg-accent-soft text-accent"
                       : "border-line bg-raised text-fg-2",
@@ -626,7 +626,7 @@ export function StudioSerialPlatformSubPanel(): ReactElement {
               : translatedBoxes[0]?.text}
           </div>
 
-          <div className="flex items-center justify-between rounded bg-raised px-2 py-1 text-[0.58rem]">
+          <div className="flex items-center justify-between rounded bg-raised px-2 py-1 text-xs">
             <span className="font-semibold text-fg-2">
               {crossBanner.badgeText} · {crossBanner.targetTitle}
             </span>
@@ -642,7 +642,7 @@ export function StudioSerialPlatformSubPanel(): ReactElement {
             <Landmark size={12} className="text-accent" aria-hidden="true" />
             창작자 수익 정산 시뮬레이터 (익월 10일 지급 · 유료 꿈 열람 전용 · 무료 마케팅 꿈 제외)
           </span>
-          <span className="inline-flex items-center gap-1 text-[0.58rem] text-fg-3">
+          <span className="inline-flex items-center gap-1 text-xs text-fg-3">
             <ShieldCheck size={11} className="text-good" aria-hidden="true" />
             어드민 16개 모듈 연동 · 주간 꿈 소비율 {adminWeeklyMetrics.consumptionRatePercent}% (유료 비중{" "}
             {adminWeeklyMetrics.paidSharePercent}%)
@@ -651,35 +651,35 @@ export function StudioSerialPlatformSubPanel(): ReactElement {
 
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <label className="space-y-0.5">
-            <span className="text-[0.58rem] text-fg-3">유료 충전 꿈 열람수</span>
+            <span className="text-xs text-fg-3">유료 충전 꿈 열람수</span>
             <input
               type="number"
               data-testid="ggumtoon-settlement-paid-coins"
               value={paidCoinsRead}
               min={0}
               onChange={(e) => setPaidCoinsRead(Number(e.target.value) || 0)}
-              className="w-full rounded border border-line bg-raised px-2 py-1 text-[0.64rem] text-fg"
+              className="w-full rounded border border-line bg-raised px-2 py-1 text-xs text-fg"
             />
           </label>
           <label className="space-y-0.5">
-            <span className="text-[0.58rem] text-fg-3">무료 꿈 열람수 (정산 제외)</span>
+            <span className="text-xs text-fg-3">무료 꿈 열람수 (정산 제외)</span>
             <input
               type="number"
               data-testid="ggumtoon-settlement-free-coins"
               value={freeCoinsRead}
               min={0}
               onChange={(e) => setFreeCoinsRead(Number(e.target.value) || 0)}
-              className="w-full rounded border border-line bg-raised px-2 py-1 text-[0.64rem] text-fg"
+              className="w-full rounded border border-line bg-raised px-2 py-1 text-xs text-fg"
             />
           </label>
           <label className="space-y-0.5">
-            <span className="text-[0.58rem] text-fg-3">정산 은행 (14개 지원)</span>
+            <span className="text-xs text-fg-3">정산 은행 (14개 지원)</span>
             <select
               aria-label="정산 은행 선택"
               data-testid="ggumtoon-settlement-bank-select"
               value={selectedBank}
               onChange={(e) => setSelectedBank(e.target.value)}
-              className="w-full rounded border border-line bg-raised px-2 py-1 text-[0.64rem] text-fg"
+              className="w-full rounded border border-line bg-raised px-2 py-1 text-xs text-fg"
             >
               {SERIAL_STUDIO_SETTLEMENT_BANKS.map((bank) => (
                 <option key={bank} value={bank}>
@@ -689,12 +689,12 @@ export function StudioSerialPlatformSubPanel(): ReactElement {
             </select>
           </label>
           <label className="space-y-0.5">
-            <span className="text-[0.58rem] text-fg-3">사업자 구분</span>
+            <span className="text-xs text-fg-3">사업자 구분</span>
             <button
               type="button"
               data-testid="ggumtoon-settlement-business-toggle"
               onClick={() => setIsBusiness((b) => !b)}
-              className="w-full rounded border border-line bg-raised px-2 py-1 text-[0.62rem] font-semibold text-fg"
+              className="w-full rounded border border-line bg-raised px-2 py-1 text-xs font-semibold text-fg"
             >
               {isBusiness ? "사업자 (세금계산서)" : "일반 개인 (3.3% 원천징수)"}
             </button>
@@ -703,7 +703,7 @@ export function StudioSerialPlatformSubPanel(): ReactElement {
 
         <div
           data-testid="ggumtoon-settlement-result"
-          className="flex flex-wrap items-center justify-between gap-2 rounded bg-raised px-2.5 py-1.5 text-[0.62rem]"
+          className="flex flex-wrap items-center justify-between gap-2 rounded bg-raised px-2.5 py-1.5 text-xs"
         >
           <span>
             정산율:{" "}
@@ -721,7 +721,7 @@ export function StudioSerialPlatformSubPanel(): ReactElement {
           {SERIAL_STUDIO_ADMIN_MODULES.map((mod) => (
             <span
               key={mod.id}
-              className="rounded border border-line/60 bg-raised px-1.5 py-0.5 text-[0.54rem] text-fg-3"
+              className="rounded border border-line/60 bg-raised px-1.5 py-0.5 text-xs text-fg-3"
             >
               {mod.label} ({mod.path})
             </span>

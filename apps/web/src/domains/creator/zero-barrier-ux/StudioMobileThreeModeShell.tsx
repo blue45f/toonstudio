@@ -281,7 +281,7 @@ export function StudioMobileThreeModeShell({
           }
           data-testid="mobile-battery-saver-toggle"
           onClick={handleToggleBatterySaver}
-          className={`inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-lg border px-2 text-[11px] font-bold tabular-nums transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent [word-break:keep-all] ${
+          className={`inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-lg border px-2 text-xs font-bold tabular-nums transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent [word-break:keep-all] ${
             state.batterySaver.enabled
               ? "border-accent bg-accent-soft text-accent"
               : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg"
@@ -299,7 +299,7 @@ export function StudioMobileThreeModeShell({
         data-canvas-height-px={state.viewportCheck.canvasHeightPx}
         className="relative flex min-h-[280px] flex-col justify-between bg-canvas p-3"
       >
-        <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
+        <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs">
           <span
             data-testid="mobile-canvas-occupancy-badge"
             className="inline-flex items-center gap-1 rounded-md border border-line bg-card px-2 py-1 font-semibold tabular-nums text-fg [word-break:keep-all]"
@@ -325,7 +325,7 @@ export function StudioMobileThreeModeShell({
             {activeCutApproved ? (
               <span
                 data-testid="mobile-cut-approved-badge"
-                className="inline-flex items-center gap-1 rounded-md border border-line bg-panel px-2 py-0.5 text-[11px] font-semibold text-fg [word-break:keep-all]"
+                className="inline-flex items-center gap-1 rounded-md border border-line bg-panel px-2 py-0.5 text-xs font-semibold text-fg [word-break:keep-all]"
               >
                 <Check size={12} aria-hidden="true" />
                 검수 통과
@@ -460,7 +460,7 @@ export function StudioMobileThreeModeShell({
               aria-pressed={isActive}
               data-testid={`mobile-dock-btn-${action.id}`}
               onClick={() => handleDockButtonClick(action.id)}
-              className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border px-1 text-[11px] font-bold transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent [word-break:keep-all] ${
+              className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border px-1 text-xs font-bold transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent [word-break:keep-all] ${
                 isActive
                   ? "border-accent bg-accent-soft text-accent"
                   : "border-line bg-card text-fg hover:bg-raised"

@@ -18,7 +18,7 @@ import {
   MessageSquare,
   RefreshCcw,
   ShieldCheck,
-  Sparkles,
+  Compass,
   UploadCloud,
 } from "lucide-react";
 import {
@@ -1092,7 +1092,7 @@ export function ProductionManuscriptWorkspace({ aggregate, canEdit, isDemo, exec
       </Suspense>
       <section className="rounded-2xl border border-line bg-card p-4">
         <div className="flex items-start gap-3">
-          <Sparkles className="mt-0.5 size-5 text-accent" aria-hidden="true" />
+          <Compass className="mt-0.5 size-5 text-accent" aria-hidden="true" />
           <div>
             <h2 className="font-semibold text-fg">원고 컨텍스트를 유지하는 AI 보조</h2>
             <p className="mt-1 text-sm leading-6 text-fg-2">

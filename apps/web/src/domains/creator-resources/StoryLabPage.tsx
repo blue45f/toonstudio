@@ -1,4 +1,4 @@
-import { Sparkles } from "lucide-react";
+import { Compass } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -290,7 +290,7 @@ export function StoryLabPage() {
     >
       <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 py-2.5 text-sm font-bold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
         <span className="inline-flex items-center gap-1.5">
-          <Sparkles size={15} aria-hidden="true" className="shrink-0 text-accent" />
+          <Compass size={15} aria-hidden="true" className="shrink-0 text-accent" />
           <span>{bt("한 줄 아이디어로 빈 항목 자동 초안 채우기", "Auto-fill empty worksheet fields from a 1-line idea")}</span>
         </span>
         <span className="text-xs font-semibold text-accent">{bt("작성한 칸은 보존", "Keeps written fields")}</span>
@@ -331,7 +331,7 @@ export function StoryLabPage() {
             }}
             className={cn(RESOURCE_BUTTON, "shrink-0 border-accent bg-accent text-on-accent hover:bg-accent-2")}
           >
-            <Sparkles size={14} aria-hidden="true" />
+            <Compass size={14} aria-hidden="true" />
             {bt("빈 항목 자동 채우기", "Fill empty fields")}
           </button>
         </div>
@@ -352,7 +352,7 @@ export function StoryLabPage() {
     </details>
     <nav aria-label={bt("기획 입력 단계", "Story planning steps")} className="grid grid-cols-3 gap-2">
       {STORY_STEPS.map((step, index) => <button key={step.id} type="button" aria-current={stepIndex === index ? "step" : undefined} aria-controls={`story-step-${step.id}`} onClick={() => openStep(index)} className={cn(RESOURCE_BUTTON, "min-w-0 flex-col px-1 text-xs motion-reduce:transition-none sm:px-2 sm:text-sm", stepIndex === index ? "border-accent bg-accent-soft text-accent" : "bg-canvas text-fg-2")}>
-        <span>{`${index + 1}. ${bt(...step.label)}`}</span><span className="mt-1 text-[0.6875rem] font-normal text-fg-2">{bt(...step.hint)}</span>
+        <span>{`${index + 1}. ${bt(...step.label)}`}</span><span className="mt-1 text-xs font-normal text-fg-2">{bt(...step.hint)}</span>
       </button>)}
     </nav>
     <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,.85fr)]">

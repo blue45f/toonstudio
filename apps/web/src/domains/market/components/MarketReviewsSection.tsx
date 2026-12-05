@@ -82,18 +82,18 @@ function Stars({ value, size = "size-3.5" }: { value: number; size?: string }) {
 
 function AuthorBadge({ badge }: { badge: CreatorMarketplaceSocialAuthorBadge }) {
   if (badge === "publisher") {
-    return <span className="rounded bg-accent/15 px-1.5 py-0.5 text-[0.62rem] font-semibold text-accent">배급자</span>;
+    return <span className="rounded bg-accent/15 px-1.5 py-0.5 text-xs font-semibold text-accent">배급자</span>;
   }
   if (badge === "studio-verified") {
     return (
-      <span className="inline-flex items-center gap-0.5 rounded bg-good/15 px-1.5 py-0.5 text-[0.62rem] font-semibold text-good">
+      <span className="inline-flex items-center gap-0.5 rounded bg-good/15 px-1.5 py-0.5 text-xs font-semibold text-good">
         <ShieldCheck className="size-2.5" aria-hidden="true" /> Studio 설치 확인
       </span>
     );
   }
   if (badge === "library-member") {
     return (
-      <span className="inline-flex items-center gap-0.5 rounded bg-cool/15 px-1.5 py-0.5 text-[0.62rem] font-medium text-cool">
+      <span className="inline-flex items-center gap-0.5 rounded bg-cool/15 px-1.5 py-0.5 text-xs font-medium text-cool">
         <Cloud className="size-2.5" aria-hidden="true" /> 계정 소장
       </span>
     );
@@ -109,12 +109,12 @@ function QualificationBadge({
   installedVersion: string | null;
 }) {
   return qualification === "studio" ? (
-    <span className="inline-flex items-center gap-1 rounded-md border border-good/30 bg-good/10 px-2 py-1 text-[0.65rem] font-semibold text-good">
+    <span className="inline-flex items-center gap-1 rounded-md border border-good/30 bg-good/10 px-2 py-1 text-xs font-semibold text-good">
       <ShieldCheck className="size-3" aria-hidden="true" />
       Studio 설치 확인{installedVersion ? ` v${installedVersion}` : ""}
     </span>
   ) : (
-    <span className="inline-flex items-center gap-1 rounded-md border border-cool/30 bg-cool/10 px-2 py-1 text-[0.65rem] font-semibold text-cool">
+    <span className="inline-flex items-center gap-1 rounded-md border border-cool/30 bg-cool/10 px-2 py-1 text-xs font-semibold text-cool">
       <PackageCheck className="size-3" aria-hidden="true" /> 계정 소장 확인
     </span>
   );
@@ -369,7 +369,7 @@ export function MarketReviewsSection({ resourceId }: MarketReviewsSectionProps) 
             <legend className="text-xs font-semibold text-fg">핵심 키워드</legend>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               {REVIEW_TAGS.map((tag) => (
-                <button key={tag} type="button" onClick={() => toggleTag(tag)} aria-pressed={tags.includes(tag)} className={cn("rounded-md border px-2 py-1 text-[0.68rem]", tags.includes(tag) ? "border-accent bg-accent/15 text-accent" : "border-line bg-card text-fg-3")}>
+                <button key={tag} type="button" onClick={() => toggleTag(tag)} aria-pressed={tags.includes(tag)} className={cn("rounded-md border px-2 py-1 text-xs", tags.includes(tag) ? "border-accent bg-accent/15 text-accent" : "border-line bg-card text-fg-3")}>
                   #{tag}
                 </button>
               ))}
@@ -408,7 +408,7 @@ export function MarketReviewsSection({ resourceId }: MarketReviewsSectionProps) 
                 setStarFilter(null);
                 setRoleFilter("");
               }}
-              className="rounded-md border border-accent/40 bg-accent/10 px-2 py-0.5 text-[11px] font-semibold text-accent hover:bg-accent/20"
+              className="rounded-md border border-accent/40 bg-accent/10 px-2 py-0.5 text-xs font-semibold text-accent hover:bg-accent/20"
             >
               리뷰 필터 초기화
             </button>
@@ -447,15 +447,15 @@ export function MarketReviewsSection({ resourceId }: MarketReviewsSectionProps) 
                 <div className="flex flex-wrap items-center gap-1.5">
                   <strong className="text-xs text-fg">{review.author.name}</strong>
                   <AuthorBadge badge={review.author.badge} />
-                  {review.roleTag ? <span className="text-[0.65rem] text-fg-3">· {review.roleTag}</span> : null}
+                  {review.roleTag ? <span className="text-xs text-fg-3">· {review.roleTag}</span> : null}
                 </div>
                 <div className="mt-1 flex flex-wrap items-center gap-2">
                   <Stars value={review.rating} />
-                  <time dateTime={review.createdAt} className="text-[0.65rem] text-fg-3">{formatDate(review.createdAt)} · 대상 v{review.sourceResourceVersion}</time>
+                  <time dateTime={review.createdAt} className="text-xs text-fg-3">{formatDate(review.createdAt)} · 대상 v{review.sourceResourceVersion}</time>
                 </div>
               </div>
               <div className="flex items-center gap-1">
-                <button type="button" onClick={() => void social.toggleReviewHelpful(review.id).catch(() => undefined)} disabled={!authenticated || review.isMine || pending} aria-pressed={review.helpfulByViewer} title={review.isMine ? t("market.reviews.ownReviewHelpful", "내 리뷰에는 도움 반응을 남길 수 없어요.") : undefined} className={cn("inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[0.68rem] disabled:opacity-50", review.helpfulByViewer ? "border-accent bg-accent/15 text-accent" : "border-line bg-card text-fg-3")}>
+                <button type="button" onClick={() => void social.toggleReviewHelpful(review.id).catch(() => undefined)} disabled={!authenticated || review.isMine || pending} aria-pressed={review.helpfulByViewer} title={review.isMine ? t("market.reviews.ownReviewHelpful", "내 리뷰에는 도움 반응을 남길 수 없어요.") : undefined} className={cn("inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs disabled:opacity-50", review.helpfulByViewer ? "border-accent bg-accent/15 text-accent" : "border-line bg-card text-fg-3")}>
                   <ThumbsUp className="size-3" aria-hidden="true" /> 도움 {review.helpfulCount || ""}
                 </button>
                 {review.canDelete ? (
@@ -469,7 +469,7 @@ export function MarketReviewsSection({ resourceId }: MarketReviewsSectionProps) 
             <h3 className="mt-3 text-sm font-bold text-fg">{review.title}</h3>
             <p className="mt-1 whitespace-pre-wrap text-xs leading-relaxed text-fg-2">{review.content}</p>
             {review.tags.length ? (
-              <ul className="mt-2.5 flex flex-wrap gap-1">{review.tags.map((tag) => <li key={tag} className="rounded bg-raised/80 px-1.5 py-0.5 text-[0.62rem] text-fg-3">#{tag}</li>)}</ul>
+              <ul className="mt-2.5 flex flex-wrap gap-1">{review.tags.map((tag) => <li key={tag} className="rounded bg-raised/80 px-1.5 py-0.5 text-xs text-fg-3">#{tag}</li>)}</ul>
             ) : null}
           </article>
         ))}

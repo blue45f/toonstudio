@@ -6,7 +6,7 @@ import {
   Loader2,
   Search,
   SlidersHorizontal,
-  Sparkles,
+  Compass,
   UsersRound,
   X,
 } from "lucide-react";
@@ -169,7 +169,7 @@ function CreatorCoverTile({ creator }: { readonly creator: CreatorDirectoryEntry
                 {tags.slice(0, 3).map((tag) => (
                   <span
                     key={tag}
-                    className="rounded-full border px-2 py-0.5 text-[0.65rem] font-bold"
+                    className="rounded-full border px-2 py-0.5 text-xs font-bold"
                     style={{
                       color: genreTextColor(tag),
                       backgroundColor: genreTint(tag, 0.85),
@@ -199,17 +199,17 @@ function CreatorCard({ creator, locale }: { readonly creator: CreatorDirectoryEn
       <div className="flex min-w-0 flex-1 flex-col p-4">
       <div className="flex min-w-0 items-start gap-3">
         <span
-          className="flex size-12 shrink-0 items-center justify-center rounded-2xl text-base font-black text-on-accent"
+          className="flex size-12 shrink-0 items-center justify-center rounded-2xl text-base font-bold text-on-accent"
           style={{ backgroundColor: creator.avatar }}
           aria-hidden="true"
         >
           {creator.name.slice(0, 1)}
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-sm font-black text-fg">{creator.name}</h2>
+          <h2 className="truncate text-sm font-bold text-fg">{creator.name}</h2>
           <p className="mt-1 text-xs font-bold text-accent">{displayRole}</p>
           {profile.collaborationStatus ? (
-            <p className="mt-1 text-[0.68rem] text-fg-3">
+            <p className="mt-1 text-xs text-fg-3">
               {creatorText(CREATOR_COLLABORATION_LABELS[profile.collaborationStatus], locale)}
             </p>
           ) : null}
@@ -223,7 +223,7 @@ function CreatorCard({ creator, locale }: { readonly creator: CreatorDirectoryEn
           {profile.specialties.slice(0, 5).map((specialty) => {
             const definition = creatorSpecialtyDefinition(specialty);
             return definition ? (
-              <span key={specialty} className="rounded-full border border-line bg-panel px-2 py-1 text-[0.65rem] font-semibold text-fg-2">
+              <span key={specialty} className="rounded-full border border-line bg-panel px-2 py-1 text-xs font-semibold text-fg-2">
                 {creatorText(definition.label, locale)}
               </span>
             ) : null;
@@ -576,7 +576,7 @@ export function CreatorDirectoryPage() {
             </div>
           ) : null}
           <p className="mt-3 flex items-start gap-2 text-xs leading-5 text-fg-2">
-            <Sparkles size={14} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
+            <Compass size={14} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
             {t("공개 동의한 정보만 검색 결과와 프로필에 표시돼요.", "Only information creators consented to make public is shown in results and profiles.")}
           </p>
         </section>
@@ -615,7 +615,7 @@ export function CreatorDirectoryPage() {
         ) : (
           <section aria-label={t("검색 결과", "Search results")}>
             <div className="mt-6 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-lg font-black text-fg">{t(`공개 창작자 ${result.items.length}명`, `Public creators: ${result.items.length}`)}</h2>
+              <h2 className="text-lg font-bold text-fg">{t(`공개 창작자 ${result.items.length}명`, `Public creators: ${result.items.length}`)}</h2>
               <p className="text-xs text-fg-3">{t("최신 가입 순 · 공개 프로필 기준", "Newest first · public profiles only")}</p>
             </div>
             <div className="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

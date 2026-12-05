@@ -69,7 +69,7 @@ export function StudioNextGenCutsTab({
       <div className="nextgen-hub__card space-y-3 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h4 className="flex items-center gap-2 text-sm font-black text-fg">
+            <h4 className="flex items-center gap-2 text-sm font-bold text-fg">
               <Film size={16} className="text-accent" aria-hidden="true" />
               {bt("30초 컷츠 무빙 웹툰 자동 연출", "30s Cuts Moving Webtoon Exporter")}
             </h4>
@@ -198,17 +198,17 @@ export function StudioNextGenCutsTab({
               )}
             >
               <p className="font-extrabold text-fg">{segment.title}</p>
-              <p className="mt-0.5 text-[0.68rem] text-fg-2 tabular-nums">
+              <p className="mt-0.5 text-xs text-fg-2 tabular-nums">
                 {`${segment.startSec}s – ${segment.endSec}s`}
               </p>
-              <p className="mt-1 text-[0.68rem] font-semibold text-accent">
+              <p className="mt-1 text-xs font-semibold text-accent">
                 {bt(
                   CUTS_MOTION_PRESET_LABELS[segment.motionPreset].ko,
                   CUTS_MOTION_PRESET_LABELS[segment.motionPreset].en,
                 )}
               </p>
               {segment.sfxLabel ? (
-                <p className="mt-0.5 text-[0.66rem] text-fg-3">{`♪ ${segment.sfxLabel}`}</p>
+                <p className="mt-0.5 text-xs text-fg-3">{`♪ ${segment.sfxLabel}`}</p>
               ) : null}
             </li>
           ))}

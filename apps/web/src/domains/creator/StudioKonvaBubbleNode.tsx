@@ -529,9 +529,9 @@ export function StudioKonvaBubbleNode({
           data={styled(scaredBubblePathData(el.width, el.height, bubbleTailSpec))}
           fill={el.fill === "transparent" ? "transparent" : (el.fill === "#ffffff" ? "#f5f3ff" : el.fill)}
           {...konvaGradientProps(el.gradient, { x: 0, y: 0, width: el.width, height: el.height })}
-          stroke="#7c3aed"
+          stroke="#2563eb"
           strokeWidth={2}
-          shadowColor="#7c3aed"
+          shadowColor="#2563eb"
           shadowBlur={6}
           shadowOpacity={0.16}
           lineJoin="round"

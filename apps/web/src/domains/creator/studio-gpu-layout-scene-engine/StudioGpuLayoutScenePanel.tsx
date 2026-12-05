@@ -201,7 +201,7 @@ export function StudioGpuLayoutScenePanel(props: StudioGpuLayoutScenePanelProps)
       {/* 헤더 */}
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-fg-3">
+          <p className="text-xs font-semibold uppercase tracking-wide text-fg-3">
             Zero-DOM WebGPU · WASM64 SoA
           </p>
           <h2 id={headingId} className="text-base font-bold text-fg [text-wrap:balance] [word-break:keep-all]">
@@ -343,7 +343,7 @@ export function StudioGpuLayoutScenePanel(props: StudioGpuLayoutScenePanelProps)
               <div
                 key={node.nodeIndex}
                 data-node-kind={node.kind}
-                className="absolute overflow-hidden px-1.5 py-1 text-[10px] leading-tight [word-break:keep-all]"
+                className="absolute overflow-hidden px-1.5 py-1 text-xs leading-tight [word-break:keep-all]"
                 style={{
                   left: `${node.xPct}%`,
                   top: `${node.yPct}%`,
@@ -397,7 +397,7 @@ export function StudioGpuLayoutScenePanel(props: StudioGpuLayoutScenePanelProps)
                 ))
               : null}
           </div>
-          <p className="mt-2 text-[11px] text-fg-3 tabular-nums [word-break:keep-all]">
+          <p className="mt-2 text-xs text-fg-3 tabular-nums [word-break:keep-all]">
             이탈 컷 {computed.reflow.diagnostics.clippedNodeCount}건 · 말풍선 겹침 {computed.reflow.diagnostics.remainingBalloonOverlaps}건 · 최소 글꼴 {computed.reflow.diagnostics.minFontSizePx}px
           </p>
         </div>
@@ -406,25 +406,25 @@ export function StudioGpuLayoutScenePanel(props: StudioGpuLayoutScenePanelProps)
         <div className="flex flex-col justify-between gap-3">
           <dl className="grid grid-cols-2 gap-2 text-xs tabular-nums">
             <div className="rounded-lg bg-card px-3 py-2">
-              <dt className="text-[11px] text-fg-3">가시 인스턴스</dt>
+              <dt className="text-xs text-fg-3">가시 인스턴스</dt>
               <dd data-testid="metric-visible-instances" className="mt-0.5 text-sm font-bold text-fg">
                 {computed.gpuPack.visibleCount}개
               </dd>
             </div>
             <div className="rounded-lg bg-card px-3 py-2">
-              <dt className="text-[11px] text-fg-3">GPU 패킹 용량</dt>
+              <dt className="text-xs text-fg-3">GPU 패킹 용량</dt>
               <dd data-testid="metric-bytes-packed" className="mt-0.5 text-sm font-bold text-fg">
                 {computed.gpuPack.bytesPacked}B
               </dd>
             </div>
             <div className="rounded-lg bg-card px-3 py-2">
-              <dt className="text-[11px] text-fg-3">120Hz LOD 상태</dt>
+              <dt className="text-xs text-fg-3">120Hz LOD 상태</dt>
               <dd data-testid="metric-lod-tier" className="mt-0.5 text-sm font-bold text-cool">
                 {computed.lodDecision.lodTier}
               </dd>
             </div>
             <div className="rounded-lg bg-card px-3 py-2">
-              <dt className="text-[11px] text-fg-3">단일 드로우콜</dt>
+              <dt className="text-xs text-fg-3">단일 드로우콜</dt>
               <dd data-testid="metric-draw-calls" className="mt-0.5 text-sm font-bold text-good">
                 {computed.gpuPack.drawCalls} ({GPU_INSTANCE_BYTE_STRIDE}B/노드)
               </dd>
@@ -436,7 +436,7 @@ export function StudioGpuLayoutScenePanel(props: StudioGpuLayoutScenePanelProps)
               <span className="font-semibold text-fg [word-break:keep-all]">
                 한글 keep-all · 행두 금칙 줄바꿈 ({balloonShape})
               </span>
-              <span className="text-[11px] font-semibold text-good tabular-nums">
+              <span className="text-xs font-semibold text-good tabular-nums">
                 금칙 위반 {computed.balloonWrap.forbiddenStartViolations}건
               </span>
             </div>
@@ -444,16 +444,16 @@ export function StudioGpuLayoutScenePanel(props: StudioGpuLayoutScenePanelProps)
               {computed.balloonWrap.lines.map((line) => (
                 <li key={line.lineIndex} className="flex items-center justify-between gap-2 tabular-nums">
                   <span className="[word-break:keep-all]">{line.text}</span>
-                  <span className="shrink-0 text-[11px] text-fg-3">현폭 {Math.round(line.chordWidthPx)}px</span>
+                  <span className="shrink-0 text-xs text-fg-3">현폭 {Math.round(line.chordWidthPx)}px</span>
                 </li>
               ))}
             </ul>
             {computed.balloonWrap.overflowed ? (
-              <p className="text-[11px] font-semibold text-warn [word-break:keep-all]">
+              <p className="text-xs font-semibold text-warn [word-break:keep-all]">
                 넘침 감지: {computed.balloonWrap.overflowText} (권장 축소 {Math.round(computed.balloonWrap.recommendedScaleFactor * 100)}%)
               </p>
             ) : (
-              <p className="text-[11px] text-fg-3 tabular-nums [word-break:keep-all]">
+              <p className="text-xs text-fg-3 tabular-nums [word-break:keep-all]">
                 여유 수납 완료 · 평균 폭 활용률 {Math.round(computed.balloonWrap.utilizationRatio * 100)}%
               </p>
             )}
@@ -475,7 +475,7 @@ export function StudioGpuLayoutScenePanel(props: StudioGpuLayoutScenePanelProps)
           <p className="tabular-nums [word-break:keep-all]">
             컬럼형 SoA 버퍼: {computed.layoutContract.totalBytes.toLocaleString("en-US")}B ({computed.layoutContract.capacity}노드 × 논리 {computed.layoutContract.bytesPerNodeLogical}B · {computed.layoutContract.columnarFloat32Lanes}×f32 + {computed.layoutContract.columnarUint32Lanes}×u32 열 배치, GPU 제출 시 64B 인터리브 패킹)
           </p>
-          <pre className="max-h-40 overflow-auto overscroll-contain rounded-lg border border-line bg-canvas p-2.5 text-[11px] leading-relaxed text-fg-2">
+          <pre className="max-h-40 overflow-auto overscroll-contain rounded-lg border border-line bg-canvas p-2.5 text-xs leading-relaxed text-fg-2">
             <code>{GPU_INSTANCE_LAYOUT_CONTRACT.fields.join("\n")}</code>
           </pre>
         </div>

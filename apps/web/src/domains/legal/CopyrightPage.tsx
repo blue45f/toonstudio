@@ -64,7 +64,7 @@ export function CopyrightPage() {
     <DocumentToneSurface kind="legal">
       <Container size="prose" className="py-4 sm:py-7">
         <DocumentReadingProgress />
-        <h1 className="border-s-[3px] border-s-accent ps-3 text-pretty text-[clamp(1.6rem,7vw,1.875rem)] font-black leading-tight sm:text-4xl">
+        <h1 className="border-s-[3px] border-s-accent ps-3 text-pretty text-[clamp(1.6rem,7vw,1.875rem)] font-bold leading-tight sm:text-4xl">
           {t("copyright.title")}
         </h1>
 

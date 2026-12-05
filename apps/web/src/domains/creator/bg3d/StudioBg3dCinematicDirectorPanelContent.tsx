@@ -309,7 +309,7 @@ export function StudioBg3dCinematicDirectorPanel({
         <div className="flex items-center gap-1.5 font-bold text-fg">
           <Clapperboard className="size-4 text-accent" />
           <span>시네마틱 카메라 & 컷 디렉터</span>
-          <span className="rounded bg-raised px-1.5 py-0.5 text-[0.58rem] font-semibold text-fg-3">
+          <span className="rounded bg-raised px-1.5 py-0.5 text-xs font-semibold text-fg-3">
             {productionMode ? "장면 연동" : "리허설 덱"}
           </span>
         </div>
@@ -317,14 +317,14 @@ export function StudioBg3dCinematicDirectorPanel({
           type="button"
           disabled={disabled || (productionMode && !onCaptureCurrentShot)}
           onClick={handleAddBookmark}
-          className="flex min-h-8 items-center gap-1 rounded bg-accent/15 px-2 py-1 text-[0.68rem] font-bold text-accent transition-all hover:bg-accent/25 disabled:opacity-45"
+          className="flex min-h-8 items-center gap-1 rounded bg-accent/15 px-2 py-1 text-xs font-bold text-accent transition-[background-color,border-color,color,transform,opacity] hover:bg-accent/25 disabled:opacity-45"
         >
           <Save className="size-3" />
           <span>{productionMode ? "현재 장면을 컷으로 저장" : "현재 설정으로 컷 추가"}</span>
         </button>
       </div>
 
-      <p className="rounded-lg border border-accent/30 bg-accent/5 px-2.5 py-2 text-[0.65rem] leading-relaxed text-fg-2">
+      <p className="rounded-lg border border-accent/30 bg-accent/5 px-2.5 py-2 text-xs leading-relaxed text-fg-2">
         {productionMode
           ? `앵글을 골라 구도를 잡고 현재 장면을 컷으로 저장하세요. 저장한 컷은 미리보기에서 ${SCENE_SHOT_PREVIEW_INTERVAL_MS / 1_000}초 간격으로 바뀌어요.`
           : "앵글과 재생 시간을 정해 리허설 컷을 추가하세요. 첫 컷에서 시작해 저장한 순서대로 재생해요."}
@@ -332,13 +332,13 @@ export function StudioBg3dCinematicDirectorPanel({
 
       <section className="grid gap-2 rounded-lg border border-line bg-card p-2.5" aria-label="카메라 전환 설정">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[0.68rem] font-bold text-fg-2">{productionMode ? "앵글 프리셋 이동" : "리허설 컷 전환"}</span>
-          <span className="numeral text-[0.6rem] text-fg-3">
+          <span className="text-xs font-bold text-fg-2">{productionMode ? "앵글 프리셋 이동" : "리허설 컷 전환"}</span>
+          <span className="numeral text-xs text-fg-3">
             {productionMode ? `${continuityShots.length}컷` : `${localPlaybackPlan.totalSeconds.toFixed(1)}초 / ${continuityShots.length}컷`}
           </span>
         </div>
         <div className={`grid grid-cols-2 gap-2 ${productionMode ? "sm:grid-cols-3" : "sm:grid-cols-4"}`}>
-          <label className="text-[0.62rem] font-semibold text-fg-3">
+          <label className="text-xs font-semibold text-fg-3">
             {productionMode ? "앵글 이동 시간(초)" : "이동 시간"}
             <input
               type="number"
@@ -351,7 +351,7 @@ export function StudioBg3dCinematicDirectorPanel({
               className="mt-1 min-h-8 w-full rounded border border-line bg-raised px-2 text-fg"
             />
           </label>
-          {!productionMode && <label className="text-[0.62rem] font-semibold text-fg-3">
+          {!productionMode && <label className="text-xs font-semibold text-fg-3">
             컷 유지
             <input
               type="number"
@@ -364,7 +364,7 @@ export function StudioBg3dCinematicDirectorPanel({
               className="mt-1 min-h-8 w-full rounded border border-line bg-raised px-2 text-fg"
             />
           </label>}
-          <label className="text-[0.62rem] font-semibold text-fg-3">
+          <label className="text-xs font-semibold text-fg-3">
             {productionMode ? "앵글 이동 곡선" : "전환 곡선"}
             <select
               value={easing}
@@ -377,7 +377,7 @@ export function StudioBg3dCinematicDirectorPanel({
               ))}
             </select>
           </label>
-          <label className="text-[0.62rem] font-semibold text-fg-3">
+          <label className="text-xs font-semibold text-fg-3">
             {cutAspectLinked ? "컷 비율" : "컷 비율 (메모)"}
             <select
               value={cutAspectValue}
@@ -395,13 +395,13 @@ export function StudioBg3dCinematicDirectorPanel({
             </select>
           </label>
         </div>
-        <p className="text-[0.6rem] leading-relaxed text-fg-3" data-testid="cut-aspect-hint">
+        <p className="text-xs leading-relaxed text-fg-3" data-testid="cut-aspect-hint">
           {cutAspectLinked ? STUDIO_BG3D_CUT_ASPECT_LINKED_HINT : STUDIO_BG3D_CUT_ASPECT_MEMO_HINT}
         </p>
       </section>
 
       <section className="flex flex-col gap-1.5" aria-label="웹툰 연출 앵글 프리셋">
-        <span className="text-[0.68rem] font-medium text-fg-3">웹툰 연출 앵글 프리셋</span>
+        <span className="text-xs font-medium text-fg-3">웹툰 연출 앵글 프리셋</span>
         <div className="grid grid-cols-2 gap-1.5">
           {WEBTOON_SHOT_ANGLE_PRESETS.map((preset) => {
             const ui = getWebtoonShotAngleUi(preset.kind);
@@ -426,7 +426,7 @@ export function StudioBg3dCinematicDirectorPanel({
                 );
                 onApplyShotBookmark?.(bookmark);
               }}
-              className={`flex flex-col items-start rounded-lg border p-2 text-left transition-all disabled:opacity-45 ${
+              className={`flex flex-col items-start rounded-lg border p-2 text-left transition-[background-color,border-color,color,transform,opacity] disabled:opacity-45 ${
                 selectedAngle === preset.kind
                   ? "border-accent bg-accent/10 font-bold text-accent shadow-sm"
                   : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg"
@@ -434,9 +434,9 @@ export function StudioBg3dCinematicDirectorPanel({
             >
               <span className="flex items-center gap-1">
                 <Camera className="size-3 text-accent" />
-                <span className="text-[0.72rem] leading-tight">{preset.label}</span>
+                <span className="text-xs leading-tight">{preset.label}</span>
               </span>
-              <span className="mt-0.5 line-clamp-1 text-[0.62rem] text-fg-3">{preset.description}</span>
+              <span className="mt-0.5 line-clamp-1 text-xs text-fg-3">{preset.description}</span>
             </button>
             );
           })}
@@ -445,7 +445,7 @@ export function StudioBg3dCinematicDirectorPanel({
 
       <section className={`rounded-lg border p-2.5 ${continuityTone}`} aria-label="컷 연속성 검사">
         <div className="flex items-center justify-between gap-2">
-          <span className="flex items-center gap-1 text-[0.7rem] font-bold">
+          <span className="flex items-center gap-1 text-xs font-bold">
             {continuityReport.criticalCount > 0 || continuityReport.warningCount > 0 ? (
               <TriangleAlert className="size-3.5" />
             ) : (
@@ -453,7 +453,7 @@ export function StudioBg3dCinematicDirectorPanel({
             )}
             컷 연속성 검사
           </span>
-          <output className="numeral text-[0.68rem] font-bold" aria-live="polite">
+          <output className="numeral text-xs font-bold" aria-live="polite">
             {formatStudioBg3dShotContinuitySummary(continuityReport)}
           </output>
         </div>
@@ -463,25 +463,25 @@ export function StudioBg3dCinematicDirectorPanel({
               .filter((transition) => transition.issues.length > 0)
               .slice(0, 3)
               .map((transition) => (
-                <p key={`${transition.fromShotId}:${transition.toShotId}`} className="text-[0.59rem] leading-relaxed">
+                <p key={`${transition.fromShotId}:${transition.toShotId}`} className="text-xs leading-relaxed">
                   <strong>{transition.fromShotName} → {transition.toShotName}</strong>
                   {" · "}{transition.issues[0]?.label}
                 </p>
               ))}
           </div>
         ) : (
-          <p className="mt-1 text-[0.59rem]">180도 축, 화각, 카메라 이동에서 큰 단절이 감지되지 않았어요.</p>
+          <p className="mt-1 text-xs">180도 축, 화각, 카메라 이동에서 큰 단절이 감지되지 않았어요.</p>
         )}
       </section>
 
       <section className="flex flex-col gap-1.5" aria-label="저장된 웹툰 컷 덱">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[0.68rem] font-medium text-fg-3">저장된 웹툰 컷 덱</span>
+          <span className="text-xs font-medium text-fg-3">저장된 웹툰 컷 덱</span>
           <button
             type="button"
             disabled={disabled || continuityShots.length === 0 || (productionMode && !onApplyProductionShot)}
             onClick={togglePlayback}
-            className="flex min-h-8 items-center gap-1 rounded border border-line bg-raised px-2 text-[0.62rem] font-bold text-fg-2 hover:text-fg disabled:opacity-45"
+            className="flex min-h-8 items-center gap-1 rounded border border-line bg-raised px-2 text-xs font-bold text-fg-2 hover:text-fg disabled:opacity-45"
           >
             {isPlaying ? <Pause className="size-3" /> : <Play className="size-3" />}
             {isPlaying ? "미리보기 정지" : "컷 순서 미리보기"}
@@ -506,12 +506,12 @@ export function StudioBg3dCinematicDirectorPanel({
                         : "border-line bg-card"
                 }`}
               >
-                <span className="rounded bg-raised px-1 py-0.5 font-mono text-[0.62rem] font-bold text-fg-2">
+                <span className="rounded bg-raised px-1 py-0.5 font-mono text-xs font-bold text-fg-2">
                   #{index + 1}
                 </span>
                 <span className="min-w-0 flex-1 truncate font-medium text-fg">{shot.name}</span>
                 {incoming?.issues[0] ? (
-                  <span className={`max-w-28 truncate text-[0.55rem] ${critical ? "text-bad" : warning ? "text-warn" : "text-fg-3"}`}>
+                  <span className={`max-w-28 truncate text-xs ${critical ? "text-bad" : warning ? "text-warn" : "text-fg-3"}`}>
                     {incoming.issues[0].label}
                   </span>
                 ) : null}
@@ -540,7 +540,7 @@ export function StudioBg3dCinematicDirectorPanel({
                     setActiveDeckIndex(index);
                     applyDeckShot(index);
                   }}
-                  className="flex min-h-7 items-center gap-1 rounded bg-raised px-2 text-[0.6rem] text-accent hover:bg-accent hover:text-on-accent disabled:opacity-40"
+                  className="flex min-h-7 items-center gap-1 rounded bg-raised px-2 text-xs text-accent hover:bg-accent hover:text-on-accent disabled:opacity-40"
                 >
                   <Play className="size-2.5" />
                   이동
@@ -566,7 +566,7 @@ export function StudioBg3dCinematicDirectorPanel({
           disabled={disabled || aiReferenceBusy}
           aria-busy={aiReferenceBusy}
           onClick={onUseCurrentFrameAsAiReference}
-          className="flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-cool/45 bg-cool/10 text-[0.68rem] font-bold text-cool hover:bg-cool/15 disabled:opacity-45"
+          className="flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-cool/45 bg-cool/10 text-xs font-bold text-cool hover:bg-cool/15 disabled:opacity-45"
         >
           <BrainCircuit className={`size-3.5 ${aiReferenceBusy ? "animate-pulse motion-reduce:animate-none" : ""}`} />
           {aiReferenceBusy ? t("studio.bg3dPanelStatus.cinematicDirector.preparingReference", "현재 컷 참조 준비 중") : "현재 컷을 AI 구도·포즈 참조로 보내기"}
@@ -575,11 +575,11 @@ export function StudioBg3dCinematicDirectorPanel({
 
       <section className="flex flex-col gap-2 rounded-lg border border-line bg-card p-2.5" aria-label="카메라 셰이크">
         <div className="flex items-center justify-between gap-2">
-          <span className="flex items-center gap-1 text-[0.7rem] font-bold text-fg">
+          <span className="flex items-center gap-1 text-xs font-bold text-fg">
             <Activity className="size-3.5 text-accent" />
             카메라 셰이크 연출
           </span>
-          <label className="flex items-center gap-1.5 text-[0.62rem] text-fg-3">
+          <label className="flex items-center gap-1.5 text-xs text-fg-3">
             강도
             <input
               aria-label="카메라 셰이크 강도"
@@ -613,7 +613,7 @@ export function StudioBg3dCinematicDirectorPanel({
               title={shake.hint}
               aria-pressed={selectedShake === shake.id}
               onClick={() => handleTriggerShake(shake.id)}
-              className={`min-h-8 rounded border px-1.5 py-1 text-[0.62rem] font-medium transition-all disabled:opacity-45 ${
+              className={`min-h-8 rounded border px-1.5 py-1 text-xs font-medium transition-[background-color,border-color,color,transform,opacity] disabled:opacity-45 ${
                 selectedShake === shake.id
                   ? "border-accent bg-accent text-on-accent"
                   : "border-line bg-raised text-fg-2 hover:text-fg"

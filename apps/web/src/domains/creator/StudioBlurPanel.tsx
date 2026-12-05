@@ -28,7 +28,7 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 // 각도 행은 label에 title(모션 전용 안내)을 달아야 해서 StudioSliderRow(공용)로 대체하지 않고 로컬 클래스를 유지한다.
 const LABEL_ROW = "flex items-center justify-between gap-2 text-xs text-fg-2";
 const RANGE_CLASS = "w-24 accent-accent cursor-pointer";
-const READOUT_CLASS = "w-8 text-right text-[10px] tabular-nums text-fg-3";
+const READOUT_CLASS = "w-8 text-right text-xs tabular-nums text-fg-3";
 
 // 세기·반경·각도·중심 슬라이더 정의 — 표시 순서·한글 라벨·범위. 각도는 모션 전용임을 title로 안내하고,
 // 중심점은 스핀·줌에서만 보인다.
@@ -64,7 +64,7 @@ export function StudioBlurPanel({
     <div className="space-y-2">
       {/* 헤더 + 항등 복귀 */}
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[0.66rem] font-semibold text-fg-3 uppercase tracking-wider">블러 갤러리 (Blur)</p>
+        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">블러 갤러리 (Blur)</p>
         <button
           type="button"
           onClick={onReset}

@@ -78,14 +78,14 @@ export const RANK_ENTRY_STAGGER_STEP_MS = 45;
 function Delta({ delta }: { delta: number }) {
   if (delta > 0)
     return (
-      <span className="flex items-center text-[0.7rem] font-semibold text-good tnum">
+      <span className="flex items-center text-xs font-semibold text-good tnum">
         <ChevronUp size={12} strokeWidth={3} />
         {delta}
       </span>
     );
   if (delta < 0)
     return (
-      <span className="flex items-center text-[0.7rem] font-semibold text-bad tnum">
+      <span className="flex items-center text-xs font-semibold text-bad tnum">
         <ChevronDown size={12} strokeWidth={3} />
         {Math.abs(delta)}
       </span>
@@ -176,7 +176,7 @@ export const RankRow = memo(function RankRow({
             <h3 className="truncate text-sm font-semibold text-fg transition-colors group-hover/row:text-accent">
               {title.title}
             </h3>
-            <span className="hidden shrink-0 rounded-full border border-line bg-canvas/45 px-1.5 py-0.5 text-[0.6rem] font-medium uppercase tracking-wide text-fg-3 sm:inline-flex">
+            <span className="hidden shrink-0 rounded-full border border-line bg-canvas/45 px-1.5 py-0.5 text-xs font-medium uppercase tracking-wide text-fg-3 sm:inline-flex">
               {TYPE_LABEL[title.type]}
             </span>
           </div>
@@ -188,7 +188,7 @@ export const RankRow = memo(function RankRow({
             </span>
             <PlatformTags availability={title.availability} max={2} />
             {live && (
-              <span className="rounded-md border border-good/30 bg-[oklch(0.8_0.15_150/0.1)] px-1.5 py-0.5 text-[0.65rem] font-medium text-good">
+              <span className="rounded-md border border-good/30 bg-[oklch(0.8_0.15_150/0.1)] px-1.5 py-0.5 text-xs font-medium text-good">
                 LIVE #{live.liveRank} · {live.livePlatform}
               </span>
             )}
@@ -230,11 +230,11 @@ export const RankRow = memo(function RankRow({
                   formatCount(title.stats.views)
                 )}
               </div>
-              <div className="text-[0.62rem] text-fg-3">{m ? m.label : t("ranking.metric.views")}</div>
+              <div className="text-xs text-fg-3">{m ? m.label : t("ranking.metric.views")}</div>
             </div>
             <div className="flex flex-col items-center justify-center border-l border-line/50 pl-2 text-fg-3 hover:text-accent">
               <HelpCircle size={13} className={cn("transition-transform duration-200", expanded && "rotate-180 text-accent")} />
-              <span className="text-[0.55rem] font-semibold mt-0.5">{t("ranking.why")}</span>
+              <span className="text-xs font-semibold mt-0.5">{t("ranking.why")}</span>
             </div>
           </button>
         </div>
@@ -251,12 +251,12 @@ export const RankRow = memo(function RankRow({
             <span className="font-medium text-accent text-xs tracking-[0.02em]">
               {t("ranking.breakdownTitle")}
             </span>
-            <span className="font-mono text-[11px] text-fg-3 tabular-nums">
+            <span className="font-mono text-xs text-fg-3 tabular-nums">
               {t("ranking.totalScore")}: <strong className="text-fg font-semibold">{ranked.score.toFixed(2)}</strong>
             </span>
           </div>
           <ScoreBreakdown title={title} axis={axis} allowAxisSwitch compact />
-          <p className="mt-2 text-[0.65rem] text-fg-3 leading-relaxed break-keep">
+          <p className="mt-2 text-xs text-fg-3 leading-relaxed break-keep">
             {t("ranking.breakdownDescription")}
           </p>
         </div>

@@ -10,7 +10,7 @@
  */
 
 import { useState } from "react";
-import { ChevronDown, SlidersHorizontal, Sparkles } from "lucide-react";
+import { ChevronDown, SlidersHorizontal, Compass } from "lucide-react";
 
 import { SwitchIndicator } from "@/shared/components/ui/switch";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -192,11 +192,11 @@ export function StudioVirtualSpaceGameFeelSettings({ value, onChange }: StudioVi
           "px-4 py-3",
         )}
       >
-        <h2 id="studio-game-feel-title" className="flex items-center gap-1.5 text-sm font-semibold text-white">
-          <Sparkles size={16} aria-hidden="true" />
+        <h2 id="studio-game-feel-title" className="flex items-center gap-1.5 text-sm font-semibold text-on-scrim">
+          <Compass size={16} aria-hidden="true" />
           {bt("게임필 설정", "Game feel settings")}
         </h2>
-        <p className="mt-1 text-xs leading-relaxed text-white/85">
+        <p className="mt-1 text-xs leading-relaxed text-on-scrim/85">
           {bt(
             "이동, 충돌, 상호작용에 생동감을 주는 효과를 조절해요. 이 설정은 이 브라우저에만 저장돼요.",
             "Tune the effects that give movement, collisions and interactions their lively feel. Stored in this browser only.",

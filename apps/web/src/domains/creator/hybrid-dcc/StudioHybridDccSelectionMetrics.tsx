@@ -43,17 +43,17 @@ export function StudioHybridDccSelectionMetrics({
           [bt("편집 버전", "Revision"), revision],
         ] as const).map(([term, value]) => (
           <div key={term} className="rounded-lg border border-line/65 bg-card/85 p-2">
-            <dt className="text-[0.6875rem] text-fg-3 [word-break:keep-all]">{term}</dt>
+            <dt className="text-xs text-fg-3 [word-break:keep-all]">{term}</dt>
             <dd className="mt-0.5 font-semibold tabular-nums text-fg">{value.toLocaleString("ko-KR")}</dd>
           </div>
         ))}
       </dl>
       <div className="rounded-lg border border-line bg-canvas/55 px-2.5 py-2 text-xs">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[0.6875rem] font-semibold text-fg-3 [word-break:keep-all]">
+          <span className="text-xs font-semibold text-fg-3 [word-break:keep-all]">
             {bt("외형 치수 (가로 × 높이 × 깊이)", "Dimensions (W × H × D)")}
           </span>
-          <span className="rounded bg-raised px-1.5 py-0.5 font-mono text-[0.65rem] tabular-nums text-fg-2">
+          <span className="rounded bg-raised px-1.5 py-0.5 font-mono text-xs tabular-nums text-fg-2">
             {summary.triangleEstimate.toLocaleString("ko-KR")} tris
           </span>
         </div>
@@ -62,7 +62,7 @@ export function StudioHybridDccSelectionMetrics({
         </p>
         <p
           className={cn(
-            "mt-1.5 inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[0.65rem] font-semibold [word-break:keep-all]",
+            "mt-1.5 inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-semibold [word-break:keep-all]",
             summary.isWatertight
               ? "border-good/35 bg-good/10 text-good"
               : "border-warn/35 bg-warn/10 text-warn",

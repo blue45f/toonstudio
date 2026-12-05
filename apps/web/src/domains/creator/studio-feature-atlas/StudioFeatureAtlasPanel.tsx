@@ -12,7 +12,7 @@ import {
   Keyboard,
   Layers,
   Search,
-  Sparkles,
+  SlidersHorizontal,
   X,
 } from "lucide-react";
 import { useId, useMemo, useState, type ReactElement } from "react";
@@ -129,7 +129,7 @@ export function StudioFeatureAtlasPanel({
       id: "showcase",
       labelKo: "8대 차별화 기술·주변기기",
       countText: `${summary.differentiatorCount}종`,
-      icon: <Sparkles size={15} aria-hidden />,
+      icon: <SlidersHorizontal size={15} aria-hidden />,
     },
     {
       id: "atlas",
@@ -227,7 +227,7 @@ export function StudioFeatureAtlasPanel({
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5" aria-label="자주 찾는 검색어">
-            <span className="text-[0.72rem] font-semibold text-fg-3">바로 찾기:</span>
+            <span className="text-xs font-semibold text-fg-3">바로 찾기:</span>
             {QUICK_SEARCH_CHIPS.map((keyword) => (
               <button
                 key={keyword}
@@ -282,7 +282,7 @@ export function StudioFeatureAtlasPanel({
                         className="flex flex-col justify-between gap-3 rounded-xl border border-line bg-card p-4"
                       >
                         <div className="space-y-1.5">
-                          <span className="text-[0.72rem] font-semibold text-accent">{card.badgeKo}</span>
+                          <span className="text-xs font-semibold text-accent">{card.badgeKo}</span>
                           <h4 className="text-sm font-bold text-fg [word-break:keep-all]">{card.titleKo}</h4>
                           <p className="text-xs font-semibold text-fg-3">{ATLAS_ENTRY_SCOPE_LABELS[card.scope]}</p>
                           <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">{card.summaryKo}</p>
@@ -309,13 +309,13 @@ export function StudioFeatureAtlasPanel({
                       >
                         <div className="space-y-1">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="rounded-full border border-line bg-raised px-2 py-0.5 text-[0.7rem] font-semibold text-fg-2">
+                            <span className="rounded-full border border-line bg-raised px-2 py-0.5 text-xs font-semibold text-fg-2">
                               {feature.badgeKo}
                             </span>
                             {feature.shortcuts.map((key) => (
                               <kbd
                                 key={key}
-                                className="rounded border border-line-strong bg-panel px-1.5 py-0.5 text-[0.7rem] font-bold text-fg"
+                                className="rounded border border-line-strong bg-panel px-1.5 py-0.5 text-xs font-bold text-fg"
                               >
                                 {key}
                               </kbd>
@@ -406,7 +406,7 @@ export function StudioFeatureAtlasPanel({
                 >
                   {tab.icon}
                   <span>{tab.labelKo}</span>
-                  <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-[0.68rem] font-bold text-fg-2 tabular-nums">
+                  <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-xs font-bold text-fg-2 tabular-nums">
                     {tab.countText}
                   </span>
                 </button>
@@ -440,7 +440,7 @@ export function StudioFeatureAtlasPanel({
                   </div>
                   <div className="flex flex-1 flex-col justify-between gap-3.5 p-4">
                     <div className="space-y-2">
-                      <span className="inline-block rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-[0.72rem] font-semibold text-accent">
+                      <span className="inline-block rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent">
                         {card.badgeKo}
                       </span>
                       <h3 className="text-base font-bold leading-snug text-fg [word-break:keep-all]">
@@ -469,7 +469,7 @@ export function StudioFeatureAtlasPanel({
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
-                      <span className="text-[0.72rem] font-medium text-fg-3">{card.route}</span>
+                      <span className="text-xs font-medium text-fg-3">{card.route}</span>
                       <AtlasRouteLink
                         href={card.route}
                         labelKo={card.ctaLabelKo}
@@ -573,13 +573,13 @@ export function StudioFeatureAtlasPanel({
                         >
                           <div className="space-y-1.5">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="rounded-full border border-line bg-raised px-2 py-0.5 text-[0.7rem] font-semibold text-fg-2">
+                              <span className="rounded-full border border-line bg-raised px-2 py-0.5 text-xs font-semibold text-fg-2">
                                 {feature.badgeKo}
                               </span>
                               {feature.shortcuts.map((key) => (
                                 <kbd
                                   key={key}
-                                  className="rounded border border-line-strong bg-panel px-1.5 py-0.5 text-[0.7rem] font-bold text-fg"
+                                  className="rounded border border-line-strong bg-panel px-1.5 py-0.5 text-xs font-bold text-fg"
                                 >
                                   {key}
                                 </kbd>

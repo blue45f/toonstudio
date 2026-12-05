@@ -123,7 +123,7 @@ export function StudioCompanionWindowManager({ disabled, onOpenSurface, getOpenS
               <ExternalLink className="size-3.5 shrink-0 text-fg-3" aria-hidden />
             </button>
             <div className="mt-2 flex items-center justify-between gap-1 border-t border-line pt-1">
-              <span className="text-[0.68rem] text-fg-3">{opened[surface] ? "열림 · 다시 누르면 앞으로" : "열기 가능"}</span>
+              <span className="text-xs text-fg-3">{opened[surface] ? "열림 · 다시 누르면 앞으로" : "열기 가능"}</span>
               <div className="flex shrink-0 gap-1">
                 <button type="button" disabled={disabled} aria-label={`${label} 화면 고정`} aria-pressed={profile.pinnedSurfaces.includes(surface)}
                   onClick={() => togglePin(surface)} className={cn(CONTROL, "px-2", profile.pinnedSurfaces.includes(surface) && "bg-accent-soft text-accent")}><Pin className="size-3.5" aria-hidden /></button>

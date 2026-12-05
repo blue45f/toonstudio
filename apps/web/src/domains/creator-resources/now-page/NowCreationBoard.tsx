@@ -205,7 +205,7 @@ export function Storyboard({
       <SiteRail label={`${mode.label} 5컷 비트`} ordered columns="sm:grid-cols-2 lg:grid-cols-5" itemClassName="w-[min(72vw,16rem)]">
         {storyBeats.map((beat, index) => (
           <article key={beat.id} className="relative w-full rounded-2xl border border-line bg-panel p-4 sm:min-h-48">
-            <span className="font-display text-xs font-black tracking-wide text-accent">{beat.label}</span>
+            <span className="font-display text-xs font-bold tracking-wide text-accent">{beat.label}</span>
             <h3 className="mt-3 text-base font-bold leading-6 text-fg">{beat.title}</h3>
             <p className="mt-1.5 break-keep text-sm leading-6 text-fg-2">{beat.body}</p>
             {index < storyBeats.length - 1 && (

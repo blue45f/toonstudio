@@ -351,7 +351,7 @@ export function StudioClipStudioUnifiedUxPanel({
           <h2 className="text-sm font-semibold">
             클립스튜디오 5.1.5 통합 UI/UX 도크 &amp; PW* 디자인 시스템 허브
           </h2>
-          <p className="text-[0.68rem] text-fg-2">
+          <p className="text-xs text-fg-2">
             .spws 28팔레트 · 21커맨드바 · .tomd 수식키 · PW* 27위젯(742DEA58 507다이얼로그) · MENUv3 벤토 · .fto 5폰트 · PWGL 3D툰
           </p>
         </div>
@@ -359,11 +359,11 @@ export function StudioClipStudioUnifiedUxPanel({
           <button
             type="button"
             onClick={() => setThemeMode((prev) => (prev === "dark" ? "light" : "dark"))}
-            className="rounded border border-line bg-panel px-2 py-0.5 text-[0.65rem] font-medium"
+            className="rounded border border-line bg-panel px-2 py-0.5 text-xs font-medium"
           >
             테마: {themeMode === "dark" ? `다크 (${activeThemeTokens.colorBgMain})` : `라이트 (${activeThemeTokens.colorBgMain})`}
           </button>
-          <span className="rounded bg-accent/15 px-2 py-0.5 text-[0.65rem] font-medium text-accent">
+          <span className="rounded bg-accent/15 px-2 py-0.5 text-xs font-medium text-accent">
             활성 색: {activeColorHex.toUpperCase()}
           </span>
         </div>
@@ -385,7 +385,7 @@ export function StudioClipStudioUnifiedUxPanel({
               aria-selected={selected}
               aria-controls={`csp-ux-panel-${tab.id}`}
               onClick={() => setActiveTab(tab.id)}
-              className={`rounded px-2.5 py-1 text-[0.7rem] font-medium transition ${
+              className={`rounded px-2.5 py-1 text-xs font-medium transition ${
                 selected ? "bg-accent text-fg" : "bg-panel text-fg hover:bg-accent/10"
               }`}
             >
@@ -410,7 +410,7 @@ export function StudioClipStudioUnifiedUxPanel({
               id="csp-workspace-preset-select"
               value={workspacePreset}
               onChange={(e) => setWorkspacePreset(e.target.value as StudioCspWorkspacePresetId)}
-              className="rounded border border-line bg-panel px-2 py-1 text-[0.7rem]"
+              className="rounded border border-line bg-panel px-2 py-1 text-xs"
             >
               {WORKSPACE_PRESETS.map((preset) => (
                 <option key={preset.id} value={preset.id}>
@@ -418,7 +418,7 @@ export function StudioClipStudioUnifiedUxPanel({
                 </option>
               ))}
             </select>
-            <span className="text-[0.68rem] text-fg-2">
+            <span className="text-xs text-fg-2">
               도킹 팔레트 {CSP_SPWS_DOCK_PALETTE_KIND_SPECS.length}종 · 커맨드 바{" "}
               {CSP_SPWS_COMMAND_BAR_ITEMS.length}항목
             </span>
@@ -427,7 +427,7 @@ export function StudioClipStudioUnifiedUxPanel({
           <div className="rounded border border-line bg-panel p-2">
             <div className="mb-1.5 flex items-center justify-between">
               <span className="font-medium">상단 커맨드 바 (workspacetoolbaritem 21종)</span>
-              <span className="text-[0.65rem] text-fg-2">
+              <span className="text-xs text-fg-2">
                 최근 실행: <code>{lastExecutedCommand}</code>
               </span>
             </div>
@@ -440,7 +440,7 @@ export function StudioClipStudioUnifiedUxPanel({
                     setLastExecutedCommand(item.command);
                     onExecuteCommandBarItem?.(item.command);
                   }}
-                  className="rounded border border-line bg-card px-2 py-0.5 text-[0.65rem] hover:border-accent"
+                  className="rounded border border-line bg-card px-2 py-0.5 text-xs hover:border-accent"
                 >
                   {item.labelKo}
                 </button>
@@ -484,7 +484,7 @@ export function StudioClipStudioUnifiedUxPanel({
             </div>
             <div
               data-testid="csp-modifier-resolution-readout"
-              className="rounded bg-card px-2.5 py-1.5 text-[0.7rem]"
+              className="rounded bg-card px-2.5 py-1.5 text-xs"
             >
               <strong>{resolvedModifier.labelKo}</strong> → 일시 전환 도구:{" "}
               <span className="font-semibold text-accent">{resolvedModifier.temporaryToolKo}</span> (
@@ -503,7 +503,7 @@ export function StudioClipStudioUnifiedUxPanel({
         >
           <div className="rounded border border-line bg-panel p-2">
             <div className="mb-1.5 font-medium">중간색 팔레트 (palettekindcolorblend 4코너 5×5)</div>
-            <div className="mb-2 flex items-center justify-between gap-1 text-[0.65rem]">
+            <div className="mb-2 flex items-center justify-between gap-1 text-xs">
               <button type="button" onClick={() => setCornerTl(activeColorHex)} className="rounded border border-line px-1.5 py-0.5">
                 좌상단={cornerTl}
               </button>
@@ -533,7 +533,7 @@ export function StudioClipStudioUnifiedUxPanel({
 
           <div className="rounded border border-line bg-panel p-2">
             <div className="mb-1.5 font-medium">근사색 팔레트 (palettekindcolorguide 5×5)</div>
-            <p className="mb-2 text-[0.65rem] text-fg-2">
+            <p className="mb-2 text-xs text-fg-2">
               기준색 {activeColorHex.toUpperCase()} 중심 명도·온도 근사 그리드
             </p>
             <div className="grid grid-cols-5 gap-1">
@@ -558,7 +558,7 @@ export function StudioClipStudioUnifiedUxPanel({
                   key={tool.id}
                   type="button"
                   onClick={() => setMixToolId(tool.id)}
-                  className={`rounded px-2 py-0.5 text-[0.68rem] ${
+                  className={`rounded px-2 py-0.5 text-xs ${
                     mixToolId === tool.id ? "bg-accent text-fg" : "border border-line bg-card"
                   }`}
                 >
@@ -575,7 +575,7 @@ export function StudioClipStudioUnifiedUxPanel({
               <button
                 type="button"
                 onClick={handleMixStroke}
-                className="rounded bg-accent px-2.5 py-1 text-[0.68rem] font-medium text-fg"
+                className="rounded bg-accent px-2.5 py-1 text-xs font-medium text-fg"
               >
                 혼합 스트로크 적용 ({mixPadHex.toUpperCase()})
               </button>
@@ -602,7 +602,7 @@ export function StudioClipStudioUnifiedUxPanel({
                     setSelectedBrushPresetId(preset.presetId);
                     onSelectBrushShapePreset?.(preset.presetId);
                   }}
-                  className={`rounded px-2 py-0.5 text-[0.68rem] ${
+                  className={`rounded px-2 py-0.5 text-xs ${
                     selectedBrushPresetId === preset.presetId
                       ? "bg-accent text-fg"
                       : "border border-line bg-card"
@@ -612,7 +612,7 @@ export function StudioClipStudioUnifiedUxPanel({
                 </button>
               ))}
             </div>
-            <div data-testid="csp-bfps-stroke-readout" className="rounded bg-card p-2 text-[0.68rem]">
+            <div data-testid="csp-bfps-stroke-readout" className="rounded bg-card p-2 text-xs">
               선택 모양: <strong>{brushProjection.preset.nodeNameKo}</strong> · 경도:{" "}
               {brushProjection.preset.brushHardness}% · 스텝 간격:{" "}
               {brushProjection.effectiveStepDistancePx.toFixed(2)}px · 종횡비:{" "}
@@ -626,7 +626,7 @@ export function StudioClipStudioUnifiedUxPanel({
               <button
                 type="button"
                 onClick={() => setHandSide((prev) => (prev === "left" ? "right" : "left"))}
-                className="rounded border border-line bg-card px-2 py-0.5 text-[0.65rem]"
+                className="rounded border border-line bg-card px-2 py-0.5 text-xs"
               >
                 손 방향: {handSide === "left" ? "왼손(Left)" : "오른손(Right)"}
               </button>
@@ -637,7 +637,7 @@ export function StudioClipStudioUnifiedUxPanel({
                   key={guId}
                   type="button"
                   onClick={() => setHandFistPresetId(guId)}
-                  className={`rounded px-2 py-0.5 text-[0.65rem] ${
+                  className={`rounded px-2 py-0.5 text-xs ${
                     handFistPresetId === guId ? "bg-accent text-fg" : "border border-line bg-card"
                   }`}
                 >
@@ -669,7 +669,7 @@ export function StudioClipStudioUnifiedUxPanel({
                     key={fg.id}
                     type="button"
                     onClick={() => toggleFingerLock(fg.id)}
-                    className={`rounded px-2 py-0.5 text-[0.65rem] ${
+                    className={`rounded px-2 py-0.5 text-xs ${
                       locked ? "bg-warn text-fg" : "border border-line bg-card"
                     }`}
                   >
@@ -678,7 +678,7 @@ export function StudioClipStudioUnifiedUxPanel({
                 );
               })}
             </div>
-            <div data-testid="csp-hand-pose-readout" className="rounded bg-card p-1.5 text-[0.65rem]">
+            <div data-testid="csp-hand-pose-readout" className="rounded bg-card p-1.5 text-xs">
               보간 본 수: {Object.keys(handPoseResult.boneQuaternionsWxyz).length}개 · 손 방향:{" "}
               {handPoseResult.handSide} · 주먹 모드: {handPoseResult.fistPresetId}
             </div>
@@ -699,7 +699,7 @@ export function StudioClipStudioUnifiedUxPanel({
               aria-label="CMYK 인쇄 프로파일 선택"
               value={cmykProfileId}
               onChange={(e) => setCmykProfileId(e.target.value as CspCmykPressProfileId)}
-              className="mb-2 w-full rounded border border-line bg-card px-2 py-1 text-[0.68rem]"
+              className="mb-2 w-full rounded border border-line bg-card px-2 py-1 text-xs"
             >
               {(Object.keys(CSP_CMYK_PRESS_INK_SPECS) as CspCmykPressProfileId[]).map((id) => (
                 <option key={id} value={id}>
@@ -707,7 +707,7 @@ export function StudioClipStudioUnifiedUxPanel({
                 </option>
               ))}
             </select>
-            <label className="mb-2 flex items-center gap-1.5 text-[0.68rem]">
+            <label className="mb-2 flex items-center gap-1.5 text-xs">
               <input
                 type="checkbox"
                 checked={highlightOutOfGamut}
@@ -715,7 +715,7 @@ export function StudioClipStudioUnifiedUxPanel({
               />
               <span>색역 외(Out-of-Gamut) 경고 표시</span>
             </label>
-            <div data-testid="csp-icc-proof-readout" className="rounded bg-card p-1.5 text-[0.65rem]">
+            <div data-testid="csp-icc-proof-readout" className="rounded bg-card p-1.5 text-xs">
               최대 ΔE: {iccProofSample.maxDeltaE.toFixed(2)} · 색역 외 픽셀:{" "}
               {iccProofSample.outOfGamutPixelCount}개
             </div>
@@ -723,7 +723,7 @@ export function StudioClipStudioUnifiedUxPanel({
 
           <div className="rounded border border-line bg-panel p-2">
             <div className="mb-1.5 font-medium">타임라인 오디오 5모음 립싱크 (libAudioUtl.dylib)</div>
-            <ul className="space-y-1 text-[0.65rem]">
+            <ul className="space-y-1 text-xs">
               {lipSyncSampleCues.map((cue) => (
                 <li
                   key={cue.frameIndex}
@@ -739,7 +739,7 @@ export function StudioClipStudioUnifiedUxPanel({
 
           <div className="rounded border border-line bg-panel p-2">
             <div className="mb-1.5 font-medium">선화 폐영역 칠 누락 감지 (libailia create_hanukemap)</div>
-            <div data-testid="csp-hanuke-readout" className="rounded bg-card p-2 text-[0.68rem]">
+            <div data-testid="csp-hanuke-readout" className="rounded bg-card p-2 text-xs">
               감지된 미채움 미세 틈새(hanuke) 픽셀:{" "}
               <strong>{hanukeInspectSummary.detectedGapPixelCount}개</strong>
             </div>

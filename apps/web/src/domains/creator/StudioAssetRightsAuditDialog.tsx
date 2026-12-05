@@ -211,7 +211,7 @@ export function StudioAssetRightsAuditDialog({
                 <p className="mt-1 text-xs text-fg">
                   {activeShieldSpec.labelKo} · {activeShieldSpec.targetPsnrRangeKo}
                 </p>
-                <p className="mt-1 truncate font-mono text-[0.7rem] text-fg-3">
+                <p className="mt-1 truncate font-mono text-xs text-fg-3">
                   SHA-256: {creatorTrustSummary.provenanceManifest.contentSha256}
                 </p>
                 <button
@@ -284,7 +284,7 @@ export function StudioAssetRightsAuditDialog({
                   {creatorTrustSummary.habitReport.jitterProfile.recommendedStabilizationLevel}% (
                   {creatorTrustSummary.habitReport.jitterProfile.recommendedStabilizationWindowPx}px)
                 </p>
-                <p className="mt-1 text-[0.7rem] text-fg-3">
+                <p className="mt-1 text-xs text-fg-3">
                   {creatorTrustSummary.habitReport.workRhythmSuggestionsKo[0]}
                 </p>
               </div>

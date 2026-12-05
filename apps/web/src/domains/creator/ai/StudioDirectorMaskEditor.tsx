@@ -230,29 +230,29 @@ export function StudioDirectorMaskEditor({
             aria-pressed={tool === id}
             data-testid={`director-mask-tool-${id}`}
             onClick={() => setTool(id)}
-            className={cn("min-h-11 rounded-lg border px-2 text-[0.65rem]", tool === id ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:bg-raised")}
+            className={cn("min-h-11 rounded-lg border px-2 text-xs", tool === id ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:bg-raised")}
           >
             {label}
           </button>
         ))}
       </div>
       {tool !== "brush" ? (
-        <p className="text-[0.6rem] leading-relaxed text-fg-3">
+        <p className="text-xs leading-relaxed text-fg-3">
           {translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "누른 점이 속한 물체를 기기 안 모델(SlimSAM)이 찾아요. 그림은 기기 밖으로 나가지 않고, 처음 한 번 모델(약 14MB)을 받아요.")}
         </p>
       ) : null}
       {smartStatus || smartBusy ? (
         <div className="flex flex-wrap items-center gap-1.5">
-          {smartStatus ? <p role="status" aria-live="polite" data-testid="director-mask-smart-status" className="text-[0.62rem] text-fg-2">{smartStatus}</p> : null}
+          {smartStatus ? <p role="status" aria-live="polite" data-testid="director-mask-smart-status" className="text-xs text-fg-2">{smartStatus}</p> : null}
           {smartBusy ? (
-            <button type="button" data-testid="director-mask-smart-cancel" onClick={() => smartAbortRef.current?.abort()} className="min-h-11 rounded-lg border border-line bg-card px-2 text-[0.65rem] text-fg-2 hover:bg-raised">
+            <button type="button" data-testid="director-mask-smart-cancel" onClick={() => smartAbortRef.current?.abort()} className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs text-fg-2 hover:bg-raised">
               {translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "찾기 취소")}
             </button>
           ) : null}
         </div>
       ) : null}
       <div className="flex flex-wrap items-center gap-1.5">
-        <label className="text-[0.67rem] font-semibold text-fg-2">
+        <label className="text-xs font-semibold text-fg-2">
           {translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "브러시")}<input
             type="range"
             min={12}
@@ -262,10 +262,10 @@ export function StudioDirectorMaskEditor({
             className="ml-2 align-middle accent-accent"
           />
         </label>
-        <button type="button" onClick={() => fillPreset("center")} className="min-h-11 rounded-lg border border-line bg-card px-2 text-[0.65rem] text-fg-2 hover:bg-raised">{translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "가운데 선택")}</button>
-        <button type="button" onClick={() => fillPreset("lower")} className="min-h-11 rounded-lg border border-line bg-card px-2 text-[0.65rem] text-fg-2 hover:bg-raised">{translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "아래쪽 선택")}</button>
-        <button type="button" onClick={() => fillPreset("all")} className="min-h-11 rounded-lg border border-line bg-card px-2 text-[0.65rem] text-fg-2 hover:bg-raised">{translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "전체 선택")}</button>
-        <button type="button" onClick={() => fillPreset("clear")} className="min-h-11 rounded-lg border border-line bg-card px-2 text-[0.65rem] text-fg-2 hover:bg-raised">{translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "마스크 지우기")}</button>
+        <button type="button" onClick={() => fillPreset("center")} className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs text-fg-2 hover:bg-raised">{translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "가운데 선택")}</button>
+        <button type="button" onClick={() => fillPreset("lower")} className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs text-fg-2 hover:bg-raised">{translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "아래쪽 선택")}</button>
+        <button type="button" onClick={() => fillPreset("all")} className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs text-fg-2 hover:bg-raised">{translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "전체 선택")}</button>
+        <button type="button" onClick={() => fillPreset("clear")} className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs text-fg-2 hover:bg-raised">{translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "마스크 지우기")}</button>
       </div>
     </div>
   );

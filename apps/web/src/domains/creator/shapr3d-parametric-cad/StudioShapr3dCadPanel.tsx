@@ -389,15 +389,15 @@ export function StudioShapr3dCadPanel(props: StudioShapr3dCadPanelProps): ReactE
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent [word-break:keep-all]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent [word-break:keep-all]">
               <Box className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {pick("직접 모델링 · 파라메트릭 CAD", "Direct & Parametric CAD")}
             </span>
-            <span data-testid="shapr3d-dof-badge" className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tabular-nums [word-break:keep-all] ${dofBadgeClass(model.sketch.dofStatus)}`}>
+            <span data-testid="shapr3d-dof-badge" className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums [word-break:keep-all] ${dofBadgeClass(model.sketch.dofStatus)}`}>
               <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {dofLabel}
             </span>
-            <span data-testid="shapr3d-manifold-badge" className="inline-flex items-center rounded-full border border-line px-2.5 py-0.5 text-[11px] font-semibold text-fg-2">
+            <span data-testid="shapr3d-manifold-badge" className="inline-flex items-center rounded-full border border-line px-2.5 py-0.5 text-xs font-semibold text-fg-2">
               {pick("SVG 미리보기 · 메시 미생성", "SVG preview · mesh unavailable")}
             </span>
           </div>
@@ -444,7 +444,7 @@ export function StudioShapr3dCadPanel(props: StudioShapr3dCadPanelProps): ReactE
             <Layers className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             {pick("5종 웹툰 · 산업 디자인 CAD 프리셋", "5 Webtoon & Industrial CAD Presets")}
           </h3>
-          <span className="text-[11px] text-fg-3 [word-break:keep-all]">{isEn ? model.preset.webtoonUseEn : model.preset.webtoonUseKo}</span>
+          <span className="text-xs text-fg-3 [word-break:keep-all]">{isEn ? model.preset.webtoonUseEn : model.preset.webtoonUseKo}</span>
         </div>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-5" role="group" aria-label={pick("CAD 프리셋 선택", "Select CAD preset")}>
           {SHAPR3D_CAD_PRESETS.map((preset) => {
@@ -455,9 +455,9 @@ export function StudioShapr3dCadPanel(props: StudioShapr3dCadPanelProps): ReactE
                 onClick={() => handleSelectPreset(preset.id)}
                 className={`flex min-h-11 flex-col items-start justify-between gap-1 rounded-xl border p-3 text-left transition-colors motion-reduce:transition-none [word-break:keep-all] ${FOCUS_RING} ${isActive ? "border-accent bg-accent-soft text-fg" : "border-line bg-card text-fg hover:border-line-strong hover:bg-raised"}`}
               >
-                <span className="text-[11px] font-medium text-fg-3">{isEn ? preset.categoryEn : preset.categoryKo}</span>
+                <span className="text-xs font-medium text-fg-3">{isEn ? preset.categoryEn : preset.categoryKo}</span>
                 <span className="text-xs font-bold leading-snug text-fg">{isEn ? preset.nameEn : preset.nameKo}</span>
-                <span className="font-mono text-[11px] text-fg-2 tabular-nums">{`${preset.defaultParams.profileWidthMm}×${preset.defaultParams.profileHeightMm}×${preset.defaultParams.extrudeDepthMm}mm`}</span>
+                <span className="font-mono text-xs text-fg-2 tabular-nums">{`${preset.defaultParams.profileWidthMm}×${preset.defaultParams.profileHeightMm}×${preset.defaultParams.extrudeDepthMm}mm`}</span>
               </button>
             );
           })}
@@ -485,7 +485,7 @@ export function StudioShapr3dCadPanel(props: StudioShapr3dCadPanelProps): ReactE
       <div className="grid grid-cols-1 gap-3 rounded-xl border border-line bg-card p-3.5 sm:grid-cols-2 lg:grid-cols-5">
         {SLIDER_SPECS.map((spec) => (
           <div key={spec.id}>
-            <label htmlFor={`${uid}-${spec.id}`} className="flex items-center justify-between text-[11px] font-medium text-fg-2 [word-break:keep-all]">
+            <label htmlFor={`${uid}-${spec.id}`} className="flex items-center justify-between text-xs font-medium text-fg-2 [word-break:keep-all]">
               <span>{pick(spec.labelKo, spec.labelEn)}</span>
               <span data-testid={`shapr3d-readout-${spec.id}`} className="font-mono font-bold text-fg tabular-nums">{spec.format(params[spec.paramKey])}</span>
             </label>
@@ -507,7 +507,7 @@ export function StudioShapr3dCadPanel(props: StudioShapr3dCadPanelProps): ReactE
             </h3>
             <table className="w-full min-w-[640px] border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-line text-[11px] text-fg-3">
+                <tr className="border-b border-line text-xs text-fg-3">
                   <th className="py-2 pr-3 font-semibold">{pick("CAD 역량", "Capability")}</th>
                   <th className="py-2 pr-3 font-semibold">Shapr3D</th>
                   <th className="py-2 pr-3 font-semibold">{pick("ToonStudio 현재 구현", "ToonStudio Current")}</th>
@@ -523,7 +523,7 @@ export function StudioShapr3dCadPanel(props: StudioShapr3dCadPanelProps): ReactE
                     <td className="py-2 pr-3 text-fg [word-break:keep-all]">{isEn ? row.toonStudioCurrentEn : row.toonStudioCurrentKo}</td>
                     <td className="py-2 pr-3 text-fg-2 [word-break:keep-all]">{isEn ? row.toonStudioTargetEn : row.toonStudioTargetKo}</td>
                     <td className="py-2">
-                      <span className="inline-flex rounded-full border border-line px-2 py-0.5 text-[11px] font-semibold text-fg-2 [word-break:keep-all]">
+                      <span className="inline-flex rounded-full border border-line px-2 py-0.5 text-xs font-semibold text-fg-2 [word-break:keep-all]">
                         {pick("비교 검증 전", "Comparison pending")}
                       </span>
                     </td>
@@ -537,10 +537,10 @@ export function StudioShapr3dCadPanel(props: StudioShapr3dCadPanelProps): ReactE
               <div key={item.format} className="space-y-1 rounded-xl border border-line bg-card p-3">
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-xs font-bold text-fg">{item.format}</span>
-                  <span className="font-mono text-[11px] text-fg-3">{item.extension}</span>
+                  <span className="font-mono text-xs text-fg-3">{item.extension}</span>
                 </div>
-                <p className="text-[11px] font-medium text-fg-2 [word-break:keep-all]">{isEn ? item.kernelTypeEn : item.kernelTypeKo}</p>
-                <p className="text-[11px] text-fg-3 [word-break:keep-all]">{isEn ? item.noteEn : item.noteKo}</p>
+                <p className="text-xs font-medium text-fg-2 [word-break:keep-all]">{isEn ? item.kernelTypeEn : item.kernelTypeKo}</p>
+                <p className="text-xs text-fg-3 [word-break:keep-all]">{isEn ? item.noteEn : item.noteKo}</p>
               </div>
             ))}
           </div>
@@ -554,7 +554,7 @@ export function StudioShapr3dCadPanel(props: StudioShapr3dCadPanelProps): ReactE
                   ? pick("4면 정투상 2D 기술 도면 (정면 · 평면 · A-A 단면 · 등각)", "4-View 2D Technical Drawing (Top · Front · Section A-A · Iso)")
                   : pick("실시간 2D 구속조건 스케치 (DOF · 치수선 · 잔차)", "Live 2D Constrained Sketch (DOF · Dimensions · Residual)")}
               </h3>
-              <span className="font-mono text-[11px] text-fg-3 tabular-nums">{`${model.sketch.profileWidthMm}×${model.sketch.profileHeightMm}mm`}</span>
+              <span className="font-mono text-xs text-fg-3 tabular-nums">{`${model.sketch.profileWidthMm}×${model.sketch.profileHeightMm}mm`}</span>
             </div>
             {viewMode === "technical-drawing" ? <TechnicalDrawingPreviewSvg model={model} isEn={isEn} /> : <Sketch2dBlueprintSvg model={model} showSectionCutLine={viewMode === "section-cut"} isEn={isEn} />}
           </div>
@@ -565,7 +565,7 @@ export function StudioShapr3dCadPanel(props: StudioShapr3dCadPanelProps): ReactE
                   ? pick("실시간 단면 절단 해칭 · 중공 벽 두께 검사 프리뷰", "Live Section Plane Hatching & Shell Wall Preview")
                   : pick("등각 3D 솔리드 · 필렛/챔퍼 하이라이트 프리뷰", "Isometric 3D Solid & Fillet/Chamfer Highlight Preview")}
               </h3>
-              <span className="font-mono text-[11px] text-fg-3 tabular-nums">{`${pick("단면적", "Cut")} ${model.sectionPlane.cutAreaMm2}mm²`}</span>
+              <span className="font-mono text-xs text-fg-3 tabular-nums">{`${pick("단면적", "Cut")} ${model.sectionPlane.cutAreaMm2}mm²`}</span>
             </div>
             <IsometricSolidSectionSvg model={model} highlightSection={viewMode === "section-cut"} isEn={isEn} />
           </div>
@@ -579,7 +579,7 @@ export function StudioShapr3dCadPanel(props: StudioShapr3dCadPanelProps): ReactE
               <SlidersHorizontal className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
               {pick("2D 구속조건 솔버 토글 (8종 구속 · 잔차 mm)", "2D Sketch Constraints Toggle (Residual mm)")}
             </h3>
-            <span data-testid="shapr3d-residual-readout" className="font-mono text-[11px] text-fg-2 tabular-nums">{`max ${model.sketch.maxResidualMm}mm`}</span>
+            <span data-testid="shapr3d-residual-readout" className="font-mono text-xs text-fg-2 tabular-nums">{`max ${model.sketch.maxResidualMm}mm`}</span>
           </div>
           <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2" data-testid="shapr3d-constraints-list">
             {model.constraints.map((c) => {
@@ -591,7 +591,7 @@ export function StudioShapr3dCadPanel(props: StudioShapr3dCadPanelProps): ReactE
                   className={`flex min-h-11 items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left text-xs transition-colors motion-reduce:transition-none [word-break:keep-all] ${FOCUS_RING} ${c.enabled ? "border-accent bg-accent-soft text-fg" : "border-line bg-raised text-fg-3"}`}
                 >
                   <span className="truncate font-medium">{isEn ? c.labelEn : c.labelKo}</span>
-                  <span className="shrink-0 font-mono text-[10px] tabular-nums">{c.enabled ? `${res?.residualMm ?? 0}mm` : pick("해제", "OFF")}</span>
+                  <span className="shrink-0 font-mono text-xs tabular-nums">{c.enabled ? `${res?.residualMm ?? 0}mm` : pick("해제", "OFF")}</span>
                 </button>
               );
             })}
@@ -604,7 +604,7 @@ export function StudioShapr3dCadPanel(props: StudioShapr3dCadPanelProps): ReactE
               <AlertTriangle className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
               {pick("파라메트릭 히스토리 피처 트리 (활성 · 억제)", "Parametric History Feature Tree (Enable · Suppress)")}
             </h3>
-            <span data-testid="shapr3d-regen-hash" className="font-mono text-[11px] text-fg-3 tabular-nums">{model.regenerationHash}</span>
+            <span data-testid="shapr3d-regen-hash" className="font-mono text-xs text-fg-3 tabular-nums">{model.regenerationHash}</span>
           </div>
           <div className="space-y-1.5" data-testid="shapr3d-feature-tree-list">
             {model.featureTree.map((node, index) => (
@@ -614,12 +614,12 @@ export function StudioShapr3dCadPanel(props: StudioShapr3dCadPanelProps): ReactE
                 className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border px-3 py-1.5 text-left text-xs transition-colors motion-reduce:transition-none [word-break:keep-all] ${FOCUS_RING} ${node.enabled ? "border-line bg-raised text-fg hover:border-line-strong" : "border-line/70 bg-canvas text-fg-3"}`}
               >
                 <span className="flex items-center gap-2">
-                  <span className="font-mono text-[10px] text-fg-3 tabular-nums">{`${index + 1}.`}</span>
+                  <span className="font-mono text-xs text-fg-3 tabular-nums">{`${index + 1}.`}</span>
                   <span className="font-semibold">{isEn ? node.labelEn : node.labelKo}</span>
                 </span>
                 <span className="flex items-center gap-2">
-                  <span className="font-mono text-[11px] text-fg-2 tabular-nums">{`${node.cumulativeVolumeCm3}cm³`}</span>
-                  <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold [word-break:keep-all] ${featureStatusClass(node.status)}`}>
+                  <span className="font-mono text-xs text-fg-2 tabular-nums">{`${node.cumulativeVolumeCm3}cm³`}</span>
+                  <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold [word-break:keep-all] ${featureStatusClass(node.status)}`}>
                     {node.status === "ok" ? pick("정상", "OK") : node.status === "suppressed" ? pick("억제", "OFF") : node.status === "failed-guard" ? pick("차단", "GUARD") : pick("대기", "SKIP")}
                   </span>
                 </span>
@@ -632,7 +632,7 @@ export function StudioShapr3dCadPanel(props: StudioShapr3dCadPanelProps): ReactE
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         {metricCards.map((m) => (
           <div key={m.id} className="rounded-xl border border-line bg-card p-3">
-            <div className="text-[11px] text-fg-3 [word-break:keep-all]">{m.label}</div>
+            <div className="text-xs text-fg-3 [word-break:keep-all]">{m.label}</div>
             <div data-testid={`shapr3d-metric-${m.id}`} className={`mt-1 font-mono text-sm font-bold tabular-nums ${m.tone}`}>{m.value}</div>
           </div>
         ))}
@@ -655,7 +655,7 @@ export function StudioShapr3dCadPanel(props: StudioShapr3dCadPanelProps): ReactE
           </div>
         </div>
         {sourceDrawer !== "closed" ? (
-          <pre data-testid={sourceDrawer === "svg" ? "shapr3d-svg-preview" : "shapr3d-json-preview"} className="max-h-56 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] text-fg-2 tabular-nums">
+          <pre data-testid={sourceDrawer === "svg" ? "shapr3d-svg-preview" : "shapr3d-json-preview"} className="max-h-56 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs text-fg-2 tabular-nums">
             {sourceDrawer === "svg" ? drawingSvgText : manifestJsonText}
           </pre>
         ) : null}

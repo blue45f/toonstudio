@@ -112,7 +112,7 @@ function BlendIfRangeSection({
     <div className="space-y-2 rounded-xl border border-line bg-card p-2.5">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-semibold text-fg">{title}</span>
-        <span className="text-[0.6875rem] tabular-nums text-fg-2">
+        <span className="text-xs tabular-nums text-fg-2">
           {handles[0]} / {handles[1]} · {handles[2]} / {handles[3]}
         </span>
       </div>
@@ -158,7 +158,7 @@ function BlendIfRangeSection({
               htmlFor={inputId}
               className="flex flex-col gap-1 rounded-lg border border-line/70 bg-raised px-2 py-1.5"
             >
-              <div className="flex items-center justify-between gap-1 text-[0.6875rem]">
+              <div className="flex items-center justify-between gap-1 text-xs">
                 <span className="font-medium text-fg-2">{field.label}</span>
                 <span className="font-semibold tabular-nums text-fg">{value}</span>
               </div>
@@ -314,7 +314,7 @@ export function StudioBlendIfPanel({
       <details className="rounded-xl border border-line bg-card p-2">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-1 text-xs font-semibold text-fg">
           <span>빠른 합성 프리셋 및 PSD 옵션</span>
-          <span className="rounded-md border border-line bg-raised px-2 py-0.5 text-[0.6875rem] tabular-nums text-fg-2">
+          <span className="rounded-md border border-line bg-raised px-2 py-0.5 text-xs tabular-nums text-fg-2">
             수정 채널 {modifiedChannelCount}
           </span>
         </summary>
@@ -368,7 +368,7 @@ export function StudioBlendIfPanel({
       </details>
 
       <div className="flex items-center justify-between gap-2">
-        <p role="status" aria-live="polite" className="text-[0.6875rem] tabular-nums text-fg-2">
+        <p role="status" aria-live="polite" className="text-xs tabular-nums text-fg-2">
           {!config.enabled
             ? "비활성 상태 (원본 유지)"
             : isIdentity

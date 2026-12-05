@@ -207,12 +207,12 @@ export function StudioExportAdvancedDetails({
             className="group flex min-h-20 min-w-0 flex-col justify-between break-words rounded-xl border border-line bg-panel p-3 transition-colors hover:border-accent/50 hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
           >
             <div>
-              <p className="text-[0.68rem] text-fg-3">{item.label}</p>
+              <p className="text-xs text-fg-3">{item.label}</p>
               <b className={cn("mt-1 block text-lg", item.count > 0 ? "text-warning" : "text-fg")}>
                 {item.count}
               </b>
             </div>
-            <span className="mt-2 inline-flex items-center gap-1 text-[0.68rem] font-bold text-accent">
+            <span className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-accent">
               <span>{item.cta}</span>
               <ArrowRight
                 size={12}

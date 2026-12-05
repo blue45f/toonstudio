@@ -254,22 +254,22 @@ export function StudioEmeresLibraryPanel({
       aria-busy={draftBusy || mutationBusy || storageState === "loading"}
       data-studio-emeres-authority={storageState}
     >
-      <p className="rounded-lg border border-line bg-card px-2 py-1.5 text-[0.66rem] leading-snug text-fg-3">
+      <p className="rounded-lg border border-line bg-card px-2 py-1.5 text-xs leading-snug text-fg-3">
         캔버스 요소를 우클릭해 &quot;이메레스로 저장&quot;을 누르거나, 이미지를 업로드해 나만의 밑그림 틀을 만들어보세요.
       </p>
 
       {error && (
-        <p className="text-[0.64rem] text-bad" role="alert">
+        <p className="text-xs text-bad" role="alert">
           {error}
         </p>
       )}
       {doneMsg && !error && (
-        <p className="text-[0.64rem] text-good" role="status">
+        <p className="text-xs text-good" role="status">
           {doneMsg}
         </p>
       )}
 
-      <p className="text-[0.6rem] font-semibold text-fg-3" role="status">
+      <p className="text-xs font-semibold text-fg-3" role="status">
         {storageState === "loading"
           ? panelStatusText("studio.panelStatus.emeresLibrary.storageChecking", "SQLite/OPFS 보관함 확인 중")
           : storageState === "sqlite"
@@ -303,7 +303,7 @@ export function StudioEmeresLibraryPanel({
             <button
               type="button"
               onClick={handleCancelDraft}
-              className="flex-1 rounded-lg border border-line py-1.5 text-[0.66rem] font-semibold text-fg-2 transition-colors hover:bg-raised"
+              className="flex-1 rounded-lg border border-line py-1.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised"
             >
               취소
             </button>
@@ -311,7 +311,7 @@ export function StudioEmeresLibraryPanel({
               type="button"
               onClick={handleConfirmSave}
               disabled={mutationBusy || storageState === "loading"}
-              className="flex-1 rounded-lg bg-accent py-1.5 text-[0.66rem] font-semibold text-on-accent transition-colors hover:opacity-90"
+              className="flex-1 rounded-lg bg-accent py-1.5 text-xs font-semibold text-on-accent transition-colors hover:opacity-90"
             >
               저장
             </button>
@@ -320,7 +320,7 @@ export function StudioEmeresLibraryPanel({
       ) : (
         <label
           className={cx(
-            "flex w-full cursor-pointer items-center justify-center gap-1 rounded-lg border border-line py-1.5 text-[0.66rem] font-semibold text-fg-2 transition-colors hover:bg-raised",
+            "flex w-full cursor-pointer items-center justify-center gap-1 rounded-lg border border-line py-1.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised",
             (draftBusy || mutationBusy || storageState === "loading")
               && "pointer-events-none opacity-60"
           )}
@@ -337,7 +337,7 @@ export function StudioEmeresLibraryPanel({
       )}
 
       {items.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-line px-2 py-3 text-center text-[0.64rem] leading-relaxed text-fg-3">
+        <p className="rounded-lg border border-dashed border-line px-2 py-3 text-center text-xs leading-relaxed text-fg-3">
           {panelStatusText("studio.panelStatus.emeresLibrary.framesEmpty", "저장된 틀이 없어요. 위에서 이미지를 업로드하거나, 캔버스 요소를 우클릭해 저장해보세요.")}
         </p>
       ) : (
@@ -354,10 +354,10 @@ export function StudioEmeresLibraryPanel({
                     onKeyDown={handleRenameKeyDown}
                     // eslint-disable-next-line jsx-a11y/no-autofocus -- inline rename field opens only on user action; focusing it immediately is correct edit-on-demand UX
                     autoFocus
-                    className="min-w-0 flex-1 rounded border border-accent bg-panel px-1 py-0.5 text-[0.68rem] text-fg outline-none"
+                    className="min-w-0 flex-1 rounded border border-accent bg-panel px-1 py-0.5 text-xs text-fg outline-none"
                   />
                 ) : (
-                  <span className="min-w-0 flex-1 truncate text-[0.68rem] font-medium text-fg" title={i.name}>
+                  <span className="min-w-0 flex-1 truncate text-xs font-medium text-fg" title={i.name}>
                     {i.name}
                   </span>
                 )}
@@ -387,7 +387,7 @@ export function StudioEmeresLibraryPanel({
                 onChange={(e) => handleCategoryChange(i.id, e.target.value)}
                 disabled={mutationBusy}
                 aria-label={`${i.name} 분류`}
-                className="mb-1 h-5 w-full rounded border border-line bg-panel px-1 text-[0.58rem] text-fg-3 outline-none focus:border-accent"
+                className="mb-1 h-5 w-full rounded border border-line bg-panel px-1 text-xs text-fg-3 outline-none focus:border-accent"
               >
                 <option value="">미분류</option>
                 {EMERES_CATEGORIES.map((cat) => (
@@ -409,7 +409,7 @@ export function StudioEmeresLibraryPanel({
         </div>
       )}
 
-      <p className="border-t border-line/60 pt-1.5 text-[0.6rem] leading-snug text-fg-3">
+      <p className="border-t border-line/60 pt-1.5 text-xs leading-snug text-fg-3">
         이 기기의 공유 Studio SQLite/OPFS에 저장돼요(다른 기기와 공유되지 않아요). 최대 {MAX_EMERES_LIBRARY_ITEMS}개까지 보관되고, 넘으면 가장 오래된 항목부터 사라져요.
       </p>
     </div>

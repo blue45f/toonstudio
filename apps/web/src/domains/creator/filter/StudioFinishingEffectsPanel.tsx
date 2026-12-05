@@ -8,7 +8,7 @@
  */
 
 import { creatorRestStatusText } from "../creator-rest-status-i18n";
-import { Check, Eye, RotateCcw, Sparkles } from "lucide-react";
+import { Check, Eye, RotateCcw, Compass } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import type { StudioAdjustmentEffectGraph } from "./studio-adjustment-effect-graph";
@@ -139,7 +139,7 @@ export function StudioFinishingEffectsPanel({
     >
       <div className="flex items-center justify-between border-b border-line/60 pb-2">
         <div className="flex items-center gap-1.5 font-semibold text-fg-2">
-          <Sparkles size={15} className="text-accent" aria-hidden />
+          <Compass size={15} className="text-accent" aria-hidden />
           <span>원터치 마감 효과</span>
         </div>
         <button
@@ -149,7 +149,7 @@ export function StudioFinishingEffectsPanel({
             size: "sm",
             variant: showCompare ? "solid" : "ghost",
             className: cn(
-              "h-6 px-2 text-[11px] gap-1",
+              "h-6 px-2 text-xs gap-1",
               showCompare
                 ? "border-accent/45 bg-accent-soft text-fg"
                 : "text-fg-3 hover:bg-raised hover:text-fg",
@@ -162,7 +162,7 @@ export function StudioFinishingEffectsPanel({
         </button>
       </div>
 
-      <p className="text-[11px] leading-relaxed text-fg-3">
+      <p className="text-xs leading-relaxed text-fg-3">
         마감에 자주 쓰는 효과를 한 번에 켜고 꺼요. 확정하기 전에 아래에서 전/후를
         비교할 수 있어요.
       </p>
@@ -184,11 +184,11 @@ export function StudioFinishingEffectsPanel({
                   : "border-line/70 bg-panel/45 text-fg-2 hover:bg-raised",
               )}
             >
-              <span className="flex w-full items-center justify-between text-[11px] font-medium">
+              <span className="flex w-full items-center justify-between text-xs font-medium">
                 {preset.label}
                 {isOn && <Check size={12} className="text-accent" aria-hidden />}
               </span>
-              <span className="text-[10px] leading-snug text-fg-3">{preset.tip}</span>
+              <span className="text-xs leading-snug text-fg-3">{preset.tip}</span>
             </button>
           );
         })}
@@ -196,7 +196,7 @@ export function StudioFinishingEffectsPanel({
 
       {showCompare && compare && (
         <div className="flex flex-col gap-2 border-t border-line/60 pt-2">
-          <div className="flex items-center justify-between text-[11px]">
+          <div className="flex items-center justify-between text-xs">
             <span className="font-medium text-fg-2">전/후 비교</span>
             <span className="tabular-nums text-fg-3">
               렌더 단계 {compare.beforePlan.steps.length} → {compare.afterPlan.steps.length}
@@ -213,10 +213,10 @@ export function StudioFinishingEffectsPanel({
                   className="absolute inset-0 block h-full w-full"
                   style={{ clipPath: `inset(0 0 0 ${splitPercent}%)` }}
                 />
-                <span className="absolute left-1.5 top-1.5 rounded bg-black/55 px-1.5 py-0.5 text-[10px] text-white">
+                <span className="absolute left-1.5 top-1.5 rounded bg-scrim/55 px-1.5 py-0.5 text-xs text-on-scrim">
                   전
                 </span>
-                <span className="absolute right-1.5 top-1.5 rounded bg-black/55 px-1.5 py-0.5 text-[10px] text-white">
+                <span className="absolute right-1.5 top-1.5 rounded bg-scrim/55 px-1.5 py-0.5 text-xs text-on-scrim">
                   후
                 </span>
               </div>
@@ -234,13 +234,13 @@ export function StudioFinishingEffectsPanel({
           ) : (
             <div className="grid grid-cols-2 gap-1.5">
               <div className="rounded-lg border border-line/70 bg-panel/45 p-2">
-                <div className="mb-1 text-[10px] font-medium text-fg-3">전</div>
+                <div className="mb-1 text-xs font-medium text-fg-3">전</div>
                 <div className="flex flex-wrap gap-1">
                   {STUDIO_FINISHING_EFFECT_PRESETS.map((preset) => (
                     <span
                       key={preset.id}
                       className={cn(
-                        "rounded-full border px-1.5 py-0.5 text-[10px]",
+                        "rounded-full border px-1.5 py-0.5 text-xs",
                         isStudioFinishingEffectApplied(baseGraph, preset.id)
                           ? "border-accent/45 bg-accent-soft text-fg"
                           : "border-line/60 text-fg-3",
@@ -252,13 +252,13 @@ export function StudioFinishingEffectsPanel({
                 </div>
               </div>
               <div className="rounded-lg border border-line/70 bg-panel/45 p-2">
-                <div className="mb-1 text-[10px] font-medium text-fg-3">후</div>
+                <div className="mb-1 text-xs font-medium text-fg-3">후</div>
                 <div className="flex flex-wrap gap-1">
                   {compare.changes.map((item) => (
                     <span
                       key={item.id}
                       className={cn(
-                        "rounded-full border px-1.5 py-0.5 text-[10px]",
+                        "rounded-full border px-1.5 py-0.5 text-xs",
                         CHANGE_BADGE[item.change].className,
                       )}
                     >
@@ -273,12 +273,12 @@ export function StudioFinishingEffectsPanel({
       )}
 
       {(error ?? candidate.error) && (
-        <p role="alert" className="text-[11px] text-danger">
+        <p role="alert" className="text-xs text-danger">
           {error ?? candidate.error}
         </p>
       )}
       {committed && (
-        <p className="text-[11px] text-fg-2">마감 효과를 적용했어요.</p>
+        <p className="text-xs text-fg-2">마감 효과를 적용했어요.</p>
       )}
 
       <div className="flex items-center justify-end gap-2 border-t border-line/60 pt-2">
@@ -288,7 +288,7 @@ export function StudioFinishingEffectsPanel({
           className={buttonClass({
             size: "sm",
             variant: "ghost",
-            className: "h-7 gap-1 px-2 text-[11px] text-fg-3 hover:bg-raised hover:text-fg",
+            className: "h-7 gap-1 px-2 text-xs text-fg-3 hover:bg-raised hover:text-fg",
           })}
         >
           <RotateCcw size={11} />
@@ -302,7 +302,7 @@ export function StudioFinishingEffectsPanel({
             size: "sm",
             variant: "solid",
             className: cn(
-              "h-7 px-3 text-[11px] font-medium gap-1.5",
+              "h-7 px-3 text-xs font-medium gap-1.5",
               hasChanges && !candidate.error
                 ? "bg-accent text-on-accent hover:bg-accent-2"
                 : "cursor-not-allowed bg-raised text-fg-3",

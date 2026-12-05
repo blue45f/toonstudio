@@ -381,10 +381,10 @@ export function StudioPrismSpatialRenderPanel(props: StudioPrismSpatialRenderPan
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-md border border-accent bg-accent-soft px-2 py-0.5 font-mono text-[11px] font-bold text-accent">
+            <span className="inline-flex items-center gap-1 rounded-md border border-accent bg-accent-soft px-2 py-0.5 font-mono text-xs font-bold text-accent">
               <ScanEye className="h-3.5 w-3.5" aria-hidden="true" /><span>PrismRender · WAVE 60D</span>
             </span>
-            <span data-testid="prism-model-kind" className="rounded-md border border-line bg-raised px-2 py-0.5 font-mono text-[10px] text-fg-3">{report.modelKind}</span>
+            <span data-testid="prism-model-kind" className="rounded-md border border-line bg-raised px-2 py-0.5 font-mono text-xs text-fg-3">{report.modelKind}</span>
           </div>
           <h2 id={headingId} className="text-base font-bold tracking-tight text-fg [word-break:keep-all]">
             {pick("PrismRender · Hi-Z 차폐 컬링 · 공간 해시 브러시 · 2.5D 깊이 합성", "PrismRender · Hi-Z Culling, Spatial-Hash Bristle & 2.5D Neural Depth")}
@@ -419,7 +419,7 @@ export function StudioPrismSpatialRenderPanel(props: StudioPrismSpatialRenderPan
           <div className="flex items-center gap-1.5 text-xs font-bold text-fg [word-break:keep-all]">
             <Box className="h-3.5 w-3.5 text-accent" aria-hidden="true" /><span>{pick("AtelierStage 3D 웹툰 씬 프리셋 (4종)", "AtelierStage 3D Webtoon Scene Presets (4)")}</span>
           </div>
-          <span className="font-mono text-[11px] text-fg-3 tabular-nums">{`${report.scene.totalObjects.toLocaleString("en-US")} obj · ${report.scene.worldExtentMeters}m`}</span>
+          <span className="font-mono text-xs text-fg-3 tabular-nums">{`${report.scene.totalObjects.toLocaleString("en-US")} obj · ${report.scene.worldExtentMeters}m`}</span>
         </div>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4" role="group" aria-label={pick("3D 웹툰 씬 선택", "Select 3D webtoon scene")}>
           {PRISM_SCENE_PRESETS.map((preset) => (
@@ -429,8 +429,8 @@ export function StudioPrismSpatialRenderPanel(props: StudioPrismSpatialRenderPan
               className={`${preset.id === config.sceneId ? BTN_ACTIVE : BTN_OUTLINE} flex-col items-start justify-start px-3 py-2.5 text-left`}
             >
               <span className="text-xs font-bold">{isEn ? preset.labelEn : preset.labelKo}</span>
-              <span className="font-mono text-[11px] font-semibold tabular-nums">{`${preset.totalObjects.toLocaleString("en-US")} ${pick("객체", "objects")}`}</span>
-              <span className="text-[10px] font-normal text-fg-2 [word-break:keep-all]">{isEn ? preset.summaryEn : preset.summaryKo}</span>
+              <span className="font-mono text-xs font-semibold tabular-nums">{`${preset.totalObjects.toLocaleString("en-US")} ${pick("객체", "objects")}`}</span>
+              <span className="text-xs font-normal text-fg-2 [word-break:keep-all]">{isEn ? preset.summaryEn : preset.summaryKo}</span>
             </button>
           ))}
         </div>
@@ -444,28 +444,28 @@ export function StudioPrismSpatialRenderPanel(props: StudioPrismSpatialRenderPan
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-1">
-            <div className="flex items-center justify-between text-[11px]">
+            <div className="flex items-center justify-between text-xs">
               <label htmlFor={lodSliderId} className="font-semibold text-fg-2 [word-break:keep-all]">{pick("LOD 거리 바이어스", "LOD Distance Bias")}</label>
               <span data-testid="lod-bias-readout" className="font-mono font-bold text-fg tabular-nums">{config.lodBias >= 0 ? `+${config.lodBias.toFixed(2)}` : config.lodBias.toFixed(2)}</span>
             </div>
             <input id={lodSliderId} data-testid="lod-bias-slider" type="range" min={MIN_LOD_BIAS} max={MAX_LOD_BIAS} step={0.25} value={config.lodBias} onChange={(e) => applyInputUpdate({ lodBias: Number(e.target.value) }, `LOD 바이어스를 ${Number(e.target.value).toFixed(2)}로 조정했어요.`, `Adjusted LOD bias to ${Number(e.target.value).toFixed(2)}.`)} className={`h-11 w-full cursor-pointer accent-accent ${FOCUS_RING}`} />
           </div>
           <div className="space-y-1">
-            <div className="flex items-center justify-between text-[11px]">
+            <div className="flex items-center justify-between text-xs">
               <label htmlFor={gridSliderId} className="font-semibold text-fg-2 [word-break:keep-all]">{pick("공간 해시 셀 격자", "Spatial Hash Grid")}</label>
               <span data-testid="grid-size-readout" className="font-mono font-bold text-fg tabular-nums">{`${config.gridSize}×${config.gridSize}`}</span>
             </div>
             <input id={gridSliderId} data-testid="grid-size-slider" type="range" min={MIN_SPATIAL_HASH_GRID_SIZE} max={MAX_SPATIAL_HASH_GRID_SIZE} step={4} value={config.gridSize} onChange={(e) => applyInputUpdate({ gridSize: Number(e.target.value) }, `공간 해시 격자를 ${e.target.value}×${e.target.value} 셀로 재구성했어요.`, `Rebuilt spatial hash grid to ${e.target.value}×${e.target.value} cells.`)} className={`h-11 w-full cursor-pointer accent-accent ${FOCUS_RING}`} />
           </div>
           <div className="space-y-1">
-            <div className="flex items-center justify-between text-[11px]">
+            <div className="flex items-center justify-between text-xs">
               <label htmlFor={particleSliderId} className="font-semibold text-fg-2 [word-break:keep-all]">{pick("브러시 모 입자 수", "Bristle Particles")}</label>
               <span data-testid="particle-count-readout" className="font-mono font-bold text-fg tabular-nums">{`${config.particleCount}`}</span>
             </div>
             <input id={particleSliderId} data-testid="particle-count-slider" type="range" min={MIN_BRISTLE_PARTICLES} max={MAX_BRISTLE_PARTICLES} step={12} value={config.particleCount} onChange={(e) => applyInputUpdate({ particleCount: Number(e.target.value) }, `브러시 모 입자를 ${e.target.value}개로 재계산했어요.`, `Recalculated bristle dynamics for ${e.target.value} particles.`)} className={`h-11 w-full cursor-pointer accent-accent ${FOCUS_RING}`} />
           </div>
           <div className="space-y-1">
-            <div className="flex items-center justify-between text-[11px]">
+            <div className="flex items-center justify-between text-xs">
               <label htmlFor={depthSliderId} className="font-semibold text-fg-2 [word-break:keep-all]">{pick("2.5D Z-분리 강도", "2.5D Z-Separation")}</label>
               <span data-testid="depth-separation-readout" className="font-mono font-bold text-fg tabular-nums">{`${Math.round(config.depthSeparationStrength * 100)}%`}</span>
             </div>
@@ -477,24 +477,24 @@ export function StudioPrismSpatialRenderPanel(props: StudioPrismSpatialRenderPan
       {/* 4종 KPI 요약 카드 */}
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] font-semibold text-fg-3">{pick("드로우콜 절감률", "Draw-Call Reduction")}</div>
+          <div className="text-xs font-semibold text-fg-3">{pick("드로우콜 절감률", "Draw-Call Reduction")}</div>
           <div data-testid="kpi-drawcall-reduction" className="mt-1 font-mono text-sm font-bold text-good tabular-nums">{`-${culling.drawCallReductionPct}% (${culling.finalDrawCalls}/${culling.baselineDrawCalls})`}</div>
-          <div className="mt-0.5 text-[11px] text-fg-2 tabular-nums [word-break:keep-all]">{pick(`생존 ${culling.survivingObjects.toLocaleString("en-US")}개 · 삼각형 -${culling.triangleReductionPct}%`, `${culling.survivingObjects.toLocaleString("en-US")} surviving · -${culling.triangleReductionPct}% tris`)}</div>
+          <div className="mt-0.5 text-xs text-fg-2 tabular-nums [word-break:keep-all]">{pick(`생존 ${culling.survivingObjects.toLocaleString("en-US")}개 · 삼각형 -${culling.triangleReductionPct}%`, `${culling.survivingObjects.toLocaleString("en-US")} surviving · -${culling.triangleReductionPct}% tris`)}</div>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] font-semibold text-fg-3">{pick("Hi-Z 차폐 제거", "Hi-Z Occlusion Cull")}</div>
+          <div className="text-xs font-semibold text-fg-3">{pick("Hi-Z 차폐 제거", "Hi-Z Occlusion Cull")}</div>
           <div data-testid="kpi-hiz-culling" className="mt-1 font-mono text-sm font-bold text-fg tabular-nums">{`${culling.hiZOccludedObjects.toLocaleString("en-US")} (${culling.hiZCullRatioPct}%)`}</div>
-          <div className="mt-0.5 text-[11px] text-fg-2 tabular-nums [word-break:keep-all]">{pick(`Hi-Z 추가 절감 ${culling.hiZAdditionalDrawCallSaved} dc · ${culling.hiZPyramidMips.length}단계 밉`, `+${culling.hiZAdditionalDrawCallSaved} dc saved · ${culling.hiZPyramidMips.length} mips`)}</div>
+          <div className="mt-0.5 text-xs text-fg-2 tabular-nums [word-break:keep-all]">{pick(`Hi-Z 추가 절감 ${culling.hiZAdditionalDrawCallSaved} dc · ${culling.hiZPyramidMips.length}단계 밉`, `+${culling.hiZAdditionalDrawCallSaved} dc saved · ${culling.hiZPyramidMips.length} mips`)}</div>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] font-semibold text-fg-3">{pick("공간 해시 탐색 절감 (실측)", "Spatial Hash Speedup (Measured)")}</div>
+          <div className="text-xs font-semibold text-fg-3">{pick("공간 해시 탐색 절감 (실측)", "Spatial Hash Speedup (Measured)")}</div>
           <div data-testid="kpi-spatial-hash" className="mt-1 font-mono text-sm font-bold text-accent tabular-nums">{`${spatialHash.pairReductionFactor}× (-${spatialHash.pairReductionPct}%)`}</div>
-          <div className="mt-0.5 text-[11px] text-fg-2 tabular-nums [word-break:keep-all]">{`${spatialHash.spatialHashCheckedPairs} / ${spatialHash.bruteForcePairs} ${pick("쌍", "pairs")} · ${spatialHash.occupiedCellCount}/${spatialHash.totalCellCount} ${pick("셀", "cells")}`}</div>
+          <div className="mt-0.5 text-xs text-fg-2 tabular-nums [word-break:keep-all]">{`${spatialHash.spatialHashCheckedPairs} / ${spatialHash.bruteForcePairs} ${pick("쌍", "pairs")} · ${spatialHash.occupiedCellCount}/${spatialHash.totalCellCount} ${pick("셀", "cells")}`}</div>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] font-semibold text-fg-3">{pick("2.5D 4층 Z-분리 마스크", "2.5D 4-Layer Z-Mask")}</div>
+          <div className="text-xs font-semibold text-fg-3">{pick("2.5D 4층 Z-분리 마스크", "2.5D 4-Layer Z-Mask")}</div>
           <div data-testid="kpi-depth-synthesis" className="mt-1 font-mono text-sm font-bold text-fg tabular-nums">{`${depthSynthesis.effectiveParallaxSpanPx}px · ${depthSynthesis.zMaskOverlapConflictPct}%`}</div>
-          <div className="mt-0.5 text-[11px] text-fg-2 tabular-nums [word-break:keep-all]">{pick(`0.0~1.0 4층 분리 · 대기 감쇠 ${Math.round(depthSynthesis.atmosphericHazeAmount * 100)}%`, `0.0~1.0 4 layers · haze ${Math.round(depthSynthesis.atmosphericHazeAmount * 100)}%`)}</div>
+          <div className="mt-0.5 text-xs text-fg-2 tabular-nums [word-break:keep-all]">{pick(`0.0~1.0 4층 분리 · 대기 감쇠 ${Math.round(depthSynthesis.atmosphericHazeAmount * 100)}%`, `0.0~1.0 4 layers · haze ${Math.round(depthSynthesis.atmosphericHazeAmount * 100)}%`)}</div>
         </div>
       </div>
 
@@ -504,14 +504,14 @@ export function StudioPrismSpatialRenderPanel(props: StudioPrismSpatialRenderPan
           <div className="flex items-center gap-1.5 text-xs font-bold text-fg [word-break:keep-all]">
             <Layers className="h-3.5 w-3.5 text-accent" aria-hidden="true" /><span>{pick("2.5D 4층 깊이 맵 (0.0~1.0) · Z-분리 마스크 요약", "2.5D 4-Layer Depth Map (0.0~1.0) & Z-Mask Summary")}</span>
           </div>
-          <span className="inline-flex items-center gap-1 font-mono text-[10px] text-fg-3">
+          <span className="inline-flex items-center gap-1 font-mono text-xs text-fg-3">
             <Grid2x2 className="h-3 w-3" aria-hidden="true" /><span>{`${report.engineBrand} · ${report.stageBrand} · ${report.runtimeBrand}`}</span>
           </span>
         </div>
         <div className="overflow-x-auto">
           <table data-testid="prism-depth-layer-table" className="w-full border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-line text-[11px] text-fg-3">
+              <tr className="border-b border-line text-xs text-fg-3">
                 <th scope="col" className="px-2 py-1.5 font-semibold">{pick("층", "Layer")}</th>
                 <th scope="col" className="px-2 py-1.5 font-semibold">{pick("깊이 구간", "Depth Band")}</th>
                 <th scope="col" className="px-2 py-1.5 font-semibold">{pick("Z-마스크 면적", "Z-Mask Share")}</th>
@@ -524,18 +524,18 @@ export function StudioPrismSpatialRenderPanel(props: StudioPrismSpatialRenderPan
                 <tr key={layer.id} data-testid={`depth-row-${layer.id}`}>
                   <td className="px-2 py-1.5 font-semibold text-fg [word-break:keep-all]">
                     <div>{`L${layer.order} · ${isEn ? layer.labelEn : layer.labelKo}`}</div>
-                    <div className="text-[10px] font-normal text-fg-3">{isEn ? layer.roleEn : layer.roleKo}</div>
+                    <div className="text-xs font-normal text-fg-3">{isEn ? layer.roleEn : layer.roleKo}</div>
                   </td>
-                  <td className="px-2 py-1.5 font-mono text-[11px] text-fg-2 tabular-nums">{`${layer.depthMin.toFixed(2)}–${layer.depthMax.toFixed(2)} (${layer.normalizedDepth.toFixed(2)})`}</td>
-                  <td className="px-2 py-1.5 font-mono text-[11px] text-fg tabular-nums">{`${layer.zMaskCoveragePct}%`}</td>
-                  <td className="px-2 py-1.5 font-mono text-[11px] text-good tabular-nums">{`${layer.maskEdgeIntegrityPct}%`}</td>
-                  <td className="px-2 py-1.5 font-mono text-[11px] text-fg tabular-nums">{`±${layer.parallaxShiftPx}px`}</td>
+                  <td className="px-2 py-1.5 font-mono text-xs text-fg-2 tabular-nums">{`${layer.depthMin.toFixed(2)}–${layer.depthMax.toFixed(2)} (${layer.normalizedDepth.toFixed(2)})`}</td>
+                  <td className="px-2 py-1.5 font-mono text-xs text-fg tabular-nums">{`${layer.zMaskCoveragePct}%`}</td>
+                  <td className="px-2 py-1.5 font-mono text-xs text-good tabular-nums">{`${layer.maskEdgeIntegrityPct}%`}</td>
+                  <td className="px-2 py-1.5 font-mono text-xs text-fg tabular-nums">{`±${layer.parallaxShiftPx}px`}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <div className="grid grid-cols-1 gap-2 text-[11px] text-fg-2 md:grid-cols-2 [word-break:keep-all]">
+        <div className="grid grid-cols-1 gap-2 text-xs text-fg-2 md:grid-cols-2 [word-break:keep-all]">
           <p className="rounded-lg border border-line bg-canvas px-3 py-2">{isEn ? report.honestScopeDisclosure.currentImplementationEn : report.honestScopeDisclosure.currentImplementationKo}</p>
           <p className="rounded-lg border border-line bg-canvas px-3 py-2">{isEn ? report.honestScopeDisclosure.targetRuntimeEn : report.honestScopeDisclosure.targetRuntimeKo}</p>
         </div>
@@ -554,7 +554,7 @@ export function StudioPrismSpatialRenderPanel(props: StudioPrismSpatialRenderPan
           </div>
         </div>
         {showJsonPreview && (
-          <pre data-testid="prism-json-preview" className="max-h-56 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] text-fg-2">{manifestJson}</pre>
+          <pre data-testid="prism-json-preview" className="max-h-56 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs text-fg-2">{manifestJson}</pre>
         )}
       </div>
 

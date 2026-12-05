@@ -242,7 +242,7 @@ export function ProductionBoardFilters({
           >
             {productionText(label)}
             {key === "all" ? null : (
-              <span className={cn("min-w-5 rounded-full px-1.5 py-0.5 text-center text-[0.6875rem] tabular-nums", filters.focus === key ? "bg-accent text-on-accent" : "bg-raised text-fg-2")}>
+              <span className={cn("min-w-5 rounded-full px-1.5 py-0.5 text-center text-xs tabular-nums", filters.focus === key ? "bg-accent text-on-accent" : "bg-raised text-fg-2")}>
                 {focusCounts[key]}
               </span>
             )}

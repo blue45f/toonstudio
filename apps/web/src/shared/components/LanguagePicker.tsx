@@ -163,7 +163,7 @@ export function LanguagePicker({
         <Languages size={15} aria-hidden />
         <span className={cx("max-w-48 truncate", compact && "sr-only")}>{currentLabel}</span>
         {current?.translationInProgress && !compact ? (
-          <span className="shrink-0 rounded-full bg-raised px-1.5 py-0.5 text-[0.6rem] font-semibold text-fg-2">
+          <span className="shrink-0 rounded-full bg-raised px-1.5 py-0.5 text-xs font-semibold text-fg-2">
             {progressLabel}
           </span>
         ) : null}
@@ -190,7 +190,7 @@ export function LanguagePicker({
               <h2 id={titleId} className="text-sm font-bold text-fg">
                 {korean ? "언어 선택" : "Choose language"}
               </h2>
-              <p className="mt-0.5 text-[0.7rem] leading-relaxed text-fg-3">
+              <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
                 {korean
                   ? "번역 완료 언어는 바로 보이고, 다른 언어는 이름이나 코드로 검색할 수 있어요. '번역 진행 중' 표시는 아직 번역이 끝나지 않아 일부 화면이 영어로 보일 수 있는 언어예요."
                   : "Translated languages appear first. Search by language name or code for the full catalog. Languages marked 'Translation in progress' are not fully translated yet, so some screens may still appear in English."}
@@ -272,13 +272,13 @@ export function LanguagePicker({
               >
                 <span className="min-w-0 flex-1 truncate">{option.label}</span>
                 {option.translationInProgress ? (
-                  <span className="shrink-0 rounded-full bg-raised px-1.5 py-0.5 text-[0.6rem] font-semibold text-fg-2">
+                  <span className="shrink-0 rounded-full bg-raised px-1.5 py-0.5 text-xs font-semibold text-fg-2">
                     {korean ? "번역 진행 중" : "Translation in progress"}
                     {" · "}
                     {Math.round(option.completenessRatio * 100)}%
                   </span>
                 ) : null}
-                <span className="shrink-0 font-mono text-[0.65rem] text-fg-3">{option.code}</span>
+                <span className="shrink-0 font-mono text-xs text-fg-3">{option.code}</span>
                 {option.code === value ? <Check size={14} aria-hidden className="shrink-0" /> : null}
               </button>
             )) : (
@@ -288,7 +288,7 @@ export function LanguagePicker({
             )}
           </div>
           {visibleOptions.total > visibleOptions.options.length ? (
-            <p className="mt-2 text-[0.68rem] text-fg-3" role="status">
+            <p className="mt-2 text-xs text-fg-3" role="status">
               {korean
                 ? `결과가 많아 ${visibleOptions.options.length}개만 표시해요. 더 구체적으로 검색하세요.`
                 : `Showing the first ${visibleOptions.options.length} results. Refine your search.`}

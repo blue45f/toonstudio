@@ -16,7 +16,7 @@ export function StudioProjectCenterDisabledGuidance({
   return (
     <div
       data-project-center-disabled-guidance="true"
-      className="col-span-full border-t border-line/60 bg-panel/45 px-3 py-2 text-[0.6rem]"
+      className="col-span-full border-t border-line/60 bg-panel/45 px-3 py-2 text-xs"
     >
       <p data-search-unavailable-reason="true" className="leading-relaxed text-fg-2">
         이유: 지금 프로젝트 문서와 저장 상태에서는 바로 쓸 수 없어요 ({description || sectionLabel}).

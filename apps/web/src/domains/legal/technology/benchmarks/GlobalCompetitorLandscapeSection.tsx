@@ -247,7 +247,7 @@ export function GlobalCompetitorLandscapeSection({
           </p>
           <h2
             id="global-competitor-landscape-title"
-            className="mt-2 font-display text-2xl font-black tracking-tight text-fg [text-wrap:balance] sm:text-3xl"
+            className="mt-2 font-display text-2xl font-bold tracking-tight text-fg [text-wrap:balance] sm:text-3xl"
           >
             {isEn
               ? "Compare 159 domestic/global tools & AI models — plus our 16 honest gaps"
@@ -405,11 +405,11 @@ export function GlobalCompetitorLandscapeSection({
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center justify-between gap-1.5">
                       <h3 className="text-sm font-bold text-fg">{displayName}</h3>
-                      <span className={`rounded-md border px-2 py-0.5 text-[10px] font-bold ${badge.cls}`}>
+                      <span className={`rounded-md border px-2 py-0.5 text-xs font-bold ${badge.cls}`}>
                         {isEn ? badge.en : badge.ko}
                       </span>
                     </div>
-                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-fg-3">
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-fg-3">
                       <span className="rounded bg-panel px-1.5 py-0.5 font-semibold text-fg-2">{regionLabel}</span>
                       <span>{displayCategory}</span>
                       {!isEn ? (
@@ -466,15 +466,15 @@ export function GlobalCompetitorLandscapeSection({
               >
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 font-mono text-xs font-black text-accent">
+                    <span className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-accent">
                       {gap.severity}
                     </span>
-                    <span className={`rounded-md border px-2 py-0.5 text-[10px] font-bold ${state.cls}`}>
+                    <span className={`rounded-md border px-2 py-0.5 text-xs font-bold ${state.cls}`}>
                       {isEn ? state.en : state.ko}
                     </span>
                   </div>
                   <h3 className="text-sm font-bold text-fg">{gapTitle}</h3>
-                  <p className="text-[11px] font-semibold text-fg-3">
+                  <p className="text-xs font-semibold text-fg-3">
                     {isEn ? "Reference leaders: " : "주요 비교 대상: "}
                     {gapPeers}
                   </p>

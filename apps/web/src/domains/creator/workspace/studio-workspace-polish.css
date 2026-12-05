@@ -41,7 +41,7 @@
 .workspace-hero-progress-fill::after{content:"";position:absolute;inset:0;
   background:linear-gradient(100deg,transparent 20%,rgb(255 255 255/.5) 50%,transparent 80%);
   transform:translateX(-100%)}
-.workspace-hero-progress-label{display:flex;align-items:baseline;gap:.5rem;margin:.5rem 0 0;font-size:.72rem;color:var(--color-fg-2)}
+.workspace-hero-progress-label{display:flex;align-items:baseline;gap:.5rem;margin:.5rem 0 0;font-size:0.75rem;color:var(--color-fg-2)}
 .workspace-hero-progress-label strong{font-size:.82rem;font-weight:900;color:var(--color-fg);letter-spacing:.01em}
 
 /* Stage tint chip (S3-18, BLUEPRINT §6.3): 히어로 스트립의 단계 칩은
@@ -51,7 +51,7 @@
   margin:.7rem 0 0;padding:.24rem .65rem;border-radius:999px;
   border:1px solid color-mix(in srgb,var(--domain-tint,var(--color-accent)) 55%,transparent);
   background:color-mix(in srgb,var(--domain-tint,var(--color-accent)) 14%,transparent);
-  color:var(--color-fg);font-size:.68rem;font-weight:800;letter-spacing:.04em}
+  color:var(--color-fg);font-size:0.75rem;font-weight:800;letter-spacing:.04em}
 .workspace-hero-stage-chip[data-workspace-stage-chip="archived"]{--domain-tint:var(--color-cool,var(--color-fg-3))}
 .workspace-hero-stage-chip[data-workspace-stage-chip="trashed"]{--domain-tint:var(--color-fg-3)}
 @media (forced-colors:active){.workspace-hero-stage-chip{border-color:CanvasText;background:Canvas;color:CanvasText}}
@@ -86,7 +86,7 @@
 .workspace-tour-card:focus{outline:none}
 .workspace-tour-card:focus-visible{outline:2px solid var(--color-accent);outline-offset:3px}
 .workspace-tour-eyebrow{display:flex;align-items:center;justify-content:space-between;gap:.6rem;
-  margin:0 0 .5rem;font-size:.68rem;font-weight:900;letter-spacing:.14em;color:var(--color-accent)}
+  margin:0 0 .5rem;font-size:0.75rem;font-weight:900;letter-spacing:.14em;color:var(--color-accent)}
 .workspace-tour-step{font-variant-numeric:tabular-nums;letter-spacing:.06em}
 .workspace-tour-card h2{margin:0 0 .45rem;font-size:1.12rem;line-height:1.35;letter-spacing:-.02em}
 .workspace-tour-card p{margin:0 0 1rem;font-size:.83rem;line-height:1.7;color:var(--color-fg-2)}
@@ -120,7 +120,7 @@
 }
 .workspace-pipeline-strip{display:grid;gap:.55rem;padding-bottom:.85rem;border-bottom:1px solid var(--color-line)}
 .workspace-pipeline-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem}
-.workspace-pipeline-kicker{font-family:var(--font-display);font-size:.72rem;font-weight:700;letter-spacing:.09em;color:var(--color-accent)}
+.workspace-pipeline-kicker{font-family:var(--font-display);font-size:0.75rem;font-weight:700;letter-spacing:.09em;color:var(--color-accent)}
 .workspace-pipeline-hint{font-size:.75rem;font-weight:600;color:var(--color-fg-2)}
 .workspace-pipeline-rail{display:block;width:100%;height:1.125rem}
 .workspace-pipeline-steps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.4rem;margin:0;padding:0;list-style:none}
@@ -141,7 +141,7 @@
   background:var(--color-accent-soft);
   color:var(--color-fg);
 }
-.workspace-pipeline-num{font-family:var(--font-display);font-size:.6875rem;font-weight:700;font-variant-numeric:tabular-nums;color:var(--color-fg-3)}
+.workspace-pipeline-num{font-family:var(--font-display);font-size:0.75rem;font-weight:700;font-variant-numeric:tabular-nums;color:var(--color-fg-3)}
 .workspace-pipeline-steps li[data-active="true"] .workspace-pipeline-num{color:var(--color-accent)}
 .workspace-pipeline-label{font-weight:600}
 .workspace-explore-stage-grid{display:grid;grid-template-columns:minmax(0,17rem) minmax(0,1fr);gap:1rem;align-items:center}
@@ -186,7 +186,7 @@
 .workspace-milestone-detail{display:grid;gap:.4rem;min-width:0;flex:1}
 .workspace-milestone-heading{font-size:.75rem;font-weight:700;color:var(--color-fg)}
 .workspace-milestone-bars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem;margin:0;padding:0;list-style:none}
-.workspace-milestone-bars li{display:grid;gap:.25rem;min-width:0;font-size:.72rem;color:var(--color-fg-3)}
+.workspace-milestone-bars li{display:grid;gap:.25rem;min-width:0;font-size:0.75rem;color:var(--color-fg-3)}
 .workspace-milestone-bars li[data-done="true"]{color:var(--color-fg);font-weight:600}
 .workspace-milestone-bar{display:block;height:.3rem;border-radius:999px;background:var(--color-line)}
 .workspace-milestone-bars li[data-done="true"] .workspace-milestone-bar{background:var(--color-good)}

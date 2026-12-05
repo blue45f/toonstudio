@@ -16,7 +16,7 @@ import {
   MessageSquareWarning,
   Music,
   ShieldCheck,
-  Sparkles,
+  Compass,
   Wand2,
 } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactElement } from "react";
@@ -223,15 +223,15 @@ export function StudioWebtoonEpisodicDoctorPanel({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
-          <Sparkles className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-          <span className="text-[0.68rem] font-bold text-fg">
+          <Compass className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+          <span className="text-xs font-bold text-fg">
             {t("aiAssist.episodic.title")}
           </span>
         </div>
         <div className="flex items-center gap-1.5">
           <span
             data-testid="episodic-doctor-source-badge"
-            className="rounded-full border border-accent/30 bg-accent/10 px-2 py-0.5 text-[0.58rem] font-semibold text-accent"
+            className="rounded-full border border-accent/30 bg-accent/10 px-2 py-0.5 text-xs font-semibold text-accent"
           >
             {activeSource === "claude-live"
               ? t("aiAssist.episodic.liveSource")
@@ -243,7 +243,7 @@ export function StudioWebtoonEpisodicDoctorPanel({
             onClick={() => void handleRunLiveClaudeDoctor()}
             data-testid="run-claude-episodic-doctor-btn"
             className={cn(
-              "inline-flex items-center gap-1 rounded-md bg-accent px-2.5 py-1 text-[0.62rem] font-bold text-on-accent hover:bg-accent/90 disabled:opacity-60",
+              "inline-flex items-center gap-1 rounded-md bg-accent px-2.5 py-1 text-xs font-bold text-on-accent hover:bg-accent/90 disabled:opacity-60",
               STUDIO_EASE,
               STUDIO_FOCUS_RING,
             )}
@@ -291,8 +291,8 @@ export function StudioWebtoonEpisodicDoctorPanel({
                 STUDIO_FOCUS_RING,
               )}
             >
-              <span className="text-[0.64rem] font-bold">{tab.id === "reader-retention-simulator" ? t("aiAssist.episodic.readerTab") : tab.labelKo}</span>
-              <span className="text-[0.55rem] text-fg-3">{tab.id === "reader-retention-simulator" ? t("aiAssist.episodic.readerBasis") : tab.id === "episodic-visual-continuity-linter" ? t("aiAssist.episodic.continuityBasis") : tab.benchmarkBadgeKo}</span>
+              <span className="text-xs font-bold">{tab.id === "reader-retention-simulator" ? t("aiAssist.episodic.readerTab") : tab.labelKo}</span>
+              <span className="text-xs text-fg-3">{tab.id === "reader-retention-simulator" ? t("aiAssist.episodic.readerBasis") : tab.id === "episodic-visual-continuity-linter" ? t("aiAssist.episodic.continuityBasis") : tab.benchmarkBadgeKo}</span>
             </button>
           );
         })}
@@ -302,7 +302,7 @@ export function StudioWebtoonEpisodicDoctorPanel({
       {activeMode === "reader-retention-simulator" ? (
         <div
           data-testid="episodic-panel-reader-retention-simulator"
-          className="space-y-2 rounded-lg border border-line/70 bg-raised/25 p-2.5 text-[0.62rem]"
+          className="space-y-2 rounded-lg border border-line/70 bg-raised/25 p-2.5 text-xs"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1 font-bold text-fg">
@@ -324,13 +324,13 @@ export function StudioWebtoonEpisodicDoctorPanel({
                   </span>
                   <span className="text-fg-3">{t("aiAssist.episodic.suggestion")}</span>
                 </div>
-                <p className="text-[0.58rem] text-fg-3">{c.dropOffReasonKo}</p>
-                <p className="text-[0.59rem] text-fg-2">{c.retentionBoostFixKo}</p>
+                <p className="text-xs text-fg-3">{c.dropOffReasonKo}</p>
+                <p className="text-xs text-fg-2">{c.retentionBoostFixKo}</p>
                 <button
                   type="button"
                   onClick={() => onAppendDirectionLine(c.readyRetentionDirectionLine)}
                   className={cn(
-                    "rounded border border-line bg-raised px-2 py-0.5 text-[0.57rem] font-semibold text-fg-2 hover:bg-card",
+                    "rounded border border-line bg-raised px-2 py-0.5 text-xs font-semibold text-fg-2 hover:bg-card",
                     STUDIO_EASE,
                     STUDIO_FOCUS_RING,
                   )}
@@ -346,7 +346,7 @@ export function StudioWebtoonEpisodicDoctorPanel({
               {retentionView.predictedTopComments.map((cmt, idx) => (
                 <div
                   key={`${cmt.personaLabelKo}-${idx}`}
-                  className="flex flex-wrap items-center justify-between gap-2 text-[0.59rem]"
+                  className="flex flex-wrap items-center justify-between gap-2 text-xs"
                 >
                   <span className="text-fg-2">
                     <strong className="text-fg">[{cmt.personaLabelKo}]</strong> {cmt.commentTextKo}
@@ -362,7 +362,7 @@ export function StudioWebtoonEpisodicDoctorPanel({
       {activeMode === "character-ooc-radar" ? (
         <div
           data-testid="episodic-panel-character-ooc-radar"
-          className="space-y-2 rounded-lg border border-line/70 bg-raised/25 p-2.5 text-[0.62rem]"
+          className="space-y-2 rounded-lg border border-line/70 bg-raised/25 p-2.5 text-xs"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1 font-bold text-fg">
@@ -386,7 +386,7 @@ export function StudioWebtoonEpisodicDoctorPanel({
                   </span>
                   <span
                     className={cn(
-                      "rounded px-1.5 py-0.5 text-[0.55rem] font-semibold",
+                      "rounded px-1.5 py-0.5 text-xs font-semibold",
                       d.oocRiskLevel === "safe"
                         ? "bg-good/15 text-good"
                         : "bg-warn/15 text-warn",
@@ -395,10 +395,10 @@ export function StudioWebtoonEpisodicDoctorPanel({
                     {d.oocRiskLevel === "safe" ? "캐논 일치" : "말투 흔들림 주의"}
                   </span>
                 </div>
-                <p className="text-[0.58rem] text-fg-3">
+                <p className="text-xs text-fg-3">
                   진단: {d.oocDiagnosisKo} · 속뜻: {d.subtextHiddenDesireKo}
                 </p>
-                <div className="space-y-0.5 rounded bg-raised/60 p-1.5 text-[0.58rem]">
+                <div className="space-y-0.5 rounded bg-raised/60 p-1.5 text-xs">
                   <p className="text-fg">
                     <strong>서브텍스트 강화:</strong> &ldquo;{d.highTensionSubtextLine}&rdquo;
                   </p>
@@ -413,7 +413,7 @@ export function StudioWebtoonEpisodicDoctorPanel({
                       onAppendDirectionLine(`${d.speakerName}: ${d.highTensionSubtextLine}`)
                     }
                     className={cn(
-                      "rounded border border-line bg-raised px-2 py-0.5 text-[0.56rem] font-semibold text-fg-2 hover:bg-card",
+                      "rounded border border-line bg-raised px-2 py-0.5 text-xs font-semibold text-fg-2 hover:bg-card",
                       STUDIO_EASE,
                       STUDIO_FOCUS_RING,
                     )}
@@ -426,7 +426,7 @@ export function StudioWebtoonEpisodicDoctorPanel({
                       onAppendDirectionLine(`${d.speakerName}: ${d.conciseMobileLine}`)
                     }
                     className={cn(
-                      "rounded border border-line bg-raised px-2 py-0.5 text-[0.56rem] font-semibold text-fg-2 hover:bg-card",
+                      "rounded border border-line bg-raised px-2 py-0.5 text-xs font-semibold text-fg-2 hover:bg-card",
                       STUDIO_EASE,
                       STUDIO_FOCUS_RING,
                     )}
@@ -444,7 +444,7 @@ export function StudioWebtoonEpisodicDoctorPanel({
       {activeMode === "bg3d-lighting-asset-director" ? (
         <div
           data-testid="episodic-panel-bg3d-lighting-asset-director"
-          className="space-y-2 rounded-lg border border-line/70 bg-raised/25 p-2.5 text-[0.62rem]"
+          className="space-y-2 rounded-lg border border-line/70 bg-raised/25 p-2.5 text-xs"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1 font-bold text-fg">
@@ -467,17 +467,17 @@ export function StudioWebtoonEpisodicDoctorPanel({
                     Cut {spec.cutNumber} · {spec.cameraLensMm}mm (높이 {spec.cameraHeightCm}cm / 틸트{" "}
                     {spec.cameraTiltDeg}°)
                   </span>
-                  <span className="rounded bg-raised px-1.5 py-0.5 text-[0.55rem] font-semibold text-fg-2">
+                  <span className="rounded bg-raised px-1.5 py-0.5 text-xs font-semibold text-fg-2">
                     DoF {spec.dofBlurStrengthPct}% · 안개 {spec.fogDensityPct}%
                   </span>
                 </div>
-                <p className="text-[0.58rem] text-fg-2">소품 배치: {spec.keyPropPlacementsKo}</p>
-                <p className="text-[0.57rem] text-fg-3">그림자: {spec.shadowCastDirectionKo}</p>
+                <p className="text-xs text-fg-2">소품 배치: {spec.keyPropPlacementsKo}</p>
+                <p className="text-xs text-fg-3">그림자: {spec.shadowCastDirectionKo}</p>
                 <button
                   type="button"
                   onClick={() => onAppendDirectionLine(spec.ready3dStageLine)}
                   className={cn(
-                    "rounded border border-line bg-raised px-2 py-0.5 text-[0.57rem] font-semibold text-fg-2 hover:bg-card",
+                    "rounded border border-line bg-raised px-2 py-0.5 text-xs font-semibold text-fg-2 hover:bg-card",
                     STUDIO_EASE,
                     STUDIO_FOCUS_RING,
                   )}
@@ -494,7 +494,7 @@ export function StudioWebtoonEpisodicDoctorPanel({
       {activeMode === "bgm-audiotoon-cuesheet" ? (
         <div
           data-testid="episodic-panel-bgm-audiotoon-cuesheet"
-          className="space-y-2 rounded-lg border border-line/70 bg-raised/25 p-2.5 text-[0.62rem]"
+          className="space-y-2 rounded-lg border border-line/70 bg-raised/25 p-2.5 text-xs"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1 font-bold text-fg">
@@ -516,18 +516,18 @@ export function StudioWebtoonEpisodicDoctorPanel({
                   <span className="font-bold text-fg">
                     Cut {cue.cutNumber} · {cue.scrollTriggerTiming}
                   </span>
-                  <span className="rounded bg-raised px-1.5 py-0.5 text-[0.55rem] font-semibold text-fg-2">
+                  <span className="rounded bg-raised px-1.5 py-0.5 text-xs font-semibold text-fg-2">
                     호흡 휴지 {cue.breathAndPauseMs}ms
                   </span>
                 </div>
-                <p className="text-[0.58rem] text-fg-2">BGM: {cue.bgmTrackStyleKo}</p>
-                <p className="text-[0.58rem] text-fg-2">폴리: {cue.foleyAmbienceKo}</p>
-                <p className="text-[0.57rem] text-fg-3">성우 연기: {cue.voiceActingDirectionKo}</p>
+                <p className="text-xs text-fg-2">BGM: {cue.bgmTrackStyleKo}</p>
+                <p className="text-xs text-fg-2">폴리: {cue.foleyAmbienceKo}</p>
+                <p className="text-xs text-fg-3">성우 연기: {cue.voiceActingDirectionKo}</p>
                 <button
                   type="button"
                   onClick={() => onAppendDirectionLine(cue.readyAudioCueLine)}
                   className={cn(
-                    "rounded border border-line bg-raised px-2 py-0.5 text-[0.57rem] font-semibold text-fg-2 hover:bg-card",
+                    "rounded border border-line bg-raised px-2 py-0.5 text-xs font-semibold text-fg-2 hover:bg-card",
                     STUDIO_EASE,
                     STUDIO_FOCUS_RING,
                   )}
@@ -544,7 +544,7 @@ export function StudioWebtoonEpisodicDoctorPanel({
       {activeMode === "episodic-visual-continuity-linter" ? (
         <div
           data-testid="episodic-panel-episodic-visual-continuity-linter"
-          className="space-y-2 rounded-lg border border-line/70 bg-raised/25 p-2.5 text-[0.62rem]"
+          className="space-y-2 rounded-lg border border-line/70 bg-raised/25 p-2.5 text-xs"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1 font-bold text-fg">
@@ -564,17 +564,17 @@ export function StudioWebtoonEpisodicDoctorPanel({
               >
                 <div className="flex items-center justify-between gap-1">
                   <span className="font-bold text-fg">{chk.cutTransitionLabel}</span>
-                  <span className="rounded bg-accent/15 px-1.5 py-0.5 text-[0.55rem] font-semibold text-accent">
+                  <span className="rounded bg-accent/15 px-1.5 py-0.5 text-xs font-semibold text-accent">
                     {chk.errorCategory}
                   </span>
                 </div>
-                <p className="text-[0.58rem] text-fg-3">위험: {chk.detectedRiskKo}</p>
-                <p className="text-[0.58rem] text-fg-2">가드: {chk.preventivePromptGuardKo}</p>
+                <p className="text-xs text-fg-3">위험: {chk.detectedRiskKo}</p>
+                <p className="text-xs text-fg-2">가드: {chk.preventivePromptGuardKo}</p>
                 <button
                   type="button"
                   onClick={() => onAppendDirectionLine(chk.readyContinuityGuardLine)}
                   className={cn(
-                    "rounded border border-line bg-raised px-2 py-0.5 text-[0.57rem] font-semibold text-fg-2 hover:bg-card",
+                    "rounded border border-line bg-raised px-2 py-0.5 text-xs font-semibold text-fg-2 hover:bg-card",
                     STUDIO_EASE,
                     STUDIO_FOCUS_RING,
                   )}
@@ -591,7 +591,7 @@ export function StudioWebtoonEpisodicDoctorPanel({
       {activeMode === "multi-episode-canon-memory-vault" ? (
         <div
           data-testid="episodic-panel-multi-episode-canon-memory-vault"
-          className="space-y-2 rounded-lg border border-line/70 bg-raised/25 p-2.5 text-[0.62rem]"
+          className="space-y-2 rounded-lg border border-line/70 bg-raised/25 p-2.5 text-xs"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1 font-bold text-fg">
@@ -611,19 +611,19 @@ export function StudioWebtoonEpisodicDoctorPanel({
               >
                 <div className="flex items-center justify-between gap-1">
                   <span className="font-bold text-fg">{entry.establishedEpisodeLabel}</span>
-                  <span className="rounded bg-raised px-1.5 py-0.5 text-[0.55rem] font-semibold text-fg-2">
+                  <span className="rounded bg-raised px-1.5 py-0.5 text-xs font-semibold text-fg-2">
                     {entry.canonCategory}
                   </span>
                 </div>
-                <p className="text-[0.58rem] text-fg-2">불변 규칙: {entry.immutableRuleKo}</p>
-                <p className="text-[0.57rem] text-fg-3">
+                <p className="text-xs text-fg-2">불변 규칙: {entry.immutableRuleKo}</p>
+                <p className="text-xs text-fg-3">
                   이번 화 연동: {entry.currentEpisodeSyncDirectiveKo}
                 </p>
                 <button
                   type="button"
                   onClick={() => onAppendDirectionLine(entry.readyCanonVaultLine)}
                   className={cn(
-                    "rounded border border-line bg-raised px-2 py-0.5 text-[0.57rem] font-semibold text-fg-2 hover:bg-card",
+                    "rounded border border-line bg-raised px-2 py-0.5 text-xs font-semibold text-fg-2 hover:bg-card",
                     STUDIO_EASE,
                     STUDIO_FOCUS_RING,
                   )}
@@ -640,7 +640,7 @@ export function StudioWebtoonEpisodicDoctorPanel({
       {activeMode === "episodic-footwear-floor-contact-stride-lock" ? (
         <div
           data-testid="episodic-panel-episodic-footwear-floor-contact-stride-lock"
-          className="space-y-2 rounded-lg border border-line/70 bg-raised/25 p-2.5 text-[0.62rem]"
+          className="space-y-2 rounded-lg border border-line/70 bg-raised/25 p-2.5 text-xs"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1 font-bold text-fg">
@@ -652,7 +652,7 @@ export function StudioWebtoonEpisodicDoctorPanel({
             </span>
           </div>
           <p className="text-fg-2">{footwearView.strideSummaryKo}</p>
-          <p className="text-[0.58rem] text-fg-3">
+          <p className="text-xs text-fg-3">
             밑창·버클: {footwearView.soleAndBuckleSpecKo} · 계단 접지: {footwearView.stairSlopeContactRuleKo}
           </p>
           <button
@@ -660,7 +660,7 @@ export function StudioWebtoonEpisodicDoctorPanel({
             data-testid="episodic-footwear-insert-btn"
             onClick={() => onAppendDirectionLine(footwearView.readyFootwearGuardLine)}
             className={cn(
-              "rounded border border-line bg-raised px-2 py-0.5 text-[0.57rem] font-semibold text-fg-2 hover:bg-card",
+              "rounded border border-line bg-raised px-2 py-0.5 text-xs font-semibold text-fg-2 hover:bg-card",
               STUDIO_EASE,
               STUDIO_FOCUS_RING,
             )}
@@ -674,7 +674,7 @@ export function StudioWebtoonEpisodicDoctorPanel({
       {activeMode === "episodic-crowd-silhouette-depth-fog-lock" ? (
         <div
           data-testid="episodic-panel-episodic-crowd-silhouette-depth-fog-lock"
-          className="space-y-2 rounded-lg border border-line/70 bg-raised/25 p-2.5 text-[0.62rem]"
+          className="space-y-2 rounded-lg border border-line/70 bg-raised/25 p-2.5 text-xs"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1 font-bold text-fg">
@@ -686,7 +686,7 @@ export function StudioWebtoonEpisodicDoctorPanel({
             </span>
           </div>
           <p className="text-fg-2">{crowdDepthView.crowdAtmosphereSummaryKo}</p>
-          <p className="text-[0.58rem] text-fg-3">
+          <p className="text-xs text-fg-3">
             주연 선굵기 {crowdDepthView.heroLineWeightMultiplier}x · 중경 군중 {crowdDepthView.midgroundCrowdLineMultiplier}x · 원경 안개 감쇠 {crowdDepthView.backgroundSilhouetteFogPct}%
           </p>
           <button
@@ -694,7 +694,7 @@ export function StudioWebtoonEpisodicDoctorPanel({
             data-testid="episodic-crowd-depth-insert-btn"
             onClick={() => onAppendDirectionLine(crowdDepthView.readyCrowdDepthGuardLine)}
             className={cn(
-              "rounded border border-line bg-raised px-2 py-0.5 text-[0.57rem] font-semibold text-fg-2 hover:bg-card",
+              "rounded border border-line bg-raised px-2 py-0.5 text-xs font-semibold text-fg-2 hover:bg-card",
               STUDIO_EASE,
               STUDIO_FOCUS_RING,
             )}

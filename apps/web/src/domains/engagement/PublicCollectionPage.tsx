@@ -13,13 +13,14 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
+import { buildPublicCollectionCsv } from "./public-collection-csv";
 import {
   decodePublicCollectionSnapshot,
   publicCollectionSlug,
   type PublicCollectionSnapshot,
 } from "./public-list-share";
 
-import type { ReadState, Title } from "@/shared/lib/types";
+import type { Title } from "@/shared/lib/types";
 
 import Link from "@/shared/navigation/router-link";
 import { Container } from "@/shared/components/section";
@@ -37,38 +38,6 @@ export type PublicCollectionReadFilter = "all" | "unread" | "reading" | "done";
 
 function parseReadFilter(raw: string | null): PublicCollectionReadFilter {
   return raw === "unread" || raw === "reading" || raw === "done" ? raw : "all";
-}
-
-function escapeCsvCell(value: string): string {
-  const safe = /^[=+\-@]/.test(value) ? `'${value}` : value;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
-
-export function buildPublicCollectionCsv(
-  titles: readonly Title[],
-  reads: Readonly<Record<string, ReadState | undefined>>,
-  isKo: boolean,
-): string {
-  const header = isKo
-    ? ["작품 ID", "제목", "장르", "내 독서 상태"]
-    : ["Title ID", "Title", "Genre", "My Reading Status"];
-  const statusLabel = (state: ReadState | undefined): string => {
-    if (state === "done") return isKo ? "완독" : "Completed";
-    if (state === "reading") return isKo ? "보는 중" : "Reading";
-    if (state === "want") return isKo ? "보고싶다" : "Want to read";
-    return isKo ? "안 읽음" : "Unread";
-  };
-  const rows = titles.map((item) =>
-    [
-      item.id,
-      item.title,
-      Array.isArray(item.genres) ? item.genres.join(" / ") : "",
-      statusLabel(reads[item.id]),
-    ]
-      .map((cell) => escapeCsvCell(String(cell ?? "")))
-      .join(","),
-  );
-  return `\uFEFF${[header.map(escapeCsvCell).join(","), ...rows].join("\r\n")}`;
 }
 
 async function fetchChunkWithStaticFallback(
@@ -251,7 +220,7 @@ export function PublicCollectionPage() {
       <Container size="prose" className="py-14">
         <div role="alert" className="rounded-3xl border border-bad/35 bg-card p-8 text-center">
           <TriangleAlert className="mx-auto size-11 text-bad" aria-hidden="true" />
-          <h1 className="mt-4 text-2xl font-black text-fg">{engagementStatusText("engagement.status.publicCollection.openFailedTitle", "공개 리스트를 열 수 없어요")}</h1>
+          <h1 className="mt-4 text-2xl font-bold text-fg">{engagementStatusText("engagement.status.publicCollection.openFailedTitle", "공개 리스트를 열 수 없어요")}</h1>
           <p className="mt-2 text-sm leading-6 text-fg-2">{engagementStatusText("engagement.status.publicCollection.openFailedDescription", "링크가 손상되었거나 지원하지 않는 형식이에요.")}</p>
           <Link href="/library?tab=collections" className={buttonClass({ className: "mt-6 min-h-11" })}>
             {bt("내 컬렉션 보기", "View my collections")}
@@ -269,7 +238,7 @@ export function PublicCollectionPage() {
             <CollectionIcon value={snapshot.emoji} size="lg" />
             <div className="min-w-0">
               <p className="eyebrow text-accent">PUBLIC COLLECTION SNAPSHOT</p>
-              <h1 className="mt-2 break-words text-3xl font-black tracking-tight text-fg [word-break:keep-all]">{snapshot.name}</h1>
+              <h1 className="mt-2 break-words text-3xl font-bold tracking-tight text-fg [word-break:keep-all]">{snapshot.name}</h1>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-fg-2 [word-break:keep-all]">{snapshot.description}</p>
               <p className="mt-3 text-xs text-fg-3 [word-break:keep-all]">
                 {bt(
@@ -279,7 +248,7 @@ export function PublicCollectionPage() {
               </p>
               <p
                 data-testid="public-collection-share-url"
-                className="mt-1.5 truncate font-mono text-[0.7rem] text-fg-3"
+                className="mt-1.5 truncate font-mono text-xs text-fg-3"
               >
                 {liveSharePath}
               </p>
@@ -421,7 +390,7 @@ export function PublicCollectionPage() {
       ) : (
         <div className="mt-8 rounded-3xl border border-dashed border-line bg-card/50 p-12 text-center">
           <ListChecks className="mx-auto size-10 text-fg-3" aria-hidden="true" />
-          <h2 className="mt-4 font-black text-fg">{engagementStatusText("engagement.status.publicCollection.emptyTitle", "현재 카탈로그에서 확인할 수 있는 작품이 없어요")}</h2>
+          <h2 className="mt-4 font-bold text-fg">{engagementStatusText("engagement.status.publicCollection.emptyTitle", "현재 카탈로그에서 확인할 수 있는 작품이 없어요")}</h2>
           <p className="mt-2 text-sm text-fg-3">
             {bt(
               "작품 식별자는 복제되며, 다시 카탈로그에 들어오면 내 컬렉션에서 확인할 수 있어요.",

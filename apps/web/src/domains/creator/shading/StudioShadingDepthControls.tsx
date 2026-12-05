@@ -5,7 +5,7 @@
  * [취소], 오류(role=alert)·[다시 읽기], 형태 슬라이더 셋(둥글기·입체감·매끄럽게), 한계 문구. 상태와 동작은
  * useStudioShadingDepth가 맡고 이 컴포넌트는 그리기만 한다.
  */
-import { Box, Circle, Square, Sparkles, X } from "lucide-react";
+import { Box, Circle, Square, Compass, X } from "lucide-react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 
@@ -78,7 +78,7 @@ export function StudioShadingDepthControls({
   return (
     <div className="flex flex-col gap-2" data-studio-shading-depth-controls="true">
       <div ref={groupRef} tabIndex={-1} role="group" aria-label={t("studio.shadingDepth.geometry.label", "형태 읽기")} className={cn("flex flex-col gap-1.5 rounded-lg", STUDIO_FOCUS_RING)}>
-        <span className="text-[0.72rem] font-semibold text-fg-2">{t("studio.shadingDepth.geometry.label", "형태 읽기")}</span>
+        <span className="text-xs font-semibold text-fg-2">{t("studio.shadingDepth.geometry.label", "형태 읽기")}</span>
         <div className="grid grid-cols-3 gap-1.5">
           {modes.map(({ id, icon: Icon, label }) => (
             <button key={id} type="button" disabled={disabled} aria-pressed={mode === id} onClick={() => onModeChange(id)} className={chip(mode === id)}>
@@ -90,7 +90,7 @@ export function StudioShadingDepthControls({
       </div>
 
       {mode === "ai" ? (
-        <div className="flex flex-col gap-2 rounded-xl border border-line/75 bg-card/70 p-2.5 text-[0.72rem] leading-relaxed text-fg-2">
+        <div className="flex flex-col gap-2 rounded-xl border border-line/75 bg-card/70 p-2.5 text-xs leading-relaxed text-fg-2">
           <p>
             {t("studio.shadingDepth.geometry.aiHint", "기기 안 AI가 부위의 앞뒤와 둥근 정도를 읽어요. 그림은 기기를 떠나지 않아요.")}{" "}
             {t("studio.shadingDepth.ai.download", { mb: STUDIO_SHADING_DEPTH_MODEL_MB }, "처음 한 번 모델 약 {mb}MB를 내려받아요.")}
@@ -121,7 +121,7 @@ export function StudioShadingDepthControls({
           ) : (
             <div className="grid grid-cols-1 gap-1.5">
               <button type="button" disabled={disabled} onClick={depth.start} className={cn(chip(false), "border-accent bg-accent text-on-accent hover:bg-accent-2 hover:text-on-accent")}>
-                <Sparkles size={13} aria-hidden />
+                <Compass size={13} aria-hidden />
                 <span>{readLabel}</span>
               </button>
               <button type="button" disabled={disabled} aria-pressed={depth.noAi} onClick={depth.showWithoutAi} className={chip(depth.noAi)}>
@@ -170,7 +170,7 @@ export function StudioShadingDepthControls({
             })}
           </div>
 
-          <p className="text-[0.68rem] text-fg-3">
+          <p className="text-xs text-fg-3">
             {t("studio.shadingDepth.ai.limits", "AI 입체는 앞뒤와 둥근 정도를 짐작할 뿐이라 눈·머리카락 같은 세부는 틀릴 수 있어요. 결과는 새 레이어라 지우개로 고칠 수 있어요. 이미 칠한 그림자는 지우지 않아요. 밑색만 칠한 레이어에서 가장 잘 맞아요.")}{" "}
             {t("studio.shadingDepth.ai.lineartTip", "선화가 다른 그림 레이어에 있으면 아래 '선화 참조'에서 골라 주세요. 합칠 필요는 없어요. 펜으로 그린 벡터 선은 아직 쓸 수 없어요.")}
           </p>

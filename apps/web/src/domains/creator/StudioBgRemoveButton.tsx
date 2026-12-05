@@ -79,11 +79,11 @@ export function StudioBgRemoveButton({
           <h3 id={titleId} className="text-xs font-bold text-fg">
             로컬 레이어 추출
           </h3>
-          <p className="mt-0.5 text-[0.66rem] leading-relaxed text-fg-3">
+          <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
             픽셀을 업로드하지 않고 인물이나 캐릭터를 배경과 분리해요.
           </p>
         </div>
-        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-good/30 bg-good/10 px-2 py-1 text-[0.58rem] font-bold text-good">
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-good/30 bg-good/10 px-2 py-1 text-xs font-bold text-good">
           <ShieldCheck size={11} aria-hidden />
           기기 처리
         </span>
@@ -104,7 +104,7 @@ export function StudioBgRemoveButton({
         >
           <Layers3 size={15} aria-hidden />
           컷 레이어 복원
-          <span className="rounded-full bg-on-accent/15 px-1.5 py-0.5 text-[0.56rem]">
+          <span className="rounded-full bg-on-accent/15 px-1.5 py-0.5 text-xs">
             Beta
           </span>
         </button>
@@ -114,7 +114,7 @@ export function StudioBgRemoveButton({
             : descriptionId}
           role={layerLiftDisabledReason ? "status" : undefined}
           className={cn(
-            "text-[0.66rem] leading-relaxed",
+            "text-xs leading-relaxed",
             layerLiftDisabledReason ? "text-warn" : "text-fg-3",
           )}
         >
@@ -123,7 +123,7 @@ export function StudioBgRemoveButton({
         </p>
         <div className="h-px bg-line" aria-hidden />
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[0.66rem] font-semibold text-fg-2">
+          <span className="text-xs font-semibold text-fg-2">
             빠른 배경 제거 대상
           </span>
           <Segmented
@@ -150,7 +150,7 @@ export function StudioBgRemoveButton({
         {error ? (
           <p role="alert" className="text-xs text-bad">{error}</p>
         ) : (
-          <p className="text-[0.66rem] leading-relaxed text-fg-3">
+          <p className="text-xs leading-relaxed text-fg-3">
             {busy
               ? "처음 한 번만 로컬 모델을 준비해요. 원본 이미지는 서버로 보내지 않아요."
               : subject === "general"
@@ -159,7 +159,7 @@ export function StudioBgRemoveButton({
           </p>
         )}
         {fallbackNote ? (
-          <p role="status" className="text-[0.66rem] leading-relaxed text-fg-2">
+          <p role="status" className="text-xs leading-relaxed text-fg-2">
             {fallbackNote}
           </p>
         ) : null}

@@ -4,7 +4,7 @@
  * - 모든 문구·라벨은 `usePlazaCopy().pc(...)`만 거쳐 영어 모드에서 한글이 남지 않는다.
  */
 
-import { Megaphone, MessageCircle, Sparkles, Tag, Volume2, VolumeX } from "lucide-react";
+import { Megaphone, MessageCircle, Compass, Tag, Volume2, VolumeX } from "lucide-react";
 import { useId, useState } from "react";
 
 import { usePlazaCopy } from "../plaza-copy";
@@ -84,7 +84,7 @@ export function PlazaStageHud(props: PlazaStageHudProps) {
             onClick={() => props.onChangeVisualMode(props.visualMode === "studio" ? "blueprint" : "studio")}
             className={`${CHIP_BTN} ${props.visualMode === "studio" ? "border-accent bg-accent-soft text-accent" : ""}`}
           >
-            <Sparkles className="size-3.5 shrink-0" aria-hidden="true" />
+            <Compass className="size-3.5 shrink-0" aria-hidden="true" />
             <span>{pc(props.visualMode === "studio" ? "stage.modeStudio" : "stage.modeBlueprint")}</span>
           </button>
 
@@ -153,13 +153,13 @@ export function PlazaStageHud(props: PlazaStageHudProps) {
           {props.fountainBuffSecLeft > 0 ? (
             <span
               data-testid="plaza-fountain-buff-pill"
-              className="inline-flex min-h-8 items-center rounded-full border border-accent bg-accent-soft px-2.5 text-[11px] font-semibold tabular-nums text-accent"
+              className="inline-flex min-h-8 items-center rounded-full border border-accent bg-accent-soft px-2.5 text-xs font-semibold tabular-nums text-accent"
             >
               {pc("hud.buffActive", { s: props.fountainBuffSecLeft })}
             </span>
           ) : null}
           {props.peerCount > 0 ? (
-            <span className="inline-flex min-h-8 items-center rounded-full border border-line bg-canvas px-2.5 text-[11px] tabular-nums text-fg-2">
+            <span className="inline-flex min-h-8 items-center rounded-full border border-line bg-canvas px-2.5 text-xs tabular-nums text-fg-2">
               {pc("hud.peers", { n: props.peerCount })}
             </span>
           ) : null}
@@ -223,7 +223,7 @@ export function PlazaStageHud(props: PlazaStageHudProps) {
               onClick={() => props.onTriggerEmote(emote.id)}
               className={`${CHIP_BTN} shrink-0`}
             >
-              <span className="font-mono text-[11px] text-fg-3">⇧{emote.shortcut}</span>
+              <span className="font-mono text-xs text-fg-3">⇧{emote.shortcut}</span>
               <span>{pc(emote.copyKey)}</span>
             </button>
           ))}

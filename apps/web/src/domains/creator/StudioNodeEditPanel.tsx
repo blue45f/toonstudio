@@ -73,7 +73,7 @@ export function StudioNodeEditPanel({
     <div className="mt-2.5 space-y-2 rounded-xl border border-line bg-card/45 p-2.5">
       {/* 헤더 + 모드 토글 */}
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[0.72rem] font-semibold text-fg-3 uppercase tracking-wider">노드 편집</p>
+        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">노드 편집</p>
         <StudioToggleChip
           active={active}
           onClick={onToggle}
@@ -135,7 +135,7 @@ export function StudioNodeEditPanel({
           )}
 
           {!widthModeSupported && (
-            <p className="text-[0.68rem] text-fg-3">
+            <p className="text-xs text-fg-3">
               이 브러시는 필압 굵기를 표현하지 않아서 &apos;굵기&apos; 모드가 화면에 반영되지 않아요.
               펜, G펜, 마커 브러시에서 쓰세요.
             </p>
@@ -143,24 +143,24 @@ export function StudioNodeEditPanel({
 
           {/* 사용법 힌트 — 편집할 점이 부족하면 대신 안내 */}
           {handleCount < 2 ? (
-            <p role="status" className="text-[0.72rem] text-fg-3">
+            <p role="status" className="text-xs text-fg-3">
               편집할 점이 부족해요.
             </p>
           ) : (
-            <p className="text-[0.72rem] leading-relaxed text-fg-3" role="status">
+            <p className="text-xs leading-relaxed text-fg-3" role="status">
               핸들을 끌어 선의 모양을 바꾸고, 굵기 모드에서는 위아래로 끌어 필압을 조절해요. 편집은
               바로 반영되고 ⌘Z로 되돌릴 수 있어요.
             </p>
           )}
           {tool === "smooth" && handleCount >= 2 && (
-            <p className="text-[0.68rem] text-fg-3">
+            <p className="text-xs text-fg-3">
               핸들을 고른 뒤 위로 끌면 더 부드럽게, 아래로 끌면 원본에 가깝게 다듬어져요. 슬라이더는
               다음 드래그의 시작 강도를 정해요.
             </p>
           )}
         </>
       ) : (
-        <p className="text-[0.72rem] leading-relaxed text-fg-3">
+        <p className="text-xs leading-relaxed text-fg-3">
           노드 편집을 시작하면 선 위에 조절 핸들이 나타나요. 점을 옮기거나 굵기를 조절해 보세요.
         </p>
       )}
@@ -172,7 +172,7 @@ export function StudioNodeEditPanel({
           className="space-y-2 border-t border-line/70 pt-2"
         >
           <div className="flex items-center justify-between gap-2">
-            <p className="flex items-center gap-1.5 text-[0.68rem] font-semibold uppercase tracking-wider text-fg-3">
+            <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-fg-3">
               {refinementBusy ? <Loader2 className="size-3 animate-spin text-accent" aria-hidden /> : null}
               경로 정리
             </p>
@@ -208,7 +208,7 @@ export function StudioNodeEditPanel({
             </button>
           </div>
           <p
-            className="text-[0.7rem] leading-relaxed text-fg-3"
+            className="text-xs leading-relaxed text-fg-3"
             role="status"
             aria-live="polite"
             aria-atomic="true"
@@ -233,7 +233,7 @@ export function StudioNodeEditPanel({
           {refinementUnavailableReason && onRequestSelectStroke && !refinementBusy ? (
             <p
               id="studio-node-refinement-selection-help"
-              className="text-[0.65rem] leading-relaxed text-fg-3"
+              className="text-xs leading-relaxed text-fg-3"
             >
               선택 도구로 바뀌어요. Esc를 누르면 선택을 취소할 수 있어요.
             </p>

@@ -119,7 +119,7 @@ export function ProductionMyReviewEnergyAndBriefCard(
             )}
           </span>
           <span
-            className={`rounded-full px-2 py-0.5 text-[11px] font-medium tabular-nums ${
+            className={`rounded-full px-2 py-0.5 text-xs font-medium tabular-nums ${
               report.overdueCount > 0 ? "bg-bad-soft text-bad" : "bg-card text-fg-2"
             }`}
           >
@@ -213,7 +213,7 @@ export function ProductionMyReviewEnergyAndBriefCard(
             </button>
           </div>
 
-          <p className="text-[11px] text-fg-2">{report.energyCoachingLine}</p>
+          <p className="text-xs text-fg-2">{report.energyCoachingLine}</p>
 
           {report.doNowEntry ? (
             <div
@@ -222,14 +222,14 @@ export function ProductionMyReviewEnergyAndBriefCard(
             >
               <div className="min-w-0 flex-1 space-y-0.5">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="rounded bg-accent px-1.5 py-0.5 text-[10px] font-bold text-on-accent">
+                  <span className="rounded bg-accent px-1.5 py-0.5 text-xs font-bold text-on-accent">
                     DO NOW · {report.doNowEntry.estimatedMinutes}m
                   </span>
                   <span className="font-semibold text-fg">
                     {report.doNowEntry.item.cutId} · {report.doNowEntry.item.title}
                   </span>
                 </div>
-                <p className="text-[11px] text-fg-2">{report.doNowEntry.microStarterStep}</p>
+                <p className="text-xs text-fg-2">{report.doNowEntry.microStarterStep}</p>
               </div>
               <Link
                 to={buildMyReviewTargetCutHref(report.doNowEntry.item, filters)}
@@ -244,11 +244,11 @@ export function ProductionMyReviewEnergyAndBriefCard(
           ) : null}
 
           <div className="rounded-xl border border-line bg-card p-3 space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] font-semibold">
+            <div className="flex flex-wrap items-center justify-between gap-1 text-xs font-semibold">
               <span>{report.headerLine}</span>
               <span className="text-fg-2">{report.glanceCard.yourCoreMove}</span>
             </div>
-            <div className="grid gap-1.5 text-[11px] sm:grid-cols-2">
+            <div className="grid gap-1.5 text-xs sm:grid-cols-2">
               <div>
                 <p className="font-semibold text-accent">[01 Must Do]</p>
                 <ul className="list-disc pl-4 text-fg-2">
@@ -313,7 +313,7 @@ export function ProductionMyReviewEnergyAndBriefCard(
               </button>
             </div>
             {feedback ? (
-              <p role="status" className="inline-flex items-center gap-1 text-[11px] font-medium text-good">
+              <p role="status" className="inline-flex items-center gap-1 text-xs font-medium text-good">
                 <ClipboardCheck className="size-3.5" aria-hidden="true" />
                 <span>{feedback}</span>
               </p>

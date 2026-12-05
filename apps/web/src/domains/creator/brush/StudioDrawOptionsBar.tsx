@@ -20,7 +20,7 @@ import {
   RotateCcw,
   Scissors,
   Shapes,
-  Sparkles,
+  Compass,
   Star,
   Wand2,
 } from "lucide-react";
@@ -399,8 +399,8 @@ export function StudioDrawOptionsBar({
               <Grid3X3 size={14} strokeWidth={2} />
             </span>
             <span className="leading-none">
-              <strong className="block text-[0.68rem] font-extrabold tracking-tight">픽셀 펜</strong>
-              <span className="mt-1 block text-[0.54rem] font-semibold tracking-wide text-fg-3">
+              <strong className="block text-xs font-extrabold tracking-tight">픽셀 펜</strong>
+              <span className="mt-1 block text-xs font-semibold tracking-wide text-fg-3">
                 1 PX · HARD · RAW
               </span>
             </span>
@@ -452,17 +452,17 @@ export function StudioDrawOptionsBar({
                 </span>
                 <span
                   aria-hidden
-                  className="size-2.5 shrink-0 rounded-full ring-1 ring-black/15"
+                  className="size-2.5 shrink-0 rounded-full ring-1 ring-scrim/15"
                   style={{ background: tipColor, opacity: brushOpacity }}
                 />
                 <span className="min-w-0 flex-1 text-left leading-none">
-                  <span className="block truncate text-[0.67rem] font-extrabold text-current">
+                  <span className="block truncate text-xs font-extrabold text-current">
                     {catalogBrushName}
                   </span>
                   <span
                     aria-hidden
                     className={cn(
-                      "mt-1 block truncate text-[0.54rem] font-semibold tabular-nums",
+                      "mt-1 block truncate text-xs font-semibold tabular-nums",
                       brushCatalogOpen ? "text-on-accent/75" : "text-fg-3"
                     )}
                   >
@@ -689,8 +689,8 @@ export function StudioDrawOptionsBar({
                 )}
               >
                 <StudioStabilizerGlyph />
-                <span className="text-[0.64rem] font-bold">보정</span>
-                <span className="min-w-3 text-right text-[0.66rem] font-extrabold tabular-nums">{stabilizer}</span>
+                <span className="text-xs font-bold">보정</span>
+                <span className="min-w-3 text-right text-xs font-extrabold tabular-nums">{stabilizer}</span>
               </button>
             </StudioToolHintTarget>
           ) : null}
@@ -727,7 +727,7 @@ export function StudioDrawOptionsBar({
               <span
                 aria-hidden
                 data-studio-tool-property-label="true"
-                className="hidden whitespace-nowrap text-[0.6rem] font-extrabold xl:inline"
+                className="hidden whitespace-nowrap text-xs font-extrabold xl:inline"
               >
                 세부 옵션
               </span>
@@ -899,7 +899,7 @@ export function StudioDrawOptionsBar({
                     : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg"
                 )}
               >
-                {quickShapeActive ? <Sparkles size={13} aria-hidden /> : <Shapes size={13} aria-hidden />}
+                {quickShapeActive ? <Compass size={13} aria-hidden /> : <Shapes size={13} aria-hidden />}
               </button>
               </StudioToolHintTarget>
             ) : null}
@@ -982,7 +982,7 @@ export function StudioDrawOptionsBar({
               ).map((item) => (
                 <label
                   key={item.key}
-                  className="flex items-center gap-1 text-[0.62rem] font-semibold text-fg-3"
+                  className="flex items-center gap-1 text-xs font-semibold text-fg-3"
                 >
                   <span className="shrink-0">{item.label}</span>
                   <input
@@ -1027,7 +1027,7 @@ export function StudioDrawOptionsBar({
                     aria-pressed={active}
                     onClick={() => onOpacityChange(chip.opacity)}
                     className={cn(
-                      "min-w-7 rounded-lg px-1 py-1 text-[0.62rem] font-bold tabular-nums",
+                      "min-w-7 rounded-lg px-1 py-1 text-xs font-bold tabular-nums",
                       STUDIO_EASE,
                       STUDIO_FOCUS_RING,
                       active ? "bg-accent text-on-accent" : "text-fg-3 hover:bg-raised hover:text-fg"
@@ -1167,7 +1167,7 @@ export function StudioDrawOptionsBar({
                       {slot ? (
                         <span
                           aria-hidden
-                          className="rounded-full ring-1 ring-black/20"
+                          className="rounded-full ring-1 ring-scrim/20"
                           style={{
                             width: slotW,
                             height: slotW,
@@ -1176,7 +1176,7 @@ export function StudioDrawOptionsBar({
                           }}
                         />
                       ) : (
-                        <span className="text-[0.55rem] font-bold tabular-nums text-fg-3">{index + 1}</span>
+                        <span className="text-xs font-bold tabular-nums text-fg-3">{index + 1}</span>
                       )}
                     </button>
                   </StudioToolHintTarget>
@@ -1242,7 +1242,7 @@ export function StudioDrawOptionsBar({
                   aria-pressed={stabilizer === preset.value}
                   onClick={() => onStabilizerChange(preset.value)}
                   className={cn(
-                    "min-w-8 rounded-lg px-1.5 py-1 text-[0.62rem] font-bold tabular-nums",
+                    "min-w-8 rounded-lg px-1.5 py-1 text-xs font-bold tabular-nums",
                     STUDIO_EASE,
                     STUDIO_FOCUS_RING,
                     stabilizer === preset.value
@@ -1327,7 +1327,7 @@ export function StudioDrawOptionsBar({
                   className="w-12 accent-accent"
                   aria-label="후처리 보정"
                 />
-                <span className="w-4 tabular-nums text-[0.68rem] font-bold text-fg-2">{postCorrection}</span>
+                <span className="w-4 tabular-nums text-xs font-bold text-fg-2">{postCorrection}</span>
               </label>
             </StudioToolHintTarget>
           ) : null}
@@ -1375,7 +1375,7 @@ export function StudioDrawOptionsBar({
             </div>
           ) : null}
 
-          <p className="hidden shrink-0 text-[0.6rem] text-fg-3 sm:block">
+          <p className="hidden shrink-0 text-xs text-fg-3 sm:block">
             Shift+클릭 슬롯 저장 · S 보정 순환 · [ ] 크기
           </p>
         </div>

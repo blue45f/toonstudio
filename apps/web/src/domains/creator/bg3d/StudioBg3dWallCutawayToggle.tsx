@@ -106,7 +106,7 @@ export function StudioBg3dWallCutawayToggle({
         label={STUDIO_3D_ACTION_LABELS.autoHideWalls}
         description="시야를 가리는 앞벽과 천장만 자동으로 숨겨요."
         labelClassName="text-xs font-semibold text-fg"
-        descriptionClassName="text-[0.6875rem] leading-relaxed text-fg-3"
+        descriptionClassName="text-xs leading-relaxed text-fg-3"
         onChange={(enabled) => onChange({ ...config, enabled })}
       />
 
@@ -118,7 +118,7 @@ export function StudioBg3dWallCutawayToggle({
             label="외부 채광 그림자 유지"
             description="숨긴 벽과 창틀의 태양 그림자는 바닥에 그대로 남겨요."
             labelClassName="text-xs font-medium text-fg-2"
-            descriptionClassName="text-[0.6875rem] leading-relaxed text-fg-3"
+            descriptionClassName="text-xs leading-relaxed text-fg-3"
             onChange={(preserveExteriorShadows) =>
               onChange({ ...config, preserveExteriorShadows })}
           />
@@ -128,7 +128,7 @@ export function StudioBg3dWallCutawayToggle({
             label="부감 시점 천장 숨김"
             description="위에서 내려다볼 때 천장과 조명을 함께 감춰요."
             labelClassName="text-xs font-medium text-fg-2"
-            descriptionClassName="text-[0.6875rem] leading-relaxed text-fg-3"
+            descriptionClassName="text-xs leading-relaxed text-fg-3"
             onChange={(autoHideCeiling) => onChange({ ...config, autoHideCeiling })}
           />
         </div>
@@ -137,13 +137,13 @@ export function StudioBg3dWallCutawayToggle({
       {roles.length > 0 ? (
         <div className="mt-2 border-t border-line/70 pt-2">
           <div className="mb-1.5 flex items-center justify-between gap-2">
-            <span className="text-[0.6875rem] font-semibold text-fg-2">벽면별 표시 제어</span>
+            <span className="text-xs font-semibold text-fg-2">벽면별 표시 제어</span>
             {hasManualOverride ? (
               <button
                 type="button"
                 disabled={disabled}
                 onClick={handleReset}
-                className="inline-flex min-h-7 items-center gap-1 rounded-md border border-line bg-raised px-2 text-[0.6875rem] font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex min-h-7 items-center gap-1 rounded-md border border-line bg-raised px-2 text-xs font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <RotateCcw className="size-3" aria-hidden="true" />
                 자동으로 복원
@@ -183,7 +183,7 @@ export function StudioBg3dWallCutawayToggle({
       <p
         role="status"
         aria-live="polite"
-        className="mt-2.5 rounded-md border border-line/70 bg-raised px-2.5 py-1.5 text-[0.6875rem] text-fg-2"
+        className="mt-2.5 rounded-md border border-line/70 bg-raised px-2.5 py-1.5 text-xs text-fg-2"
       >
         {statusText}
       </p>

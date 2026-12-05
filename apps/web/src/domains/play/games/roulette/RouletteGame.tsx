@@ -5,7 +5,7 @@ import {
   reasonFor,
   tierLabel,
 } from "@toonstudio/play-core";
-import { Dices, RotateCcw, Sparkles } from "lucide-react";
+import { Dices, RotateCcw, Compass } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { GameHelp } from "../../GameHelp";
@@ -246,7 +246,7 @@ export function RouletteGame({ onExit }: PlayGameProps) {
       {/* 추천 무대 */}
       <div className="flex flex-col items-center gap-3 rounded-2xl border border-line bg-card/50 p-4">
         <div className="flex items-center gap-1.5 text-xs font-semibold text-accent">
-          <Sparkles className="h-3.5 w-3.5" />
+          <Compass className="h-3.5 w-3.5" />
           오늘의 추천
         </div>
 
@@ -264,7 +264,7 @@ export function RouletteGame({ onExit }: PlayGameProps) {
             </div>
           )}
           {spinning && (
-            <div className="absolute inset-0 grid place-items-center bg-black/30 text-sm font-semibold text-white">
+            <div className="absolute inset-0 grid place-items-center bg-scrim/30 text-sm font-semibold text-on-scrim">
               두구두구…
             </div>
           )}
@@ -273,7 +273,7 @@ export function RouletteGame({ onExit }: PlayGameProps) {
         {/* 결과 메타 */}
         {result && !spinning ? (
           <div className="flex w-full flex-col items-center gap-1.5 text-center">
-            <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2.5 py-0.5 text-[0.68rem] font-semibold text-accent">
+            <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent">
               {tierLabel(result)}
             </span>
             <h3 className="text-balance text-base font-bold text-fg">{result.title}</h3>
@@ -281,7 +281,7 @@ export function RouletteGame({ onExit }: PlayGameProps) {
             {result.genres.length > 0 && (
               <div className="flex flex-wrap justify-center gap-1">
                 {result.genres.slice(0, 4).map((g) => (
-                  <span key={g} className="rounded bg-line/40 px-1.5 py-0.5 text-[0.62rem] text-fg-3">
+                  <span key={g} className="rounded bg-line/40 px-1.5 py-0.5 text-xs text-fg-3">
                     {g}
                   </span>
                 ))}
@@ -324,7 +324,7 @@ export function RouletteGame({ onExit }: PlayGameProps) {
       {history.length > 0 && (
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between">
-            <span className="text-[0.7rem] font-medium text-fg-3">최근 추천 ({spins})</span>
+            <span className="text-xs font-medium text-fg-3">최근 추천 ({spins})</span>
           </div>
           <div className="flex gap-1.5 overflow-x-auto rounded-xl border border-line/60 bg-card/40 p-2">
             {history.map((t, i) => (
@@ -334,7 +334,7 @@ export function RouletteGame({ onExit }: PlayGameProps) {
                 title={t.title}
               >
                 <PlayCover {...coverProps(t)} className="w-12 rounded-md border border-line/60" />
-                <span className="w-full truncate text-center text-[0.55rem] text-fg-3">{t.title}</span>
+                <span className="w-full truncate text-center text-xs text-fg-3">{t.title}</span>
               </div>
             ))}
           </div>

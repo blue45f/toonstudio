@@ -14,7 +14,7 @@ export function StudioDirectorCutSelectionHeader({ total, missing, selected, bus
   return <header className="mb-3 flex flex-wrap items-center gap-2">
     <div className="mr-auto">
       <h3 className="text-sm font-bold">{bt("AI가 이해한 컷과 연출 확인", "Review cuts and direction")}</h3>
-      <p className="text-[0.65rem] text-fg-3">{bt("다시 제작할 컷을 선택하세요. 기존 그림은 후보에 남아요.", "Select the cuts to generate. Existing images stay in the candidate list.")}</p>
+      <p className="text-xs text-fg-3">{bt("다시 제작할 컷을 선택하세요. 기존 그림은 후보에 남아요.", "Select the cuts to generate. Existing images stay in the candidate list.")}</p>
     </div>
     <button type="button" className={choiceClass} disabled={busy || !missing} onClick={onMissing}>{bt("그림 없는 컷 선택", "Select cuts without images")}</button>
     <button type="button" className={choiceClass} disabled={busy || !total} onClick={onAll}>{bt("전체 선택", "Select all")}</button>
@@ -30,7 +30,7 @@ export function StudioDirectorGenerationAction({ generation, selected, blocked, 
   const withoutPrompt = selected - indexes.length;
   return <>{!imageConfigured && <StudioDirectorImageVault />}<div className="sticky bottom-2 mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-line-strong bg-raised/95 p-2 shadow-xl backdrop-blur">
     <strong className="px-2 text-xs">{bt(`${selected}컷 선택됨`, `${selected} cuts selected`)}</strong>
-    <span className="text-[0.65rem] text-fg-3">{bt(`컷당 후보 ${variants}개 · 총 ${requestedCount}개`, `${variants} candidates per cut · ${requestedCount} total`)}</span>
+    <span className="text-xs text-fg-3">{bt(`컷당 후보 ${variants}개 · 총 ${requestedCount}개`, `${variants} candidates per cut · ${requestedCount} total`)}</span>
     {withoutPrompt > 0 && <span role="status" className="text-xs text-fg-2">{bt(`그림 설명이 없는 ${withoutPrompt}컷은 제외해요.`, `${withoutPrompt} cuts without an image prompt will be skipped.`)}</span>}
     {!withinLimit && <span role="alert" className="text-xs text-bad">{bt(`한 번에 후보 ${maxRequests}개까지 제작할 수 있어요. 선택한 컷을 줄여 주세요.`, `Select fewer cuts to stay within the limit of ${maxRequests} candidates.`)}</span>}
     <button type="button" onClick={onGenerate} disabled={blocked || !requestedCount || !withinLimit}

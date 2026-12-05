@@ -264,7 +264,7 @@
   border: 1px solid var(--gop-line);
   background: var(--gop-raised);
   color: var(--gop-fg-2);
-  font-size: 0.73rem;
+  font-size: 0.75rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -378,7 +378,7 @@
   border-radius: 999px;
   border: 1px solid var(--gop-line);
   background: var(--gop-raised);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
 }
 
 .ts-gop-swatch-dot {
@@ -459,7 +459,7 @@
   border: 1px solid var(--gop-line);
   background: var(--gop-raised);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
   word-break: break-all;
 }

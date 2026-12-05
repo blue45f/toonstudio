@@ -98,7 +98,7 @@ function toneClass(tone: RiskTone): string {
 function Pill({ children, tone = "neutral" }: { readonly children: ReactNode; readonly tone?: RiskTone }) {
   return (
     <span className={cn(
-      "inline-flex min-h-6 items-center rounded-full border px-2 py-0.5 text-[0.6875rem] font-bold",
+      "inline-flex min-h-6 items-center rounded-full border px-2 py-0.5 text-xs font-bold",
       toneClass(tone),
     )}>
       {children}
@@ -142,11 +142,11 @@ function RiskMetric({
   return (
     <div className={cn("rounded-xl border p-3", toneClass(tone))}>
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[0.625rem] font-black uppercase tracking-[0.1em]">{label}</p>
+        <p className="text-xs font-bold uppercase tracking-[0.1em]">{label}</p>
         <Icon className="size-4" aria-hidden="true" />
       </div>
-      <p className="mt-1 text-xl font-black text-fg">{value}</p>
-      <p className="mt-1 text-[0.6875rem] leading-4 text-fg-2">{detail}</p>
+      <p className="mt-1 text-xl font-bold text-fg">{value}</p>
+      <p className="mt-1 text-xs leading-4 text-fg-2">{detail}</p>
     </div>
   );
 }
@@ -191,9 +191,9 @@ export function ProductionRiskIntelligencePanel({
           <div className="max-w-3xl">
             <div className="flex items-center gap-2 text-accent">
               <Radar className="size-4" aria-hidden="true" />
-              <p className="text-[0.6875rem] font-black uppercase tracking-[0.12em]">Risk Outlook</p>
+              <p className="text-xs font-bold uppercase tracking-[0.12em]">Risk Outlook</p>
             </div>
-            <h2 id="predictive-risk-heading" className="mt-2 text-lg font-black text-fg">위험 미리 보기</h2>
+            <h2 id="predictive-risk-heading" className="mt-2 text-lg font-bold text-fg">위험 미리 보기</h2>
             <p className="mt-1 text-xs leading-5 text-fg-2">
               이미 늦은 작업뿐 아니라 남은 공수, 담당자 가용량, 선행 작업, 검수, revision 연결과 연재 버퍼를 함께 계산해요.
               결과는 규칙 기반 설명이며, 자동으로 담당자나 일정을 바꾸지 않아요.
@@ -249,7 +249,7 @@ export function ProductionRiskIntelligencePanel({
               type="button"
               aria-pressed={filter === item.id}
               className={cn(
-                "min-h-8 rounded-lg px-2.5 text-[0.6875rem] font-bold transition-colors",
+                "min-h-8 rounded-lg px-2.5 text-xs font-bold transition-colors",
                 filter === item.id ? "bg-accent text-on-accent" : "text-fg-2 hover:bg-raised hover:text-fg",
               )}
               onClick={() => setFilter(item.id)}
@@ -277,14 +277,14 @@ export function ProductionRiskIntelligencePanel({
                   <div className="flex flex-wrap items-center gap-2">
                     <Pill tone={tone}>{SEVERITY_LABELS[signal.severity]}</Pill>
                     <Pill>{meta.label}</Pill>
-                    <span className="text-[0.625rem] font-semibold text-fg-3">{CONFIDENCE_LABELS[signal.confidence]}</span>
+                    <span className="text-xs font-semibold text-fg-3">{CONFIDENCE_LABELS[signal.confidence]}</span>
                   </div>
-                  <h3 className="mt-2 break-words text-sm font-black leading-5 text-fg">{signal.title}</h3>
+                  <h3 className="mt-2 break-words text-sm font-bold leading-5 text-fg">{signal.title}</h3>
                   <p className="mt-1 text-xs leading-5 text-fg-2">{signal.summary}</p>
                 </div>
                 <div className="shrink-0 text-right">
-                  <p className="text-xl font-black text-fg">{signal.score}</p>
-                  <p className="text-[0.625rem] text-fg-3">위험 점수</p>
+                  <p className="text-xl font-bold text-fg">{signal.score}</p>
+                  <p className="text-xs text-fg-3">위험 점수</p>
                 </div>
               </header>
 
@@ -294,14 +294,14 @@ export function ProductionRiskIntelligencePanel({
 
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 <div className="rounded-xl border border-line bg-card p-3">
-                  <p className="text-[0.6875rem] font-black text-fg">왜 위험한가</p>
-                  <ul className="mt-2 space-y-1 text-[0.6875rem] leading-5 text-fg-2">
+                  <p className="text-xs font-bold text-fg">왜 위험한가</p>
+                  <ul className="mt-2 space-y-1 text-xs leading-5 text-fg-2">
                     {signal.causes.slice(0, 3).map((cause) => <li key={cause}>• {cause}</li>)}
                   </ul>
                 </div>
                 <div className="rounded-xl border border-line bg-card p-3">
-                  <p className="text-[0.6875rem] font-black text-fg">예상 영향</p>
-                  <p className="mt-2 text-[0.6875rem] leading-5 text-fg-2">{signal.impact}</p>
+                  <p className="text-xs font-bold text-fg">예상 영향</p>
+                  <p className="mt-2 text-xs leading-5 text-fg-2">{signal.impact}</p>
                   {signal.projectedDelayDays ? (
                     <Pill tone="danger">예상 +{signal.projectedDelayDays}일</Pill>
                   ) : null}
@@ -309,11 +309,11 @@ export function ProductionRiskIntelligencePanel({
               </div>
 
               <div className="mt-3 rounded-xl border border-accent/25 bg-accent-soft/40 p-3">
-                <p className="text-[0.6875rem] font-black text-fg">권장 대응</p>
-                <ol className="mt-2 space-y-1 text-[0.6875rem] leading-5 text-fg-2">
+                <p className="text-xs font-bold text-fg">권장 대응</p>
+                <ol className="mt-2 space-y-1 text-xs leading-5 text-fg-2">
                   {signal.mitigations.slice(0, 3).map((mitigation, index) => (
                     <li key={mitigation} className="flex gap-2">
-                      <span className="font-black text-accent">{index + 1}</span>
+                      <span className="font-bold text-accent">{index + 1}</span>
                       <span>{mitigation}</span>
                     </li>
                   ))}
@@ -346,7 +346,7 @@ export function ProductionRiskIntelligencePanel({
         {visibleSignals.length === 0 ? (
           <div className="col-span-full rounded-2xl border border-dashed border-line p-10 text-center">
             <CheckCircle2 className="mx-auto size-8 text-good" aria-hidden="true" />
-            <p className="mt-3 text-sm font-black text-fg">{t("productionHub.riskIntelligence.emptySignals", "이 조건에서 감지된 예측 위험이 없어요")}</p>
+            <p className="mt-3 text-sm font-bold text-fg">{t("productionHub.riskIntelligence.emptySignals", "이 조건에서 감지된 예측 위험이 없어요")}</p>
             <p className="mt-1 text-xs text-fg-2">업무, 일정, 배정, revision 연결이 바뀌면 다시 계산해요.</p>
           </div>
         ) : null}

@@ -77,7 +77,7 @@ function EstimateBadge(props: { readonly isEn: boolean; readonly testId?: string
     <span
       data-testid={testId}
       data-data-source="estimate"
-      className="inline-flex items-center rounded-md border border-warn bg-warning-soft px-2 py-0.5 text-[11px] font-semibold text-warn [word-break:keep-all]"
+      className="inline-flex items-center rounded-md border border-warn bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warn [word-break:keep-all]"
     >
       {isEn ? "Estimate" : "추정"}
     </span>
@@ -92,11 +92,11 @@ function KpiCard(props: {
   return (
     <div className="rounded-xl border border-line bg-raised px-3.5 py-3">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-medium text-fg-3 [word-break:keep-all]">{label}</span>
+        <span className="text-xs font-medium text-fg-3 [word-break:keep-all]">{label}</span>
         {badge}
       </div>
       <div data-testid={testId} className={`mt-1 text-base font-bold tabular-nums [word-break:keep-all] ${valueTone}`}>{value}</div>
-      <div className="mt-0.5 text-[11px] text-fg-2 tabular-nums [word-break:keep-all]">{subtext}</div>
+      <div className="mt-0.5 text-xs text-fg-2 tabular-nums [word-break:keep-all]">{subtext}</div>
     </div>
   );
 }
@@ -108,7 +108,7 @@ function TextField(props: {
   const { id, testId, label, value, onChange, multiline = false } = props;
   return (
     <div className="space-y-1">
-      <label htmlFor={id} className="block text-[11px] font-semibold text-fg-2 [word-break:keep-all]">{label}</label>
+      <label htmlFor={id} className="block text-xs font-semibold text-fg-2 [word-break:keep-all]">{label}</label>
       {multiline ? (
         <textarea maxLength={2048} id={id} data-testid={testId} value={value} onChange={(e) => onChange(e.target.value)} className={TEXTAREA_CLS} />
       ) : (
@@ -136,7 +136,7 @@ function EstimateRangeEditor(props: {
       </div>
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
         <div className="space-y-1">
-          <label htmlFor={`${idPrefix}-min`} className="block text-[11px] font-medium text-fg-3 [word-break:keep-all]">
+          <label htmlFor={`${idPrefix}-min`} className="block text-xs font-medium text-fg-3 [word-break:keep-all]">
             {isEn ? `Min (${range.unitEn})` : `하한 (${range.unitKo})`}
           </label>
           <input
@@ -146,7 +146,7 @@ function EstimateRangeEditor(props: {
           />
         </div>
         <div className="space-y-1">
-          <label htmlFor={`${idPrefix}-max`} className="block text-[11px] font-medium text-fg-3 [word-break:keep-all]">
+          <label htmlFor={`${idPrefix}-max`} className="block text-xs font-medium text-fg-3 [word-break:keep-all]">
             {isEn ? `Max (${range.unitEn})` : `상한 (${range.unitKo})`}
           </label>
           <input
@@ -162,7 +162,7 @@ function EstimateRangeEditor(props: {
         value={range.assumptionKo} onChange={(v) => onChange({ ...range, assumptionKo: v })}
       />
       {range.minAmount > range.maxAmount ? (
-        <p className="text-[11px] font-medium text-bad [word-break:keep-all]">
+        <p className="text-xs font-medium text-bad [word-break:keep-all]">
           {isEn ? "Minimum cannot exceed maximum." : "하한값이 상한값보다 커요. 범위를 조정하세요."}
         </p>
       ) : null}
@@ -364,15 +364,15 @@ export function StudioGlobalIpPitchPanel(props: StudioGlobalIpPitchPanelProps): 
                 </div>
                 <div className="grid grid-cols-3 gap-2">
                   <div className="space-y-1">
-                    <label htmlFor={`${uid}-ep-${block.id}`} className="block text-[11px] font-medium text-fg-3">{pick("부작 수", "Episodes")}</label>
+                    <label htmlFor={`${uid}-ep-${block.id}`} className="block text-xs font-medium text-fg-3">{pick("부작 수", "Episodes")}</label>
                     <input id={`${uid}-ep-${block.id}`} data-testid={`pitch-arc-episodes-${idx}`} type="number" min={1} max={24} value={block.episodeCount} onChange={(e) => setInput((p) => ({ ...p, seasonArc: { ...p.seasonArc, blocks: p.seasonArc.blocks.map((b) => (b.id === block.id ? { ...b, episodeCount: Math.round(parseNonNegNumber(e.target.value, b.episodeCount, 24)) } : b)) } }))} className={`${INPUT_CLS} tabular-nums`} />
                   </div>
                   <div className="space-y-1">
-                    <label htmlFor={`${uid}-cs-${block.id}`} className="block text-[11px] font-medium text-fg-3">{pick("시작 화", "Start Ch")}</label>
+                    <label htmlFor={`${uid}-cs-${block.id}`} className="block text-xs font-medium text-fg-3">{pick("시작 화", "Start Ch")}</label>
                     <input id={`${uid}-cs-${block.id}`} data-testid={`pitch-arc-start-${idx}`} type="number" min={1} value={block.chapterStart} onChange={(e) => setInput((p) => ({ ...p, seasonArc: { ...p.seasonArc, blocks: p.seasonArc.blocks.map((b) => (b.id === block.id ? { ...b, chapterStart: Math.round(parseNonNegNumber(e.target.value, b.chapterStart, 10000)) } : b)) } }))} className={`${INPUT_CLS} tabular-nums`} />
                   </div>
                   <div className="space-y-1">
-                    <label htmlFor={`${uid}-ce-${block.id}`} className="block text-[11px] font-medium text-fg-3">{pick("종료 화", "End Ch")}</label>
+                    <label htmlFor={`${uid}-ce-${block.id}`} className="block text-xs font-medium text-fg-3">{pick("종료 화", "End Ch")}</label>
                     <input id={`${uid}-ce-${block.id}`} data-testid={`pitch-arc-end-${idx}`} type="number" min={1} value={block.chapterEnd} onChange={(e) => setInput((p) => ({ ...p, seasonArc: { ...p.seasonArc, blocks: p.seasonArc.blocks.map((b) => (b.id === block.id ? { ...b, chapterEnd: Math.round(parseNonNegNumber(e.target.value, b.chapterEnd, 10000)) } : b)) } }))} className={`${INPUT_CLS} tabular-nums`} />
                   </div>
                 </div>
@@ -394,8 +394,8 @@ export function StudioGlobalIpPitchPanel(props: StudioGlobalIpPitchPanelProps): 
               {input.visualTone.paletteNotes.map((note) => (
                 <div key={note.id} className="rounded-xl border border-line bg-raised p-3">
                   <div className="text-xs font-semibold text-fg [word-break:keep-all]">{note.roleKo}</div>
-                  <div className="mt-1 font-mono text-[11px] text-accent tabular-nums">{note.oklchSpec}</div>
-                  <div className="mt-1 text-[11px] text-fg-2 [word-break:keep-all]">{note.usageKo}</div>
+                  <div className="mt-1 font-mono text-xs text-accent tabular-nums">{note.oklchSpec}</div>
+                  <div className="mt-1 text-xs text-fg-2 [word-break:keep-all]">{note.usageKo}</div>
                 </div>
               ))}
             </div>
@@ -447,7 +447,7 @@ export function StudioGlobalIpPitchPanel(props: StudioGlobalIpPitchPanelProps): 
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-bold text-fg [word-break:keep-all]">{isEn ? track.labelEn : track.labelKo}</span>
                   <div className="flex items-center gap-1.5">
-                    <span className="rounded-md border border-line bg-raised px-2 py-0.5 text-[11px] font-medium text-fg-2">{track.priority}</span>
+                    <span className="rounded-md border border-line bg-raised px-2 py-0.5 text-xs font-medium text-fg-2">{track.priority}</span>
                     <EstimateBadge isEn={isEn} />
                   </div>
                 </div>
@@ -496,7 +496,7 @@ export function StudioGlobalIpPitchPanel(props: StudioGlobalIpPitchPanelProps): 
               <TextField id={`${uid}-cresp`} testId="pitch-contact-response" label={pick("회신 리드타임", "Response Window")} value={input.contact.responseWindowKo} onChange={(v) => setInput((p) => ({ ...p, contact: { ...p.contact, responseWindowKo: v } }))} />
             </div>
             <div className="space-y-1.5">
-              <div className="text-[11px] font-semibold text-fg-2 [word-break:keep-all]">{pick("협의 가능 판권 범위", "Available Licensing Scope")}</div>
+              <div className="text-xs font-semibold text-fg-2 [word-break:keep-all]">{pick("협의 가능 판권 범위", "Available Licensing Scope")}</div>
               <div className="flex flex-wrap gap-2">
                 {AVAILABLE_RIGHTS_OPTIONS.map((rightLabel) => {
                   const selected = input.contact.availableRights.includes(rightLabel);
@@ -566,12 +566,12 @@ export function StudioGlobalIpPitchPanel(props: StudioGlobalIpPitchPanelProps): 
                 className={`flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left text-xs transition-colors motion-reduce:transition-none [word-break:keep-all] ${FOCUS_RING} ${active ? "border-accent bg-accent-soft text-accent" : "border-transparent bg-card text-fg hover:border-line-strong hover:bg-canvas"}`}
               >
                 <span className="flex min-w-0 items-center gap-2">
-                  <span className="w-5 shrink-0 font-mono text-[11px] font-bold tabular-nums text-fg-3">{String(meta.slideNumber).padStart(2, "0")}</span>
+                  <span className="w-5 shrink-0 font-mono text-xs font-bold tabular-nums text-fg-3">{String(meta.slideNumber).padStart(2, "0")}</span>
                   <span className="truncate font-semibold">{isEn ? meta.titleEn : meta.titleKo}</span>
                 </span>
                 <span className="flex shrink-0 items-center gap-1">
-                  {meta.hasEstimateData ? <span className="rounded border border-line bg-raised px-1.5 py-0.5 text-[10px] font-medium text-fg-3">{pick("추정", "Est")}</span> : null}
-                  <span className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${statusMeta.cls}`}>{statusMeta.label}</span>
+                  {meta.hasEstimateData ? <span className="rounded border border-line bg-raised px-1.5 py-0.5 text-xs font-medium text-fg-3">{pick("추정", "Est")}</span> : null}
+                  <span className={`rounded border px-1.5 py-0.5 text-xs font-semibold ${statusMeta.cls}`}>{statusMeta.label}</span>
                 </span>
               </button>
             );
@@ -602,11 +602,11 @@ export function StudioGlobalIpPitchPanel(props: StudioGlobalIpPitchPanelProps): 
 
           <div data-testid="pitch-slide-preview" className="rounded-xl border border-line bg-card p-3.5">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-fg-3">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-fg-3">
                 <BookOpen className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                 <span>{pick("실시간 조판 미리보기", "Live Editorial Card Preview")}</span>
               </div>
-              {activeSlideAudit ? <span className={`rounded border px-2 py-0.5 text-[10px] font-semibold ${slideStatusMeta(activeSlideAudit.status, isEn).cls}`}>{slideStatusMeta(activeSlideAudit.status, isEn).label}</span> : null}
+              {activeSlideAudit ? <span className={`rounded border px-2 py-0.5 text-xs font-semibold ${slideStatusMeta(activeSlideAudit.status, isEn).cls}`}>{slideStatusMeta(activeSlideAudit.status, isEn).label}</span> : null}
             </div>
             <p className="mt-1.5 text-sm font-bold text-fg [word-break:keep-all]">{activeSlide?.headlineKo}</p>
             <ul className="mt-2 space-y-1 text-xs text-fg-2">
@@ -630,7 +630,7 @@ export function StudioGlobalIpPitchPanel(props: StudioGlobalIpPitchPanelProps): 
             <h3 className="text-sm font-bold text-fg [word-break:keep-all]">{pick("피칭 완성도·누락·과장 감사 리포트", "Pitch Readiness & Exaggeration Audit")}</h3>
             <EstimateBadge isEn={isEn} />
           </div>
-          <span className="text-[11px] text-fg-3 [word-break:keep-all]">{isEn ? audit.disclaimerEn : audit.disclaimerKo}</span>
+          <span className="text-xs text-fg-3 [word-break:keep-all]">{isEn ? audit.disclaimerEn : audit.disclaimerKo}</span>
         </div>
         {audit.issues.length === 0 ? (
           <div data-testid="pitch-audit-clean" className="rounded-lg border border-good bg-good-soft px-3.5 py-2.5 text-xs font-medium text-good [word-break:keep-all]">
@@ -642,13 +642,13 @@ export function StudioGlobalIpPitchPanel(props: StudioGlobalIpPitchPanelProps): 
               <li key={issue.id} data-testid={`pitch-audit-issue-${issue.code}`} className="flex flex-col gap-2 rounded-lg border border-line bg-card p-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="space-y-0.5">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className={`rounded border px-1.5 py-0.5 text-[10px] font-bold ${issue.severity === "blocker" ? "border-bad bg-bad-soft text-bad" : "border-warn bg-warning-soft text-warn"}`}>
+                    <span className={`rounded border px-1.5 py-0.5 text-xs font-bold ${issue.severity === "blocker" ? "border-bad bg-bad-soft text-bad" : "border-warn bg-warning-soft text-warn"}`}>
                       {issue.severity === "blocker" ? pick("차단", "Blocker") : pick("경고", "Warning")}
                     </span>
                     <span className="text-xs font-semibold text-fg [word-break:keep-all]">{isEn ? issue.titleEn : issue.titleKo}</span>
                   </div>
-                  <p className="text-[11px] text-fg-2 [word-break:keep-all]">{isEn ? issue.detailEn : issue.detailKo}</p>
-                  <p className="text-[11px] text-fg-3 [word-break:keep-all]">{isEn ? issue.fixHintEn : issue.fixHintKo}</p>
+                  <p className="text-xs text-fg-2 [word-break:keep-all]">{isEn ? issue.detailEn : issue.detailKo}</p>
+                  <p className="text-xs text-fg-3 [word-break:keep-all]">{isEn ? issue.fixHintEn : issue.fixHintKo}</p>
                 </div>
                 <button type="button" data-testid={`pitch-jump-${issue.slideId}-${issue.code}`} onClick={() => setActiveSlideId(issue.slideId)} className={`${BTN_OUTLINE} shrink-0`}>
                   {pick("슬라이드 이동", "Go to Slide")}
@@ -689,7 +689,7 @@ export function StudioGlobalIpPitchPanel(props: StudioGlobalIpPitchPanelProps): 
           <div role="status" aria-live="polite" data-testid="pitch-status-message" className="rounded-lg border border-line bg-card px-3 py-2 text-xs text-fg-2 [word-break:keep-all]">{statusMessage}</div>
         ) : null}
         {exportTab !== "hidden" ? (
-          <pre data-testid="pitch-export-preview" className="max-h-72 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] leading-relaxed text-fg-2">
+          <pre data-testid="pitch-export-preview" className="max-h-72 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs leading-relaxed text-fg-2">
             {exportTab === "markdown" ? markdownDoc : jsonDoc}
           </pre>
         ) : null}

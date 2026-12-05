@@ -4,7 +4,7 @@ import {
   Minimize2,
   Minus,
   Plus,
-  Sparkles,
+  Compass,
   X,
 } from "lucide-react";
 import { memo, useEffect, useRef } from "react";
@@ -49,7 +49,7 @@ export interface StudioPixelSelectionHudProps {
 }
 
 const BUTTON_CLASS = cn(
-  "inline-flex min-h-8 shrink-0 touch-manipulation items-center justify-center gap-1 rounded-md border border-line bg-card px-2 text-[0.65rem] font-medium text-fg-2 shadow-sm transition",
+  "inline-flex min-h-8 shrink-0 touch-manipulation items-center justify-center gap-1 rounded-md border border-line bg-card px-2 text-xs font-medium text-fg-2 shadow-sm transition",
   "hover:border-accent/50 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60",
   "disabled:cursor-not-allowed disabled:opacity-40 pointer-coarse:min-h-11",
 );
@@ -230,10 +230,10 @@ export const StudioPixelSelectionHud = memo(function StudioPixelSelectionHud({
       onKeyDown={(event) => event.stopPropagation()}
     >
       <div className="hidden shrink-0 border-r border-line px-2 sm:block">
-        <span className="block text-[0.58rem] font-semibold uppercase tracking-wide text-fg-3">
+        <span className="block text-xs font-semibold uppercase tracking-wide text-fg-3">
           픽셀 선택
         </span>
-        <span className="block whitespace-nowrap text-[0.63rem] text-fg-2">
+        <span className="block whitespace-nowrap text-xs text-fg-2">
           {boundarySummary(selection)} · 페더 {feather}px
         </span>
       </div>
@@ -248,7 +248,7 @@ export const StudioPixelSelectionHud = memo(function StudioPixelSelectionHud({
             key={candidate.id}
             type="button"
             className={cn(
-              "min-h-7 rounded-md px-2 text-[0.62rem] font-medium transition pointer-coarse:min-h-10",
+              "min-h-7 rounded-md px-2 text-xs font-medium transition pointer-coarse:min-h-10",
               operation === candidate.id
                 ? "bg-accent text-on-accent shadow-sm"
                 : "text-fg-3 hover:bg-accent/10 hover:text-fg",
@@ -295,7 +295,7 @@ export const StudioPixelSelectionHud = memo(function StudioPixelSelectionHud({
         aria-label="픽셀 선택 경계 스무딩"
         title="선택 경계의 지터를 줄이고 면적과 중심을 보존"
       >
-        <Sparkles className="size-3.5" aria-hidden="true" />
+        <Compass className="size-3.5" aria-hidden="true" />
         스무딩
       </button>
 
@@ -323,9 +323,9 @@ export const StudioPixelSelectionHud = memo(function StudioPixelSelectionHud({
           disabled={locked}
           onChange={(event) => changeFeather(event.currentTarget.valueAsNumber)}
           aria-label="선택 페더 픽셀"
-          className="h-7 w-12 rounded border border-transparent bg-transparent px-1 text-center text-[0.62rem] tabular-nums text-fg-2 outline-none hover:border-line focus:border-accent disabled:opacity-40 pointer-coarse:h-10"
+          className="h-7 w-12 rounded border border-transparent bg-transparent px-1 text-center text-xs tabular-nums text-fg-2 outline-none hover:border-line focus:border-accent disabled:opacity-40 pointer-coarse:h-10"
         />
-        <span className="pr-0.5 text-[0.58rem] text-fg-3" aria-hidden="true">px</span>
+        <span className="pr-0.5 text-xs text-fg-3" aria-hidden="true">px</span>
         <button
           type="button"
           className="grid size-7 place-items-center rounded-md text-fg-3 transition hover:bg-accent/10 hover:text-fg disabled:opacity-40 pointer-coarse:size-10"

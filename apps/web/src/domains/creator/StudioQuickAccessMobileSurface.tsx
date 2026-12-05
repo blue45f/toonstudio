@@ -30,7 +30,7 @@ export function StudioQuickAccessMobileSurface({
         type="button"
         aria-label={bt("빠른 액세스 닫기", "Close Quick Access")}
         tabIndex={-1}
-        className="pointer-events-auto absolute inset-0 cursor-default bg-black/45 backdrop-blur-[2px]"
+        className="pointer-events-auto absolute inset-0 cursor-default bg-scrim/45 backdrop-blur-[2px]"
         onPointerDown={(event: ReactPointerEvent<HTMLButtonElement>) => {
           event.preventDefault();
           onClose();

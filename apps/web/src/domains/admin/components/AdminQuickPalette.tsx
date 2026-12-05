@@ -130,7 +130,7 @@ export function AdminQuickPalette({ userId }: AdminQuickPaletteProps) {
                     <Command.Group
                       key={group.id}
                       heading={copy.groups[group.id]}
-                      className="mb-2 px-1 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-fg-3"
+                      className="mb-2 px-1 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-fg-3"
                     >
                       {group.routeIds.map((routeId) => {
                         const route = ADMIN_ROUTE_BY_ID[routeId];
@@ -154,7 +154,7 @@ export function AdminQuickPalette({ userId }: AdminQuickPaletteProps) {
 
                   <Command.Group
                     heading={t("admin.palette.groupQuick")}
-                    className="border-t border-line px-1 pt-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-fg-3"
+                    className="border-t border-line px-1 pt-3 text-xs font-semibold uppercase tracking-[0.14em] text-fg-3"
                   >
                     <Command.Item
                       value={`${t("admin.palette.exportUsers")} csv members`}
@@ -211,7 +211,7 @@ export function AdminQuickPalette({ userId }: AdminQuickPaletteProps) {
         <span className="hidden sm:inline">
           {t("admin.palette.trigger")}
         </span>
-        <kbd className="hidden rounded border border-line bg-raised px-1.5 py-0.5 font-mono text-[10px] text-fg-3 md:inline">
+        <kbd className="hidden rounded border border-line bg-raised px-1.5 py-0.5 font-mono text-xs text-fg-3 md:inline">
           ⌘K
         </kbd>
       </button>

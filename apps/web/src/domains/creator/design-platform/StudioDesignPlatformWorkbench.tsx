@@ -9,7 +9,7 @@ import {
   Layers,
   Maximize2,
   Palette,
-  Sparkles,
+  Compass,
   Type,
   Wand2,
 } from "lucide-react";
@@ -318,12 +318,12 @@ export function StudioDesignPlatformWorkbench({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="flex items-center gap-1.5 text-[0.65rem] font-black uppercase tracking-[0.16em] text-accent">
-            <Sparkles size={14} aria-hidden="true" /> DESIGN PLATFORM INTERNALIZATION SUITE
+          <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.16em] text-accent">
+            <Compass size={14} aria-hidden="true" /> DESIGN PLATFORM INTERNALIZATION SUITE
           </p>
           <h2
             id="design-platform-workbench-heading"
-            className="mt-1 text-xl font-black tracking-tight text-fg sm:text-2xl"
+            className="mt-1 text-xl font-bold tracking-tight text-fg sm:text-2xl"
           >
             {bt(
               "캔바·미리캔버스·망고보드·키틀 통합 디자인 & 멀티포맷 워크벤치",
@@ -376,17 +376,17 @@ export function StudioDesignPlatformWorkbench({
               onClick={() => setActiveTab(tab.id)}
               onKeyDown={(e) => handleTabKeyDown(e, idx)}
               className={cn(
-                "flex min-h-14 flex-col items-start rounded-2xl border p-3 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70",
+                "flex min-h-14 flex-col items-start rounded-2xl border p-3 text-left transition-[background-color,border-color,color,transform,opacity] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70",
                 active
                   ? "border-accent bg-accent-soft/45 shadow-sm"
                   : "border-line bg-panel/60 text-fg-2 hover:border-accent/40 hover:text-fg",
               )}
             >
-              <span className="flex items-center gap-2 text-xs font-black text-fg">
+              <span className="flex items-center gap-2 text-xs font-bold text-fg">
                 <Icon size={15} className="text-accent" aria-hidden="true" />
                 {tab.labelKo}
               </span>
-              <span className="mt-1 text-[0.68rem] leading-4 text-fg-3">{tab.subtitleKo}</span>
+              <span className="mt-1 text-xs leading-4 text-fg-3">{tab.subtitleKo}</span>
             </button>
           );
         })}
@@ -424,25 +424,25 @@ export function StudioDesignPlatformWorkbench({
 
             <div className="rounded-xl border border-line bg-card p-3 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-black text-fg">
+                <span className="font-bold text-fg">
                   {magicSwitchResult.formatPreset.label} ({magicSwitchResult.targetSize.widthPx}×
                   {magicSwitchResult.targetSize.heightPx}px)
                 </span>
-                <span className="rounded-md bg-accent-soft px-2 py-0.5 font-mono text-[0.68rem] font-bold text-accent">
+                <span className="rounded-md bg-accent-soft px-2 py-0.5 font-mono text-xs font-bold text-accent">
                   품질 점수 {magicSwitchResult.overallQualityScore}점 · 안전 영역{" "}
                   {magicSwitchResult.safeZoneComplianceScore}%
                 </span>
               </div>
-              <p className="mt-1 text-[0.7rem] text-fg-2">
+              <p className="mt-1 text-xs text-fg-2">
                 생성형 확장(Outpaint): 좌 {magicSwitchResult.outpaintExpansion.leftPx}px / 우{" "}
                 {magicSwitchResult.outpaintExpansion.rightPx}px / 상{" "}
                 {magicSwitchResult.outpaintExpansion.topPx}px / 하{" "}
                 {magicSwitchResult.outpaintExpansion.bottomPx}px
               </p>
-              <p className="mt-1 font-mono text-[0.68rem] text-fg-3">
+              <p className="mt-1 font-mono text-xs text-fg-3">
                 {magicSwitchResult.outpaintExpansion.promptHint}
               </p>
-              <div className="mt-2 grid grid-cols-2 gap-1.5 text-[0.68rem]">
+              <div className="mt-2 grid grid-cols-2 gap-1.5 text-xs">
                 {magicSwitchResult.transformedLayers.map((layer) => (
                   <div key={layer.id} className="rounded-lg border border-line bg-panel p-2">
                     <p className="font-bold text-fg">{layer.name}</p>
@@ -462,7 +462,7 @@ export function StudioDesignPlatformWorkbench({
                 {batchMagicSwitchResults.map((item) => (
                   <span
                     key={item.formatPreset.id}
-                    className="rounded-lg border border-line bg-panel px-2 py-1 text-[0.65rem] font-semibold text-fg-2"
+                    className="rounded-lg border border-line bg-panel px-2 py-1 text-xs font-semibold text-fg-2"
                   >
                     {item.formatPreset.label}: {item.targetSize.widthPx}×{item.targetSize.heightPx}
                   </span>
@@ -509,11 +509,11 @@ export function StudioDesignPlatformWorkbench({
             </div>
 
             <div className="rounded-xl border border-line bg-card p-3 text-xs">
-              <p className="font-black text-fg">
+              <p className="font-bold text-fg">
                 A5 단행본 표지 펼침면: {tankobonSpec.totalSpreadWidthMm}×{tankobonSpec.totalSpreadHeightMm}mm (
                 {tankobonSpec.totalSpreadWidthPx}×{tankobonSpec.totalSpreadHeightPx}px @ {tankobonSpec.dpi}DPI)
               </p>
-              <p className="mt-1 text-[0.7rem] text-fg-2">
+              <p className="mt-1 text-xs text-fg-2">
                 책등(Spine) 폭: <strong>{tankobonSpec.spineWidthMm}mm</strong> (X=
                 {tankobonSpec.guidesPx.spineStartPx}~{tankobonSpec.guidesPx.spineEndPx}px) · 날개{" "}
                 {tankobonSpec.flapWidthMm}mm · 도련 {tankobonSpec.bleedMm}mm
@@ -538,7 +538,7 @@ export function StudioDesignPlatformWorkbench({
                 {scrollSlices.map((slice) => (
                   <span
                     key={slice.sliceIndex}
-                    className="rounded-lg border border-line bg-card px-2 py-1 font-mono text-[0.65rem] text-fg-2"
+                    className="rounded-lg border border-line bg-card px-2 py-1 font-mono text-xs text-fg-2"
                   >
                     #{slice.sliceIndex}: {slice.startYPx}~{slice.endYPx}px ({slice.heightPx}px)
                   </span>
@@ -651,7 +651,7 @@ export function StudioDesignPlatformWorkbench({
                 {titleLogoOutput.glyphTransforms.slice(0, 8).map((glyph) => (
                   <span
                     key={glyph.charIndex}
-                    className="rounded-md border border-line bg-panel px-2 py-0.5 font-mono text-[0.65rem] text-fg-2"
+                    className="rounded-md border border-line bg-panel px-2 py-0.5 font-mono text-xs text-fg-2"
                   >
                     ‘{glyph.char}’ ({glyph.x},{glyph.y}) {glyph.rotationDeg}°
                   </span>
@@ -711,7 +711,7 @@ export function StudioDesignPlatformWorkbench({
                 ))}
               </svg>
             </div>
-            <pre className="max-h-28 overflow-y-auto whitespace-pre-wrap rounded-xl border border-line bg-card p-2.5 font-mono text-[0.65rem] text-fg-3">
+            <pre className="max-h-28 overflow-y-auto whitespace-pre-wrap rounded-xl border border-line bg-card p-2.5 font-mono text-xs text-fg-3">
               {titleLogoOutput.svgMarkup.slice(0, 420)}…
             </pre>
           </div>

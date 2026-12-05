@@ -10,7 +10,7 @@ import {
   Maximize2,
   Palette,
   Search,
-  Sparkles,
+  Compass,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -72,7 +72,7 @@ const CATEGORY_ICONS: Record<StudioBackgroundCategory, LucideIcon> = {
   solid: Palette,
   gradient: Droplets,
   pattern: Grid3X3,
-  atmosphere: Sparkles,
+  atmosphere: Compass,
 };
 
 function PreviewSwatch({
@@ -235,7 +235,7 @@ export function StudioBackgroundPanel({
         </div>
         <div className="min-w-0 flex-1">
           <p className="text-[0.75rem] font-bold text-fg">{t("studio.background.title")}</p>
-          <p className="text-[0.62rem] leading-snug text-fg-3">
+          <p className="text-xs leading-snug text-fg-3">
             {tab === "size"
               ? t("studio.background.subtitleSize")
               : t("studio.background.subtitleFill")}
@@ -250,7 +250,7 @@ export function StudioBackgroundPanel({
       </div>
 
       {preferenceAuthority === "memory-only" ? (
-        <p role="status" className="rounded-lg border border-warning/40 bg-warning/10 px-2 py-1 text-[0.62rem] text-fg-2">
+        <p role="status" className="rounded-lg border border-warning/40 bg-warning/10 px-2 py-1 text-xs text-fg-2">
           최근 배경은 저장소를 다시 연결하기 전까지 이번 탭에서만 유지돼요.
         </p>
       ) : null}
@@ -289,7 +289,7 @@ export function StudioBackgroundPanel({
               title={title}
               onClick={() => setTab(id)}
               className={cn(
-                "flex min-h-10 items-center justify-center gap-1.5 rounded-lg text-[0.72rem] font-bold",
+                "flex min-h-10 items-center justify-center gap-1.5 rounded-lg text-xs font-bold",
                 STUDIO_EASE,
                 STUDIO_FOCUS_RING,
                 active
@@ -337,11 +337,11 @@ export function StudioBackgroundPanel({
             >
               <span className="flex min-w-0 items-center gap-2">
                 <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent">
-                  <Sparkles size={14} aria-hidden />
+                  <Compass size={14} aria-hidden />
                 </span>
                 <span className="min-w-0">
                   <span className="block truncate">어울리는 배경·군중 자동 그리기</span>
-                  <span className="block truncate text-[0.65rem] font-normal text-fg-3">
+                  <span className="block truncate text-xs font-normal text-fg-3">
                     장면 한 줄로 투시 배경과 엑스트라를 맞춰 그려요
                   </span>
                 </span>
@@ -376,7 +376,7 @@ export function StudioBackgroundPanel({
 
           {/* Custom + quick solids */}
           <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-card/80 p-2">
-            <label className="flex items-center gap-1.5 text-[0.64rem] font-medium text-fg-2">
+            <label className="flex items-center gap-1.5 text-xs font-medium text-fg-2">
               <span>{t("studio.background.customColor")}</span>
               <input
                 type="color"
@@ -394,7 +394,7 @@ export function StudioBackgroundPanel({
               type="button"
               onClick={pickCustom}
               className={cn(
-                "min-h-9 rounded-lg border border-accent bg-accent-soft px-3 text-[0.68rem] font-bold text-accent",
+                "min-h-9 rounded-lg border border-accent bg-accent-soft px-3 text-xs font-bold text-accent",
                 STUDIO_EASE,
                 STUDIO_FOCUS_RING
               )}
@@ -457,7 +457,7 @@ export function StudioBackgroundPanel({
                   aria-selected={active}
                   onClick={() => setCategory(chip.id)}
                   className={cn(
-                    "inline-flex min-h-8 items-center gap-1 rounded-full border px-2.5 text-[0.64rem] font-semibold",
+                    "inline-flex min-h-8 items-center gap-1 rounded-full border px-2.5 text-xs font-semibold",
                     STUDIO_EASE,
                     STUDIO_FOCUS_RING,
                     active
@@ -474,7 +474,7 @@ export function StudioBackgroundPanel({
 
           {recentItems.length > 0 && !query ? (
             <>
-              <p className="text-[0.64rem] font-semibold text-fg-2">{t("studio.background.recent")}</p>
+              <p className="text-xs font-semibold text-fg-2">{t("studio.background.recent")}</p>
               <div className="grid grid-cols-4 gap-1.5">
                 {recentItems.slice(0, 8).map((preset) => (
                   <button
@@ -489,14 +489,14 @@ export function StudioBackgroundPanel({
                   )}
                 >
                   <PreviewSwatch preset={preset} canvasW={canvasW} canvasH={canvasH} />
-                    <span className="truncate text-center text-[0.52rem] text-fg-3">{localizePresetLabel(preset)}</span>
+                    <span className="truncate text-center text-xs text-fg-3">{localizePresetLabel(preset)}</span>
                   </button>
                 ))}
               </div>
             </>
           ) : null}
 
-          <p className="text-[0.64rem] font-semibold text-fg-2">
+          <p className="text-xs font-semibold text-fg-2">
             {localizeChipLabel(
               STUDIO_BACKGROUND_CATEGORY_CHIPS.find((c) => c.id === category) ?? {
                 id: "all",
@@ -509,9 +509,9 @@ export function StudioBackgroundPanel({
 
           {items.length === 0 ? (
             <div className="flex h-28 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-line px-3 text-center">
-              <Sparkles size={16} className="text-fg-3" aria-hidden />
+              <Compass size={16} className="text-fg-3" aria-hidden />
               <p className="text-xs font-medium text-fg-2">{t("studio.background.empty.title")}</p>
-              <p className="text-[0.62rem] text-fg-3">{t("studio.background.empty.subtitle")}</p>
+              <p className="text-xs text-fg-3">{t("studio.background.empty.subtitle")}</p>
             </div>
           ) : (
             <div className="grid max-h-60 grid-cols-4 gap-1.5 overflow-y-auto pr-0.5">
@@ -530,7 +530,7 @@ export function StudioBackgroundPanel({
                   )}
                 >
                   <PreviewSwatch preset={preset} canvasW={canvasW} canvasH={canvasH} />
-                  <span className="truncate text-center text-[0.52rem] font-semibold text-fg-2">
+                  <span className="truncate text-center text-xs font-semibold text-fg-2">
                     {localizePresetLabel(preset)}
                   </span>
                 </button>

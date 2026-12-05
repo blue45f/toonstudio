@@ -133,7 +133,7 @@
 
 .rlo-layer-code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 11px;
+  font-size: 0.75rem;
 }
 
 /* 상단 오버레이 제어 바 */
@@ -382,7 +382,7 @@
   border: 1px solid color-mix(in oklch, var(--rlo-redline) 42%, var(--rlo-line));
   background-color: color-mix(in oklch, var(--rlo-panel) 88%, transparent);
   color: var(--rlo-fg-2);
-  font-size: 11px;
+  font-size: 0.75rem;
   font-weight: 700;
   pointer-events: none;
 }

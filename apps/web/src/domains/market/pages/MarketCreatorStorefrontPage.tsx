@@ -6,7 +6,7 @@ import {
   RefreshCw,
   Search,
   ShieldCheck,
-  Sparkles,
+  Compass,
   Store,
   UserCheck,
   UserPlus,
@@ -240,7 +240,7 @@ export function MarketCreatorStorefrontPage({
               <ArrowLeft className="size-3.5" aria-hidden="true" />
               {t("전체 마켓 목록으로 돌아가기", "Back to all market resources")}
             </Link>
-            <span className="font-mono text-[0.68rem] text-fg-3">
+            <span className="font-mono text-xs text-fg-3">
               ID: {parsedPublisher.slice(0, 8)}…
             </span>
           </div>
@@ -264,7 +264,7 @@ export function MarketCreatorStorefrontPage({
                         : undefined
                     }
                     className={cn(
-                      "flex size-14 shrink-0 items-center justify-center rounded-2xl border text-lg font-black",
+                      "flex size-14 shrink-0 items-center justify-center rounded-2xl border text-lg font-bold",
                       resolvedPublisher.avatar?.startsWith("#")
                         ? "border-line text-on-accent"
                         : "border-accent/30 bg-accent/10 text-accent",
@@ -278,7 +278,7 @@ export function MarketCreatorStorefrontPage({
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="eyebrow text-accent">Creator Storefront</p>
                     {isOfficial ? (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-accent/40 bg-accent/10 px-2.5 py-0.5 text-[0.68rem] font-bold text-accent">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-accent/40 bg-accent/10 px-2.5 py-0.5 text-xs font-bold text-accent">
                         <BadgeCheck className="size-3.5" aria-hidden="true" />
                         {t("공식 스타터 배급자", "Official Starter Publisher")}
                       </span>
@@ -345,7 +345,7 @@ export function MarketCreatorStorefrontPage({
 
             <dl className="mt-5 grid grid-cols-2 gap-2.5 border-t border-line pt-4 sm:grid-cols-4">
               <div className="rounded-xl border border-line bg-panel/60 px-3 py-2.5">
-                <dt className="text-[0.68rem] font-semibold text-fg-3">
+                <dt className="text-xs font-semibold text-fg-3">
                   {t("현재 표시 릴리스", "Loaded releases")}
                 </dt>
                 <dd className="numeral tnum mt-0.5 text-base font-bold text-fg">
@@ -354,7 +354,7 @@ export function MarketCreatorStorefrontPage({
                 </dd>
               </div>
               <div className="rounded-xl border border-line bg-panel/60 px-3 py-2.5">
-                <dt className="text-[0.68rem] font-semibold text-fg-3">
+                <dt className="text-xs font-semibold text-fg-3">
                   {t("상업 연재 가능 라이선스", "Commercial-ready")}
                 </dt>
                 <dd className="numeral tnum mt-0.5 text-base font-bold text-good">
@@ -362,7 +362,7 @@ export function MarketCreatorStorefrontPage({
                 </dd>
               </div>
               <div className="rounded-xl border border-line bg-panel/60 px-3 py-2.5">
-                <dt className="text-[0.68rem] font-semibold text-fg-3">
+                <dt className="text-xs font-semibold text-fg-3">
                   {t("AI 사용 미포함 공개", "Disclosed No-AI")}
                 </dt>
                 <dd className="numeral tnum mt-0.5 text-base font-bold text-fg">
@@ -370,7 +370,7 @@ export function MarketCreatorStorefrontPage({
                 </dd>
               </div>
               <div className="rounded-xl border border-line bg-panel/60 px-3 py-2.5">
-                <dt className="text-[0.68rem] font-semibold text-fg-3">
+                <dt className="text-xs font-semibold text-fg-3">
                   {t("제공 소재 분야", "Resource kinds")}
                 </dt>
                 <dd className="mt-0.5 flex flex-wrap gap-1 text-xs font-semibold text-fg-2">
@@ -380,7 +380,7 @@ export function MarketCreatorStorefrontPage({
                     [...stats.byKind.entries()].slice(0, 3).map(([kind, count]) => (
                       <span
                         key={kind}
-                        className="rounded bg-card px-1.5 py-0.5 text-[0.65rem] font-bold text-fg"
+                        className="rounded bg-card px-1.5 py-0.5 text-xs font-bold text-fg"
                       >
                         {marketKindMeta(kind).label} {count}
                       </span>
@@ -455,7 +455,7 @@ export function MarketCreatorStorefrontPage({
                     : "border-line bg-card text-fg-2 hover:text-fg",
                 )}
               >
-                <Sparkles className="size-3.5" aria-hidden="true" />
+                <Compass className="size-3.5" aria-hidden="true" />
                 {t("AI 미포함만", "No-AI only")}
               </button>
 

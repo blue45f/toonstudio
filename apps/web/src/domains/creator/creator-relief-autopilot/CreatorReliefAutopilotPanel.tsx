@@ -7,7 +7,7 @@ import {
   LayoutGrid,
   MessageSquareText,
   Palette,
-  Sparkles,
+  Compass,
   Users,
 } from "lucide-react";
 import { useCallback, useId, useMemo, useState, type KeyboardEvent } from "react";
@@ -294,7 +294,7 @@ export function CreatorReliefAutopilotPanel({
         <header className="cra-header">
           <div>
             <span className="cra-kicker">
-              <Sparkles size={14} aria-hidden="true" />
+              <Compass size={14} aria-hidden="true" />
               <span>
                 {locale === "ko" ? "웹툰 마감 오토파일럿 · 4대 작화 자동화" : "Webtoon Relief Autopilot · 4 Drawing Engines"}
               </span>

@@ -7,7 +7,7 @@ import {
   type MemoryState,
   type Tile,
 } from "@toonstudio/play-core";
-import { Clock, RotateCcw, Sparkles, Trophy } from "lucide-react";
+import { Clock, RotateCcw, Compass, Trophy } from "lucide-react";
 import { useEffect, useReducer, useRef, useState } from "react";
 
 import { GameHelp } from "../../GameHelp";
@@ -74,7 +74,7 @@ function TileFace({ tile }: { tile: Tile }) {
         coverImage={tile.coverImage}
         aspectClassName="h-full w-full"
       />
-      <div className="absolute inset-x-0 bottom-0 truncate bg-black/55 px-1 py-0.5 text-[0.58rem] font-medium text-white">
+      <div className="absolute inset-x-0 bottom-0 truncate bg-scrim/55 px-1 py-0.5 text-xs font-medium text-on-scrim">
         {tile.name}
       </div>
     </div>
@@ -115,7 +115,7 @@ function MemoryTile({
         <TileFace tile={tile} />
       ) : (
         <div className="absolute inset-0 grid place-items-center rounded-lg bg-accent-soft">
-          <Sparkles className="h-5 w-5 text-accent/70" />
+          <Compass className="h-5 w-5 text-accent/70" />
         </div>
       )}
     </button>
@@ -228,7 +228,7 @@ export function MemoryGame({ onExit }: PlayGameProps) {
         </div>
         <div className="flex items-center gap-2">
           {best !== null && (
-            <span className="flex items-center gap-1 text-[0.72rem] text-fg-3">
+            <span className="flex items-center gap-1 text-xs text-fg-3">
               <Trophy className="h-3.5 w-3.5 text-accent" />
               최고 {best}수
             </span>
@@ -332,7 +332,7 @@ export function MemoryGame({ onExit }: PlayGameProps) {
       )}
 
       {/* 상태 안내(스크린리더 라이브) */}
-      <p className="text-center text-[0.72rem] text-fg-3" aria-live="polite">
+      <p className="text-center text-xs text-fg-3" aria-live="polite">
         {solved
           ? `🎉 클리어! ${state.moves}수 · ${fmtTime(elapsed)}${
               best !== null && state.moves <= best ? " — 최고 기록!" : ""
@@ -352,7 +352,7 @@ export function MemoryGame({ onExit }: PlayGameProps) {
           </Button>
         )}
         <Button variant="outline" size="sm" onClick={onExit}>
-          <Sparkles className="mr-1 h-4 w-4" /> 다른 게임
+          <Compass className="mr-1 h-4 w-4" /> 다른 게임
         </Button>
       </div>
     </div>

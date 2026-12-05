@@ -191,7 +191,7 @@ export function PlotrCharacterConsistencySheet({
             </h3>
             <span
               data-testid="plotr-consistency-score"
-              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold tabular-nums ${
+              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold tabular-nums ${
                 hasIssues
                   ? "border-warn/50 bg-warn/10 text-warn"
                   : "border-good/50 bg-good/10 text-good"
@@ -298,7 +298,7 @@ export function PlotrCharacterConsistencySheet({
             ))}
           </ul>
           {audit.issues.length > 5 ? (
-            <p className="text-[11px] tabular-nums">
+            <p className="text-xs tabular-nums">
               외 {audit.issues.length - 5}건 더 있음: ‘전 컷 일관성 동기화’로 한 번에 해결할 수 있어요.
             </p>
           ) : null}
@@ -334,7 +334,7 @@ export function PlotrCharacterConsistencySheet({
                     <div className="flex flex-wrap items-center justify-between gap-1.5">
                       <h4 className="text-sm font-bold text-fg">{profile.name}</h4>
                       <span
-                        className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
+                        className={`rounded-md border px-2 py-0.5 text-xs font-semibold tabular-nums ${
                           isClean
                             ? "border-good/45 bg-good/10 text-good"
                             : "border-warn/45 bg-warn/10 text-warn"
@@ -345,14 +345,14 @@ export function PlotrCharacterConsistencySheet({
                           : `누락 ${profile.missingReferenceCutIds.length}컷`}
                       </span>
                     </div>
-                    <p className="text-[11px] text-fg-2 tabular-nums">
+                    <p className="text-xs text-fg-2 tabular-nums">
                       등장 컷:{" "}
                       {profile.appearanceCutLabels.length > 0
                         ? profile.appearanceCutLabels.join(" · ")
                         : "미배정"}
                     </p>
                     {/* 대표 3색 팔레트 스와치 */}
-                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-fg-2">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-fg-2">
                       <span className="inline-flex items-center gap-1">
                         <span
                           aria-hidden="true"
@@ -398,7 +398,7 @@ export function PlotrCharacterConsistencySheet({
                         aria-pressed={active}
                         data-testid={`plotr-char-palette-${profile.assetId}-${pIdx}`}
                         onClick={() => handleSelectPalette(profile.assetId, preset)}
-                        className={`plotr-btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2 text-[11px] font-medium [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                        className={`plotr-btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2 text-xs font-medium [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                           active
                             ? "border-accent bg-accent-soft text-accent"
                             : "border-line bg-panel text-fg-2 hover:text-fg"
@@ -440,7 +440,7 @@ export function PlotrCharacterConsistencySheet({
                         aria-pressed={active}
                         data-testid={`plotr-char-expr-${profile.assetId}-${exprId}`}
                         onClick={() => handleSelectExpression(profile.assetId, exprId)}
-                        className={`plotr-btn-tactile inline-flex min-h-11 items-center justify-center rounded-lg border px-2 text-[11px] font-semibold [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                        className={`plotr-btn-tactile inline-flex min-h-11 items-center justify-center rounded-lg border px-2 text-xs font-semibold [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                           active
                             ? "border-accent bg-accent text-on-accent"
                             : "border-line bg-panel text-fg-2 hover:text-fg"
@@ -454,7 +454,7 @@ export function PlotrCharacterConsistencySheet({
 
                 {/* 시그니처 소품 / 실루엣 규칙 */}
                 <div className="grid gap-1.5 sm:grid-cols-2">
-                  <label className="block text-[11px] font-semibold text-fg-3">
+                  <label className="block text-xs font-semibold text-fg-3">
                     시그니처 소품
                     <input
                       type="text"
@@ -471,7 +471,7 @@ export function PlotrCharacterConsistencySheet({
                       className="mt-1 min-h-11 w-full rounded-lg border border-line bg-panel px-2.5 text-xs font-normal text-fg"
                     />
                   </label>
-                  <label className="block text-[11px] font-semibold text-fg-3">
+                  <label className="block text-xs font-semibold text-fg-3">
                     실루엣 고정 규칙
                     <input
                       type="text"

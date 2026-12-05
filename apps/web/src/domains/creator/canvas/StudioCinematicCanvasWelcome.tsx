@@ -1,7 +1,7 @@
 import {
   ChevronDown,
   GraduationCap,
-  Sparkles,
+  Compass,
   X,
 } from "lucide-react";
 import { Component, Suspense, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
@@ -194,7 +194,7 @@ export function StudioCinematicCanvasWelcome({
           aria-expanded={false}
           onClick={() => { restoreFocus.current = true; setWaysOpen(true); setExpanded(true); }}
         >
-          <Sparkles size={14} aria-hidden="true" />
+          <Compass size={14} aria-hidden="true" />
           <span className="studio-canvas-start__pill-long">{bt("빈 캔버스 · 시작 방법 보기", "Blank canvas · Show ways to start")}</span>
           <span className="studio-canvas-start__pill-short">{bt("시작 방법 보기", "Ways to start")}</span>
         </button>

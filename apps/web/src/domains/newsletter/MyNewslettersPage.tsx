@@ -6,7 +6,7 @@
  * 게스트에게는 목록 대신 로그인 유도를 보여준다(보호 동작 규칙).
  */
 
-import { FileSpreadsheet, Mail, PenLine, Search, Sparkles } from "lucide-react";
+import { FileSpreadsheet, Mail, PenLine, Search, Compass } from "lucide-react";
 import { useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -18,40 +18,15 @@ import { normalizeLocaleCode, useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 
+import { buildMyNewslettersCsv } from "./my-newsletters-csv";
 import { listMyNewsletterSubscriptions } from "./newsletter-model";
 import { useNewsletterHydrated, useNewsletterStore } from "./newsletter-store";
-import type { NewsletterCadence, NewsletterSubscription } from "./newsletter-types";
+import type { NewsletterCadence } from "./newsletter-types";
 
 export type NewsletterCadenceFilter = "all" | NewsletterCadence;
 
 function parseCadenceFilter(raw: string | null): NewsletterCadenceFilter {
   return raw === "weekly" || raw === "instant" ? raw : "all";
-}
-
-function escapeCsvCell(value: string): string {
-  const safe = /^[=+\-@]/.test(value) ? `'${value}` : value;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
-
-export function buildMyNewslettersCsv(
-  rows: readonly NewsletterSubscription[],
-  isKo: boolean,
-): string {
-  const header = isKo
-    ? ["작가명", "발송 주기", "구독 시작일"]
-    : ["Author", "Cadence", "Subscribed At"];
-  const body = rows.map((sub) =>
-    [
-      sub.authorName,
-      sub.cadence === "weekly"
-        ? isKo ? "주 1회 묶음" : "Weekly digest"
-        : isKo ? "새 화마다 바로" : "Every new episode",
-      sub.subscribedAt,
-    ]
-      .map((cell) => escapeCsvCell(String(cell ?? "")))
-      .join(","),
-  );
-  return `\uFEFF${[header.map(escapeCsvCell).join(","), ...body].join("\r\n")}`;
 }
 
 export function MyNewslettersPage() {
@@ -232,7 +207,7 @@ export function MyNewslettersPage() {
                     onClick={handleBatchWeekly}
                     className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/45 hover:text-fg"
                   >
-                    <Sparkles size={14} className="text-accent" aria-hidden />
+                    <Compass size={14} className="text-accent" aria-hidden />
                     {t("전체 주 1회 묶음으로 전환", "Switch all to weekly digest")}
                   </button>
                 )}

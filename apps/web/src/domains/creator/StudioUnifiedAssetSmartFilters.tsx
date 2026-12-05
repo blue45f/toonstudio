@@ -78,7 +78,7 @@ export function StudioUnifiedAssetSmartFilters({
   return (
     <div className="mt-2 space-y-1.5 border-t border-line/80 pt-2">
       <div className="flex items-center justify-between gap-2">
-        <p className="inline-flex items-center gap-1 text-[0.58rem] font-bold text-fg-2">
+        <p className="inline-flex items-center gap-1 text-xs font-bold text-fg-2">
           <SlidersHorizontal size={12} aria-hidden />
           제작 조건
         </p>
@@ -87,7 +87,7 @@ export function StudioUnifiedAssetSmartFilters({
             type="button"
             onClick={onReset}
             className={cn(
-              "inline-flex min-h-9 items-center gap-1 rounded-md px-1.5 text-[0.55rem] font-semibold text-fg-3 hover:bg-raised hover:text-accent pointer-coarse:min-h-11",
+              "inline-flex min-h-9 items-center gap-1 rounded-md px-1.5 text-xs font-semibold text-fg-3 hover:bg-raised hover:text-accent pointer-coarse:min-h-11",
               SMART_LIBRARY_FOCUS,
             )}
           >
@@ -106,7 +106,7 @@ export function StudioUnifiedAssetSmartFilters({
             aria-pressed={format === option}
             aria-label={`소재 형식 ${STUDIO_UNIFIED_ASSET_FORMAT_LABELS[option]}`}
             className={cn(
-              "min-h-10 shrink-0 rounded-lg border px-2 text-[0.56rem] font-semibold pointer-coarse:min-h-11",
+              "min-h-10 shrink-0 rounded-lg border px-2 text-xs font-semibold pointer-coarse:min-h-11",
               SMART_LIBRARY_FOCUS,
               format === option
                 ? "border-accent bg-accent-soft text-accent"
@@ -126,7 +126,7 @@ export function StudioUnifiedAssetSmartFilters({
             onClick={() => onRightsChange(option.id)}
             aria-pressed={rights === option.id}
             className={cn(
-              "min-h-10 rounded-lg border px-1 text-[0.55rem] font-semibold pointer-coarse:min-h-11",
+              "min-h-10 rounded-lg border px-1 text-xs font-semibold pointer-coarse:min-h-11",
               SMART_LIBRARY_FOCUS,
               rights === option.id
                 ? "border-accent bg-accent-soft text-accent"
@@ -139,7 +139,7 @@ export function StudioUnifiedAssetSmartFilters({
       </div>
 
       <div className="grid gap-1.5 sm:grid-cols-2">
-        <label className="flex min-h-11 items-center gap-2 rounded-lg border border-line bg-card px-2 text-[0.58rem] font-semibold text-fg-2">
+        <label className="flex min-h-11 items-center gap-2 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2">
           <input
             type="checkbox"
             checked={editability === "editable"}
@@ -150,7 +150,7 @@ export function StudioUnifiedAssetSmartFilters({
           />
           계속 편집할 수 있는 소재만
         </label>
-        <label className="flex min-h-11 items-center gap-2 rounded-lg border border-line bg-card px-2 text-[0.58rem] font-semibold text-fg-2">
+        <label className="flex min-h-11 items-center gap-2 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2">
           정렬
           <select
             value={sort}
@@ -159,7 +159,7 @@ export function StudioUnifiedAssetSmartFilters({
             }
             aria-label="스마트 소재 정렬"
             className={cn(
-              "min-h-9 min-w-0 flex-1 rounded-md border border-line bg-panel px-2 text-[0.58rem] text-fg",
+              "min-h-9 min-w-0 flex-1 rounded-md border border-line bg-panel px-2 text-xs text-fg",
               SMART_LIBRARY_FOCUS,
             )}
           >
@@ -171,7 +171,7 @@ export function StudioUnifiedAssetSmartFilters({
       </div>
 
       <div className="grid gap-1.5 sm:grid-cols-2">
-        <label className="flex min-h-11 items-center gap-2 rounded-lg border border-line bg-card px-2 text-[0.58rem] font-semibold text-fg-2">
+        <label className="flex min-h-11 items-center gap-2 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2">
           최소 별점
           <select
             value={minRating}
@@ -180,7 +180,7 @@ export function StudioUnifiedAssetSmartFilters({
             }
             aria-label="최소 별점"
             className={cn(
-              "min-h-9 min-w-0 flex-1 rounded-md border border-line bg-panel px-2 text-[0.58rem] text-fg",
+              "min-h-9 min-w-0 flex-1 rounded-md border border-line bg-panel px-2 text-xs text-fg",
               SMART_LIBRARY_FOCUS,
             )}
           >
@@ -191,7 +191,7 @@ export function StudioUnifiedAssetSmartFilters({
             ))}
           </select>
         </label>
-        <label className="flex min-h-11 items-center gap-2 rounded-lg border border-line bg-card px-2 text-[0.58rem] font-semibold text-fg-2">
+        <label className="flex min-h-11 items-center gap-2 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2">
           선별 플래그
           <select
             value={flagFilter}
@@ -200,7 +200,7 @@ export function StudioUnifiedAssetSmartFilters({
             }
             aria-label="선별 플래그"
             className={cn(
-              "min-h-9 min-w-0 flex-1 rounded-md border border-line bg-panel px-2 text-[0.58rem] text-fg",
+              "min-h-9 min-w-0 flex-1 rounded-md border border-line bg-panel px-2 text-xs text-fg",
               SMART_LIBRARY_FOCUS,
             )}
           >

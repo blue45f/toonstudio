@@ -3,7 +3,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { buildSettingsLibrarySummaryCsv, SettingsPage } from "./SettingsPage";
+import { buildSettingsLibrarySummaryCsv } from "./settings-library-csv";
+import { SettingsPage } from "./SettingsPage";
 import { useApp } from "@/shared/lib/store";
 
 vi.mock("@/platform/me-client", () => ({
@@ -61,7 +62,7 @@ describe("SettingsPage 서재 요약 CSV 및 탭 주소 복사", () => {
     useApp.setState({
       ratings: { "wt-101": 5 },
       reads: { "wt-101": "done" },
-      subscriptions: ["wt-101"],
+      subscriptions: { "wt-101": true },
     });
 
     const createObjectUrlSpy = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:settings-csv");

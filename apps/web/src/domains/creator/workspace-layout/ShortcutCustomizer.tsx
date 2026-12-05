@@ -111,7 +111,7 @@ export function ShortcutCustomizer({
           <h2 id="shortcut-customizer-title" className="text-xs font-semibold text-fg-2">
             {LABELS.title}
           </h2>
-          <p className="mt-0.5 text-[0.68rem] leading-relaxed text-fg-3">
+          <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
             {LABELS.description}
           </p>
         </div>
@@ -130,14 +130,14 @@ export function ShortcutCustomizer({
       </div>
 
       {duplicates.size > 0 ? (
-        <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-2.5 py-2 text-[0.7rem] font-medium text-fg">
+        <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-2.5 py-2 text-xs font-medium text-fg">
           {LABELS.duplicateSummary} ({[...duplicates].join(", ")})
         </p>
       ) : null}
 
       <table className="w-full border-collapse text-left">
         <thead>
-          <tr className="border-b border-line/70 text-[0.68rem] font-semibold text-fg-3">
+          <tr className="border-b border-line/70 text-xs font-semibold text-fg-3">
             <th scope="col" className="py-1.5 pr-2 font-semibold">{LABELS.command}</th>
             <th scope="col" className="py-1.5 pr-2 font-semibold">{LABELS.shortcut}</th>
             <th scope="col" className="w-20 py-1.5"><span className="sr-only">{LABELS.clear}</span></th>
@@ -167,7 +167,7 @@ export function ShortcutCustomizer({
                     className={inputClass(duplicated)}
                   />
                   {duplicated ? (
-                    <p id={`shortcut-dup-${binding.commandId}`} className="mt-0.5 text-[0.66rem] font-medium text-destructive">
+                    <p id={`shortcut-dup-${binding.commandId}`} className="mt-0.5 text-xs font-medium text-destructive">
                       {LABELS.duplicate}
                     </p>
                   ) : null}
@@ -192,7 +192,7 @@ export function ShortcutCustomizer({
         </tbody>
       </table>
 
-      <p role="status" aria-live="polite" className={cn("text-[0.68rem] text-fg-2", !notice && "sr-only")}>
+      <p role="status" aria-live="polite" className={cn("text-xs text-fg-2", !notice && "sr-only")}>
         {notice}
       </p>
 

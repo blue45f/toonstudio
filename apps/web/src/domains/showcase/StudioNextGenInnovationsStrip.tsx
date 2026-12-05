@@ -191,7 +191,7 @@ export function StudioNextGenInnovationsStrip({ locale }: StudioNextGenInnovatio
                     <p className="pt-1 font-semibold text-fg">{copy.modulesLabel}</p>
                     <ul className="space-y-1">
                       {card.modules.map((mod) => (
-                        <li key={mod} className="break-all font-mono text-[11px] text-cool">{mod}</li>
+                        <li key={mod} className="break-all font-mono text-xs text-cool">{mod}</li>
                       ))}
                     </ul>
                   </div>

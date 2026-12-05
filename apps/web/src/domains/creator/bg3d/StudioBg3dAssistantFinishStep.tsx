@@ -143,7 +143,7 @@ export function StudioBg3dAssistantFinishStep({
               <strong className="font-semibold text-fg">
                 {bt("투명 배경으로 삽입", "Insert with transparent background")}
               </strong>
-              <span id={`${transparentId}-hint`} className="mt-0.5 text-[11px] leading-relaxed text-fg-3">
+              <span id={`${transparentId}-hint`} className="mt-0.5 text-xs leading-relaxed text-fg-3">
                 {bt("오브젝트 바깥을 투명하게 비워 컷 위에 자연스럽게 올려요.", "Leaves empty space transparent so the scene layers cleanly over your panel.")}
               </span>
             </label>

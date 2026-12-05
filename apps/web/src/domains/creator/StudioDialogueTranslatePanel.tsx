@@ -197,18 +197,18 @@ const StudioDialogueTranslationMemoryPanel = lazy(() =>
 const CUSTOM_LOCALE_OPTION = "__custom__";
 
 const inputClass =
-  "w-full rounded-lg border border-line bg-card px-2 py-1.5 text-[0.7rem] text-fg outline-none transition-colors placeholder:text-fg-3 focus:border-accent/50";
+  "w-full rounded-lg border border-line bg-card px-2 py-1.5 text-xs text-fg outline-none transition-colors placeholder:text-fg-3 focus:border-accent/50";
 
 const localeChipClass = (active: boolean) =>
   cx(
-    "rounded-full border px-2 py-0.5 text-[0.62rem] font-medium transition-colors",
+    "rounded-full border px-2 py-0.5 text-xs font-medium transition-colors",
     active ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg-3 hover:bg-raised"
   );
 
 // 화면 전환 토글(OCR 가져오기·대조 검수·현지화 QA) — 줄지 않고 한 줄로 쓰며, 넘치면 토글 단위로 다음 줄에 놓인다.
 const surfaceToggleClass = (active: boolean) =>
   cx(
-    "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-2 text-[0.62rem] font-semibold transition-colors",
+    "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-2 text-xs font-semibold transition-colors",
     active ? "border-accent/35 bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:bg-raised",
     STUDIO_FOCUS_RING,
     STUDIO_TOUCH_TARGET
@@ -529,7 +529,7 @@ export function StudioDialogueTranslatePanel({
           );
         })}
         {availableLocales.length === 0 && (
-          <span className="text-[0.62rem] text-fg-3">{translateCurrentStaticSourceText("domains.creator.StudioDialogueTranslatePanel", "ko", "아직 번역된 언어가 없어요.")}</span>
+          <span className="text-xs text-fg-3">{translateCurrentStaticSourceText("domains.creator.StudioDialogueTranslatePanel", "ko", "아직 번역된 언어가 없어요.")}</span>
         )}
       </div>
 
@@ -560,11 +560,11 @@ export function StudioDialogueTranslatePanel({
       ) : qaVisible ? (
         // ── C. 현지화 QA 화면 ─────────────────────────────────────────────
         <div className="flex min-h-0 flex-1 flex-col">
-          <p className="border-b border-line/60 px-3 py-1.5 text-[0.62rem] text-fg-3">
+          <p className="border-b border-line/60 px-3 py-1.5 text-xs text-fg-3">
             {translateCurrentStaticSourceText("domains.creator.StudioDialogueTranslatePanel", "ko", "검사 대상: ")}<span className="font-medium text-fg-2">{qaTargetLabel}</span>
           </p>
           {qaSnapshot === null ? (
-            <p role="status" className="flex items-center gap-1.5 px-3 py-4 text-[0.66rem] text-fg-3">
+            <p role="status" className="flex items-center gap-1.5 px-3 py-4 text-xs text-fg-3">
               <Loader2 size={11} className="animate-spin text-accent motion-reduce:animate-none" aria-hidden />
               {translateCurrentStaticSourceText("domains.creator.StudioDialogueTranslatePanel", "ko", "검사 준비 중…")}</p>
           ) : (
@@ -583,7 +583,7 @@ export function StudioDialogueTranslatePanel({
         // ── A. 생성 화면 ──────────────────────────────────────────────────
         <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto px-3 py-2.5">
           <div className="space-y-1">
-            <label className="block text-[0.66rem] font-medium text-fg-3" htmlFor="dialogue-translate-target">
+            <label className="block text-xs font-medium text-fg-3" htmlFor="dialogue-translate-target">
               {translateCurrentStaticSourceText("domains.creator.StudioDialogueTranslatePanel", "ko", "대상 언어")}</label>
             {isPresetTarget ? (
               <select
@@ -615,13 +615,13 @@ export function StudioDialogueTranslatePanel({
                 <button
                   type="button"
                   onClick={() => onTargetLocaleChange(DIALOGUE_LOCALE_PRESETS[0].code)}
-                  className="shrink-0 whitespace-nowrap text-[0.62rem] font-medium text-accent hover:underline"
+                  className="shrink-0 whitespace-nowrap text-xs font-medium text-accent hover:underline"
                 >
                   {translateCurrentStaticSourceText("domains.creator.StudioDialogueTranslatePanel", "ko", "목록에서 선택")}</button>
               </div>
             )}
             {targetLocaleError ? (
-              <p role="alert" className="text-[0.62rem] leading-relaxed text-warn">
+              <p role="alert" className="text-xs leading-relaxed text-warn">
                 {targetLocaleError}
               </p>
             ) : null}
@@ -646,7 +646,7 @@ export function StudioDialogueTranslatePanel({
             />
           ) : null}
           {busy && progress && (
-            <p role="status" className="flex items-center gap-1.5 text-[0.66rem] text-fg-3">
+            <p role="status" className="flex items-center gap-1.5 text-xs text-fg-3">
               <Loader2 size={11} className="animate-spin text-accent" aria-hidden />
               {progress.done}/{progress.total} {translateCurrentStaticSourceText("domains.creator.StudioDialogueTranslatePanel", "ko", "청크 처리 중…")}</p>
           )}
@@ -667,7 +667,7 @@ export function StudioDialogueTranslatePanel({
             {busy ? <Loader2 size={12} className="animate-spin" aria-hidden /> : <Globe2 size={12} aria-hidden />}
             {translateCurrentStaticSourceText("domains.creator.StudioDialogueTranslatePanel", "ko", "번역 생성")}</button>
           {items.length === 0 && (
-            <p className="text-center text-[0.62rem] text-fg-3">{translateCurrentStaticSourceText("domains.creator.StudioDialogueTranslatePanel", "ko", "번역할 말풍선·텍스트가 없어요.")}</p>
+            <p className="text-center text-xs text-fg-3">{translateCurrentStaticSourceText("domains.creator.StudioDialogueTranslatePanel", "ko", "번역할 말풍선·텍스트가 없어요.")}</p>
           )}
         </div>
       ) : (
@@ -676,25 +676,25 @@ export function StudioDialogueTranslatePanel({
           <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2.5">
             <div className="mb-2.5">{cardSection}</div>
             {grouped.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-line px-2 py-4 text-center text-[0.66rem] leading-relaxed text-fg-3">
+              <p className="rounded-lg border border-dashed border-line px-2 py-4 text-center text-xs leading-relaxed text-fg-3">
                 {translateCurrentStaticSourceText("domains.creator.StudioDialogueTranslatePanel", "ko", "생성된 번역이 없어요.")}</p>
             ) : (
               <div className="space-y-2.5">
                 {grouped.map((group) => (
                   <section key={group.pageId} aria-label={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.StudioDialogueTranslatePanel", "ko", "{v0}페이지 번역"), { v0: String(group.pageIndex + 1) })}>
-                    <p className="mb-1 text-[0.62rem] font-semibold uppercase tracking-wide text-fg-3">
+                    <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-fg-3">
                       {group.pageIndex + 1}{translateCurrentStaticSourceText("domains.creator.StudioDialogueTranslatePanel", "ko", "페이지")}</p>
                     <ul className="space-y-1.5">
                       {group.items.map((entry) => (
                         <li key={entry.id} className="rounded-lg border border-line bg-card/45 p-1.5">
                           <div className="mb-1 flex min-w-0 items-center gap-1.5">
-                            <p className="min-w-0 flex-1 truncate text-[0.64rem] text-fg-3" title={entry.text}>
+                            <p className="min-w-0 flex-1 truncate text-xs text-fg-3" title={entry.text}>
                               {translateCurrentStaticSourceText("domains.creator.StudioDialogueTranslatePanel", "ko", "원문: ")}{entry.text}
                             </p>
                             <button
                               type="button"
                               onClick={() => setMemoryEntry(entry)}
-                              className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg border border-line bg-panel px-2 text-[0.62rem] font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                              className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                               title={translateCurrentStaticSourceText("domains.creator.StudioDialogueTranslatePanel", "ko", "이 대사와 유사한 검토·승인 번역을 찾거나 현재 번역을 로컬 메모리에 저장")}
                             >
                               <BookOpenCheck size={12} aria-hidden />

@@ -388,7 +388,7 @@ export function StudioVectorInkProjectionPanel({
               <span>{pick("실시간 3D → G펜 벡터 뷰포트", "Live 3D → G-Pen Vector Viewport")}</span>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] text-fg-2 tabular-nums">
+              <span className="text-xs text-fg-2 tabular-nums">
                 {pick(
                   `회전 ${formatSignedDeg(yawDeg)} · 상하 ${formatSignedDeg(pitchDeg)}`,
                   `Yaw ${formatSignedDeg(yawDeg)} · Pitch ${formatSignedDeg(pitchDeg)}`,
@@ -425,25 +425,25 @@ export function StudioVectorInkProjectionPanel({
 
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="vector-ink-telemetry-grid">
             <div className="rounded-lg border border-line bg-canvas p-2">
-              <div className="text-[11px] text-fg-3">{pick("실루엣 / 크리즈", "Silhouette / Crease")}</div>
+              <div className="text-xs text-fg-3">{pick("실루엣 / 크리즈", "Silhouette / Crease")}</div>
               <div className="mt-0.5 text-xs font-semibold text-fg tabular-nums" data-testid="vector-ink-edge-counts">
                 {projection.stats.silhouetteEdgeCount} / {projection.stats.creaseEdgeCount}
               </div>
             </div>
             <div className="rounded-lg border border-line bg-canvas p-2">
-              <div className="text-[11px] text-fg-3">{pick("베지어 세그먼트", "Bezier Segments")}</div>
+              <div className="text-xs text-fg-3">{pick("베지어 세그먼트", "Bezier Segments")}</div>
               <div className="mt-0.5 text-xs font-semibold text-fg tabular-nums" data-testid="vector-ink-bezier-count">
                 {projection.stats.bezierSegmentCount}
               </div>
             </div>
             <div className="rounded-lg border border-line bg-canvas p-2">
-              <div className="text-[11px] text-fg-3">{pick("평균 / 최대 선폭", "Avg / Max Width")}</div>
+              <div className="text-xs text-fg-3">{pick("평균 / 최대 선폭", "Avg / Max Width")}</div>
               <div className="mt-0.5 text-xs font-semibold text-fg tabular-nums" data-testid="vector-ink-width-stats">
                 {projection.stats.avgLineWidthPx.toFixed(2)} / {projection.stats.maxLineWidthPx.toFixed(2)}px
               </div>
             </div>
             <div className="rounded-lg border border-line bg-canvas p-2">
-              <div className="text-[11px] text-fg-3">{pick("그림자 강약 획", "Shadow-Weighted")}</div>
+              <div className="text-xs text-fg-3">{pick("그림자 강약 획", "Shadow-Weighted")}</div>
               <div className="mt-0.5 text-xs font-semibold text-fg tabular-nums" data-testid="vector-ink-shadow-count">
                 {projection.stats.shadowThickenedStrokeCount} / {projection.stats.polylineCount}
               </div>
@@ -479,7 +479,7 @@ export function StudioVectorInkProjectionPanel({
                 );
               })}
             </div>
-            <p className="text-[11px] text-fg-3">
+            <p className="text-xs text-fg-3">
               {pick(activeMesh.descriptionKo, activeMesh.descriptionEn)}
             </p>
           </div>
@@ -655,7 +655,7 @@ export function StudioVectorInkProjectionPanel({
         {previewTab !== "none" ? (
           <pre
             data-testid="vector-ink-export-code"
-            className="max-h-44 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] leading-relaxed text-fg-2"
+            className="max-h-44 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs leading-relaxed text-fg-2"
           >
             {previewTab === "svg" ? exportedVector.svgMarkup : exportedVector.layerJson}
           </pre>

@@ -50,7 +50,7 @@ export function Studio2dScenePreview({ scene, disabled, onPick, onClose }: {
   return createPortal(
     <div className="fixed inset-0 z-[140] flex items-center justify-center p-3 sm:p-6">
       <button type="button" tabIndex={-1} aria-hidden="true" data-studio-modal-backdrop="true"
-        className="absolute inset-0 bg-black/75" onClick={onClose} />
+        className="absolute inset-0 bg-scrim/75" onClick={onClose} />
       <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.Studio2dScenePreview", "en", "{v0}-title"), { v0: String(id) })}
         aria-describedby={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.Studio2dScenePreview", "en", "{v0}-description"), { v0: String(id) })} data-studio-shortcut-boundary="true" tabIndex={-1}
         className="relative flex max-h-[92dvh] w-full min-w-0 max-w-5xl flex-col overflow-hidden rounded-2xl border border-line bg-card text-fg shadow-2xl">

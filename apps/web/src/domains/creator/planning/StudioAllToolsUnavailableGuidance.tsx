@@ -26,17 +26,17 @@ export function StudioAllToolsCrossSurfaceGuidance({
       </p>
       <p
         data-search-unavailable-reason="true"
-        className="text-[0.72rem] leading-relaxed text-fg-2"
+        className="text-xs leading-relaxed text-fg-2"
       >
         이유: 이 항목은 좌측 도구 전환 아이콘이 아니라 상단 메뉴 명령이나 우측 인스펙터 설정이에요.
       </p>
       <p
         data-search-required-mode="true"
-        className="text-[0.7rem] font-semibold text-accent"
+        className="text-xs font-semibold text-accent"
       >
         필요 모드: 통합 기능·설정 검색(⌘K / F1) 또는 인스펙터 설정 패널
       </p>
-      <ul className="space-y-1 text-[0.7rem] text-fg-2">
+      <ul className="space-y-1 text-xs text-fg-2">
         {matches.map(({ entry }) => (
           <li key={entry.id} className="truncate">
             · <strong className="font-semibold text-fg">{entry.label}</strong> ({entry.location})
@@ -76,13 +76,13 @@ export function StudioAllToolsDisabledItemGuidance({
     >
       <p
         data-search-unavailable-reason="true"
-        className="text-[0.7rem] leading-relaxed text-fg-2"
+        className="text-xs leading-relaxed text-fg-2"
       >
         이유: {unavailableReason ?? "지금 선택한 요소나 레이어 편집 조건이 맞지 않아 비활성 상태예요."}
       </p>
       <p
         data-search-required-mode="true"
-        className="mt-0.5 text-[0.68rem] font-semibold text-accent"
+        className="mt-0.5 text-xs font-semibold text-accent"
       >
         필요 모드: 편집 가능한 레이어·대상 선택 상태
       </p>
@@ -93,7 +93,7 @@ export function StudioAllToolsDisabledItemGuidance({
           onUsed();
           requestStudioCommandSearch({ scope: "all", query: toolLabel });
         }}
-        className="mt-1 inline-flex min-h-8 items-center gap-1 rounded-md border border-line bg-card px-2.5 py-1 text-[0.68rem] font-semibold text-fg-2 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+        className="mt-1 inline-flex min-h-8 items-center gap-1 rounded-md border border-line bg-card px-2.5 py-1 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
       >
         <span>통합 검색에서 사용 조건·대안 보기</span>
         <ArrowRight size={12} aria-hidden />

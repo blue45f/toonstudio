@@ -232,15 +232,15 @@ function TaskEditor({
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="truncate text-sm font-bold">{task.title}</h3>
             <span className={cn(
-              "rounded-full border px-2 py-0.5 text-[0.6875rem] font-bold",
+              "rounded-full border px-2 py-0.5 text-xs font-bold",
               taskTone(task.status),
             )}>
               {STATUS_LABELS[task.status]}
             </span>
-            <span className="rounded-full border border-line bg-card px-2 py-0.5 text-[0.6875rem] text-fg-2">
+            <span className="rounded-full border border-line bg-card px-2 py-0.5 text-xs text-fg-2">
               {STAGE_LABELS[task.stage ?? "planning"]}
             </span>
-            <span className="rounded-full border border-line bg-card px-2 py-0.5 text-[0.6875rem] text-fg-2">
+            <span className="rounded-full border border-line bg-card px-2 py-0.5 text-xs text-fg-2">
               {PRIORITY_LABELS[task.priority ?? "normal"]}
             </span>
           </div>

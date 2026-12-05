@@ -116,7 +116,7 @@ export function StudioLayerMaskPanel({
       className="mt-2.5 space-y-2 rounded-xl border border-line bg-card/45 p-2.5"
     >
       <div className="flex items-center justify-between gap-2">
-        <p className="flex items-center gap-1.5 text-[0.66rem] font-semibold text-fg-3 uppercase tracking-wider">
+        <p className="flex items-center gap-1.5 text-xs font-semibold text-fg-3 uppercase tracking-wider">
           <SquareDashedMousePointer size={12} aria-hidden />
           레이어 마스크
         </p>
@@ -185,7 +185,7 @@ export function StudioLayerMaskPanel({
         <>
           <div className="flex flex-wrap items-center gap-2">
             {maskThumbnailSrc && (
-              <span className="grid size-8 shrink-0 place-items-center rounded border border-line bg-black">
+              <span className="grid size-8 shrink-0 place-items-center rounded border border-line bg-scrim">
                 <img src={maskThumbnailSrc} alt="" className="size-full rounded object-cover" />
               </span>
             )}
@@ -296,7 +296,7 @@ export function StudioLayerMaskPanel({
 
       <p
         id={statusId}
-        className="text-[0.72rem] leading-relaxed text-fg-3"
+        className="text-xs leading-relaxed text-fg-3"
         role="status"
         aria-live="polite"
         aria-atomic="true"

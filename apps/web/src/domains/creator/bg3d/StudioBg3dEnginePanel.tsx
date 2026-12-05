@@ -118,7 +118,7 @@ export function StudioBg3dEnginePanel({
               <span
                 data-testid="studio-bg3d-engine-active-backend"
                 className={cx(
-                  "rounded-full border px-2 py-0.5 text-[0.68rem] font-semibold",
+                  "rounded-full border px-2 py-0.5 text-xs font-semibold",
                   selectionUnavailable
                     ? "border-danger/45 bg-danger/10 text-danger"
                     : isNextGen
@@ -129,12 +129,12 @@ export function StudioBg3dEnginePanel({
                 {activeStatusLabel}
               </span>
             </div>
-            <p className="mt-1 text-[0.72rem] leading-relaxed text-fg-3">
+            <p className="mt-1 text-xs leading-relaxed text-fg-3">
               WebGPU와 WebGL2는 서로 독립된 엔진이에요. 선택한 엔진을 사용할 수 없으면
               뷰포트를 열지 않으며, 다른 엔진은 여기서 직접 선택해야 해요.
               {inApp.isInApp ? ` 지금은 ${inApp.label}에서 열려 있어요.` : ""}
             </p>
-            <p className="mt-1 text-[0.72rem] leading-relaxed text-fg-3">
+            <p className="mt-1 text-xs leading-relaxed text-fg-3">
               {t("studio.bg3d.engine.browserSupport", "고급 3D 작업은 최신 Chrome을 권장해요. Safari의 지원 범위는 기능별 품질·성능 검증 후 안내해요.")}
             </p>
           </div>
@@ -177,13 +177,13 @@ export function StudioBg3dEnginePanel({
         </div>
 
         <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <p id={hintId} className="text-[0.7rem] leading-relaxed text-fg-3">
+          <p id={hintId} className="text-xs leading-relaxed text-fg-3">
             {PREFERENCE_HINTS[preference]}
           </p>
           {frameTimeLabel ? (
             <p
               data-testid="studio-bg3d-engine-frame-time"
-              className="shrink-0 font-mono text-[0.68rem] tabular-nums text-fg-3"
+              className="shrink-0 font-mono text-xs tabular-nums text-fg-3"
             >
               <span className="sr-only">최근 뷰포트 프레임 시간 </span>
               {frameTimeLabel}
@@ -197,7 +197,7 @@ export function StudioBg3dEnginePanel({
           role={deviceLostMessage || selectionUnavailable ? "alert" : "status"}
           aria-live={deviceLostMessage || selectionUnavailable ? "assertive" : "polite"}
           className={cx(
-            "mt-2 flex min-h-11 items-start gap-2 rounded-lg border px-2.5 py-2 text-[0.72rem] leading-relaxed",
+            "mt-2 flex min-h-11 items-start gap-2 rounded-lg border px-2.5 py-2 text-xs leading-relaxed",
             statusTone,
           )}
         >

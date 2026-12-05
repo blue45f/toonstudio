@@ -47,7 +47,7 @@ function RecipePreview({ recipe, amount }: { recipe: Recipe; amount: number }) {
           {Array.from({ length: amount }, (_, line) => <line key={`motion-${line}`} x1="15" x2={95 + line % 3 * 20} y1={12 + line * 9} y2={12 + line * 9} stroke="#ffffff" strokeOpacity="0.9" strokeWidth="2" />)}
         </svg>}
         {/* eslint-enable shadcn/no-raw-colors */}
-        <p className="relative m-3 inline-block rounded-2xl border border-black bg-white px-3 py-2 text-sm text-black" style={{ maxWidth: recipe.id === "dialogue" ? `${amount}ch` : "24ch" }}>{recipe.id === "dialogue" ? "문이 열렸어. 우리가 기다리던 사람이 돌아온 걸까?" : caption}</p>
+        <p className="relative m-3 inline-block rounded-2xl border border-line bg-card px-3 py-2 text-sm text-scrim" style={{ maxWidth: recipe.id === "dialogue" ? `${amount}ch` : "24ch" }}>{recipe.id === "dialogue" ? "문이 열렸어. 우리가 기다리던 사람이 돌아온 걸까?" : caption}</p>
       </div>)}
     </div>
   </div>;
@@ -136,7 +136,7 @@ export function RecipesPage() {
         <SectionArt image="learn" className="h-28 w-full object-cover sm:h-36" />
         <div className="p-6 sm:p-8">
           <p className="eyebrow text-accent">배우기 · 실습 레시피</p>
-          <h1 className="mt-3 max-w-3xl text-3xl font-black tracking-tight sm:text-4xl">웹툰 제작 레시피</h1>
+          <h1 className="mt-3 max-w-3xl text-3xl font-bold tracking-tight sm:text-4xl">웹툰 제작 레시피</h1>
           <p className="mt-4 max-w-3xl leading-7 text-fg-2">설명을 읽고 끝내지 말고, 값을 바꾸어 차이를 확인하세요. 여섯 개의 자체 제작 실습과 편집 가능한 컷 시트를 제공해요.</p>
           <p className="mt-3 text-sm font-semibold text-fg-2">실습 {RECIPES.length}종 · 각 {Math.min(...minutes)}~{Math.max(...minutes)}분 · 슬라이더 실험 + 실습 체크</p>
         </div>

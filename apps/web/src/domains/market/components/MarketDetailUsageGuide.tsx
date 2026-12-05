@@ -144,7 +144,7 @@ export function MarketDetailUsageGuide({ kind }: MarketDetailUsageGuideProps) {
               <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${tip.tone}`} aria-hidden="true" />
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-fg">{tip.title}</p>
-                <p className="mt-0.5 text-[0.68rem] leading-relaxed text-fg-3">{tip.body}</p>
+                <p className="mt-0.5 text-xs leading-relaxed text-fg-3">{tip.body}</p>
               </div>
             </div>
           );

@@ -311,7 +311,7 @@ export function ServiceFlowNext({ current, title, className }: {
                     active ? "border-accent bg-card font-bold text-fg" : done ? "border-line/70 bg-card/60 text-fg-2 hover:text-fg" : "border-line/70 bg-panel/50 text-fg-2 hover:border-accent/40 hover:text-fg",
                   )}
                 >
-                  <span className={cx("grid size-6 shrink-0 place-items-center rounded-full text-xs font-black", active ? "bg-accent text-on-accent" : done ? "bg-accent-soft text-accent" : "bg-raised text-fg-2")} aria-hidden="true">
+                  <span className={cx("grid size-6 shrink-0 place-items-center rounded-full text-xs font-bold", active ? "bg-accent text-on-accent" : done ? "bg-accent-soft text-accent" : "bg-raised text-fg-2")} aria-hidden="true">
                     {active ? <Icon size={13} /> : done ? <Check size={13} /> : index + 1}
                   </span>
                   <span className="max-w-full break-keep text-[0.8125rem] leading-tight sm:text-sm">{bi(step.ko, step.en)}</span>

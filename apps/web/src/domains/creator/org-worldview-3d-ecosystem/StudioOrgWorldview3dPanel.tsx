@@ -380,7 +380,7 @@ export function StudioOrgWorldview3dPanel({
     >
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
         <div className="min-w-0">
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-accent">
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">
             Shared 3D Worldview Ecosystem
           </p>
           <h3 className="mt-1 font-display text-lg font-bold text-fg [text-wrap:balance] [word-break:keep-all]">
@@ -540,7 +540,7 @@ export function StudioOrgWorldview3dPanel({
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel/50 p-3.5">
           <div className="min-w-0">
             <p className="text-xs font-bold text-fg">{baseAsset.nameKo} ({baseAsset.semanticVersion})</p>
-            <p className="mt-0.5 text-[11px] text-fg-3 tabular-nums">
+            <p className="mt-0.5 text-xs text-fg-3 tabular-nums">
               삼각형 {baseAsset.compression.triangleCount.toLocaleString("ko-KR")} · 텍스처 {baseAsset.compression.textureMemoryMb}MB · 비매니폴드 0 · Meshopt+KTX2 검증 완료
             </p>
           </div>

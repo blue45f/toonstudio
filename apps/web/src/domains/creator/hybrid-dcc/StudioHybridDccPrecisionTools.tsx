@@ -94,7 +94,7 @@ function PrecisionEditor(props: StudioHybridDccViewportProps) {
   };
   return (
     <div className="space-y-3 border-t border-line p-3" data-studio-hybrid-dcc-precision-editor="true">
-      <p className="text-[11px] leading-relaxed text-fg-3" id={`${id}-help`}>
+      <p className="text-xs leading-relaxed text-fg-3" id={`${id}-help`}>
         단위 수식 예: 1m+25cm · 90deg/2 · 110%. 이동은 거리, 회전은 증분, 크기는 배율이에요.
         목표 치수는 월드 경계 기준이며 비율을 유지해요. 원본 메시를 굽지 않고 기존 되돌리기 명령으로 적용해요.
       </p>
@@ -106,33 +106,33 @@ function PrecisionEditor(props: StudioHybridDccViewportProps) {
         <fieldset disabled={Boolean(unavailable)} className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
           <legend className="sr-only">정밀 변환 설정</legend>
           <div className="grid gap-1">
-            <label htmlFor={`${id}-kind`} className="text-[11px] text-fg-2">정밀 작업</label>
+            <label htmlFor={`${id}-kind`} className="text-xs text-fg-2">정밀 작업</label>
             <select id={`${id}-kind`} className={CONTROL} value={kind} onChange={(event) => changeKind(event.target.value as StudioHybridDccPrecisionKind)}>
               <option value="translate">거리 이동</option><option value="rotate">각도 회전</option>
               <option value="scale">배율 조절</option><option value="dimension">목표 치수 맞춤</option>
             </select>
           </div>
           <div className="grid gap-1">
-            <label htmlFor={`${id}-axis`} className="text-[11px] text-fg-2">정밀 변환 축</label>
+            <label htmlFor={`${id}-axis`} className="text-xs text-fg-2">정밀 변환 축</label>
             <select id={`${id}-axis`} className={CONTROL} value={axis} onChange={(event) => setAxis(event.target.value as StudioHybridDccPrecisionAxis)}>
               <option value="x">X</option><option value="y">Y</option><option value="z">Z</option>
               {kind === "scale" ? <option value="all">XYZ 균일</option> : null}
             </select>
           </div>
           <div className="grid gap-1">
-            <label htmlFor={`${id}-space`} className="text-[11px] text-fg-2">정밀 좌표계</label>
+            <label htmlFor={`${id}-space`} className="text-xs text-fg-2">정밀 좌표계</label>
             <select id={`${id}-space`} className={CONTROL} value={space} disabled={kind === "dimension" || kind === "scale"} onChange={(event) => setSpace(event.target.value as "world" | "local")}>
               <option value="world">월드 축</option><option value="local">로컬 축</option>
             </select>
           </div>
           <div className="grid gap-1">
-            <label htmlFor={`${id}-amount`} className="text-[11px] text-fg-2">{kind === "scale" ? "배율 수식" : kind === "rotate" ? "각도 수식" : "길이 수식"}</label>
+            <label htmlFor={`${id}-amount`} className="text-xs text-fg-2">{kind === "scale" ? "배율 수식" : kind === "rotate" ? "각도 수식" : "길이 수식"}</label>
             <input id={`${id}-amount`} className={CONTROL} value={amount} maxLength={96} autoComplete="off" spellCheck={false}
               aria-invalid={Boolean(candidate.error)} aria-describedby={candidate.error ? `${id}-error` : `${id}-help`}
               onChange={(event) => { setAmount(event.target.value); setActionError(""); }} />
           </div>
           <div className="grid gap-1">
-            <label htmlFor={`${id}-pivot`} className="text-[11px] text-fg-2">변환 피벗</label>
+            <label htmlFor={`${id}-pivot`} className="text-xs text-fg-2">변환 피벗</label>
             <select id={`${id}-pivot`} className={CONTROL} value={pivotMode} disabled={kind === "translate"}
               onChange={(event) => setPivotMode(event.target.value as typeof pivotMode)}>
               <option value="object">오브젝트 원점</option><option value="center">표시 메시 중심</option>
@@ -145,10 +145,10 @@ function PrecisionEditor(props: StudioHybridDccViewportProps) {
         </fieldset>
         {pivotMode === "custom" && kind !== "translate" ? (
           <fieldset disabled={Boolean(unavailable)} className="mt-2 grid grid-cols-3 gap-2">
-            <legend className="mb-1 text-[11px] text-fg-3">사용자 피벗 · 월드 좌표 (m)</legend>
+            <legend className="mb-1 text-xs text-fg-3">사용자 피벗 · 월드 좌표 (m)</legend>
             {([0, 1, 2] as const).map((index) => (
               <div className="grid gap-1" key={index}>
-                <label htmlFor={`${id}-pivot-${index}`} className="text-[11px] text-fg-2">피벗 {"XYZ"[index]}</label>
+                <label htmlFor={`${id}-pivot-${index}`} className="text-xs text-fg-2">피벗 {"XYZ"[index]}</label>
                 <input id={`${id}-pivot-${index}`} className={CONTROL} value={pivotFields[index]} maxLength={96} autoComplete="off"
                   onChange={(event) => {
                   const value = event.target.value;
@@ -165,14 +165,14 @@ function PrecisionEditor(props: StudioHybridDccViewportProps) {
       </form>
       {candidate.error && !unavailable ? <p id={`${id}-error`} role="alert" className="text-xs text-fg-2">{candidate.error}</p> : null}
       {candidate.transform && !unavailable ? (
-        <output className="block rounded-lg bg-raised px-2 py-1.5 font-mono text-[10px] text-fg-2" aria-live="polite" aria-label="정밀 변환 결과 미리보기">
+        <output className="block rounded-lg bg-raised px-2 py-1.5 font-mono text-xs text-fg-2" aria-live="polite" aria-label="정밀 변환 결과 미리보기">
           위치 [{candidate.transform.position.map(format).join(", ")}] m · 회전 [{candidate.transform.rotationEulerRad.map((value) => format(value * 180 / Math.PI)).join(", ")}] ° · 크기 [{candidate.transform.scale.map(format).join(", ")}]
         </output>
       ) : null}
       <fieldset disabled={Boolean(unavailable)} className="flex flex-wrap items-end gap-2 border-t border-line pt-2">
         <legend className="sr-only">정밀 배치</legend>
         <div className="grid gap-1">
-          <label htmlFor={`${id}-grid`} className="text-[11px] text-fg-2">월드 그리드 간격</label>
+          <label htmlFor={`${id}-grid`} className="text-xs text-fg-2">월드 그리드 간격</label>
           <input id={`${id}-grid`} className={`${CONTROL} w-28`} value={grid} maxLength={96} onChange={(event) => setGrid(event.target.value)} />
         </div>
         <button type="button" className={CONTROL} onClick={() => commit(() => snapStudioHybridDccPrecisionToGrid(measurement.transform!, parseStudioHybridDccPrecisionInput(grid, "length")))}>
@@ -184,12 +184,12 @@ function PrecisionEditor(props: StudioHybridDccViewportProps) {
         <button type="button" className={CONTROL} onClick={() => commit(() => alignStudioHybridDccPrecisionBounds(measurement.transform!, measurement.bounds!, "center"))}>
           메시 중심을 원점으로
         </button>
-        {measurement.bounds ? <span className="text-[10px] text-fg-3" aria-label="현재 표시 메시 치수">
+        {measurement.bounds ? <span className="text-xs text-fg-3" aria-label="현재 표시 메시 치수">
           XYZ {measurement.bounds.max.map((value, index) => format(value - measurement.bounds!.min[index]!)).join(" × ")} m
         </span> : null}
       </fieldset>
       {actionError ? <p role="alert" className="text-xs text-fg-2">{actionError}</p> : null}
-      {feedback ? <p role="status" className="text-[11px] text-fg-3">{feedback}</p> : null}
+      {feedback ? <p role="status" className="text-xs text-fg-3">{feedback}</p> : null}
     </div>
   );
 }

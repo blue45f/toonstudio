@@ -180,7 +180,7 @@ export default function StudioShareAndInviteDialog({
               className="size-9 shrink-0 rounded-xl object-cover"
             />
             <div className="min-w-0">
-              <h2 id={titleId} className="truncate text-base font-black text-fg sm:text-lg">
+              <h2 id={titleId} className="truncate text-base font-bold text-fg sm:text-lg">
                 {bt("원고 공유 · 팀원 초대 · 검수 출고", "Share Draft · Invite Team · Review & Export")}
               </h2>
               <p className="truncate text-xs text-fg-2">
@@ -203,11 +203,11 @@ export default function StudioShareAndInviteDialog({
         <div className="space-y-4 overflow-y-auto p-5">
           <section className="rounded-2xl border border-line bg-card p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="flex items-center gap-2 text-sm font-black text-fg">
+              <h3 className="flex items-center gap-2 text-sm font-bold text-fg">
                 <Link2 size={16} className="text-accent" aria-hidden="true" />
                 {bt("① 1클릭 통합 초대 링크 (팀 + 현재 원고 동시 연결)", "1. One-click unified invite link (Team + Draft)")}
               </h3>
-              <span className="rounded-full border border-accent/30 bg-accent-soft px-2.5 py-0.5 text-[0.68rem] font-bold text-accent">
+              <span className="rounded-full border border-accent/30 bg-accent-soft px-2.5 py-0.5 text-xs font-bold text-accent">
                 {bt("실시간 공동 편집 지원", "Live collaboration ready")}
               </span>
             </div>
@@ -235,7 +235,7 @@ export default function StudioShareAndInviteDialog({
           </section>
 
           <section className="rounded-2xl border border-line bg-card p-4">
-            <h3 className="flex items-center gap-2 text-sm font-black text-fg">
+            <h3 className="flex items-center gap-2 text-sm font-bold text-fg">
               <ShieldCheck size={16} className="text-accent" aria-hidden="true" />
               {bt("② 웹툰 4대 직무 권한 선택 & 초대 발송", "2. Webtoon 4-role RBAC & direct invite")}
             </h3>
@@ -260,8 +260,8 @@ export default function StudioShareAndInviteDialog({
                         : "border-line bg-panel text-fg-2 hover:bg-raised hover:text-fg",
                     )}
                   >
-                    <strong className="text-xs font-black text-fg">{bt(role.labelKo, role.labelEn)}</strong>
-                    <span className="mt-0.5 text-[0.68rem] text-fg-2">{bt(role.scopeKo, role.scopeEn)}</span>
+                    <strong className="text-xs font-bold text-fg">{bt(role.labelKo, role.labelEn)}</strong>
+                    <span className="mt-0.5 text-xs text-fg-2">{bt(role.scopeKo, role.scopeEn)}</span>
                   </button>
                 );
               })}
@@ -303,7 +303,7 @@ export default function StudioShareAndInviteDialog({
               {sentInvites.map((entry) => (
                 <li
                   key={entry.id}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-line bg-panel px-2.5 py-1 text-[0.7rem] text-fg-2"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-line bg-panel px-2.5 py-1 text-xs text-fg-2"
                 >
                   <strong className="font-bold text-fg">{entry.handle}</strong>
                   <span>· {entry.roleLabel}</span>
@@ -314,10 +314,10 @@ export default function StudioShareAndInviteDialog({
 
           <section className="grid gap-3 sm:grid-cols-2">
             <div className="rounded-2xl border border-line bg-card p-3.5">
-              <strong className="block text-xs font-black text-fg">
+              <strong className="block text-xs font-bold text-fg">
                 {bt("③ 외부 PD · 편집부 무로그인 핀 검수", "3. External PD pin-comment review")}
               </strong>
-              <p className="mt-1 text-[0.72rem] leading-5 text-fg-2">
+              <p className="mt-1 text-xs leading-5 text-fg-2">
                 {bt(
                   `현재 열린 댓글 ${openCommentCount}건 · 워터마크 보호 검수 링크를 복사해요.`,
                   `${openCommentCount} open comments · copy watermarked review link.`,
@@ -346,10 +346,10 @@ export default function StudioShareAndInviteDialog({
             </div>
 
             <div className="rounded-2xl border border-line bg-card p-3.5">
-              <strong className="block text-xs font-black text-fg">
+              <strong className="block text-xs font-bold text-fg">
                 {bt("④ 플랫폼 규격 원고 출고 & 협업 관제실", "4. Platform export & production hub")}
               </strong>
-              <p className="mt-1 text-[0.72rem] leading-5 text-fg-2">
+              <p className="mt-1 text-xs leading-5 text-fg-2">
                 {bt(
                   "세로 스크롤 자동 분할 PNG, 레이어 보존 PSD 출고 또는 통합 협업 허브로 이동해요.",
                   "Export sliced PNG / layered PSD or open the 5-pillar collaboration hub.",

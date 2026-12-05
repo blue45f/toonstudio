@@ -117,7 +117,7 @@ export function StudioProjectHealthSummary({
               <ShieldCheck size={15} className="text-accent" aria-hidden />
               프로젝트 건강 진단
             </h3>
-            <span className="rounded-full border border-line bg-card px-2 py-0.5 text-[0.65rem] font-semibold text-fg-3">
+            <span className="rounded-full border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg-3">
               로컬 규칙 v{result.rulesetVersion}
             </span>
           </div>
@@ -126,7 +126,7 @@ export function StudioProjectHealthSummary({
           </p>
         </div>
         <span
-          className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[0.68rem] font-semibold ${status.className}`}
+          className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 text-xs font-semibold ${status.className}`}
         >
           <StatusIcon size={11} aria-hidden />
           {status.label}
@@ -135,7 +135,7 @@ export function StudioProjectHealthSummary({
 
       <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="min-w-40 flex-1">
-          <div className="flex items-center justify-between gap-3 text-[0.68rem]">
+          <div className="flex items-center justify-between gap-3 text-xs">
             <span className="font-semibold text-fg-2">
               {result.passedRuleCount}/{result.checkedRuleCount} 규칙 통과
             </span>
@@ -170,7 +170,7 @@ export function StudioProjectHealthSummary({
           {issueSummary.map(({ label, count, className }) => (
             <span
               key={label}
-              className="inline-flex min-w-16 items-center justify-center gap-1 px-2 py-1.5 text-[0.65rem] text-fg-3"
+              className="inline-flex min-w-16 items-center justify-center gap-1 px-2 py-1.5 text-xs text-fg-3"
             >
               {label}
               <strong className={`font-display tabular-nums ${className}`}>
@@ -203,15 +203,15 @@ export function StudioProjectHealthSummary({
                     <p className="text-xs font-semibold text-fg">
                       {issue.title}
                     </p>
-                    <span className="rounded-full bg-raised px-1.5 py-0.5 text-[0.62rem] font-semibold text-fg-3">
+                    <span className="rounded-full bg-raised px-1.5 py-0.5 text-xs font-semibold text-fg-3">
                       {CATEGORY_LABELS[issue.category]}
                     </span>
                     <span className={`sr-only`}>{severity.label}</span>
                   </div>
-                  <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
+                  <p className="mt-1 text-xs leading-relaxed text-fg-3">
                     {issue.message}
                   </p>
-                  <p className="mt-1 text-[0.68rem] font-medium leading-relaxed text-fg-2">
+                  <p className="mt-1 text-xs font-medium leading-relaxed text-fg-2">
                     다음 조치 · {issue.action}
                   </p>
                 </div>
@@ -222,7 +222,7 @@ export function StudioProjectHealthSummary({
       )}
 
       {result.issues.length > 1 && (
-        <p className="mt-2 text-[0.65rem] leading-relaxed text-fg-3">
+        <p className="mt-2 text-xs leading-relaxed text-fg-3">
           규칙마다 보는 위험이 달라서 같은 페이지가 여러 항목에 들어갈 수 있어요.
         </p>
       )}

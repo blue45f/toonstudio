@@ -41,7 +41,7 @@ export function RankingMethod() {
                 <span className="text-sm font-semibold text-fg">{a.label}</span>
               </div>
               <p className="mb-2 text-xs text-fg-3">{a.desc}</p>
-              <code className="block rounded-md bg-canvas px-2.5 py-1.5 font-mono text-[0.72rem] leading-relaxed text-fg-2">
+              <code className="block rounded-md bg-canvas px-2.5 py-1.5 font-mono text-xs leading-relaxed text-fg-2">
                 {a.formula}
               </code>
             </div>

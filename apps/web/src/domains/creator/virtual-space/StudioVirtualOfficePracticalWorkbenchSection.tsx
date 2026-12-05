@@ -139,7 +139,7 @@ export function StudioVirtualOfficePracticalWorkbenchSection({
             <ClipboardCheck className="h-4 w-4 text-accent" />
             실무 원고 마감 워크벤치 (인터랙티브 플로어 · 레이어 검수 체크리스트 · 리테이크 지시서 · 일일 인계서)
           </strong>
-          <p className="mt-0.5 text-[11px] text-fg-2">
+          <p className="mt-0.5 text-xs text-fg-2">
             아바타 이동과 동시에 실제 작업 파일({activeDeskWb.dccFileName}) 검수, 뽀모도로 마감 타이머, 파트간 인계를 한 화면에서 처리해요.
           </p>
         </div>
@@ -162,7 +162,7 @@ export function StudioVirtualOfficePracticalWorkbenchSection({
                     `[실무 근무 상태 전환] ${mode.labelKo} (${mode.badgeKo})`,
                   );
                 }}
-                className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
+                className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
                   active
                     ? "border-accent bg-accent-soft text-accent"
                     : "border-line bg-card text-fg-2 hover:text-fg"
@@ -191,7 +191,7 @@ export function StudioVirtualOfficePracticalWorkbenchSection({
                 </span>{" "}
                 ({wbState.pomodoro.isRunning ? "집중 작화 진행 중" : "일시정지"})
               </div>
-              <div className="text-[10px] text-fg-2">
+              <div className="text-xs text-fg-2">
                 {activeWorkMode.badgeKo} · 오늘 누적 {wbState.pomodoro.completedSprintsCount}스프린트 완료 · 마감 D-{wbState.pomodoro.deadlineHoursRemaining}h
               </div>
             </div>
@@ -207,7 +207,7 @@ export function StudioVirtualOfficePracticalWorkbenchSection({
                   `[뽀모도로 타이머] ${next.pomodoro.isRunning ? "25분 집중 작화 재개" : "타이머 일시정지"}`,
                 );
               }}
-              className="flex items-center gap-1 rounded border border-line bg-panel px-2 py-1 text-[10px] font-semibold text-fg hover:border-accent"
+              className="flex items-center gap-1 rounded border border-line bg-panel px-2 py-1 text-xs font-semibold text-fg hover:border-accent"
             >
               <Play className="h-3 w-3 text-accent" />
               {wbState.pomodoro.isRunning ? "일시정지" : "스프린트 시작"}
@@ -222,7 +222,7 @@ export function StudioVirtualOfficePracticalWorkbenchSection({
                   `[원고 1컷 작화 완료] 오늘 누적 ${next.pomodoro.todayCompletedCuts}/${next.pomodoro.todayTargetCuts}컷 달성!`,
                 );
               }}
-              className="rounded border border-accent bg-accent-soft px-2.5 py-1 text-[10px] font-semibold text-accent"
+              className="rounded border border-accent bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent"
             >
               +1컷 작화 완료 기록
             </button>
@@ -230,7 +230,7 @@ export function StudioVirtualOfficePracticalWorkbenchSection({
         </div>
 
         <div className="flex flex-col justify-center border-t border-line pt-2 sm:col-span-5 sm:border-t-0 sm:border-l sm:pl-3 sm:pt-0">
-          <div className="flex items-center justify-between text-[11px]">
+          <div className="flex items-center justify-between text-xs">
             <span className="font-semibold text-fg">오늘의 원고 마감 할당량</span>
             <span
               data-testid="practical-daily-cut-quota"
@@ -252,11 +252,11 @@ export function StudioVirtualOfficePracticalWorkbenchSection({
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
         {/* Left: Direct Interactive 2.5D Studio Floor Map (Keyboard WASD/Arrows/G/X + Clickable Desks) */}
         <div className="relative flex flex-col justify-between overflow-hidden rounded-lg border border-line bg-card p-2.5 lg:col-span-5">
-          <div className="flex items-center justify-between gap-1 text-[11px]">
+          <div className="flex items-center justify-between gap-1 text-xs">
             <span className="font-semibold text-fg">
               실시간 2.5D 데스크 플로어 맵 (클릭 이동 · WASD/방향키/G/X)
             </span>
-            <span className="rounded border border-line bg-panel px-1.5 py-0.5 font-mono text-[10px] text-accent">
+            <span className="rounded border border-line bg-panel px-1.5 py-0.5 font-mono text-xs text-accent">
               ({engineState.physics.x}, {engineState.physics.y})
             </span>
           </div>
@@ -268,7 +268,7 @@ export function StudioVirtualOfficePracticalWorkbenchSection({
             data-testid="practical-interactive-floor-map"
             placeholder="여기를 클릭 후 키보드 WASD / 방향키 / G / X 로 아바타 직접 주행"
             onKeyDown={handleFloorKeyDown}
-            className="mt-1.5 w-full cursor-pointer rounded border border-line bg-panel px-2 py-1 text-[10px] text-fg-2 focus:border-accent"
+            className="mt-1.5 w-full cursor-pointer rounded border border-line bg-panel px-2 py-1 text-xs text-fg-2 focus:border-accent"
           />
 
           <div
@@ -303,7 +303,7 @@ export function StudioVirtualOfficePracticalWorkbenchSection({
                     );
                   }}
                   style={{ left: `${leftPct}%`, top: `${topPct}%` }}
-                  className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-lg border px-2 py-1 text-left text-[10px] shadow-xs transition ${
+                  className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-lg border px-2 py-1 text-left text-xs shadow-xs transition ${
                     selected
                       ? "z-20 border-accent bg-accent-soft font-bold text-accent"
                       : "z-10 border-line bg-panel/95 text-fg hover:border-accent"
@@ -313,12 +313,12 @@ export function StudioVirtualOfficePracticalWorkbenchSection({
                     <span className="font-mono">{desk.cutNumber}</span>
                     <span>· {wb?.checklistCompletionPercent ?? 100}%</span>
                     {openRetakes > 0 ? (
-                      <span className="rounded bg-card px-1 text-[9px] text-warn">
+                      <span className="rounded bg-card px-1 text-xs text-warn">
                         리테이크 {openRetakes}
                       </span>
                     ) : null}
                   </div>
-                  <div className="max-w-28 truncate text-[9px] text-fg-2">
+                  <div className="max-w-28 truncate text-xs text-fg-2">
                     {wb?.dccFileName}
                   </div>
                 </button>
@@ -371,14 +371,14 @@ export function StudioVirtualOfficePracticalWorkbenchSection({
                   testId="practical-floor-dynamic-sprite"
                 />
               </div>
-              <span className="mt-0.5 rounded bg-panel/95 px-1.5 py-0.2 text-[9px] font-semibold text-fg">
+              <span className="mt-0.5 rounded bg-panel/95 px-1.5 py-0.2 text-xs font-semibold text-fg">
                 {activeWorkMode.dndShieldActive ? "🛡️ DND " : ""}
                 {activePersona.nameKo.split(" ")[0]}
               </span>
             </div>
           </div>
 
-          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-1 text-[10px] text-fg-2">
+          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-1 text-xs text-fg-2">
             <span>단축키: WASD/방향키 주행 · G 유령통과 · X 근접데스크 검수</span>
             <span className="font-mono text-accent">
               현재 선택: {activeDesk.episodeCode} {activeDesk.cutNumber}
@@ -399,11 +399,11 @@ export function StudioVirtualOfficePracticalWorkbenchSection({
                   >
                     {activeDeskWb.dccFileName}
                   </span>
-                  <span className="rounded border border-accent bg-accent-soft px-1.5 py-0.5 text-[10px] font-semibold text-accent">
+                  <span className="rounded border border-accent bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent">
                     {activeDeskWb.dccAppBadge}
                   </span>
                 </div>
-                <div className="mt-0.5 text-[11px] text-fg-2">
+                <div className="mt-0.5 text-xs text-fg-2">
                   {activeDesk.episodeCode} {activeDesk.cutNumber} ({activeDesk.cutTitleKo}) · 공정:{" "}
                   <strong className="text-fg">
                     {PIPELINE_STAGE_LABELS_KO[activeDesk.stage]} ({activeDesk.progressPercent}%)
@@ -415,14 +415,14 @@ export function StudioVirtualOfficePracticalWorkbenchSection({
                 <a
                   href="/studio"
                   data-testid="practical-open-draw-studio-link"
-                  className="inline-flex min-h-11 items-center gap-1 rounded border border-line bg-panel px-2.5 text-[10px] font-semibold text-fg hover:border-accent"
+                  className="inline-flex min-h-11 items-center gap-1 rounded border border-line bg-panel px-2.5 text-xs font-semibold text-fg hover:border-accent"
                 >
                   2D 작화 (/studio)
                 </a>
                 <a
                   href="/studio/bg3d"
                   data-testid="practical-open-bg3d-link"
-                  className="inline-flex min-h-11 items-center gap-1 rounded border border-line bg-panel px-2.5 text-[10px] font-semibold text-fg hover:border-accent"
+                  className="inline-flex min-h-11 items-center gap-1 rounded border border-line bg-panel px-2.5 text-xs font-semibold text-fg hover:border-accent"
                 >
                   3D 컷 리뷰 (/studio/bg3d)
                 </a>
@@ -439,7 +439,7 @@ export function StudioVirtualOfficePracticalWorkbenchSection({
                       }회)`,
                     );
                   }}
-                  className="flex min-h-11 items-center gap-1 rounded border border-accent bg-accent-soft px-2.5 text-[10px] font-semibold text-accent"
+                  className="flex min-h-11 items-center gap-1 rounded border border-accent bg-accent-soft px-2.5 text-xs font-semibold text-accent"
                 >
                   <Send className="h-3 w-3" />
                   다음 파트 인계 ({activeDeskWb.nextDepartmentKo})
@@ -449,7 +449,7 @@ export function StudioVirtualOfficePracticalWorkbenchSection({
 
             {/* Layer & Deliverable Quality Checklist */}
             <div className="mt-2.5">
-              <div className="flex items-center justify-between text-[11px]">
+              <div className="flex items-center justify-between text-xs">
                 <span className="font-semibold text-fg">
                   필수 레이어·해상도 납품 체크리스트
                 </span>
@@ -474,7 +474,7 @@ export function StudioVirtualOfficePracticalWorkbenchSection({
                       );
                       setWbState(next);
                     }}
-                    className={`flex items-center gap-1.5 rounded border p-2 text-left text-[10px] transition ${
+                    className={`flex items-center gap-1.5 rounded border p-2 text-left text-xs transition ${
                       item.checked
                         ? "border-accent bg-accent-soft/40 font-semibold text-fg"
                         : "border-line bg-panel text-fg-2"
@@ -494,11 +494,11 @@ export function StudioVirtualOfficePracticalWorkbenchSection({
             {/* Live Retake / Review Instructions */}
             <div className="mt-2.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-1 text-[11px] font-semibold text-fg">
+                <span className="flex items-center gap-1 text-xs font-semibold text-fg">
                   <MessageSquarePlus className="h-3.5 w-3.5 text-accent" />
                   데스크 실시간 수정 지시서 (리테이크 & PD 코멘트)
                 </span>
-                <span className="text-[10px] text-fg-2">
+                <span className="text-xs text-fg-2">
                   미해결 리테이크:{" "}
                   <strong className="font-mono text-warn">
                     {activeDeskWb.retakeNotes.filter((r) => !r.resolved).length}건
@@ -520,13 +520,13 @@ export function StudioVirtualOfficePracticalWorkbenchSection({
                       handleAddRetake();
                     }
                   }}
-                  className="flex-1 rounded border border-line bg-panel px-2.5 py-1 text-[11px] text-fg"
+                  className="flex-1 rounded border border-line bg-panel px-2.5 py-1 text-xs text-fg"
                 />
                 <button
                   type="button"
                   data-testid="practical-retake-submit-btn"
                   onClick={handleAddRetake}
-                  className="rounded border border-accent bg-accent-soft px-2.5 py-1 text-[11px] font-semibold text-accent"
+                  className="rounded border border-accent bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent"
                 >
                   지시 등록
                 </button>
@@ -536,7 +536,7 @@ export function StudioVirtualOfficePracticalWorkbenchSection({
                 {activeDeskWb.retakeNotes.map((note) => (
                   <li
                     key={note.id}
-                    className="flex items-center justify-between gap-2 rounded border border-line bg-panel px-2.5 py-1 text-[10px]"
+                    className="flex items-center justify-between gap-2 rounded border border-line bg-panel px-2.5 py-1 text-xs"
                   >
                     <div className="min-w-0 flex-1">
                       <span className="font-semibold text-fg">{note.authorKo}: </span>
@@ -559,7 +559,7 @@ export function StudioVirtualOfficePracticalWorkbenchSection({
                         );
                         setWbState(next);
                       }}
-                      className={`shrink-0 rounded border px-1.5 py-0.5 text-[9px] font-semibold ${
+                      className={`shrink-0 rounded border px-1.5 py-0.5 text-xs font-semibold ${
                         note.resolved
                           ? "border-line bg-card text-good"
                           : "border-accent bg-accent-soft text-accent"
@@ -576,7 +576,7 @@ export function StudioVirtualOfficePracticalWorkbenchSection({
           {/* 3. One-Click Daily Studio Handoff Briefing Generator */}
           <div className="mt-2.5 border-t border-line pt-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="flex items-center gap-1 text-[11px] font-semibold text-fg">
+              <span className="flex items-center gap-1 text-xs font-semibold text-fg">
                 <ShieldAlert className="h-3.5 w-3.5 text-accent" />
                 교대·마감용 일일 업무 인수인계서 자동 생성 (슬랙, 노션, PD 보고용)
               </span>
@@ -590,7 +590,7 @@ export function StudioVirtualOfficePracticalWorkbenchSection({
                     "[일일 업무 인수인계서 생성] 전 데스크 파일·레이어 검수율·리테이크 현황이 마크다운 브리핑으로 요약됐어요.",
                   );
                 }}
-                className="rounded border border-accent bg-accent-soft px-2.5 py-1 text-[10px] font-semibold text-accent"
+                className="rounded border border-accent bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent"
               >
                 일일 업무 인수인계서 생성
               </button>
@@ -598,7 +598,7 @@ export function StudioVirtualOfficePracticalWorkbenchSection({
             {wbState.lastGeneratedHandoffMarkdown ? (
               <pre
                 data-testid="practical-handoff-markdown-box"
-                className="mt-1.5 max-h-28 overflow-y-auto whitespace-pre-wrap rounded border border-line bg-panel p-2 font-mono text-[10px] text-fg-2"
+                className="mt-1.5 max-h-28 overflow-y-auto whitespace-pre-wrap rounded border border-line bg-panel p-2 font-mono text-xs text-fg-2"
               >
                 {wbState.lastGeneratedHandoffMarkdown}
               </pre>
@@ -609,7 +609,7 @@ export function StudioVirtualOfficePracticalWorkbenchSection({
           <div className="mt-2.5 border-t border-line pt-2.5">
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <div className="rounded border border-line bg-panel p-2">
-                <div className="text-[10px] font-bold text-fg">
+                <div className="text-xs font-bold text-fg">
                   크리에이터 다이내믹 이모트 & 보행 스프라이트 (v13 RGBA)
                 </div>
                 <div className="mt-1.5 grid grid-cols-2 gap-1.5">
@@ -626,7 +626,7 @@ export function StudioVirtualOfficePracticalWorkbenchSection({
                             `[크리에이터 다이내믹 이모트 발동] ${emote.labelKo} — ${emote.descriptionKo}`,
                           );
                         }}
-                        className={`flex items-center gap-1.5 rounded border p-1.5 text-left text-[10px] transition ${
+                        className={`flex items-center gap-1.5 rounded border p-1.5 text-left text-xs transition ${
                           active
                             ? "border-accent bg-accent-soft text-accent font-semibold"
                             : "border-line bg-card text-fg-2 hover:text-fg"
@@ -641,7 +641,7 @@ export function StudioVirtualOfficePracticalWorkbenchSection({
                         />
                         <div className="min-w-0 flex-1">
                           <div className="truncate">{emote.labelKo}</div>
-                          <div className="text-[9px] text-fg-3">
+                          <div className="text-xs text-fg-3">
                             단축키 [{emote.shortcutKey}]
                           </div>
                         </div>
@@ -652,7 +652,7 @@ export function StudioVirtualOfficePracticalWorkbenchSection({
               </div>
 
               <div className="rounded border border-line bg-panel p-2">
-                <div className="text-[10px] font-bold text-fg">
+                <div className="text-xs font-bold text-fg">
                   2.5D 아이소메트릭 인터랙티브 스튜디오 가구·존 프롭 (v13 RGBA)
                 </div>
                 <div className="mt-1.5 grid grid-cols-2 gap-1.5">
@@ -669,7 +669,7 @@ export function StudioVirtualOfficePracticalWorkbenchSection({
                             `[스튜디오 인터랙티브 가구 작동] ${prop.labelKo} — ${prop.interactiveHintKo}`,
                           );
                         }}
-                        className={`flex items-center gap-1.5 rounded border p-1.5 text-left text-[10px] transition ${
+                        className={`flex items-center gap-1.5 rounded border p-1.5 text-left text-xs transition ${
                           active
                             ? "border-accent bg-accent-soft text-accent font-semibold"
                             : "border-line bg-card text-fg-2 hover:text-fg"
@@ -684,7 +684,7 @@ export function StudioVirtualOfficePracticalWorkbenchSection({
                         />
                         <div className="min-w-0 flex-1">
                           <div className="truncate">{prop.labelKo}</div>
-                          <div className="truncate text-[9px] text-fg-3">
+                          <div className="truncate text-xs text-fg-3">
                             {prop.zoneRoleKo}
                           </div>
                         </div>

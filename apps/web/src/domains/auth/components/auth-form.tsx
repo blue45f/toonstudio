@@ -521,7 +521,7 @@ export function AuthForm({
                           "프로필 이미지 꾸미기"
                         )}
                       </span>
-                      <span className="mt-0.5 block truncate text-[0.68rem] text-fg-3">
+                      <span className="mt-0.5 block truncate text-xs text-fg-3">
                         {authFormCopy(
                           "domains.auth.components.auth.modal",
                           "ko",
@@ -529,14 +529,14 @@ export function AuthForm({
                         )}
                       </span>
                     </span>
-                    <span className="text-[0.68rem] font-semibold text-fg-2 group-open:hidden">
+                    <span className="text-xs font-semibold text-fg-2 group-open:hidden">
                       {authFormCopy(
                         "domains.auth.components.auth.modal",
                         "ko",
                         "열기"
                       )}
                     </span>
-                    <span className="hidden text-[0.68rem] font-semibold text-fg-2 group-open:inline">
+                    <span className="hidden text-xs font-semibold text-fg-2 group-open:inline">
                       {authFormCopy(
                         "domains.auth.components.auth.modal",
                         "ko",
@@ -641,7 +641,7 @@ export function AuthForm({
                                 )}
                               </button>
                             )}
-                            <span className="text-[0.68rem] text-fg-3">
+                            <span className="text-xs text-fg-3">
                               {authFormCopy(
                                 "domains.auth.components.auth.modal",
                                 "ko",
@@ -690,7 +690,7 @@ export function AuthForm({
                                     <span className="block truncate text-xs font-semibold">
                                       {authAvatarCopy(preset).name}
                                     </span>
-                                    <span className="mt-0.5 block truncate text-[0.68rem] text-fg-3">
+                                    <span className="mt-0.5 block truncate text-xs text-fg-3">
                                       {authAvatarCopy(preset).tone}
                                     </span>
                                   </span>
@@ -955,7 +955,7 @@ export function AuthForm({
             providers.apple ||
             providers.github) && (
             <>
-              <div className="my-4 flex items-center gap-3 text-[0.7rem] text-fg-3">
+              <div className="my-4 flex items-center gap-3 text-xs text-fg-3">
                 <span className="h-px flex-1 bg-line" />
                 {authFormCopy(
                   "domains.auth.components.auth.modal",
@@ -1024,7 +1024,7 @@ export function AuthForm({
                             "Google로 계속하기"
                           )}
                         </span>
-                        <span className="rounded-md border border-line bg-raised px-1.5 py-0.5 text-[0.62rem] font-bold text-fg-3">
+                        <span className="rounded-md border border-line bg-raised px-1.5 py-0.5 text-xs font-bold text-fg-3">
                           {authFormCopy(
                             "domains.auth.components.auth.modal",
                             "ko",
@@ -1032,7 +1032,7 @@ export function AuthForm({
                           )}
                         </span>
                       </div>
-                      <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
+                      <p className="mt-1 text-xs leading-relaxed text-fg-3">
                         {authFormCopy(
                           "domains.auth.components.auth.modal",
                           "ko",
@@ -1045,7 +1045,7 @@ export function AuthForm({
                   <button
                     type="button"
                     onClick={() => signIn("naver")}
-                    className="flex h-12 items-center justify-center gap-1.5 rounded-xl border border-[#03C75A] bg-[#03C75A] text-sm font-bold text-white shadow-sm outline-none transition-[opacity,transform] hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.99]"
+                    className="flex h-12 items-center justify-center gap-1.5 rounded-xl border border-[#03C75A] bg-[#03C75A] text-sm font-bold text-on-scrim shadow-sm outline-none transition-[opacity,transform] hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.99]"
                   >
                     {authFormCopy(
                       "domains.auth.components.auth.modal",
@@ -1059,7 +1059,7 @@ export function AuthForm({
                   <button
                     type="button"
                     onClick={() => signIn("apple")}
-                    className="flex h-12 items-center justify-center gap-2 rounded-xl border border-line-strong bg-black text-sm font-bold text-white shadow-sm outline-none transition-[opacity,transform] hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.99]"
+                    className="flex h-12 items-center justify-center gap-2 rounded-xl border border-line-strong bg-scrim text-sm font-bold text-on-scrim shadow-sm outline-none transition-[opacity,transform] hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.99]"
                   >
                     <span className="text-lg leading-none" aria-hidden="true">
                       
@@ -1071,7 +1071,7 @@ export function AuthForm({
                   <button
                     type="button"
                     onClick={() => signIn("github")}
-                    className="flex h-12 items-center justify-center gap-2 rounded-xl border border-line-strong bg-[oklch(0.22_0.015_70)] text-sm font-bold text-white shadow-sm outline-none transition-[opacity,transform] hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.99]"
+                    className="flex h-12 items-center justify-center gap-2 rounded-xl border border-line-strong bg-[oklch(0.22_0.015_70)] text-sm font-bold text-on-scrim shadow-sm outline-none transition-[opacity,transform] hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.99]"
                   >
                     <Code2 size={17} aria-hidden="true" />
                     {authFormCopy(
@@ -1084,7 +1084,7 @@ export function AuthForm({
               </div>
               {(providers.kakao?.mode === "demo" ||
                 providers.naver?.mode === "demo") && (
-                <p className="mt-2 text-center text-[0.66rem] text-fg-3">
+                <p className="mt-2 text-center text-xs text-fg-3">
                   {authFormCopy(
                     "domains.auth.components.auth.modal",
                     "ko",
@@ -1117,7 +1117,7 @@ export function AuthForm({
               <GuestEntryButton next={guestNext} onDone={onSignedIn} />
             </div>
           ) : null}
-          <div className="mt-4 flex items-start gap-2 text-[0.7rem] leading-relaxed text-fg-3">
+          <div className="mt-4 flex items-start gap-2 text-xs leading-relaxed text-fg-3">
             <LockKeyhole
               size={15}
               aria-hidden="true"

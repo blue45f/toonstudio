@@ -16,7 +16,7 @@ import {
   Cpu,
   Play,
   RotateCcw,
-  Sparkles,
+  Compass,
   Wrench,
   X,
 } from "lucide-react";
@@ -225,7 +225,7 @@ function EngineToolStage({
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-accent">
-                <Sparkles className="h-4 w-4 shrink-0" aria-hidden />
+                <Compass className="h-4 w-4 shrink-0" aria-hidden />
                 <span>{t(sampleAdapter.title[0], sampleAdapter.title[1])}</span>
               </div>
               <p className="text-xs leading-relaxed text-fg-2">{t(sampleAdapter.description[0], sampleAdapter.description[1])}</p>

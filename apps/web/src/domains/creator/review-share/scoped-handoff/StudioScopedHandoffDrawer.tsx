@@ -279,14 +279,14 @@ export function StudioScopedHandoffDrawer({
                       <span className="flex w-full items-center justify-between gap-2 text-sm font-semibold tabular-nums">
                         <span>#{index + 1} · {cut.label}</span>
                         {selected ? (
-                          <span className="rounded bg-accent px-1.5 py-0.5 text-[0.6875rem] text-on-accent">{bt("배정", "Assigned")}</span>
+                          <span className="rounded bg-accent px-1.5 py-0.5 text-xs text-on-accent">{bt("배정", "Assigned")}</span>
                         ) : contextRels ? (
-                          <span className="inline-flex items-center gap-1 rounded border border-line bg-card px-1.5 py-0.5 text-[0.6875rem] text-fg-2">
+                          <span className="inline-flex items-center gap-1 rounded border border-line bg-card px-1.5 py-0.5 text-xs text-fg-2">
                             <Lock className="size-3" aria-hidden="true" />{bt("문맥 ±1 · 읽기 전용", "Context ±1 · Read-only")}
                           </span>
                         ) : null}
                       </span>
-                      <span className="mt-0.5 font-mono text-[0.6875rem] tabular-nums text-fg-3">{cut.cutId} · {cut.width}×{cut.height}</span>
+                      <span className="mt-0.5 font-mono text-xs tabular-nums text-fg-3">{cut.cutId} · {cut.width}×{cut.height}</span>
                     </button>
                   );
                 })}
@@ -311,7 +311,7 @@ export function StudioScopedHandoffDrawer({
                     >
                       <span className="flex w-full items-center justify-between gap-2 text-sm font-semibold">
                         <span>{bt(meta.ko, meta.en)}</span>
-                        <span className="font-mono text-[0.6875rem] text-fg-3">{role}</span>
+                        <span className="font-mono text-xs text-fg-3">{role}</span>
                       </span>
                       <span className="mt-0.5 text-xs text-fg-3">{bt(meta.summaryKo, meta.summaryEn)}</span>
                     </button>
@@ -376,7 +376,7 @@ export function StudioScopedHandoffDrawer({
                     `${issuedEnvelope.cutIds.length} assigned · ${issuedEnvelope.contextCuts.length} read-only context · roles: ${issuedEnvelope.allowedRoles.join(", ")}`,
                   )}
                 </p>
-                <p className="break-all font-mono text-[0.6875rem] text-fg-3">SHA-256 · {issuedEnvelope.envelopeSha256}</p>
+                <p className="break-all font-mono text-xs text-fg-3">SHA-256 · {issuedEnvelope.envelopeSha256}</p>
                 <input readOnly aria-label={bt("어시스턴트 제한 링크", "Assistant scoped handoff link")} data-testid="scoped-handoff-link-input"
                   value={issuedLink} onFocus={(event) => event.currentTarget.select()} className="min-h-11 w-full rounded-lg border border-line bg-card px-3 font-mono text-xs text-fg" />
                 <div className="flex flex-wrap gap-2">
@@ -397,7 +397,7 @@ export function StudioScopedHandoffDrawer({
                   <div className="space-y-1">
                     <p className="font-semibold text-fg">{bt("활성 기준 봉투", "Active reference envelope")} · {issuedEnvelope.title}</p>
                     <p className="tabular-nums">{bt(`배정 컷 ${issuedEnvelope.cutIds.join(", ")} · 만료 ${formatDateTime(issuedEnvelope.expiresAt)}`, `Assigned: ${issuedEnvelope.cutIds.join(", ")} · Expires ${formatDateTime(issuedEnvelope.expiresAt)}`)}</p>
-                    <p className="break-all font-mono text-[0.6875rem] text-fg-3">SHA-256 · {issuedEnvelope.envelopeSha256}</p>
+                    <p className="break-all font-mono text-xs text-fg-3">SHA-256 · {issuedEnvelope.envelopeSha256}</p>
                   </div>
                 ) : (
                   <p>{bt("이 세션에서 발급한 봉투가 없으면 아래에서 기준 제한 링크를 붙여 넣으세요.", "No envelope issued in this session yet. Paste a reference scoped link below.")}</p>
@@ -433,9 +433,9 @@ export function StudioScopedHandoffDrawer({
                     <ShieldAlert className="size-4 shrink-0" aria-hidden="true" />{bt("Fail-Closed 병합 거부", "Fail-Closed Merge Rejected")}
                   </p>
                   <p className="leading-5">{mergePreview.message}</p>
-                  <p className="font-mono text-[0.6875rem] text-fg-2">code: {mergePreview.code}</p>
-                  {mergePreview.offendingCutIds.length > 0 ? <p className="font-mono text-[0.6875rem] tabular-nums text-fg-2">cutIds: {mergePreview.offendingCutIds.join(", ")}</p> : null}
-                  {mergePreview.offendingLayerIds.length > 0 ? <p className="font-mono text-[0.6875rem] tabular-nums text-fg-2">layerIds: {mergePreview.offendingLayerIds.join(", ")}</p> : null}
+                  <p className="font-mono text-xs text-fg-2">code: {mergePreview.code}</p>
+                  {mergePreview.offendingCutIds.length > 0 ? <p className="font-mono text-xs tabular-nums text-fg-2">cutIds: {mergePreview.offendingCutIds.join(", ")}</p> : null}
+                  {mergePreview.offendingLayerIds.length > 0 ? <p className="font-mono text-xs tabular-nums text-fg-2">layerIds: {mergePreview.offendingLayerIds.join(", ")}</p> : null}
                 </div>
               ) : null}
 

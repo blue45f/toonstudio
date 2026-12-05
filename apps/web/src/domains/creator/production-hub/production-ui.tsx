@@ -42,7 +42,7 @@ export function ProductionPill({
   return (
     <span
       className={cn(
-        "inline-flex min-h-6 items-center gap-1 rounded-full border px-2 py-0.5 text-[0.6875rem] font-semibold",
+        "inline-flex min-h-6 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold",
         TONE_CLASSES[tone],
         className,
       )}
@@ -130,7 +130,7 @@ export function ProductionSampleBadge({ label, className }: { readonly label: st
     <span
       data-production-sample-badge="true"
       className={cn(
-        "inline-flex min-h-6 items-center gap-1 rounded-full border border-warn/40 bg-warn/10 px-2 py-0.5 text-[0.6875rem] font-bold text-warn",
+        "inline-flex min-h-6 items-center gap-1 rounded-full border border-warn/40 bg-warn/10 px-2 py-0.5 text-xs font-bold text-warn",
         className,
       )}
     >
@@ -174,7 +174,7 @@ export function ProductionAvatar({
 }) {
   const [photoFailed, setPhotoFailed] = useState(false);
   const showPhoto = Boolean(imageUrl) && !photoFailed;
-  const sizeClass = size === "sm" ? "size-6 text-[0.625rem]" : size === "lg" ? "size-10 text-sm" : "size-8 text-xs";
+  const sizeClass = size === "sm" ? "size-6 text-xs" : size === "lg" ? "size-10 text-sm" : "size-8 text-xs";
   return (
     <span
       aria-hidden="true"
@@ -212,7 +212,7 @@ export function ProductionAvatarStack({
       <span className="flex -space-x-2">
         {visible.map((name) => <ProductionAvatar key={name} name={name} size="sm" />)}
         {hidden > 0 ? (
-          <span aria-hidden="true" className="inline-flex size-6 items-center justify-center rounded-full bg-raised text-[0.625rem] font-bold text-fg-2 ring-2 ring-card">
+          <span aria-hidden="true" className="inline-flex size-6 items-center justify-center rounded-full bg-raised text-xs font-bold text-fg-2 ring-2 ring-card">
             +{hidden}
           </span>
         ) : null}

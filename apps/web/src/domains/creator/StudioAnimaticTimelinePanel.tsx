@@ -113,7 +113,7 @@ const TRANSITION_OPTIONS: readonly { readonly value: StudioAnimaticTransitionKin
 const TRANSITION_SHORT_LABELS: Record<StudioAnimaticTransitionKind, string> = { cut: "컷", fade: "페이드", pan: "팬" };
 
 const fieldClass =
-  "min-h-11 w-full rounded-xl border border-line bg-panel px-2.5 text-[0.7rem] text-fg outline-none transition-colors focus:border-accent disabled:cursor-not-allowed disabled:opacity-45";
+  "min-h-11 w-full rounded-xl border border-line bg-panel px-2.5 text-xs text-fg outline-none transition-colors focus:border-accent disabled:cursor-not-allowed disabled:opacity-45";
 
 function initializePanelState(input: {
   readonly storage: StudioAnimaticStorage | null;
@@ -561,7 +561,7 @@ export function StudioAnimaticTimelinePanel({
             <Play size={15} className="text-accent" aria-hidden />
             웹툰 애니매틱
           </h2>
-          <p className="mt-0.5 text-[0.63rem] leading-relaxed text-fg-3">
+          <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
             페이지와 컷의 타이밍, 카메라 동선을 브라우저에서 검수해요.
           </p>
         </div>
@@ -580,13 +580,13 @@ export function StudioAnimaticTimelinePanel({
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3">
         {workspaceControls}
         {workspaceStatus ? (
-          <p role="status" className="text-[0.7rem] text-fg-3">
+          <p role="status" className="text-xs text-fg-3">
             {workspaceStatus.error ?? (workspaceStatus.busy ? frozenStatus3Text("studio.frozenStatus3.anim.workspaceBusy", "스토리보드와 미디어를 준비하고 저장하는 중…") : frozenStatus3Text("studio.frozenStatus3.anim.workspaceSaved", "스토리보드와 미디어를 이 기기에 저장했어요."))}
           </p>
         ) : (
         <div
           className={cx(
-            "rounded-xl border px-2.5 py-2 text-[0.65rem] leading-relaxed",
+            "rounded-xl border px-2.5 py-2 text-xs leading-relaxed",
             storageUnavailable
               ? "border-warn/35 bg-warn/10 text-warn"
               : panelState.storageStatus === "invalid"
@@ -611,7 +611,7 @@ export function StudioAnimaticTimelinePanel({
         {effectiveReducedMotion ? (
           <p
             role="status"
-            className="flex items-start gap-1.5 rounded-xl border border-warn/35 bg-warn/10 px-2.5 py-2 text-[0.65rem] leading-relaxed text-warn"
+            className="flex items-start gap-1.5 rounded-xl border border-warn/35 bg-warn/10 px-2.5 py-2 text-xs leading-relaxed text-warn"
           >
             <AlertTriangle size={13} className="mt-0.5 shrink-0" aria-hidden />
             시스템의 동작 줄이기 설정에 따라 자동 재생, 전환, 카메라 보간을
@@ -622,7 +622,7 @@ export function StudioAnimaticTimelinePanel({
         {panelState.documentError ? (
           <p
             role="alert"
-            className="rounded-xl border border-bad/35 bg-bad/10 px-2.5 py-2 text-[0.67rem] leading-relaxed text-bad"
+            className="rounded-xl border border-bad/35 bg-bad/10 px-2.5 py-2 text-xs leading-relaxed text-bad"
           >
             {panelState.documentError}
           </p>
@@ -656,7 +656,7 @@ export function StudioAnimaticTimelinePanel({
                           <p className="text-xs font-bold text-fg">
                             {activeSegment.label}
                           </p>
-                          <p className="mt-1 text-[0.65rem] text-fg-3">
+                          <p className="mt-1 text-xs text-fg-3">
                             {activeSegment.cutId
                               ? `컷 ${activeSegment.cutId}`
                               : "페이지 전체"}
@@ -669,7 +669,7 @@ export function StudioAnimaticTimelinePanel({
                   <div className="grid h-full place-items-center text-xs text-fg-3">{frozenStatus3Text("studio.frozenStatus3.anim.emptyNoPreview", "미리 볼 페이지·컷이 없어요.")}</div>
                 )}
                 {sample ? (
-                  <div className="pointer-events-none absolute inset-x-2 bottom-2 flex flex-wrap items-center justify-between gap-1 rounded-lg bg-panel/85 px-2 py-1 text-[0.6rem] tabular-nums text-fg-2 backdrop-blur">
+                  <div className="pointer-events-none absolute inset-x-2 bottom-2 flex flex-wrap items-center justify-between gap-1 rounded-lg bg-panel/85 px-2 py-1 text-xs tabular-nums text-fg-2 backdrop-blur">
                     <span>
                       {TRANSITION_SHORT_LABELS[sample.transitionKind]} · 줌{" "}
                       {sample.camera.zoom.toFixed(2)}×
@@ -755,7 +755,7 @@ export function StudioAnimaticTimelinePanel({
                   />
                 </div>
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[0.63rem] tabular-nums text-fg-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums text-fg-3">
                 <span>
                   {formatDuration(safePlayheadMs)} /{" "}
                   {formatDuration(plan.totalDurationMs)}
@@ -769,10 +769,10 @@ export function StudioAnimaticTimelinePanel({
 
             <section aria-label="모바일 가로 스크롤 애니매틱 타임라인">
               <div className="mb-1.5 flex items-center justify-between gap-2">
-                <p className="text-[0.68rem] font-semibold text-fg">
+                <p className="text-xs font-semibold text-fg">
                   페이지·컷 타임라인
                 </p>
-                <span className="text-[0.6rem] text-fg-3">
+                <span className="text-xs text-fg-3">
                   좌우로 밀어 탐색
                 </span>
               </div>
@@ -805,14 +805,14 @@ export function StudioAnimaticTimelinePanel({
                         style={{ width: timelineCardWidth(durationMs) }}
                       >
                         {renderShotThumbnail?.(segment)}
-                        <span className="block truncate text-[0.68rem] font-semibold text-fg">
+                        <span className="block truncate text-xs font-semibold text-fg">
                           {segment.label}
                         </span>
-                        <span className="mt-1 block text-[0.6rem] tabular-nums text-fg-3">
+                        <span className="mt-1 block text-xs tabular-nums text-fg-3">
                           {formatDuration(durationMs)} ·{" "}
                           {TRANSITION_SHORT_LABELS[segment.transition.kind]}
                         </span>
-                        <span className="mt-1 block text-[0.58rem] text-fg-3">
+                        <span className="mt-1 block text-xs text-fg-3">
                           cue {segment.cues.length}개 ·{" "}
                           {segmentPlan
                             ? `${segmentPlan.startFrame + 1}–${segmentPlan.endFrame + 1}f`
@@ -848,7 +848,7 @@ export function StudioAnimaticTimelinePanel({
               aria-label="애니매틱 전체 설정"
               className="grid gap-2 rounded-xl border border-line bg-card/45 p-2.5 sm:grid-cols-2"
             >
-              <label className="space-y-1 text-[0.66rem] font-medium text-fg-3">
+              <label className="space-y-1 text-xs font-medium text-fg-3">
                 미리보기 FPS
                 <select
                   value={animatic.fps}
@@ -876,7 +876,7 @@ export function StudioAnimaticTimelinePanel({
                   ))}
                 </select>
               </label>
-              <label className="space-y-1 text-[0.66rem] font-medium text-fg-3">
+              <label className="space-y-1 text-xs font-medium text-fg-3">
                 미리보기 방식
                 <select
                   value={animatic.previewMode}
@@ -896,7 +896,7 @@ export function StudioAnimaticTimelinePanel({
                   <option value="vertical-scroll">세로 스크롤</option>
                 </select>
               </label>
-              <div className="rounded-xl border border-line bg-panel px-2.5 py-2 text-[0.63rem] leading-relaxed text-fg-3 sm:col-span-2">
+              <div className="rounded-xl border border-line bg-panel px-2.5 py-2 text-xs leading-relaxed text-fg-3 sm:col-span-2">
                 <p className="flex items-center gap-1 font-semibold text-fg-2">
                   <Gauge size={12} aria-hidden />
                   예산
@@ -914,10 +914,10 @@ export function StudioAnimaticTimelinePanel({
                 className="space-y-3 rounded-xl border border-line bg-card/45 p-2.5"
               >
                 <div>
-                  <p className="truncate text-[0.72rem] font-bold text-fg">
+                  <p className="truncate text-xs font-bold text-fg">
                     {selectedSegment.label}
                   </p>
-                  <p className="mt-0.5 text-[0.6rem] text-fg-3">
+                  <p className="mt-0.5 text-xs text-fg-3">
                     {selectedSegment.pageId}
                     {selectedSegment.cutId
                       ? ` · ${selectedSegment.cutId}`
@@ -926,7 +926,7 @@ export function StudioAnimaticTimelinePanel({
                 </div>
 
                 <div className="grid gap-2 sm:grid-cols-3">
-                  <label className="space-y-1 text-[0.66rem] font-medium text-fg-3">
+                  <label className="space-y-1 text-xs font-medium text-fg-3">
                     Hold (ms)
                     <input
                       type="number"
@@ -949,7 +949,7 @@ export function StudioAnimaticTimelinePanel({
                       className={fieldClass}
                     />
                   </label>
-                  <label className="space-y-1 text-[0.66rem] font-medium text-fg-3">
+                  <label className="space-y-1 text-xs font-medium text-fg-3">
                     전환
                     <select
                       value={selectedSegment.transition.kind}
@@ -977,7 +977,7 @@ export function StudioAnimaticTimelinePanel({
                       ))}
                     </select>
                   </label>
-                  <label className="space-y-1 text-[0.66rem] font-medium text-fg-3">
+                  <label className="space-y-1 text-xs font-medium text-fg-3">
                     전환 길이 (ms)
                     <input
                       type="number"
@@ -1008,7 +1008,7 @@ export function StudioAnimaticTimelinePanel({
                 </div>
 
                 <div className="space-y-2 border-t border-line/60 pt-3">
-                  <p className="flex items-center gap-1 text-[0.68rem] font-semibold text-fg">
+                  <p className="flex items-center gap-1 text-xs font-semibold text-fg">
                     <ZoomIn size={12} aria-hidden />
                     카메라 시작·끝 키프레임
                   </p>
@@ -1023,7 +1023,7 @@ export function StudioAnimaticTimelinePanel({
                         key={endpoint}
                         className="grid gap-2 rounded-xl border border-line bg-panel/65 p-2 sm:grid-cols-3"
                       >
-                        <legend className="px-1 text-[0.62rem] font-semibold text-fg-3">
+                        <legend className="px-1 text-xs font-semibold text-fg-3">
                           {endpoint === "start" ? "시작" : "끝"}
                         </legend>
                         {(
@@ -1035,7 +1035,7 @@ export function StudioAnimaticTimelinePanel({
                         ).map(([field, label, min, max, step]) => (
                           <label
                             key={field}
-                            className="space-y-1 text-[0.62rem] text-fg-3"
+                            className="space-y-1 text-xs text-fg-3"
                           >
                             {label}
                             <input
@@ -1070,7 +1070,7 @@ export function StudioAnimaticTimelinePanel({
 
                 <div className="space-y-2 border-t border-line/60 pt-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="flex items-center gap-1 text-[0.68rem] font-semibold text-fg">
+                    <p className="flex items-center gap-1 text-xs font-semibold text-fg">
                       <Captions size={12} aria-hidden />
                       대사·효과음 cue ({selectedSegment.cues.length}/
                       {STUDIO_ANIMATIC_MAX_CUES_PER_SEGMENT})
@@ -1100,7 +1100,7 @@ export function StudioAnimaticTimelinePanel({
                             selectedSegment.cues.length
                             >= STUDIO_ANIMATIC_MAX_CUES_PER_SEGMENT
                           }
-                          className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-line bg-panel px-2.5 text-[0.65rem] font-medium text-fg-2 transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-45"
+                          className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-line bg-panel px-2.5 text-xs font-medium text-fg-2 transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-45"
                         >
                           {kind === "dialogue" ? (
                             <MessageSquareText size={12} aria-hidden />
@@ -1113,7 +1113,7 @@ export function StudioAnimaticTimelinePanel({
                     </div>
                   </div>
                   {selectedSegment.cues.length === 0 ? (
-                    <p className="rounded-xl border border-dashed border-line px-2.5 py-3 text-center text-[0.64rem] text-fg-3">
+                    <p className="rounded-xl border border-dashed border-line px-2.5 py-3 text-center text-xs text-fg-3">
                       cue는 소리를 재생하지 않고 타이밍 메타데이터만 보여 줘요.
                     </p>
                   ) : (
@@ -1241,7 +1241,7 @@ export function StudioAnimaticTimelinePanel({
           <p
             role={notice.tone === "bad" ? "alert" : "status"}
             className={cx(
-              "rounded-xl border px-2.5 py-2 text-[0.65rem] leading-relaxed",
+              "rounded-xl border px-2.5 py-2 text-xs leading-relaxed",
               notice.tone === "good"
                 ? "border-good/35 bg-good/10 text-good"
                 : notice.tone === "bad"
@@ -1259,7 +1259,7 @@ export function StudioAnimaticTimelinePanel({
           <button
             type="button"
             onClick={resetFromPages}
-            className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-line bg-panel px-2.5 text-[0.66rem] font-medium text-fg-2 transition-colors hover:bg-raised"
+            className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-line bg-panel px-2.5 text-xs font-medium text-fg-2 transition-colors hover:bg-raised"
           >
             <RefreshCcw size={12} aria-hidden />
             페이지·컷 다시 불러오기
@@ -1280,7 +1280,7 @@ export function StudioAnimaticTimelinePanel({
               htmlFor={importInputId}
               aria-disabled={importBusy}
               className={cx(
-                "inline-flex min-h-11 cursor-pointer items-center justify-center gap-1 rounded-xl border border-line bg-panel px-2.5 text-[0.66rem] font-medium text-fg-2 transition-colors hover:bg-raised",
+                "inline-flex min-h-11 cursor-pointer items-center justify-center gap-1 rounded-xl border border-line bg-panel px-2.5 text-xs font-medium text-fg-2 transition-colors hover:bg-raised",
                 importBusy && "pointer-events-none opacity-50"
               )}
             >
@@ -1291,14 +1291,14 @@ export function StudioAnimaticTimelinePanel({
               type="button"
               onClick={downloadExport}
               disabled={!animatic}
-              className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-line bg-panel px-2.5 text-[0.66rem] font-medium text-fg-2 transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-line bg-panel px-2.5 text-xs font-medium text-fg-2 transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-45"
             >
               <Download size={12} aria-hidden />
               JSON 내보내기
             </button>
           </div>
         </div>
-        <p className="mt-1.5 flex items-center gap-1 text-[0.58rem] leading-relaxed text-fg-3">
+        <p className="mt-1.5 flex items-center gap-1 text-xs leading-relaxed text-fg-3">
           <Check size={10} aria-hidden />
           편집 결정과 cue만 저장하고, 이미지와 음성, 영상 데이터는 복제하지 않아요.
         </p>

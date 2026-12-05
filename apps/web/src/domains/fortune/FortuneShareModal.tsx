@@ -183,7 +183,7 @@ export function FortuneShareModal({
 
   return (
     <div
-      className="fixed inset-0 z-[120] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[120] flex items-center justify-center bg-scrim/70 p-4 backdrop-blur-sm"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -228,7 +228,7 @@ export function FortuneShareModal({
             type="button"
             onClick={handleSave}
             disabled={busy}
-            className="flex flex-col items-center gap-1 rounded-xl border border-line bg-card py-2.5 text-[11px] font-bold text-fg-2 transition-colors hover:bg-raised disabled:opacity-50"
+            className="flex flex-col items-center gap-1 rounded-xl border border-line bg-card py-2.5 text-xs font-bold text-fg-2 transition-colors hover:bg-raised disabled:opacity-50"
           >
             <Download className="h-4 w-4" />
             이미지 저장
@@ -237,7 +237,7 @@ export function FortuneShareModal({
             type="button"
             onClick={handleShare}
             disabled={busy}
-            className="flex flex-col items-center gap-1 rounded-xl bg-accent py-2.5 text-[11px] font-bold text-on-accent transition-colors hover:bg-accent-2 disabled:opacity-50"
+            className="flex flex-col items-center gap-1 rounded-xl bg-accent py-2.5 text-xs font-bold text-on-accent transition-colors hover:bg-accent-2 disabled:opacity-50"
           >
             <Share2 className="h-4 w-4" />
             공유하기
@@ -246,7 +246,7 @@ export function FortuneShareModal({
             type="button"
             onClick={copyLink}
             disabled={busy}
-            className="flex flex-col items-center gap-1 rounded-xl border border-line bg-card py-2.5 text-[11px] font-bold text-fg-2 transition-colors hover:bg-raised disabled:opacity-50"
+            className="flex flex-col items-center gap-1 rounded-xl border border-line bg-card py-2.5 text-xs font-bold text-fg-2 transition-colors hover:bg-raised disabled:opacity-50"
           >
             {copied ? (
               <Check className="h-4 w-4 text-good" />
@@ -257,7 +257,7 @@ export function FortuneShareModal({
           </button>
         </div>
         {busy && (
-          <p className="text-center text-[11px] text-fg-3">
+          <p className="text-center text-xs text-fg-3">
             이미지를 만드는 중…
           </p>
         )}

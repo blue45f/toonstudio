@@ -33,7 +33,7 @@ import { cn } from "@/shared/lib/utils";
 const CATEGORY_ORDER: ToneCategory[] = ["dot", "line", "gradient", "crosshatch"];
 
 // 그룹 헤더 — 인스펙터 다른 패널과 같은 소제목 토큰.
-const GROUP_HEADING = "text-[0.66rem] font-semibold text-fg-3 uppercase tracking-wider";
+const GROUP_HEADING = "text-xs font-semibold text-fg-3 uppercase tracking-wider";
 
 // 스와치 — CSP 톤 팔레트처럼 패턴 면이 주인공, 카드 프레임은 warm-ink.
 const SWATCH_CLASS =
@@ -105,7 +105,7 @@ export function StudioTonePanel({
                     }}
                     className={cn(SWATCH_CLASS)}
                   />
-                  <span className="text-center text-[10px] font-medium leading-tight text-fg-2">
+                  <span className="text-center text-xs font-medium leading-tight text-fg-2">
                     {preset.label}
                   </span>
                 </div>
@@ -120,13 +120,13 @@ export function StudioTonePanel({
       >
         <summary className="flex min-h-11 cursor-pointer items-center justify-between font-semibold text-fg">
           <span>맞춤 망선·각도·농도 톤 만들기</span>
-          <span className="tabular-nums text-[0.65rem] text-fg-3">
+          <span className="tabular-nums text-xs text-fg-3">
             {customTone.lines}선 · {customTone.angle}°
           </span>
         </summary>
         <div className="space-y-2 border-t border-line/60 pt-2">
           <ScreentoneLayerPanel value={customTone} onChange={setCustomTone} />
-          <div className="flex items-center justify-between gap-1.5 rounded-lg border border-line/60 bg-canvas/70 px-2 py-1.5 text-[11px] text-fg-2">
+          <div className="flex items-center justify-between gap-1.5 rounded-lg border border-line/60 bg-canvas/70 px-2 py-1.5 text-xs text-fg-2">
             <span className="tabular-nums">
               무늬 이동 ({patternPhase.patternOffsetX.toFixed(1)}, {patternPhase.patternOffsetY.toFixed(1)}px)
             </span>

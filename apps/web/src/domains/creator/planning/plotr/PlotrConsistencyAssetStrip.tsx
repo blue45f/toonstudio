@@ -299,7 +299,7 @@ export function PlotrConsistencyAssetStrip({
                     <strong className="font-semibold text-fg">
                       {isEmpty ? `+ ${asset.name}` : asset.name}
                     </strong>
-                    <span className="ml-1.5 text-[11px] text-fg-3">
+                    <span className="ml-1.5 text-xs text-fg-3">
                       {PLOTR_ASSET_CATEGORY_LABELS[asset.category]}
                       {isEmpty ? " · 비어 있음(눌러서 채우기)" : isReferenced ? " · 참조 중" : ""}
                     </span>
@@ -319,7 +319,7 @@ export function PlotrConsistencyAssetStrip({
                   }
                   data-testid={`plotr-asset-clear-${asset.id}`}
                   onClick={() => handleRemoveOrClearAsset(asset.id)}
-                  className="inline-flex min-h-11 items-center justify-center gap-1 rounded-lg px-2 text-[11px] font-medium text-fg-3 hover:bg-raised hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  className="inline-flex min-h-11 items-center justify-center gap-1 rounded-lg px-2 text-xs font-medium text-fg-3 hover:bg-raised hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   <X className="size-3.5" aria-hidden="true" />
                   <span>{isEmpty ? "삭제" : "비우기"}</span>

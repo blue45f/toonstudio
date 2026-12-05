@@ -6,7 +6,7 @@ import {
   Download,
   FileJson,
   Upload,
-  WandSparkles,
+  Layers,
 } from "lucide-react";
 import { useMemo, useState, type ReactElement } from "react";
 
@@ -182,7 +182,7 @@ export function StudioShortcutProfileManagerSection({
         </span>
         <span
           className={cn(
-            "rounded-full border px-2 py-0.5 text-[0.65rem] font-semibold",
+            "rounded-full border px-2 py-0.5 text-xs font-semibold",
             conflictReport.errorCount > 0
               ? "border-warn/50 bg-warn/15 text-fg"
               : "border-line bg-panel text-fg-2",
@@ -197,7 +197,7 @@ export function StudioShortcutProfileManagerSection({
       <div className="mt-3 space-y-3 border-t border-line/60 pt-3">
         {/* 기본 제공 프로필 프리셋 */}
         <div className="space-y-1.5">
-          <p className="text-[0.7rem] font-semibold text-fg-2">프로필 프리셋</p>
+          <p className="text-xs font-semibold text-fg-2">프로필 프리셋</p>
           <div className="grid gap-1.5 sm:grid-cols-3" role="group" aria-label="단축키·퀵 다이얼 프로필 프리셋">
             {BUILTIN_SHORTCUT_AND_DIAL_PROFILES.map((preset) => {
               const selected = effectiveProfile.id === preset.id;
@@ -217,7 +217,7 @@ export function StudioShortcutProfileManagerSection({
                   )}
                 >
                   <span className="text-xs font-semibold text-fg">{preset.name}</span>
-                  <span className="mt-0.5 line-clamp-2 text-[0.66rem] leading-snug text-fg-3">
+                  <span className="mt-0.5 line-clamp-2 text-xs leading-snug text-fg-3">
                     {preset.descriptionKo}
                   </span>
                 </button>
@@ -250,15 +250,15 @@ export function StudioShortcutProfileManagerSection({
                     STUDIO_FOCUS_RING,
                   )}
                 >
-                  <WandSparkles size={13} className="text-warn" aria-hidden="true" />
+                  <Layers size={13} className="text-warn" aria-hidden="true" />
                   <span>충돌 자동 정리</span>
                 </button>
               ) : null}
             </div>
-            <ul className="mt-2 space-y-1 text-[0.68rem] text-fg-2">
+            <ul className="mt-2 space-y-1 text-xs text-fg-2">
               {conflictReport.items.map((item) => (
                 <li key={`${item.severity}-${item.chordKey}`} className="flex flex-wrap items-baseline gap-1.5">
-                  <kbd className="rounded border border-line-strong bg-panel px-1.5 py-0.5 font-mono text-[0.65rem] font-semibold text-fg">
+                  <kbd className="rounded border border-line-strong bg-panel px-1.5 py-0.5 font-mono text-xs font-semibold text-fg">
                     {item.displayChord}
                   </kbd>
                   <span className="font-semibold text-fg">
@@ -270,7 +270,7 @@ export function StudioShortcutProfileManagerSection({
             </ul>
           </div>
         ) : (
-          <p className="rounded-xl border border-line bg-panel/70 px-3 py-2 text-[0.7rem] text-fg-2">
+          <p className="rounded-xl border border-line bg-panel/70 px-3 py-2 text-xs text-fg-2">
             현재 단축키와 8방향 다이얼 호출키({formatStudioShortcutChord(effectiveProfile.dialTriggerShortcut)})에 충돌이 없어요.
           </p>
         )}
@@ -280,7 +280,7 @@ export function StudioShortcutProfileManagerSection({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="text-xs font-semibold text-fg">상황별 8방향 퀵 다이얼 설정</p>
-              <p className="text-[0.68rem] text-fg-3">
+              <p className="text-xs text-fg-3">
                 드로잉, 선화, 3D 배경, 식자, 검수 5개 상황마다 8방향 슬롯과 데드존 반경을 조정해요.
               </p>
             </div>
@@ -299,7 +299,7 @@ export function StudioShortcutProfileManagerSection({
           </div>
 
           <div className="grid gap-2 sm:grid-cols-3">
-            <label className="block rounded-lg border border-line bg-card px-2.5 py-2 text-[0.68rem] text-fg-2">
+            <label className="block rounded-lg border border-line bg-card px-2.5 py-2 text-xs text-fg-2">
               <span className="font-semibold text-fg">호출 단축키</span>
               <input
                 type="text"
@@ -319,7 +319,7 @@ export function StudioShortcutProfileManagerSection({
               />
             </label>
 
-            <label className="block rounded-lg border border-line bg-card px-2.5 py-2 text-[0.68rem] text-fg-2">
+            <label className="block rounded-lg border border-line bg-card px-2.5 py-2 text-xs text-fg-2">
               <span className="flex items-center justify-between font-semibold text-fg">
                 <span>데드존 반경</span>
                 <span className="tabular-nums text-accent">{effectiveProfile.dialDeadzonePx}px</span>
@@ -342,7 +342,7 @@ export function StudioShortcutProfileManagerSection({
               />
             </label>
 
-            <label className="block rounded-lg border border-line bg-card px-2.5 py-2 text-[0.68rem] text-fg-2">
+            <label className="block rounded-lg border border-line bg-card px-2.5 py-2 text-xs text-fg-2">
               <span className="flex items-center justify-between font-semibold text-fg">
                 <span>경계 떨림 보정</span>
                 <span className="tabular-nums text-accent">±{effectiveProfile.dialHysteresisDeg}°</span>
@@ -448,7 +448,7 @@ export function StudioShortcutProfileManagerSection({
 
           {jsonEditorOpen ? (
             <div className="space-y-2 rounded-xl border border-line bg-panel p-2.5">
-              <label className="block text-[0.7rem] font-semibold text-fg-2">
+              <label className="block text-xs font-semibold text-fg-2">
                 <span>단축키·8방향 다이얼 프로필 JSON</span>
                 <textarea
                   rows={6}
@@ -457,7 +457,7 @@ export function StudioShortcutProfileManagerSection({
                   onChange={(event) => setJsonBuffer(event.target.value)}
                   placeholder='{"schemaVersion": 1, "name": "내 단축키 프로필", ...}'
                   className={cn(
-                    "mt-1.5 w-full rounded-lg border border-line-strong bg-card p-2 font-mono text-[0.7rem] text-fg",
+                    "mt-1.5 w-full rounded-lg border border-line-strong bg-card p-2 font-mono text-xs text-fg",
                     STUDIO_FOCUS_RING,
                   )}
                 />
@@ -492,7 +492,7 @@ export function StudioShortcutProfileManagerSection({
         <p
           role="status"
           aria-live="polite"
-          className={cn("text-[0.7rem] text-fg-2", !statusMessage && "sr-only")}
+          className={cn("text-xs text-fg-2", !statusMessage && "sr-only")}
         >
           {statusMessage}
         </p>

@@ -3,7 +3,7 @@
  * Calm Atelier 시맨틱 토큰 전용 (원시 색상 0건 · 명시적 전이 속성만 사용 · 460줄 이하 · 모든 props optional · KO/EN).
  */
 
-import { Activity, Cpu, FileCode2, HardDrive, History, Layers, Play, Sparkles } from "lucide-react";
+import { Activity, Cpu, FileCode2, HardDrive, History, Layers, Play, Compass } from "lucide-react";
 import { useCallback, useId, useMemo, useState, type ReactElement } from "react";
 
 import { useI18n } from "@/shared/lib/i18n";
@@ -295,7 +295,7 @@ export function StudioWasm64EngineHubPanel({
         <article className="space-y-2.5 rounded-lg border border-line bg-card p-3" data-testid="wasm64-filter-card">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-fg">
-              <Sparkles className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+              <Compass className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
               <span>{pick("고속 필터 · ARAP/MLS 워프 커널", "High-Speed Filter & ARAP/MLS Warp")}</span>
             </div>
             <span className="text-xs text-fg-2 tabular-nums" data-testid="wasm64-filter-elapsed">{filterResult.elapsedMs.toFixed(2)} ms</span>

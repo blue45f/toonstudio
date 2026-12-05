@@ -4,7 +4,7 @@
  */
 
 import { useMemo, useState } from "react";
-import { CheckCircle2, GitMerge, Lock, Sparkles } from "lucide-react";
+import { CheckCircle2, GitMerge, Lock, Compass } from "lucide-react";
 
 import {
   evaluateMultiHomingBriefSync,
@@ -73,7 +73,7 @@ export function CollaborationMultiHomingBriefSuite({
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1 rounded-full border border-accent/40 bg-accent/10 px-2.5 py-0.5 text-xs font-bold text-accent">
-              <Sparkles className="size-3.5" aria-hidden="true" />
+              <Compass className="size-3.5" aria-hidden="true" />
               {bt("Asana Multi-Homing · Notion Synced Block 내재화", "Asana Multi-Homing · Notion Synced Block")}
             </span>
             <span
@@ -122,7 +122,7 @@ export function CollaborationMultiHomingBriefSuite({
                   aria-pressed={board.synced}
                   data-testid={`toggle-multi-home-${board.id}`}
                   onClick={() => toggleBoard(board.id)}
-                  className={`rounded-lg border px-2 py-0.5 text-[0.6875rem] font-bold ${
+                  className={`rounded-lg border px-2 py-0.5 text-xs font-bold ${
                     board.synced
                       ? "border-good/40 bg-good/10 text-good"
                       : "border-line bg-panel text-fg-3"
@@ -131,16 +131,16 @@ export function CollaborationMultiHomingBriefSuite({
                   {board.synced ? bt("동기화 켜짐", "Synced") : bt("동기화 끔", "Off")}
                 </button>
               </div>
-              <p className="mt-1.5 text-[0.6875rem] leading-4 text-fg-2">
+              <p className="mt-1.5 text-xs leading-4 text-fg-2">
                 <Lock className="mr-1 inline size-3 text-accent" aria-hidden="true" />
                 {bt(board.permissionBoundaryKo, board.permissionBoundaryEn)}
               </p>
             </div>
             <div className="mt-2.5 flex items-center justify-between border-t border-line/60 pt-2">
-              <span className="font-mono text-[0.6875rem] text-fg-3">{board.routePath}</span>
+              <span className="font-mono text-xs text-fg-3">{board.routePath}</span>
               <Link
                 href={board.routePath}
-                className="text-[0.6875rem] font-bold text-accent hover:underline"
+                className="text-xs font-bold text-accent hover:underline"
               >
                 {bt("보드 열기 →", "Open board →")}
               </Link>

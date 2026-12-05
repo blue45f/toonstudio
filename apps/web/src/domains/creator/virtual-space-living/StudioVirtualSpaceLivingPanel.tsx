@@ -5,7 +5,7 @@
  * - 6종 사전 베이크 WebP 썸네일(`<img>`), Calm Atelier 시맨틱 토큰 전용(원시 색·Web Storage·props `= {}` 금지).
  */
 
-import { Clock, CloudRain, Compass, Grid2x2, Pause, Play, RotateCcw, RotateCw, SkipForward, Sparkles, Sun, Timer, Trash2, UserCheck, Users } from "lucide-react";
+import { Clock, CloudRain, Compass, Grid2x2, Pause, Play, RotateCcw, RotateCw, SkipForward, Layers, Sun, Timer, Trash2, UserCheck, Users } from "lucide-react";
 import { useEffect, useId, useMemo, useState, type ReactElement } from "react";
 
 import { useLivingPanelCopy } from "./living-panel-copy";
@@ -117,7 +117,7 @@ interface SlotSelectProps {
 function AvatarSlotSelect({ id, label, value, options, onChange }: SlotSelectProps): ReactElement {
   return (
     <div className="space-y-1">
-      <label htmlFor={id} className="text-[11px] font-medium text-fg-2 [word-break:keep-all]">{label}</label>
+      <label htmlFor={id} className="text-xs font-medium text-fg-2 [word-break:keep-all]">{label}</label>
       <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className={SELECT_CLASS}>
         {options.map((opt) => (
           <option key={opt.id} value={opt.id}>{opt.label}</option>
@@ -284,7 +284,7 @@ export function StudioVirtualSpaceLivingPanel({
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2.5 py-1 font-medium text-fg [word-break:keep-all]">
-            <Sparkles className="size-3.5 text-accent" aria-hidden="true" />
+            <Layers className="size-3.5 text-accent" aria-hidden="true" />
             {copy(activeRoom.nameKo)}
           </span>
           <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 font-medium tabular-nums [word-break:keep-all] ${lightingProfile.semanticBadgeClass}`}>
@@ -321,7 +321,7 @@ export function StudioVirtualSpaceLivingPanel({
                 {STAGE_PEERS.map((peer) => (
                   <g key={peer.id} transform={`translate(${peer.position.x}, ${peer.position.y})`}>
                     <circle r={12} className="fill-card stroke-cool" strokeWidth={1.5} />
-                    <text y={25} textAnchor="middle" className="fill-fg-2 text-[10px] font-medium">{copy(peer.labelKo)}</text>
+                    <text y={25} textAnchor="middle" className="fill-fg-2 text-xs font-medium">{copy(peer.labelKo)}</text>
                   </g>
                 ))}
                 {sprite.afterimageTrail.map((ghost, idx) => (
@@ -344,19 +344,19 @@ export function StudioVirtualSpaceLivingPanel({
             </div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               <div className="rounded-lg border border-line bg-card p-2.5">
-                <p className="text-[11px] text-fg-3">{copy("관성 속도 · 8방위")}</p>
+                <p className="text-xs text-fg-3">{copy("관성 속도 · 8방위")}</p>
                 <p data-testid="telemetry-speed" className="text-sm font-bold text-fg tabular-nums">{sprite.speedPxPerSec.toFixed(1)} px/s · {copy(OCTANT_LABEL_KO[sprite.facingOctant])}</p>
               </div>
               <div className="rounded-lg border border-line bg-card p-2.5">
-                <p className="text-[11px] text-fg-3">{copy("스쿼시·스트레치 (부피)")}</p>
+                <p className="text-xs text-fg-3">{copy("스쿼시·스트레치 (부피)")}</p>
                 <p data-testid="telemetry-squash" className="text-sm font-bold text-accent tabular-nums">{sprite.squashStretch.scaleX.toFixed(3)}×{sprite.squashStretch.scaleY.toFixed(3)} = {sprite.squashStretch.volumeProduct.toFixed(3)}</p>
               </div>
               <div className="rounded-lg border border-line bg-card p-2.5">
-                <p className="text-[11px] text-fg-3">{copy("시선각 · 눈꺼풀")}</p>
+                <p className="text-xs text-fg-3">{copy("시선각 · 눈꺼풀")}</p>
                 <p data-testid="telemetry-gaze" className="text-sm font-bold text-fg tabular-nums">{sprite.gaze.gazeAngleDeg.toFixed(1)}° · {Math.round(sprite.blink.eyelidOpenness * 100)}%</p>
               </div>
               <div className="rounded-lg border border-line bg-card p-2.5">
-                <p className="text-[11px] text-fg-3">{copy("2차 스프링 변위")}</p>
+                <p className="text-xs text-fg-3">{copy("2차 스프링 변위")}</p>
                 <p data-testid="telemetry-spring" className="text-sm font-bold text-fg tabular-nums">{copy(`헤어 ${hairLagPx} / 망토 ${capeLagPx} px`)}</p>
               </div>
             </div>
@@ -455,7 +455,7 @@ export function StudioVirtualSpaceLivingPanel({
                   className={timeOfDay === prof.id ? BTN_ACTIVE : BTN_OUTLINE}
                 >
                   <span>{copy(prof.shortLabelKo)}</span>
-                  <span className="text-[11px] opacity-80 tabular-nums">{prof.colorTemperatureK}K</span>
+                  <span className="text-xs opacity-80 tabular-nums">{prof.colorTemperatureK}K</span>
                 </button>
               ))}
             </div>
@@ -529,12 +529,12 @@ export function StudioVirtualSpaceLivingPanel({
                   return (
                     <button key={sector.id} type="button" data-testid={`emote-sector-${sector.index}`} aria-label={copy(sector.ariaLabelKo)} onClick={() => handleTriggerRadialSector(sector.index, performance.now())} className={`flex-col py-2 ${wheelState.activeSectorIndex === sector.index ? BTN_ACTIVE : BTN_OUTLINE}`}>
                       <span className="text-xs font-semibold">{copy(sector.labelKo)}</span>
-                      <span className="text-[11px] opacity-80 tabular-nums">{cooldownMs > 0 ? copy(`대기 ${(cooldownMs / 1000).toFixed(1)}s`) : `${copy(sector.clockPositionKo)} · ${sector.centerAngleDeg}°`}</span>
+                      <span className="text-xs opacity-80 tabular-nums">{cooldownMs > 0 ? copy(`대기 ${(cooldownMs / 1000).toFixed(1)}s`) : `${copy(sector.clockPositionKo)} · ${sector.centerAngleDeg}°`}</span>
                     </button>
                   );
                 })}
               </div>
-              <p className="text-[11px] text-fg-3 [word-break:keep-all]">
+              <p className="text-xs text-fg-3 [word-break:keep-all]">
                 {copy("누적 발동")} <span className="font-semibold text-fg tabular-nums">{wheelState.triggerCount}</span>{copy("회 · 각 섹터 클릭 시 연결된 VFX 파티클이 함께 방출되며 개별 쿨다운이 적용돼요.")}
               </p>
             </div>
@@ -565,9 +565,9 @@ export function StudioVirtualSpaceLivingPanel({
                   <div className="space-y-1 p-2.5">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold text-fg [word-break:keep-all]">{copy(room.nameKo)}</span>
-                      <span className="text-[11px] text-fg-3 tabular-nums">{copy(`${room.capacityCount}인`)}</span>
+                      <span className="text-xs text-fg-3 tabular-nums">{copy(`${room.capacityCount}인`)}</span>
                     </div>
-                    <p className="text-[11px] text-fg-2 [word-break:keep-all]">{copy(room.subtitleKo)}</p>
+                    <p className="text-xs text-fg-2 [word-break:keep-all]">{copy(room.subtitleKo)}</p>
                   </div>
                 </button>
               ))}
@@ -581,7 +581,7 @@ export function StudioVirtualSpaceLivingPanel({
                   <UserCheck className="size-3.5 text-accent" aria-hidden="true" />
                   {copy("6슬롯 레이어드 아바타 커스터마이저")}
                 </h3>
-                <span className="text-[11px] text-fg-3 tabular-nums">{copy(`활성 레이어 ${avatarLayers.length}층`)}</span>
+                <span className="text-xs text-fg-3 tabular-nums">{copy(`활성 레이어 ${avatarLayers.length}층`)}</span>
               </div>
               <div className="grid grid-cols-2 gap-2.5">
                 <AvatarSlotSelect id={`${uid}-hair`} label={copy("1. 헤어")} value={avatar.hair} options={AVATAR_HAIR_OPTIONS.map((o) => ({ id: o.id, label: copy(o.labelKo) }))} onChange={(v) => setAvatar((p) => ({ ...p, hair: v }))} />
@@ -623,7 +623,7 @@ export function StudioVirtualSpaceLivingPanel({
                     </button>
                   ))}
                 </div>
-                <p data-testid="protagonist-status" className="text-[11px] text-fg-2 [word-break:keep-all]">
+                <p data-testid="protagonist-status" className="text-xs text-fg-2 [word-break:keep-all]">
                   {copy(avatar.protagonistImport.active
                     ? `예시 선택: ${avatar.protagonistImport.characterNameKo} (${avatar.protagonistImport.workTitleKo} · ${avatar.protagonistImport.signaturePropKo})`
                     : "현재 기본 커스텀 아바타를 사용 중이에요.")}
@@ -688,7 +688,7 @@ export function StudioVirtualSpaceLivingPanel({
                         data-testid={`grid-cell-${col}-${row}`}
                         aria-label={copy(`책상 격자 ${col}열 ${row}행 ${occupant ? "가구 점유됨" : "비어 있음"}`)}
                         onClick={() => handleGridCellClick(col, row)}
-                        className={`h-6 cursor-pointer rounded-sm border text-[9px] font-semibold transition-colors motion-reduce:transition-none ${FOCUS_RING} ${
+                        className={`h-6 cursor-pointer rounded-sm border text-xs font-semibold transition-colors motion-reduce:transition-none ${FOCUS_RING} ${
                           isSel ? "border-accent bg-accent text-on-accent" : occupant ? "border-accent/40 bg-accent-soft text-accent" : "border-line/60 bg-card text-fg-3 hover:bg-raised"
                         }`}
                       >
@@ -705,7 +705,7 @@ export function StudioVirtualSpaceLivingPanel({
                     <Timer className="size-3.5 text-good" aria-hidden="true" />
                     {copy("로컬 뽀모도로 예제 · 네트워크 동기화 없음")}
                   </h3>
-                  <span data-testid="pomodoro-phase-badge" className="rounded-full border border-good/40 bg-good-soft px-2.5 py-0.5 text-[11px] font-semibold text-good [word-break:keep-all]">
+                  <span data-testid="pomodoro-phase-badge" className="rounded-full border border-good/40 bg-good-soft px-2.5 py-0.5 text-xs font-semibold text-good [word-break:keep-all]">
                     {copy(POMODORO_PHASE_LABEL_KO[pomodoro.phase])}
                   </span>
                 </div>
@@ -770,13 +770,13 @@ export function StudioVirtualSpaceLivingPanel({
                   </button>
                 </div>
                 <div className="space-y-1">
-                  <p className="inline-flex items-center gap-1 text-[11px] font-semibold text-fg-3">
+                  <p className="inline-flex items-center gap-1 text-xs font-semibold text-fg-3">
                     <Users className="size-3" aria-hidden="true" />
                     {copy(`합성 동료 예시 (${pomodoro.syncedPeers.length}명 · 실제 연결 0명)`)}
                   </p>
                   <div className="grid grid-cols-1 gap-1 sm:grid-cols-3">
                     {pomodoro.syncedPeers.map((peer) => (
-                      <div key={peer.peerId} className="rounded-md border border-line bg-panel px-2 py-1.5 text-[11px]">
+                      <div key={peer.peerId} className="rounded-md border border-line bg-panel px-2 py-1.5 text-xs">
                         <p className="font-semibold text-fg [word-break:keep-all]">{copy(peer.nameKo)}</p>
                         <p className="text-fg-3 [word-break:keep-all]">{copy(peer.taskKo)}</p>
                       </div>

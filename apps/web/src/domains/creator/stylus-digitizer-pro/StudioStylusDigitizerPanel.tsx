@@ -4,7 +4,7 @@
  * Calm Atelier 시맨틱 토큰 전용 (원시 색상 0건 · 명시적 transition 속성만 사용 · 브라우저 스토리지 비의존 · KO/EN).
  */
 
-import { Activity, Compass, Eraser, Hand, Maximize2, PenTool, Sliders, Sparkles, Vibrate } from "lucide-react";
+import { Activity, Compass, Eraser, Hand, Maximize2, PenTool, Sliders, Layers, Vibrate } from "lucide-react";
 import { useId, useMemo, useState, type PointerEvent, type ReactElement } from "react";
 
 import { useI18n } from "@/shared/lib/i18n";
@@ -186,7 +186,7 @@ export function StudioStylusDigitizerPanel({
           <p className="text-xs text-fg-2">{pick("호버 3D 틸트, 배럴롤, 뒷면 지우개, 펜 전용 팜 리젝션, 240Hz 예측, 1:1 종횡비 잠금, 브러시별 필압을 한곳에서 조절해요.", "Control 3D hover tilt, 360° barrel roll, rear eraser, stylus-only palm lock, 240Hz prediction, 1:1 Force Proportions, and per-brush pressure.")}</p>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-good-soft px-3 py-1 text-xs font-semibold text-good tabular-nums">
-          <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />{`${predictionTelemetry.effectiveInputHz}Hz · -${predictionTelemetry.estimatedLatencySavedMs}ms`}
+          <Layers className="h-3.5 w-3.5" aria-hidden="true" />{`${predictionTelemetry.effectiveInputHz}Hz · -${predictionTelemetry.estimatedLatencySavedMs}ms`}
         </span>
       </header>
 
@@ -255,7 +255,7 @@ export function StudioStylusDigitizerPanel({
           <div className="grid items-center gap-3 sm:grid-cols-[176px_1fr]">
             <div className="relative h-28 w-full overflow-hidden rounded-lg border border-line bg-canvas p-1.5" aria-label={pick("태블릿 유효 영역 도식", "Tablet active mapping diagram")}>
               <div className="absolute rounded border-2 border-accent bg-accent-soft transition-transform motion-reduce:transition-none" style={activeRectStyle} />
-              <span className="relative z-10 rounded bg-panel px-1.5 py-0.5 text-[11px] font-semibold text-fg tabular-nums">{`${proportions.activeAreaMm.widthMm}×${proportions.activeAreaMm.heightMm}mm`}</span>
+              <span className="relative z-10 rounded bg-panel px-1.5 py-0.5 text-xs font-semibold text-fg tabular-nums">{`${proportions.activeAreaMm.widthMm}×${proportions.activeAreaMm.heightMm}mm`}</span>
             </div>
             <div className="flex flex-col gap-2 text-xs">
               <label htmlFor={`${uid}-tablet-preset`} className="font-semibold text-fg-2">{pick("판 태블릿 기종", "Digitizer Tablet Model")}</label>
@@ -330,7 +330,7 @@ export function StudioStylusDigitizerPanel({
             <div className="flex flex-col gap-1.5 text-xs">
               <label htmlFor={`${uid}-probe-p`} className="flex justify-between font-semibold text-fg-2"><span>{pick(pressureEval.profile.labelKo, pressureEval.profile.labelEn)}</span><span className="text-fg tabular-nums">{`${Math.round(probePressure * 100)}%`}</span></label>
               <input id={`${uid}-probe-p`} type="range" min={0.05} max={1} step={0.05} value={probePressure} onChange={(e) => setProbePressure(Number(e.target.value))} className="w-full accent-accent" />
-              <p className="text-[11px] text-fg-2 tabular-nums">{pick(`크기 배율 ${pressureEval.effectiveSizeMultiplier.toFixed(2)}× · 불투명도 ${pressureEval.effectiveOpacityMultiplier.toFixed(2)}× · 예측 ${predictionTelemetry.predictedSamples.length}샘플`, `Size ${pressureEval.effectiveSizeMultiplier.toFixed(2)}× · Opacity ${pressureEval.effectiveOpacityMultiplier.toFixed(2)}× · ${predictionTelemetry.predictedSamples.length} pred samples`)}</p>
+              <p className="text-xs text-fg-2 tabular-nums">{pick(`크기 배율 ${pressureEval.effectiveSizeMultiplier.toFixed(2)}× · 불투명도 ${pressureEval.effectiveOpacityMultiplier.toFixed(2)}× · 예측 ${predictionTelemetry.predictedSamples.length}샘플`, `Size ${pressureEval.effectiveSizeMultiplier.toFixed(2)}× · Opacity ${pressureEval.effectiveOpacityMultiplier.toFixed(2)}× · ${predictionTelemetry.predictedSamples.length} pred samples`)}</p>
             </div>
           </div>
         </article>

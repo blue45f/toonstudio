@@ -188,7 +188,7 @@ export function StudioSubToolPalette({
                   setQuery(activeChip ? "" : keyword);
                   setFocusedToolId(null);
                 }}
-                className={`rounded-full border px-2 py-0.5 text-[0.65rem] font-semibold transition-colors ${FOCUS} ${
+                className={`rounded-full border px-2 py-0.5 text-xs font-semibold transition-colors ${FOCUS} ${
                   activeChip
                     ? "border-accent/60 bg-accent-soft text-accent"
                     : "border-line bg-panel text-fg-3 hover:bg-raised hover:text-fg"
@@ -199,7 +199,7 @@ export function StudioSubToolPalette({
             );
           })}
         </div>
-        <p id={`${id}-scope`} className="text-[0.65rem] leading-relaxed text-fg-3">
+        <p id={`${id}-scope`} className="text-xs leading-relaxed text-fg-3">
           {searching ? "전체 대표 도구에서 검색해요." : "획 특징 예시와 용도로 선택하세요."}
         </p>
       </div>
@@ -227,7 +227,7 @@ export function StudioSubToolPalette({
       ) : null}
 
       <div id={`${id}-panel`} role={searching || !category ? "region" : "tabpanel"} aria-labelledby={!searching && category ? `${id}-tab-${category.id}` : undefined} aria-label={searching || !category ? "빠른 브러시 검색 결과" : undefined}>
-        <p role="status" aria-live="polite" aria-atomic="true" className="px-3 pt-2 text-[0.65rem] text-fg-3">
+        <p role="status" aria-live="polite" aria-atomic="true" className="px-3 pt-2 text-xs text-fg-3">
           {searching ? `검색 결과 ${currentTools.length}개` : `${category?.label ?? "선택한 분류"} · ${currentTools.length}개`}
         </p>
         <div ref={containerRef} role="listbox" aria-label="서브 도구" className="max-h-80 space-y-1 overflow-y-auto overscroll-contain p-2">
@@ -249,10 +249,10 @@ export function StudioSubToolPalette({
                 <StudioSubToolPreview brushId={tool.id} />
                 <span className="min-w-0 flex-1">
                   <span className="block text-xs font-semibold leading-snug">{tool.name}</span>
-                  {tool.hint ? <span id={`${id}-hint-${tool.id}`} className="mt-0.5 block text-[0.65rem] leading-relaxed text-fg-3">{tool.hint}</span> : null}
+                  {tool.hint ? <span id={`${id}-hint-${tool.id}`} className="mt-0.5 block text-xs leading-relaxed text-fg-3">{tool.hint}</span> : null}
                 </span>
                 {selected ? <span aria-hidden className="shrink-0 text-sm">✓</span> : null}
-                {tool.shortcut ? <span className="rounded border border-line bg-raised px-1.5 py-0.5 text-[0.65rem] text-fg-3">{tool.shortcut}</span> : null}
+                {tool.shortcut ? <span className="rounded border border-line bg-raised px-1.5 py-0.5 text-xs text-fg-3">{tool.shortcut}</span> : null}
               </div>
             );
           })}
@@ -285,7 +285,7 @@ export function StudioSubToolPalette({
           </div>
         ) : null}
       </details>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2 text-[0.65rem] leading-relaxed text-fg-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2 text-xs leading-relaxed text-fg-3">
         <span>
           {allTools.some((tool) => tool.id === activeSubToolId) ? "세부 변형은 전체 라이브러리에서 선택할 수 있어요." : "현재 브러시는 전체 라이브러리의 항목이에요. 선택은 그대로 유지돼요."}
         </span>

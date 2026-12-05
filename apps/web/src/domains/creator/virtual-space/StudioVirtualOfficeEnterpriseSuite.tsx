@@ -285,17 +285,17 @@ export function StudioVirtualOfficeEnterpriseSuite({ className }: StudioVirtualO
                       <tr key={room.id} className="border-b border-line last:border-b-0">
                         <th scope="row" className="sticky left-0 bg-card px-2.5 py-1.5 font-medium">{room.nameKo}</th>
                         <td className="px-2.5 py-1.5">
-                          <span className="inline-flex items-center gap-1 rounded border border-line px-1.5 py-0.5 text-[11px]">
+                          <span className="inline-flex items-center gap-1 rounded border border-line px-1.5 py-0.5 text-xs">
                             {room.locked ? "잠김 (노크 필요)" : room.soundproof ? "방음 열림" : "오픈 존"}
                           </span>
                         </td>
                         <td className="px-2.5 py-1.5 text-right tabular-nums">{room.occupantIds.length}/{room.capacity}명</td>
                         <td className="space-x-1 px-2.5 py-1.5">
-                          <button type="button" onClick={() => handleElevatorFloorMove(room.floorId, room.id)} className="rounded border border-line bg-panel px-2 py-0.5 text-[11px]">입장</button>
+                          <button type="button" onClick={() => handleElevatorFloorMove(room.floorId, room.id)} className="rounded border border-line bg-panel px-2 py-0.5 text-xs">입장</button>
                           <button
                             type="button"
                             onClick={() => setBuildingState((prev) => toggleVirtualOfficeRoomLock(prev, room.id, !room.locked, "집중 검수 잠금"))}
-                            className="rounded border border-line bg-panel px-2 py-0.5 text-[11px]"
+                            className="rounded border border-line bg-panel px-2 py-0.5 text-xs"
                           >
                             {room.locked ? "잠금 해제" : "방 잠그기"}
                           </button>
@@ -327,7 +327,7 @@ export function StudioVirtualOfficeEnterpriseSuite({ className }: StudioVirtualO
                     <li key={knock.id} className="flex flex-wrap items-center justify-between gap-2 rounded border border-line bg-panel p-2">
                       <div>
                         <strong>{knock.requesterName}</strong> · <span className="text-fg-2">{knock.messageKo}</span>{" "}
-                        <span className="rounded border border-line px-1.5 py-0.5 text-[11px]">상태: {knock.status}</span>
+                        <span className="rounded border border-line px-1.5 py-0.5 text-xs">상태: {knock.status}</span>
                       </div>
                       {knock.status === "pending" ? (
                         <div className="flex gap-1">
@@ -337,14 +337,14 @@ export function StudioVirtualOfficeEnterpriseSuite({ className }: StudioVirtualO
                               setBuildingState((prev) => resolveRoomKnock(prev, knock.id, "approved", "creator-edit-sora", Date.now()));
                               setStatusNotice(`${knock.requesterName}님의 노크 입장을 승인했어요.`);
                             }}
-                            className="rounded border border-accent bg-accent-soft px-2 py-0.5 text-[11px] text-accent"
+                            className="rounded border border-accent bg-accent-soft px-2 py-0.5 text-xs text-accent"
                           >
                             입장 승인
                           </button>
                           <button
                             type="button"
                             onClick={() => setBuildingState((prev) => resolveRoomKnock(prev, knock.id, "wait-5m", "creator-edit-sora", Date.now()))}
-                            className="rounded border border-line bg-card px-2 py-0.5 text-[11px]"
+                            className="rounded border border-line bg-card px-2 py-0.5 text-xs"
                           >
                             5분 대기 안내
                           </button>
@@ -473,12 +473,12 @@ export function StudioVirtualOfficeEnterpriseSuite({ className }: StudioVirtualO
                       <li key={app.id} className="flex items-center justify-between gap-2 rounded border border-line bg-card p-2">
                         <div>
                           <strong>[{app.episodeLabel}] {app.titleKo}</strong>
-                          <div className="text-[11px] text-fg-2">고정자: {app.pinnedByName} · {app.stateSummaryKo}</div>
+                          <div className="text-xs text-fg-2">고정자: {app.pinnedByName} · {app.stateSummaryKo}</div>
                         </div>
                         <button
                           type="button"
                           onClick={() => setBuildingState((prev) => unpinRoomTableApp(prev, selectedRoomId, app.id))}
-                          className="rounded border border-line bg-panel px-2 py-0.5 text-[11px]"
+                          className="rounded border border-line bg-panel px-2 py-0.5 text-xs"
                         >
                           고정 해제
                         </button>
@@ -537,7 +537,7 @@ export function StudioVirtualOfficeEnterpriseSuite({ className }: StudioVirtualO
                   />
                   <button type="button" onClick={handleSendFloorChat} className="rounded border border-line bg-panel px-2.5 py-1 text-xs font-medium">전송</button>
                 </div>
-                <ul className="space-y-1 text-[11px]">
+                <ul className="space-y-1 text-xs">
                   {visibleFloorChatMessages.slice(0, 3).map((msg) => (
                     <li key={msg.id} className="rounded border border-line bg-panel px-2 py-1">
                       <strong>[{msg.scope}] {msg.authorName}:</strong> {msg.text}
@@ -570,7 +570,7 @@ export function StudioVirtualOfficeEnterpriseSuite({ className }: StudioVirtualO
                       <tr key={agent.id} className="border-b border-line last:border-b-0">
                         <th scope="row" className="sticky left-0 bg-card px-2.5 py-1.5 font-medium">[{agent.deskCode}] {agent.nameKo}</th>
                         <td className="px-2.5 py-1.5">
-                          <span className="rounded border border-line px-1.5 py-0.5 text-[11px]">
+                          <span className="rounded border border-line px-1.5 py-0.5 text-xs">
                             {agent.status === "working" ? "작업 수행 중" : agent.status === "completed" ? "검수 완료" : "대기 중"}
                           </span>
                         </td>
@@ -637,7 +637,7 @@ export function StudioVirtualOfficeEnterpriseSuite({ className }: StudioVirtualO
                     <article key={mem.id} className="space-y-1.5 rounded border border-line bg-panel p-2">
                       <div className="flex items-center justify-between">
                         <strong>[{mem.episodeCode}] {mem.titleKo}</strong>
-                        <span className="text-[11px] text-fg-2">{mem.roomNameKo}</span>
+                        <span className="text-xs text-fg-2">{mem.roomNameKo}</span>
                       </div>
                       <p className="text-fg-2">{mem.summaryKo}</p>
                       <ul className="space-y-1">
@@ -647,7 +647,7 @@ export function StudioVirtualOfficeEnterpriseSuite({ className }: StudioVirtualO
                             <button
                               type="button"
                               onClick={() => setEnterpriseState((prev) => toggleMeetingActionItemDone(prev, mem.id, act.id))}
-                              className="rounded border border-line bg-card px-2 py-0.5 text-[11px]"
+                              className="rounded border border-line bg-card px-2 py-0.5 text-xs"
                             >
                               {act.done ? "미완료 전환" : "완료 체크"}
                             </button>
@@ -675,7 +675,7 @@ export function StudioVirtualOfficeEnterpriseSuite({ className }: StudioVirtualO
                   </select>
                 </div>
                 <p className="font-medium text-accent">{mcpQueryResult.headlineKo}</p>
-                <ul className="list-inside list-disc space-y-0.5 text-[11px] text-fg-2">
+                <ul className="list-inside list-disc space-y-0.5 text-xs text-fg-2">
                   {mcpQueryResult.bulletsKo.map((bullet, idx) => (
                     <li key={idx}>{bullet}</li>
                   ))}
@@ -735,9 +735,9 @@ export function StudioVirtualOfficeEnterpriseSuite({ className }: StudioVirtualO
                     <li key={entry.participantId} className="flex flex-wrap items-center justify-between gap-2 rounded border border-line bg-panel p-2">
                       <div>
                         <strong>{entry.participantName}</strong> ({entry.roleKo} · {entry.deskLabelKo})
-                        <div className="text-[11px] text-fg-2">{formatCreatorDccTrueStatusBadge(entry)}</div>
+                        <div className="text-xs text-fg-2">{formatCreatorDccTrueStatusBadge(entry)}</div>
                       </div>
-                      <span className="rounded border border-line px-1.5 py-0.5 text-[11px]">{entry.availability}</span>
+                      <span className="rounded border border-line px-1.5 py-0.5 text-xs">{entry.availability}</span>
                     </li>
                   ))}
                 </ul>
@@ -781,15 +781,15 @@ export function StudioVirtualOfficeEnterpriseSuite({ className }: StudioVirtualO
                     <li key={note.id} className="flex items-center justify-between gap-2 rounded border border-line bg-panel p-2">
                       <div>
                         <strong>[{note.episodeCutRef}] {note.fromName} → {note.targetDeskOwnerName}</strong> ({note.durationSec}초 {note.mediaKind})
-                        <div className="text-[11px] text-fg-2">{note.summaryKo}</div>
+                        <div className="text-xs text-fg-2">{note.summaryKo}</div>
                       </div>
                       {note.acknowledged ? (
-                        <span className="rounded border border-line px-1.5 py-0.5 text-[11px]">확인 완료</span>
+                        <span className="rounded border border-line px-1.5 py-0.5 text-xs">확인 완료</span>
                       ) : (
                         <button
                           type="button"
                           onClick={() => setEnterpriseState((prev) => acknowledgeAsyncDeskNote(prev, note.id, Date.now()))}
-                          className="rounded border border-accent bg-accent-soft px-2 py-0.5 text-[11px] text-accent"
+                          className="rounded border border-accent bg-accent-soft px-2 py-0.5 text-xs text-accent"
                         >
                           수신 확인
                         </button>
@@ -822,9 +822,9 @@ export function StudioVirtualOfficeEnterpriseSuite({ className }: StudioVirtualO
                   <article key={slot.slotId} className="space-y-1.5 rounded border border-line bg-card p-2.5 text-xs">
                     <div className="flex items-center justify-between">
                       <strong>{slot.streamTitleKo}</strong>
-                      <span className="rounded border border-line px-1.5 py-0.5 text-[10px]">{slot.resolutionLabel}</span>
+                      <span className="rounded border border-line px-1.5 py-0.5 text-xs">{slot.resolutionLabel}</span>
                     </div>
-                    <p className="text-[11px] text-fg-2">
+                    <p className="text-xs text-fg-2">
                       발표자: {slot.presenterName} · 레이저 포인터:{" "}
                       <span className="tabular-nums">({slot.laserPointer.xNorm}, {slot.laserPointer.yNorm})</span> by {slot.laserPointer.pointerOwnerName}
                     </p>
@@ -836,14 +836,14 @@ export function StudioVirtualOfficeEnterpriseSuite({ className }: StudioVirtualO
                             moveScreenShareLaserPointer(prev, slot.slotId, slot.laserPointer.xNorm + 0.12, slot.laserPointer.yNorm + 0.08, "수석 배경 아티스트"),
                           )
                         }
-                        className="rounded border border-line bg-panel px-2 py-0.5 text-[11px]"
+                        className="rounded border border-line bg-panel px-2 py-0.5 text-xs"
                       >
                         레이저 포인터 지시
                       </button>
                       <button
                         type="button"
                         onClick={() => setEnterpriseState((prev) => stopSimultaneousScreenShareSlot(prev, slot.slotId))}
-                        className="rounded border border-line bg-panel px-2 py-0.5 text-[11px]"
+                        className="rounded border border-line bg-panel px-2 py-0.5 text-xs"
                       >
                         공유 종료
                       </button>
@@ -920,7 +920,7 @@ export function StudioVirtualOfficeEnterpriseSuite({ className }: StudioVirtualO
                   {enterpriseState.pinnedCanvasMedia.map((media) => (
                     <li key={media.id} className="flex items-center justify-between gap-2 rounded border border-line bg-panel p-2">
                       <span><strong>{media.titleKo}</strong> ({media.mediaType}) — {media.lockedOnCanvas ? "위치 잠김" : "이동 가능"}</span>
-                      <button type="button" onClick={() => setEnterpriseState((prev) => togglePinCanvasReferenceMediaLock(prev, media.id))} className="rounded border border-line bg-card px-2 py-0.5 text-[11px]">
+                      <button type="button" onClick={() => setEnterpriseState((prev) => togglePinCanvasReferenceMediaLock(prev, media.id))} className="rounded border border-line bg-card px-2 py-0.5 text-xs">
                         {media.lockedOnCanvas ? "잠금 해제" : "위치 잠금"}
                       </button>
                     </li>

@@ -1,4 +1,4 @@
-import { Camera, Check, Moon, ScanLine, Sparkles, Sun, Sunset } from "lucide-react";
+import { Camera, Check, Moon, ScanLine, Compass, Sun, Sunset } from "lucide-react";
 import type { ReactElement } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -30,7 +30,7 @@ function QuickMoodIcon({ id }: { readonly id: StudioBg3dWebtoonAtmospherePresetI
     case "night":
       return <Moon size={14} aria-hidden />;
     case "backlight":
-      return <Sparkles size={14} aria-hidden />;
+      return <Compass size={14} aria-hidden />;
     default:
       return <Sun size={14} aria-hidden />;
   }
@@ -137,7 +137,7 @@ export function StudioBg3dAssistantFrameStep({
                     <QuickMoodIcon id={preset.id} />
                     <span className="truncate">{preset.labelKo}</span>
                   </span>
-                  <span className="shrink-0 text-[11px] font-medium tabular-nums opacity-75">
+                  <span className="shrink-0 text-xs font-medium tabular-nums opacity-75">
                     {preset.inkLineWeightPx.toFixed(1)}px
                   </span>
                 </button>

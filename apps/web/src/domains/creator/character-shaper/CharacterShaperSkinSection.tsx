@@ -129,7 +129,7 @@ export function CharacterShaperSkinSection({
       >
         <div
           data-testid="shaper-inspector-material-section"
-          className="space-y-2.5 rounded-xl border border-line/70 bg-card/70 p-2.5 text-[0.7rem]"
+          className="space-y-2.5 rounded-xl border border-line/70 bg-card/70 p-2.5 text-xs"
         >
           <div role="group" aria-label="셰이더 보기 전환" className="grid grid-cols-2 gap-1.5">
             <button
@@ -194,8 +194,8 @@ export function CharacterShaperSkinSection({
                   STUDIO_FOCUS_RING,
                 )}
               >
-                <span className="truncate text-[0.7rem] font-semibold text-fg">{profile.label}</span>
-                <span className="truncate text-[0.6rem] text-fg-3">{profile.badge}</span>
+                <span className="truncate text-xs font-semibold text-fg">{profile.label}</span>
+                <span className="truncate text-xs text-fg-3">{profile.badge}</span>
               </button>
             ))}
           </div>
@@ -213,7 +213,7 @@ export function CharacterShaperSkinSection({
               onChange={(event) => patchMaterial({ shadePos: Number(event.currentTarget.value) })}
               className="h-11 w-28 accent-accent"
             />
-            <span className="w-9 text-right font-mono text-[0.66rem] tabular-nums text-fg-3">
+            <span className="w-9 text-right font-mono text-xs tabular-nums text-fg-3">
               {shadePos.toFixed(2)}
             </span>
           </label>
@@ -230,7 +230,7 @@ export function CharacterShaperSkinSection({
               onChange={(event) => patchMaterial({ shadeWidth: Number(event.currentTarget.value) })}
               className="h-11 w-28 accent-accent"
             />
-            <span className="w-9 text-right font-mono text-[0.66rem] tabular-nums text-fg-3">
+            <span className="w-9 text-right font-mono text-xs tabular-nums text-fg-3">
               {shadeWidth.toFixed(2)}
             </span>
           </label>
@@ -247,7 +247,7 @@ export function CharacterShaperSkinSection({
               onChange={(event) => patchMaterial({ rLightPos: Number(event.currentTarget.value) })}
               className="h-11 w-28 accent-accent"
             />
-            <span className="w-9 text-right font-mono text-[0.66rem] tabular-nums text-fg-3">
+            <span className="w-9 text-right font-mono text-xs tabular-nums text-fg-3">
               {rLightPos.toFixed(2)}
             </span>
           </label>
@@ -264,7 +264,7 @@ export function CharacterShaperSkinSection({
               onChange={(event) => patchMaterial({ rLightWidth: Number(event.currentTarget.value) })}
               className="h-11 w-28 accent-accent"
             />
-            <span className="w-9 text-right font-mono text-[0.66rem] tabular-nums text-fg-3">
+            <span className="w-9 text-right font-mono text-xs tabular-nums text-fg-3">
               {rLightWidth.toFixed(2)}
             </span>
           </label>
@@ -281,7 +281,7 @@ export function CharacterShaperSkinSection({
               onChange={(event) => patchMaterial({ outlineScale: Number(event.currentTarget.value) })}
               className="h-11 w-28 accent-accent"
             />
-            <span className="w-9 text-right font-mono text-[0.66rem] tabular-nums text-fg-3">
+            <span className="w-9 text-right font-mono text-xs tabular-nums text-fg-3">
               {outlineScale.toFixed(1)}×
             </span>
           </label>
@@ -330,7 +330,7 @@ export function CharacterShaperSkinSection({
           </div>
           <p
             data-testid="shaper-inspector-material-readout"
-            className="rounded-lg bg-raised/80 px-2 py-1 font-mono text-[0.64rem] text-fg-3"
+            className="rounded-lg bg-raised/80 px-2 py-1 font-mono text-xs text-fg-3"
           >
             {shaderMode === "modeling" ? "모델링 입체 보기" : uniforms.summaryLabel} · MToon Toony {uniforms.mtoonShadingToonyFactor.toFixed(2)}
             {appliedCount > 0 ? ` · 실시간 MToon ${appliedCount}재질 적용` : ""}

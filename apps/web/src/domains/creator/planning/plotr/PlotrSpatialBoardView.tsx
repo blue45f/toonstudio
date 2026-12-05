@@ -410,7 +410,7 @@ export function PlotrSpatialBoardView({
                   onClick={() => handleClickNode(node)}
                   className="min-h-11 w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
-                  <span className="text-[11px] font-semibold text-accent">
+                  <span className="text-xs font-semibold text-accent">
                     {NODE_KIND_LABELS[node.kind]}
                   </span>
                   <h4 className="mt-0.5 text-xs font-bold text-fg">{node.titleKo}</h4>

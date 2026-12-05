@@ -128,14 +128,14 @@ export function StudioGeneric3dModelModePanel({
             <h3 id={`${id}-title`} className="min-w-0 truncate text-sm font-bold text-fg">
               범용 3D 모델
             </h3>
-            <span className="rounded-md border border-line px-1.5 py-0.5 text-[0.62rem] font-bold text-fg-3">
+            <span className="rounded-md border border-line px-1.5 py-0.5 text-xs font-bold text-fg-3">
               VRM과 별도
             </span>
           </div>
           <p className="mt-0.5 truncate text-xs font-semibold text-fg-2" title={manifest.name}>
             {manifest.name}
           </p>
-          <p className="mt-1 text-[0.66rem] leading-relaxed text-fg-3">
+          <p className="mt-1 text-xs leading-relaxed text-fg-3">
             {FORMAT_LABELS[manifest.sourceFormat]} · {resolveStudioGeneric3dRigLabel(manifest.rigStatus)}
           </p>
         </div>
@@ -143,7 +143,7 @@ export function StudioGeneric3dModelModePanel({
 
       <div
         className={cx(
-          "flex items-start gap-2 border-y border-line px-3 py-2 text-[0.68rem] leading-relaxed",
+          "flex items-start gap-2 border-y border-line px-3 py-2 text-xs leading-relaxed",
           manifest.admission.status === "ready"
             ? "text-good"
             : manifest.admission.status === "blocked"
@@ -165,7 +165,7 @@ export function StudioGeneric3dModelModePanel({
 
       <div className="px-3 py-3">
         <fieldset>
-          <legend className="text-[0.68rem] font-bold text-fg-2">모델 용도</legend>
+          <legend className="text-xs font-bold text-fg-2">모델 용도</legend>
           <div className="mt-1.5 grid grid-cols-3 gap-1.5">
             {CLASSIFICATIONS.map((classification) => {
               const selected = manifest.classification === classification;
@@ -187,7 +187,7 @@ export function StudioGeneric3dModelModePanel({
               );
             })}
           </div>
-          <p className="mt-1.5 text-[0.62rem] leading-relaxed text-fg-3">
+          <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
             {manifest.classificationSource === "manual"
               ? "직접 지정한 분류예요."
               : "파일명, 태그, 노드 이름을 보고 제안한 분류예요. 언제든 바꿀 수 있어요."}
@@ -195,7 +195,7 @@ export function StudioGeneric3dModelModePanel({
         </fieldset>
 
         <fieldset className="mt-3 border-t border-line pt-3">
-          <legend className="text-[0.68rem] font-bold text-fg-2">조작 모드</legend>
+          <legend className="text-xs font-bold text-fg-2">조작 모드</legend>
           <div className="mt-1.5 grid grid-cols-3 gap-1.5">
             {MODE_DEFINITIONS.map((mode) => {
               const Icon = mode.icon;
@@ -238,8 +238,8 @@ export function StudioGeneric3dModelModePanel({
         {controlMode === "pose" ? (
           <div className="mt-3 border-t border-line pt-3">
             <div className="flex items-center justify-between gap-2">
-              <h4 className="text-[0.68rem] font-bold text-fg-2">포즈 대상</h4>
-              <span className="text-[0.62rem] font-semibold text-fg-3">
+              <h4 className="text-xs font-bold text-fg-2">포즈 대상</h4>
+              <span className="text-xs font-semibold text-fg-3">
                 조작 가능 {proxies.filter((item) => item.canApply).length}/{proxies.length}
               </span>
             </div>
@@ -261,15 +261,15 @@ export function StudioGeneric3dModelModePanel({
                     title={proxy.detail}
                     onClick={() => onProxySelect(proxy.id)}
                   >
-                    <span className="block truncate text-[0.68rem] font-bold">{proxy.label}</span>
-                    <span className="mt-0.5 block text-[0.6rem] font-semibold text-fg-3">
+                    <span className="block truncate text-xs font-bold">{proxy.label}</span>
+                    <span className="mt-0.5 block text-xs font-semibold text-fg-3">
                       {operationLabel(proxy)}
                     </span>
                   </button>
                 );
               })}
             </div>
-            <p className="mt-1.5 text-[0.62rem] leading-relaxed text-fg-3">
+            <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
               가이드는 구도를 잡는 참고용이라 메시를 변형하지 않아요. 움직이지 않는 부위를 옮기면 이음새가 벌어질 수 있어요.
             </p>
           </div>
@@ -278,26 +278,26 @@ export function StudioGeneric3dModelModePanel({
 
       <div className="grid grid-cols-3 border-t border-line" aria-label="3D 모델 구조 요약">
         <div className="px-2 py-2 text-center">
-          <span className="block text-[0.6rem] font-semibold text-fg-3">삼각형</span>
-          <strong className="mt-0.5 block text-[0.7rem] tabular-nums text-fg">
+          <span className="block text-xs font-semibold text-fg-3">삼각형</span>
+          <strong className="mt-0.5 block text-xs tabular-nums text-fg">
             {formatNumber(manifest.structure.triangles)}
           </strong>
         </div>
         <div className="border-x border-line px-2 py-2 text-center">
-          <span className="block text-[0.6rem] font-semibold text-fg-3">부위 / 본</span>
-          <strong className="mt-0.5 block text-[0.7rem] tabular-nums text-fg">
+          <span className="block text-xs font-semibold text-fg-3">부위 / 본</span>
+          <strong className="mt-0.5 block text-xs tabular-nums text-fg">
             {formatNumber(manifest.structure.parts)} / {formatNumber(manifest.structure.bones)}
           </strong>
         </div>
         <div className="px-2 py-2 text-center">
-          <span className="block text-[0.6rem] font-semibold text-fg-3">애니메이션</span>
-          <strong className="mt-0.5 block text-[0.7rem] tabular-nums text-fg">
+          <span className="block text-xs font-semibold text-fg-3">애니메이션</span>
+          <strong className="mt-0.5 block text-xs tabular-nums text-fg">
             {formatNumber(manifest.structure.animations)}
           </strong>
         </div>
       </div>
 
-      <div className="flex items-center gap-2 border-t border-line px-3 py-2 text-[0.66rem] text-fg-3">
+      <div className="flex items-center gap-2 border-t border-line px-3 py-2 text-xs text-fg-3">
         <CircleGauge size={13} className="shrink-0 text-fg-2" aria-hidden />
         <span className="min-w-0 flex-1 truncate">
           {manifest.admission.profile ? `${manifest.admission.profile === "mobile" ? "모바일" : "데스크톱"} 예산 통과` : "기기 예산 확인 전"}
@@ -319,7 +319,7 @@ export function StudioGeneric3dModelModePanel({
         </summary>
         <ul className="border-t border-line px-3 py-2" aria-label="3D 모델 제한 사항">
           {manifest.limitations.length > 0 ? manifest.limitations.map((item) => (
-            <li key={item.code} className="py-1 text-[0.66rem] leading-relaxed text-fg-3">
+            <li key={item.code} className="py-1 text-xs leading-relaxed text-fg-3">
               <strong className={cx(
                 "font-bold",
                 item.severity === "blocking"
@@ -333,7 +333,7 @@ export function StudioGeneric3dModelModePanel({
               <span> · {resolveStudioGeneric3dLimitationDetail(item)}</span>
             </li>
           )) : (
-            <li className="py-1 text-[0.66rem] text-good">{r3c07StatusText("studio.panelStatus.r3c07.generic3dMode.noLimitations", "확인된 제한 사항이 없어요.")}</li>
+            <li className="py-1 text-xs text-good">{r3c07StatusText("studio.panelStatus.r3c07.generic3dMode.noLimitations", "확인된 제한 사항이 없어요.")}</li>
           )}
         </ul>
       </details>

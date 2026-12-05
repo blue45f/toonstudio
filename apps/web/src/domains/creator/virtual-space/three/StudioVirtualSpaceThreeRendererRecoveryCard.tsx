@@ -87,7 +87,7 @@ export function StudioVirtualSpaceThreeRendererRecoveryCard({
             type="button"
             onClick={onReopenLowQuality}
             data-testid="vspace-low-spec-reopen-low-quality"
-            className="min-h-9 rounded-lg bg-accent px-2.5 py-1 text-[0.7rem] font-bold text-on-accent hover:bg-accent/90"
+            className="min-h-9 rounded-lg bg-accent px-2.5 py-1 text-xs font-bold text-on-accent hover:bg-accent/90"
           >
             {bt("품질 낮춰 다시 열기", "Low quality")}
           </button>
@@ -95,7 +95,7 @@ export function StudioVirtualSpaceThreeRendererRecoveryCard({
             type="button"
             onClick={onReturnTo2d}
             data-testid="vspace-low-spec-return-2d"
-            className="min-h-9 rounded-lg border border-line bg-card px-2.5 py-1 text-[0.7rem] font-semibold text-fg hover:bg-raised"
+            className="min-h-9 rounded-lg border border-line bg-card px-2.5 py-1 text-xs font-semibold text-fg hover:bg-raised"
           >
             {bt("2D로 복귀", "Return to 2D")}
           </button>
@@ -103,7 +103,7 @@ export function StudioVirtualSpaceThreeRendererRecoveryCard({
             type="button"
             onClick={onDismissLowSpec}
             aria-label={bt("저사양 안내 닫기", "Dismiss low-spec notice")}
-            className="min-h-9 rounded-lg px-2 py-1 text-[0.7rem] text-fg-2 hover:bg-raised"
+            className="min-h-9 rounded-lg px-2 py-1 text-xs text-fg-2 hover:bg-raised"
           >
             ✕
           </button>

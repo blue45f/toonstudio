@@ -44,24 +44,24 @@ function RowIdentity({
             href={row.link.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-6 items-center gap-1 font-black text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="inline-flex min-h-6 items-center gap-1 font-bold text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             {row.name}
             <ExternalLink size={12} aria-hidden="true" className="shrink-0" />
             <span className="sr-only">{bi("(공식 사이트, 새 탭에서 열림)", "(official site, opens in a new tab)")}</span>
           </a>
         ) : (
-          <span className="font-black text-fg">{row.name}</span>
+          <span className="font-bold text-fg">{row.name}</span>
         )}
         {row.status ? <EngineeringStatusBadge status={row.status} /> : null}
       </div>
       {row.asOf ? (
-        <p className="text-[0.66rem] font-bold text-fg-3">
+        <p className="text-xs font-bold text-fg-3">
           {bi("기준일", "As of")} <time dateTime={row.asOf}>{row.asOf}</time>
         </p>
       ) : null}
       {atlasLinks.length > 0 ? (
-        <p className="flex flex-wrap gap-1.5 text-[0.7rem]">
+        <p className="flex flex-wrap gap-1.5 text-xs">
           {atlasLinks.map((item) => (
             <a
               key={item.id}
@@ -80,7 +80,7 @@ function RowIdentity({
         <ul className="mt-1.5 grid gap-1" aria-label={`${row.name} ${bi("근거 파일", "evidence files")}`}>
           {row.evidence.map((path) => (
             <li key={`${mapId}-${row.id}-${path}`}>
-              <code className="eng-code block max-w-full break-all rounded-lg px-2 py-1 font-mono text-[0.66rem]">{path}</code>
+              <code className="eng-code block max-w-full break-all rounded-lg px-2 py-1 font-mono text-xs">{path}</code>
             </li>
           ))}
         </ul>
@@ -116,13 +116,13 @@ export function EngineeringMapSection({
       className="scroll-mt-32 rounded-[2rem] border border-line/70 bg-panel/55 p-5 shadow-sm sm:p-7"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="inline-flex items-center gap-1.5 font-display text-[0.68rem] font-black uppercase tracking-[0.17em] text-accent-2">
+        <p className="inline-flex items-center gap-1.5 font-display text-xs font-bold uppercase tracking-[0.17em] text-accent-2">
           <Table2 size={13} aria-hidden="true" />
           {bi("기술 지도", "Tech map")}
         </p>
-        <span className="text-[0.66rem] font-bold text-fg-3">{bi("코드 대조", "Verified")} {map.reviewedAt}</span>
+        <span className="text-xs font-bold text-fg-3">{bi("코드 대조", "Verified")} {map.reviewedAt}</span>
       </div>
-      <h3 id={headingId} className="mt-4 text-balance break-keep text-2xl font-black tracking-tight text-fg">
+      <h3 id={headingId} className="mt-4 text-balance break-keep text-2xl font-bold tracking-tight text-fg">
         {text(map.title)}
         <span className="ml-3 text-base font-bold text-fg-3">
           {rows.length === map.rows.length ? map.rows.length : `${rows.length}/${map.rows.length}`}
@@ -154,14 +154,14 @@ export function EngineeringMapSection({
               <caption className="sr-only">{text(map.title)}</caption>
               <thead>
                 <tr>
-                  <th scope="col" className="w-[13.5rem] border-b border-line px-3 py-2.5 text-xs font-black text-fg-3">
+                  <th scope="col" className="w-[13.5rem] border-b border-line px-3 py-2.5 text-xs font-bold text-fg-3">
                     {bi("이름", "Name")}
                   </th>
                   {map.columns.map((column) => (
                     <th
                       key={column.id}
                       scope="col"
-                      className={cx("border-b border-line px-3 py-2.5 text-xs font-black text-fg-3", column.narrow && "w-28")}
+                      className={cx("border-b border-line px-3 py-2.5 text-xs font-bold text-fg-3", column.narrow && "w-28")}
                     >
                       {text(column.label)}
                     </th>
@@ -192,7 +192,7 @@ export function EngineeringMapSection({
                 <dl className="mt-3 grid gap-2.5">
                   {map.columns.map((column) => (
                     <div key={column.id}>
-                      <dt className="text-[0.66rem] font-black text-fg-3">{text(column.label)}</dt>
+                      <dt className="text-xs font-bold text-fg-3">{text(column.label)}</dt>
                       <dd className="text-sm leading-7 text-fg-2">{cellOf(row, column)}</dd>
                     </div>
                   ))}

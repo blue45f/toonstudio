@@ -331,7 +331,7 @@ export function StudioWebtoonProductionAssistPanel({
   return (
     <div
       data-testid="studio-webtoon-production-assist-panel"
-      className="flex flex-col gap-2 rounded-lg border border-accent bg-card p-2.5 text-[0.62rem]"
+      className="flex flex-col gap-2 rounded-lg border border-accent bg-card p-2.5 text-xs"
     >
       {/* 상단 헤더 & 8대 경쟁사 벤치마크 우위 배지 */}
       <div className="flex flex-wrap items-center justify-between gap-1.5">
@@ -341,7 +341,7 @@ export function StudioWebtoonProductionAssistPanel({
         </span>
         <span
           data-testid="competitor-parity-badge"
-          className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-[0.59rem] font-bold text-accent"
+          className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent"
         >
           <CheckCircle2 size={11} aria-hidden="true" />
           {parityReport.benchmarkedServiceCount}개 글로벌·국내 웹툰 AI 대비 달성도{" "}
@@ -350,7 +350,7 @@ export function StudioWebtoonProductionAssistPanel({
       </div>
 
       {/* 8대 웹툰 AI 경쟁사 벤치마크 매트릭스 접이식 요약 */}
-      <details className="rounded border border-line bg-raised px-2 py-1.5 text-[0.6rem]">
+      <details className="rounded border border-line bg-raised px-2 py-1.5 text-xs">
         <summary className="cursor-pointer font-semibold text-fg-2">
           국내외 8대 웹툰 AI 솔루션 벤치마크 매트릭스 (젠버스 · 페뷸레이터 · 리얼드로우 · 클립스튜디오 · 투닝 · 다쉬툰 · 라마젠 · 쾌간/네이버)
         </summary>
@@ -359,7 +359,7 @@ export function StudioWebtoonProductionAssistPanel({
             <div
               key={item.serviceId}
               data-testid={`benchmark-service-${item.serviceId}`}
-              className="rounded border border-line bg-card px-2 py-1 text-[0.58rem]"
+              className="rounded border border-line bg-card px-2 py-1 text-xs"
             >
               <div className="font-bold text-accent">{item.serviceNameKo}</div>
               <div className="text-fg-3">핵심 강점: {item.coreStrengthKo}</div>
@@ -394,8 +394,8 @@ export function StudioWebtoonProductionAssistPanel({
                   : "border-line bg-raised text-fg-2 hover:bg-card",
               )}
             >
-              <span className="text-[0.6rem] font-bold">{tab.labelKo}</span>
-              <span className="text-[0.54rem] text-fg-3">{tab.benchmarkBadgeKo}</span>
+              <span className="text-xs font-bold">{tab.labelKo}</span>
+              <span className="text-xs text-fg-3">{tab.benchmarkBadgeKo}</span>
             </button>
           );
         })}
@@ -405,7 +405,7 @@ export function StudioWebtoonProductionAssistPanel({
       <div className="flex flex-wrap items-center justify-between gap-1.5 rounded bg-raised px-2 py-1.5">
         <span
           data-testid="production-assist-engine-status"
-          className="text-[0.59rem] font-semibold text-fg-2"
+          className="text-xs font-semibold text-fg-2"
         >
           엔진 상태:{" "}
           <strong className="text-accent">
@@ -420,7 +420,7 @@ export function StudioWebtoonProductionAssistPanel({
             disabled={isRunningClaude}
             onClick={() => void handleRunActiveClaudeEngine()}
             className={cn(
-              "inline-flex items-center gap-1 rounded border border-accent bg-accent-soft px-2 py-0.5 text-[0.6rem] font-bold text-accent hover:bg-card disabled:opacity-50",
+              "inline-flex items-center gap-1 rounded border border-accent bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent hover:bg-card disabled:opacity-50",
               STUDIO_EASE,
               STUDIO_FOCUS_RING,
             )}
@@ -434,7 +434,7 @@ export function StudioWebtoonProductionAssistPanel({
               data-testid="cancel-claude-production-assist-btn"
               onClick={handleCancelClaudeEngine}
               className={cn(
-                "inline-flex items-center gap-1 rounded border border-line bg-card px-2 py-0.5 text-[0.6rem] font-semibold text-fg hover:bg-raised",
+                "inline-flex items-center gap-1 rounded border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg hover:bg-raised",
                 STUDIO_EASE,
                 STUDIO_FOCUS_RING,
               )}
@@ -448,7 +448,7 @@ export function StudioWebtoonProductionAssistPanel({
             data-testid="apply-production-assist-script-btn"
             onClick={handleApplyActiveStageLine}
             className={cn(
-              "inline-flex items-center gap-1 rounded border border-line bg-card px-2 py-0.5 text-[0.6rem] font-semibold text-fg-2 hover:bg-raised",
+              "inline-flex items-center gap-1 rounded border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg-2 hover:bg-raised",
               STUDIO_EASE,
               STUDIO_FOCUS_RING,
             )}
@@ -463,14 +463,14 @@ export function StudioWebtoonProductionAssistPanel({
       {activeMode === "scroll-eyepath" ? (
         <div
           data-testid="panel-scroll-eyepath"
-          className="flex flex-col gap-1.5 rounded border border-line bg-raised p-2 text-[0.6rem]"
+          className="flex flex-col gap-1.5 rounded border border-line bg-raised p-2 text-xs"
         >
           <div className="flex flex-wrap items-center justify-between gap-1">
             <span className="inline-flex items-center gap-1 font-bold text-fg">
               <Eye size={12} className="text-accent" aria-hidden="true" />
               390×844 모바일 스크롤 가독성 점수: {currentScrollView.overallReadabilityScore}점
             </span>
-            <span className="text-[0.58rem] text-accent">
+            <span className="text-xs text-accent">
               {currentScrollView.cliffhangerScrollHookKo}
             </span>
           </div>
@@ -479,7 +479,7 @@ export function StudioWebtoonProductionAssistPanel({
             {currentScrollView.cutDiagnostics.slice(0, 4).map((diag) => (
               <li
                 key={diag.cutNumber}
-                className="rounded border border-line bg-card px-2 py-1 text-[0.58rem]"
+                className="rounded border border-line bg-card px-2 py-1 text-xs"
               >
                 <div className="flex items-center justify-between font-bold text-fg">
                   <span>
@@ -498,7 +498,7 @@ export function StudioWebtoonProductionAssistPanel({
       {activeMode === "color-script" ? (
         <div
           data-testid="panel-color-script"
-          className="flex flex-col gap-1.5 rounded border border-line bg-raised p-2 text-[0.6rem]"
+          className="flex flex-col gap-1.5 rounded border border-line bg-raised p-2 text-xs"
         >
           <div className="flex flex-wrap items-center justify-between gap-1">
             <span className="inline-flex items-center gap-1 font-bold text-fg">
@@ -511,7 +511,7 @@ export function StudioWebtoonProductionAssistPanel({
             {currentColorView.cutDirectives.slice(0, 4).map((dir) => (
               <div
                 key={dir.cutNumber}
-                className="flex flex-col gap-1 rounded border border-line bg-card p-1.5 text-[0.58rem]"
+                className="flex flex-col gap-1 rounded border border-line bg-card p-1.5 text-xs"
               >
                 <div className="flex items-center justify-between font-bold text-fg">
                   <span>
@@ -549,7 +549,7 @@ export function StudioWebtoonProductionAssistPanel({
       {activeMode === "continuity-foreshadow" ? (
         <div
           data-testid="panel-continuity-foreshadow"
-          className="flex flex-col gap-1.5 rounded border border-line bg-raised p-2 text-[0.6rem]"
+          className="flex flex-col gap-1.5 rounded border border-line bg-raised p-2 text-xs"
         >
           <div className="flex flex-wrap items-center justify-between gap-1">
             <span className="inline-flex items-center gap-1 font-bold text-fg">
@@ -562,7 +562,7 @@ export function StudioWebtoonProductionAssistPanel({
             {currentContinuityView.conflicts.map((conf, idx) => (
               <li
                 key={`${conf.cutNumber}-${idx}`}
-                className="rounded border border-line bg-card px-2 py-1 text-[0.58rem]"
+                className="rounded border border-line bg-card px-2 py-1 text-xs"
               >
                 <strong className="text-accent">
                   컷 #{conf.cutNumber} [{conf.category}]
@@ -573,7 +573,7 @@ export function StudioWebtoonProductionAssistPanel({
             ))}
           </ul>
           {currentContinuityView.foreshadowPayoffs[0] ? (
-            <div className="rounded border border-accent bg-accent-soft px-2 py-1 text-[0.58rem] text-fg">
+            <div className="rounded border border-accent bg-accent-soft px-2 py-1 text-xs text-fg">
               <strong className="text-accent">
                 복선 회수 제안 (컷 #{currentContinuityView.foreshadowPayoffs[0].recommendedCutNumber}):
               </strong>{" "}
@@ -588,7 +588,7 @@ export function StudioWebtoonProductionAssistPanel({
       {activeMode === "acting-sfx" ? (
         <div
           data-testid="panel-acting-sfx"
-          className="flex flex-col gap-1.5 rounded border border-line bg-raised p-2 text-[0.6rem]"
+          className="flex flex-col gap-1.5 rounded border border-line bg-raised p-2 text-xs"
         >
           <div className="flex flex-wrap items-center justify-between gap-1">
             <span className="inline-flex items-center gap-1 font-bold text-fg">
@@ -601,7 +601,7 @@ export function StudioWebtoonProductionAssistPanel({
             {currentActingView.cutChoreographies.slice(0, 4).map((chor) => (
               <div
                 key={chor.cutNumber}
-                className="rounded border border-line bg-card px-2 py-1 text-[0.58rem]"
+                className="rounded border border-line bg-card px-2 py-1 text-xs"
               >
                 <div className="flex items-center justify-between font-bold text-fg">
                   <span>
@@ -626,7 +626,7 @@ export function StudioWebtoonProductionAssistPanel({
       {activeMode === "multi-character-wardrobe-lock" ? (
         <div
           data-testid="panel-multi-character-wardrobe-lock"
-          className="flex flex-col gap-1.5 rounded border border-line bg-raised p-2 text-[0.6rem]"
+          className="flex flex-col gap-1.5 rounded border border-line bg-raised p-2 text-xs"
         >
           <div className="flex flex-wrap items-center justify-between gap-1">
             <span className="inline-flex items-center gap-1 font-bold text-fg">
@@ -639,7 +639,7 @@ export function StudioWebtoonProductionAssistPanel({
             {currentWardrobeView.castUniformSpecs.map((spec) => (
               <div
                 key={spec.characterOrGroupRole}
-                className="rounded border border-line bg-card px-2 py-1 text-[0.58rem]"
+                className="rounded border border-line bg-card px-2 py-1 text-xs"
               >
                 <div className="flex items-center justify-between font-bold text-fg">
                   <span>{spec.characterOrGroupRole}</span>
@@ -659,7 +659,7 @@ export function StudioWebtoonProductionAssistPanel({
       {activeMode === "weather-time-progression-lock" ? (
         <div
           data-testid="panel-weather-time-progression-lock"
-          className="flex flex-col gap-1.5 rounded border border-line bg-raised p-2 text-[0.6rem]"
+          className="flex flex-col gap-1.5 rounded border border-line bg-raised p-2 text-xs"
         >
           <div className="flex flex-wrap items-center justify-between gap-1">
             <span className="inline-flex items-center gap-1 font-bold text-fg">
@@ -672,7 +672,7 @@ export function StudioWebtoonProductionAssistPanel({
             {currentWeatherView.cutWeatherLocks.slice(0, 4).map((w) => (
               <div
                 key={w.cutNumber}
-                className="rounded border border-line bg-card px-2 py-1 text-[0.58rem]"
+                className="rounded border border-line bg-card px-2 py-1 text-xs"
               >
                 <div className="flex items-center justify-between font-bold text-fg">
                   <span>

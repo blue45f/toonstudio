@@ -203,7 +203,7 @@ const FOCUSABLE_SELECTOR = [
 const WORKSPACE_SEARCH_THRESHOLD = 8;
 const RECENT_WORKSPACE_LIMIT = 2;
 const COPY_SUFFIX = " 사본";
-const AUXILIARY_TEXT_CLASS = "text-[0.6875rem]";
+const AUXILIARY_TEXT_CLASS = "text-xs";
 const focusClass =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 focus-visible:ring-offset-2 focus-visible:ring-offset-panel";
 
@@ -231,7 +231,7 @@ function StudioWorkspaceQuickAccessPreview({
           <span
             key={slot}
             className={cn(
-              "inline-flex min-h-8 min-w-8 items-center justify-center gap-1 rounded-md border border-line bg-raised px-1.5 text-[0.6875rem] font-semibold text-fg-2",
+              "inline-flex min-h-8 min-w-8 items-center justify-center gap-1 rounded-md border border-line bg-raised px-1.5 text-xs font-semibold text-fg-2",
               compact && "min-[360px]:min-h-7"
             )}
             title={`${index + 1}. ${presentation.label}`}
@@ -266,7 +266,7 @@ function StudioWorkspaceLayoutPreview({
       data-testid="studio-workspace-layout-preview"
       data-mobile-fallback="canvas-first-sheets"
     >
-      <span className="grid min-w-0 grid-cols-2 gap-x-2 gap-y-1 text-[0.6875rem] text-fg-3">
+      <span className="grid min-w-0 grid-cols-2 gap-x-2 gap-y-1 text-xs text-fg-3">
         <span className="inline-flex min-w-0 items-center gap-1">
           <PanelLeft
             size={STUDIO_ICON_SIZE.subtab}
@@ -302,7 +302,7 @@ function StudioWorkspaceLayoutPreview({
           </span>
         </span>
       </span>
-      <span className="mt-2 block text-[0.6875rem] font-bold text-fg-3">
+      <span className="mt-2 block text-xs font-bold text-fg-3">
         주요 도구 순서
       </span>
       <StudioWorkspaceQuickAccessPreview layout={layout} />
@@ -322,10 +322,10 @@ function StudioProComicPresetPreview({
       data-testid="studio-pro-comic-palette-plan"
     >
       <span className="flex flex-wrap items-center gap-1">
-        <span className="rounded-full bg-accent-soft px-1.5 py-0.5 text-[0.6875rem] font-bold text-accent">
+        <span className="rounded-full bg-accent-soft px-1.5 py-0.5 text-xs font-bold text-accent">
           권장 시작
         </span>
-        <span className="text-[0.6875rem] font-bold text-fg-2">
+        <span className="text-xs font-bold text-fg-2">
           팔레트 우선순위
         </span>
       </span>
@@ -336,13 +336,13 @@ function StudioProComicPresetPreview({
         {STUDIO_PRO_COMIC_PALETTE_PRIORITY.map((priority, index) => (
           <span
             key={priority}
-            className="rounded-md bg-raised px-1.5 py-1 text-[0.6875rem] font-semibold text-fg-2"
+            className="rounded-md bg-raised px-1.5 py-1 text-xs font-semibold text-fg-2"
           >
             {index + 1} {PRO_COMIC_PALETTE_LABELS[priority]}
           </span>
         ))}
       </span>
-      <span className="mt-1.5 block text-[0.6875rem] leading-relaxed text-fg-3">
+      <span className="mt-1.5 block text-xs leading-relaxed text-fg-3">
         {`왼쪽 페이지 ${desktop.leftPanelWidth}px · 오른쪽 ${INSPECTOR_PRIMARY_LABELS[layout.inspector.primary]} ${desktop.rightPanelWidth}px · 모바일은 캔버스 우선 시트`}
       </span>
       <StudioWorkspaceQuickAccessPreview layout={layout} compact />
@@ -1153,13 +1153,13 @@ export function StudioWorkspaceMenu({
         <span className="min-w-0 truncate">{activeWorkspace?.name ?? "작업공간"}</span>
         {" "}
         {dirty ? (
-          <span className={cn("shrink-0 rounded-full px-1.5 py-0.5 text-[0.6875rem] font-bold", activeIsCustom ? "bg-warn/15 text-warn" : "bg-accent-soft text-fg-2")}>
+          <span className={cn("shrink-0 rounded-full px-1.5 py-0.5 text-xs font-bold", activeIsCustom ? "bg-warn/15 text-warn" : "bg-accent-soft text-fg-2")}>
             {activeIsCustom ? "변경됨" : "배치 변경됨"}
           </span>
         ) : null}
         {" "}
         {effectivePersistence.status === "session-only" ? (
-          <span className="shrink-0 rounded-full bg-cool/15 px-1.5 py-0.5 text-[0.6875rem] font-bold text-cool">
+          <span className="shrink-0 rounded-full bg-cool/15 px-1.5 py-0.5 text-xs font-bold text-cool">
             세션
           </span>
         ) : null}
@@ -1242,14 +1242,14 @@ export function StudioWorkspaceMenu({
                 <span
                   aria-label={dirty ? "저장된 작업공간 배치와 다름" : "저장된 작업공간 배치와 일치"}
                   className={cn(
-                    "shrink-0 rounded-full px-1.5 py-0.5 text-[0.6875rem] font-bold",
+                    "shrink-0 rounded-full px-1.5 py-0.5 text-xs font-bold",
                     dirty ? "bg-warn/15 text-warn" : "bg-good/15 text-good"
                   )}
                 >
                   {dirty ? "변경됨" : "배치 일치"}
                 </span>
               </div>
-              <p id={descriptionId} className="mt-1 truncate text-[0.6875rem] text-fg-3">
+              <p id={descriptionId} className="mt-1 truncate text-xs text-fg-3">
                 {view === "manage"
                   ? "저장·복제·순서·기기 설정"
                   : `${activeWorkspace?.name ?? "작업공간"} · 패널과 주요 도구 배치`}
@@ -1344,7 +1344,7 @@ export function StudioWorkspaceMenu({
             </div>
 
             <section hidden={view !== "switch"} aria-labelledby={`${titleId}-current`}>
-              <h3 id={`${titleId}-current`} className="mb-1.5 text-[0.6875rem] font-bold text-fg-2">
+              <h3 id={`${titleId}-current`} className="mb-1.5 text-xs font-bold text-fg-2">
                 현재 및 최근
               </h3>
               <article
@@ -1393,7 +1393,7 @@ export function StudioWorkspaceMenu({
                       disabled={!activeIsCustom && atCustomLimit}
                       aria-label={activeIsCustom ? "현재 작업공간 변경 저장" : "현재 배치를 사본으로 저장"}
                       className={cn(
-                        "min-h-11 min-w-0 whitespace-normal rounded-lg bg-accent px-2 text-[0.6875rem] font-bold leading-tight text-on-accent hover:bg-accent-2 disabled:cursor-not-allowed disabled:opacity-45",
+                        "min-h-11 min-w-0 whitespace-normal rounded-lg bg-accent px-2 text-xs font-bold leading-tight text-on-accent hover:bg-accent-2 disabled:cursor-not-allowed disabled:opacity-45",
                         focusClass
                       )}
                     >
@@ -1403,7 +1403,7 @@ export function StudioWorkspaceMenu({
                       type="button"
                       onClick={reloadActiveWorkspace}
                       className={cn(
-                        "min-h-11 min-w-0 whitespace-normal rounded-lg border border-line px-2 text-[0.6875rem] font-bold leading-tight text-fg-2 hover:bg-raised hover:text-fg",
+                        "min-h-11 min-w-0 whitespace-normal rounded-lg border border-line px-2 text-xs font-bold leading-tight text-fg-2 hover:bg-raised hover:text-fg",
                         focusClass
                       )}
                     >
@@ -1422,7 +1422,7 @@ export function StudioWorkspaceMenu({
                       onClick={(event) => requestWorkspaceSwitch(workspace.id, event.currentTarget)}
                       aria-label={`최근 작업공간 ${workspace.name}(으)로 전환`}
                       className={cn(
-                        "min-h-11 min-w-0 truncate rounded-lg border border-line bg-card px-2 text-[0.6875rem] font-bold text-fg-2 hover:border-line-strong hover:bg-raised hover:text-fg",
+                        "min-h-11 min-w-0 truncate rounded-lg border border-line bg-card px-2 text-xs font-bold text-fg-2 hover:border-line-strong hover:bg-raised hover:text-fg",
                         focusClass
                       )}
                     >
@@ -1591,7 +1591,7 @@ export function StudioWorkspaceMenu({
                             />
                           ) : null}
                         </span>
-                        <span className="mt-0.5 block line-clamp-2 text-[0.6875rem] leading-snug text-fg-3">
+                        <span className="mt-0.5 block line-clamp-2 text-xs leading-snug text-fg-3">
                           {workspace.description}
                         </span>
                         {workspace.id === "pro-comic" ? (
@@ -1749,7 +1749,7 @@ export function StudioWorkspaceMenu({
 
               <div id={`${dialogId}-custom-list`} hidden={!customListExpanded} className="mt-1.5">
                 {reorderBlockedBySearch && syncedState.customWorkspaces.length > 1 ? (
-                  <p role="status" className="mb-1.5 rounded-lg border border-line bg-raised px-3 py-2 text-[0.6875rem] text-fg-2">
+                  <p role="status" className="mb-1.5 rounded-lg border border-line bg-raised px-3 py-2 text-xs text-fg-2">
                     전체 순서를 바꾸려면 검색어를 지워 주세요.
                   </p>
                 ) : null}
@@ -1783,7 +1783,7 @@ export function StudioWorkspaceMenu({
                   onSubmit={submitNewWorkspace}
                   className="mt-1.5 rounded-lg border border-accent/35 bg-accent-soft/40 p-2"
                 >
-                  <label htmlFor={`${dialogId}-new-name`} className="text-[0.6875rem] font-bold text-fg-2">
+                  <label htmlFor={`${dialogId}-new-name`} className="text-xs font-bold text-fg-2">
                     새 작업공간 이름
                   </label>
                   <input
@@ -1823,7 +1823,7 @@ export function StudioWorkspaceMenu({
                 {syncedState.customWorkspaces.length === 0 ? (
                   <div className="mt-1.5 rounded-lg border border-dashed border-line px-3 py-4 text-center">
                     <p className="text-xs font-semibold text-fg-2">{frozenStatus3Text("studio.frozenStatus3.wsMenu.emptyNoSavedTitle", "저장한 작업공간이 없어요.")}</p>
-                    <p className="mt-1 text-[0.6875rem] leading-relaxed text-fg-3">
+                    <p className="mt-1 text-xs leading-relaxed text-fg-3">
                       현재 패널과 주요 도구 배치를 이름 붙여 다시 사용할 수 있어요.
                     </p>
                   </div>
@@ -1879,7 +1879,7 @@ export function StudioWorkspaceMenu({
                                 {workspace.name}
                               </span>
                               {active ? (
-                                <span className="shrink-0 text-[0.6875rem] font-bold text-accent">
+                                <span className="shrink-0 text-xs font-bold text-accent">
                                   {dirty ? "현재 · 변경됨" : "현재"}
                                 </span>
                               ) : null}
@@ -1923,7 +1923,7 @@ export function StudioWorkspaceMenu({
                                   <button
                                     type="button"
                                     onClick={() => overwriteWorkspace(workspace.id)}
-                                    className={cn("inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-normal rounded-lg bg-raised px-2 text-center text-[0.6875rem] font-bold leading-tight text-fg-2 hover:text-fg", focusClass)}
+                                    className={cn("inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-normal rounded-lg bg-raised px-2 text-center text-xs font-bold leading-tight text-fg-2 hover:text-fg", focusClass)}
                                   >
                                     <Save
                                       size={STUDIO_ICON_SIZE.contextMenu}
@@ -1935,7 +1935,7 @@ export function StudioWorkspaceMenu({
                                   <button
                                     type="button"
                                     onClick={(event) => reloadWorkspace(workspace.id, event.currentTarget)}
-                                    className={cn("inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-normal rounded-lg bg-raised px-2 text-center text-[0.6875rem] font-bold leading-tight text-fg-2 hover:text-fg", focusClass)}
+                                    className={cn("inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-normal rounded-lg bg-raised px-2 text-center text-xs font-bold leading-tight text-fg-2 hover:text-fg", focusClass)}
                                   >
                                     <RotateCcw
                                       size={STUDIO_ICON_SIZE.contextMenu}
@@ -1949,7 +1949,7 @@ export function StudioWorkspaceMenu({
                                 <button
                                   type="button"
                                   onClick={(event) => requestWorkspaceSwitch(workspace.id, event.currentTarget)}
-                                  className={cn("col-span-2 inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-normal rounded-lg bg-raised px-2 text-center text-[0.6875rem] font-bold leading-tight text-fg-2 hover:text-fg", focusClass)}
+                                  className={cn("col-span-2 inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-normal rounded-lg bg-raised px-2 text-center text-xs font-bold leading-tight text-fg-2 hover:text-fg", focusClass)}
                                 >
                                   <LayoutPanelTop
                                     size={STUDIO_ICON_SIZE.contextMenu}
@@ -1962,7 +1962,7 @@ export function StudioWorkspaceMenu({
                               <button
                                 type="button"
                                 onClick={() => beginRename(workspace.id, workspace.name)}
-                                className={cn("inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-normal rounded-lg bg-raised px-2 text-center text-[0.6875rem] font-bold leading-tight text-fg-2 hover:text-fg", focusClass)}
+                                className={cn("inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-normal rounded-lg bg-raised px-2 text-center text-xs font-bold leading-tight text-fg-2 hover:text-fg", focusClass)}
                               >
                                 <PencilLine
                                   size={STUDIO_ICON_SIZE.contextMenu}
@@ -1977,7 +1977,7 @@ export function StudioWorkspaceMenu({
                                 disabled={atCustomLimit}
                                 aria-label={`${workspace.name} 저장된 배치 복제`}
                                 className={cn(
-                                  "inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-normal rounded-lg bg-raised px-2 text-center text-[0.6875rem] font-bold leading-tight text-fg-2 hover:text-fg disabled:cursor-not-allowed disabled:opacity-45",
+                                  "inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-normal rounded-lg bg-raised px-2 text-center text-xs font-bold leading-tight text-fg-2 hover:text-fg disabled:cursor-not-allowed disabled:opacity-45",
                                   focusClass
                                 )}
                               >
@@ -1995,7 +1995,7 @@ export function StudioWorkspaceMenu({
                                 aria-label={`${workspace.name} 위로 이동`}
                                 aria-keyshortcuts="Alt+ArrowUp"
                                 className={cn(
-                                  "inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg bg-raised px-2 text-[0.6875rem] font-bold text-fg-2 hover:text-fg disabled:cursor-not-allowed disabled:opacity-35",
+                                  "inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg bg-raised px-2 text-xs font-bold text-fg-2 hover:text-fg disabled:cursor-not-allowed disabled:opacity-35",
                                   focusClass
                                 )}
                               >
@@ -2013,7 +2013,7 @@ export function StudioWorkspaceMenu({
                                 aria-label={`${workspace.name} 아래로 이동`}
                                 aria-keyshortcuts="Alt+ArrowDown"
                                 className={cn(
-                                  "inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg bg-raised px-2 text-[0.6875rem] font-bold text-fg-2 hover:text-fg disabled:cursor-not-allowed disabled:opacity-35",
+                                  "inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg bg-raised px-2 text-xs font-bold text-fg-2 hover:text-fg disabled:cursor-not-allowed disabled:opacity-35",
                                   focusClass
                                 )}
                               >
@@ -2031,7 +2031,7 @@ export function StudioWorkspaceMenu({
                                   setRenameWorkspaceId(null);
                                   setError(null);
                                 }}
-                                className={cn("col-span-2 inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-normal rounded-lg bg-bad/10 px-2 text-center text-[0.6875rem] font-bold leading-tight text-bad hover:bg-bad/15", focusClass)}
+                                className={cn("col-span-2 inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-normal rounded-lg bg-bad/10 px-2 text-center text-xs font-bold leading-tight text-bad hover:bg-bad/15", focusClass)}
                               >
                                 <Trash2
                                   size={STUDIO_ICON_SIZE.contextMenu}
@@ -2047,7 +2047,7 @@ export function StudioWorkspaceMenu({
                               onSubmit={submitRename}
                               className="mt-2 border-t border-line pt-2"
                             >
-                              <label htmlFor={`${dialogId}-${workspace.id}-rename`} className="text-[0.6875rem] font-bold text-fg-2">
+                              <label htmlFor={`${dialogId}-${workspace.id}-rename`} className="text-xs font-bold text-fg-2">
                                 작업공간 이름 변경
                               </label>
                               <input
@@ -2085,7 +2085,7 @@ export function StudioWorkspaceMenu({
                               hidden={!confirmingDelete}
                               className="mt-2 border-t border-bad/25 pt-2"
                             >
-                              <p className="text-[0.6875rem] leading-relaxed text-fg-2">
+                              <p className="text-xs leading-relaxed text-fg-2">
                                 “{workspace.name}”을 삭제할까요? 원고 내용은 삭제되지 않아요.
                                 {active && dirty ? " 저장하지 않은 배치 변경도 사라져요." : ""}
                               </p>
@@ -2127,7 +2127,7 @@ export function StudioWorkspaceMenu({
                   aria-hidden
                   className={studioChromeIconClass({ tone: "default" })}
                 />
-                <h3 id={`${titleId}-preferences`} className="text-[0.6875rem] font-bold">
+                <h3 id={`${titleId}-preferences`} className="text-xs font-bold">
                   전환 설정
                 </h3>
               </div>
@@ -2147,7 +2147,7 @@ export function StudioWorkspaceMenu({
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block text-xs font-bold text-fg-2">주요 도구도 함께 전환</span>
-                    <span className="mt-0.5 block text-[0.6875rem] leading-relaxed text-fg-3">
+                    <span className="mt-0.5 block text-xs leading-relaxed text-fg-3">
                       끄면 현재 6방향 퀵 액션 배치를 유지해요.
                     </span>
                   </span>
@@ -2156,7 +2156,7 @@ export function StudioWorkspaceMenu({
 
                 <div className="px-3 py-2">
                   <p className="text-xs font-bold text-fg-2">모바일 주요 도구 위치</p>
-                  <p className="mt-0.5 text-[0.6875rem] text-fg-3">주로 쓰는 손에 가까운 쪽을 선택하세요.</p>
+                  <p className="mt-0.5 text-xs text-fg-3">주로 쓰는 손에 가까운 쪽을 선택하세요.</p>
                   <div role="group" aria-label="모바일 주요 도구 위치" className="mt-2 grid min-w-0 grid-cols-2 gap-1.5">
                     {(["left", "right"] as const).map((side) => {
                       const selected = syncedState.mobileControlSide === side;
@@ -2190,7 +2190,7 @@ export function StudioWorkspaceMenu({
 
                 <div className="border-t border-line px-3 py-2">
                   <p className="text-xs font-bold text-fg-2">기기별 배치</p>
-                  <p className="mt-0.5 text-[0.6875rem] text-fg-3">
+                  <p className="mt-0.5 text-xs text-fg-3">
                     {activeIsCustom
                       ? "저장한 배치는 그대로 두고, 기기마다 도크만 다르게 맞춰요."
                       : frozenStatus3Text("studio.frozenStatus3.wsMenu.builtinCannotEdit", "기본 작업공간은 고칠 수 없어요. 복사본을 저장한 뒤 조정하세요.")}
@@ -2243,7 +2243,7 @@ export function StudioWorkspaceMenu({
                       );
                     })}
                   </div>
-                  <p className="mt-1.5 text-[0.6875rem] text-fg-3">
+                  <p className="mt-1.5 text-xs text-fg-3">
                     {[
                       DEVICE_KIND_LABELS[overrideDevice],
                       overrideDevice === deviceKind ? "지금 이 기기" : null,
@@ -2280,7 +2280,7 @@ export function StudioWorkspaceMenu({
                             )
                           }
                           className={cn(
-                            "inline-flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-lg border text-[0.6875rem] font-bold transition-colors pointer-coarse:min-h-11",
+                            "inline-flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-lg border text-xs font-bold transition-colors pointer-coarse:min-h-11",
                             selected
                               ? "border-accent bg-accent-soft text-accent"
                               : "border-line bg-panel text-fg-2 hover:bg-raised",
@@ -2310,7 +2310,7 @@ export function StudioWorkspaceMenu({
                         )
                       }
                       className={cn(
-                        "inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg border border-line bg-panel text-[0.6875rem] font-bold text-fg-2 transition-colors hover:bg-raised pointer-coarse:min-h-11",
+                        "inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg border border-line bg-panel text-xs font-bold text-fg-2 transition-colors hover:bg-raised pointer-coarse:min-h-11",
                         "disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-panel",
                         focusClass
                       )}
@@ -2332,7 +2332,7 @@ export function StudioWorkspaceMenu({
                         )
                       }
                       className={cn(
-                        "inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg border border-line bg-panel text-[0.6875rem] font-bold text-fg-2 transition-colors hover:bg-raised pointer-coarse:min-h-11",
+                        "inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg border border-line bg-panel text-xs font-bold text-fg-2 transition-colors hover:bg-raised pointer-coarse:min-h-11",
                         "disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-panel",
                         focusClass
                       )}
@@ -2388,7 +2388,7 @@ export function StudioWorkspaceMenu({
             <p
               role="status"
               className={cn(
-                "text-[0.6875rem] leading-relaxed",
+                "text-xs leading-relaxed",
                 effectivePersistence.status === "session-only" && effectivePersistence.failure
                   ? "text-warn"
                   : "text-fg-3"
@@ -2431,7 +2431,7 @@ export function StudioWorkspaceMenu({
               “{activeWorkspace?.name ?? "현재 작업공간"}”의 배치가 바뀌었어요. “{pendingWorkspace?.name ?? "선택한 작업공간"}”(으)로 바꾸기 전에 저장 방법을 고르세요.
             </p>
             {!activeIsCustom ? (
-              <p className="mt-2 text-[0.6875rem] leading-relaxed text-fg-3">
+              <p className="mt-2 text-xs leading-relaxed text-fg-3">
                 기본 작업공간은 고칠 수 없어서 “{createStudioWorkspaceCopyName(activeWorkspace?.name ?? "작업공간")}”으로 저장해요.
               </p>
             ) : null}
@@ -2462,11 +2462,11 @@ export function StudioWorkspaceMenu({
               </button>
             </div>
             {!activeIsCustom && atCustomLimit ? (
-              <p id={`${switchGuardDescriptionId}-limit`} className="mt-2 text-[0.6875rem] leading-relaxed text-warn">
+              <p id={`${switchGuardDescriptionId}-limit`} className="mt-2 text-xs leading-relaxed text-warn">
                 {frozenStatus3Text("studio.frozenStatus3.wsMenu.limitReached", "내 작업공간이 24개라 사본을 만들 수 없어요. 취소한 뒤 하나를 삭제하거나 저장하지 않고 전환하세요.")}
               </p>
             ) : null}
-            <p className="mt-3 text-[0.6875rem] text-fg-3">Esc를 누르면 전환을 취소해요.</p>
+            <p className="mt-3 text-xs text-fg-3">Esc를 누르면 전환을 취소해요.</p>
           </div>
         </div>
         </section>

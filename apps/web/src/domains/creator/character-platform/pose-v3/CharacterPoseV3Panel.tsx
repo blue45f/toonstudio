@@ -94,9 +94,9 @@ export function CharacterPoseV3Panel({ runtime }: { readonly runtime: CharacterP
     <div data-testid="shaper-pose-fix-vector-bar" className="space-y-1.5 rounded-xl border border-line bg-panel/60 p-2 text-xs text-fg-2">
       <div className="flex items-center justify-between">
         <span className="font-semibold text-fg">{t("studio.character.poseV3.shaperFixVector", "자연스러운 관절 비틀림 자동 보정")}</span>
-        <span className="font-mono text-[11px] text-fg-3">{fixVectorInfo.label}</span>
+        <span className="font-mono text-xs text-fg-3">{fixVectorInfo.label}</span>
       </div>
-      <div data-testid="shaper-pose-rig-inspector" className="space-y-1 text-[11px] text-fg-3">
+      <div data-testid="shaper-pose-rig-inspector" className="space-y-1 text-xs text-fg-3">
         <div className="flex flex-wrap items-center justify-between gap-1">
           <span className="font-mono font-semibold text-accent">{groundedHeight.formattedBadge} (Δy {groundedHeight.groundingOffsetY.toFixed(2)}m)</span>
           <span>바디 {blendAttenuation.bodyMuscleWeight}% · 의상 {blendAttenuation.costumeMuscleWeight}%</span>
@@ -106,7 +106,7 @@ export function CharacterPoseV3Panel({ runtime }: { readonly runtime: CharacterP
           <p className="mt-1 font-mono">4w₁²={boneHeatmap.amplifiedWeight.toFixed(2)} · 기즈모 {multiBonePivot.activeGizmos.join("+")}</p>
         </details>
       </div>
-      <label className="block text-[11px] text-fg-3">
+      <label className="block text-xs text-fg-3">
         체형 블렌드쉐입 (100/90 감쇠) · 근육 {Math.round(muscleSlider * 100)}%
         <input aria-label="체형 근육 블렌드쉐입 비율" type="range" className={cn("h-8 w-full accent-accent", STUDIO_FOCUS_RING)} min={0} max={1} step={0.05} value={muscleSlider} disabled={disabled} onChange={(event) => {
           setMuscleSlider(Number(event.currentTarget.value));

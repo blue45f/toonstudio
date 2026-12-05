@@ -4,7 +4,7 @@ import {
   Download,
   Layers,
   Loader2,
-  Sparkles,
+  Compass,
   Square,
   TriangleAlert,
 } from "lucide-react";
@@ -293,16 +293,16 @@ export function StudioBg3dMultiPassExporterPanel({
           <span>멀티패스 레이어 자동 분리 내보내기</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="rounded bg-accent/15 px-1.5 py-0.5 font-mono text-[0.62rem] font-semibold text-accent">
+          <span className="rounded bg-accent/15 px-1.5 py-0.5 font-mono text-xs font-semibold text-accent">
             {planned.totalPasses}개 패스
           </span>
-          <span className="rounded bg-raised px-1.5 py-0.5 font-mono text-[0.58rem] text-fg-3">
+          <span className="rounded bg-raised px-1.5 py-0.5 font-mono text-xs text-fg-3">
             {planned.captureProfile.toUpperCase()}
           </span>
         </div>
       </div>
 
-      <p className="rounded-lg border border-accent/30 bg-accent/5 px-2.5 py-2 text-[0.65rem] leading-relaxed text-fg-2">
+      <p className="rounded-lg border border-accent/30 bg-accent/5 px-2.5 py-2 text-xs leading-relaxed text-fg-2">
         원고용 분리본은 세 단계면 만들 수 있어요. ① 아래에서 패스를 고르고, ② 오른쪽
         형식에서 PSD를 고르면 레이어별 미리보기가 떠요. ③ 미리보기에서 원하는
         레이어만 켜고 “PSD 저장”을 누르면 원고용 분리본을 내려받아요.
@@ -310,12 +310,12 @@ export function StudioBg3dMultiPassExporterPanel({
 
       <section className="grid gap-2 rounded-lg border border-line bg-card p-2.5" aria-label="멀티패스 빠른 프리셋">
         <div className="flex items-center justify-between gap-2">
-          <span className="flex items-center gap-1 text-[0.68rem] font-bold text-fg-2">
-            <Sparkles className="size-3.5 text-accent" />
+          <span className="flex items-center gap-1 text-xs font-bold text-fg-2">
+            <Compass className="size-3.5 text-accent" />
             작업 목적 프리셋
           </span>
           {activePreset === "custom" ? (
-            <span className="rounded bg-raised px-1.5 py-0.5 text-[0.55rem] font-semibold text-fg-3">
+            <span className="rounded bg-raised px-1.5 py-0.5 text-xs font-semibold text-fg-3">
               사용자 설정
             </span>
           ) : null}
@@ -327,7 +327,7 @@ export function StudioBg3dMultiPassExporterPanel({
               type="button"
               disabled={disabled}
               onClick={() => applyPreset(preset)}
-              className={`min-h-8 rounded border px-1.5 text-[0.6rem] font-bold transition-colors disabled:opacity-45 ${
+              className={`min-h-8 rounded border px-1.5 text-xs font-bold transition-colors disabled:opacity-45 ${
                 activePreset === preset
                   ? "border-accent bg-accent text-on-accent"
                   : "border-line bg-raised text-fg-2 hover:text-fg"
@@ -340,7 +340,7 @@ export function StudioBg3dMultiPassExporterPanel({
       </section>
 
       <section className="flex flex-col gap-1.5" aria-label="추출할 웹툰 렌더 패스 선택">
-        <span className="text-[0.68rem] font-medium text-fg-3">추출할 웹툰 렌더 패스 선택</span>
+        <span className="text-xs font-medium text-fg-3">추출할 웹툰 렌더 패스 선택</span>
         <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
           {WEBTOON_RENDER_PASSES.map((pass) => {
             const configKey = MULTIPASS_CONFIG_KEY_BY_KIND[pass.kind];
@@ -352,7 +352,7 @@ export function StudioBg3dMultiPassExporterPanel({
                 disabled={disabled}
                 aria-pressed={isChecked}
                 onClick={() => togglePass(configKey)}
-                className={`flex min-h-16 items-start gap-2 rounded-lg border p-2 text-left transition-all disabled:opacity-45 ${
+                className={`flex min-h-16 items-start gap-2 rounded-lg border p-2 text-left transition-[background-color,border-color,color,transform,opacity] disabled:opacity-45 ${
                   isChecked
                     ? "border-accent/80 bg-accent/5 text-fg"
                     : "border-line bg-card text-fg-3 opacity-65 hover:opacity-100"
@@ -365,11 +365,11 @@ export function StudioBg3dMultiPassExporterPanel({
                 )}
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-1">
-                    <strong className="text-[0.68rem]">{pass.layerName}</strong>
-                    <span className="rounded bg-raised px-1 py-0.5 font-mono text-[0.5rem] text-fg-2">
+                    <strong className="text-xs">{pass.layerName}</strong>
+                    <span className="rounded bg-raised px-1 py-0.5 font-mono text-xs text-fg-2">
                       {pass.blendMode.toUpperCase()}
                     </span>
-                    <span className={`rounded px-1 py-0.5 font-mono text-[0.5rem] ${
+                    <span className={`rounded px-1 py-0.5 font-mono text-xs ${
                       pass.source === "artifact-v2"
                         ? "bg-cool/10 text-cool"
                         : "bg-accent/10 text-accent"
@@ -377,10 +377,10 @@ export function StudioBg3dMultiPassExporterPanel({
                       {pass.source === "artifact-v2" ? "ARTIFACT V2" : "LT"}
                     </span>
                   </span>
-                  <span className="mt-0.5 block text-[0.57rem] leading-relaxed text-fg-3">
+                  <span className="mt-0.5 block text-xs leading-relaxed text-fg-3">
                     {pass.description}
                   </span>
-                  <span className="mt-1 flex gap-2 font-mono text-[0.5rem] text-fg-3">
+                  <span className="mt-1 flex gap-2 font-mono text-xs text-fg-3">
                     <span>{pass.pixelFormat}</span>
                     <span>{pass.bytesPerPixel}B/px</span>
                     <span>{ROLE_LABELS[pass.productionRole]}</span>
@@ -394,7 +394,7 @@ export function StudioBg3dMultiPassExporterPanel({
 
       <section className="grid gap-2 rounded-lg border border-line bg-card p-2.5" aria-label="멀티패스 내보내기 규격">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-[0.68rem] font-semibold text-fg-2">해상도</span>
+          <span className="text-xs font-semibold text-fg-2">해상도</span>
           <div className="flex flex-wrap gap-1">
             {[
               { label: "세로 원고", width: 1440, height: 2560 },
@@ -410,7 +410,7 @@ export function StudioBg3dMultiPassExporterPanel({
                   resolutionWidth: resolution.width,
                   resolutionHeight: resolution.height,
                 }))}
-                className={`min-h-7 rounded px-1.5 text-[0.58rem] font-bold disabled:opacity-45 ${
+                className={`min-h-7 rounded px-1.5 text-xs font-bold disabled:opacity-45 ${
                   config.resolutionWidth === resolution.width && config.resolutionHeight === resolution.height
                     ? "bg-accent text-on-accent"
                     : "border border-line bg-raised text-fg-2 hover:text-fg"
@@ -422,7 +422,7 @@ export function StudioBg3dMultiPassExporterPanel({
           </div>
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <label className="text-[0.58rem] font-semibold text-fg-3">
+          <label className="text-xs font-semibold text-fg-3">
             너비 px
             <input
               type="number"
@@ -437,7 +437,7 @@ export function StudioBg3dMultiPassExporterPanel({
               className="mt-1 min-h-8 w-full rounded border border-line bg-raised px-2 text-fg"
             />
           </label>
-          <label className="text-[0.58rem] font-semibold text-fg-3">
+          <label className="text-xs font-semibold text-fg-3">
             높이 px
             <input
               type="number"
@@ -455,7 +455,7 @@ export function StudioBg3dMultiPassExporterPanel({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/70 pt-2">
-          <label className="flex min-h-8 items-center gap-2 text-[0.62rem] font-semibold text-fg-2">
+          <label className="flex min-h-8 items-center gap-2 text-xs font-semibold text-fg-2">
             <input
               type="checkbox"
               checked={config.transparentBackground}
@@ -475,7 +475,7 @@ export function StudioBg3dMultiPassExporterPanel({
                 type="button"
                 disabled={disabled}
                 onClick={() => setConfig((current) => ({ ...current, format }))}
-                className={`min-h-7 rounded px-1.5 font-mono text-[0.58rem] uppercase disabled:opacity-45 ${
+                className={`min-h-7 rounded px-1.5 font-mono text-xs uppercase disabled:opacity-45 ${
                   config.format === format
                     ? "bg-accent font-bold text-on-accent"
                     : "border border-line bg-raised text-fg-2 hover:text-fg"
@@ -489,7 +489,7 @@ export function StudioBg3dMultiPassExporterPanel({
       </section>
 
       <section className="grid gap-1 rounded-lg border border-line bg-raised/60 p-2.5" aria-label="멀티패스 예산">
-        <div className="flex items-center justify-between gap-2 text-[0.62rem]">
+        <div className="flex items-center justify-between gap-2 text-xs">
           <span className="flex items-center gap-1 font-semibold text-fg-2">
             <Cpu className="size-3.5 text-accent" />
             실행 계획
@@ -498,7 +498,7 @@ export function StudioBg3dMultiPassExporterPanel({
             {planned.recommendedExecution === "worker" ? "Worker 순차 렌더" : "즉시 렌더 가능"}
           </span>
         </div>
-        <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-[0.58rem] text-fg-3">
+        <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-xs text-fg-3">
           <dt>예상 다운로드</dt>
           <dd className="numeral text-right text-fg-2">~{planned.estimatedFileSizeMb}MB</dd>
           <dt>예상 작업 메모리</dt>
@@ -507,7 +507,7 @@ export function StudioBg3dMultiPassExporterPanel({
           <dd className="numeral text-right text-fg-2">{planned.exportResolution[0]} × {planned.exportResolution[1]}</dd>
         </dl>
         {planned.warnings.map((warning) => (
-          <p key={warning} className="flex gap-1 text-[0.56rem] leading-relaxed text-warn" role="status">
+          <p key={warning} className="flex gap-1 text-xs leading-relaxed text-warn" role="status">
             <TriangleAlert className="mt-0.5 size-3 shrink-0" />
             {warning}
           </p>
@@ -535,14 +535,14 @@ export function StudioBg3dMultiPassExporterPanel({
       {psdPhase === "resolving" ? (
         <div className="flex items-center gap-2 rounded-lg border border-line bg-panel px-2.5 py-2" role="status" aria-live="polite">
           <Loader2 className="size-3.5 animate-spin text-accent motion-reduce:animate-none" aria-hidden />
-          <span className="text-[0.62rem] text-fg-3">{psdProgress?.label ?? t("studio.bg3dPanelStatus.multiPassExporter.preparingPasses", "분리 패스 준비 중")}</span>
+          <span className="text-xs text-fg-3">{psdProgress?.label ?? t("studio.bg3dPanelStatus.multiPassExporter.preparingPasses", "분리 패스 준비 중")}</span>
         </div>
       ) : null}
       {!psdFlowActive && psdNotice ? (
         <p
           role="status"
           title={psdNotice.detail}
-          className={`rounded-lg border px-2.5 py-2 text-[0.6rem] leading-relaxed ${
+          className={`rounded-lg border px-2.5 py-2 text-xs leading-relaxed ${
             psdNotice.tone === "bad"
               ? "border-bad/40 bg-bad/10 text-bad"
               : psdNotice.tone === "good"
@@ -559,7 +559,7 @@ export function StudioBg3dMultiPassExporterPanel({
         type="button"
         disabled={disabled || planned.totalPasses === 0 || psdOutputBlocked || psdPhase === "resolving"}
         onClick={handleStart}
-        className="flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-accent py-2 text-[0.68rem] font-bold text-on-accent shadow-sm transition-all hover:bg-accent/90 disabled:opacity-45"
+        className="flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-accent py-2 text-xs font-bold text-on-accent shadow-sm transition-[background-color,border-color,color,transform,opacity] hover:bg-accent/90 disabled:opacity-45"
       >
         {psdPhase === "resolving" ? (
           <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden />
@@ -578,7 +578,7 @@ export function StudioBg3dMultiPassExporterPanel({
         <div role="alert" className="flex items-start gap-2 rounded-lg border border-bad/45 bg-bad/10 p-2.5 text-bad">
           <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
           <div className="grid gap-1.5">
-            <p className="text-[0.62rem] font-semibold leading-relaxed">
+            <p className="text-xs font-semibold leading-relaxed">
               {copy(
                 "레이어 PSD 제한을 초과했어요. 레이어 PSD는 캔버스 2,097,152px·최대 4레이어·합계 8,388,608px까지 지원해요. 큰 타일 PSD는 지원하지 않아요.",
                 "Layered PSD limits exceeded. Layered PSD supports a 2,097,152-pixel canvas, up to 4 layers and 8,388,608 aggregate layer pixels. Large tiled PSD is unsupported.",
@@ -588,7 +588,7 @@ export function StudioBg3dMultiPassExporterPanel({
               type="button"
               disabled={disabled}
               onClick={() => setConfig((current) => ({ ...current, format: "png-zip" }))}
-              className="min-h-8 w-fit rounded border border-line bg-card px-2 text-[0.6rem] font-bold text-fg transition-colors hover:text-fg-2 disabled:opacity-45"
+              className="min-h-8 w-fit rounded border border-line bg-card px-2 text-xs font-bold text-fg transition-colors hover:text-fg-2 disabled:opacity-45"
             >
               {copy("분리 PNG 패스로 전환", "Switch to separate PNG passes")}
             </button>

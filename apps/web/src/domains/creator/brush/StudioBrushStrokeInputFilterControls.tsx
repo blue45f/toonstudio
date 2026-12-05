@@ -39,7 +39,7 @@ export function StudioBrushStrokeInputFilterControls({
         display={percent(settings.pressureSmoothing)}
         onChange={(next) => onSettingsChange(updateStudioBrushDynamicsPressureSmoothing(settings, next))}
       />
-      <p className="px-1 text-[0.6rem] leading-relaxed text-fg-3">
+      <p className="px-1 text-xs leading-relaxed text-fg-3">
         {t("studio.brushInput.pressureSmoothingHint", pressureCopy["studio.brushInput.pressureSmoothingHint"])}
       </p>
       <div className="grid gap-1.5 sm:grid-cols-2">
@@ -70,7 +70,7 @@ export function StudioBrushStrokeInputFilterControls({
           />
         ) : null}
       </div>
-      <p className="px-1 text-[0.6rem] leading-relaxed text-fg-3">
+      <p className="px-1 text-xs leading-relaxed text-fg-3">
         {t("studio.brushInput.motionFilterHint", motionCopy["studio.brushInput.motionFilterHint"])}
       </p>
     </>

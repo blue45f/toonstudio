@@ -1,4 +1,4 @@
-import { MessageSquare, Plus, Sparkles, Volume2, Zap } from "lucide-react";
+import { MessageSquare, Plus, Compass, Volume2, Zap } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 
 import {
@@ -240,7 +240,7 @@ export function StudioBg3dSpatialFxPanel({
       {activeTab === "sfx" ? (
         <div className="flex flex-col gap-3">
           <div>
-            <span className="mb-1.5 block text-[0.7rem] font-semibold text-fg-2">
+            <span className="mb-1.5 block text-xs font-semibold text-fg-2">
               웹툰 효과음 프리셋 선택
             </span>
             <div className="grid grid-cols-4 gap-1.5">
@@ -250,7 +250,7 @@ export function StudioBg3dSpatialFxPanel({
                   type="button"
                   disabled={disabled}
                   onClick={() => handleApplySfxPreset(preset)}
-                  className={`rounded-lg border px-2 py-1.5 text-center text-xs font-black transition-colors ${
+                  className={`rounded-lg border px-2 py-1.5 text-center text-xs font-bold transition-colors ${
                     selectedPreset === preset
                       ? "border-accent bg-accent/15 text-accent"
                       : "border-line bg-card text-fg hover:border-line-strong hover:bg-raised"
@@ -263,7 +263,7 @@ export function StudioBg3dSpatialFxPanel({
           </div>
 
           <div>
-            <label htmlFor={customTextId} className="mb-1 block text-[0.7rem] font-semibold text-fg-2">
+            <label htmlFor={customTextId} className="mb-1 block text-xs font-semibold text-fg-2">
               직접 입력 (선택 사항)
             </label>
             <input
@@ -279,7 +279,7 @@ export function StudioBg3dSpatialFxPanel({
 
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label htmlFor={sfxFillId} className="mb-1 block text-[0.7rem] font-medium text-fg-3">
+              <label htmlFor={sfxFillId} className="mb-1 block text-xs font-medium text-fg-3">
                 채우기 색상
               </label>
               <div className="flex items-center gap-2">
@@ -291,11 +291,11 @@ export function StudioBg3dSpatialFxPanel({
                   onChange={(e) => setSfxFillColor(e.target.value)}
                   className="h-7 w-10 cursor-pointer rounded border border-line bg-card p-0.5"
                 />
-                <span className="text-[0.7rem] font-mono">{sfxFillColor}</span>
+                <span className="text-xs font-mono">{sfxFillColor}</span>
               </div>
             </div>
             <div>
-              <label htmlFor={sfxOutlineId} className="mb-1 block text-[0.7rem] font-medium text-fg-3">
+              <label htmlFor={sfxOutlineId} className="mb-1 block text-xs font-medium text-fg-3">
                 외곽선 색상
               </label>
               <div className="flex items-center gap-2">
@@ -307,7 +307,7 @@ export function StudioBg3dSpatialFxPanel({
                   onChange={(e) => setSfxOutlineColor(e.target.value)}
                   className="h-7 w-10 cursor-pointer rounded border border-line bg-card p-0.5"
                 />
-                <span className="text-[0.7rem] font-mono">{sfxOutlineColor}</span>
+                <span className="text-xs font-mono">{sfxOutlineColor}</span>
               </div>
             </div>
           </div>
@@ -315,8 +315,8 @@ export function StudioBg3dSpatialFxPanel({
           <div className="grid grid-cols-2 gap-2">
             <div className="flex flex-col gap-1">
               <div className="flex items-center justify-between">
-                <label htmlFor={sfxScaleId} className="text-[0.7rem] font-medium text-fg-3">크기 (배율)</label>
-                <span className="font-mono text-[0.7rem]">{sfxScale.toFixed(1)}x</span>
+                <label htmlFor={sfxScaleId} className="text-xs font-medium text-fg-3">크기 (배율)</label>
+                <span className="font-mono text-xs">{sfxScale.toFixed(1)}x</span>
               </div>
               <input
                 id={sfxScaleId}
@@ -332,8 +332,8 @@ export function StudioBg3dSpatialFxPanel({
             </div>
             <div className="flex flex-col gap-1">
               <div className="flex items-center justify-between">
-                <label htmlFor={sfxDepthId} className="text-[0.7rem] font-medium text-fg-3">입체 두께</label>
-                <span className="font-mono text-[0.7rem]">{sfxDepth.toFixed(2)}m</span>
+                <label htmlFor={sfxDepthId} className="text-xs font-medium text-fg-3">입체 두께</label>
+                <span className="font-mono text-xs">{sfxDepth.toFixed(2)}m</span>
               </div>
               <input
                 id={sfxDepthId}
@@ -369,7 +369,7 @@ export function StudioBg3dSpatialFxPanel({
                 disabled={disabled}
                 data-testid={`bg3d-speedline-kind-${kindItem.id}`}
                 onClick={() => setSpeedLineKind(kindItem.id)}
-                className={`rounded-md border px-2 py-1 text-[0.68rem] font-semibold transition-colors ${
+                className={`rounded-md border px-2 py-1 text-xs font-semibold transition-colors ${
                   speedLineKind === kindItem.id
                     ? "border-accent bg-accent/15 text-accent"
                     : "border-line bg-card text-fg-2 hover:bg-raised"
@@ -382,8 +382,8 @@ export function StudioBg3dSpatialFxPanel({
 
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between">
-              <label htmlFor={rayCountId} className="text-[0.7rem] font-medium text-fg-3">집중선 가닥 수</label>
-              <span className="font-mono text-[0.7rem]" data-testid="bg3d-speedline-segment-readout">
+              <label htmlFor={rayCountId} className="text-xs font-medium text-fg-3">집중선 가닥 수</label>
+              <span className="font-mono text-xs" data-testid="bg3d-speedline-segment-readout">
                 {rayCount}개 (생성 세그먼트 {speedLinePreview.segments.length}선분)
               </span>
             </div>
@@ -403,8 +403,8 @@ export function StudioBg3dSpatialFxPanel({
           <div className="grid grid-cols-2 gap-2">
             <div className="flex flex-col gap-1">
               <div className="flex items-center justify-between">
-                <label htmlFor={innerRadiusId} className="text-[0.7rem] font-medium text-fg-3">내부 반경</label>
-                <span className="font-mono text-[0.7rem]">{innerRadius.toFixed(1)}m</span>
+                <label htmlFor={innerRadiusId} className="text-xs font-medium text-fg-3">내부 반경</label>
+                <span className="font-mono text-xs">{innerRadius.toFixed(1)}m</span>
               </div>
               <input
                 id={innerRadiusId}
@@ -420,8 +420,8 @@ export function StudioBg3dSpatialFxPanel({
             </div>
             <div className="flex flex-col gap-1">
               <div className="flex items-center justify-between">
-                <label htmlFor={outerRadiusId} className="text-[0.7rem] font-medium text-fg-3">외부 반경</label>
-                <span className="font-mono text-[0.7rem]">{outerRadius.toFixed(1)}m</span>
+                <label htmlFor={outerRadiusId} className="text-xs font-medium text-fg-3">외부 반경</label>
+                <span className="font-mono text-xs">{outerRadius.toFixed(1)}m</span>
               </div>
               <input
                 id={outerRadiusId}
@@ -439,7 +439,7 @@ export function StudioBg3dSpatialFxPanel({
 
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label htmlFor={lineColorId} className="mb-1 block text-[0.7rem] font-medium text-fg-3">
+              <label htmlFor={lineColorId} className="mb-1 block text-xs font-medium text-fg-3">
                 선 색상
               </label>
               <div className="flex items-center gap-2">
@@ -451,13 +451,13 @@ export function StudioBg3dSpatialFxPanel({
                   onChange={(e) => setLineColor(e.target.value)}
                   className="h-7 w-10 cursor-pointer rounded border border-line bg-card p-0.5"
                 />
-                <span className="text-[0.7rem] font-mono">{lineColor}</span>
+                <span className="text-xs font-mono">{lineColor}</span>
               </div>
             </div>
             <div className="flex flex-col gap-1">
               <div className="flex items-center justify-between">
-                <label htmlFor={lineOpacityId} className="text-[0.7rem] font-medium text-fg-3">불투명도</label>
-                <span className="font-mono text-[0.7rem]">{(lineOpacity * 100).toFixed(0)}%</span>
+                <label htmlFor={lineOpacityId} className="text-xs font-medium text-fg-3">불투명도</label>
+                <span className="font-mono text-xs">{(lineOpacity * 100).toFixed(0)}%</span>
               </div>
               <input
                 id={lineOpacityId}
@@ -479,14 +479,14 @@ export function StudioBg3dSpatialFxPanel({
             onClick={handleInsertSpeedLines}
             className="flex items-center justify-center gap-1.5 rounded-lg border border-accent bg-accent px-3 py-2 text-xs font-bold text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45"
           >
-            <Sparkles className="h-4 w-4" />
+            <Compass className="h-4 w-4" />
             3D 씬에 집중선 배치
           </button>
         </div>
       ) : (
         <div className="flex flex-col gap-3" data-testid="bg3d-spatial-fx-bubbles-panel">
           <div>
-            <span className="mb-1 block text-[0.7rem] font-semibold text-fg-2">
+            <span className="mb-1 block text-xs font-semibold text-fg-2">
               3D 빌보드 말풍선 종류
             </span>
             <div className="grid grid-cols-4 gap-1">
@@ -498,7 +498,7 @@ export function StudioBg3dSpatialFxPanel({
                   data-testid={`bg3d-bubble-kind-${kind}`}
                   onClick={() => setBubbleKind(kind)}
                   title={BUBBLE_KIND_UI[kind].tooltipKo}
-                  className={`rounded-md border px-2 py-1 text-[0.68rem] font-semibold ${
+                  className={`rounded-md border px-2 py-1 text-xs font-semibold ${
                     bubbleKind === kind
                       ? "border-accent bg-accent/15 text-accent"
                       : "border-line bg-card text-fg-2 hover:bg-raised"
@@ -511,7 +511,7 @@ export function StudioBg3dSpatialFxPanel({
           </div>
 
           <div>
-            <label htmlFor={bubbleTextId} className="mb-1 block text-[0.7rem] font-semibold text-fg-2">
+            <label htmlFor={bubbleTextId} className="mb-1 block text-xs font-semibold text-fg-2">
               말풍선 대사 및 캐릭터 소켓 앵커
             </label>
             <input
@@ -529,7 +529,7 @@ export function StudioBg3dSpatialFxPanel({
                   type="button"
                   disabled={disabled}
                   onClick={() => setBubbleSocket(socket)}
-                  className={`rounded border px-2 py-0.5 text-[0.64rem] ${
+                  className={`rounded border px-2 py-0.5 text-xs ${
                     bubbleSocket === socket
                       ? "border-accent bg-accent/15 font-bold text-accent"
                       : "border-line bg-card text-fg-3"
@@ -541,7 +541,7 @@ export function StudioBg3dSpatialFxPanel({
             </div>
           </div>
 
-          <div className="rounded-lg border border-line bg-card/60 p-2 text-[0.65rem] text-fg-3">
+          <div className="rounded-lg border border-line bg-card/60 p-2 text-xs text-fg-3">
             <div>
               월드 앵커 좌표: ({bubbleAnchorPreview.x.toFixed(2)},{" "}
               {bubbleAnchorPreview.y.toFixed(2)}, {bubbleAnchorPreview.z.toFixed(2)})
@@ -552,7 +552,7 @@ export function StudioBg3dSpatialFxPanel({
           </div>
 
           <div>
-            <span className="mb-1 block text-[0.7rem] font-semibold text-fg-2">
+            <span className="mb-1 block text-xs font-semibold text-fg-2">
               감정 이모트 스티커 (7종)
             </span>
             <div className="flex flex-wrap gap-1">
@@ -563,7 +563,7 @@ export function StudioBg3dSpatialFxPanel({
                   disabled={disabled}
                   data-testid={`bg3d-emote-kind-${ek}`}
                   onClick={() => setEmoteKind(ek)}
-                  className={`rounded border px-2 py-0.5 text-[0.65rem] ${
+                  className={`rounded border px-2 py-0.5 text-xs ${
                     emoteKind === ek
                       ? "border-accent bg-accent/15 font-bold text-accent"
                       : "border-line bg-card text-fg-2"
@@ -593,7 +593,7 @@ export function StudioBg3dSpatialFxPanel({
               onClick={handleInsertEmote}
               className="flex items-center justify-center gap-1 rounded-lg border border-accent bg-accent/15 px-2.5 py-1.5 text-xs font-bold text-accent"
             >
-              <Sparkles className="h-3.5 w-3.5" />
+              <Compass className="h-3.5 w-3.5" />
               이모트 스티커 배치
             </button>
           </div>

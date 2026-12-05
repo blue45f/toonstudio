@@ -102,7 +102,7 @@ export function MarketResourceCard({
             >
               {price.label}
               {price.caption ? (
-                <span className="block text-[0.65rem] font-normal text-fg-3">{price.caption}</span>
+                <span className="block text-xs font-normal text-fg-3">{price.caption}</span>
               ) : null}
             </span>
           </div>
@@ -226,7 +226,7 @@ export function MarketResourceCard({
               <span className="numeral tnum text-sm font-semibold text-fg tabular-nums">
                 {price.label}
               </span>
-              <span className="mt-1 text-[0.65rem] font-normal text-fg-3">{price.caption}</span>
+              <span className="mt-1 text-xs font-normal text-fg-3">{price.caption}</span>
             </span>
           ) : (
             <span

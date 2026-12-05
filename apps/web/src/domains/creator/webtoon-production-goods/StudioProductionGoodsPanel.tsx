@@ -6,7 +6,7 @@
  * Calm Atelier 시맨틱 토큰 전용(raw color 0건 · 명시적 transition 속성만 사용 · 브라우저 스토리지 비의존).
  */
 
-import { Accessibility, Check, Clock, Copy, Download, Layers, Scissors, Sparkles, Users, Zap } from "lucide-react";
+import { Accessibility, Check, Clock, Copy, Download, Layers, Scissors, Compass, Users, Zap } from "lucide-react";
 import { useId, useMemo, useState, type ReactElement } from "react";
 
 import { useI18n } from "@/shared/lib/i18n";
@@ -161,7 +161,7 @@ export function StudioProductionGoodsPanel({
           <p className="text-xs text-fg-2">{pick("컷 연동 캐릭터 시트, 물리 궤적 VFX, 60컷 마감 워룸, WCAG AAA 배리어프리, 300DPI 굿즈 칼선을 이 기기에서 처리해요.", "Sync cut character sheets, action VFX, 60-cut war-room scheduling, WCAG AAA scripts, and 300DPI goods die-cuts locally.")}</p>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-good-soft px-3 py-1 text-xs font-semibold text-good tabular-nums">
-          <Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> {pick("로컬 결정론 엔진 · 5대 제작 파이프라인", "Deterministic Local · 5 Pipelines")}
+          <Compass className="h-3.5 w-3.5" aria-hidden="true" /> {pick("로컬 결정론 엔진 · 5대 제작 파이프라인", "Deterministic Local · 5 Pipelines")}
         </span>
       </header>
 
@@ -182,7 +182,7 @@ export function StudioProductionGoodsPanel({
           <div className="flex flex-col gap-3 rounded-xl border border-line bg-card p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2"><Users className="h-4 w-4 text-accent" aria-hidden="true" /><h3 className="text-sm font-bold text-fg">{pick("캐릭터 턴어라운드 · 표정 · OKLCH 팔레트 자동 추종 도크", "Auto-Follow Character Turnaround, Expressions & OKLCH Dock")}</h3></div>
-              <span className="rounded-full bg-accent-soft px-2.5 py-1 text-[11px] font-semibold text-accent tabular-nums">{pick(dockResult.syncSummaryKo, dockResult.syncSummaryEn)}</span>
+              <span className="rounded-full bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent tabular-nums">{pick(dockResult.syncSummaryKo, dockResult.syncSummaryEn)}</span>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {DEFAULT_CUT_REFERENCE_CONTEXTS.map((ctx, idx) => (
@@ -216,9 +216,9 @@ export function StudioProductionGoodsPanel({
                     <article key={slot.angle} className="rounded-lg border border-line bg-canvas p-2.5 text-xs">
                       <div className="flex items-center justify-between font-bold text-fg">
                         <span>{pick(slot.labelKo, slot.labelEn)}</span>
-                        <span className="text-[11px] font-medium text-fg-3 tabular-nums">{pick(`어깨비 ${slot.shoulderRatio}`, `Shoulder ${slot.shoulderRatio}`)}</span>
+                        <span className="text-xs font-medium text-fg-3 tabular-nums">{pick(`어깨비 ${slot.shoulderRatio}`, `Shoulder ${slot.shoulderRatio}`)}</span>
                       </div>
-                      <p className="mt-1 text-[11px] text-fg-2">{pick(slot.silhouetteCueKo, slot.silhouetteCueEn)}</p>
+                      <p className="mt-1 text-xs text-fg-2">{pick(slot.silhouetteCueKo, slot.silhouetteCueEn)}</p>
                     </article>
                   ))}
                 </div>
@@ -235,7 +235,7 @@ export function StudioProductionGoodsPanel({
                   {activeChar.swatches.map((sw) => (
                     <button key={sw.role} type="button" onClick={() => handleCopy(sw.lightingAdjustedOklch, `${sw.labelKo} OKLCH 값을 복사했어요.`, `Copied ${sw.labelEn} OKLCH.`)} className={`flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg border border-line bg-canvas px-2.5 py-2 text-left transition-colors motion-reduce:transition-none hover:bg-raised ${FOCUS_RING}`}>
                       <span className="h-6 w-6 shrink-0 rounded-md border border-line-strong" style={{ backgroundColor: sw.lightingAdjustedOklch }} aria-hidden="true" />
-                      <span className="flex flex-col overflow-hidden text-[11px]"><span className="font-bold text-fg">{pick(sw.labelKo, sw.labelEn)}</span><span className="truncate font-mono text-[10px] text-fg-3 tabular-nums">{sw.lightingAdjustedOklch}</span></span>
+                      <span className="flex flex-col overflow-hidden text-xs"><span className="font-bold text-fg">{pick(sw.labelKo, sw.labelEn)}</span><span className="truncate font-mono text-xs text-fg-3 tabular-nums">{sw.lightingAdjustedOklch}</span></span>
                     </button>
                   ))}
                 </div>
@@ -266,7 +266,7 @@ export function StudioProductionGoodsPanel({
               </div>
             </div>
             <img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(vfxResult.svg)}`} alt={pick(`${vfxResult.labelKo} 물리 궤적 이펙트 미리보기`, `${vfxResult.labelEn} trajectory VFX preview`)} className="max-h-52 w-full rounded-lg border border-line bg-canvas object-contain" />
-            <div className="flex flex-wrap gap-3 text-[11px] text-fg-2 tabular-nums">
+            <div className="flex flex-wrap gap-3 text-xs text-fg-2 tabular-nums">
               <span>{pick(`궤적 길이 ${vfxResult.metrics.arcLengthPx}px`, `Arc ${vfxResult.metrics.arcLengthPx}px`)}</span>
               <span>{pick(`최대 폭 ${vfxResult.metrics.peakWidthPx}px`, `Peak ${vfxResult.metrics.peakWidthPx}px`)}</span>
               <span>{pick(`폴리곤 ${vfxResult.metrics.polygonCount}개`, `${vfxResult.metrics.polygonCount} polygons`)}</span>
@@ -282,7 +282,7 @@ export function StudioProductionGoodsPanel({
             <div className="space-y-1">
               <div className="flex items-center gap-2">
                 <Clock className="h-4 w-4 text-accent" aria-hidden="true" /><h3 className="text-sm font-bold text-fg">{warRoomAnalysis.episodeLabel}</h3>
-                <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${riskBadgeCls}`}>{warRoomAnalysis.deadlineRisk === "critical" ? pick("마감 위험", "Critical") : warRoomAnalysis.deadlineRisk === "tight" ? pick("마감 긴박", "Tight") : pick("일정 안정", "On Track")}</span>
+                <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${riskBadgeCls}`}>{warRoomAnalysis.deadlineRisk === "critical" ? pick("마감 위험", "Critical") : warRoomAnalysis.deadlineRisk === "tight" ? pick("마감 긴박", "Tight") : pick("일정 안정", "On Track")}</span>
               </div>
               <p className="text-xs text-fg-2 tabular-nums">{pick(`전체 ${warRoomAnalysis.totalCuts}컷 공정률 ${warRoomAnalysis.overallProgressPct}% · 잔여 ${warRoomAnalysis.totalRemainingHours}h / 팀 가용 ${warRoomAnalysis.totalTeamAvailableHours}h`, `${warRoomAnalysis.totalCuts} cuts at ${warRoomAnalysis.overallProgressPct}% · ${warRoomAnalysis.totalRemainingHours}h left vs ${warRoomAnalysis.totalTeamAvailableHours}h capacity`)}</p>
             </div>
@@ -299,7 +299,7 @@ export function StudioProductionGoodsPanel({
                 <article key={st.stageId} className={`flex flex-col gap-1.5 rounded-xl border p-3 text-xs ${isPrimary ? "border-bad bg-bad-soft" : "border-line bg-card"}`}>
                   <div className="flex items-center justify-between font-bold text-fg"><span>{pick(st.labelKo, st.labelEn)}</span><span className="tabular-nums">{st.completionPct}%</span></div>
                   <div className="h-2 w-full overflow-hidden rounded-full bg-canvas"><div className="h-full rounded-full bg-accent transition-[width] motion-reduce:transition-none" style={{ width: `${Math.min(100, st.completionPct)}%` }} /></div>
-                  <span className="text-[11px] text-fg-2 tabular-nums">{pick(`잔여 ${st.remainingWorkHours}h · 완료 ${st.completedCuts}/${warRoomAnalysis.totalCuts}`, `${st.remainingWorkHours}h left · ${st.completedCuts}/${warRoomAnalysis.totalCuts} done`)}</span>
+                  <span className="text-xs text-fg-2 tabular-nums">{pick(`잔여 ${st.remainingWorkHours}h · 완료 ${st.completedCuts}/${warRoomAnalysis.totalCuts}`, `${st.remainingWorkHours}h left · ${st.completedCuts}/${warRoomAnalysis.totalCuts} done`)}</span>
                   {isPrimary ? <span className="font-bold text-bad">{pick("최우선 병목 공정", "Primary Bottleneck")}</span> : null}
                 </article>
               );
@@ -318,7 +318,7 @@ export function StudioProductionGoodsPanel({
               <h4 className="mb-2 text-xs font-bold text-fg">{pick("어시스턴트 부하 균등 배분 현황", "Assistant Balanced Workload")}</h4>
               {assignmentPlan ? (
                 <div className="flex flex-col gap-2 text-xs">
-                  <p className="text-[11px] font-semibold text-good tabular-nums">{pick(assignmentPlan.summaryKo, assignmentPlan.summaryEn)}</p>
+                  <p className="text-xs font-semibold text-good tabular-nums">{pick(assignmentPlan.summaryKo, assignmentPlan.summaryEn)}</p>
                   {assignmentPlan.assistantLoads.map((load) => (
                     <div key={load.assistantId} className="flex flex-col gap-1 rounded-lg bg-canvas p-2 tabular-nums">
                       <div className="flex justify-between font-semibold text-fg"><span>{pick(load.nameKo, load.nameEn)}</span><span>{load.assignedHours}h / {load.availableHours}h ({load.utilizationPct}%)</span></div>
@@ -339,20 +339,20 @@ export function StudioProductionGoodsPanel({
           <div className="flex flex-col gap-3 rounded-xl border border-line bg-card p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2"><Accessibility className="h-4 w-4 text-accent" aria-hidden="true" /><h3 className="text-sm font-bold text-fg">{pick("배리어프리(WCAG 2.2 AAA) 자동 Alt-Text · 오디오 디스크립션", "Barrier-Free (WCAG 2.2 AAA) Alt-Text & Audio Description")}</h3></div>
-              <span className="rounded-full bg-good-soft px-2.5 py-1 text-[11px] font-bold text-good tabular-nums">{barrierFreePkg.wcagConformance} · {barrierFreePkg.episodeMeta.totalCuts}{pick("컷", " cuts")} · {barrierFreePkg.episodeMeta.estimatedTotalDurationSec}s</span>
+              <span className="rounded-full bg-good-soft px-2.5 py-1 text-xs font-bold text-good tabular-nums">{barrierFreePkg.wcagConformance} · {barrierFreePkg.episodeMeta.totalCuts}{pick("컷", " cuts")} · {barrierFreePkg.episodeMeta.estimatedTotalDurationSec}s</span>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {BF_MODES.map(([mode, ko, en]) => (<button key={mode} type="button" aria-pressed={bfPreviewMode === mode} onClick={() => setBfPreviewMode(mode)} className={bfPreviewMode === mode ? BTN_SOLID : BTN_OUTLINE}>{pick(ko, en)}</button>))}
               <button type="button" className={`ml-auto ${BTN_SOLID}`} onClick={() => handleDownload(`ep${barrierFreePkg.episodeMeta.episodeNumber}-barrier-free.vtt`, isEn ? barrierFreePkg.webVttEn : barrierFreePkg.webVttKo, "text/vtt;charset=utf-8", "배리어프리 WebVTT 파일을 저장했어요.", "Downloaded barrier-free WebVTT.")}><Download className="h-3.5 w-3.5" aria-hidden="true" /> {pick("WebVTT 저장", "Export VTT")}</button>
               <button type="button" className={BTN_OUTLINE} onClick={() => handleDownload(`ep${barrierFreePkg.episodeMeta.episodeNumber}-barrier-free.json`, barrierFreePkg.screenReaderJson, "application/json;charset=utf-8", "배리어프리 JSON 파일을 저장했어요.", "Downloaded barrier-free JSON.")}><Download className="h-3.5 w-3.5" aria-hidden="true" /> {pick("JSON 저장", "Export JSON")}</button>
             </div>
-            <pre className="max-h-44 overflow-auto rounded-lg border border-line bg-canvas p-3 text-[11px] leading-relaxed text-fg-2"><code>{bfPreviewText}</code></pre>
+            <pre className="max-h-44 overflow-auto rounded-lg border border-line bg-canvas p-3 text-xs leading-relaxed text-fg-2"><code>{bfPreviewText}</code></pre>
           </div>
 
           <div className="flex flex-col gap-3 rounded-xl border border-line bg-card p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2"><Scissors className="h-4 w-4 text-accent" aria-hidden="true" /><h3 className="text-sm font-bold text-fg">{pick("팬덤 굿즈 1클릭 칼선(CutContour) & CMYK 화이트 백킹 생성기", "1-Click Fandom Goods CutContour & CMYK SpotWhite Generator")}</h3></div>
-              <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold tabular-nums ${goodsPkg.validation.passed ? "bg-good-soft text-good" : "bg-bad-soft text-bad"}`}>{goodsPkg.validation.passed ? pick("인쇄 규격 통과 · 300DPI", "Print Spec PASS · 300DPI") : pick("인쇄 규격 점검 필요", "Print Spec Review Needed")}</span>
+              <span className={`rounded-full px-2.5 py-1 text-xs font-bold tabular-nums ${goodsPkg.validation.passed ? "bg-good-soft text-good" : "bg-bad-soft text-bad"}`}>{goodsPkg.validation.passed ? pick("인쇄 규격 통과 · 300DPI", "Print Spec PASS · 300DPI") : pick("인쇄 규격 점검 필요", "Print Spec Review Needed")}</span>
             </div>
             <div className="flex flex-wrap gap-2">
               {GOODS_KINDS.map((kind) => (<button key={kind} type="button" aria-pressed={goodsKind === kind} onClick={() => setGoodsKind(kind)} className={goodsKind === kind ? BTN_SOLID : BTN_OUTLINE}>{pick(GOODS_PRODUCT_SPECS[kind].labelKo, GOODS_PRODUCT_SPECS[kind].labelEn)}</button>))}

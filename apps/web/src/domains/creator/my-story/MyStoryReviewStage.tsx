@@ -72,7 +72,7 @@ function CutRow({
         <h3 className="text-sm font-semibold tabular-nums text-fg">
           {bt(`컷 ${cut.index} · ${cut.labelKo}`, `Panel ${cut.index} · ${cut.labelEn}`)}
           {cut.blank ? (
-            <span className="ml-2 rounded-md bg-warn/15 px-2 py-0.5 text-[0.7rem] font-medium text-warn">
+            <span className="ml-2 rounded-md bg-warn/15 px-2 py-0.5 text-xs font-medium text-warn">
               {bt("빈칸", "Blank")}
             </span>
           ) : null}
@@ -114,7 +114,7 @@ function CutRow({
                 `Narration candidate (${positionEn} · up to ${cut.narration.maxChars} characters)`,
               )}
               {cut.narration.source === "ai" ? (
-                <span className="ml-2 rounded-full border border-accent/40 bg-accent-soft px-2 py-0.5 text-[0.7rem] text-fg">
+                <span className="ml-2 rounded-full border border-accent/40 bg-accent-soft px-2 py-0.5 text-xs text-fg">
                   {bt("AI 문장", "AI sentence")}
                 </span>
               ) : null}

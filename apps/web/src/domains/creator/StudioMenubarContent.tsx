@@ -2,6 +2,7 @@ import { useStudioMenubarRole } from "./studio-menubar-role/use-studio-menubar-r
 import { StudioPsdSourceDownloads } from "./export/StudioPsdSourceDownloads";
 import { StudioDocumentChromeSlot } from "./studio-shell/StudioDocumentChromeSlot";
 import { useStudioScopedDraftSaveState } from "./studio-collab/studio-scoped-draft-save";
+import { syncScrollClippedControls } from "./studio-shell/studio-scroll-clip-visibility";
 import {
   Bookmark,
   Box,
@@ -33,7 +34,7 @@ import {
   Redo2,
   Undo2,
   Upload,
-  WandSparkles,
+  Compass,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -49,7 +50,7 @@ import {
   type ComponentProps,
   type Dispatch,
   type KeyboardEvent as ReactKeyboardEvent,
-  type ReactElement,
+  type ReactElement, type ReactNode,
   type RefObject,
   type SetStateAction,
 } from "react";
@@ -358,12 +359,7 @@ interface StudioMenubarCommandBinding {
  * history authority and the way back from "slots hidden" can never be customized away.
  */
 function StudioMenubarCommandBar({
-  preferences,
-  bindings,
-  historyPanelOpen,
-  onToggleHistoryPanel,
-  onPreferencesChange,
-  hidden,
+  preferences, bindings, historyPanelOpen, onToggleHistoryPanel, onPreferencesChange, hidden, trailingSlot,
 }: {
   preferences: StudioCommandBarPreferences;
   bindings: Readonly<Record<StudioCommandBarCommandId, StudioMenubarCommandBinding>>;
@@ -371,6 +367,7 @@ function StudioMenubarCommandBar({
   onToggleHistoryPanel: () => void;
   onPreferencesChange: (next: StudioCommandBarPreferences) => void;
   hidden: boolean;
+  trailingSlot?: ReactNode;
 }): ReactElement {
   const t = useT();
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -535,6 +532,7 @@ function StudioMenubarCommandBar({
         </button>
       </StudioToolHintTarget>
       {!hidden ? <StudioDocumentChromeSlot /> : null}
+      {trailingSlot ?? null}
       {settingsOpen && typeof document !== "undefined"
         ? createPortal(
             <div
@@ -550,7 +548,7 @@ function StudioMenubarCommandBar({
               <div className="flex items-center justify-between gap-2 border-b border-line/60 pb-2">
                 <span>
                   <span className="block text-xs font-bold text-fg">{settingsLabel}</span>
-                  <span className="mt-0.5 block text-[0.65rem] text-fg-3">
+                  <span className="mt-0.5 block text-xs text-fg-3">
                     {localizeText(
                       t,
                       "슬롯 구성은 이 브라우저의 작업공간 설정에 저장돼요.",
@@ -589,7 +587,7 @@ function StudioMenubarCommandBar({
                   <label
                     // Slot rows are positional; the index is the slot's identity.
                     key={index}
-                    className="flex min-h-9 items-center justify-between gap-2 text-[0.72rem] text-fg-3"
+                    className="flex min-h-9 items-center justify-between gap-2 text-xs text-fg-3"
                   >
                     <span className="shrink-0 tabular-nums">{slotLabelOf(index + 1)}</span>
                     <select
@@ -834,7 +832,7 @@ function StudioMenubarOverflowMenu({
           }}
           className={cn(
             buttonClass({ size: "sm", variant: open ? "solid" : "quiet" }),
-            "min-h-11 min-w-11 shrink-0 gap-0.5 px-1.5 text-[0.72rem] font-semibold tabular-nums"
+            "min-h-11 min-w-11 shrink-0 gap-0.5 px-1.5 text-xs font-semibold tabular-nums"
           )}
         >
           <ChevronsRight size={14} aria-hidden />
@@ -1241,12 +1239,8 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
     const sync = () => {
       frame = 0;
       const next = measureStudioMenubarLaneOverflow(lane);
-      setLaneOverflow((prev) =>
-        prev.scrollable === next.scrollable
-        && sameGroupIds(prev.hiddenGroupIds, next.hiddenGroupIds)
-          ? prev
-          : next
-      );
+      syncScrollClippedControls(lane, { axis: "x", mode: "partial", attribute: "data-studio-menubar-clipped", epsilonPx: MENUBAR_OVERFLOW_EPSILON });
+      setLaneOverflow((prev) => prev.scrollable === next.scrollable && sameGroupIds(prev.hiddenGroupIds, next.hiddenGroupIds) ? prev : next);
     };
     const schedule = () => {
       if (frame !== 0) return;
@@ -1314,13 +1308,10 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
   const revealMenuGroup = useCallback((groupId: string) => {
     const lane = menubarLaneRef.current;
     if (!lane) return;
-    for (const node of lane.querySelectorAll<HTMLButtonElement>(
-      "[data-studio-main-menu-trigger]"
-    )) {
+    for (const node of lane.querySelectorAll<HTMLButtonElement>("[data-studio-main-menu-trigger]")) {
       if (node.dataset.studioMainMenuTrigger !== groupId) continue;
-      if (typeof node.scrollIntoView === "function") {
-        node.scrollIntoView({ block: "nearest", inline: "center" });
-      }
+      delete node.dataset.studioMenubarClipped;
+      if (typeof node.scrollIntoView === "function") node.scrollIntoView({ block: "nearest", inline: "center" });
       node.focus({ preventScroll: true });
       node.click();
       return;
@@ -1470,7 +1461,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
                   <div className={cn("flex items-start justify-between gap-3", !isMobile && "hidden")}>
                     <span className="min-w-0">
                       <span className="block text-sm font-bold tracking-tight text-fg">프로젝트 센터</span>
-                      <span className="mt-0.5 block text-[0.67rem] leading-relaxed text-fg-3">백업부터 기획, 제작, 검수, 게시까지</span>
+                      <span className="mt-0.5 block text-xs leading-relaxed text-fg-3">백업부터 기획, 제작, 검수, 게시까지</span>
                     </span>
                     <button
                       type="button"
@@ -1483,13 +1474,13 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
                     </button>
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-1.5" aria-label="프로젝트 요약">
-                    <span className="rounded-full border border-line/70 bg-canvas/55 px-2 py-1 text-[0.62rem] font-semibold tabular-nums text-fg-2">
+                    <span className="rounded-full border border-line/70 bg-canvas/55 px-2 py-1 text-xs font-semibold tabular-nums text-fg-2">
                       페이지 {pageCount}
                     </span>
-                    <span className="rounded-full border border-line/70 bg-canvas/55 px-2 py-1 text-[0.62rem] font-semibold text-fg-2">
+                    <span className="rounded-full border border-line/70 bg-canvas/55 px-2 py-1 text-xs font-semibold text-fg-2">
                       {workId ? "게시 연결됨" : "로컬 초안"}
                     </span>
-                    <span className="rounded-full border border-line/70 bg-canvas/55 px-2 py-1 text-[0.62rem] font-semibold text-fg-2">
+                    <span className="rounded-full border border-line/70 bg-canvas/55 px-2 py-1 text-xs font-semibold text-fg-2">
                       {sharedDocument
                         ? sharedDocument.role === "owner"
                           ? "공유 · 소유자"
@@ -1555,7 +1546,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
           >
             <Clapperboard size={14} /> Writer Room
             {studioWriterRoomHasContent(writerRoom) ? (
-              <span className="rounded-full bg-accent-soft px-1.5 text-[0.65rem] font-bold text-accent">
+              <span className="rounded-full bg-accent-soft px-1.5 text-xs font-bold text-accent">
                 {Object.values(writerRoom.completion).filter(Boolean).length}/7
               </span>
             ) : null}
@@ -1572,7 +1563,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
           >
             <ClipboardCheck size={14} /> AI 작업 이력
             {aiProvenance.operations.length > 0 ? (
-              <span className="rounded-full bg-cool/10 px-1.5 text-[0.65rem] font-bold text-cool">
+              <span className="rounded-full bg-cool/10 px-1.5 text-xs font-bold text-cool">
                 {aiProvenance.operations.length}
               </span>
             ) : null}
@@ -1614,7 +1605,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
           >
             <Bookmark size={14} /> 캐릭터 바이블
             {characterBible.characters.length > 0 ? (
-              <span className="rounded-full bg-accent-soft px-1.5 text-[0.65rem] font-bold text-accent">
+              <span className="rounded-full bg-accent-soft px-1.5 text-xs font-bold text-accent">
                 {characterBible.characters.length}
               </span>
             ) : null}
@@ -1693,7 +1684,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
             })}
             title={collaborationDocumentLocked ? collaborationLockMessage() : "허용된 반복 편집 명령을 지금 페이지, 선택한 페이지, 전체 페이지에 미리 돌려 보고 적용해요. 실행취소 한 번으로 되돌릴 수 있어요."}
           >
-            <WandSparkles size={14} /> Auto Actions
+            <Compass size={14} /> Auto Actions
           </button>
           <button
             type="button"
@@ -1727,7 +1718,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
             <span
               role="status"
               className={cn(
-                "max-w-80 shrink-0 rounded-lg border px-2 py-1 text-[0.68rem] leading-relaxed",
+                "max-w-80 shrink-0 rounded-lg border px-2 py-1 text-xs leading-relaxed",
                 projectArchiveStatus.tone === "good"
                   ? "border-good/30 bg-good-soft/20 text-good"
                   : projectArchiveStatus.tone === "warn"
@@ -1810,7 +1801,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
             <span
               role="status"
               className={cn(
-                "max-w-80 shrink-0 rounded-lg border px-2 py-1 text-[0.68rem] leading-relaxed",
+                "max-w-80 shrink-0 rounded-lg border px-2 py-1 text-xs leading-relaxed",
                 interchangeImportStatus.tone === "good"
                   ? "border-good/40 bg-good/10 text-good"
                   : interchangeImportStatus.tone === "warn"
@@ -1918,6 +1909,58 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
               document.body
             )
             : null;
+  // 화면 구성(표준 작업/전체 기능)과 고급 도구 펼치기는 2행(빠른 명령 바) 오른쪽에 배치해
+  // 1행의 파일/편집/보기/캔버스/삽입 메뉴 레인과 1440px 데스크톱에서 절대 충돌하지 않게 한다.
+  const densityControls = !drawingToolsOnly && !mobileImmersive && (
+    (uiDensityMode && setStudioUiDensity)
+    || (uiDensityMode === "simple" && setUiAdvancedToolsExpanded)
+  ) ? (
+    <div className="ml-auto hidden shrink-0 items-center gap-1.5 pl-2 lg:flex">
+      {uiDensityMode && setStudioUiDensity ? (
+        <div
+          role="group"
+          aria-label="화면 구성"
+          data-studio-ui-density-toggle="true"
+          className="inline-flex shrink-0 items-center gap-0.5 rounded-xl border border-line/70 bg-canvas/40 p-0.5"
+        >
+          {STUDIO_UI_DENSITY_MODES.map((mode) => {
+            const active = mode === uiDensityMode;
+            return (
+              <button
+                key={mode}
+                type="button"
+                aria-pressed={active}
+                data-studio-ui-density={mode}
+                onClick={() => setStudioUiDensity(mode)}
+                className={cn(
+                  "min-h-9 whitespace-nowrap rounded-lg px-2 text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70",
+                  active ? "bg-accent text-on-accent" : "text-fg-2 hover:text-fg",
+                )}
+              >
+                {studioUiDensityLabel(mode)}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+      {uiDensityMode === "simple" && setUiAdvancedToolsExpanded ? (
+        <button
+          type="button"
+          data-studio-advanced-tools-toggle="true" aria-label={studioUiAdvancedToolsToggleAccessibleName(uiAdvancedToolsExpanded === true)} title={studioUiAdvancedToolsToggleTooltip(uiAdvancedToolsExpanded === true)}
+          aria-expanded={uiAdvancedToolsExpanded === true}
+          onClick={() => setUiAdvancedToolsExpanded(uiAdvancedToolsExpanded !== true)}
+          className="inline-flex min-h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border border-line/70 bg-canvas/40 px-2 text-xs font-bold text-fg-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 hover:text-fg"
+        >
+          {studioUiAdvancedToolsToggleLabel(uiAdvancedToolsExpanded === true)}
+          <ChevronDown
+            size={12}
+            aria-hidden
+            className={cn("transition-transform", uiAdvancedToolsExpanded ? "rotate-180" : "")}
+          />
+        </button>
+      ) : null}
+    </div>
+  ) : null;
   const commandBar = (
     <StudioMenubarCommandBar
         preferences={commandBarPreferences}
@@ -1926,6 +1969,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
         onToggleHistoryPanel={toggleHistoryPanel}
         onPreferencesChange={changeCommandBarPreferences}
         hidden={mobileImmersive && !drawingToolsOnly}
+        trailingSlot={densityControls}
       />
   );
   const workspaceControls = <StudioWorkspaceContextControls
@@ -1982,14 +2026,14 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
           >
             {title.trim() || "무제"}
           </h1>
-          <span className="hidden shrink-0 rounded-md border border-line/60 bg-canvas/40 px-1.5 py-0.5 text-[0.62rem] font-medium tabular-nums text-fg-3 sm:inline">
+          <span className="hidden shrink-0 rounded-md border border-line/60 bg-canvas/40 px-1.5 py-0.5 text-xs font-medium tabular-nums text-fg-3 sm:inline">
             {activePageLabel}
           </span>
           {/* 테마 이름 글자는 2xl 이상에서만 보인다. 그보다 좁으면 팔레트 아이콘 하나(44px)만 남겨
               상위 메뉴 레인이 약 60px 더 넓어진다 — 접근 이름은 버튼의 aria-label이 그대로 지킨다. */}
           <AppearanceTrigger scope="studio" showLabel className="shrink-0 max-2xl:[&>span]:sr-only" />
           {displayLinkedTitleId ? (
-            <span className="hidden rounded-full border border-accent/30 bg-accent-soft/40 px-1.5 py-0.5 text-[0.6rem] font-semibold text-accent sm:inline">
+            <span className="hidden rounded-full border border-accent/30 bg-accent-soft/40 px-1.5 py-0.5 text-xs font-semibold text-accent sm:inline">
               링크됨
             </span>
           ) : null}
@@ -2032,7 +2076,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
               aria-expanded={activeToolbarGroup === "assetGroup"}
               className={cn(
                 buttonClass({ size: "sm", variant: activeToolbarGroup === "assetGroup" ? "solid" : "quiet" }),
-                "min-h-11 min-w-11 gap-1.5 px-2.5 text-[0.72rem]"
+                "min-h-11 min-w-11 gap-1.5 px-2.5 text-xs"
               )}
             >
               <Folder size={14} aria-hidden />
@@ -2048,7 +2092,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
               aria-expanded={menu === "bubble"}
               className={cn(
                 buttonClass({ size: "sm", variant: menu === "bubble" ? "solid" : "quiet" }),
-                "min-h-11 min-w-11 gap-1.5 px-2.5 text-[0.72rem]"
+                "min-h-11 min-w-11 gap-1.5 px-2.5 text-xs"
               )}
             >
               <MessageCircle size={14} aria-hidden />
@@ -2083,55 +2127,6 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
             mobileImmersive && "min-w-0 gap-1"
           )}
         >
-          {/* 화면 구성(밀도) 원터치 전환 — 상태는 기존 uiDensityMode 환경설정을 그대로 쓰고,
-              여기서는 메뉴바에서 바로 닿게만 한다. 배선이 없으면 스스로 숨는다. */}
-          {uiDensityMode && setStudioUiDensity && !mobileImmersive ? (
-            <div
-              role="group"
-              aria-label="화면 구성"
-              data-studio-ui-density-toggle="true"
-              className="hidden shrink-0 items-center gap-0.5 rounded-xl border border-line/70 bg-canvas/40 p-0.5 lg:flex"
-            >
-              {STUDIO_UI_DENSITY_MODES.map((mode) => {
-                const active = mode === uiDensityMode;
-                return (
-                  <button
-                    key={mode}
-                    type="button"
-                    aria-pressed={active}
-                    data-studio-ui-density={mode}
-                    onClick={() => setStudioUiDensity(mode)}
-                    className={cn(
-                      "min-h-9 whitespace-nowrap rounded-lg px-2 text-[0.68rem] font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70",
-                      active ? "bg-accent text-on-accent" : "text-fg-2 hover:text-fg",
-                    )}
-                  >
-                    {studioUiDensityLabel(mode)}
-                  </button>
-                );
-              })}
-            </div>
-          ) : null}
-          {/* 첫 화면 다이어트 — 기본 작업(simple)에서 접어 둔 고급 도구 클러스터를 여는 메뉴바 펼침.
-              펼침 상태는 밀도 저장소에 영속되어 새로고침 후에도 유지된다. 전체 도구(full)에선
-              접을 것이 없고 집중 작업(focus)에선 고급이 숨김이 원칙이라 simple에서만 보인다.
-              배선(핸들러)이 없으면 스스로 숨는 기존 패턴을 따른다. */}
-          {uiDensityMode === "simple" && setUiAdvancedToolsExpanded && !mobileImmersive ? (
-            <button
-              type="button"
-              data-studio-advanced-tools-toggle="true" aria-label={studioUiAdvancedToolsToggleAccessibleName(uiAdvancedToolsExpanded === true)} title={studioUiAdvancedToolsToggleTooltip(uiAdvancedToolsExpanded === true)}
-              aria-expanded={uiAdvancedToolsExpanded === true}
-              onClick={() => setUiAdvancedToolsExpanded(uiAdvancedToolsExpanded !== true)}
-              className="hidden min-h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border border-line/70 bg-canvas/40 px-2 text-[0.68rem] font-bold text-fg-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 hover:text-fg lg:flex"
-            >
-              {studioUiAdvancedToolsToggleLabel(uiAdvancedToolsExpanded === true)}
-              <ChevronDown
-                size={12}
-                aria-hidden
-                className={cn("transition-transform", uiAdvancedToolsExpanded ? "rotate-180" : "")}
-              />
-            </button>
-          ) : null}
           {mobileImmersive ? (
             <StudioEditorReturnButton
               variant="immersive"
@@ -2246,7 +2241,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
               >
                 <Download size={14} aria-hidden /> <span className="max-2xl:sr-only">다운로드</span>
                 {" "}
-                <span className="text-[10px] font-semibold tabular-nums text-fg-3 max-2xl:hidden">
+                <span className="text-xs font-semibold tabular-nums text-fg-3 max-2xl:hidden">
                   {exportScale}× {exportFormat.toUpperCase()}
                   {exportTransparent && exportFormat === "png" ? " · 투명" : null}
                 </span>
@@ -2398,7 +2393,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
                 <Save size={14} className="hidden max-[429px]:block" aria-hidden />
               )}
               <span className="max-[429px]:sr-only">{scopedDraftSaveState.pendingConfirmation ? pendingSaveLabel : sharedDocument && sharedDocument.role !== "owner" ? bt("공동 저장", "Save together") : bt("초안 저장", "Save draft")}</span>
-              <span aria-hidden className="hidden text-[0.6875rem] leading-none max-[429px]:block">{scopedDraftSaveState.pendingConfirmation ? bt("확인", "Check") : bt("저장", "Save")}</span>
+              <span aria-hidden className="hidden text-xs leading-none max-[429px]:block">{scopedDraftSaveState.pendingConfirmation ? bt("확인", "Check") : bt("저장", "Save")}</span>
             </button>
           </StudioToolHintTarget>
           {!sharedDocument || sharedDocument.role === "owner" ? (

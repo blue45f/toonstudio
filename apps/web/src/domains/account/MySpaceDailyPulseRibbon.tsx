@@ -139,7 +139,7 @@ export function MySpaceDailyPulseRibbon({
               data-testid={`my-space-pulse-mode-${domain.role}`}
               aria-pressed={pressed}
               onClick={() => onSelectCategory(normalizedActive === domain.role ? "all" : domain.role)}
-              className="daily-pulse-mode-btn flex min-h-11 w-full flex-col items-start rounded-xl px-3 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="daily-pulse-mode-btn flex min-h-11 w-full flex-col items-start rounded-xl bg-raised/65 px-3 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               <div className="flex w-full items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-xs font-bold text-fg">
@@ -149,7 +149,7 @@ export function MySpaceDailyPulseRibbon({
                 {domain.isRecommended ? (
                   <span
                     data-testid={`my-space-pulse-recommended-${domain.role}`}
-                    className="text-[11px] font-semibold text-fg-2"
+                    className="text-xs font-semibold text-fg-2"
                   >
                     {bi("추천", "Suggested")}
                   </span>
@@ -163,7 +163,7 @@ export function MySpaceDailyPulseRibbon({
                 {isKorean ? domain.summaryKo : domain.summaryEn}
               </span>
 
-              <span className="mt-0.5 text-[11px] tabular-nums text-fg-3">
+              <span className="mt-0.5 text-xs tabular-nums text-fg-3">
                 {isKorean ? domain.hintKo : domain.hintEn}
               </span>
 
@@ -183,7 +183,7 @@ export function MySpaceDailyPulseRibbon({
 
       <p
         data-testid="my-space-pulse-recommendation-note"
-        className="mt-2 text-[11px] leading-relaxed text-fg-3"
+        className="mt-2 text-xs leading-relaxed text-fg-3"
       >
         {isKorean ? pulse.recommendedReasonKo : pulse.recommendedReasonEn}
       </p>

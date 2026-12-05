@@ -119,7 +119,7 @@ export function StudioColorHistoryPanel({
         <div className="flex items-center gap-1.5 min-w-0">
           <History size={14} className="text-accent shrink-0" aria-hidden />
           <span className="font-semibold truncate text-fg">컬러 히스토리 (Color History)</span>
-          <span className="px-1 py-0.2 text-[10px] rounded font-semibold bg-accent/15 text-accent border border-accent/30 shrink-0">
+          <span className="px-1 py-0.2 text-xs rounded font-semibold bg-accent/15 text-accent border border-accent/30 shrink-0">
             CSP
           </span>
         </div>
@@ -129,7 +129,7 @@ export function StudioColorHistoryPanel({
           <button
             type="button"
             onClick={handleRegisterCurrent}
-            className="flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] bg-card hover:bg-raised text-fg-2 hover:text-fg transition-colors border border-line font-medium"
+            className="flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs bg-card hover:bg-raised text-fg-2 hover:text-fg transition-colors border border-line font-medium"
             title="현재 선택된 색상을 히스토리에 추가"
           >
             <Plus size={11} aria-hidden />
@@ -150,9 +150,9 @@ export function StudioColorHistoryPanel({
       {/* History Swatches Grid */}
       <div className="mt-2 min-h-16">
         {history.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-4 text-fg-3 text-[11px] gap-1">
+          <div className="flex flex-col items-center justify-center py-4 text-fg-3 text-xs gap-1">
             <span>{t("studio.brushCanvasStatus.color.historyEmpty", "기록된 색상이 없어요.")}</span>
-            <span className="text-[10px] text-fg-3">작업한 색상이 자동으로 저장돼요.</span>
+            <span className="text-xs text-fg-3">작업한 색상이 자동으로 저장돼요.</span>
           </div>
         ) : (
           <div
@@ -202,10 +202,10 @@ export function StudioColorHistoryPanel({
       </div>
 
       {/* Info Readout */}
-      <div className="flex items-center justify-between mt-2 pt-1 border-t border-line/50 text-[10px] text-fg-2 font-mono">
+      <div className="flex items-center justify-between mt-2 pt-1 border-t border-line/50 text-xs text-fg-2 font-mono">
         <span>선택 색상: {hoveredHex ?? activeColor}</span>
         <div className="flex items-center gap-1.5">
-          <span className="text-[9px] text-fg-3">({history.length}색 기록됨)</span>
+          <span className="text-xs text-fg-3">({history.length}색 기록됨)</span>
           <span
             className="size-3 rounded border border-line [forced-color-adjust:none]"
             style={{ background: hoveredHex ?? activeColor }}

@@ -487,26 +487,26 @@ export function StudioWebgpuXpbdLightingPanel({
             />
             <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-fg-2 sm:grid-cols-4">
               <div className="rounded-md border border-line bg-canvas px-2 py-1.5">
-                <div className="text-[11px] text-fg-3">주광원 OKLCH</div>
+                <div className="text-xs text-fg-3">주광원 OKLCH</div>
                 <div className="font-semibold text-fg tabular-nums">
                   L{lightRig.keyLightOklch.l.toFixed(2)} · H{Math.round(lightRig.keyLightOklch.h)}°
                 </div>
               </div>
               <div className="rounded-md border border-line bg-canvas px-2 py-1.5">
-                <div className="text-[11px] text-fg-3">림라이트 OKLCH</div>
+                <div className="text-xs text-fg-3">림라이트 OKLCH</div>
                 <div className="font-semibold text-fg tabular-nums">
                   L{lightRig.rimLightOklch.l.toFixed(2)} · C{lightRig.rimLightOklch.c.toFixed(2)}
                 </div>
               </div>
               <div className="rounded-md border border-line bg-canvas px-2 py-1.5">
-                <div className="text-[11px] text-fg-3">바닥 바운스</div>
+                <div className="text-xs text-fg-3">바닥 바운스</div>
                 <div className="font-semibold text-fg tabular-nums">
                   L{lightRig.floorBounceOklch.l.toFixed(2)} · H
                   {Math.round(lightRig.floorBounceOklch.h)}°
                 </div>
               </div>
               <div className="rounded-md border border-line bg-canvas px-2 py-1.5">
-                <div className="text-[11px] text-fg-3">2D↔3D 오차</div>
+                <div className="text-xs text-fg-3">2D↔3D 오차</div>
                 <div data-testid="lighting-mismatch-summary" className="font-semibold text-good tabular-nums">
                   {lightRig.alignmentMetrics.azimuthMismatchDeg}° / {lightRig.alignmentMetrics.kelvinMismatchK}K
                 </div>
@@ -520,25 +520,25 @@ export function StudioWebgpuXpbdLightingPanel({
             className="grid grid-cols-2 gap-2 rounded-lg border border-line bg-card p-3 text-xs sm:grid-cols-4"
           >
             <div>
-              <div className="text-[11px] text-fg-3">스텝 / 접촉 수</div>
+              <div className="text-xs text-fg-3">스텝 / 접촉 수</div>
               <div className="font-semibold text-fg tabular-nums">
                 #{simResult.metrics.stepIndex} · {simResult.metrics.contactCount}건
               </div>
             </div>
             <div>
-              <div className="text-[11px] text-fg-3">최대 신장률</div>
+              <div className="text-xs text-fg-3">최대 신장률</div>
               <div className="font-semibold text-fg tabular-nums">
                 {simResult.metrics.maxStretchRatioObserved.toFixed(3)}x
               </div>
             </div>
             <div>
-              <div className="text-[11px] text-fg-3">평균 끝단 변위</div>
+              <div className="text-xs text-fg-3">평균 끝단 변위</div>
               <div data-testid="xpbd-tip-displacement" className="font-semibold text-fg tabular-nums">
                 {simResult.metrics.meanTipDisplacementMm.toFixed(1)}mm
               </div>
             </div>
             <div>
-              <div className="text-[11px] text-fg-3">운동 에너지</div>
+              <div className="text-xs text-fg-3">운동 에너지</div>
               <div className="font-semibold text-fg tabular-nums">
                 {(simResult.metrics.kineticEnergyJ * 1000).toFixed(2)}mJ
               </div>
@@ -699,13 +699,13 @@ export function StudioWebgpuXpbdLightingPanel({
             </div>
             <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
               <div className="rounded-md border border-line bg-canvas p-2">
-                <div className="text-[11px] text-fg-3">XPBD 솔버 WGSL</div>
+                <div className="text-xs text-fg-3">XPBD 솔버 WGSL</div>
                 <div className="font-semibold text-good">
                   {xpbdWgslAudit.valid ? "구조 확인" : "오류"} · {xpbdWgslAudit.entryPoints.length}패스 · CPU 물리 실행
                 </div>
               </div>
               <div className="rounded-md border border-line bg-canvas p-2">
-                <div className="text-[11px] text-fg-3">SDF 광원 베이크 WGSL</div>
+                <div className="text-xs text-fg-3">SDF 광원 베이크 WGSL</div>
                 <div className="font-semibold text-good">
                   {sdfWgslAudit.valid ? "구조 확인" : "오류"} · CPU SDF 실행
                 </div>
@@ -715,7 +715,7 @@ export function StudioWebgpuXpbdLightingPanel({
             {showWgslInspector ? (
               <pre
                 data-testid="wgsl-contract-summary"
-                className="mt-2 max-h-40 overflow-auto rounded-md border border-line bg-canvas p-2 text-[11px] text-fg-2"
+                className="mt-2 max-h-40 overflow-auto rounded-md border border-line bg-canvas p-2 text-xs text-fg-2"
               >
                 {`[XPBD] entry: ${xpbdWgslAudit.entryPoints.join(", ")} (bindings: ${xpbdWgslAudit.bindings.length})\n[SDF]  entry: ${sdfWgslAudit.entryPoints.join(", ")} (bindings: ${sdfWgslAudit.bindings.length})\n[HASH] physics=${simResult.metrics.stateHashHex} light=${lightRig.bakeHashHex}`}
               </pre>

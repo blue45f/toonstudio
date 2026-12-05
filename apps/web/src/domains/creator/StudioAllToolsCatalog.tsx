@@ -57,7 +57,7 @@ export function StudioAllToolsCatalog({ definitions, pinned, fixed = [], query, 
       <div data-studio-all-tools-alias-chips="true" className="flex flex-wrap gap-1" aria-label={bt("자주 찾는 별칭", "Popular aliases")}>
         {QUICK_TOOL_ALIASES.map((chip) => (
           <button key={chip.query} type="button" data-studio-tool-alias-chip={chip.query} onClick={() => onQuery(chip.query)}
-            className="min-h-7 max-md:min-h-11 max-md:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11 rounded-full border border-line bg-card px-2.5 text-[0.68rem] font-medium text-fg-2 hover:border-accent/50 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+            className="min-h-7 max-md:min-h-11 max-md:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11 rounded-full border border-line bg-card px-2.5 text-xs font-medium text-fg-2 hover:border-accent/50 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
             {bt(chip.ko, chip.en)}
           </button>
         ))}

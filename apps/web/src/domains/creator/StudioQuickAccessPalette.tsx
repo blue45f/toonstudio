@@ -49,7 +49,7 @@ const commandSurfaceClass =
 
 function densityCommandClass(density: StudioQuickAccessDensity): string {
   if (density === "compact") {
-    return "min-h-9 gap-1.5 px-2 py-1.5 text-[0.6875rem]";
+    return "min-h-9 gap-1.5 px-2 py-1.5 text-xs";
   }
   if (density === "large") {
     return "min-h-14 gap-2.5 px-3 py-2.5 text-sm";
@@ -394,7 +394,7 @@ export function StudioQuickAccessPalette({
           <h2 className="truncate text-xs font-bold text-fg">
             빠른 액세스
           </h2>
-          <p className="truncate text-[0.6875rem] text-fg-3">
+          <p className="truncate text-xs text-fg-3">
             {activeSet.name} · {activeSet.commandIds.length}개
           </p>
         </div>
@@ -449,7 +449,7 @@ export function StudioQuickAccessPalette({
                 aria-selected={active}
                 tabIndex={active ? 0 : -1}
                 className={cn(
-                  "h-8 min-w-0 shrink-0 rounded-md border px-2.5 text-[0.6875rem] font-semibold",
+                  "h-8 min-w-0 shrink-0 rounded-md border px-2.5 text-xs font-semibold",
                   "max-lg:min-h-11 pointer-coarse:min-h-11",
                   STUDIO_EASE,
                   STUDIO_FOCUS_RING,
@@ -551,7 +551,7 @@ export function StudioQuickAccessPalette({
             <List size={14} aria-hidden />
           </button>
         </div>
-        <label className="flex min-w-0 items-center gap-1.5 text-[0.6875rem] text-fg-3">
+        <label className="flex min-w-0 items-center gap-1.5 text-xs text-fg-3">
           <span className="shrink-0">간격</span>
           <select
             aria-label="빠른 액세스 명령 간격"
@@ -563,7 +563,7 @@ export function StudioQuickAccessPalette({
                 }),
               )}
             className={cn(
-              "h-8 min-w-0 max-w-24 rounded-md border border-line bg-card px-1.5 text-[0.6875rem] text-fg",
+              "h-8 min-w-0 max-w-24 rounded-md border border-line bg-card px-1.5 text-xs text-fg",
               STUDIO_FOCUS_RING,
               "max-lg:min-h-11 pointer-coarse:min-h-11",
             )}
@@ -618,7 +618,7 @@ export function StudioQuickAccessPalette({
               <RotateCcw size={15} aria-hidden />
             </button>
           </div>
-          <p className="mt-1.5 text-[0.6875rem] leading-4 text-fg-3">
+          <p className="mt-1.5 text-xs leading-4 text-fg-3">
             Alt+방향키로 순서를 바꾸고 Delete로 뺄 수 있어요.
           </p>
         </div>
@@ -698,12 +698,12 @@ export function StudioQuickAccessPalette({
                       {command.label}
                     </span>
                     {command.available && command.shortcut ? (
-                      <kbd className="max-w-20 shrink-0 truncate rounded bg-raised px-1 py-0.5 font-sans text-[0.625rem] font-normal text-fg-3">
+                      <kbd className="max-w-20 shrink-0 truncate rounded bg-raised px-1 py-0.5 font-sans text-xs font-normal text-fg-3">
                         {command.shortcut}
                       </kbd>
                     ) : null}
                     {!command.available ? (
-                      <span className="shrink-0 text-[0.625rem] font-semibold text-warn">
+                      <span className="shrink-0 text-xs font-semibold text-warn">
                         사용 불가
                       </span>
                     ) : null}
@@ -768,7 +768,7 @@ export function StudioQuickAccessPalette({
           >
             <Command size={20} aria-hidden className="text-fg-3" />
             <p className="mt-2 text-xs font-semibold text-fg">{frozenStatus5Text("studio.frozenStatus5.quick.setEmpty", "이 세트가 비어 있어요")}</p>
-            <p className="mt-1 text-[0.6875rem] leading-4 text-fg-3">
+            <p className="mt-1 text-xs leading-4 text-fg-3">
               편집을 열고 자주 쓰는 명령을 추가해 보세요.
             </p>
           </div>
@@ -777,10 +777,10 @@ export function StudioQuickAccessPalette({
         {customizing ? (
           <div className="mt-3 min-w-0 border-t border-line pt-2">
             <div className="flex min-w-0 items-center justify-between gap-2">
-              <h3 className="truncate text-[0.6875rem] font-bold text-fg-2">
+              <h3 className="truncate text-xs font-bold text-fg-2">
                 추가할 명령
               </h3>
-              <span className="shrink-0 text-[0.625rem] tabular-nums text-fg-3">
+              <span className="shrink-0 text-xs tabular-nums text-fg-3">
                 {candidates.length}개
               </span>
             </div>
@@ -809,12 +809,12 @@ export function StudioQuickAccessPalette({
                         {candidate.label}
                       </span>
                       {candidate.shortcut ? (
-                        <kbd className="max-w-20 shrink-0 truncate rounded bg-card px-1 py-0.5 font-sans text-[0.625rem] text-fg-3">
+                        <kbd className="max-w-20 shrink-0 truncate rounded bg-card px-1 py-0.5 font-sans text-xs text-fg-3">
                           {candidate.shortcut}
                         </kbd>
                       ) : null}
                       {candidate.available === false ? (
-                        <span className="shrink-0 text-[0.625rem] text-warn">
+                        <span className="shrink-0 text-xs text-warn">
                           사용 불가
                         </span>
                       ) : null}
@@ -823,7 +823,7 @@ export function StudioQuickAccessPalette({
                 ))}
               </ul>
             ) : (
-              <p className="mt-1.5 rounded-lg border border-dashed border-line px-3 py-3 text-center text-[0.6875rem] text-fg-3">
+              <p className="mt-1.5 rounded-lg border border-dashed border-line px-3 py-3 text-center text-xs text-fg-3">
                 {query.trim()
                   ? frozenStatus5Text("studio.frozenStatus5.quick.noMatchingCommands", "일치하는 추가 명령이 없어요.")
                   : frozenStatus5Text("studio.frozenStatus5.quick.allCommandsIncluded", "모든 등록 명령이 현재 세트에 있어요.")}

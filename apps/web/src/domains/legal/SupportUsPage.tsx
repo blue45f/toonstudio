@@ -1,5 +1,6 @@
 import { Building2, HandCoins, Handshake, ShieldCheck } from "lucide-react";
 
+import "./legal-story-hero.css";
 import "./support-us-i18n";
 import { SupporterCheckoutPanel } from "./SupporterCheckoutPanel";
 import { SupporterTransparencyPanel } from "./SupporterTransparencyPanel";
@@ -22,7 +23,7 @@ export function SupportUsPage() {
   useDocumentTitle(t("supportUs.documentTitle"));
 
   return (
-    <Container size="wide" className="py-8 sm:py-12 lg:py-16">
+    <Container size="wide" className="legal-story-hero-page py-8 sm:py-12 lg:py-16">
       <PublicStoryHero
         purpose="rights"
         eyebrow={t("supportUs.hero.eyebrow")}

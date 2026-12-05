@@ -638,7 +638,7 @@ export function WatchCompanionPage(): ReactElement {
           </p>
 
           {notes.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-line bg-panel p-4 text-xs text-fg-3 [word-break:keep-all]">
+            <div className="rounded-xl bg-raised/65 p-4 text-xs text-fg-2 [word-break:keep-all]">
               아직 기록된 워치 메모가 없습니다. 워치 화면에서 태그를 고르고 &ldquo;메모 저장&rdquo;을 눌러 보세요.
             </div>
           ) : (

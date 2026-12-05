@@ -78,10 +78,10 @@ const STATUS_LABELS: Readonly<Record<StudioReviewStatus, BilingualText>> = {
 };
 
 function statusTone(status: StudioReviewStatus): string {
-  if (status === "approved") return "border-success/30 bg-success-soft/20 text-success";
-  if (status === "changes-requested") return "border-danger/30 bg-danger-soft/20 text-danger";
-  if (status === "in-review") return "border-warning/35 bg-warning-soft/20 text-warning";
-  return "border-line bg-panel text-fg-2";
+  if (status === "approved") return "bg-success-soft/20 text-success";
+  if (status === "changes-requested") return "bg-danger-soft/20 text-danger";
+  if (status === "in-review") return "bg-warning-soft/20 text-warning";
+  return "bg-raised text-fg-2";
 }
 
 function createId(prefix: string): string {
@@ -445,9 +445,9 @@ export function StudioReviewPanel({
     >
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <p className="flex items-center gap-2 text-[0.65rem] font-black uppercase tracking-[0.16em] text-accent">
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-accent">
             <ShieldCheck size={14} aria-hidden="true" /> {translateCurrentStaticSourceText("domains.creator.studio.shell.StudioReviewPanel", "en", "REVIEW")}</p>
-          <h2 id="review-workspace-title" className="mt-2 text-2xl font-black tracking-tight text-fg">
+          <h2 id="review-workspace-title" className="mt-2 text-2xl font-bold tracking-tight text-fg">
             {bt("댓글·수정·승인을 한 흐름으로", "Comments, changes and approval in one flow")}
           </h2>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
@@ -455,7 +455,7 @@ export function StudioReviewPanel({
           </p>
         </div>
         <span className={cn(
-          "inline-flex min-h-9 items-center rounded-full border px-3 text-xs font-bold",
+          "inline-flex min-h-9 items-center rounded-full px-3 text-xs font-bold",
           statusTone(session.status),
         )}>
           {bt(STATUS_LABELS[session.status].ko, STATUS_LABELS[session.status].en)}
@@ -463,12 +463,12 @@ export function StudioReviewPanel({
       </div>
 
       {workspace.error || error ? (
-        <p role="alert" className="mt-4 rounded-xl border border-danger/35 bg-danger-soft/20 px-3 py-2 text-xs font-semibold text-danger">
+        <p role="alert" className="mt-4 rounded-xl bg-danger-soft/20 px-3 py-2 text-xs font-semibold text-danger">
           {error ?? workspace.error}
         </p>
       ) : null}
       {message ? (
-        <p role="status" className="mt-4 rounded-xl border border-success/30 bg-success-soft/20 px-3 py-2 text-xs font-semibold text-success">
+        <p role="status" className="mt-4 rounded-xl bg-success-soft/20 px-3 py-2 text-xs font-semibold text-success">
           {message}
         </p>
       ) : null}
@@ -592,18 +592,18 @@ export function StudioReviewPanel({
       />
 
       {(readiness?.openChangeRequestCount ?? 0) > 0 ? (
-        <div className="mt-4 rounded-xl border border-warning/35 bg-warning-soft/15 p-3 text-xs leading-5 text-warning">
+        <div className="mt-4 rounded-xl bg-warning-soft/15 p-3 text-xs leading-5 text-warning">
           {bt(`승인 전에 열린 수정 요청 ${readiness?.openChangeRequestCount ?? 0}개를 해결해 주세요.`, `Resolve ${readiness?.openChangeRequestCount ?? 0} open change requests before approval.`)}
         </div>
       ) : currentReviewerApproved && missingOtherApprovalCount > 0 ? (
-        <div className="mt-4 rounded-xl border border-line bg-panel p-3 text-xs leading-5 text-fg-2">
+        <div className="mt-4 rounded-xl bg-raised/65 p-3 text-xs leading-5 text-fg-2">
           {bt(`내 승인은 기록됐어요. 다른 검토자 ${missingOtherApprovalCount}명의 결정을 기다리고 있어요.`, `Your approval is recorded. Waiting for ${missingOtherApprovalCount} other reviewers.`)}
         </div>
       ) : null}
 
       <div className="mt-6 grid gap-5 xl:grid-cols-[22rem_1fr]">
-        <div className="rounded-2xl border border-line bg-panel/55 p-4">
-          <h3 className="flex items-center gap-2 text-sm font-black text-fg">
+        <div className="rounded-2xl bg-raised/65 p-4">
+          <h3 className="flex items-center gap-2 text-sm font-bold text-fg">
             <MessageSquarePlus size={16} className="text-accent" aria-hidden="true" />
             {bt("검토 내용 추가", "Add review item")}
           </h3>
@@ -676,10 +676,10 @@ export function StudioReviewPanel({
           ) : null}
         </div>
 
-        <div className="rounded-2xl border border-line bg-panel/55 p-4">
+        <div className="rounded-2xl bg-raised/65 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-sm font-black text-fg">
+              <h3 className="text-sm font-bold text-fg">
                 {bt("댓글·수정 요청", "Comments and change requests")}
               </h3>
               {openThreads > 0 ? (
@@ -689,7 +689,7 @@ export function StudioReviewPanel({
                     data-testid="review-open-prev-btn"
                     onClick={() => stepOpenThread(-1)}
                     aria-label={bt("이전 열린 항목", "Previous open item")}
-                    className="inline-grid size-7 place-items-center rounded-full border border-line bg-card text-fg-2 hover:bg-panel hover:text-fg"
+                    className="inline-grid size-11 place-items-center rounded-full bg-card text-fg-2 hover:bg-panel hover:text-fg sm:size-8"
                   >
                     <ChevronLeft size={14} aria-hidden="true" />
                   </button>
@@ -698,7 +698,7 @@ export function StudioReviewPanel({
                     data-testid="review-open-next-btn"
                     onClick={() => stepOpenThread(1)}
                     aria-label={bt("다음 열린 항목", "Next open item")}
-                    className="inline-grid size-7 place-items-center rounded-full border border-line bg-card text-fg-2 hover:bg-panel hover:text-fg"
+                    className="inline-grid size-11 place-items-center rounded-full bg-card text-fg-2 hover:bg-panel hover:text-fg sm:size-8"
                   >
                     <ChevronRight size={14} aria-hidden="true" />
                   </button>
@@ -709,7 +709,7 @@ export function StudioReviewPanel({
                   type="button"
                   data-testid="review-copy-summary-btn"
                   onClick={() => { void copyReviewSummary(); }}
-                  className="inline-flex min-h-7 items-center gap-1 rounded-full border border-line bg-card px-2.5 text-[11px] font-bold text-fg-2 hover:bg-panel hover:text-fg"
+                  className="inline-flex min-h-11 items-center gap-1 rounded-full bg-card px-3 text-xs font-bold text-fg-2 hover:bg-panel hover:text-fg sm:min-h-8"
                 >
                   <ClipboardCopy size={12} aria-hidden="true" />
                   {bt("요약 복사", "Copy summary")}
@@ -729,10 +729,10 @@ export function StudioReviewPanel({
                   aria-pressed={statusFilter === filterOpt.id}
                   onClick={() => setStatusFilter(filterOpt.id)}
                   className={cn(
-                    "min-h-8 rounded-full border px-2.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                    "min-h-11 rounded-full px-3 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-8",
                     statusFilter === filterOpt.id
-                      ? "border-accent bg-accent text-on-accent"
-                      : "border-line bg-card text-fg-2 hover:bg-panel hover:text-fg",
+                      ? "bg-accent text-on-accent"
+                      : "bg-card text-fg-2 hover:bg-panel hover:text-fg",
                   )}
                 >
                   {bt(filterOpt.ko, filterOpt.en)}
@@ -742,7 +742,7 @@ export function StudioReviewPanel({
           </div>
           <div className="mt-3 space-y-3">
             {visibleThreads.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-line p-5 text-center text-xs text-fg-3">
+              <p className="rounded-xl bg-card/80 p-5 text-center text-xs text-fg-3">
                 {bt("조건에 맞는 검토 내용이 없어요.", "No matching review items.")}
               </p>
             ) : null}

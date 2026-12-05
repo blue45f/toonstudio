@@ -104,20 +104,20 @@ export function StudioBg3dProductionMultiPassExporterPanel({
             <Layers className="size-4 text-accent" aria-hidden />
             <span>프로덕션 컷 멀티패스</span>
           </div>
-          <p className="mt-1 text-[0.62rem] leading-relaxed text-fg-3">
+          <p className="mt-1 text-xs leading-relaxed text-fg-3">
             저장된 실제 컷을 기존 복구 저장소·LT Worker·PSD·ZIP 검증 파이프라인으로 출력해요.
           </p>
         </div>
-        <span className="rounded-full border border-good/40 bg-good/10 px-2 py-1 text-[0.56rem] font-bold text-good">
+        <span className="rounded-full border border-good/40 bg-good/10 px-2 py-1 text-xs font-bold text-good">
           장면 연동
         </span>
       </header>
 
       <section className="grid gap-2 rounded-xl border border-line bg-card/70 p-2.5" aria-label="프로덕션 멀티패스 프리셋">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[0.66rem] font-bold text-fg-2">작업 목적 프리셋</span>
+          <span className="text-xs font-bold text-fg-2">작업 목적 프리셋</span>
           {activePreset === "custom" ? (
-            <span className="rounded bg-raised px-1.5 py-0.5 text-[0.54rem] font-semibold text-fg-3">
+            <span className="rounded bg-raised px-1.5 py-0.5 text-xs font-semibold text-fg-3">
               사용자 설정
             </span>
           ) : null}
@@ -132,7 +132,7 @@ export function StudioBg3dProductionMultiPassExporterPanel({
                 resolveStudioBg3dProductionBatchPreset(batch.availablePasses, preset),
               )}
               className={cx(
-                "min-h-9 rounded-lg border px-1.5 text-[0.6rem] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:opacity-45",
+                "min-h-9 rounded-lg border px-1.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:opacity-45",
                 activePreset === preset
                   ? "border-accent bg-accent text-on-accent"
                   : "border-line bg-panel text-fg-3 hover:bg-raised hover:text-fg",
@@ -146,7 +146,7 @@ export function StudioBg3dProductionMultiPassExporterPanel({
 
       <section className="grid gap-2 rounded-xl border border-line bg-card/70 p-2.5" aria-label="배치 출력 컷 선택">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[0.66rem] font-bold text-fg-2">
+          <span className="text-xs font-bold text-fg-2">
             배치 컷 {batch.selectedShotIds.length}/{shots.length}
           </span>
           <span className="flex gap-1">
@@ -154,7 +154,7 @@ export function StudioBg3dProductionMultiPassExporterPanel({
               type="button"
               disabled={interactionLocked || shots.length === 0}
               onClick={batch.selectAllShots}
-              className="min-h-9 rounded-md border border-line bg-panel px-2 text-[0.58rem] font-semibold text-fg-3 hover:bg-raised hover:text-fg disabled:opacity-40"
+              className="min-h-9 rounded-md border border-line bg-panel px-2 text-xs font-semibold text-fg-3 hover:bg-raised hover:text-fg disabled:opacity-40"
             >
               전체
             </button>
@@ -162,7 +162,7 @@ export function StudioBg3dProductionMultiPassExporterPanel({
               type="button"
               disabled={interactionLocked || shots.length === 0}
               onClick={batch.clearShotSelection}
-              className="min-h-9 rounded-md border border-line bg-panel px-2 text-[0.58rem] font-semibold text-fg-3 hover:bg-raised hover:text-fg disabled:opacity-40"
+              className="min-h-9 rounded-md border border-line bg-panel px-2 text-xs font-semibold text-fg-3 hover:bg-raised hover:text-fg disabled:opacity-40"
             >
               해제
             </button>
@@ -188,10 +188,10 @@ export function StudioBg3dProductionMultiPassExporterPanel({
                       onChange={(event) => batch.setShotSelected(shot.id, event.target.checked)}
                       className="size-3.5 accent-accent"
                     />
-                    <span className="w-5 shrink-0 text-right font-mono text-[0.56rem] text-fg-3">
+                    <span className="w-5 shrink-0 text-right font-mono text-xs text-fg-3">
                       {index + 1}
                     </span>
-                    <span className="min-w-0 flex-1 truncate text-[0.62rem] font-semibold">
+                    <span className="min-w-0 flex-1 truncate text-xs font-semibold">
                       {shot.name}
                     </span>
                   </label>
@@ -200,7 +200,7 @@ export function StudioBg3dProductionMultiPassExporterPanel({
             })}
           </ul>
         ) : (
-          <p className="rounded-lg border border-dashed border-line px-3 py-3 text-center text-[0.62rem] text-fg-3">
+          <p className="rounded-lg border border-dashed border-line px-3 py-3 text-center text-xs text-fg-3">
             카메라 탭에서 현재 장면을 컷으로 먼저 기록하세요.
           </p>
         )}
@@ -208,10 +208,10 @@ export function StudioBg3dProductionMultiPassExporterPanel({
 
       <section className="grid gap-2 rounded-xl border border-line bg-card/70 p-2.5" aria-label="프로덕션 PNG 패스">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[0.66rem] font-bold text-fg-2">
+          <span className="text-xs font-bold text-fg-2">
             실제 PNG 패스 {batch.selectedPasses.length}/{batch.availablePasses.length}
           </span>
-          <span className="text-[0.54rem] text-fg-3">검증된 배치 경로</span>
+          <span className="text-xs text-fg-3">검증된 배치 경로</span>
         </div>
         <div className="grid grid-cols-2 gap-1.5">
           {batch.availablePasses.map((pass) => {
@@ -220,7 +220,7 @@ export function StudioBg3dProductionMultiPassExporterPanel({
               <label
                 key={pass}
                 className={cx(
-                  "flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border px-2 text-[0.6rem] font-semibold transition-colors",
+                  "flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border px-2 text-xs font-semibold transition-colors",
                   checked
                     ? "border-accent/55 bg-accent-soft text-accent"
                     : "border-line bg-panel text-fg-3 hover:bg-raised hover:text-fg",
@@ -247,7 +247,7 @@ export function StudioBg3dProductionMultiPassExporterPanel({
       </section>
 
       <section className="grid gap-2 rounded-xl border border-line bg-card/70 p-2.5" aria-label="멀티패스 출력 옵션">
-        <label className="flex min-h-10 items-center justify-between gap-2 text-[0.62rem] font-semibold text-fg-2">
+        <label className="flex min-h-10 items-center justify-between gap-2 text-xs font-semibold text-fg-2">
           최대 출력 높이
           <select
             value={String(batch.exportHeight)}
@@ -255,7 +255,7 @@ export function StudioBg3dProductionMultiPassExporterPanel({
             onChange={(event) => batch.setExportHeight(
               event.target.value === "per-shot" ? "per-shot" : Number(event.target.value),
             )}
-            className="min-h-9 rounded-lg border border-line bg-panel px-2 text-[0.6rem] text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:opacity-45"
+            className="min-h-9 rounded-lg border border-line bg-panel px-2 text-xs text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:opacity-45"
           >
             <option value="per-shot">컷별 저장 최대값</option>
             {batch.exportHeightOptions.map((height) => (
@@ -263,7 +263,7 @@ export function StudioBg3dProductionMultiPassExporterPanel({
             ))}
           </select>
         </label>
-        <label className="flex min-h-10 cursor-pointer items-start gap-2 rounded-lg border border-line bg-panel px-2.5 py-2 text-[0.6rem] text-fg-2">
+        <label className="flex min-h-10 cursor-pointer items-start gap-2 rounded-lg border border-line bg-panel px-2.5 py-2 text-xs text-fg-2">
           <input
             type="checkbox"
             checked={batch.includeLayeredPsd}
@@ -279,7 +279,7 @@ export function StudioBg3dProductionMultiPassExporterPanel({
           </span>
         </label>
         <StudioBg3dPsdOutputNotice includeLayeredPsd={batch.includeLayeredPsd} disabled={interactionLocked} onSelectPng={() => batch.setIncludeLayeredPsd(false)} />
-        <label className="flex min-h-10 cursor-pointer items-start gap-2 rounded-lg border border-line bg-panel px-2.5 py-2 text-[0.6rem] text-fg-2">
+        <label className="flex min-h-10 cursor-pointer items-start gap-2 rounded-lg border border-line bg-panel px-2.5 py-2 text-xs text-fg-2">
           <input
             type="checkbox"
             checked={batch.includeContactSheet}
@@ -298,15 +298,15 @@ export function StudioBg3dProductionMultiPassExporterPanel({
 
       <section className="grid gap-1.5 rounded-xl border border-line bg-panel/65 p-2.5" aria-label="멀티패스 패키지 계획">
         <div className="flex items-center justify-between gap-2">
-          <span className="flex items-center gap-1 text-[0.64rem] font-bold text-fg-2">
+          <span className="flex items-center gap-1 text-xs font-bold text-fg-2">
             <Cpu className="size-3.5 text-accent" aria-hidden />
             패키지 계획
           </span>
-          <span className="font-mono text-[0.56rem] text-fg-3">
+          <span className="font-mono text-xs text-fg-3">
             {packageSummary.totalArtifactCount}개 파일/manifest
           </span>
         </div>
-        <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-[0.57rem] text-fg-3">
+        <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-xs text-fg-3">
           <dt>PNG</dt>
           <dd className="text-right tabular-nums text-fg-2">{packageSummary.pngCount}</dd>
           <dt>PSD</dt>
@@ -315,7 +315,7 @@ export function StudioBg3dProductionMultiPassExporterPanel({
           <dd className="text-right tabular-nums text-fg-2">{packageSummary.contactSheetCount}</dd>
         </dl>
         {packageSummary.warnings.map((warning) => (
-          <p key={warning} className="flex gap-1 text-[0.56rem] leading-relaxed text-warn">
+          <p key={warning} className="flex gap-1 text-xs leading-relaxed text-warn">
             <TriangleAlert className="mt-0.5 size-3 shrink-0" aria-hidden />
             {warning}
           </p>
@@ -324,7 +324,7 @@ export function StudioBg3dProductionMultiPassExporterPanel({
 
       {batch.progress ? (
         <section className="rounded-xl border border-line bg-panel px-2.5 py-2" role="status" aria-live="polite">
-          <div className="flex items-center justify-between gap-2 text-[0.62rem] text-fg-3">
+          <div className="flex items-center justify-between gap-2 text-xs text-fg-3">
             <span className="min-w-0 truncate">
               {PROGRESS_STAGE_LABELS[batch.progress.stage]} · {batch.progress.label}
             </span>
@@ -346,7 +346,7 @@ export function StudioBg3dProductionMultiPassExporterPanel({
       ) : null}
 
       {batch.recoverySummary ? (
-        <section className="rounded-xl border border-accent/35 bg-accent-soft px-2.5 py-2 text-[0.58rem] leading-relaxed text-accent">
+        <section className="rounded-xl border border-accent/35 bg-accent-soft px-2.5 py-2 text-xs leading-relaxed text-accent">
           <div className="flex items-start gap-1.5">
             <Archive className="mt-0.5 size-3.5 shrink-0" aria-hidden />
             <p>
@@ -362,7 +362,7 @@ export function StudioBg3dProductionMultiPassExporterPanel({
       ) : null}
 
       {startDisabledReason ? (
-        <p className="flex gap-1.5 rounded-xl border border-warn/40 bg-warn/10 px-2.5 py-2 text-[0.58rem] leading-relaxed text-warn" role="status">
+        <p className="flex gap-1.5 rounded-xl border border-warn/40 bg-warn/10 px-2.5 py-2 text-xs leading-relaxed text-warn" role="status">
           <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
           {startDisabledReason}
         </p>
@@ -372,7 +372,7 @@ export function StudioBg3dProductionMultiPassExporterPanel({
         type="button"
         disabled={startDisabledReason !== null}
         onClick={() => void batch.startExport()}
-        className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-accent px-3 py-2 text-[0.68rem] font-bold text-on-accent shadow-sm transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
+        className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-accent px-3 py-2 text-xs font-bold text-on-accent shadow-sm transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
       >
         {batch.isRendering ? (
           <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden />
@@ -385,10 +385,10 @@ export function StudioBg3dProductionMultiPassExporterPanel({
       </button>
 
       <details className="rounded-xl border border-line bg-card/60 p-2.5">
-        <summary className="cursor-pointer text-[0.62rem] font-bold text-fg-2">
+        <summary className="cursor-pointer text-xs font-bold text-fg-2">
           Capture v2 고급 패스 연결 현황
         </summary>
-        <p className="mt-2 text-[0.56rem] leading-relaxed text-fg-3">
+        <p className="mt-2 text-xs leading-relaxed text-fg-3">
           아래 데이터는 캡처 계약에는 존재하지만, 복구, manifest, PNG/PSD 무결성 검증까지 끝난 뒤에만
           프로덕션 선택 항목으로 승격해요.
         </p>
@@ -396,12 +396,12 @@ export function StudioBg3dProductionMultiPassExporterPanel({
           {STUDIO_BG3D_DEFERRED_ARTIFACT_PASSES.map((pass) => (
             <li key={pass.kind} className="rounded-lg border border-line bg-panel px-2 py-1.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[0.58rem] font-bold text-fg-2">{pass.label}</span>
-                <span className="rounded bg-cool/10 px-1.5 py-0.5 font-mono text-[0.48rem] text-cool">
+                <span className="text-xs font-bold text-fg-2">{pass.label}</span>
+                <span className="rounded bg-cool/10 px-1.5 py-0.5 font-mono text-xs text-cool">
                   {pass.profile}
                 </span>
               </div>
-              <p className="mt-0.5 text-[0.52rem] text-fg-3">{pass.purpose}</p>
+              <p className="mt-0.5 text-xs text-fg-3">{pass.purpose}</p>
             </li>
           ))}
         </ul>

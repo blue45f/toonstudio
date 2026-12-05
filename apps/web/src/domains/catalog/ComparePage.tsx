@@ -225,7 +225,7 @@ export function ComparePage() {
             className="h-14 w-14 shrink-0 object-contain"
           />
           <div className="min-w-0 flex-1">
-            <p className="font-display text-[11px] font-bold tracking-[0.1em] text-accent uppercase">
+            <p className="font-display text-xs font-bold tracking-[0.1em] text-accent uppercase">
               STUDIO BENCHMARK · 7 AXES
             </p>
             <p className="mt-0.5 break-keep text-sm font-bold text-fg">
@@ -256,7 +256,7 @@ export function ComparePage() {
             className="h-14 w-14 shrink-0 object-contain"
           />
           <div className="min-w-0 flex-1">
-            <p className="font-display text-[11px] font-bold tracking-[0.1em] text-cool uppercase">
+            <p className="font-display text-xs font-bold tracking-[0.1em] text-cool uppercase">
               NEXT-GEN WEB · REMOTION · AI
             </p>
             <p className="mt-0.5 break-keep text-sm font-bold text-fg">
@@ -282,7 +282,7 @@ export function ComparePage() {
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-[11px] font-bold tracking-wider text-accent uppercase">
+            <p className="text-xs font-bold tracking-wider text-accent uppercase">
               {bt(
                 "REA MULTI-AXIS TITLE BENCHMARK · 코호트 잔존율 비교 엔진",
                 "REA MULTI-AXIS TITLE BENCHMARK · COHORT RETENTION ENGINE",
@@ -296,7 +296,7 @@ export function ComparePage() {
             </h2>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full border border-line bg-card px-3 py-1 text-[11px] font-semibold text-fg-2">
+            <span className="rounded-full border border-line bg-card px-3 py-1 text-xs font-semibold text-fg-2">
               Naver Webtoon · KakaoPage · Piccoma · AniList · MangaUpdates · Tapas
             </span>
             <button
@@ -407,7 +407,7 @@ export function ComparePage() {
           <strong className="font-extrabold text-accent">
             {bt("WATCHA PEDIA · ANILIST · MAL · SERIES · PICCOMA 5축 레이더 & 코호트 연독 시너지 비교기", "WATCHA PEDIA · ANILIST · MAL · SERIES · PICCOMA 5-Axis Radar & Cohort Synergy Comparator")}
           </strong>
-          <span data-testid="compare-rea-active-cohort-badge" className="rounded-full bg-accent/15 px-2.5 py-0.5 font-mono text-[11px] font-bold text-accent">
+          <span data-testid="compare-rea-active-cohort-badge" className="rounded-full bg-accent/15 px-2.5 py-0.5 font-mono text-xs font-bold text-accent">
             {bt(activeRadarCohort.boostKo, activeRadarCohort.boostEn)}
           </span>
         </div>
@@ -434,14 +434,14 @@ export function ComparePage() {
                 aria-pressed={cohortWindowId === cohort.id}
                 data-testid={`compare-rea-radar-cohort-${cohort.id}`}
                 onClick={() => setCohortWindowId(cohort.id)}
-                className={cohortWindowId === cohort.id ? "inline-flex min-h-11 items-center rounded-md border border-accent bg-accent px-3 py-2 text-[11px] font-bold text-on-accent [word-break:keep-all]" : "inline-flex min-h-11 items-center rounded-md border border-line bg-panel px-3 py-2 text-[11px] text-fg-3 [word-break:keep-all]"}
+                className={cohortWindowId === cohort.id ? "inline-flex min-h-11 items-center rounded-md border border-accent bg-accent px-3 py-2 text-xs font-bold text-on-accent [word-break:keep-all]" : "inline-flex min-h-11 items-center rounded-md border border-line bg-panel px-3 py-2 text-xs text-fg-3 [word-break:keep-all]"}
               >
                 {bt(cohort.labelKo, cohort.labelEn)}
               </button>
             ))}
           </div>
         </div>
-        <p data-testid="compare-rea-synergy-status" className="mt-2 rounded-xl border border-line bg-panel/70 px-3 py-2 text-[11px] leading-relaxed text-fg-2">
+        <p data-testid="compare-rea-synergy-status" className="mt-2 rounded-xl border border-line bg-panel/70 px-3 py-2 text-xs leading-relaxed text-fg-2">
           {bt(activePreset.detailKo, activePreset.detailEn)}
         </p>
       </section>

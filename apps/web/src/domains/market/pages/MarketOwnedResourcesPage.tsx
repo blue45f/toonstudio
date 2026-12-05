@@ -12,6 +12,11 @@ import { marketAuthorityErrorMessage } from "../models/market-authority";
 import type { OwnedBulkAction } from "../models/market-bulk-selection";
 import { bulkSelectionState, planOwnedBulkAction, runBulkSequential, toggleSelectedId } from "../models/market-bulk-selection";
 import { formatMarketByteSize, marketKindMeta, marketLicenseMeta } from "../models/market-kind";
+import {
+  buildOwnedReleasesCsv,
+  resolveListingStateKey,
+  type OwnedListingStateFilter,
+} from "../models/market-owned-releases-csv";
 import { marketStudioResourceHref } from "../models/market-studio-handoff";
 
 import {
@@ -39,42 +44,10 @@ import {
 
 const PAGE_SIZE = 20;
 type LoadState = "idle" | "loading" | "ready" | "error";
-export type OwnedListingStateFilter = "all" | "listed" | "unlisted" | "hidden";
+export type { OwnedListingStateFilter } from "../models/market-owned-releases-csv";
 
 function parseOwnedStateFilter(raw: string | null): OwnedListingStateFilter {
   return raw === "listed" || raw === "unlisted" || raw === "hidden" ? raw : "all";
-}
-
-function resolveListingStateKey(item: CreatorMarketplaceOwnedRelease): Exclude<OwnedListingStateFilter, "all"> {
-  if (item.packageModeration.state === "hidden") return "hidden";
-  return item.delistedAt ? "unlisted" : "listed";
-}
-
-export function escapeOwnedReleaseCsvCell(raw: string): string {
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
-
-export function buildOwnedReleasesCsv(items: readonly CreatorMarketplaceOwnedRelease[]): string {
-  const rows: string[][] = [
-    ["resourceId", "packageId", "name", "kind", "license", "resourceVersion", "releaseOrdinal", "listingState", "manifestBytes", "createdAt"],
-  ];
-  for (const item of items) {
-    const r = item.resource;
-    rows.push([
-      r.id,
-      r.packageId,
-      r.name,
-      r.kind,
-      r.license,
-      r.resourceVersion,
-      String(item.releaseOrdinal),
-      resolveListingStateKey(item),
-      String(r.manifestByteSize),
-      r.createdAt,
-    ]);
-  }
-  return `\uFEFF${rows.map((cols) => cols.map(escapeOwnedReleaseCsvCell).join(",")).join("\r\n")}`;
 }
 
 function ErrorBanner({ message }: { message: string }) {
@@ -635,17 +608,17 @@ export function MarketOwnedResourcesPage() {
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
                             <h2 className="truncate text-sm font-bold text-fg">{record.name}</h2>
-                            <span className="numeral tnum rounded bg-accent/15 px-1.5 py-0.5 text-[0.62rem] font-bold text-accent">
+                            <span className="numeral tnum rounded bg-accent/15 px-1.5 py-0.5 text-xs font-bold text-accent">
                               v{record.resourceVersion}
                             </span>
-                            <span className={cn("rounded px-1.5 py-0.5 text-[0.62rem] font-bold", state.className)}>
+                            <span className={cn("rounded px-1.5 py-0.5 text-xs font-bold", state.className)}>
                               {state.label}
                             </span>
                           </div>
                           <p className="mt-1 line-clamp-1 text-xs text-fg-3">
                             {record.description || t("설명 없음", "No description")}
                           </p>
-                          <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[0.68rem] text-fg-3">
+                          <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-fg-3">
                             <span>{kind.label}</span>
                             <span>{license.label}</span>
                             <span>{t(`${record.entries.length}개 항목`, `${record.entries.length} entries`)}</span>
@@ -718,7 +691,7 @@ export function MarketOwnedResourcesPage() {
                                   #{rel.releaseOrdinal} · v{rel.resource.resourceVersion}
                                 </span>
                                 <span className="truncate text-fg-3">{rel.resource.name}</span>
-                                <span className="text-[0.68rem] text-fg-3">
+                                <span className="text-xs text-fg-3">
                                   {rel.delistedAt ? t("비공개", "Unlisted") : t("기록 유지", "Recorded")} · {rel.resource.createdAt.slice(0, 10)}
                                 </span>
                               </li>

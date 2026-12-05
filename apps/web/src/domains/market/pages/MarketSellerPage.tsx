@@ -26,7 +26,7 @@ import {
   MarketCreatorRevenueCalculator,
   type CreatorTier,
 } from "../models/market-creator-revenue-calculator";
-import type { SellerListing } from "../models/market-seller-listings";
+import { buildSellerListingsCsv } from "../models/market-seller-listings-csv";
 import "../components/market-library-experience.css";
 
 import {
@@ -58,36 +58,6 @@ function daysUntilFromToday(iso: string): number {
   const now = new Date();
   const dayStart = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
   return Math.round((dayStart(target) - dayStart(now)) / 86_400_000);
-}
-
-function escapeCsvCell(value: string | number | boolean): string {
-  const raw = String(value ?? "");
-  const safe = /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
-
-export function buildSellerListingsCsv(
-  rows: readonly SellerListing[],
-  isKo: boolean,
-): string {
-  const header = isKo
-    ? ["리스팅 ID", "판매자 ID", "판매자명", "제목", "종류", "포인트 가격(P)", "상태", "등록 시각"]
-    : ["Listing ID", "Seller ID", "Seller Name", "Title", "Kind", "Point Price(P)", "Status", "Created At"];
-  const body = rows.map((item) =>
-    [
-      item.id,
-      item.sellerId,
-      item.sellerName,
-      item.title,
-      item.kind,
-      item.pointPrice,
-      item.status,
-      item.createdAt,
-    ]
-      .map(escapeCsvCell)
-      .join(","),
-  );
-  return `\uFEFF${[header.map(escapeCsvCell).join(","), ...body].join("\r\n")}`;
 }
 
 export function MarketSellerPage() {
@@ -543,7 +513,7 @@ export function MarketSellerPage() {
               <dd className="numeral tnum mt-1 text-lg font-extrabold text-fg" data-testid="seller-sim-net-payout">
                 {revenueCalculator.formatKrw(settlementBreakdown.netCreatorPayoutKrw)}
               </dd>
-              <p className="numeral tnum mt-0.5 text-[0.7rem] font-semibold text-accent">
+              <p className="numeral tnum mt-0.5 text-xs font-semibold text-accent">
                 {bt(
                   `실효 정산율 ${settlementBreakdown.creatorEffectiveTakeRatePercent}%`,
                   `Effective take rate ${settlementBreakdown.creatorEffectiveTakeRatePercent}%`,

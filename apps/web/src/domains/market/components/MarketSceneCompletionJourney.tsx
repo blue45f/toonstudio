@@ -1,4 +1,4 @@
-import { ArrowRight, Brush, Images, LayoutTemplate, Palette, Sparkles } from "lucide-react";
+import { ArrowRight, Brush, Images, LayoutTemplate, Palette, Compass } from "lucide-react";
 
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
@@ -32,7 +32,7 @@ export function MarketSceneCompletionJourney({ record, className }: MarketSceneC
       <div className="border-b border-line/70 bg-panel/55 px-4 py-4 sm:px-5">
         <div className="flex items-start gap-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-accent/25 bg-accent-soft text-accent">
-            <Sparkles className="size-4" aria-hidden="true" />
+            <Compass className="size-4" aria-hidden="true" />
           </span>
           <div>
             <h2 id="market-scene-completion-title" className="text-sm font-bold text-fg">이 리소스로 장면을 계속 완성해 보세요</h2>
@@ -57,10 +57,10 @@ export function MarketSceneCompletionJourney({ record, className }: MarketSceneC
                   <Icon className="size-4" aria-hidden="true" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="text-[0.62rem] font-black tracking-[0.12em] text-fg-3">STEP {index + 1}</span>
+                  <span className="text-xs font-bold tracking-[0.12em] text-fg-3">STEP {index + 1}</span>
                   <strong className="mt-1 block text-sm text-fg group-hover:text-accent">{meta.label}</strong>
                   <span className="mt-1 block text-xs leading-5 text-fg-3">{meta.description}</span>
-                  {tag ? <span className="mt-2 inline-flex rounded-full bg-accent-soft px-2 py-0.5 text-[0.62rem] font-semibold text-accent">#{tag} 연계</span> : null}
+                  {tag ? <span className="mt-2 inline-flex rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent">#{tag} 연계</span> : null}
                 </span>
                 <ArrowRight className="mt-2 size-4 shrink-0 text-fg-3 transition-transform group-hover:translate-x-1 group-hover:text-accent" aria-hidden="true" />
               </Link>

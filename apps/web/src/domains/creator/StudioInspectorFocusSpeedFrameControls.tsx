@@ -73,7 +73,7 @@ export function StudioInspectorFocusSpeedFrameControls({
           <p className="text-xs font-semibold text-fg-3">집중선 설정</p>
 
           <div className="space-y-1 rounded-lg border border-line bg-card/45 p-2">
-            <p className="text-[0.66rem] font-semibold text-fg-3">집중선 프리셋</p>
+            <p className="text-xs font-semibold text-fg-3">집중선 프리셋</p>
             <div className="mt-1 grid grid-cols-2 gap-1.5">
               {[
                 { label: "기본 집중선", config: { lineCount: 80, innerRadius: 100, outerRadius: 400, noise: 20, strokeWidth: 2.5 } },
@@ -85,7 +85,7 @@ export function StudioInspectorFocusSpeedFrameControls({
                   key={p.label}
                   type="button"
                   onClick={() => onPatch(p.config as Partial<El>)}
-                  className="rounded-md border border-line bg-panel py-0.5 text-center text-[0.65rem] text-fg-2 hover:bg-raised hover:text-fg font-medium transition-colors"
+                  className="rounded-md border border-line bg-panel py-0.5 text-center text-xs text-fg-2 hover:bg-raised hover:text-fg font-medium transition-colors"
                 >
                   {p.label}
                 </button>
@@ -231,7 +231,7 @@ export function StudioInspectorFocusSpeedFrameControls({
           <p className="text-xs font-semibold text-fg-3">속도선 설정</p>
 
           <div className="space-y-1 rounded-lg border border-line bg-card/45 p-2">
-            <p className="text-[0.66rem] font-semibold text-fg-3">속도선 프리셋</p>
+            <p className="text-xs font-semibold text-fg-3">속도선 프리셋</p>
             <div className="mt-1 grid grid-cols-2 gap-1.5">
               {[
                 { label: "가로 질주", config: { direction: "horizontal", lineCount: 50, strokeWidth: 2.5 } },
@@ -243,7 +243,7 @@ export function StudioInspectorFocusSpeedFrameControls({
                   key={p.label}
                   type="button"
                   onClick={() => onPatch(p.config as Partial<El>)}
-                  className="rounded-md border border-line bg-panel py-0.5 text-center text-[0.65rem] text-fg-2 hover:bg-raised hover:text-fg font-medium transition-colors"
+                  className="rounded-md border border-line bg-panel py-0.5 text-center text-xs text-fg-2 hover:bg-raised hover:text-fg font-medium transition-colors"
                 >
                   {p.label}
                 </button>
@@ -337,7 +337,7 @@ export function StudioInspectorFocusSpeedFrameControls({
                 <button
                   type="button"
                   onClick={() => onPatch({ storyBeat: undefined } as Partial<El>)}
-                  className="text-[0.65rem] font-semibold text-fg-3 hover:text-bad"
+                  className="text-xs font-semibold text-fg-3 hover:text-bad"
                 >
                   메타 제거
                 </button>
@@ -346,7 +346,7 @@ export function StudioInspectorFocusSpeedFrameControls({
             {selected.storyBeat ? (
               <>
                 <div className="grid gap-2 sm:grid-cols-[7rem_minmax(0,1fr)]">
-                  <label className="text-[0.68rem] font-semibold text-fg-3">
+                  <label className="text-xs font-semibold text-fg-3">
                     서사 역할
                     <select
                       value={selected.storyBeat.type}
@@ -365,7 +365,7 @@ export function StudioInspectorFocusSpeedFrameControls({
                       ))}
                     </select>
                   </label>
-                  <label className="text-[0.68rem] font-semibold text-fg-3">
+                  <label className="text-xs font-semibold text-fg-3">
                     장면 변화 요약
                     <textarea
                       value={selected.storyBeat.summary}
@@ -383,7 +383,7 @@ export function StudioInspectorFocusSpeedFrameControls({
                   </label>
                 </div>
                 {selected.storyBeat.textAiProvenance ? (
-                  <div className="rounded-lg border border-line bg-card/60 px-2.5 py-2 text-[0.65rem] leading-relaxed text-fg-3">
+                  <div className="rounded-lg border border-line bg-card/60 px-2.5 py-2 text-xs leading-relaxed text-fg-3">
                     <span className="font-semibold text-fg-2">텍스트 생성 이력</span>
                     <span className="mt-0.5 block break-all">
                       {selected.storyBeat.textAiProvenance.provider} / {selected.storyBeat.textAiProvenance.model}
@@ -434,7 +434,7 @@ export function StudioInspectorFocusSpeedFrameControls({
                 data-studio-cut-undo="true"
                 disabled={!canUndoCutAction}
                 onClick={onUndoCutAction}
-                className="rounded border border-line bg-card px-2 py-0.5 text-[0.65rem] font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-45"
+                className="rounded border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-45"
               >
                 컷 실행 취소
               </button>
@@ -464,7 +464,7 @@ export function StudioInspectorFocusSpeedFrameControls({
                 aria-pressed={panelGutter === px}
                 onClick={() => onPanelGutterChange(px)}
                 className={cn(
-                  "rounded border px-2 py-0.5 text-[0.64rem] font-semibold transition-colors",
+                  "rounded border px-2 py-0.5 text-xs font-semibold transition-colors",
                   panelGutter === px
                     ? "border-accent bg-accent/12 text-accent"
                     : "border-line bg-card text-fg-3 hover:text-fg",
@@ -509,7 +509,7 @@ export function StudioInspectorFocusSpeedFrameControls({
 
           {onQuickAlignCut ? (
             <div className="space-y-1.5 rounded-lg border border-line/70 bg-card/45 p-2">
-              <p className="text-[0.66rem] font-semibold text-fg-3">컷 정렬 (페이지 여백 기준)</p>
+              <p className="text-xs font-semibold text-fg-3">컷 정렬 (페이지 여백 기준)</p>
               <div className="grid grid-cols-4 gap-1">
                 {([
                   { id: "left", label: "좌측" },
@@ -521,7 +521,7 @@ export function StudioInspectorFocusSpeedFrameControls({
                     key={item.id}
                     type="button"
                     onClick={() => onQuickAlignCut(item.id)}
-                    className="rounded border border-line bg-panel py-1 text-[0.65rem] font-semibold text-fg-2 transition-colors hover:border-accent/40 hover:text-fg"
+                    className="rounded border border-line bg-panel py-1 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/40 hover:text-fg"
                   >
                     {item.label}
                   </button>
@@ -537,7 +537,7 @@ export function StudioInspectorFocusSpeedFrameControls({
             >
               <span className="min-w-0">
                 <span className="block font-semibold text-fg">컷 밖 그리기 제한</span>
-                <span className="mt-0.5 block text-[0.65rem] text-fg-3">
+                <span className="mt-0.5 block text-xs text-fg-3">
                   컷 안의 요소 {containedChildCount}개가 프레임 경계 안쪽에서만 보이게 가려요
                 </span>
               </span>
@@ -631,7 +631,7 @@ export function StudioInspectorFocusSpeedFrameControls({
                         type="button"
                         onClick={() => onPatch({ dashStyle: style.v as "solid" | "dashed" } as Partial<El>)}
                         className={cn(
-                          "flex-1 rounded py-0.5 text-[0.66rem] font-semibold transition-colors",
+                          "flex-1 rounded py-0.5 text-xs font-semibold transition-colors",
                           (selected.dashStyle ?? "solid") === style.v
                             ? "bg-accent text-on-accent"
                             : "text-fg-2 hover:bg-raised"

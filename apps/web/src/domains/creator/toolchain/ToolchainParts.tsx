@@ -126,7 +126,7 @@ export function ToolStatusBadge({ state }: { readonly state: StudioToolState }) 
   const label = TOOL_STATE_LABELS[state];
   return (
     <span className={cn(
-      "inline-flex min-h-7 shrink-0 items-center gap-1 rounded-full border px-2.5 text-[0.7rem] font-bold",
+      "inline-flex min-h-7 shrink-0 items-center gap-1 rounded-full border px-2.5 text-xs font-bold",
       state === "available"
         ? "border-good/45 bg-good/12 text-fg"
         : state === "connector"
@@ -210,12 +210,12 @@ export function ToonBridgeStartGuide() {
       <ol className="grid gap-2 pb-3 text-xs leading-5 text-fg-2">
         {steps.map((step, index) => (
           <li key={step.en} className="grid grid-cols-[1.5rem_minmax(0,1fr)] gap-2">
-            <span className="grid size-6 place-items-center rounded-full bg-accent-soft text-[0.7rem] font-black text-accent" aria-hidden="true">{index + 1}</span>
+            <span className="grid size-6 place-items-center rounded-full bg-accent-soft text-xs font-bold text-accent" aria-hidden="true">{index + 1}</span>
             <span>{bt(step.ko, step.en)}</span>
           </li>
         ))}
       </ol>
-      <pre className="mb-3 overflow-x-auto rounded-lg bg-canvas px-3 py-2 text-[0.72rem] leading-5 text-fg-2"><code>{`export TOONBRIDGE_TOKEN="$(openssl rand -hex 24)"
+      <pre className="mb-3 overflow-x-auto rounded-lg bg-canvas px-3 py-2 text-xs leading-5 text-fg-2"><code>{`export TOONBRIDGE_TOKEN="$(openssl rand -hex 24)"
 export TOONBRIDGE_ALLOWED_ORIGINS="${origin}"
 pnpm run toonbridge`}</code></pre>
     </details>

@@ -261,8 +261,8 @@ export const SpaceTopLeftWorkDrawer = memo(function SpaceTopLeftWorkDrawer({
                 data-testid="space-work-tools-status-badge"
                 className={
                   open
-                    ? "shrink-0 whitespace-nowrap rounded-full border border-accent/35 bg-panel px-2 py-0.5 text-[11px] font-semibold text-fg"
-                    : "shrink-0 whitespace-nowrap rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent"
+                    ? "shrink-0 whitespace-nowrap rounded-full border border-accent/35 bg-panel px-2 py-0.5 text-xs font-semibold text-fg"
+                    : "shrink-0 whitespace-nowrap rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent"
                 }
               >
                 {activeStatusLabel}
@@ -287,7 +287,7 @@ export const SpaceTopLeftWorkDrawer = memo(function SpaceTopLeftWorkDrawer({
           className="space-work-tools-drawer flex w-full max-w-[min(34rem,calc(100vw-1.5rem))] flex-col gap-3 rounded-2xl border border-line bg-panel/95 p-3 text-xs text-fg shadow-xl backdrop-blur-md break-keep"
         >
           <header className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold tracking-wide text-fg-2">
+            <span className="text-xs font-bold tracking-wide text-fg-2">
               {bt("작업 도구", "Work tools")}
             </span>
             <button
@@ -388,7 +388,7 @@ export const SpaceTopLeftWorkDrawer = memo(function SpaceTopLeftWorkDrawer({
 
           {showWorkStatusBar ? (
             <div className="border-t border-line pt-2.5">
-              <p className="mb-1.5 text-[11px] font-semibold text-fg-2">
+              <p className="mb-1.5 text-xs font-semibold text-fg-2">
                 {bt("업무 상태 · 집중", "Work status & focus")}
               </p>
               <div className="[&_.space-work-status-bar]:w-full [&_.space-work-status-bar]:max-w-full [&_.space-work-status-bar]:border-0 [&_.space-work-status-bar]:bg-transparent [&_.space-work-status-bar]:p-0 [&_.space-work-status-bar]:backdrop-blur-none [&_.space-work-status-bar__divider]:hidden">
@@ -405,7 +405,7 @@ export const SpaceTopLeftWorkDrawer = memo(function SpaceTopLeftWorkDrawer({
 
           {showZoneSection ? (
             <div className="border-t border-line pt-2.5">
-              <p className="mb-1.5 text-[11px] font-semibold text-fg-2">
+              <p className="mb-1.5 text-xs font-semibold text-fg-2">
                 {bt("빠른 직행 · 구역 도구", "Quick jumps & zone tools")}
               </p>
               <div className="flex flex-col gap-2 [&_[data-testid='space-zero-walk-bar']]:border-0 [&_[data-testid='space-zero-walk-bar']]:bg-transparent [&_[data-testid='space-zero-walk-bar']]:p-0 [&_[data-testid='space-zero-walk-bar']]:shadow-none">

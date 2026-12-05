@@ -5,7 +5,7 @@
   border-radius: 20px; width: min(1320px, calc(100vw - 24px)); max-height: 92dvh;
   padding: 0; margin: auto; box-shadow: 0 30px 120px #0009; overflow: auto; color-scheme: dark;
 }
-.spatial-reader::backdrop { background: #050b14cf; backdrop-filter: blur(8px); }
+.spatial-reader::backdrop { background: #050b14cf; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .spatial-reader[data-theme=paper] { --sr-bg: #f5f2ea; --sr-panel: #e9e4d8; --sr-ink: #162831; --sr-muted: #475a64; --sr-line: #b4b5aa; --sr-accent: #14564b; color-scheme: light; }
 .spatial-reader[data-theme=sepia] { --sr-bg: #2c241e; --sr-panel: #3e332b; --sr-ink: #fff2dc; --sr-muted: #d0bda3; --sr-line: #74604a; --sr-accent: #f2c58a; }
 .spatial-reader * { box-sizing: border-box; }
@@ -15,7 +15,7 @@
 .spatial-reader button:disabled { opacity: .42; cursor: not-allowed; }
 .spatial-reader :focus-visible { outline: 3px solid var(--sr-accent); outline-offset: 3px; }
 .spatial-reader-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 22px 26px 12px; }
-.spatial-reader-eyebrow { font-size: 10px; letter-spacing: .18em; font-weight: 750; color: var(--sr-accent); margin: 0 0 6px; }
+.spatial-reader-eyebrow { font-size: 0.75rem; letter-spacing: .18em; font-weight: 750; color: var(--sr-accent); margin: 0 0 6px; }
 .spatial-reader h2 { font-size: clamp(20px, 2.5vw, 30px); line-height: 1.2; margin: 0; overflow-wrap: anywhere; }
 .spatial-reader h3 { font-size: 16px; margin: 0 0 16px; }
 .spatial-reader-intro { font-size: 13px; line-height: 1.7; color: var(--sr-muted); margin: 0; padding: 0 26px 20px; }
@@ -41,7 +41,7 @@
 .spatial-reader-presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .spatial-reader-presets button { padding: 9px 4px; min-height: 62px; }
 .spatial-reader-presets strong, .spatial-reader-presets small { display: block; }
-.spatial-reader-presets small { font-size: 10px; font-weight: 400; margin-top: 3px; color: var(--sr-muted); }
+.spatial-reader-presets small { font-size: 0.75rem; font-weight: 400; margin-top: 3px; color: var(--sr-muted); }
 .spatial-reader-presets button[aria-pressed=true] { border: 2px solid var(--sr-accent); }
 .spatial-reader label { display: block; font-weight: 600; line-height: 1.7; }
 .spatial-reader label > select { display: block; width: 100%; margin-top: 6px; border: 1px solid var(--sr-line); border-radius: 7px; min-height: 44px; padding: 7px; color: var(--sr-ink); background: var(--sr-bg); font-size: 12px; }
@@ -49,10 +49,10 @@
 .spatial-reader output { float: right; font-variant-numeric: tabular-nums; font-size: 12px; color: var(--sr-accent); }
 .spatial-reader label.spatial-reader-check { display: flex; gap: 9px; align-items: flex-start; font-size: 12px; }
 .spatial-reader input[type=checkbox] { width: 17px; height: 17px; margin: 2px 0 0; flex-shrink: 0; accent-color: var(--sr-accent); }
-.spatial-reader-quiet { font-size: 11px; color: var(--sr-muted); font-weight: 400; line-height: 1.7; margin: 0; }
+.spatial-reader-quiet { font-size: 0.75rem; color: var(--sr-muted); font-weight: 400; line-height: 1.7; margin: 0; }
 .spatial-reader-import { border-top: 1px solid var(--sr-line); padding-top: 15px; }
-.spatial-reader input[type=file] { width: 100%; font-size: 11px; padding: 8px 0; white-space: normal; }
-.spatial-reader details { font-size: 11px; color: var(--sr-muted); line-height: 1.8; }
+.spatial-reader input[type=file] { width: 100%; font-size: 0.75rem; padding: 8px 0; white-space: normal; }
+.spatial-reader details { font-size: 0.75rem; color: var(--sr-muted); line-height: 1.8; }
 .spatial-reader summary { cursor: pointer; min-height: 44px; font-weight: 600; color: var(--sr-ink); }
 .spatial-reader details p { margin: 8px 0; }
 .spatial-reader-page-jump { font-size: 12px; padding-top: 14px; margin-top: 8px; border-top: 1px solid var(--sr-line); }
@@ -74,7 +74,7 @@
   .spatial-reader-settings { border-left: 0; border-top: 1px solid var(--sr-line); padding: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   .spatial-reader-navigation { gap: 6px; }
   .spatial-reader-navigation button { padding: 8px; font-size: 12px; }
-  .spatial-reader-navigation > span { font-size: 11px; }
+  .spatial-reader-navigation > span { font-size: 0.75rem; }
   .spatial-reader-settings > h3, .spatial-reader-settings > fieldset, .spatial-reader-settings > .spatial-reader-check, .spatial-reader-settings > .spatial-reader-quiet, .spatial-reader-settings > .spatial-reader-import, .spatial-reader-settings > details { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) {

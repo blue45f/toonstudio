@@ -186,7 +186,7 @@ export function UnsplashKeyConnectCard() {
                 aria-describedby="unsplash-key-hint"
               />
             </label>
-            <p id="unsplash-key-hint" className="text-[0.7rem] leading-5 text-fg-3">
+            <p id="unsplash-key-hint" className="text-xs leading-5 text-fg-3">
               붙여넣으면 자동으로 연결 테스트를 거쳐 저장돼요. 입력 중에는 어디에도 전송되지 않아요.
             </p>
           </div>

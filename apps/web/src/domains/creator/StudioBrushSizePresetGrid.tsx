@@ -32,7 +32,7 @@ export function StudioBrushSizePresetGrid({
     .slice(0, STUDIO_BRUSH_SIZE_RECENT_LIMIT);
   const sizeButtonClass = (active: boolean) =>
     cn(
-      "h-7 min-w-7 rounded-md border px-1 text-[0.68rem] tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+      "h-7 min-w-7 rounded-md border px-1 text-xs tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
       active
         ? "border-accent/60 bg-accent-soft/50 font-semibold text-accent"
         : "border-line bg-card text-fg-2 hover:bg-raised"
@@ -56,7 +56,7 @@ export function StudioBrushSizePresetGrid({
       </div>
       {recentOnly.length > 0 && (
         <div className="flex items-center gap-1">
-          <span className="text-[0.62rem] text-fg-3">최근</span>
+          <span className="text-xs text-fg-3">최근</span>
           <span className="flex flex-wrap gap-1">
             {recentOnly.map((size) => (
               <button

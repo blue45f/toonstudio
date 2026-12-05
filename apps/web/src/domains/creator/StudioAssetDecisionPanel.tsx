@@ -86,7 +86,7 @@ function ComparisonTray({
       className="rounded-xl border border-line bg-card p-2.5"
     >
       <div className="flex items-center justify-between gap-2">
-        <p className="inline-flex items-center gap-1.5 text-xs font-black text-fg">
+        <p className="inline-flex items-center gap-1.5 text-xs font-bold text-fg">
           <GitCompareArrows size={14} className="text-accent" aria-hidden />
           비교함 {entries.length}/3
         </p>
@@ -94,7 +94,7 @@ function ComparisonTray({
           type="button"
           onClick={onClear}
           className={cn(
-            "min-h-9 px-1 text-[0.62rem] font-semibold text-fg-3 underline pointer-coarse:min-h-11",
+            "min-h-9 px-1 text-xs font-semibold text-fg-3 underline pointer-coarse:min-h-11",
             FOCUS,
           )}
         >
@@ -118,7 +118,7 @@ function ComparisonTray({
                   type="button"
                   onClick={() => onSelect(entry.id)}
                   className={cn(
-                    "min-h-10 min-w-0 flex-1 text-left text-[0.62rem] font-black text-fg hover:text-accent",
+                    "min-h-10 min-w-0 flex-1 text-left text-xs font-bold text-fg hover:text-accent",
                     FOCUS,
                   )}
                 >
@@ -136,7 +136,7 @@ function ComparisonTray({
                   <X size={13} aria-hidden />
                 </button>
               </div>
-              <dl className="mt-1.5 space-y-1 text-[0.54rem] text-fg-3">
+              <dl className="mt-1.5 space-y-1 text-xs text-fg-3">
                 <div className="flex justify-between gap-2">
                   <dt>형식</dt>
                   <dd className="font-semibold text-fg-2">{plan.formatLabel}</dd>
@@ -214,13 +214,13 @@ export function StudioAssetDecisionPanel({
               <AssetPreview entry={selected} />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-[0.58rem] font-bold uppercase tracking-wide text-accent">
+              <p className="text-xs font-bold uppercase tracking-wide text-accent">
                 적용 전 검토
               </p>
-              <h3 className="mt-0.5 line-clamp-2 text-sm font-black text-fg">
+              <h3 className="mt-0.5 line-clamp-2 text-sm font-bold text-fg">
                 {selected.title}
               </h3>
-              <p className="mt-1 line-clamp-2 text-[0.62rem] leading-relaxed text-fg-3">
+              <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-fg-3">
                 {selected.description}
               </p>
             </div>
@@ -238,7 +238,7 @@ export function StudioAssetDecisionPanel({
           </header>
 
           <div className="space-y-3 p-3">
-            <dl className="grid grid-cols-2 gap-1.5 text-[0.58rem]">
+            <dl className="grid grid-cols-2 gap-1.5 text-xs">
               <div className="rounded-lg border border-line bg-panel p-2">
                 <dt className="text-fg-3">형식</dt>
                 <dd className="mt-0.5 font-bold text-fg">{plan.formatLabel}</dd>
@@ -263,18 +263,18 @@ export function StudioAssetDecisionPanel({
             </dl>
 
             <div className="rounded-lg border border-line bg-panel p-2.5">
-              <p className="inline-flex items-center gap-1 text-[0.62rem] font-black text-fg">
+              <p className="inline-flex items-center gap-1 text-xs font-bold text-fg">
                 <CheckCircle2 size={13} className="text-good" aria-hidden />
                 예상 작업
               </p>
-              <ol className="mt-1.5 space-y-1 pl-4 text-[0.58rem] leading-relaxed text-fg-3">
+              <ol className="mt-1.5 space-y-1 pl-4 text-xs leading-relaxed text-fg-3">
                 {plan.steps.map((step) => (
                   <li key={step} className="list-decimal">{step}</li>
                 ))}
               </ol>
             </div>
 
-            <div className="grid grid-cols-2 gap-1.5 text-[0.58rem]">
+            <div className="grid grid-cols-2 gap-1.5 text-xs">
               <p className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-line bg-panel px-2 text-fg-2">
                 <ShieldCheck size={13} className="text-accent" aria-hidden />
                 {plan.compatibilityLabel}
@@ -290,11 +290,11 @@ export function StudioAssetDecisionPanel({
                 role={plan.requiresExplicitConfirmation ? "alert" : "status"}
                 className="rounded-lg border border-warn/35 bg-warn/10 p-2.5"
               >
-                <p className="inline-flex items-center gap-1 text-[0.62rem] font-black text-warn">
+                <p className="inline-flex items-center gap-1 text-xs font-bold text-warn">
                   <AlertTriangle size={13} aria-hidden />
                   적용 전 확인
                 </p>
-                <ul className="mt-1.5 space-y-1 text-[0.58rem] leading-relaxed text-fg-2">
+                <ul className="mt-1.5 space-y-1 text-xs leading-relaxed text-fg-2">
                   {plan.warnings.map((warning) => (
                     <li key={warning}>• {warning}</li>
                   ))}
@@ -303,7 +303,7 @@ export function StudioAssetDecisionPanel({
             ) : null}
 
             {plan.requiresExplicitConfirmation ? (
-              <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-warn/35 bg-panel px-2.5 text-[0.62rem] font-semibold text-fg-2">
+              <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-warn/35 bg-panel px-2.5 text-xs font-semibold text-fg-2">
                 <input
                   type="checkbox"
                   checked={rightsAcknowledged}
@@ -324,7 +324,7 @@ export function StudioAssetDecisionPanel({
                 onClick={() => onToggleComparison(selected.id)}
                 aria-pressed={compared}
                 className={cn(
-                  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-panel px-2 text-[0.62rem] font-bold text-fg-2 hover:border-accent/50 hover:text-accent",
+                  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-panel px-2 text-xs font-bold text-fg-2 hover:border-accent/50 hover:text-accent",
                   compared && "border-accent/50 bg-accent-soft text-accent",
                   FOCUS,
                 )}
@@ -341,7 +341,7 @@ export function StudioAssetDecisionPanel({
                 onClick={() => onConfirm(selected)}
                 aria-label={`${selected.title} ${selected.useLabel} 확정`}
                 className={cn(
-                  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-[0.66rem] font-black text-on-accent hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-45",
+                  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-bold text-on-accent hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-45",
                   FOCUS,
                 )}
               >

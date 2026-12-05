@@ -158,8 +158,8 @@ export function CreatorEcosystemViewerPage() {
       {bt("← 제작 생태계", "← Creator ecosystem")}
     </Link>
     <header className="mt-3 flex gap-6">
-      <div className="min-w-0 max-w-3xl flex-1"><p className="text-xs font-black uppercase tracking-[0.18em] text-accent">PORTABLE REVIEW</p>
-        <h1 className="mt-2 text-3xl font-black text-fg sm:text-5xl">
+      <div className="min-w-0 max-w-3xl flex-1"><p className="text-xs font-bold uppercase tracking-[0.18em] text-accent">PORTABLE REVIEW</p>
+        <h1 className="mt-2 text-3xl font-bold text-fg sm:text-5xl">
           {bt("검토와 제작 과정을 파일 하나로 여세요.", "Open review and process packages from a single file.")}
         </h1>
         <p className="mt-3 text-sm leading-7 text-fg-2">
@@ -225,7 +225,7 @@ export function CreatorEcosystemViewerPage() {
       <p className="mt-3 text-sm text-fg-2" role="status">{notice}</p>
     </section>
     {loaded?.kind === "beta" ? <section className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-      <div className="rounded-2xl border border-line bg-panel/50 p-4"><h2 className="text-xl font-black text-fg">{loaded.value.title}</h2>
+      <div className="rounded-2xl border border-line bg-panel/50 p-4"><h2 className="text-xl font-bold text-fg">{loaded.value.title}</h2>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap gap-2">
             {loaded.value.pages.map((page, index) => (
@@ -267,7 +267,7 @@ export function CreatorEcosystemViewerPage() {
         {loaded.value.pages[pageIndex] ? <img className="mt-4 max-h-[70vh] w-full rounded-xl border border-line bg-card object-contain" src={loaded.value.pages[pageIndex]!.image} alt={bt(`${loaded.value.title} ${pageIndex + 1}페이지 검토 미리보기`, `${loaded.value.title} page ${pageIndex + 1} review preview`)} /> : null}
       </div>
       <form className="rounded-2xl border border-line bg-card p-5" onSubmit={event => { event.preventDefault(); exportFeedback(); }}>
-        <h2 className="flex items-center gap-2 text-lg font-black text-fg"><MessageSquareText size={18} className="text-accent" /> {bt("독자 검토", "Reader review")}</h2>
+        <h2 className="flex items-center gap-2 text-lg font-bold text-fg"><MessageSquareText size={18} className="text-accent" /> {bt("독자 검토", "Reader review")}</h2>
         <p className="mt-2 text-xs leading-5 text-fg-3">{bt("이해도와 가독성을 물어요. 그림 수정 지시나 작가 평가 대신 독자로서 실제로 느낀 점을 적어 주세요.", "Rate clarity and readability. Share your honest impression as a reader rather than art direction.")}</p>
         <label className="mt-4 block text-sm font-bold text-fg-2">{bt("검토 컷", "Target panel")}
           <select className={`${CONTROL} mt-1`} value={panelId} onChange={event => setPanelId(event.target.value)}><option value="">{bt("페이지 전체", "Entire page")}</option>
@@ -281,7 +281,7 @@ export function CreatorEcosystemViewerPage() {
       </form>
     </section> : null}
     {loaded?.kind === "review" ? <section className="mt-8 rounded-2xl border border-line bg-panel/50 p-4" aria-labelledby="ecosystem-review-heading">
-      <h2 id="ecosystem-review-heading" className="text-xl font-black text-fg"><bdi>{loaded.value.title}</bdi></h2>
+      <h2 id="ecosystem-review-heading" className="text-xl font-bold text-fg"><bdi>{loaded.value.title}</bdi></h2>
       <p className="mt-2 text-sm leading-6 text-fg-2">{bt("텍스트 검토 패키지예요. 작품 본문은 작가에게서 따로 받아 읽고, 아래 구성을 기준으로 의견을 남겨 주세요.", "This is a text review package. Read the story itself separately from the author, then leave feedback based on the outline below.")}</p>
       <ol className="mt-3 grid gap-1 text-sm text-fg-2 sm:grid-cols-2">{loaded.value.pages.map((page, index) => <li key={page.id}><span className="tabular-nums text-fg-3">{index + 1}.</span> <bdi>{page.label}</bdi></li>)}</ol>
       {loaded.value.questions.length ? <ul className="mt-3 list-disc pl-5 text-sm text-fg-2">{loaded.value.questions.map(question => <li key={question}><bdi>{question}</bdi></li>)}</ul> : null}
@@ -295,10 +295,10 @@ export function CreatorEcosystemViewerPage() {
       {manualFeedback ? <div id="ecosystem-manual-feedback" className="mt-4"><ReaderFeedbackForm headingLevel={2} /></div> : null}
     </div> : null}
     {loaded?.kind === "process" ? <section className="mt-8">
-      <div className="max-w-3xl"><h2 className="text-2xl font-black text-fg">{loaded.value.title}</h2><p className="mt-2 text-sm leading-6 text-fg-2">{loaded.value.credit}</p></div>
+      <div className="max-w-3xl"><h2 className="text-2xl font-bold text-fg">{loaded.value.title}</h2><p className="mt-2 text-sm leading-6 text-fg-2">{loaded.value.credit}</p></div>
       <div className="mt-5 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
         {loaded.value.checkpoints.map((checkpoint, index) => <figure key={checkpoint.id} className="rounded-2xl border border-line bg-card p-4">
-          <figcaption><span className="text-xs font-black text-accent">{String(index + 1).padStart(2, "0")}</span><h3 className="mt-1 text-lg font-black text-fg">{checkpoint.label}</h3></figcaption>
+          <figcaption><span className="text-xs font-bold text-accent">{String(index + 1).padStart(2, "0")}</span><h3 className="mt-1 text-lg font-bold text-fg">{checkpoint.label}</h3></figcaption>
           <img className="mt-3 max-h-[36rem] w-full rounded-xl border border-line bg-panel object-contain" src={checkpoint.preview} alt={bt(`${loaded.value.title} ${checkpoint.label} 단계`, `${loaded.value.title} ${checkpoint.label} stage`)} />
           <p className="mt-3 break-all text-xs text-fg-3">{bt("변경 확인값", "Checkpoint digest")} {checkpoint.fingerprint}</p>
         </figure>)}

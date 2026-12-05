@@ -67,7 +67,7 @@ export function EngineeringSeminarPrep({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="eyebrow text-accent">{bi("발표자 준비실", "SPEAKER PREP")}</p>
-          <h2 id="seminar-prep-title" className="mt-3 text-2xl font-black tracking-tight text-fg sm:text-3xl">
+          <h2 id="seminar-prep-title" className="mt-3 text-2xl font-bold tracking-tight text-fg sm:text-3xl">
             {bi("리허설에 필요한 세 가지", "Three things to rehearse")}
           </h2>
         </div>
@@ -82,7 +82,7 @@ export function EngineeringSeminarPrep({
       {/* 예상 질문이 길어도 시간표·체크리스트 카드가 빈 칸으로 늘어나지 않게, 넓은 화면에서는 왼쪽 열에 두 카드를 쌓고 질문 목록을 오른쪽 열에 둔다. */}
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.45fr)] xl:grid-rows-[auto_1fr] xl:items-start">
         <article className="rounded-3xl border border-line/70 bg-card/65 p-5 xl:col-start-1 xl:row-start-1">
-          <h3 className="flex items-center gap-2 text-base font-black text-fg">
+          <h3 className="flex items-center gap-2 text-base font-bold text-fg">
             <Timer size={17} className="text-accent" aria-hidden="true" />
             {formatI18nTemplate(String(bi("구간 시간표 · 총 {value0}", "Section schedule · {value0} total")), { value0: formatClock(model.totalSeconds) })}
           </h3>
@@ -94,7 +94,7 @@ export function EngineeringSeminarPrep({
                   onClick={() => onJump(section.firstSlideIndex)}
                   className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-line bg-panel/70 px-3 py-2.5 text-left transition-colors hover:border-accent/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
-                  <span className="font-display text-xs font-black tabular-nums text-accent">
+                  <span className="font-display text-xs font-bold tabular-nums text-accent">
                     {formatClock(section.startSeconds)}
                   </span>
                   <span className="min-w-0">
@@ -116,7 +116,7 @@ export function EngineeringSeminarPrep({
         </article>
 
         <article className="rounded-3xl border border-line/70 bg-card/65 p-5 xl:col-start-2 xl:row-span-2 xl:row-start-1">
-          <h3 className="flex items-center gap-2 text-base font-black text-fg">
+          <h3 className="flex items-center gap-2 text-base font-bold text-fg">
             <MessageCircleQuestionMark size={17} className="text-accent" aria-hidden="true" />
             {formatI18nTemplate(String(bi("예상 질문 {value0}개", "{value0} anticipated questions")), { value0: SEMINAR_PREP_QUESTIONS.length })}
           </h3>
@@ -178,10 +178,10 @@ export function EngineeringSeminarPrep({
         </article>
 
         <article className="rounded-3xl border border-line/70 bg-card/65 p-5 xl:col-start-1 xl:row-start-2">
-          <h3 className="flex items-center gap-2 text-base font-black text-fg">
+          <h3 className="flex items-center gap-2 text-base font-bold text-fg">
             <ListOrdered size={17} className="text-accent" aria-hidden="true" />
             {bi("리허설 체크리스트", "Rehearsal checklist")}
-            <span className="ml-auto rounded-full bg-accent-soft px-2.5 py-0.5 font-display text-xs font-black text-accent">
+            <span className="ml-auto rounded-full bg-accent-soft px-2.5 py-0.5 font-display text-xs font-bold text-accent">
               {doneCount}/{SEMINAR_PREP_CHECKLIST.length}
             </span>
           </h3>

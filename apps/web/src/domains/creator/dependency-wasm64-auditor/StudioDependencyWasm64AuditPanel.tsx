@@ -71,9 +71,9 @@ function AuditMetricCard(props: {
   const { label, value, detail, testId, valueTone = "text-fg" } = props;
   return (
     <div className="rounded-lg border border-line bg-raised px-3 py-2.5">
-      <div className="text-[11px] font-medium text-fg-3 [word-break:keep-all]">{label}</div>
+      <div className="text-xs font-medium text-fg-3 [word-break:keep-all]">{label}</div>
       <div data-testid={testId} className={`mt-0.5 text-base font-bold tabular-nums ${valueTone}`}>{value}</div>
-      <div className="mt-0.5 text-[11px] text-fg-3 tabular-nums [word-break:keep-all]">{detail}</div>
+      <div className="mt-0.5 text-xs text-fg-3 tabular-nums [word-break:keep-all]">{detail}</div>
     </div>
   );
 }
@@ -378,11 +378,11 @@ export function StudioDependencyWasm64AuditPanel(props: StudioDependencyWasm64Au
               >
                 <div className="flex w-full items-center justify-between gap-2">
                   <span className="text-xs font-semibold">{isEn ? group.labelEn : group.labelKo}</span>
-                  <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold tabular-nums ${group.isFullyResolved ? "border-good/40 bg-good/15 text-good" : "border-cool/40 bg-cool/15 text-cool"}`}>
+                  <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold tabular-nums ${group.isFullyResolved ? "border-good/40 bg-good/15 text-good" : "border-cool/40 bg-cool/15 text-cool"}`}>
                     {`${group.resolutionPct}%`}
                   </span>
                 </div>
-                <span className="text-[11px] text-fg-2 tabular-nums">
+                <span className="text-xs text-fg-2 tabular-nums">
                   {pick(`패키지 ${group.totalPackages}종 · 해소 ${group.addressedActionablePackages}/${group.actionablePackages}`, `${group.totalPackages} pkgs · ${group.addressedActionablePackages}/${group.actionablePackages} addressed`)}
                 </span>
               </button>
@@ -400,7 +400,7 @@ export function StudioDependencyWasm64AuditPanel(props: StudioDependencyWasm64Au
         <div data-testid="dep-audit-matrix" className="overflow-x-auto rounded-lg border border-line bg-card">
           <table className="w-full border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-line bg-raised text-[11px] font-semibold text-fg-2">
+              <tr className="border-b border-line bg-raised text-xs font-semibold text-fg-2">
                 <th className="px-3 py-2">{pick("패키지 · 기록된 버전", "Package · Recorded Version")}</th>
                 <th className="px-3 py-2 text-right">{pick("임포트(운영/테스트)", "Imports (P/T)")}</th>
                 <th className="px-3 py-2">{pick("중복군 · 단계", "Overlap · Wave")}</th>
@@ -424,22 +424,22 @@ export function StudioDependencyWasm64AuditPanel(props: StudioDependencyWasm64Au
                   >
                     <td className="px-3 py-2 align-top">
                       <div className="font-mono font-semibold text-fg">{entry.packageName}</div>
-                      <div className="text-[11px] text-fg-3 tabular-nums">{entry.version}</div>
+                      <div className="text-xs text-fg-3 tabular-nums">{entry.version}</div>
                     </td>
                     <td className="px-3 py-2 text-right align-top tabular-nums">
                       <div className="font-semibold text-fg">{entry.importFileCount}</div>
-                      <div className="text-[11px] text-fg-3">{`${entry.prodImportFileCount} / ${entry.testImportFileCount}`}</div>
+                      <div className="text-xs text-fg-3">{`${entry.prodImportFileCount} / ${entry.testImportFileCount}`}</div>
                     </td>
                     <td className="px-3 py-2 align-top">
                       <div className="font-medium text-fg-2">{isEn ? entry.overlapGroupLabelEn : entry.overlapGroupLabelKo}</div>
-                      <div className="text-[11px] text-fg-3 tabular-nums">{`Wave ${entry.cutoverWave} · ${isActiveWave ? pick("포함", "In scope") : pick("후속", "Deferred")}`}</div>
+                      <div className="text-xs text-fg-3 tabular-nums">{`Wave ${entry.cutoverWave} · ${isActiveWave ? pick("포함", "In scope") : pick("후속", "Deferred")}`}</div>
                     </td>
                     <td className="px-3 py-2 align-top">
-                      <span className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-semibold ${badge.toneClass}`}>{badge.label}</span>
+                      <span className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold ${badge.toneClass}`}>{badge.label}</span>
                     </td>
                     <td className="px-3 py-2 align-top">
-                      <div className="font-mono text-[11px] text-fg">{entry.rustTargetModule}</div>
-                      <div className="mt-0.5 text-[11px] text-fg-3">{isEn ? entry.zeroDiffGateEn : entry.zeroDiffGateKo}</div>
+                      <div className="font-mono text-xs text-fg">{entry.rustTargetModule}</div>
+                      <div className="mt-0.5 text-xs text-fg-3">{isEn ? entry.zeroDiffGateEn : entry.zeroDiffGateKo}</div>
                     </td>
                   </tr>
                 );
@@ -462,8 +462,8 @@ export function StudioDependencyWasm64AuditPanel(props: StudioDependencyWasm64Au
               {plan.checklist.map((step) => (
                 <li key={step.id} className="rounded-md border border-line bg-raised p-2.5 text-xs">
                   <div className="font-semibold text-fg">{isEn ? step.titleEn : step.titleKo}</div>
-                  <div className="mt-1 font-mono text-[11px] text-fg-2">{step.targetPackages.join(", ")}</div>
-                  <div className="mt-1 text-[11px] text-fg-3">{isEn ? step.safariFallbackDirectiveEn : step.safariFallbackDirectiveKo}</div>
+                  <div className="mt-1 font-mono text-xs text-fg-2">{step.targetPackages.join(", ")}</div>
+                  <div className="mt-1 text-xs text-fg-3">{isEn ? step.safariFallbackDirectiveEn : step.safariFallbackDirectiveKo}</div>
                 </li>
               ))}
             </ul>
@@ -475,12 +475,12 @@ export function StudioDependencyWasm64AuditPanel(props: StudioDependencyWasm64Au
             <AlertTriangle className="h-3.5 w-3.5 text-warn" aria-hidden="true" />
             <span>{pick("전환 전에 확인할 항목", "Checks Before Cutover")}</span>
           </div>
-          <p className="text-[11px] text-fg-2">
+          <p className="text-xs text-fg-2">
             {pick("이 예제는 저장소 임포트 기록을 사용해요. 현재 임포트 수, 번들 크기, 실기기 FPS는 전환 전에 다시 확인하세요.", "This example uses a recorded import catalog. Recheck import counts, bundle size, and device FPS before cutover.")}
           </p>
           <ul className="space-y-1.5">
             {plan.unmeasuredBoundaries.map((item) => (
-              <li key={item.id} className="rounded-md border border-line bg-raised px-2.5 py-2 text-[11px] text-fg-2">
+              <li key={item.id} className="rounded-md border border-line bg-raised px-2.5 py-2 text-xs text-fg-2">
                 <div>{isEn ? item.labelEn : item.labelKo}</div>
                 <code className="mt-0.5 block font-mono text-fg-3">{item.verificationCommand}</code>
               </li>
@@ -521,7 +521,7 @@ export function StudioDependencyWasm64AuditPanel(props: StudioDependencyWasm64Au
         </div>
 
         {exportTab !== "hidden" ? (
-          <pre data-testid="dep-audit-export-preview" className="max-h-56 overflow-auto rounded-md border border-line bg-raised p-3 font-mono text-[11px] leading-relaxed text-fg-2">
+          <pre data-testid="dep-audit-export-preview" className="max-h-56 overflow-auto rounded-md border border-line bg-raised p-3 font-mono text-xs leading-relaxed text-fg-2">
             {exportTab === "json" ? jsonReport : markdownReport}
           </pre>
         ) : null}

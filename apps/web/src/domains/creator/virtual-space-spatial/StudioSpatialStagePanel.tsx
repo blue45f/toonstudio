@@ -326,11 +326,11 @@ export function StudioSpatialStagePanel({
                   <span className={`text-xs font-bold ${selected ? "text-accent" : "text-fg"}`}>
                     {zone.nameKo}
                   </span>
-                  <span className="text-[11px] font-semibold tabular-nums text-fg-3">
+                  <span className="text-xs font-semibold tabular-nums text-fg-3">
                     RT60 {zone.rt60Sec.toFixed(2)}s
                   </span>
                 </div>
-                <span className="text-[11px] text-fg-3">{zone.subtitleKo}</span>
+                <span className="text-xs text-fg-3">{zone.subtitleKo}</span>
               </button>
             );
           })}
@@ -441,7 +441,7 @@ export function StudioSpatialStagePanel({
             </div>
 
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] font-semibold text-fg-3">벽체 차음:</span>
+              <span className="text-xs font-semibold text-fg-3">벽체 차음:</span>
               {walls.map((wall) => (
                 <button
                   key={wall.id}
@@ -461,25 +461,25 @@ export function StudioSpatialStagePanel({
 
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <div className="rounded-xl border border-line bg-card px-3 py-2">
-              <div className="text-[11px] text-fg-3">가청 동료</div>
+              <div className="text-xs text-fg-3">가청 동료</div>
               <div className="mt-0.5 text-xs font-bold tabular-nums text-fg">
                 {mixReport.audiblePeerCount} / {peers.length}명
               </div>
             </div>
             <div className="rounded-xl border border-line bg-card px-3 py-2">
-              <div className="text-[11px] text-fg-3">ASMR·발소리 활성</div>
+              <div className="text-xs text-fg-3">ASMR·발소리 활성</div>
               <div className="mt-0.5 text-xs font-bold tabular-nums text-good">
                 {mixReport.activeAsmrSourceCount}채널
               </div>
             </div>
             <div className="rounded-xl border border-line bg-card px-3 py-2">
-              <div className="text-[11px] text-fg-3">최대 벽체 차음</div>
+              <div className="text-xs text-fg-3">최대 벽체 차음</div>
               <div className="mt-0.5 text-xs font-bold tabular-nums text-warn">
                 -{mixReport.maxOcclusionDb.toFixed(1)} dB
               </div>
             </div>
             <div className="rounded-xl border border-line bg-card px-3 py-2">
-              <div className="text-[11px] text-fg-3">평균 로우패스</div>
+              <div className="text-xs text-fg-3">평균 로우패스</div>
               <div className="mt-0.5 text-xs font-bold tabular-nums text-accent">
                 {(mixReport.averageEffectiveLowpassHz / 1000).toFixed(1)} kHz
               </div>
@@ -499,15 +499,15 @@ export function StudioSpatialStagePanel({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-bold text-fg">{peer.displayNameKo}</span>
-                      <span className="rounded-md bg-raised px-2 py-0.5 text-[11px] text-fg-2">
+                      <span className="rounded-md bg-raised px-2 py-0.5 text-xs text-fg-2">
                         {ACTIVITY_LABEL_KO[peer.activity]}
                       </span>
                       {mix.occlusionDb > 0 ? (
-                        <span className="rounded-md bg-bad/15 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-bad">
+                        <span className="rounded-md bg-bad/15 px-2 py-0.5 text-xs font-semibold tabular-nums text-bad">
                           벽체 차음 -{mix.occlusionDb}dB
                         </span>
                       ) : (
-                        <span className="rounded-md bg-good/15 px-2 py-0.5 text-[11px] font-semibold text-good">
+                        <span className="rounded-md bg-good/15 px-2 py-0.5 text-xs font-semibold text-good">
                           직달 음선
                         </span>
                       )}
@@ -530,7 +530,7 @@ export function StudioSpatialStagePanel({
                   </div>
 
                   <div className="grid grid-cols-1 items-center gap-2 sm:grid-cols-[120px_1fr]">
-                    <div className="flex items-center gap-1.5 text-[11px] tabular-nums text-fg-3">
+                    <div className="flex items-center gap-1.5 text-xs tabular-nums text-fg-3">
                       <span>L</span>
                       <div className="relative h-2 flex-1 rounded-full bg-raised">
                         <span
@@ -540,7 +540,7 @@ export function StudioSpatialStagePanel({
                       </div>
                       <span>R</span>
                     </div>
-                    <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] tabular-nums text-fg-2">
+                    <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs tabular-nums text-fg-2">
                       <span>팬 {formatStereoPanKo(mix.stereoPan)}</span>
                       <span>
                         거리 {mix.distanceM.toFixed(1)}m ({mix.distanceAttenuationDb}dB)

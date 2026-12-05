@@ -11,7 +11,7 @@
 .creator-home :is(#creator-process-title,#creator-toolkit-title,#creator-principles-title,#creator-support-title,#creator-closing-title){scroll-margin-top:calc(var(--site-header-sticky-offset, 136px) + env(safe-area-inset-top,0px))}
 .creator-home :is(#creator-process-title,#creator-toolkit-title,#creator-principles-title,#creator-support-title,#creator-closing-title):focus-visible{outline:3px solid var(--ch-ink);outline-offset:8px;border-radius:2px}
 @media(max-width:900px){.creator-home .ch-jump-nav{align-items:stretch;flex-direction:column;gap:12px}.creator-home .ch-jump-links{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.creator-home .ch-jump-links a{min-width:0;gap:8px}}
-@media(max-width:600px){.creator-home .ch-jump-links{grid-template-columns:repeat(2,minmax(0,1fr))}.creator-home .ch-jump-label{font-size:12px}.creator-home .ch-process-options button{flex:1 1 95px;font-size:11px;padding:10px 8px}.creator-home .ch-jump-links a{font-size:12px}}
+@media(max-width:600px){.creator-home .ch-jump-links{grid-template-columns:repeat(2,minmax(0,1fr))}.creator-home .ch-jump-label{font-size:12px}.creator-home .ch-process-options button{flex:1 1 95px;font-size:0.75rem;padding:10px 8px}.creator-home .ch-jump-links a{font-size:12px}}
 @media(forced-colors:active){.creator-home .ch-process-options button[aria-pressed=true],.creator-home .ch-preview-options button[aria-pressed=true]{border:2px solid Highlight;text-decoration:underline}.creator-home .ch-jump-links a{border-color:LinkText}.creator-home :is(#creator-process-title,#creator-toolkit-title,#creator-principles-title,#creator-support-title,#creator-closing-title):focus-visible{outline-color:Highlight}}
 
 /* ── 스토리텔링 고도화: 프로세스 피커 여정 레일 ──

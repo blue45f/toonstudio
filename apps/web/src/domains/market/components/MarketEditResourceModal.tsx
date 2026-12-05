@@ -177,7 +177,7 @@ export function MarketEditResourceModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="market-edit-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/65 p-4 backdrop-blur-sm"
     >
       <div className="relative w-full max-w-lg overflow-hidden rounded-2xl border border-line bg-card shadow-2xl animate-hud-in duration-200">
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
@@ -329,7 +329,7 @@ export function MarketEditResourceModal({
                   />
                 </div>
                 <div>
-                  <label htmlFor="edit-asset-release-notes" className="block text-[0.7rem] font-semibold text-fg">
+                  <label htmlFor="edit-asset-release-notes" className="block text-xs font-semibold text-fg">
                     {t("릴리즈 노트 (업데이트 변경사항)", "Release notes (changelog)")}
                   </label>
                   <textarea

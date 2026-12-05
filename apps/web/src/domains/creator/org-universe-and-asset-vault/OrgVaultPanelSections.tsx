@@ -128,10 +128,10 @@ export function OrgPrefabAndLineageTabSection({
                 <span className="font-semibold">
                   {decision.titleName} {decision.episodeNumber}화
                 </span>
-                <span className="ml-2 text-[11px] text-fg-2">{decision.reasonKo}</span>
+                <span className="ml-2 text-xs text-fg-2">{decision.reasonKo}</span>
               </div>
               <span
-                className={`rounded-md px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
+                className={`rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums ${
                   decision.action === "upgrade-to-latest"
                     ? "bg-good-soft text-good"
                     : "bg-warning-soft text-warn"
@@ -149,7 +149,7 @@ export function OrgPrefabAndLineageTabSection({
       <div className="rounded-xl border border-line bg-card p-3">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="font-bold">에셋 계보 &amp; 2차 사업화 정산 원장</span>
-          <span className="rounded-md border border-good bg-good-soft px-2 py-0.5 text-[11px] font-semibold text-good">
+          <span className="rounded-md border border-good bg-good-soft px-2 py-0.5 text-xs font-semibold text-good">
             {lineageReport.chainVerification.valid ? "SHA-256 해시 체인 무결" : "원장 위변조 차단"}
           </span>
         </div>

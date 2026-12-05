@@ -15,7 +15,7 @@ import {
   PenTool,
   Search,
   ShieldCheck,
-  Sparkles,
+  Compass,
   Type,
   UserCheck,
   Users,
@@ -428,7 +428,7 @@ function DepartmentSidebar({
           filter === "lens" ? "bg-accent-soft text-accent" : "text-fg-2 hover:bg-raised hover:text-fg",
         )}
       >
-        <Sparkles className="size-4" aria-hidden="true" />
+        <Compass className="size-4" aria-hidden="true" />
         <span className="min-w-0 flex-1 truncate">{LENS_LABELS[roleLens]}</span>
       </button>
       <button

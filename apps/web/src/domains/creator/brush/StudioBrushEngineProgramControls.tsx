@@ -1,6 +1,6 @@
 /** Connected oil matrix plus the universal BrushGraph wrapper. */
 
-import { ChevronDown, Gauge, Layers, RotateCcw, Sparkles } from "lucide-react";
+import { ChevronDown, Gauge, Layers, RotateCcw, Compass } from "lucide-react";
 
 import { resolveStudioBrushRenderFamily } from "../studio-brush";
 import type { StudioBrushRenderFamily } from "../studio-brush";
@@ -186,7 +186,7 @@ function StudioOilProgramMatrix({
           <button
             type="button"
             onClick={() => onChange(studioBrushEngineProgramSetWithoutOil(programSet))}
-            className="ml-auto inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-line px-2 py-1 text-[11px] font-medium text-fg-2 transition hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 pointer-coarse:min-h-11"
+            className="ml-auto inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-line px-2 py-1 text-xs font-medium text-fg-2 transition hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 pointer-coarse:min-h-11"
           >
             <RotateCcw aria-hidden className="size-3" />
             기본값
@@ -197,14 +197,14 @@ function StudioOilProgramMatrix({
       <div className="flex items-start justify-between gap-3">
         <div>
           <h3 id="oil-matrix-heading" className="flex items-center gap-1.5 text-xs font-bold text-fg">
-            <Sparkles aria-hidden className="size-3.5 text-accent" />
+            <Compass aria-hidden className="size-3.5 text-accent" />
             원하는 질감으로 고르기
           </h3>
-          <p className="mt-0.5 text-[0.65rem] leading-relaxed text-fg-3">
+          <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
             내부 엔진 이름을 몰라도 돼요. 원하는 결과를 고르면 관련 물리 설정을 함께 바꿔요.
           </p>
         </div>
-        <span className="rounded-lg border border-line bg-raised px-2 py-1 text-[0.65rem] font-semibold text-fg-2">
+        <span className="rounded-lg border border-line bg-raised px-2 py-1 text-xs font-semibold text-fg-2">
           8가지
         </span>
       </div>
@@ -227,12 +227,12 @@ function StudioOilProgramMatrix({
               )}
             >
               <span className="flex items-center justify-between gap-2">
-                <span className="text-[0.7rem] font-bold text-fg">{recipe.name}</span>
-                <span className="text-[0.6rem] tabular-nums text-fg-3">
+                <span className="text-xs font-bold text-fg">{recipe.name}</span>
+                <span className="text-xs tabular-nums text-fg-3">
                   {STUDIO_BRUSH_OIL_PROGRAM_KEYS.filter((key) => recipe.programs[key]).length}/3
                 </span>
               </span>
-              <span className="mt-0.5 block text-[0.61rem] leading-relaxed text-fg-3">
+              <span className="mt-0.5 block text-xs leading-relaxed text-fg-3">
                 {recipe.description}
               </span>
               <span className="mt-1.5 flex flex-wrap gap-1" aria-hidden>
@@ -240,7 +240,7 @@ function StudioOilProgramMatrix({
                   <span
                     key={row.key}
                     className={cn(
-                      "rounded px-1 py-px text-[0.56rem] font-semibold",
+                      "rounded px-1 py-px text-xs font-semibold",
                       recipe.programs[row.key]
                         ? "bg-accent-soft text-accent"
                         : "bg-raised text-fg-3",
@@ -261,13 +261,13 @@ function StudioOilProgramMatrix({
           성능 부담
         </span>
         <span className="text-right">
-          <span className="block text-[0.68rem] font-bold text-fg">{complexity.label}</span>
-          <span className="block text-[0.6rem] text-fg-3">{complexity.description}</span>
+          <span className="block text-xs font-bold text-fg">{complexity.label}</span>
+          <span className="block text-xs text-fg-3">{complexity.description}</span>
         </span>
       </div>
 
       <details className="rounded-xl border border-line bg-raised/35 p-2.5">
-        <summary className="flex min-h-9 cursor-pointer items-center justify-between gap-2 text-[0.68rem] font-bold text-fg-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 pointer-coarse:min-h-11">
+        <summary className="flex min-h-9 cursor-pointer items-center justify-between gap-2 text-xs font-bold text-fg-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 pointer-coarse:min-h-11">
           각 물리 효과를 직접 켜고 끄기
           <ChevronDown size={14} aria-hidden className="text-fg-3" />
         </summary>
@@ -293,22 +293,22 @@ function StudioOilProgramMatrix({
                       : "border-line bg-raised/40 hover:bg-raised/60",
                   )}
                 >
-                  <span className="mt-0.5 tabular-nums text-[11px] text-fg-3">{index + 2}</span>
+                  <span className="mt-0.5 tabular-nums text-xs text-fg-3">{index + 2}</span>
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-1.5">
                       <span className={cn("text-xs font-semibold", on ? "text-fg" : "text-fg-3")}>
                         {row.label}
                       </span>
                       {differs ? (
-                        <span className="rounded bg-accent-soft px-1 py-px text-[10px] font-medium text-accent">
+                        <span className="rounded bg-accent-soft px-1 py-px text-xs font-medium text-accent">
                           변경됨
                         </span>
                       ) : null}
-                      <span className="rounded bg-raised px-1 py-px text-[10px] font-medium text-fg-3">
+                      <span className="rounded bg-raised px-1 py-px text-xs font-medium text-fg-3">
                         비용 {row.cost}
                       </span>
                     </span>
-                    <span className="mt-0.5 block text-pretty text-[11px] leading-relaxed text-fg-3">
+                    <span className="mt-0.5 block text-pretty text-xs leading-relaxed text-fg-3">
                       {row.physical}
                     </span>
                   </span>
@@ -352,18 +352,18 @@ export function StudioBrushEngineProgramControls({
       <section className="rounded-2xl border border-accent/30 bg-accent-soft/15 p-3" aria-label="브러시 엔진 안내">
         <div className="flex items-start gap-3">
           <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
-            <Sparkles size={16} aria-hidden />
+            <Compass size={16} aria-hidden />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[0.62rem] font-bold text-accent">현재 브러시 계열</p>
+            <p className="text-xs font-bold text-accent">현재 브러시 계열</p>
             <h3 className="mt-0.5 text-sm font-bold text-fg">{guide.label}</h3>
             <p className="mt-1 text-xs leading-5 text-fg-2">목표 결과: {guide.result}</p>
-            <p className="mt-2 text-[0.65rem] leading-5 text-fg-3">
+            <p className="mt-2 text-xs leading-5 text-fg-3">
               처음에는 아래 순서만 조절해도 충분해요. 결과가 더 필요할 때만 전문 엔진 그래프를 여세요.
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-1.5" aria-label="권장 조절 순서">
               {guide.order.map((label, index) => (
-                <span key={label} className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2 py-1 text-[0.62rem] font-semibold text-fg-2">
+                <span key={label} className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2 py-1 text-xs font-semibold text-fg-2">
                   <span className="text-accent">{index + 1}</span>{label}
                 </span>
               ))}
@@ -384,7 +384,7 @@ export function StudioBrushEngineProgramControls({
         <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl px-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70">
           <span>
             <span className="block text-xs font-bold text-fg">전문 엔진 그래프</span>
-            <span className="mt-0.5 block text-[0.62rem] leading-5 text-fg-3">
+            <span className="mt-0.5 block text-xs leading-5 text-fg-3">
               필기감·캐리어·촉·표면·안료·물리·패턴·출력 엔진을 슬롯별로 직접 조합해요.
             </span>
           </span>
@@ -398,7 +398,7 @@ export function StudioBrushEngineProgramControls({
             onChange={onChange}
           />
           {family !== "oil" ? (
-            <p className="mt-3 rounded-xl border border-line bg-raised/60 p-3 text-[0.65rem] leading-relaxed text-fg-3">
+            <p className="mt-3 rounded-xl border border-line bg-raised/60 p-3 text-xs leading-relaxed text-fg-3">
               현재 제품 경로에 연결된 노드는 즉시 적용돼요. 실험·어댑터 노드는 저장 전에 상태와 호환성을 확인하세요.
             </p>
           ) : null}

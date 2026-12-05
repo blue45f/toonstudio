@@ -610,7 +610,7 @@ function MenuDropdown({
                   <div
                     id={captionId}
                     data-studio-main-menu-section={section.label}
-                    className="mx-3 mb-0.5 mt-1.5 truncate text-[0.6875rem] font-bold uppercase tracking-wider text-fg-3 first:mt-0.5"
+                    className="mx-3 mb-0.5 mt-1.5 truncate text-xs font-bold uppercase tracking-wider text-fg-3 first:mt-0.5"
                   >
                     {section.label}
                   </div>
@@ -805,7 +805,7 @@ export function StudioMainMenu({
               aria-label="전문 도구 메뉴"
               title="전문 도구"
               data-studio-main-menu-specialist-boundary="true"
-              className="mx-1 inline-flex h-6 shrink-0 items-center gap-1 text-[0.6rem] font-bold text-fg-3"
+              className="mx-1 inline-flex h-6 shrink-0 items-center gap-1 text-xs font-bold text-fg-3"
             >
               <span aria-hidden className="h-4 w-px bg-line-strong" />
               <span aria-hidden className="hidden 2xl:inline">전문</span>
@@ -834,5 +834,5 @@ export function StudioMainMenu({
 
 /** Thin label for menu sections (optional). */
 export function StudioMainMenuHint({ children }: { children: ReactNode }): ReactElement {
-  return <span className="hidden text-[0.6rem] text-fg-3 xl:inline">{children}</span>;
+  return <span className="hidden text-xs text-fg-3 xl:inline">{children}</span>;
 }

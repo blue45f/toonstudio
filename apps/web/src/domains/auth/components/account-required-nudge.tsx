@@ -93,7 +93,7 @@ function AccountNudgeDialog({
         tabIndex={-1}
         aria-label={translateBilingualPair(SCOPE, "닫기", "Close")}
         onClick={onClose}
-        className="absolute inset-0 bg-black/45"
+        className="absolute inset-0 bg-scrim/45"
       />
       <div
         role="dialog"

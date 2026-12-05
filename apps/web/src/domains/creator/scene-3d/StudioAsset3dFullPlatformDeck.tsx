@@ -162,16 +162,16 @@ export function StudioAsset3dFullPlatformDeck({
           tRPC ({STUDIO_ASSET3D_TRPC_ROUTER_SUMMARY.totalProcedures}종)
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="rounded-[4px] bg-accent-soft px-[6px] py-[3px] text-[9px] font-semibold leading-none text-accent">
+          <span className="rounded-[4px] bg-accent-soft px-[6px] py-[3px] text-xs font-semibold leading-none text-accent">
             25 MODULES · 812K AST
           </span>
-          <span className="rounded-full bg-good/15 px-2 py-0.5 text-[10px] font-semibold text-good">
+          <span className="rounded-full bg-good/15 px-2 py-0.5 text-xs font-semibold text-good">
             141 tRPC · 30 AGENT TOOLS
           </span>
         </span>
       </summary>
 
-      <div className="mt-2 grid grid-cols-1 gap-2.5 text-[0.72rem] text-fg-2 md:grid-cols-3">
+      <div className="mt-2 grid grid-cols-1 gap-2.5 text-xs text-fg-2 md:grid-cols-3">
         {/* Column 1: Geodesic ExpMap Decal & 4-Limb IK Chain Detector + Weight Ramp */}
         <div className="flex flex-col gap-1">
           <span className="font-medium text-fg">
@@ -180,10 +180,10 @@ export function StudioAsset3dFullPlatformDeck({
           <div
             data-testid="varco3d-weight-ramp-gradient-bar"
             style={{ background: weightRampGradient }}
-            className="h-2.5 w-full rounded-full border border-white/20"
+            className="h-2.5 w-full rounded-full border border-on-scrim/20"
             title="WEIGHT_RAMP_GRADIENT (weightHeatRgb 9-stop)"
           />
-          <label className="flex items-center justify-between gap-2 text-[0.65rem]">
+          <label className="flex items-center justify-between gap-2 text-xs">
             <span>데칼 법선 내적 (dot={decalDot.toFixed(2)})</span>
             <input
               type="range"
@@ -204,7 +204,7 @@ export function StudioAsset3dFullPlatformDeck({
                 data-testid={`varco3d-sticker-preset-${sticker.id}`}
                 aria-pressed={selectedStickerId === sticker.id}
                 onClick={() => setSelectedStickerId(sticker.id)}
-                className={`rounded border px-1.5 py-0.5 text-[0.63rem] ${
+                className={`rounded border px-1.5 py-0.5 text-xs ${
                   selectedStickerId === sticker.id
                     ? "border-[#338FFF] bg-[#338FFF]/20 font-semibold text-fg"
                     : "border-line bg-panel text-fg-2"
@@ -214,7 +214,7 @@ export function StudioAsset3dFullPlatformDeck({
               </button>
             ))}
           </div>
-          <span data-testid="varco3d-decal-ik-readout" className="text-[0.64rem] text-fg-3">
+          <span data-testid="varco3d-decal-ik-readout" className="text-xs text-fg-3">
             ExpMap 감쇠 알파: <strong>{(decalAlpha * 100).toFixed(1)}%</strong> · UV 클리핑 정점:{" "}
             <strong>{clippedUvQuad.length}개</strong> · 사지 IK:{" "}
             <code>{detectedLimbChains.map((c) => c.id).join(", ")}</code> · 극벡터:{" "}
@@ -235,7 +235,7 @@ export function StudioAsset3dFullPlatformDeck({
               type="button"
               data-testid="varco3d-snap-test-toggle"
               onClick={() => setDragNodeX((prev) => (prev === 104 ? 140 : 104))}
-              className="rounded border border-line bg-panel px-2 py-0.5 text-[0.64rem] text-fg"
+              className="rounded border border-line bg-panel px-2 py-0.5 text-xs text-fg"
             >
               드래그 X={dragNodeX}px 스냅 테스트
             </button>
@@ -244,7 +244,7 @@ export function StudioAsset3dFullPlatformDeck({
               data-testid="varco3d-flow-agent-tool-select"
               value={selectedFlowTool}
               onChange={(e) => setSelectedFlowTool(e.target.value)}
-              className="rounded border border-line bg-panel px-1.5 py-0.5 text-[0.64rem] text-fg"
+              className="rounded border border-line bg-panel px-1.5 py-0.5 text-xs text-fg"
             >
               {["create_node", "connect_edge", "delete_node", "move_node", "estimate_run"].map(
                 (tName) => (
@@ -255,7 +255,7 @@ export function StudioAsset3dFullPlatformDeck({
               )}
             </select>
           </div>
-          <label className="inline-flex items-center gap-1.5 text-[0.64rem]">
+          <label className="inline-flex items-center gap-1.5 text-xs">
             <input
               type="checkbox"
               data-testid="varco3d-universal-agent-multiview-toggle"
@@ -264,14 +264,14 @@ export function StudioAsset3dFullPlatformDeck({
             />
             <span>Universal Agent 멀티뷰(Back) + T-Pose/PBR 제약 검사</span>
           </label>
-          <span data-testid="varco3d-snap-tidy-agent-readout" className="text-[0.64rem] text-fg-3">
+          <span data-testid="varco3d-snap-tidy-agent-readout" className="text-xs text-fg-3">
             스냅 X: <strong>{magneticSnap.snappedX}px</strong> (가이드{" "}
             <strong>{magneticSnap.guides.length}개</strong>) · Tidy n2.x:{" "}
             <strong>{tidyLayout.get("n2")?.x ?? 0}px</strong> · Flow 문구:{" "}
             <code>{flowToolPhrase}</code> · Agent 상태:{" "}
             <strong>{agentValidation.ok ? "VALID" : agentValidation.error}</strong>
           </span>
-          <span className="truncate text-[0.62rem] text-fg-3">
+          <span className="truncate text-xs text-fg-3">
             추천 프롬프트: <code>{STUDIO_ASSET3D_FLOW_AGENT_SUGGESTIONS[0]}</code>
           </span>
         </div>
@@ -291,7 +291,7 @@ export function StudioAsset3dFullPlatformDeck({
               <span
                 key={formatKey}
                 data-testid={`varco3d-afs-badge-${formatKey}`}
-                className={`rounded px-1.5 py-0.5 text-[10px] font-semibold text-white ${bgClass}`}
+                className={`rounded px-1.5 py-0.5 text-xs font-semibold text-on-scrim ${bgClass}`}
               >
                 {formatKey}
               </span>
@@ -303,7 +303,7 @@ export function StudioAsset3dFullPlatformDeck({
               data-testid="varco3d-official-dcc-plugin-select"
               value={selectedDccPluginId}
               onChange={(e) => setSelectedDccPluginId(e.target.value)}
-              className="min-w-0 flex-1 rounded border border-line bg-panel px-1.5 py-0.5 text-[0.64rem] text-fg"
+              className="min-w-0 flex-1 rounded border border-line bg-panel px-1.5 py-0.5 text-xs text-fg"
             >
               {STUDIO_ASSET3D_OFFICIAL_DCC_PLUGINS.map((plug) => (
                 <option key={plug.id} value={plug.id}>
@@ -316,7 +316,7 @@ export function StudioAsset3dFullPlatformDeck({
               data-testid="varco3d-external-api-endpoint-select"
               value={selectedEndpointSlug}
               onChange={(e) => setSelectedEndpointSlug(e.target.value)}
-              className="rounded border border-line bg-panel px-1.5 py-0.5 text-[0.64rem] text-fg"
+              className="rounded border border-line bg-panel px-1.5 py-0.5 text-xs text-fg"
             >
               {STUDIO_ASSET3D_EXTERNAL_API_ENDPOINTS.map((ep) => (
                 <option key={`${ep.method}-${ep.path}`} value={ep.slug}>
@@ -327,13 +327,13 @@ export function StudioAsset3dFullPlatformDeck({
           </div>
           <code
             data-testid="varco3d-dcc-plugin-download-readout"
-            className="truncate text-[0.62rem] text-fg-3"
+            className="truncate text-xs text-fg-3"
           >
             {selectedDccPlugin.fileName} → {selectedDccPlugin.downloadPath}
           </code>
           <span
             data-testid="varco3d-external-api-trpc-readout"
-            className="text-[0.64rem] text-fg-3"
+            className="text-xs text-fg-3"
           >
             API: <code>{selectedEndpoint.method} {selectedEndpoint.path}</code> (
             {selectedEndpoint.summary}) · tRPC:{" "}

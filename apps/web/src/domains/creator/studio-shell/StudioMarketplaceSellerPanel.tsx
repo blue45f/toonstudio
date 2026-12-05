@@ -233,10 +233,10 @@ export function StudioMarketplaceSellerPanel({
     <section className="rounded-3xl border border-line bg-card p-4 shadow-sm sm:p-6" aria-labelledby="seller-panel-title">
       <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
         <div>
-          <p className="flex items-center gap-2 text-[0.65rem] font-black uppercase tracking-[0.16em] text-accent">
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-accent">
             <Store size={14} aria-hidden="true" /> SELLER CENTER
           </p>
-          <h2 id="seller-panel-title" className="mt-2 text-2xl font-black tracking-tight text-fg">
+          <h2 id="seller-panel-title" className="mt-2 text-2xl font-bold tracking-tight text-fg">
             {bt("파일부터 권리·심사까지 한 번에", "From files to rights and review")}
           </h2>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
@@ -244,10 +244,10 @@ export function StudioMarketplaceSellerPanel({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <span className={cn("rounded-full border px-3 py-1.5 text-xs font-black", statusTone(submission.status))}>
+          <span className={cn("rounded-full border px-3 py-1.5 text-xs font-bold", statusTone(submission.status))}>
             {statusLabel(submission.status, bt)}
           </span>
-          <span className={cn("rounded-full border px-3 py-1.5 text-xs font-black", statusTone(readiness.status))}>
+          <span className={cn("rounded-full border px-3 py-1.5 text-xs font-bold", statusTone(readiness.status))}>
             {statusLabel(readiness.status, bt)}
           </span>
         </div>
@@ -259,11 +259,11 @@ export function StudioMarketplaceSellerPanel({
       <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="space-y-5">
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-xs font-black text-fg-2">
+            <label className="text-xs font-bold text-fg-2">
               {bt("소재 이름", "Asset title")}
               <input disabled={!editable} value={submission.title} onChange={(event) => patch("title", event.target.value)} className={FIELD_CLASS} />
             </label>
-            <label className="text-xs font-black text-fg-2">
+            <label className="text-xs font-bold text-fg-2">
               {bt("소재 종류", "Asset type")}
               <select disabled={!editable} value={submission.assetType} onChange={(event) => patch("assetType", event.target.value)} className={FIELD_CLASS}>
                 <option value="brush">{bt("브러시", "Brush")}</option>
@@ -275,19 +275,19 @@ export function StudioMarketplaceSellerPanel({
                 <option value="plugin">{bt("확장 기능", "Extension")}</option>
               </select>
             </label>
-            <label className="text-xs font-black text-fg-2 sm:col-span-2">
+            <label className="text-xs font-bold text-fg-2 sm:col-span-2">
               {bt("설명", "Description")}
               <textarea disabled={!editable} rows={4} value={submission.description} onChange={(event) => patch("description", event.target.value)} className={`${FIELD_CLASS} py-2`} />
             </label>
-            <label className="text-xs font-black text-fg-2">
+            <label className="text-xs font-bold text-fg-2">
               {bt("가격", "Price")}
               <input disabled={!editable} type="number" min={0} step={100} value={submission.priceMinor} onChange={(event) => patch("priceMinor", Math.max(0, Number(event.target.value) || 0))} className={FIELD_CLASS} />
             </label>
-            <label className="text-xs font-black text-fg-2">
+            <label className="text-xs font-bold text-fg-2">
               {bt("기술 품질 점수", "Technical quality score")}
               <input disabled={!editable} type="number" min={0} max={100} value={submission.qualityScore} onChange={(event) => patch("qualityScore", Math.min(100, Math.max(0, Number(event.target.value) || 0)))} className={FIELD_CLASS} />
             </label>
-            <label className="text-xs font-black text-fg-2">
+            <label className="text-xs font-bold text-fg-2">
               {bt("라이선스", "License")}
               <select disabled={!editable} value={submission.licenseId} onChange={(event) => patch("licenseId", event.target.value)} className={FIELD_CLASS}>
                 <option value="commercial-standard">Commercial Standard</option>
@@ -296,7 +296,7 @@ export function StudioMarketplaceSellerPanel({
                 <option value="custom">Custom</option>
               </select>
             </label>
-            <label className="text-xs font-black text-fg-2">
+            <label className="text-xs font-bold text-fg-2">
               {bt("AI 사용", "AI use")}
               <select disabled={!editable} value={submission.aiClassification} onChange={(event) => patch("aiClassification", event.target.value as StudioMarketplaceAiClassification)} className={FIELD_CLASS}>
                 <option value="none">{bt("사용하지 않음", "Not used")}</option>
@@ -305,7 +305,7 @@ export function StudioMarketplaceSellerPanel({
               </select>
             </label>
             {submission.aiClassification !== "none" ? (
-              <label className="text-xs font-black text-fg-2 sm:col-span-2">
+              <label className="text-xs font-bold text-fg-2 sm:col-span-2">
                 {bt("사용한 AI 도구·모델", "AI tools and models")}
                 <input
                   disabled={!editable}
@@ -339,7 +339,7 @@ export function StudioMarketplaceSellerPanel({
                   <b className="mt-2 text-sm text-fg">{title}</b>
                   <span className="mt-1 text-xs leading-5 text-fg-3">{description}</span>
                   {file ? (
-                    <span className="mt-2 max-w-full truncate rounded-full border border-success/30 bg-success-soft/15 px-2.5 py-1 text-[0.65rem] font-bold text-success">
+                    <span className="mt-2 max-w-full truncate rounded-full border border-success/30 bg-success-soft/15 px-2.5 py-1 text-xs font-bold text-success">
                       {file.path.split("/").at(-1)} · {Math.ceil(file.sizeBytes / 1024)}KB
                     </span>
                   ) : null}
@@ -367,14 +367,14 @@ export function StudioMarketplaceSellerPanel({
         </div>
 
         <aside className="rounded-2xl border border-line bg-panel/55 p-4 xl:sticky xl:top-6 xl:self-start">
-          <h3 className="flex items-center gap-2 text-sm font-black text-fg">
+          <h3 className="flex items-center gap-2 text-sm font-bold text-fg">
             <FileCheck2 size={17} className="text-accent" aria-hidden="true" />
             {bt("제출 전 확인", "Before submission")}
           </h3>
           <div className="mt-3 grid gap-2 sm:grid-cols-3 xl:grid-cols-1">
-            <div className="rounded-xl border border-line bg-card p-3"><p className="text-[0.65rem] text-fg-3">{bt("품질 점수", "Quality")}</p><b className="mt-1 block text-lg text-fg">{submission.qualityScore}</b></div>
-            <div className="rounded-xl border border-line bg-card p-3"><p className="text-[0.65rem] text-fg-3">{bt("첨부 파일", "Files")}</p><b className="mt-1 block text-lg text-fg">{submission.files.length}</b></div>
-            <div className="rounded-xl border border-line bg-card p-3"><p className="text-[0.65rem] text-fg-3">{bt("확인 항목", "Findings")}</p><b className="mt-1 block text-lg text-fg">{readiness.findings.length}</b></div>
+            <div className="rounded-xl border border-line bg-card p-3"><p className="text-xs text-fg-3">{bt("품질 점수", "Quality")}</p><b className="mt-1 block text-lg text-fg">{submission.qualityScore}</b></div>
+            <div className="rounded-xl border border-line bg-card p-3"><p className="text-xs text-fg-3">{bt("첨부 파일", "Files")}</p><b className="mt-1 block text-lg text-fg">{submission.files.length}</b></div>
+            <div className="rounded-xl border border-line bg-card p-3"><p className="text-xs text-fg-3">{bt("확인 항목", "Findings")}</p><b className="mt-1 block text-lg text-fg">{readiness.findings.length}</b></div>
           </div>
 
           <div className="mt-3 space-y-2">
@@ -418,7 +418,7 @@ export function StudioMarketplaceSellerPanel({
             ) : null}
           </div>
 
-          <p className="mt-3 flex items-start gap-2 text-[0.67rem] leading-5 text-fg-3">
+          <p className="mt-3 flex items-start gap-2 text-xs leading-5 text-fg-3">
             <Upload size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
             {bt("브라우저에서는 파일 무결성과 제출 준비 상태를 저장해요. 실제 업로드·결제·공개는 인증된 서버 연결이 있을 때만 수행돼요.", "The browser stores file integrity and submission readiness. Actual upload, payment and publication require an authenticated server connection.")}
           </p>

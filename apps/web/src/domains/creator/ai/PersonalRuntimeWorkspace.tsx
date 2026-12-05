@@ -218,8 +218,8 @@ export function PersonalRuntimeWorkspace() {
     <section id={AI_RUNTIME_ANCHOR} aria-labelledby="ai-runtime-title" className="scroll-mt-24 rounded-[2rem] border border-line bg-panel/60 p-4 sm:p-6">
       <header className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0">
-          <p className="text-xs font-black uppercase tracking-[0.16em] text-accent">Personal creator runtime</p>
-          <h2 id="ai-runtime-title" className="mt-1 text-2xl font-black tracking-[-0.03em] text-fg">
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-accent">Personal creator runtime</p>
+          <h2 id="ai-runtime-title" className="mt-1 text-2xl font-bold tracking-[-0.03em] text-fg">
             {bt("내 AI 런타임으로 영상·3D 변환", "Video and 3D conversion on my AI runtime")}
           </h2>
           <p className="mt-2 max-w-3xl text-sm leading-7 text-fg-2">
@@ -244,7 +244,7 @@ export function PersonalRuntimeWorkspace() {
       {error ? <p className="mt-4 rounded-xl border border-bad/40 bg-bad/10 px-4 py-3 text-sm text-fg" role="alert">{error}</p> : null}
       {!configured ? (
         <div className="mt-4 rounded-2xl border border-warn/40 bg-warn/10 p-4">
-          <h3 className="font-black text-fg">{bt("클라우드 런타임 연결이 필요해요.", "Connect a cloud runtime first.")}</h3>
+          <h3 className="font-bold text-fg">{bt("클라우드 런타임 연결이 필요해요.", "Connect a cloud runtime first.")}</h3>
           <p className="mt-1 text-sm leading-6 text-fg-2">{bt("Creator Runtime 주소와 32자 이상의 토큰을 통합 AI 설정에 등록하세요. CORS는 ToonStudio origin만 명시적으로 허용하세요.", "Register your Creator Runtime address and a token of 32+ characters in unified AI settings. Allow CORS explicitly for the ToonStudio origin only.")}</p>
         </div>
       ) : null}
@@ -307,7 +307,7 @@ export function PersonalRuntimeWorkspace() {
 
       <div className="mt-6 grid gap-5 lg:grid-cols-[0.8fr_1.2fr]">
         <section id="ai-generation-settings" aria-labelledby="ai-generation-settings-title" className="scroll-mt-24 rounded-2xl border border-line bg-card p-5">
-          <h3 id="ai-generation-settings-title" className="text-lg font-black text-fg">{bt("생성 설정", "Generation settings")}</h3>
+          <h3 id="ai-generation-settings-title" className="text-lg font-bold text-fg">{bt("생성 설정", "Generation settings")}</h3>
           <div className="mt-4 grid gap-3">
             <label className="grid gap-1 text-sm font-bold text-fg">{bt("원본 파일", "Source file")}
               <input className={INPUT} type="file" accept={mode === "model-to-2d" ? ".glb,model/gltf-binary" : "image/png,image/jpeg,image/webp"} onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
@@ -344,7 +344,7 @@ export function PersonalRuntimeWorkspace() {
 
         <section aria-labelledby="ai-runtime-jobs-title" className="rounded-2xl border border-line bg-card p-5">
           <div className="flex items-center justify-between gap-2">
-            <h3 id="ai-runtime-jobs-title" className="text-lg font-black text-fg">{bt("클라우드 런타임 작업", "Cloud runtime jobs")}</h3>
+            <h3 id="ai-runtime-jobs-title" className="text-lg font-bold text-fg">{bt("클라우드 런타임 작업", "Cloud runtime jobs")}</h3>
             <button type="button" className={BUTTON} onClick={() => void refresh().catch((cause: unknown) => setError(errorMessage(cause, bt("새로고침 실패", "Refresh failed"))))}><RefreshCw size={15} aria-hidden="true" /> {bt("새로고침", "Refresh")}</button>
           </div>
           {!jobs.length ? (

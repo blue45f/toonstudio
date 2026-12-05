@@ -171,7 +171,7 @@ function PhotoPoseStepIndicator({ steps }: { readonly steps: readonly StudioVrmP
         >
           <span
             aria-hidden
-            className={`grid size-5 shrink-0 place-items-center rounded-full text-[0.6rem] font-bold ${
+            className={`grid size-5 shrink-0 place-items-center rounded-full text-xs font-bold ${
               step.status === "done"
                 ? "bg-accent text-on-accent"
                 : step.status === "active"
@@ -191,7 +191,7 @@ function PhotoPoseStepIndicator({ steps }: { readonly steps: readonly StudioVrmP
               index + 1
             )}
           </span>
-          <span className={`truncate text-[0.62rem] font-bold ${step.status === "idle" ? "text-fg-3" : "text-fg"}`}>
+          <span className={`truncate text-xs font-bold ${step.status === "idle" ? "text-fg-3" : "text-fg"}`}>
             {step.label}
           </span>
           <span className="sr-only">{PHOTO_POSE_STEP_STATUS_LABELS[step.status]}</span>
@@ -214,18 +214,18 @@ function LowConfidenceJointList({
   if (joints.length === 0) return null;
   return (
     <div className="rounded-lg border border-warning/40 bg-warning/10 p-2">
-      <p className="flex items-center gap-1 text-[0.64rem] font-bold text-warning">
+      <p className="flex items-center gap-1 text-xs font-bold text-warning">
         <AlertTriangle size={11} aria-hidden /> 저신뢰 관절 {joints.length}개
       </p>
       <ul className="mt-1 space-y-0.5">
         {joints.map((joint) => (
-          <li key={joint} className="flex items-center justify-between text-[0.64rem] text-fg-2">
+          <li key={joint} className="flex items-center justify-between text-xs text-fg-2">
             <span>{STUDIO_VRM_PHOTO_POSE_JOINT_LABELS[joint]}</span>
             <span className="numeral">{Math.round(candidate.confidence.joints[joint] * 100)}%</span>
           </li>
         ))}
       </ul>
-      <p className="mt-1 text-[0.62rem] leading-relaxed text-fg-3">
+      <p className="mt-1 text-xs leading-relaxed text-fg-3">
         캐릭터에 적용하면 3D 뷰어에 노란색 마커로 표시돼요. 마커를 클릭하면 해당 관절을
         수동으로 조정할 수 있어요.
       </p>
@@ -691,7 +691,7 @@ export function StudioVrmPhotoPoseScanner({
           <h4 className="flex items-center gap-1.5 text-xs font-bold text-fg">
             <ImageUp size={13} className="text-accent" aria-hidden /> 사진 포즈 스캔
           </h4>
-          <p className="mt-1 text-[0.65rem] leading-relaxed text-fg-3">
+          <p className="mt-1 text-xs leading-relaxed text-fg-3">
             사진은 서버로 보내지 않고, Worker 전처리 후 브라우저 안에서 한 사람의 전신 포즈
             {includeHandDetection ? "와 보이는 손가락을" : "를"} 분석해요.
           </p>
@@ -699,7 +699,7 @@ export function StudioVrmPhotoPoseScanner({
         {busy ? (
           <button
             type="button"
-            className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg border border-line px-3 py-1 text-[0.66rem] font-bold text-fg-2 hover:bg-raised"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg border border-line px-3 py-1 text-xs font-bold text-fg-2 hover:bg-raised"
             onClick={cancelScan}
           >
             <X size={11} aria-hidden /> 취소
@@ -707,7 +707,7 @@ export function StudioVrmPhotoPoseScanner({
         ) : (
           <button
             type="button"
-            className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg border border-accent/50 bg-accent-soft px-3 py-1 text-[0.66rem] font-bold text-accent hover:bg-accent-soft/80 disabled:opacity-45"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg border border-accent/50 bg-accent-soft px-3 py-1 text-xs font-bold text-accent hover:bg-accent-soft/80 disabled:opacity-45"
             disabled={disabled}
             onClick={() => inputRef.current?.click()}
           >
@@ -717,11 +717,11 @@ export function StudioVrmPhotoPoseScanner({
       </div>
 
       <div className="mt-2 grid grid-cols-2 gap-2">
-        <label className="text-[0.65rem] font-semibold text-fg-2">
+        <label className="text-xs font-semibold text-fg-2">
           <span className="mb-1 flex items-center gap-1"><RotateCcw size={10} aria-hidden /> 회전</span>
           <select
             aria-label="사진 회전"
-            className="h-11 w-full rounded-md border border-line bg-panel px-2 text-[0.68rem] text-fg"
+            className="h-11 w-full rounded-md border border-line bg-panel px-2 text-xs text-fg"
             disabled={busy || disabled}
             value={rotation}
             onChange={(event) => setRotation(Number(event.target.value) as StudioVrmPhotoPoseRotation)}
@@ -732,7 +732,7 @@ export function StudioVrmPhotoPoseScanner({
             <option value={270}>왼쪽 90°</option>
           </select>
         </label>
-        <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-line bg-panel px-2 py-1.5 text-[0.66rem] font-semibold text-fg-2">
+        <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-line bg-panel px-2 py-1.5 text-xs font-semibold text-fg-2">
           <input
             type="checkbox"
             checked={mirrorHorizontal}
@@ -746,7 +746,7 @@ export function StudioVrmPhotoPoseScanner({
 
       {busy ? (
         <div className="mt-3" role="status" aria-live="polite">
-          <div className="flex items-center justify-between text-[0.65rem] text-fg-3">
+          <div className="flex items-center justify-between text-xs text-fg-3">
             <span className="inline-flex items-center gap-1"><Loader2 size={11} className="animate-spin motion-reduce:animate-none" aria-hidden /> {PROGRESS_LABELS[progressStage]}</span>
             <span className="numeral">{Math.round(progress * 100)}%</span>
           </div>
@@ -758,11 +758,11 @@ export function StudioVrmPhotoPoseScanner({
 
       {error ? (
         <div className="mt-2">
-          <p role="alert" className="rounded-md border border-danger/30 bg-danger-soft p-2 text-[0.66rem] text-danger">{error}</p>
+          <p role="alert" className="rounded-md border border-danger/30 bg-danger-soft p-2 text-xs text-danger">{error}</p>
           {lastScannedFileRef.current && !busy ? (
             <button
               type="button"
-              className="mt-1.5 inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-3 py-1 text-[0.66rem] font-bold text-fg-2 hover:bg-raised"
+              className="mt-1.5 inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-3 py-1 text-xs font-bold text-fg-2 hover:bg-raised"
               onClick={retryScan}
             >
               <RotateCcw size={11} aria-hidden /> 다시 시도
@@ -774,35 +774,35 @@ export function StudioVrmPhotoPoseScanner({
       {candidate ? (
         <div className="mt-3 grid gap-2">
           <SkeletonPreview landmarks={candidate.landmarks} hands={candidate.hands} imageUrl={previewUrl} />
-          <div className="flex items-center justify-between gap-2 text-[0.66rem] text-fg-2">
+          <div className="flex items-center justify-between gap-2 text-xs text-fg-2">
             <span className="min-w-0 truncate" title={candidate.sourceName}>{candidate.sourceName}</span>
             <span className="shrink-0 font-bold">
               신뢰도 {confidenceLabel(candidate.confidence)} · {Math.round(candidate.confidence.overall * 100)}%
             </span>
           </div>
           {candidate.confidence.lowConfidenceGroups.length > 0 ? (
-            <p className="text-[0.64rem] leading-relaxed text-warning">
+            <p className="text-xs leading-relaxed text-warning">
               확인 권장: {candidate.confidence.lowConfidenceGroups.map((group) => LOW_CONFIDENCE_LABELS[group] ?? group).join(", ")}
             </p>
           ) : null}
           <LowConfidenceJointList candidate={candidate} />
           {!candidateMeetsMinimum ? (
-            <p role="alert" className="text-[0.64rem] leading-relaxed text-danger">
+            <p role="alert" className="text-xs leading-relaxed text-danger">
               신뢰도가 적용 기준보다 낮아요. 사람이 더 크게 보이고 팔·다리가 선명한 사진을 다시 선택해 주세요.
             </p>
           ) : null}
           {includeHandDetection ? (
-            <p className="text-[0.64rem] font-semibold text-fg-2" aria-live="polite">
+            <p className="text-xs font-semibold text-fg-2" aria-live="polite">
               {handStatusLabel(candidate.hands)}
             </p>
           ) : null}
           {includeHandDetection ? candidate.hands.warnings.map((warning) => (
-            <p key={warning} className="text-[0.64rem] leading-relaxed text-warning">
+            <p key={warning} className="text-xs leading-relaxed text-warning">
               {HAND_WARNING_LABELS[warning]}
             </p>
           )) : null}
           {includeHandDetection && candidate.hands.detectedSides.length > 0 ? (
-            <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-line bg-panel px-3 text-[0.66rem] font-semibold text-fg-2">
+            <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-fg-2">
               <input
                 type="checkbox"
                 checked={includeFingerEdits}
@@ -813,7 +813,7 @@ export function StudioVrmPhotoPoseScanner({
             </label>
           ) : null}
           <fieldset className="rounded-lg border border-line bg-panel/60 p-2">
-            <legend className="px-1 text-[0.62rem] font-bold text-fg-2">적용 범위</legend>
+            <legend className="px-1 text-xs font-bold text-fg-2">적용 범위</legend>
             <div className="grid grid-cols-3 gap-1" role="radiogroup" aria-label="사진 포즈 적용 범위">
               {PHOTO_POSE_APPLY_SCOPES.map((scope) => (
                 <button
@@ -824,7 +824,7 @@ export function StudioVrmPhotoPoseScanner({
                   tabIndex={applyScope === scope.id ? 0 : -1}
                   disabled={busy || disabled}
                   title={scope.hint}
-                  className={`min-h-11 rounded-lg border px-1 text-[0.6rem] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                  className={`min-h-11 rounded-lg border px-1 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                     applyScope === scope.id
                       ? "border-accent/60 bg-accent-soft text-accent"
                       : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg"
@@ -851,12 +851,12 @@ export function StudioVrmPhotoPoseScanner({
             </div>
           </fieldset>
           {applyFailed ? (
-            <p role="alert" className="text-[0.64rem] leading-relaxed text-danger">{frozenStatus5Text("studio.frozenStatus5.photoPose.applyFailed", "포즈를 캐릭터에 적용하지 못했어요. 다시 시도해 주세요.")}</p>
+            <p role="alert" className="text-xs leading-relaxed text-danger">{frozenStatus5Text("studio.frozenStatus5.photoPose.applyFailed", "포즈를 캐릭터에 적용하지 못했어요. 다시 시도해 주세요.")}</p>
           ) : null}
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
-              className="min-h-11 rounded-lg border border-line bg-card px-2 py-1.5 text-[0.68rem] font-bold text-fg-2 hover:bg-raised"
+              className="min-h-11 rounded-lg border border-line bg-card px-2 py-1.5 text-xs font-bold text-fg-2 hover:bg-raised"
               onClick={() => {
                 setCandidate(null);
                 replacePreviewUrl(null);
@@ -866,7 +866,7 @@ export function StudioVrmPhotoPoseScanner({
             </button>
             <button
               type="button"
-              className="inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border border-accent/60 bg-accent px-2 py-1.5 text-[0.68rem] font-bold text-on-accent hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border border-accent/60 bg-accent px-2 py-1.5 text-xs font-bold text-on-accent hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-45"
               disabled={disabled || !candidateMeetsMinimum}
               onClick={handleApply}
             >

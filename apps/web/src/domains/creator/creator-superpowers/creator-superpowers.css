@@ -5,7 +5,7 @@
   flex-direction: column;
   gap: 14px;
   padding: 14px;
-  border: 1px solid color-mix(in oklch, var(--ts-spectrum-collab, oklch(0.75 0.12 280)) 36%, var(--color-line));
+  border: 1px solid color-mix(in oklch, var(--ts-spectrum-collab, oklch(0.75 0.12 245)) 36%, var(--color-line));
   border-radius: var(--ts-radius-outer, 16px);
   background: var(--color-panel);
   color: var(--color-fg);
@@ -28,7 +28,7 @@
 
 .ts-sp-kicker {
   margin: 0;
-  font-size: 11px;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   color: var(--ts-spectrum-collab, var(--color-accent));
@@ -132,7 +132,7 @@
 
 .ts-sp-mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 11px;
+  font-size: 0.75rem;
   word-break: break-all;
 }
 
@@ -189,7 +189,7 @@
   padding: 3px 9px;
   border-radius: 999px;
   border: 1px solid var(--color-line);
-  font-size: 11px;
+  font-size: 0.75rem;
   font-weight: 700;
   word-break: keep-all;
 }
@@ -323,7 +323,7 @@
 
 .ts-sp-remote-key small {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 10px;
+  font-size: 0.75rem;
   font-weight: 500;
   color: var(--color-fg-3);
 }

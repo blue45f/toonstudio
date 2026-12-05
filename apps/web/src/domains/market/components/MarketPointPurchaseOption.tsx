@@ -55,13 +55,13 @@ export function MarketPointPurchaseOption({
         <Coins className="size-4 text-accent" aria-hidden="true" />
         <span>활동 포인트로도 살 수 있어요</span>
       </p>
-      <p className="text-[0.7rem] leading-relaxed text-fg-2">
+      <p className="text-xs leading-relaxed text-fg-2">
         {resourceName} · {pointPrice.toLocaleString("ko-KR")}P
         {userId ? ` · 내 포인트 ${balance.toLocaleString("ko-KR")}P` : ""}
       </p>
       {!userId ? (
         <div className="flex flex-wrap items-center gap-2">
-          <p className="text-[0.7rem] text-fg-3">포인트 지갑은 로그인 후 이용할 수 있어요.</p>
+          <p className="text-xs text-fg-3">포인트 지갑은 로그인 후 이용할 수 있어요.</p>
           <button
             type="button"
             onClick={() =>
@@ -77,11 +77,11 @@ export function MarketPointPurchaseOption({
           </button>
         </div>
       ) : alreadyOwned ? (
-        <p className="text-[0.7rem] font-semibold text-good">
+        <p className="text-xs font-semibold text-good">
           이미 포인트로 구매한 소재예요. 내 소재에서 확인할 수 있어요.
         </p>
       ) : balance < pointPrice ? (
-        <p className="text-[0.7rem] leading-relaxed text-fg-2">
+        <p className="text-xs leading-relaxed text-fg-2">
           포인트가 {(pointPrice - balance).toLocaleString("ko-KR")}P 부족해요. 작품을 올리거나
           컷츠를 게시하면 포인트가 쌓여요.{" "}
           <Link to="/account/points" className="font-semibold text-accent underline">

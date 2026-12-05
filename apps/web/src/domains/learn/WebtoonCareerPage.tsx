@@ -13,7 +13,7 @@ import {
 } from "./learning-reference-data";
 
 /** 히어로 무대(어두운 아트 위) 전용 보조 링크 — 본문 패널 위가 아니라 스크림 위에서 읽혀야 한다. */
-const heroSecondaryLinkClass = "inline-flex min-h-11 items-center justify-center rounded-xl border border-white/40 px-4 py-2 text-sm font-bold text-white hover:bg-white/10";
+const heroSecondaryLinkClass = "inline-flex min-h-11 items-center justify-center rounded-xl border border-on-scrim/40 px-4 py-2 text-sm font-bold text-on-scrim hover:bg-on-scrim/10";
 
 /** 직무별 대표 일러스트 — 카드 상단의 역할 비주얼로 사용한다. */
 const ROLE_ILLUSTRATIONS: Readonly<Record<string, MotionIllustrationName>> = {
@@ -77,7 +77,7 @@ export function WebtoonCareerPage() {
           {WEBTOON_CAREER_ROLES.map((role, index) => (
             <article key={role.id} className="flex flex-col overflow-hidden rounded-3xl border border-line bg-panel">
               <div className="relative flex items-center justify-between gap-4 bg-accent-soft/25 px-6 py-5 sm:px-7">
-                <span className="rounded-full bg-accent px-3 py-1 text-xs font-black text-on-accent">
+                <span className="rounded-full bg-accent px-3 py-1 text-xs font-bold text-on-accent">
                   ROLE {String(index + 1).padStart(2, "0")}
                 </span>
                 <MotionIllustration

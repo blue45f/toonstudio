@@ -3,6 +3,7 @@ import { ArrowUpRight, Clock3, CreditCard, Gift, Ticket } from "lucide-react";
 
 import { PRICING_TONE } from "./availability-utils";
 import { PlatformMark } from "./visual-marks";
+import { platformTagTextColor } from "./visual-marks-utils";
 
 import type { Availability } from "@/shared/lib/types";
 
@@ -47,7 +48,7 @@ export function AvailabilityDots({
         );
       })}
       {rest > 0 && (
-        <span className="rounded-full border border-line bg-canvas/50 px-1 text-[0.62rem] text-fg-3 tnum">
+        <span className="rounded-full border border-line bg-canvas/50 px-1 text-xs text-fg-3 tnum">
           +{rest}
         </span>
       )}
@@ -73,13 +74,14 @@ export function PlatformTags({
     <span className={cx("inline-flex flex-wrap items-center gap-1", className)}>
       {shown.map((a) => {
         const p = PLATFORMS[a.platformId];
+        const tagTextColor = platformTagTextColor(p.id, p.color);
         return (
           <span
             key={a.platformId}
-            className="inline-flex items-center gap-1.5 rounded-lg border px-1.5 py-1 text-[0.68rem] font-medium leading-none"
+            className="inline-flex items-center gap-1.5 rounded-lg border px-1.5 py-1 text-xs font-medium leading-none"
             style={{
-              color: `var(--catalog-platform-tag-fg, ${p.color})`,
-              borderColor: `color-mix(in oklch, ${p.color} 38%, transparent)`,
+              color: `var(--catalog-platform-tag-fg, ${tagTextColor})`,
+              borderColor: `color-mix(in oklch, ${tagTextColor} 34%, transparent)`,
               backgroundColor: `color-mix(in oklch, ${p.color} 12%, transparent)`,
             }}
             title={`${p.name} · ${PRICING_FULL[a.pricing]}`}
@@ -89,7 +91,7 @@ export function PlatformTags({
           </span>
         );
       })}
-      {rest > 0 && <span className="rounded-md border border-line bg-canvas/45 px-1 text-[0.65rem] text-fg-3 tnum">+{rest}</span>}
+      {rest > 0 && <span className="rounded-md border border-line bg-canvas/45 px-1 text-xs text-fg-3 tnum">+{rest}</span>}
     </span>
   );
 }
@@ -173,7 +175,7 @@ export function AvailabilityRouter({
                 {PRICING_FULL[a.pricing]}
                 {a.isOriginal && <span className="ml-1 text-accent">· 독점</span>}
               </span>
-              <span className="mt-0.5 block truncate text-[0.68rem] text-fg-3">
+              <span className="mt-0.5 block truncate text-xs text-fg-3">
                 {estimateCue}
               </span>
             </span>

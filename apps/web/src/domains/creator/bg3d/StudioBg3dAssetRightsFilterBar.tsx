@@ -49,7 +49,7 @@ export function StudioBg3dAssetRightsFilterBar({
         >
           <ListFilter size={14} className="shrink-0 text-accent" aria-hidden />
           <span className="min-w-0 flex-1 truncate">권리 필터</span>
-          <span className="shrink-0 text-[0.65rem] font-semibold text-fg-3">
+          <span className="shrink-0 text-xs font-semibold text-fg-3">
             {activeCount > 0 ? `${activeCount}개 적용 중` : "전체 보기"}
           </span>
           <ChevronDown
@@ -64,7 +64,7 @@ export function StudioBg3dAssetRightsFilterBar({
           {STUDIO_BG3D_ASSET_RIGHTS_FILTER_GROUPS.map((group) => (
             // 그룹 이름은 화면에 보이는 제목 하나에서 가져온다(aria-label 을 따로 달면 같은 이름이 두 번 읽힌다).
             <div key={group.key} role="group" aria-labelledby={`${controlsId}-rights-${group.key}`} className="mt-2.5">
-              <span id={`${controlsId}-rights-${group.key}`} className="block text-[0.66rem] font-bold text-fg-2">{group.label}</span>
+              <span id={`${controlsId}-rights-${group.key}`} className="block text-xs font-bold text-fg-2">{group.label}</span>
               <div className="mt-1 flex flex-wrap gap-1.5">
                 {group.options.map((option) => {
                   const on = chosen(group.key).includes(option.value);

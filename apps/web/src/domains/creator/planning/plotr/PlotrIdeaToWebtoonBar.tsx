@@ -4,7 +4,7 @@
  * - 외부 API 호출 없이 한 문장 입력 또는 빠른 예시 칩 4종 원탭으로
  *   4컷 드라마틱 웹툰 대본·인물/배경/소품 일관성 에셋·구도·조명·말풍선을 즉시 조립한다.
  */
-import { Clapperboard, Sparkles } from "lucide-react";
+import { Clapperboard, Compass } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import {
   PLOTR_IDEA_QUICK_PRESETS,
@@ -59,7 +59,7 @@ export function PlotrIdeaToWebtoonBar({
             떠오른 장면 한 줄만 적으면 카메라 구도, 조명 무드, 인물 팔레트, 대사 말풍선까지 4컷 스토리보드로 바로 그려드려요.
           </p>
         </div>
-        <span className="rounded-full border border-line bg-card/80 px-2.5 py-1 text-[11px] font-semibold text-fg-2 tabular-nums">
+        <span className="rounded-full border border-line bg-card/80 px-2.5 py-1 text-xs font-semibold text-fg-2 tabular-nums">
           현재 {cutCount}컷 구성
         </span>
       </div>
@@ -87,13 +87,13 @@ export function PlotrIdeaToWebtoonBar({
           title={!ideaInput.trim() ? "장면 아이디어 한 문장을 입력해 주세요" : undefined}
           className={`${BTN} plotr-spectrum-cta shrink-0 rounded-xl px-4 disabled:opacity-40`}
         >
-          <Sparkles className="size-3.5" aria-hidden="true" />
+          <Compass className="size-3.5" aria-hidden="true" />
           <span>4컷 비주얼 웹툰 생성</span>
         </button>
       </form>
 
       <div className="space-y-1.5">
-        <p className="text-[11px] font-semibold text-fg-3">
+        <p className="text-xs font-semibold text-fg-3">
           빠른 예시 칩 (누르면 즉시 4컷 생성)
         </p>
         <div
@@ -124,11 +124,11 @@ export function PlotrIdeaToWebtoonBar({
                     />
                     <span>{preset.labelKo}</span>
                   </span>
-                  <span className="text-[10px] font-medium text-fg-3">
+                  <span className="text-xs font-medium text-fg-3">
                     {mood.labelKo}
                   </span>
                 </span>
-                <span className="line-clamp-1 text-[11px] text-fg-2 [word-break:keep-all]">
+                <span className="line-clamp-1 text-xs text-fg-2 [word-break:keep-all]">
                   {preset.idea}
                 </span>
               </button>

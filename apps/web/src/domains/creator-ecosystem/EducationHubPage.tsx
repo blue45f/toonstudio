@@ -178,7 +178,7 @@ export function EducationHubPage() {
                   </span>
                   <span className="text-xs text-fg-3">{item.region}</span>
                 </div>
-                <h2 className="mt-4 text-xl font-black">{item.name}</h2>
+                <h2 className="mt-4 text-xl font-bold">{item.name}</h2>
                 <p className="mt-3 text-sm leading-6 text-fg-2">{item.summary}</p>
                 {item.currentProgram ? (
                   <p className="mt-3 rounded-xl bg-raised p-3 text-xs leading-5 text-fg-2">
@@ -215,7 +215,7 @@ export function EducationHubPage() {
             <SearchX size={28} aria-hidden="true" />
           </span>
           <div>
-            <h2 className="text-lg font-black">{bt("조건에 맞는 교육기관이 없어요", "No institutions match")}</h2>
+            <h2 className="text-lg font-bold">{bt("조건에 맞는 교육기관이 없어요", "No institutions match")}</h2>
             <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-fg-2">
               {bt("다른 키워드나 유형을 선택해 보세요.", "Try a different keyword or type.")}
             </p>
@@ -235,7 +235,7 @@ export function EducationHubPage() {
         <div className="flex items-start gap-3">
           <CalendarDays size={22} className="mt-0.5 text-accent" aria-hidden="true" />
           <div>
-            <h2 id="education-connect-title" className="font-black">{bt("교육만 보지 말고 모집 기회까지 연결하세요", "Don't stop at education — connect to opportunities")}</h2>
+            <h2 id="education-connect-title" className="font-bold">{bt("교육만 보지 말고 모집 기회까지 연결하세요", "Don't stop at education — connect to opportunities")}</h2>
             <p className="mt-2 text-sm leading-6 text-fg-2">
               {bt(
                 "작가 기회센터의 지원사업 검색과 이어져서, 교육부터 포트폴리오, 공모와 지원, 데뷔까지 한 흐름으로 이어가요.",

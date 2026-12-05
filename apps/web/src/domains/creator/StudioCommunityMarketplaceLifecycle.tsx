@@ -20,7 +20,7 @@ import "./status-i18n/studio-panel-status-i18n-r4cat5";
 const FOCUS =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-panel";
 const ACTION =
-  `min-h-11 rounded-lg border border-line bg-card px-3 text-[0.58rem] font-bold text-fg-2 hover:bg-raised disabled:cursor-not-allowed disabled:opacity-45 ${FOCUS}`;
+  `min-h-11 rounded-lg border border-line bg-card px-3 text-xs font-bold text-fg-2 hover:bg-raised disabled:cursor-not-allowed disabled:opacity-45 ${FOCUS}`;
 const HISTORY_LIMIT = 8;
 
 function lifecycleLabel(release: CreatorMarketplaceOwnedRelease): string {
@@ -47,7 +47,7 @@ export function StudioOwnedLifecycleBadge({
   return (
     <span
       className={cx(
-        "rounded-full border px-1.5 py-0.5 text-[0.52rem] font-black",
+        "rounded-full border px-1.5 py-0.5 text-xs font-bold",
         lifecycleClass(release),
       )}
     >
@@ -156,7 +156,7 @@ export function StudioOwnedReleaseLifecycleActions({
 
   if (release.hidden && release.delistedAt) {
     return (
-      <p className="mt-2 rounded-md border border-bad/25 bg-bad/10 px-2 py-2 text-[0.56rem] leading-relaxed text-bad">
+      <p className="mt-2 rounded-md border border-bad/25 bg-bad/10 px-2 py-2 text-xs leading-relaxed text-bad">
         {t("studio.panelStatusCat5.marketplaceLifecycle.hiddenDelistedNotice", "이 head는 관리자 숨김과 목록 내림 상태예요. 관리자 숨김이 해제되기 전에는 다시 공개하거나 새 릴리스를 게시할 수 없어요.")}
       </p>
     );
@@ -167,7 +167,7 @@ export function StudioOwnedReleaseLifecycleActions({
   return (
     <div className="mt-2">
       {release.hidden ? (
-        <p className="mb-2 rounded-md border border-bad/25 bg-bad/10 px-2 py-2 text-[0.56rem] leading-relaxed text-bad">
+        <p className="mb-2 rounded-md border border-bad/25 bg-bad/10 px-2 py-2 text-xs leading-relaxed text-bad">
           {t("studio.panelStatusCat5.marketplaceLifecycle.hiddenDelistableNotice", "관리자 숨김 중에도 이 head를 목록에서 내릴 수 있어요. 숨김이 해제되기 전에는 다시 공개하거나 새 릴리스를 게시할 수 없어요.")}
         </p>
       ) : null}
@@ -213,7 +213,7 @@ export function StudioOwnedReleaseLifecycleActions({
           {label}
         </button>
       )}
-      {error ? <p role="alert" className="mt-1.5 text-[0.56rem] leading-relaxed text-bad">{error}</p> : null}
+      {error ? <p role="alert" className="mt-1.5 text-xs leading-relaxed text-bad">{error}</p> : null}
     </div>
   );
 }
@@ -335,19 +335,19 @@ export function StudioOwnedPackageHistory({
       }}
       className="mt-2 rounded-md border border-line bg-panel"
     >
-      <summary className={cx("flex min-h-11 cursor-pointer list-none items-center justify-between px-2.5 text-[0.58rem] font-bold text-fg-2 [&::-webkit-details-marker]:hidden", FOCUS)}>
+      <summary className={cx("flex min-h-11 cursor-pointer list-none items-center justify-between px-2.5 text-xs font-bold text-fg-2 [&::-webkit-details-marker]:hidden", FOCUS)}>
         내 릴리스 이력
         <ChevronDown size={13} className="text-fg-3" aria-hidden />
       </summary>
       <div className="border-t border-line p-2">
         {state.status === "loading" || state.status === "idle" ? (
-          <p role="status" className="flex items-center gap-1.5 text-[0.56rem] text-fg-2">
+          <p role="status" className="flex items-center gap-1.5 text-xs text-fg-2">
             <LoaderCircle size={12} className="animate-spin" aria-hidden />{" "}
             {t("studio.panelStatus.marketplaceLifecycle.historyLoading", "이력을 불러오는 중…")}
           </p>
         ) : null}
         {state.status === "error" ? (
-          <div role="alert" className="text-[0.56rem] text-bad">
+          <div role="alert" className="text-xs text-bad">
             <p>{state.error}</p>
             <button type="button" className={cx("mt-2", ACTION)} onClick={() => setRetryGeneration((value) => value + 1)}>
               {t("studio.panelStatus.marketplaceLifecycle.retry", "다시 시도")}
@@ -357,7 +357,7 @@ export function StudioOwnedPackageHistory({
         {state.status === "ready" ? (
           <>
             {state.page.items.length === 0 ? (
-              <p className="text-[0.56rem] text-fg-3">
+              <p className="text-xs text-fg-3">
                 {t("studio.panelStatus.marketplaceLifecycle.historyEmpty", "저장된 릴리스 이력이 없어요.")}
               </p>
             ) : (
@@ -365,21 +365,21 @@ export function StudioOwnedPackageHistory({
                 {state.page.items.map((release) => (
                   <li key={release.resource.id} className="rounded-md border border-line bg-card p-2">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <strong className="text-[0.6rem] text-fg">v{release.resource.resourceVersion}</strong>
+                      <strong className="text-xs text-fg">v{release.resource.resourceVersion}</strong>
                       <StudioOwnedLifecycleBadge release={release} />
                       {release.resource.id === head.resource.id ? (
-                        <span className="rounded-full border border-accent/30 bg-accent-soft px-1.5 py-0.5 text-[0.52rem] font-black text-accent">현재 헤드</span>
+                        <span className="rounded-full border border-accent/30 bg-accent-soft px-1.5 py-0.5 text-xs font-bold text-accent">현재 헤드</span>
                       ) : null}
-                      <span className="ml-auto text-[0.52rem] text-fg-3">릴리스 #{release.releaseOrdinal}</span>
+                      <span className="ml-auto text-xs text-fg-3">릴리스 #{release.releaseOrdinal}</span>
                     </div>
-                    <p className="mt-1 whitespace-pre-wrap text-[0.56rem] leading-relaxed text-fg-2">
+                    <p className="mt-1 whitespace-pre-wrap text-xs leading-relaxed text-fg-2">
                       {release.resource.releaseNotes ?? "릴리스 노트 없음"}
                     </p>
                   </li>
                 ))}
               </ol>
             )}
-            {loadMoreError ? <p role="alert" className="mt-2 text-[0.56rem] text-bad">{loadMoreError}</p> : null}
+            {loadMoreError ? <p role="alert" className="mt-2 text-xs text-bad">{loadMoreError}</p> : null}
             {state.page.hasMore ? (
               <button type="button" disabled={loadingMore} onClick={loadMore} className={cx("mt-2 w-full", ACTION)}>
                 {loadingMore

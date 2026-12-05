@@ -5,7 +5,7 @@
  * 3컷/4컷 전환 + 주사위 셔플로 콘티 스파크를 즉시 조합하고 스튜디오 진입까지 원클릭으로 이어 준다.
  */
 
-import { Camera, Check, Copy, Dices, Film, Layers, PenLine, Sparkles } from "lucide-react";
+import { Camera, Check, Copy, Dices, Film, Layers, PenLine, Compass } from "lucide-react";
 import { useMemo, useState, type CSSProperties } from "react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -149,7 +149,7 @@ export function ChallengeSparkRemixBar({
               id="challenge-spark-remix-heading"
               className="flex items-center gap-1.5 text-sm font-bold text-fg sm:text-base"
             >
-              <Sparkles size={15} strokeWidth={1.6} className="shrink-0 text-accent" aria-hidden="true" />
+              <Compass size={15} strokeWidth={1.6} className="shrink-0 text-accent" aria-hidden="true" />
               {cutCount === 4
                 ? bt("주제 → 4컷(기·승·전·결) 스파크 리믹서", "Theme → 4-Cut Story Spark Remixer")
                 : bt("주제 → 3컷 스파크 리믹서", "Theme → 3-Cut Spark Remixer")}
@@ -305,14 +305,14 @@ export function ChallengeSparkRemixBar({
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-xs font-bold text-fg">
                 <span
-                  className="inline-grid size-5 shrink-0 place-items-center rounded-md text-[11px] font-bold tabular-nums text-on-accent"
+                  className="inline-grid size-5 shrink-0 place-items-center rounded-md text-xs font-bold tabular-nums text-on-accent"
                   style={{ backgroundColor: cut.toneVar }}
                 >
                   0{cut.index}
                 </span>
                 <span>{bt(cut.stageLabelKo, cut.stageLabelEn)}</span>
               </span>
-              <span className="rounded-md border border-line bg-raised/80 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-fg-2">
+              <span className="rounded-md border border-line bg-raised/80 px-1.5 py-0.5 text-xs font-semibold tabular-nums text-fg-2">
                 {cut.frameRatio}
               </span>
             </div>

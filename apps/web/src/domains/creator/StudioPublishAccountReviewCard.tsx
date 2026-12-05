@@ -78,7 +78,7 @@ export function StudioPublishAccountReviewCard({
         </div>
         <span
           className={cn(
-            "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[0.68rem] font-bold",
+            "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-bold",
             environment === "production"
               ? "border-bad/35 bg-bad/10 text-bad"
               : environment === "local"
@@ -155,7 +155,7 @@ export function StudioPublishAccountReviewCard({
                 aria-pressed={audienceMode === mode}
                 onClick={() => setAudienceMode(mode)}
                 className={cn(
-                  "min-h-8 rounded-md px-2.5 text-[0.68rem] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
+                  "min-h-8 rounded-md px-2.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
                   audienceMode === mode ? "bg-accent text-on-accent" : "text-fg-3 hover:bg-raised hover:text-fg",
                 )}
               >
@@ -165,7 +165,7 @@ export function StudioPublishAccountReviewCard({
           </div>
         </div>
         <p className="mt-2 text-xs font-semibold text-fg">{audience.label}</p>
-        <p className="mt-1 text-[0.7rem] leading-5 text-fg-3">{audience.description}</p>
+        <p className="mt-1 text-xs leading-5 text-fg-3">{audience.description}</p>
       </div>
 
       <label

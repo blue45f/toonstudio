@@ -143,7 +143,7 @@ export function AdminPromos({ userId }: AdminPromosProps) {
 
         <button
           onClick={openModal}
-          className="px-4 py-2 bg-accent hover:bg-accent-2 text-on-accent font-medium rounded-xl text-sm transition-all flex items-center gap-2 self-start sm:self-auto shadow-lg shadow-accent/20"
+          className="px-4 py-2 bg-accent hover:bg-accent-2 text-on-accent font-medium rounded-xl text-sm transition-[background-color,border-color,color,transform,opacity] flex items-center gap-2 self-start sm:self-auto shadow-lg shadow-accent/20"
         >
           <Plus className="w-4 h-4" />
           {t("admin.promos.create")}
@@ -229,7 +229,7 @@ export function AdminPromos({ userId }: AdminPromosProps) {
                         <button
                           onClick={() => void handleDelete(item.id)}
                           disabled={deleting}
-                          className="px-3 py-1.5 bg-bad hover:bg-bad/90 disabled:opacity-60 text-white font-medium rounded-lg text-xs transition-colors"
+                          className="px-3 py-1.5 bg-bad hover:bg-bad/90 disabled:opacity-60 text-on-scrim font-medium rounded-lg text-xs transition-colors"
                         >
                           {t("admin.promos.confirmDeleteButton")}
                         </button>

@@ -49,7 +49,7 @@ export function StudioExportOpenRasterSection({
     <section className="mt-2.5 rounded-xl border border-line bg-card/45 p-2" aria-label="공개 래스터 포맷">
       <div className="flex items-center gap-2">
         <FileImage size={14} className="shrink-0 text-accent" aria-hidden />
-        <label className="min-w-0 flex-1 text-[0.65rem] font-semibold text-fg-2">
+        <label className="min-w-0 flex-1 text-xs font-semibold text-fg-2">
           공개 래스터 포맷
           <select
             value={openRasterFormat}
@@ -75,13 +75,13 @@ export function StudioExportOpenRasterSection({
         <FileImage size={13} aria-hidden />
         {openRasterBusy ? "픽셀 인코딩 중" : `${openRasterFormat.toUpperCase()} 저장`}
       </button>
-      <p className="mt-1 text-[0.6rem] leading-relaxed text-fg-3">
+      <p className="mt-1 text-xs leading-relaxed text-fg-3">
         QOI, TGA, PAM, TIFF는 투명도를 보존해요. BMP와 PPM은 호환성을 위해 흰색 배경에 합성해요.
       </p>
       <p
         aria-live="polite"
         className={cx(
-          openRasterStatus ? "mt-1.5 rounded-md border px-2 py-1 text-[10px] leading-snug" : "sr-only",
+          openRasterStatus ? "mt-1.5 rounded-md border px-2 py-1 text-xs leading-snug" : "sr-only",
           openRasterStatus?.tone === "info" && "border-line bg-panel text-fg-3",
           openRasterStatus?.tone === "good" && "border-good/40 bg-good/10 text-good",
           openRasterStatus?.tone === "warn" && "border-warn/40 bg-warn/10 text-warn"

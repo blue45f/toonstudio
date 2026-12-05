@@ -79,7 +79,7 @@ export function StudioDrawingPracticeBar({
       >
         <div className="min-w-0">
           <p className="text-xs font-bold text-fg">{r3c07StatusText("studio.panelStatus.r3c07.drawingPractice.originalNotFound", "따라 그리기 원본을 찾지 못했어요")}</p>
-          <p className="text-[0.7rem] text-fg-3">{r3c07StatusText("studio.panelStatus.r3c07.drawingPractice.originalNotFoundDescription", "내 그림은 그대로 유지돼요. 같은 원본을 다시 가져오세요.")}</p>
+          <p className="text-xs text-fg-3">{r3c07StatusText("studio.panelStatus.r3c07.drawingPractice.originalNotFoundDescription", "내 그림은 그대로 유지돼요. 같은 원본을 다시 가져오세요.")}</p>
         </div>
         <button type="button" className={buttonClass} onClick={onOpenReferencePanel}>
           <Images size={14} aria-hidden /> 레퍼런스 열기
@@ -138,7 +138,7 @@ export function StudioDrawingPracticeBar({
         {toggleLabel(document.view.locked, "배치 잠금", "배치 편집")}
       </button>
 
-      <label className="flex min-h-11 items-center gap-2 rounded-lg border border-line bg-card px-2.5 text-[0.7rem] font-semibold text-fg-2 lg:min-h-9">
+      <label className="flex min-h-11 items-center gap-2 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 lg:min-h-9">
         투명도
         <input
           aria-label="따라 그리기 원본 투명도"

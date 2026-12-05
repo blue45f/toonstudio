@@ -274,7 +274,7 @@ export function ProductionWorkspaceSheetDriveSuite() {
             <FileSpreadsheet className="size-4" aria-hidden="true" />
             Google Workspace · Sheets Deadline Checklist &amp; Drive Continuous Sync
           </div>
-          <h3 className="mt-1 text-xl font-black text-fg">
+          <h3 className="mt-1 text-xl font-bold text-fg">
             스프레드시트 마감 체크리스트 &amp; 구글 드라이브 원고 공유 폴더 상시 동기화
           </h3>
           <p className="mt-1 text-xs leading-5 text-fg-2">
@@ -359,7 +359,7 @@ export function ProductionWorkspaceSheetDriveSuite() {
             </label>
           </div>
 
-          <span className="font-mono text-[0.6875rem] text-fg-3">
+          <span className="font-mono text-xs text-fg-3">
             fx =ROUND(COUNTIF(B2:H2, TRUE)/7*100, 0)&amp;&quot;%&quot;
           </span>
         </div>
@@ -403,11 +403,11 @@ export function ProductionWorkspaceSheetDriveSuite() {
                       <button
                         type="button"
                         onClick={() => setSelectedEpisodeForDrive(row.episodeId)}
-                        className="text-left font-black text-fg hover:underline"
+                        className="text-left font-bold text-fg hover:underline"
                       >
                         {row.episodeTitle}
                       </button>
-                      <p className="text-[0.6875rem] text-fg-3">
+                      <p className="text-xs text-fg-3">
                         마감: {row.deadlineDateIso}
                       </p>
                     </td>
@@ -429,7 +429,7 @@ export function ProductionWorkspaceSheetDriveSuite() {
                               onChange={() => handleToggleCell(row.episodeId, col.key)}
                               className="size-4 accent-accent cursor-pointer"
                             />
-                            <span className="text-[0.625rem] font-semibold text-fg-2">
+                            <span className="text-xs font-semibold text-fg-2">
                               {cell.assigneeName}
                             </span>
                             {linkedFolder ? (
@@ -440,7 +440,7 @@ export function ProductionWorkspaceSheetDriveSuite() {
                                   setFocusedFolderId(linkedFolder.folderId);
                                 }}
                                 className={cn(
-                                  "rounded px-1.5 py-0.5 text-[0.625rem] font-bold",
+                                  "rounded px-1.5 py-0.5 text-xs font-bold",
                                   linkedFolder.syncState === "conflict"
                                     ? "bg-bad/15 text-bad"
                                     : linkedFolder.syncState === "synced"
@@ -459,16 +459,16 @@ export function ProductionWorkspaceSheetDriveSuite() {
                         </td>
                       );
                     })}
-                    <td className="border-r border-line p-2.5 text-right font-mono font-black text-fg">
+                    <td className="border-r border-line p-2.5 text-right font-mono font-bold text-fg">
                       <div>{metrics.completionPercent}%</div>
-                      <div className="text-[0.625rem] font-normal text-fg-3">
+                      <div className="text-xs font-normal text-fg-3">
                         ({metrics.completedCount}/{metrics.totalCount})
                       </div>
                     </td>
                     <td className="p-2.5">
                       <span
                         className={cn(
-                          "inline-flex rounded-full border px-2 py-0.5 text-[0.6875rem] font-bold",
+                          "inline-flex rounded-full border px-2 py-0.5 text-xs font-bold",
                           metrics.conditionalTone === "completed"
                             ? "border-good/40 bg-good/10 text-good"
                             : metrics.conditionalTone === "overdue"
@@ -504,7 +504,7 @@ export function ProductionWorkspaceSheetDriveSuite() {
             </div>
             <pre
               data-testid="exported-sheet-preview"
-              className="mt-2 overflow-x-auto rounded bg-card p-2.5 font-mono text-[0.6875rem] text-fg-2"
+              className="mt-2 overflow-x-auto rounded bg-card p-2.5 font-mono text-xs text-fg-2"
             >
               {exportedSheetText}
             </pre>
@@ -516,7 +516,7 @@ export function ProductionWorkspaceSheetDriveSuite() {
       <div className="rounded-2xl border border-line bg-panel p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h4 className="flex items-center gap-1.5 text-sm font-black text-fg">
+            <h4 className="flex items-center gap-1.5 text-sm font-bold text-fg">
               <HardDrive className="size-4 text-accent" aria-hidden="true" />
               구글 드라이브 원고 공유 폴더 상시 동기화 모니터 (`DriveFS` 브리지)
             </h4>
@@ -576,7 +576,7 @@ export function ProductionWorkspaceSheetDriveSuite() {
                   </code>
                   <span
                     className={cn(
-                      "shrink-0 rounded-full border px-2 py-0.5 text-[0.625rem] font-bold",
+                      "shrink-0 rounded-full border px-2 py-0.5 text-xs font-bold",
                       folder.syncState === "synced"
                         ? "border-good/40 bg-good/10 text-good"
                         : folder.syncState === "conflict"
@@ -588,7 +588,7 @@ export function ProductionWorkspaceSheetDriveSuite() {
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between text-[0.6875rem] text-fg-2">
+                <div className="flex items-center justify-between text-xs text-fg-2">
                   <span className="truncate font-semibold">
                     <CloudUpload className="mr-1 inline size-3.5 text-accent" />
                     {folder.latestFileName}

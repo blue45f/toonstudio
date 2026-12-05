@@ -83,7 +83,7 @@ export function Office2dProLoungePropsCard({
       <section className="space-y-2" aria-label="인터랙티브 스튜디오 소품 존">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h4 className="text-xs font-bold text-fg">인터랙티브 소품 · 실무 동선 (6종)</h4>
-          <span className="text-[11px] text-fg-2 tabular-nums">현재 포즈: {activePose}</span>
+          <span className="text-xs text-fg-2 tabular-nums">현재 포즈: {activePose}</span>
         </div>
         <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
           {STUDIO_INTERACTIVE_PROPS.map((prop) => {
@@ -105,7 +105,7 @@ export function Office2dProLoungePropsCard({
                   <span className="mt-0.5">{renderPropIcon(prop.id)}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-xs font-semibold text-fg">{prop.labelKo}</span>
-                    <span className="block text-[11px] text-fg-2">{prop.summaryKo}</span>
+                    <span className="block text-xs text-fg-2">{prop.summaryKo}</span>
                   </span>
                 </button>
                 {prop.studioRoute ? (
@@ -113,7 +113,7 @@ export function Office2dProLoungePropsCard({
                     type="button"
                     data-testid={`office2d-pro-prop-route-${prop.id}`}
                     onClick={() => onOpenRoute?.(prop.studioRoute!, activeCutLabel)}
-                    className={`inline-flex min-h-11 items-center justify-center gap-1 rounded-md border border-accent bg-card px-2 text-[11px] font-semibold text-accent hover:bg-accent-soft ${TACTILE_BTN} ${FOCUS_RING}`}
+                    className={`inline-flex min-h-11 items-center justify-center gap-1 rounded-md border border-accent bg-card px-2 text-xs font-semibold text-accent hover:bg-accent-soft ${TACTILE_BTN} ${FOCUS_RING}`}
                   >
                     <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
                     <span>{prop.studioRouteLabelKo}</span>
@@ -131,7 +131,7 @@ export function Office2dProLoungePropsCard({
             <MessageSquarePlus className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             <span>비동기 컷 메모 · 리뷰 전달 큐</span>
           </h4>
-          <span className="text-[11px] text-fg-2 tabular-nums">
+          <span className="text-xs text-fg-2 tabular-nums">
             미해결 {cutNotes.filter((item) => !item.resolved).length}건 · {activeCutLabel}
           </span>
         </div>
@@ -162,7 +162,7 @@ export function Office2dProLoungePropsCard({
                 type="button"
                 data-testid={`office2d-pro-cut-note-route-${note.id}`}
                 onClick={() => onOpenRoute?.(note.targetRoute, note.cutLabel)}
-                className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md border border-line bg-panel px-2 text-[11px] font-semibold text-accent hover:border-accent ${TACTILE_BTN} ${FOCUS_RING}`}
+                className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md border border-line bg-panel px-2 text-xs font-semibold text-accent hover:border-accent ${TACTILE_BTN} ${FOCUS_RING}`}
               >
                 <ExternalLink className="h-3 w-3" aria-hidden="true" />
                 <span>{note.targetRoute === "/studio/bg3d" ? "3D 컷" : "2D 작화"}</span>

@@ -29,7 +29,7 @@ const MODULE_BASE = `inline-flex min-h-11 w-full cursor-pointer items-center gap
 const ACTIVE_TONE = "border-accent bg-accent text-on-accent";
 const TAB_IDLE = "border-line bg-panel text-fg-2 hover:border-line-strong hover:bg-raised hover:text-fg";
 const MODULE_IDLE = "border-line bg-card text-fg-2 hover:border-line-strong hover:bg-raised hover:text-fg";
-const BADGE_CLS = "rounded-full border border-line bg-card px-2 py-0.5 text-[11px] font-semibold tabular-nums text-fg-2";
+const BADGE_CLS = "rounded-full border border-line bg-card px-2 py-0.5 text-xs font-semibold tabular-nums text-fg-2";
 
 function matchesModuleQuery<T extends string>(tab: StudioHubCalmTabItem<T>, tokens: readonly string[]): boolean {
   if (tokens.length === 0) return true;

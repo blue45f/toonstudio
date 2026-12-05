@@ -41,13 +41,13 @@ function AreaMap({ groups }: { readonly groups: readonly GroupedAreas[] }) {
   useBilingualI18nRevision();
   return (
     <section aria-labelledby="libraries-map-title" className="mt-10 grid gap-5">
-      <h2 id="libraries-map-title" className="text-2xl font-black tracking-tight text-fg">
+      <h2 id="libraries-map-title" className="text-2xl font-bold tracking-tight text-fg">
         {bi("영역 바로가기", "Jump to an area")}
       </h2>
       <nav aria-label={bi("영역 바로가기", "Jump to an area")} className="grid gap-6">
         {groups.map(({ group, areas }) => (
           <div key={group.id} className="grid gap-3">
-            <p className="text-sm font-black text-fg">
+            <p className="text-sm font-bold text-fg">
               {text(group.label)}
               <span className="ml-2 text-xs font-medium text-fg-3">{text(group.hint)}</span>
             </p>
@@ -60,17 +60,17 @@ function AreaMap({ groups }: { readonly groups: readonly GroupedAreas[] }) {
                   >
                     <span
                       aria-hidden="true"
-                      className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent-soft font-display text-base font-black text-accent"
+                      className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent-soft font-display text-base font-bold text-accent"
                     >
                       {area.number}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                        <span className="text-sm font-black text-fg group-hover:text-accent">{text(area.title)}</span>
+                        <span className="text-sm font-bold text-fg group-hover:text-accent">{text(area.title)}</span>
                         <EngineeringStatusBadge status={area.status} className="hidden sm:inline-flex" />
                       </span>
                       <span className="mt-1 block text-xs leading-5 text-fg-3">{text(area.question)}</span>
-                      <span className="mt-1 block text-[0.7rem] font-bold text-fg-3">
+                      <span className="mt-1 block text-xs font-bold text-fg-3">
                         {formatI18nTemplate(String(bi("라이브러리 {value0}개", "{value0} libraries")), { value0: area.libraries.length })}
                       </span>
                     </span>
@@ -128,7 +128,7 @@ export function EngineeringLibrariesPage() {
           {groups.map(({ group, areas }) => (
             <div key={group.id} className="grid gap-8">
               <header id={`libraries-group-${group.id}`} className="scroll-mt-36">
-                <h2 className="text-2xl font-black tracking-tight text-fg">
+                <h2 className="text-2xl font-bold tracking-tight text-fg">
                   {text(group.label)}
                   <span className="ml-3 text-base font-bold text-fg-3">{areas.length}</span>
                 </h2>

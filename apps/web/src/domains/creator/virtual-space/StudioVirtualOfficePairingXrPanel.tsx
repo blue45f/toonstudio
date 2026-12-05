@@ -89,7 +89,7 @@ export function StudioVirtualOfficePairingXrPanel() {
             <h5 className="text-xs font-semibold uppercase tracking-wider text-accent">
               1. 아바타 상태 모자(Status Hats) & 마감 칭찬 Kudos 월 (Teemyco)
             </h5>
-            <span className="text-[11px] text-fg-2">
+            <span className="text-xs text-fg-2">
               모자 착용 시 집중 상태 자동 브로드캐스트
             </span>
           </div>
@@ -105,7 +105,7 @@ export function StudioVirtualOfficePairingXrPanel() {
                     {member.displayName}
                   </span>{" "}
                   <span className="text-fg-2">({member.roleLabel})</span>
-                  <p className="text-[11px] text-fg-2">
+                  <p className="text-xs text-fg-2">
                     {member.customStatusNote}
                   </p>
                 </div>
@@ -190,7 +190,7 @@ export function StudioVirtualOfficePairingXrPanel() {
                         reactToStudioKudosShoutout(prev, card.kudosId),
                       )
                     }
-                    className="shrink-0 rounded border border-line bg-raised px-2 py-0.5 text-[11px] text-fg"
+                    className="shrink-0 rounded border border-line bg-raised px-2 py-0.5 text-xs text-fg"
                   >
                     응원 +{card.reactionsCount}
                   </button>
@@ -206,7 +206,7 @@ export function StudioVirtualOfficePairingXrPanel() {
             <h5 className="text-xs font-semibold uppercase tracking-wider text-good">
               2. 플로어플랜 미디어 매트릭스 · 동료 호출 · 게스트 리셉션 (Sococo)
             </h5>
-            <span className="text-[11px] text-fg-2">
+            <span className="text-xs text-fg-2">
               잠금 룸 {summary.lockedRoomCount}개 · 대기 게스트{" "}
               {summary.waitingReceptionGuestCount}명
             </span>
@@ -220,7 +220,7 @@ export function StudioVirtualOfficePairingXrPanel() {
               >
                 <div>
                   <span className="font-medium text-fg">{room.roomName}</span>{" "}
-                  <span className="text-[11px] text-fg-2">
+                  <span className="text-xs text-fg-2">
                     (인원 {room.occupantMemberIds.length}/{room.capacity} ·
                     마이크 {room.activeMicCount} · 캠 {room.activeCameraCount} ·
                     화면스트림 {room.activeScreenStreams.length})
@@ -234,7 +234,7 @@ export function StudioVirtualOfficePairingXrPanel() {
                       toggleStudioRoomDoorLock(prev, room.roomId),
                     )
                   }
-                  className="rounded border border-line bg-raised px-2 py-0.5 text-[11px] text-fg"
+                  className="rounded border border-line bg-raised px-2 py-0.5 text-xs text-fg"
                 >
                   {room.doorLocked ? "잠금 해제" : "룸 잠금"}
                 </button>
@@ -249,7 +249,7 @@ export function StudioVirtualOfficePairingXrPanel() {
                 Get Teammate 룸 호출 ({summary.pendingSummonCount}건 대기)
               </div>
               {floorState.summonRequests.map((req) => (
-                <div key={req.summonId} className="space-y-1 text-[11px]">
+                <div key={req.summonId} className="space-y-1 text-xs">
                   <p className="text-fg-2">
                     {req.toDisplayName} → {req.targetRoomName} ({req.status})
                   </p>
@@ -298,7 +298,7 @@ export function StudioVirtualOfficePairingXrPanel() {
                 명)
               </div>
               {floorState.receptionGuests.map((guest) => (
-                <div key={guest.guestId} className="space-y-1 text-[11px]">
+                <div key={guest.guestId} className="space-y-1 text-xs">
                   <p className="text-fg-2">
                     {guest.guestName} ({guest.organization}) · 상태:{" "}
                     {guest.status}
@@ -336,7 +336,7 @@ export function StudioVirtualOfficePairingXrPanel() {
               3. 5K 페어 드로잉 · 자동소멸 레이저 잉크 · 제어권 이양 (Tuple ·
               Pop)
             </h5>
-            <span className="text-[11px] text-fg-2">
+            <span className="text-xs text-fg-2">
               공동 제어 활성 세션 {summary.sharedControlActiveSessionCount}개
             </span>
           </div>
@@ -434,7 +434,7 @@ export function StudioVirtualOfficePairingXrPanel() {
                       ),
                     )
                   }
-                  className="rounded border border-line bg-raised px-2 py-0.5 text-[11px] text-fg"
+                  className="rounded border border-line bg-raised px-2 py-0.5 text-xs text-fg"
                 >
                   마우스·펜 제어권 교대
                 </button>
@@ -450,7 +450,7 @@ export function StudioVirtualOfficePairingXrPanel() {
               4. AI 플로어 귓속말 코칭 & 3D 소재 페데스탈 (Nooks · FrameVR ·
               Arthur)
             </h5>
-            <span className="text-[11px] text-fg-2">
+            <span className="text-xs text-fg-2">
               섀도잉 참관 {summary.activeShadowingTraineeCount}명
             </span>
           </div>
@@ -474,13 +474,13 @@ export function StudioVirtualOfficePairingXrPanel() {
                       ),
                     )
                   }
-                  className="rounded border border-line bg-raised px-2 py-0.5 text-[11px] text-fg"
+                  className="rounded border border-line bg-raised px-2 py-0.5 text-xs text-fg"
                 >
                   + 신입 어시 섀도잉 참관
                 </button>
               </div>
               <p
-                className="text-[11px] text-warn"
+                className="text-xs text-warn"
                 data-testid="coaching-whisper-banner"
               >
                 {primaryCoaching.lastWhisperDirective}
@@ -524,7 +524,7 @@ export function StudioVirtualOfficePairingXrPanel() {
                     {primaryPedestal.title}
                   </span>{" "}
                   <span
-                    className="text-[11px] text-cool"
+                    className="text-xs text-cool"
                     data-testid="pedestal-angle-readout"
                   >
                     ({primaryPedestal.assetFormat.toUpperCase()} · 회전각{" "}
@@ -548,7 +548,7 @@ export function StudioVirtualOfficePairingXrPanel() {
                         ),
                       )
                     }
-                    className="rounded border border-line bg-raised px-2 py-0.5 text-[11px] text-fg"
+                    className="rounded border border-line bg-raised px-2 py-0.5 text-xs text-fg"
                   >
                     턴테이블 +45°
                   </button>
@@ -568,7 +568,7 @@ export function StudioVirtualOfficePairingXrPanel() {
                         ),
                       )
                     }
-                    className="rounded border border-line bg-raised px-1.5 py-0.5 text-[11px] text-fg"
+                    className="rounded border border-line bg-raised px-1.5 py-0.5 text-xs text-fg"
                   >
                     <option value="stage-wide">Stage Wide</option>
                     <option value="presenter-closeup">Presenter Closeup</option>

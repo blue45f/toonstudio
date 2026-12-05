@@ -73,7 +73,7 @@ export function OpenDataSourceStage({ provider, stageCopy }: {
   const eyebrow = stageCopy?.eyebrow ?? "OPEN DATA SOURCE";
   const ariaLabel = stageCopy?.ariaLabel ?? "공개 데이터 제공처 소개";
   return (
-    <section aria-label={tx(ariaLabel)} className="relative overflow-hidden rounded-3xl border border-line bg-panel">
+    <section aria-label={tx(ariaLabel)} className="relative overflow-hidden rounded-3xl border border-line bg-scrim text-on-scrim">
       <img
         src={art}
         alt=""
@@ -88,36 +88,36 @@ export function OpenDataSourceStage({ provider, stageCopy }: {
       <div className="relative flex min-h-[26rem] flex-col justify-end gap-4 p-6 sm:p-8">
         <Link
           to={crumbTo}
-          className="inline-flex min-h-8 items-center self-start text-xs font-semibold tracking-[.12em] text-white/75 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          className="inline-flex min-h-11 items-center self-start text-xs font-semibold tracking-[.12em] text-on-scrim/85 transition-colors hover:text-on-scrim focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-scrim"
         >
           TOONSTUDIO / {tx(crumbLabel)}
         </Link>
-        <p className="eyebrow text-white/70">{txEn(eyebrow)} · {identity.name}</p>
-        <h1 className="text-4xl font-bold tracking-tight text-white sm:text-5xl">{config.title}</h1>
-        <p className="flex items-start gap-2.5 text-sm font-semibold leading-6 text-white/85">
+        <p className="eyebrow text-on-scrim/70">{txEn(eyebrow)} · {identity.name}</p>
+        <h1 className="text-4xl font-bold tracking-tight text-on-scrim sm:text-5xl">{config.title}</h1>
+        <p className="flex items-start gap-2.5 text-sm font-semibold leading-6 text-on-scrim/85">
           <span className="resource-source-dot mt-[.45rem] h-2.5 w-2.5 shrink-0 rounded-full" aria-hidden="true" />
-          <span><strong className="font-bold text-white">{identity.name}</strong> — {identity.tagline}</span>
+          <span><strong className="font-bold text-on-scrim">{identity.name}</strong> — {identity.tagline}</span>
         </p>
-        <p className="max-w-2xl text-base leading-7 text-white/85">{config.intro}</p>
+        <p className="max-w-2xl text-base leading-7 text-on-scrim/85">{config.intro}</p>
         <div className="mt-1 flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-baseline gap-2 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 backdrop-blur-sm">
-            <span className="text-xs font-medium text-white/85">{keyless ? tx("가입·키 없이 즉시 검색") : tx("무료 서버 키 연결형")}</span>
+          <span className="inline-flex items-baseline gap-2 rounded-full border border-on-scrim/25 bg-on-scrim/10 px-3.5 py-1.5 backdrop-blur-sm">
+            <span className="text-xs font-medium text-on-scrim/85">{keyless ? tx("가입·키 없이 즉시 검색") : tx("무료 서버 키 연결형")}</span>
           </span>
           {config.featured ? (
-            <span className="inline-flex items-baseline gap-2 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 backdrop-blur-sm">
-              <span className="text-xs font-medium text-white/85">{tx("대표 검색어")}</span>
-              <span className="text-sm font-bold text-white">{config.featured.query}</span>
+            <span className="inline-flex items-baseline gap-2 rounded-full border border-on-scrim/25 bg-on-scrim/10 px-3.5 py-1.5 backdrop-blur-sm">
+              <span className="text-xs font-medium text-on-scrim/85">{tx("대표 검색어")}</span>
+              <span className="text-sm font-bold text-on-scrim">{config.featured.query}</span>
             </span>
           ) : null}
           <span className="ms-auto flex flex-wrap items-center gap-3">
-            <span className="text-xs text-white/65">
+            <span className="text-xs text-on-scrim/65">
               {tx("제공처 장면")} · {identity.name}
             </span>
             <a
               href={config.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center rounded-full bg-white px-4 text-sm font-bold text-[oklch(0.15_0.02_265)] transition-colors hover:bg-white/85 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              className="inline-flex min-h-11 items-center rounded-full bg-on-scrim px-4 text-sm font-bold text-scrim transition-colors hover:bg-on-scrim/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-scrim"
             >
               {tx("공식 사이트 열기")}
             </a>

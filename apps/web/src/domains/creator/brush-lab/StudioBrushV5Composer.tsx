@@ -166,7 +166,7 @@ function ChoiceGrid<Id extends string>({
             }`}
           >
             <span className="block text-sm font-bold">{option.label}</span>
-            <span className="mt-1 block text-[0.65rem] font-semibold text-accent">{option.provider}</span>
+            <span className="mt-1 block text-xs font-semibold text-accent">{option.provider}</span>
             <span className="mt-1.5 block text-xs leading-relaxed text-fg-3">{option.description}</span>
           </button>
         );
@@ -203,11 +203,11 @@ function MultiChoiceGrid<Id extends string>({
           >
             <span className="flex items-center justify-between gap-2">
               <span className="text-sm font-bold">{option.label}</span>
-              <span className={`rounded-full px-2 py-0.5 text-[0.6rem] font-bold ${active ? "bg-accent text-on-accent" : "bg-raised text-fg-3"}`}>
+              <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${active ? "bg-accent text-on-accent" : "bg-raised text-fg-3"}`}>
                 {active ? "사용" : `비용 ${option.cost}`}
               </span>
             </span>
-            <span className="mt-1 block text-[0.65rem] font-semibold text-accent">{option.provider}</span>
+            <span className="mt-1 block text-xs font-semibold text-accent">{option.provider}</span>
             <span className="mt-1.5 block text-xs leading-relaxed text-fg-3">{option.description}</span>
           </button>
         );
@@ -371,8 +371,8 @@ export function StudioBrushV5Composer({ scope }: { scope: string }) {
       <section className={`${CARD} overflow-hidden`} aria-labelledby="brush-v5-preview-heading">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-[0.65rem] font-bold uppercase tracking-[0.18em] text-accent">Brush Studio</p>
-            <h2 id="brush-v5-preview-heading" className="mt-1 text-xl font-black text-fg">{draft.name}</h2>
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent">Brush Studio</p>
+            <h2 id="brush-v5-preview-heading" className="mt-1 text-xl font-bold text-fg">{draft.name}</h2>
             <p className="mt-1 max-w-3xl text-xs leading-relaxed text-fg-3">실제 엔진 선택 계획과 물성 조합을 저장하는 새 브러시 프로그램이에요. 아래 캔버스는 조합을 빠르게 비교하기 위한 결정적 미리보기이며, provider 런타임의 최종 픽셀은 Engine Compare에서 검증해요.</p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -400,7 +400,7 @@ export function StudioBrushV5Composer({ scope }: { scope: string }) {
               onChange={(event) => setSettleProgress(event.currentTarget.valueAsNumber)}
             />
           </div>
-          <div className="grid grid-cols-2 gap-2 text-[0.65rem] font-semibold">
+          <div className="grid grid-cols-2 gap-2 text-xs font-semibold">
             <span className={`rounded-xl border px-3 py-2 ${capabilities.webgpu ? "border-good/40 bg-good/5 text-good" : "border-warn/35 bg-warn/5 text-warn"}`}>WebGPU {capabilities.webgpu ? "지원" : "미지원"}</span>
             <span className="rounded-xl border border-line bg-panel/45 px-3 py-2 text-fg-3">Raw {capabilities.pointerRawUpdate ? "지원" : "대체"}</span>
             <span className="rounded-xl border border-line bg-panel/45 px-3 py-2 text-fg-3">Coalesced {capabilities.coalescedEvents ? "지원" : "대체"}</span>
@@ -492,7 +492,7 @@ export function StudioBrushV5Composer({ scope }: { scope: string }) {
           </section>
 
           <section className={CARD}>
-            <div className="flex items-center justify-between gap-2"><h2 className="text-base font-bold text-fg">조합 진단</h2><span className={`rounded-full px-2.5 py-1 text-[0.65rem] font-bold ${analysis.valid ? "bg-good/10 text-good" : "bg-warn/10 text-warn"}`}>{analysis.valid ? "실행 가능" : "수정 필요"}</span></div>
+            <div className="flex items-center justify-between gap-2"><h2 className="text-base font-bold text-fg">조합 진단</h2><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${analysis.valid ? "bg-good/10 text-good" : "bg-warn/10 text-warn"}`}>{analysis.valid ? "실행 가능" : "수정 필요"}</span></div>
             <div className="mt-3 grid grid-cols-2 gap-2">
               <ScoreCard label="성능" value={analysis.performanceScore} />
               <ScoreCard label="사실성" value={analysis.realismScore} />
@@ -516,7 +516,7 @@ export function StudioBrushV5Composer({ scope }: { scope: string }) {
             <p className="mt-3 rounded-xl border border-line bg-panel/45 p-3 text-xs leading-relaxed text-fg-3" aria-live="polite">{message}</p>
           </section>
 
-          {library.length ? <section className={CARD}><h2 className="text-base font-bold text-fg">내 브러시 · {library.length}</h2><ul className="mt-3 space-y-2">{library.map((entry) => <li key={entry.id} className="rounded-xl border border-line bg-panel/45 p-3"><div className="flex items-start justify-between gap-2"><div className="min-w-0"><strong className="block truncate text-sm text-fg">{entry.name}</strong><span className="mt-0.5 block text-[0.62rem] text-fg-3">{new Date(entry.updatedAt).toLocaleString()}</span></div><button type="button" className={`min-h-9 rounded-lg border border-line px-2 text-xs text-fg-3 hover:text-warn ${STUDIO_FOCUS_RING}`} onClick={() => deleteProgram(entry.id)}>삭제</button></div><button type="button" className={`${BUTTON} mt-2 w-full`} onClick={() => replace(entry.program, `"${entry.name}"을 불러왔어요.`)}>불러오기</button></li>)}</ul></section> : null}
+          {library.length ? <section className={CARD}><h2 className="text-base font-bold text-fg">내 브러시 · {library.length}</h2><ul className="mt-3 space-y-2">{library.map((entry) => <li key={entry.id} className="rounded-xl border border-line bg-panel/45 p-3"><div className="flex items-start justify-between gap-2"><div className="min-w-0"><strong className="block truncate text-sm text-fg">{entry.name}</strong><span className="mt-0.5 block text-xs text-fg-3">{new Date(entry.updatedAt).toLocaleString()}</span></div><button type="button" className={`min-h-9 rounded-lg border border-line px-2 text-xs text-fg-3 hover:text-warn ${STUDIO_FOCUS_RING}`} onClick={() => deleteProgram(entry.id)}>삭제</button></div><button type="button" className={`${BUTTON} mt-2 w-full`} onClick={() => replace(entry.program, `"${entry.name}"을 불러왔어요.`)}>불러오기</button></li>)}</ul></section> : null}
 
           <section className={CARD}>
             <h2 className="text-sm font-bold text-fg">현재 선택 요약</h2>

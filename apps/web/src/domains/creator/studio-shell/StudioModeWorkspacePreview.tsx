@@ -7,7 +7,7 @@ import {
   PanelsTopLeft,
   PenTool,
   Presentation,
-  Sparkles,
+  Compass,
   type LucideIcon,
 } from "lucide-react";
 
@@ -71,21 +71,21 @@ export function StudioModeWorkspacePreview({
     >
       <div className="flex min-w-0 items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="flex items-center gap-2 text-[0.65rem] font-black uppercase tracking-[0.16em] text-accent">
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-accent">
             <Icon size={13} aria-hidden="true" />
             {studioModeLabel(profile, locale)} workspace
           </p>
-          <p className="mt-1 text-sm font-black text-fg">{profile.headline[locale]}</p>
+          <p className="mt-1 text-sm font-bold text-fg">{profile.headline[locale]}</p>
           {!compact ? <p className="mt-1 text-xs leading-5 text-fg-3">{profile.description[locale]}</p> : null}
         </div>
         <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
-          <Sparkles size={14} aria-hidden="true" />
+          <Compass size={14} aria-hidden="true" />
         </span>
       </div>
 
       <div className={cn("mt-3 grid min-h-28 overflow-hidden rounded-xl border border-line bg-bg", SHELL_GRID[profile.shell])}>
         <div className="border-r border-line bg-card/80 p-2">
-          <span className="text-[0.5rem] font-black tracking-wide text-fg-3">{panelLabels[0]}</span>
+          <span className="text-xs font-bold tracking-wide text-fg-3">{panelLabels[0]}</span>
           <div className="mt-2 space-y-1.5">
             {profile.panels.left.slice(0, 4).map((panel) => (
               <span key={panel} className="block h-2.5 rounded bg-raised" title={panel} />
@@ -93,7 +93,7 @@ export function StudioModeWorkspacePreview({
           </div>
         </div>
         <div className="relative grid min-w-0 place-items-center bg-canvas/70 p-2">
-          <span className="rounded-lg border border-line bg-card/80 px-3 py-2 text-center text-[0.55rem] font-black text-fg-2 shadow-sm">
+          <span className="rounded-lg border border-line bg-card/80 px-3 py-2 text-center text-xs font-bold text-fg-2 shadow-sm">
             {panelLabels[1]}
           </span>
           {profile.shell === "comic" ? (
@@ -110,7 +110,7 @@ export function StudioModeWorkspacePreview({
           ) : null}
         </div>
         <div className="border-l border-line bg-card/80 p-2">
-          <span className="text-[0.5rem] font-black tracking-wide text-fg-3">{panelLabels[2]}</span>
+          <span className="text-xs font-bold tracking-wide text-fg-3">{panelLabels[2]}</span>
           <div className="mt-2 space-y-1.5">
             {profile.panels.right.slice(0, 4).map((panel) => (
               <span key={panel} className="block h-2.5 rounded bg-raised" title={panel} />
@@ -120,7 +120,7 @@ export function StudioModeWorkspacePreview({
         {hasBottom ? (
           <div className="col-span-3 border-t border-line bg-card/80 px-2 py-1.5">
             <div className="flex items-center gap-1">
-              <span className="mr-1 text-[0.5rem] font-black tracking-wide text-fg-3">
+              <span className="mr-1 text-xs font-bold tracking-wide text-fg-3">
                 {profile.panels.bottom.join(" / ").toUpperCase()}
               </span>
               <span className="h-2 flex-1 rounded bg-raised" />
@@ -133,21 +133,21 @@ export function StudioModeWorkspacePreview({
       {!compact ? (
         <div className="mt-3 grid gap-3 md:grid-cols-3">
           <div>
-            <p className="text-[0.65rem] font-black uppercase tracking-wide text-fg-3">{locale === "ko" ? "제작 흐름" : "Workflow"}</p>
+            <p className="text-xs font-bold uppercase tracking-wide text-fg-3">{locale === "ko" ? "제작 흐름" : "Workflow"}</p>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               {profile.workflow.map((item, index) => (
-                <span key={item.id} className="rounded-full border border-line bg-card px-2 py-1 text-[0.65rem] font-semibold text-fg-2">
+                <span key={item.id} className="rounded-full border border-line bg-card px-2 py-1 text-xs font-semibold text-fg-2">
                   {index + 1}. {item.label[locale]}
                 </span>
               ))}
             </div>
           </div>
           <div>
-            <p className="text-[0.65rem] font-black uppercase tracking-wide text-fg-3">{locale === "ko" ? "주요 도구" : "Key tools"}</p>
+            <p className="text-xs font-bold uppercase tracking-wide text-fg-3">{locale === "ko" ? "주요 도구" : "Key tools"}</p>
             <p className="mt-1.5 text-xs leading-5 text-fg-2">{profile.keyTools.map((tool) => tool[locale]).join(" · ")}</p>
           </div>
           <div>
-            <p className="text-[0.65rem] font-black uppercase tracking-wide text-fg-3">AI</p>
+            <p className="text-xs font-bold uppercase tracking-wide text-fg-3">AI</p>
             <p className="mt-1.5 text-xs leading-5 text-fg-2">
               {profile.aiActions.slice(0, 4).map((action) => action.replaceAll("-", " ")).join(" · ")}
             </p>

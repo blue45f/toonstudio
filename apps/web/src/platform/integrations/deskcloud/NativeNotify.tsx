@@ -158,7 +158,7 @@ export function NativeNotify() {
       >
         <Bell size={17} aria-hidden="true" />
         {unread > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 inline-flex min-w-[1.125rem] items-center justify-center rounded-full bg-accent px-1 py-0.5 text-[0.625rem] font-bold leading-none text-on-accent tabular-nums">
+          <span className="absolute -right-0.5 -top-0.5 inline-flex min-w-[1.125rem] items-center justify-center rounded-full bg-accent px-1 py-0.5 text-xs font-bold leading-none text-on-accent tabular-nums">
             {unread > 99 ? "99+" : unread}
           </span>
         )}

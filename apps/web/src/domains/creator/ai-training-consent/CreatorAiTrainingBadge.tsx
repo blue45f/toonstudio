@@ -70,7 +70,7 @@ export function CreatorAiTrainingBadge({
     <span
       data-ai-training={consent}
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[0.7rem] font-semibold",
+        "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold",
         TONE[consent],
         variant === "chip" && className,
       )}
@@ -85,7 +85,7 @@ export function CreatorAiTrainingBadge({
     <div className={cn("flex flex-col items-start gap-1.5", className)}>
       {chip}
       <p className="text-xs leading-relaxed text-fg-2">{copy.readerNote}</p>
-      <p className="text-[0.7rem] leading-relaxed text-fg-3">{getCreatorAiTrainingLimitNotice()}</p>
+      <p className="text-xs leading-relaxed text-fg-3">{getCreatorAiTrainingLimitNotice()}</p>
     </div>
   );
 }

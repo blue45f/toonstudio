@@ -84,8 +84,8 @@ export function StudioProjectStartPanel({ locale }: { readonly locale: StudioPro
     <section className="mt-7 min-w-0 rounded-3xl border border-line bg-panel/55 p-4 shadow-sm sm:p-6" aria-labelledby="studio-starting-point-title">
       <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <p className="text-[0.68rem] font-black uppercase tracking-[0.16em] text-accent">{translateCurrentStaticSourceText("domains.creator.studio.shell.StudioProjectStartPanel", "en", "START FROM WHAT YOU HAVE")}</p>
-          <h2 id="studio-starting-point-title" className="mt-1 break-words text-2xl font-black tracking-tight text-fg">
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-accent">{translateCurrentStaticSourceText("domains.creator.studio.shell.StudioProjectStartPanel", "en", "START FROM WHAT YOU HAVE")}</p>
+          <h2 id="studio-starting-point-title" className="mt-1 break-words text-2xl font-bold tracking-tight text-fg">
             {bt("지금 무엇을 가지고 있나요?", "What do you have right now?")}
           </h2>
           <p className="mt-1 max-w-3xl break-words text-sm leading-6 text-fg-3">
@@ -103,7 +103,7 @@ export function StudioProjectStartPanel({ locale }: { readonly locale: StudioPro
       />
 
       <div className="mt-5 min-w-0">
-        <p className="mb-2 break-words text-xs font-black text-fg-2">
+        <p className="mb-2 break-words text-xs font-bold text-fg-2">
           {bt("한 프로젝트에서 이어지는 전체 제작 흐름", "The complete flow inside one project")}
         </p>
         <StudioTaskFlow

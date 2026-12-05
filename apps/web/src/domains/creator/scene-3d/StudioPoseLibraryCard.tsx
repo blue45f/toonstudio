@@ -199,10 +199,10 @@ export function StudioPoseLibraryCard({
         className="flex w-full flex-col rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50"
       >
         {entry.figures === 2 ? <StudioPoseDuoThumbnail>{silhouette}</StudioPoseDuoThumbnail> : silhouette}
-        <span className="mt-1 block truncate text-[0.7rem] font-bold text-fg" aria-hidden>
+        <span className="mt-1 block truncate text-xs font-bold text-fg" aria-hidden>
           {entry.label}
         </span>
-        <span className="block truncate text-[0.62rem] text-fg-3" aria-hidden>
+        <span className="block truncate text-xs text-fg-3" aria-hidden>
           {entryMetaText(entry)}
         </span>
       </button>

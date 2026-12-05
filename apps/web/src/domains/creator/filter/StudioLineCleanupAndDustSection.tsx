@@ -13,7 +13,7 @@
  * - evidence_id: ev_0c6a677d38f821a7c782b943662be657510c27ee397e744fa128f63a1ca2d1fa
  */
 
-import { Eraser, Palette, PenLine, Sparkles, SunMedium, WandSparkles } from "lucide-react";
+import { Eraser, Palette, PenLine, Compass, SunMedium, Layers } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import {
@@ -325,7 +325,7 @@ export function StudioLineCleanupAndDustSection({
               }}
               className={cn(BUTTON_BASE, "border-line bg-card text-fg-2 hover:bg-raised")}
             >
-              <WandSparkles size={13} aria-hidden />
+              <Layers size={13} aria-hidden />
               휘도→투명도 변환
             </button>
           </div>
@@ -676,7 +676,7 @@ export function StudioLineCleanupAndDustSection({
               onClick={() => onExtractGradientStops?.(previewStops, moodPresetId)}
               className={cn(BUTTON_BASE, "border-line bg-card text-fg-2 hover:bg-raised")}
             >
-              <Sparkles size={13} aria-hidden />
+              <Compass size={13} aria-hidden />
               그라데이션 추출
             </button>
             <button

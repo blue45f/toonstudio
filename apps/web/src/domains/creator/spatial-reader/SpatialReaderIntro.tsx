@@ -1,4 +1,4 @@
-import { Box, FileJson, FolderOpen, Glasses, ImagePlus, ShieldCheck, Sparkles, type LucideIcon } from "lucide-react";
+import { Box, FileJson, FolderOpen, Glasses, ImagePlus, ShieldCheck, Compass, type LucideIcon } from "lucide-react";
 import { useState, type DragEvent } from "react";
 import { Link } from "react-router-dom";
 
@@ -73,7 +73,7 @@ function FilePickCard({
             <FolderOpen size={14} aria-hidden />
             {actionLabel}
           </span>
-          <span className="text-[0.72rem] text-fg-3">{bt("또는 여기로 끌어다 놓기", "or drop here")}</span>
+          <span className="text-xs text-fg-3">{bt("또는 여기로 끌어다 놓기", "or drop here")}</span>
         </span>
         <input
           type="file"
@@ -184,7 +184,7 @@ export function SpatialReaderIntro({
         <div className="flex flex-col justify-between gap-3 rounded-2xl border border-line bg-card/70 p-5">
           <div>
             <span aria-hidden className="grid size-11 place-items-center rounded-xl bg-accent-soft text-accent">
-              <Sparkles size={20} />
+              <Compass size={20} />
             </span>
             <p className="mt-3 text-sm font-semibold text-fg">{bt("파일이 없어도 괜찮아요", "No files? No problem")}</p>
             <p className="mt-1 text-xs leading-relaxed text-fg-2">
@@ -197,7 +197,7 @@ export function SpatialReaderIntro({
             disabled={busy}
             className={buttonClass({ size: "md", variant: "solid", className: "gap-1.5" })}
           >
-            <Sparkles size={15} aria-hidden />
+            <Compass size={15} aria-hidden />
             {bt("샘플 작품으로 체험하기", "Try the sample work")}
           </button>
         </div>

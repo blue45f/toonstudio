@@ -193,13 +193,13 @@ function PaletteOptions({
         <Pin size={15} className="shrink-0 text-accent" aria-hidden />
         <span className="min-w-0 flex-1">
           <span className="block font-semibold">위치 잠금</span>
-          <span className="block truncate text-[0.65rem] text-fg-3">
+          <span className="block truncate text-xs text-fg-3">
             {locks.position
               ? `${label} 순서를 고정해요`
               : `${label} 순서를 바꿀 수 있어요`}
           </span>
         </span>
-        <span aria-hidden className="text-[0.65rem] font-semibold">
+        <span aria-hidden className="text-xs font-semibold">
           {locks.position ? "켬" : "끔"}
         </span>
       </button>
@@ -218,13 +218,13 @@ function PaletteOptions({
         <LockKeyhole size={15} className="shrink-0 text-accent" aria-hidden />
         <span className="min-w-0 flex-1">
           <span className="block font-semibold">높이 잠금</span>
-          <span className="block truncate text-[0.65rem] text-fg-3">
+          <span className="block truncate text-xs text-fg-3">
             {locks.height
               ? "분할선 크기를 고정해요"
               : "분할선으로 높이를 조절해요"}
           </span>
         </span>
-        <span aria-hidden className="text-[0.65rem] font-semibold">
+        <span aria-hidden className="text-xs font-semibold">
           {locks.height ? "켬" : "끔"}
         </span>
       </button>

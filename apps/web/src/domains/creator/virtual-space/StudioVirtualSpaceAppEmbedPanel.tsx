@@ -46,8 +46,8 @@ function BuiltinTimerBody({ bt }: { readonly bt: Bilingual }) {
       <p className="text-center text-4xl font-bold tabular-nums" role="timer" aria-live="off">
         {formatStudioAppTimerClock(timer.remainingMs)}
       </p>
-      <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10" aria-hidden>
-        <div className="h-full rounded-full bg-emerald-400" style={{ width: `${Math.round(progress * 100)}%` }} />
+      <div className="mt-3 h-2 overflow-hidden rounded-full bg-on-scrim/10" aria-hidden>
+        <div className="h-full rounded-full bg-good-soft" style={{ width: `${Math.round(progress * 100)}%` }} />
       </div>
       {timer.finished
         ? <p className="mt-3 text-center text-xs font-semibold" role="status">{bt("⏰ 시간 끝! 잠시 쉬어가세요.", "⏰ Time's up! Take a short break.")}</p>
@@ -139,7 +139,7 @@ export function StudioVirtualSpaceAppEmbedPanel({ effect, worldId, locale = "ko"
           <>
             <iframe
               ref={iframeRef}
-              className="mt-3 h-72 w-full rounded-xl border border-line bg-white/5"
+              className="mt-3 h-72 w-full rounded-xl border border-line bg-on-scrim/5"
               sandbox={resolveStudioAppEmbedSandbox(target.allowApi)}
               src={target.src}
               title={title}

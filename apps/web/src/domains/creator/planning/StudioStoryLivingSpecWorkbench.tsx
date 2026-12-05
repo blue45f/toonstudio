@@ -8,7 +8,7 @@
  * - ⑤ 6관점 증분 원고 검수 드로어 (`StudioSixPerspectiveReviewDrawer`)
  * - ⑥ 컷 단위 승인 공유 상태 (승인 단계 & 읽기 전용 공유 링크 토글·영속화)
  */
-import { AlertTriangle, CheckCircle2, ClipboardCheck, FileText, Layers, Link2, RefreshCw, ShieldCheck, Sparkles, Table2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ClipboardCheck, FileText, Layers, Link2, RefreshCw, ShieldCheck, Compass, Table2 } from "lucide-react";
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 
 import { cn } from "@/shared/lib/utils";
@@ -394,7 +394,7 @@ export function StudioStoryLivingSpecWorkbench({
                   <FileText className="h-4 w-4 text-accent" aria-hidden />
                   스토리 텍스트
                 </h3>
-                {selectedCut ? <span className="rounded border border-line bg-card px-2 py-0.5 font-mono text-[11px] tabular-nums text-fg-2">{selectedCut.id.code}</span> : null}
+                {selectedCut ? <span className="rounded border border-line bg-card px-2 py-0.5 font-mono text-xs tabular-nums text-fg-2">{selectedCut.id.code}</span> : null}
               </div>
 
               {selectedCut ? (
@@ -465,8 +465,8 @@ export function StudioStoryLivingSpecWorkbench({
                           <td className="whitespace-nowrap px-2.5 py-2 font-semibold tabular-nums text-accent">{readiness.label}</td>
                           <td className="whitespace-nowrap px-2.5 py-2">
                             <div className="flex flex-wrap items-center gap-1">
-                              {drift?.isStale ? <span data-testid={`scenario-drift-badge-${cut.key}`} className="rounded border border-warn/40 bg-warn/10 px-1.5 py-0.5 text-[11px] font-semibold text-warn">컷 수정됨</span> : null}
-                              <span className="rounded border border-line bg-panel px-1.5 py-0.5 text-[11px] font-medium text-fg-2">{APPROVAL_LABEL_KO[approval?.status ?? "draft"]}</span>
+                              {drift?.isStale ? <span data-testid={`scenario-drift-badge-${cut.key}`} className="rounded border border-warn/40 bg-warn/10 px-1.5 py-0.5 text-xs font-semibold text-warn">컷 수정됨</span> : null}
+                              <span className="rounded border border-line bg-panel px-1.5 py-0.5 text-xs font-medium text-fg-2">{APPROVAL_LABEL_KO[approval?.status ?? "draft"]}</span>
                             </div>
                           </td>
                         </tr>
@@ -505,17 +505,17 @@ export function StudioStoryLivingSpecWorkbench({
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <button type="button" onClick={() => persistRecord((prev) => ({ ...prev, state: selectStoryNode(prev.state, cut.key) }))} className={`text-left ${FOCUS_RING}`}>
-                        <span className="font-mono text-[11px] font-semibold tabular-nums text-fg-3">{cut.id.code}</span>
+                        <span className="font-mono text-xs font-semibold tabular-nums text-fg-3">{cut.id.code}</span>
                         <h4 className="text-sm font-bold text-fg">{cut.title}</h4>
                       </button>
                       <div className="flex flex-wrap items-center gap-1.5">
                         {drift?.isStale ? (
-                          <span data-testid={`cut-card-drift-badge-${cut.key}`} className="inline-flex items-center gap-1 rounded-md border border-warn/40 bg-warn/10 px-2 py-0.5 text-[11px] font-bold text-warn">
+                          <span data-testid={`cut-card-drift-badge-${cut.key}`} className="inline-flex items-center gap-1 rounded-md border border-warn/40 bg-warn/10 px-2 py-0.5 text-xs font-bold text-warn">
                             <AlertTriangle className="h-3 w-3" aria-hidden />
                             컷 수정됨
                           </span>
                         ) : null}
-                        <span className="rounded-md border border-line bg-panel px-2 py-0.5 text-[11px] font-semibold tabular-nums text-accent">준비 {readiness.label}</span>
+                        <span className="rounded-md border border-line bg-panel px-2 py-0.5 text-xs font-semibold tabular-nums text-accent">준비 {readiness.label}</span>
                       </div>
                     </div>
                     <p className="text-xs leading-relaxed text-fg-2">{cut.summary}</p>
@@ -545,7 +545,7 @@ export function StudioStoryLivingSpecWorkbench({
                       </button>
                     </div>
                     {approval.shareLinkEnabled ? (
-                      <p data-testid={`cut-share-url-${cut.key}`} className="truncate rounded-lg border border-accent/35 bg-panel px-2.5 py-1.5 font-mono text-[11px] text-fg-2">
+                      <p data-testid={`cut-share-url-${cut.key}`} className="truncate rounded-lg border border-accent/35 bg-panel px-2.5 py-1.5 font-mono text-xs text-fg-2">
                         {approval.shareUrl}
                       </p>
                     ) : null}
@@ -575,7 +575,7 @@ export function StudioStoryLivingSpecWorkbench({
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel px-3 py-2 text-xs text-fg-2">
             <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
-              <Sparkles className="h-4 w-4 text-accent" aria-hidden />
+              <Compass className="h-4 w-4 text-accent" aria-hidden />
               AI 제안 승인, 수정 후 승인, 거절 결과가 프로젝트 스펙에 즉시 반영돼요.
             </span>
           </div>

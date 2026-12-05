@@ -205,7 +205,7 @@ export function StudioLiveCollaborationQuickControls({
                 <SlidersHorizontal size={14} strokeWidth={1.5} className="shrink-0 text-fg-2" aria-hidden />
                 <h3 className="text-xs font-semibold text-fg">집중 협업 보기</h3>
               </div>
-              <p className="mt-1 text-[11px] leading-relaxed break-keep text-fg-3">
+              <p className="mt-1 text-xs leading-relaxed break-keep text-fg-3">
                 원고 동기화는 유지하고 내 화면의 커서 밀도만 조절해요.
               </p>
             </div>
@@ -224,7 +224,7 @@ export function StudioLiveCollaborationQuickControls({
 
           <div className="space-y-3 p-3">
             <fieldset>
-              <legend className="text-[11px] font-medium text-fg-2">커서 표시 범위</legend>
+              <legend className="text-xs font-medium text-fg-2">커서 표시 범위</legend>
               <div className="mt-2 grid grid-cols-3 gap-2">
                 {(Object.keys(CURSOR_MODE_COPY) as StudioLiveCursorVisibilityMode[]).map(
                   (mode) => {
@@ -242,7 +242,7 @@ export function StudioLiveCollaborationQuickControls({
                             : CURSOR_MODE_COPY[mode].description
                         }
                         className={cn(
-                          "flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg border px-2 text-[11px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none",
+                          "flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg border px-2 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none",
                           selected
                             ? "border-accent/55 bg-accent-soft text-accent"
                             : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
@@ -277,7 +277,7 @@ export function StudioLiveCollaborationQuickControls({
               />
               <span className="min-w-0 flex-1">
                 <span className="block text-xs font-medium">실시간 획 트레일</span>
-                <span className="mt-0.5 block text-[11px] leading-relaxed text-fg-3">
+                <span className="mt-0.5 block text-xs leading-relaxed text-fg-3">
                   끄면 포인터만 표시해 저사양 기기와 대규모 세션의 렌더 비용을 줄여요.
                 </span>
               </span>
@@ -298,11 +298,11 @@ export function StudioLiveCollaborationQuickControls({
               <div className="flex items-center justify-between gap-2">
                 <h4
                   id={`${panelId}-participants`}
-                  className="text-[11px] font-medium text-fg-2"
+                  className="text-xs font-medium text-fg-2"
                 >
                   빠른 집중 따라가기
                 </h4>
-                <span className="text-[11px] tabular-nums text-fg-3">
+                <span className="text-xs tabular-nums text-fg-3">
                   {live.peers.length.toLocaleString("ko-KR")}명 접속
                 </span>
               </div>
@@ -325,7 +325,7 @@ export function StudioLiveCollaborationQuickControls({
                       >
                         <span
                           aria-hidden
-                          className="grid size-7 shrink-0 place-items-center rounded-full text-[11px] font-semibold text-[oklch(0.96_0.01_85)]"
+                          className="grid size-7 shrink-0 place-items-center rounded-full text-xs font-semibold text-[oklch(0.96_0.01_85)]"
                           style={{ backgroundColor: studioLiveParticipantColor(peer.sessionId) }}
                         >
                           {participantInitial(peer.displayName)}
@@ -334,12 +334,12 @@ export function StudioLiveCollaborationQuickControls({
                           <span className="block truncate text-xs font-medium">
                             {peer.displayName}
                           </span>
-                          <span className="mt-0.5 block truncate text-[11px] text-fg-3">
+                          <span className="mt-0.5 block truncate text-xs text-fg-3">
                             {roleLabel(peer.role)} · {peer.visibility === "active" ? "작업 중" : "자리 비움"}
                           </span>
                         </span>
                         {following ? (
-                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-[11px] font-medium text-on-accent">
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-on-accent">
                             <Check size={10} strokeWidth={1.75} aria-hidden /> 집중 중
                           </span>
                         ) : (
@@ -350,7 +350,7 @@ export function StudioLiveCollaborationQuickControls({
                   })}
                 </div>
               ) : (
-                <p className="mt-2 rounded-lg border border-dashed border-line px-3 py-3 text-[11px] leading-relaxed text-fg-3">
+                <p className="mt-2 rounded-lg border border-dashed border-line px-3 py-3 text-xs leading-relaxed text-fg-3">
                   다른 팀원이 접속하면 여기서 바로 따라갈 수 있어요.
                 </p>
               )}

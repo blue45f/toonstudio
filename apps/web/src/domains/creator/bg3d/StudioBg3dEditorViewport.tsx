@@ -32,7 +32,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
   const {
     THREE, OrbitControls, OrthographicCamera, PerspectiveCamera, TransformControls, View, Canvas, useThree, Aperture, Boxes, Camera, ChevronDown, CircleDashed, Copy, Crosshair, Eye,
     EyeOff, Globe, Hexagon, Home, Layers, LayoutTemplate, Loader2, LocateFixed, Lock, Magnet, Maximize2, Move, MoveDown, PencilLine, Redo2, RotateCcw, RotateCw, Ruler, Save, ScanLine,
-    Scissors, Trash2, SunMoon, Undo2, Unlock, Upload, WandSparkles, X, ZoomIn, ZoomOut, Suspense, useEffect, useEffectEvent, useCallback, useLayoutEffect, useRef, useState,
+    Scissors, Trash2, SunMoon, Undo2, Unlock, Upload, SlidersVertical, X, ZoomIn, ZoomOut, Suspense, useEffect, useEffectEvent, useCallback, useLayoutEffect, useRef, useState,
     Fragment, lazy, createPortal, flushSync, createStudioBg3dAiMethodReferenceCapture, COMPOSITE_CATEGORIES, COMPOSITE_CATEGORY_LABELS, COMPOSITE_PRESETS,
     instantiateCompositePreset, cloneBgCustomModelInstances, createBgCustomModelInstance, duplicateBgCustomModelInstance, isStudioBg3dThreeTwoBoneIkChainSupported,
     measureBg3dObjectSize, parseBg3dSceneWithModelsFromDataUrl, StudioBg3dThreeOperationError, clonePrimitives, createPrimitive, duplicatePrimitive, PRIMITIVE_DEFS, BG_SCENE_TEMPLATES,
@@ -298,7 +298,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                 data-studio-bg3d-viewport-highlighted-ids={[...selectedIds].filter((id: string) => primitiveById.has(id) || customModelById.has(id)).join(",")}
                 inert={immersiveSceneActive || undefined}
                 style={{ ...(viewportTransparent ? STUDIO_BG3D_TRANSPARENT_CHECKERBOARD_STYLE : undefined), touchAction: "none" }}
-                className={cx("relative aspect-video h-full max-h-full min-h-0 w-auto max-w-full overflow-hidden rounded-xl border border-line/80 shadow-[inset_0_0_0_1px_oklch(1_0_0/0.04)] lg:min-h-[360px]", !viewportTransparent && "bg-white")}
+                className={cx("relative aspect-video h-full max-h-full min-h-0 w-auto max-w-full overflow-hidden rounded-xl border border-line/80 shadow-[inset_0_0_0_1px_oklch(1_0_0/0.04)] lg:min-h-[360px]", !viewportTransparent && "bg-card")}
               >
                 {effectiveIsQuadView && (
                   <div className="absolute inset-0 grid grid-cols-2 grid-rows-2 divide-x divide-y divide-line/80">
@@ -753,7 +753,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                   </StudioToolHintTarget>
                   <StudioToolHintTarget hint={proSuiteHint} preferredSide="left">
                     <button type="button" aria-label="웹툰 프로 툴 열기" data-testid="bg3d-prosuite-quick-open" className={cx(VIEWPORT_BTN, activePanelTab === "view" && viewEditorSection === "prosuite" && "border-accent/60 bg-accent text-on-accent hover:bg-accent/90 hover:text-on-accent")} onClick={() => { handlePanelTabChange("view"); setViewEditorSection("prosuite"); }}>
-                      <WandSparkles size={16} aria-hidden />
+                      <SlidersVertical size={16} aria-hidden />
                     </button>
                   </StudioToolHintTarget>
                   </div>

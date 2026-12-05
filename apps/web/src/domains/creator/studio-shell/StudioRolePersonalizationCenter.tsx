@@ -15,7 +15,7 @@ import {
   Loader2,
   Search,
   Settings2,
-  Sparkles,
+  Compass,
   UsersRound,
   Workflow,
 } from "lucide-react";
@@ -202,7 +202,7 @@ function Card({
     <section className={cn("rounded-2xl border border-line bg-card p-4", className)}>
       <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-sm font-black text-fg">{title}</h3>
+          <h3 className="text-sm font-bold text-fg">{title}</h3>
           {description ? (
             <p className="mt-1 max-w-3xl text-xs leading-5 text-fg-2">{description}</p>
           ) : null}
@@ -684,9 +684,9 @@ export function StudioRolePersonalizationCenter({
         <div className="min-w-0">
           <div className="flex items-center gap-2 text-accent">
             <Workflow size={16} aria-hidden="true" />
-            <p className="text-[0.68rem] font-black uppercase tracking-[0.15em]">{translateCurrentStaticSourceText("domains.creator.studio.shell.StudioRolePersonalizationCenter", "en", "ROLE OPERATIONS")}</p>
+            <p className="text-xs font-bold uppercase tracking-[0.15em]">{translateCurrentStaticSourceText("domains.creator.studio.shell.StudioRolePersonalizationCenter", "en", "ROLE OPERATIONS")}</p>
           </div>
-          <h2 id="role-personalization-title" className="mt-2 text-xl font-black tracking-tight text-fg">
+          <h2 id="role-personalization-title" className="mt-2 text-xl font-bold tracking-tight text-fg">
             {localized(locale, "내 직무·업무 작업실", "My role and work workspace")}
           </h2>
           <p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">
@@ -743,7 +743,7 @@ export function StudioRolePersonalizationCenter({
             </button>
           )}
         >
-          <ol className="mb-4 grid grid-cols-4 gap-2 text-center text-[0.68rem] font-bold text-fg-3" aria-label={localized(locale, "온보딩 진행", "Onboarding progress")}>
+          <ol className="mb-4 grid grid-cols-4 gap-2 text-center text-xs font-bold text-fg-3" aria-label={localized(locale, "온보딩 진행", "Onboarding progress")}>
             {["직무", "전문 분야", "사용 목적", "공개 범위"].map((label, index) => (
               <li key={label} className={cn(
                 "rounded-full border px-2 py-1.5",
@@ -777,7 +777,7 @@ export function StudioRolePersonalizationCenter({
                         : "border-line bg-card hover:border-accent/35",
                     )}
                   >
-                    <span className={cn("text-sm font-black", selected ? "text-accent" : "text-fg")}>
+                    <span className={cn("text-sm font-bold", selected ? "text-accent" : "text-fg")}>
                       {creatorText(definition.label, locale)}
                     </span>
                     <span className="mt-2 block text-xs leading-5 text-fg-2">
@@ -868,7 +868,7 @@ export function StudioRolePersonalizationCenter({
                     <span className="block text-xs font-bold text-fg">
                       {localized(locale, ko, en)}
                     </span>
-                    <span className="mt-1 block text-[0.7rem] leading-5 text-fg-3">
+                    <span className="mt-1 block text-xs leading-5 text-fg-3">
                       {onboardingVisibility[key]
                         ? localized(locale, "공개 프로필에 표시돼요.", "Visible on your public profile.")
                         : localized(locale, "나와 프로젝트 내부에만 표시돼요.", "Private to you and project workflows.")}
@@ -904,7 +904,7 @@ export function StudioRolePersonalizationCenter({
                 disabled={!onboardingRole || onboardingSaving}
                 onClick={() => void completeOnboarding()}
               >
-                {onboardingSaving ? <Loader2 size={13} className="animate-spin" aria-hidden="true" /> : <Sparkles size={13} aria-hidden="true" />}
+                {onboardingSaving ? <Loader2 size={13} className="animate-spin" aria-hidden="true" /> : <Compass size={13} aria-hidden="true" />}
                 {localized(locale, "내 작업실 만들기", "Create my workspace")}
               </button>
             )}
@@ -921,7 +921,7 @@ export function StudioRolePersonalizationCenter({
             "This applies only to the current project and never changes team access or approval permissions.",
           )}
           action={activeDefinition ? (
-            <span className="rounded-full border border-accent/35 bg-accent-soft px-3 py-1 text-xs font-black text-accent">
+            <span className="rounded-full border border-accent/35 bg-accent-soft px-3 py-1 text-xs font-bold text-accent">
               {projectDocument.customRoleLabel || creatorText(activeDefinition.label, locale)}
             </span>
           ) : null}
@@ -1068,22 +1068,22 @@ export function StudioRolePersonalizationCenter({
                 <article key={`${item.kind}-${item.id}`} className="rounded-xl border border-line bg-panel p-3">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-sm font-black text-fg">{item.title}</p>
+                      <p className="text-sm font-bold text-fg">{item.title}</p>
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         {item.reasons.map((reason) => (
-                          <span key={reason} className="rounded-full border border-line px-2 py-0.5 text-[0.65rem] font-semibold text-fg-2">
+                          <span key={reason} className="rounded-full border border-line px-2 py-0.5 text-xs font-semibold text-fg-2">
                             {bi((WORK_REASON_LABELS[reason]).ko, (WORK_REASON_LABELS[reason]).en)}
                           </span>
                         ))}
                       </div>
                     </div>
-                    <span className="rounded-full bg-accent-soft px-2 py-1 text-[0.68rem] font-black text-accent">
+                    <span className="rounded-full bg-accent-soft px-2 py-1 text-xs font-bold text-accent">
                       {item.productionRole ? PRODUCTION_ROLE_LABELS[item.productionRole] : item.kind}
                     </span>
                   </div>
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
                     {item.due ? (
-                      <p className="flex items-center gap-1 text-[0.7rem] text-fg-3">
+                      <p className="flex items-center gap-1 text-xs text-fg-3">
                         <Clock3 size={12} aria-hidden="true" /> {item.due}
                       </p>
                     ) : <span />}
@@ -1130,10 +1130,10 @@ export function StudioRolePersonalizationCenter({
                     className="mt-0.5 size-4 accent-[var(--accent)]"
                   />
                   <span>
-                    <span className="block text-xs font-black text-fg">
+                    <span className="block text-xs font-bold text-fg">
                       {localized(locale, item.labelKo, item.labelEn)}
                     </span>
-                    <span className="mt-1 block text-[0.7rem] leading-5 text-fg-3">
+                    <span className="mt-1 block text-xs leading-5 text-fg-3">
                       {localized(locale, item.descriptionKo, item.descriptionEn)}
                     </span>
                   </span>
@@ -1189,10 +1189,10 @@ export function StudioRolePersonalizationCenter({
           <div className="grid gap-2 sm:grid-cols-2">
             {aiTools.map((tool) => (
               <Link key={tool.id} href={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.studio.shell.StudioRolePersonalizationCenter", "en", "{v0}&projectKey={v1}&role={v2}"), { v0: String(tool.href), v1: String(encodeURIComponent(projectKey)), v2: String(encodeURIComponent(activeRole ?? "creator")) })} className="rounded-xl border border-line bg-panel p-3 transition-colors hover:border-accent/35 hover:bg-raised">
-                <span className="text-xs font-black text-fg">
+                <span className="text-xs font-bold text-fg">
                   {localized(locale, tool.titleKo, tool.titleEn)}
                 </span>
-                <span className="mt-1 block text-[0.7rem] leading-5 text-fg-2">
+                <span className="mt-1 block text-xs leading-5 text-fg-2">
                   {localized(locale, tool.descriptionKo, tool.descriptionEn)}
                 </span>
               </Link>
@@ -1222,7 +1222,7 @@ export function StudioRolePersonalizationCenter({
                 </option>
               ))}
             </select>
-            <span className="mt-1.5 block text-[0.68rem] font-normal leading-5 text-fg-3">
+            <span className="mt-1.5 block text-xs font-normal leading-5 text-fg-3">
               {localized(locale, "개인·교육·스튜디오 맥락은 추천과 시작 동선만 바꾸며 권한이나 요금제를 자동 변경하지 않아요.", "Context changes recommendations and starting paths only; it never changes permissions or plans automatically.")}
             </span>
           </label>
@@ -1239,7 +1239,7 @@ export function StudioRolePersonalizationCenter({
               <option value="creator">{translateCurrentStaticSourceText("domains.creator.studio.shell.StudioRolePersonalizationCenter", "en", "Creator · ")}{localized(locale, "균형형", "balanced")}</option>
               <option value="production">{translateCurrentStaticSourceText("domains.creator.studio.shell.StudioRolePersonalizationCenter", "en", "Production · ")}{localized(locale, "고밀도", "high density")}</option>
             </select>
-            <span className="mt-1.5 block text-[0.68rem] font-normal leading-5 text-fg-3">
+            <span className="mt-1.5 block text-xs font-normal leading-5 text-fg-3">
               {localized(locale, "현재 환경·경험·목적 기준 추천", "Recommended for your current context, experience and goals")}:{" "}
               <strong className="text-fg-2">
                 {recommendedGlobalWorkspaceMode === "guided" ? "Guided" : recommendedGlobalWorkspaceMode === "production" ? "Production" : "Creator"}
@@ -1258,7 +1258,7 @@ export function StudioRolePersonalizationCenter({
               <option value="solo">{localized(locale, "Solo · 혼자 작업 중심", "Solo · personal-first")}</option>
               <option value="team">{localized(locale, "Team · 협업 동선 우선", "Team · collaboration-first")}</option>
             </select>
-            <span className="mt-1.5 block text-[0.68rem] font-normal leading-5 text-fg-3">
+            <span className="mt-1.5 block text-xs font-normal leading-5 text-fg-3">
               {localized(locale, "계정 종류를 바꾸지 않아요. 실제 팀 프로젝트에서는 필요한 협업 UI가 항상 다시 표시돼요.", "This does not change your account type. Actual team projects always restore the collaboration UI they require.")}
             </span>
           </label>
@@ -1284,7 +1284,7 @@ export function StudioRolePersonalizationCenter({
       </Card>
 
       <details className="rounded-2xl border border-line bg-card p-4">
-        <summary className="cursor-pointer list-none text-sm font-black text-fg">
+        <summary className="cursor-pointer list-none text-sm font-bold text-fg">
           <span className="inline-flex items-center gap-2">
             <UsersRound size={16} className="text-accent" aria-hidden="true" />
             {localized(locale, "팀 역할 추천·창작자 찾기", "Team role recommendations and creator search")}
@@ -1300,12 +1300,12 @@ export function StudioRolePersonalizationCenter({
             {teamRecommendations.map((recommendation) => (
               <article key={`${recommendation.userId}-${recommendation.productionRole}`} className="rounded-xl border border-line bg-panel p-3">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-black text-fg">{recommendation.name}</p>
-                  <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[0.65rem] font-black text-accent">
+                  <p className="text-xs font-bold text-fg">{recommendation.name}</p>
+                  <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent">
                     {PRODUCTION_ROLE_LABELS[recommendation.productionRole]}
                   </span>
                 </div>
-                <p className="mt-2 text-[0.7rem] leading-5 text-fg-2">
+                <p className="mt-2 text-xs leading-5 text-fg-2">
                   {recommendation.reasons.join(" · ")}
                 </p>
               </article>
@@ -1376,14 +1376,14 @@ export function StudioRolePersonalizationCenter({
               const roleLabel = publicCandidateRoleLabel(candidate, locale);
               return (
                 <Link key={candidate.userId} href={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.studio.shell.StudioRolePersonalizationCenter", "en", "/users/{v0}"), { v0: String(encodeURIComponent(candidate.userId)) })} className="rounded-xl border border-line bg-panel p-3 transition-colors hover:border-accent/35">
-                  <p className="text-xs font-black text-fg">{candidate.name}</p>
+                  <p className="text-xs font-bold text-fg">{candidate.name}</p>
                   {roleLabel ? (
-                    <p className="mt-1 text-[0.7rem] font-semibold text-accent">
+                    <p className="mt-1 text-xs font-semibold text-accent">
                       {roleLabel}
                     </p>
                   ) : null}
                   {candidate.roleProfile.specialties.length > 0 ? (
-                    <p className="mt-2 line-clamp-2 text-[0.68rem] leading-5 text-fg-3">
+                    <p className="mt-2 line-clamp-2 text-xs leading-5 text-fg-3">
                       {candidate.roleProfile.specialties
                         .map((id) => CREATOR_SPECIALTY_DEFINITIONS.find((entry) => entry.id === id))
                         .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry))
@@ -1404,7 +1404,7 @@ export function StudioRolePersonalizationCenter({
       </details>
 
       <details className="rounded-2xl border border-line bg-card p-4">
-        <summary className="cursor-pointer list-none text-sm font-black text-fg">
+        <summary className="cursor-pointer list-none text-sm font-bold text-fg">
           {localized(locale, "공개 범위·개인정보 설정", "Public visibility and privacy")}
         </summary>
         <p className="mt-2 text-xs leading-5 text-fg-2">

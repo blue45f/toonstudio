@@ -109,14 +109,14 @@ export function PriceTransitionTimeline({
               <li key={event.id} className="flex flex-wrap items-start justify-between gap-2 py-3 first:pt-2 last:pb-1">
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-[0.68rem] font-semibold", badge.tone)}>
+                    <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold", badge.tone)}>
                       {badge.label}
                     </span>
-                    <span className="inline-flex items-center gap-1 font-display text-[0.7rem] text-fg-3 tnum">
+                    <span className="inline-flex items-center gap-1 font-display text-xs text-fg-3 tnum">
                       <Clock size={11} aria-hidden="true" />
                       {event.observedAt}
                     </span>
-                    <span className="text-[0.7rem] text-fg-3">
+                    <span className="text-xs text-fg-3">
                       {event.previousLabel} → <strong className="font-semibold text-fg">{event.currentLabel}</strong>
                     </span>
                   </div>
@@ -141,7 +141,7 @@ export function PriceTransitionTimeline({
         </ol>
       )}
 
-      <p className="mt-2.5 border-t border-line/50 pt-2 text-[0.66rem] leading-relaxed text-fg-3 [word-break:keep-all]">
+      <p className="mt-2.5 border-t border-line/50 pt-2 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
         ※ 스냅샷 비교로 감지된 이용 방식(무료·기다무·유료·완결) 변동 기록이에요. 실제 프로모션과 단가는 제공 플랫폼에서 최종 확인하세요.
       </p>
     </section>

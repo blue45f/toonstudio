@@ -7,7 +7,7 @@ import {
   Maximize2,
   Search,
   ShieldCheck,
-  Sparkles,
+  Compass,
   Tags,
   X,
 } from "lucide-react";
@@ -75,7 +75,7 @@ export function ReferenceDetailDialog({
   const asset = item.asset;
   return (
     <div className="fixed inset-0 z-[70] grid place-items-center p-3 sm:p-6">
-      <button type="button" aria-label="상세 보기 닫기" tabIndex={-1} onClick={onClose} className="absolute inset-0 bg-black/75 backdrop-blur-sm" />
+      <button type="button" aria-label="상세 보기 닫기" tabIndex={-1} onClick={onClose} className="absolute inset-0 bg-scrim/75 backdrop-blur-sm" />
       <div
         ref={dialogRef}
         role="dialog"
@@ -84,7 +84,7 @@ export function ReferenceDetailDialog({
         tabIndex={-1}
         className="relative grid max-h-[92vh] w-full max-w-6xl overflow-hidden rounded-3xl border border-line bg-canvas shadow-2xl outline-none lg:grid-cols-[minmax(0,1.2fr)_minmax(22rem,0.8fr)]"
       >
-        <button ref={closeRef} type="button" aria-label="닫기" onClick={onClose} className="absolute right-4 top-4 z-10 grid size-11 place-items-center rounded-full border border-white/20 bg-black/70 text-white backdrop-blur focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
+        <button ref={closeRef} type="button" aria-label="닫기" onClick={onClose} className="absolute right-4 top-4 z-10 grid size-11 place-items-center rounded-full border border-on-scrim/20 bg-scrim/70 text-on-scrim backdrop-blur focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
           <X size={19} aria-hidden="true" />
         </button>
         <div className="flex min-h-[22rem] flex-col bg-raised lg:min-h-0">
@@ -127,7 +127,7 @@ export function ReferenceDetailDialog({
         <div className="min-h-0 overflow-y-auto p-5 sm:p-7">
           <div className="flex flex-wrap gap-2 pr-12">
             <CountBadge><ShieldCheck size={13} aria-hidden="true" /> CC0 공개 도메인</CountBadge>
-            {asset?.isHighlight ? <CountBadge><Sparkles size={13} aria-hidden="true" /> Met 대표작</CountBadge> : null}
+            {asset?.isHighlight ? <CountBadge><Compass size={13} aria-hidden="true" /> Met 대표작</CountBadge> : null}
           </div>
           <h2 id="reference-detail-title" className="mt-5 break-words text-2xl font-bold leading-tight text-fg">{item.title}</h2>
           <p className="mt-3 text-sm leading-6 text-fg-2">
@@ -221,7 +221,7 @@ export function ReferenceComparisonDialog({
   useModalFocus({ dialogRef, initialFocusRef: closeRef, onClose, returnFocus });
   return (
     <div className="fixed inset-0 z-[75] grid place-items-center p-3 sm:p-6">
-      <button type="button" aria-label="비교 닫기" tabIndex={-1} onClick={onClose} className="absolute inset-0 bg-black/75 backdrop-blur-sm" />
+      <button type="button" aria-label="비교 닫기" tabIndex={-1} onClick={onClose} className="absolute inset-0 bg-scrim/75 backdrop-blur-sm" />
       <div
         ref={dialogRef}
         role="dialog"
@@ -251,7 +251,7 @@ export function ReferenceComparisonDialog({
                 <button type="button" aria-label={`${item.title} 상세 보기`} className="block w-full" onClick={() => onOpenDetail(item)}>
                   <AssetImage item={item} className="aspect-square w-full rounded-xl p-2" eager />
                 </button>
-                <button type="button" aria-label={`${item.title} 비교에서 제거`} onClick={() => onRemove(item.id)} className="absolute right-5 top-5 grid size-8 place-items-center rounded-full bg-black/70 text-white">
+                <button type="button" aria-label={`${item.title} 비교에서 제거`} onClick={() => onRemove(item.id)} className="absolute right-5 top-5 grid size-8 place-items-center rounded-full bg-scrim/70 text-on-scrim">
                   <X size={14} aria-hidden="true" />
                 </button>
               </div>

@@ -643,7 +643,7 @@ export function StudioShellFloatingTarget({
   };
   const actionClass = cn(
     "inline-flex min-h-8 items-center justify-center gap-1 rounded-md px-2",
-    "text-[0.68rem] font-bold text-fg-2 hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-45",
+    "text-xs font-bold text-fg-2 hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-45",
     STUDIO_FOCUS_RING,
   );
 
@@ -653,7 +653,7 @@ export function StudioShellFloatingTarget({
         ref={dockGuide}
         aria-hidden="true"
         data-studio-shell-floating-dock-guide={surfaceId}
-        className="pointer-events-none fixed place-items-center rounded-xl border-2 border-dashed border-accent bg-accent-soft/20 px-3 text-xs font-black text-accent shadow-xl backdrop-blur-sm"
+        className="pointer-events-none fixed place-items-center rounded-xl border-2 border-dashed border-accent bg-accent-soft/20 px-3 text-xs font-bold text-accent shadow-xl backdrop-blur-sm"
         style={{ display: "none", zIndex: 119 }}
       />
       <div
@@ -687,7 +687,7 @@ export function StudioShellFloatingTarget({
           title="화면 가장자리에 도킹"
           disabled={layout.positionLocked}
           className={cn(
-            "h-8 max-w-20 rounded-md border border-line bg-card px-1 text-[0.65rem] font-bold text-fg-2",
+            "h-8 max-w-20 rounded-md border border-line bg-card px-1 text-xs font-bold text-fg-2",
             STUDIO_FOCUS_RING,
           )}
           onChange={(event) => setDock(event.target.value as StudioFloatingSurfaceDock)}

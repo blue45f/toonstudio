@@ -270,7 +270,7 @@ export function AuthMenu({
                 aria-hidden="true"
               />
             </div>
-            <p className="mt-2 text-[0.68rem] font-medium text-fg-3">
+            <p className="mt-2 text-xs font-medium text-fg-3">
               {translateCurrentStaticSourceText(
                 "domains.auth.components.auth.menu",
                 "ko",
@@ -278,7 +278,7 @@ export function AuthMenu({
               )}
             </p>
           </div>
-          <DropdownMenu.Label className="px-3 pb-1 pt-2 font-display text-[0.62rem] font-bold uppercase tracking-[0.14em] text-fg-3">
+          <DropdownMenu.Label className="px-3 pb-1 pt-2 font-display text-xs font-bold uppercase tracking-[0.14em] text-fg-3">
             {translateCurrentStaticSourceText(
               "domains.auth.components.auth.menu",
               "ko",
@@ -324,7 +324,7 @@ export function AuthMenu({
                 )}
               </span>
               {unreadMessageCount > 0 ? (
-                <span className="ml-auto min-w-5 rounded-full bg-accent px-1.5 py-0.5 text-center text-[0.65rem] font-bold text-on-accent">
+                <span className="ml-auto min-w-5 rounded-full bg-accent px-1.5 py-0.5 text-center text-xs font-bold text-on-accent">
                   {unreadMessageCount > 99 ? "99+" : unreadMessageCount}
                 </span>
               ) : null}

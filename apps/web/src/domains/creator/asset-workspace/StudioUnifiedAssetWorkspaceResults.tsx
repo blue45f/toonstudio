@@ -4,7 +4,7 @@ import {
   Heart,
   Image as ImageIcon,
   Plus,
-  Sparkles,
+  Compass,
 } from "lucide-react";
 
 import { StudioUnifiedAssetPreviewSurface } from "../StudioUnifiedAssetPreviewSurface";
@@ -69,7 +69,7 @@ export function StudioUnifiedAssetWorkspaceResults({
               {bi("조건 넓히기", "Broaden search")}
             </button>
             <button type="button" onClick={onOpenAi}>
-              <Sparkles size={14} aria-hidden="true" />
+              <Compass size={14} aria-hidden="true" />
               {bi("AI 도구에서 만들기", "Create with AI tools")}
             </button>
           </div>

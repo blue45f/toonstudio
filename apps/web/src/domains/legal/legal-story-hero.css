@@ -1,0 +1,6 @@
+/* PublicStoryHero 캡션·보조 문구·에디션 표기 최소 12px(0.75rem) 가독성 보장 */
+.legal-story-hero-page .public-story-hero__figure figcaption,
+.legal-story-hero-page .public-story-hero__figure figcaption small,
+.legal-story-hero-page .public-story-hero__edition {
+  font-size: 0.75rem;
+}

@@ -1,4 +1,4 @@
-import { Lightbulb, LockKeyhole, Sparkles } from "lucide-react";
+import { Lightbulb, LockKeyhole, Compass } from "lucide-react";
 import {
   Suspense,
   lazy,
@@ -296,8 +296,8 @@ export function StudioToolHintBubble({
         <div className="min-w-0">
           <p className="truncate text-[0.8125rem] font-bold leading-tight text-fg">{hint.title}</p>
           {richCoachAvailable ? (
-            <span className="mt-1 inline-flex items-center gap-1 text-[0.65rem] font-semibold uppercase tracking-[0.1em] text-accent">
-              <Sparkles size={10} strokeWidth={1.8} aria-hidden />
+            <span className="mt-1 inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.1em] text-accent">
+              <Compass size={10} strokeWidth={1.8} aria-hidden />
               {coachExpanded ? "동작 미리보기" : "잠시 머물러 미리보기"}
             </span>
           ) : null}
@@ -305,7 +305,7 @@ export function StudioToolHintBubble({
         {hint.shortcut ? (
           <kbd
             data-studio-kbd="true"
-            className="shrink-0 rounded-md border border-line/70 bg-canvas/75 px-1.5 py-0.5 text-[0.625rem] font-semibold tabular-nums text-fg-2 shadow-[inset_0_1px_0_oklch(0.97_0.01_85/0.06)]"
+            className="shrink-0 rounded-md border border-line/70 bg-canvas/75 px-1.5 py-0.5 text-xs font-semibold tabular-nums text-fg-2 shadow-[inset_0_1px_0_oklch(0.97_0.01_85/0.06)]"
           >
             {hint.shortcut}
           </kbd>
@@ -341,7 +341,7 @@ export function StudioToolHintBubble({
       {unavailableReason ? (
         <div
           data-studio-tool-hint-unavailable="true"
-          className="mt-2 flex items-start gap-1.5 rounded-md border border-warn/35 bg-warn/10 px-2 py-1.5 text-[0.7rem] leading-relaxed"
+          className="mt-2 flex items-start gap-1.5 rounded-md border border-warn/35 bg-warn/10 px-2 py-1.5 text-xs leading-relaxed"
         >
           <LockKeyhole size={12} strokeWidth={1.9} className="mt-0.5 shrink-0 text-warn" aria-hidden />
           <span className="shrink-0 font-bold text-warn">사용 조건</span>
@@ -352,7 +352,7 @@ export function StudioToolHintBubble({
       {coachExpanded && hint.tip ? (
           <div
             data-studio-tool-hint-tip="true"
-            className="mt-2 flex items-start gap-1.5 rounded-md border border-accent/20 bg-accent-soft/50 px-2 py-1.5 text-[0.7rem] leading-relaxed text-fg-2"
+            className="mt-2 flex items-start gap-1.5 rounded-md border border-accent/20 bg-accent-soft/50 px-2 py-1.5 text-xs leading-relaxed text-fg-2"
           >
             <Lightbulb size={12} strokeWidth={1.8} className="mt-0.5 shrink-0 text-accent" aria-hidden />
             <span>{hint.tip}</span>

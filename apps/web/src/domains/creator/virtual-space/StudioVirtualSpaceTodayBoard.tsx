@@ -88,7 +88,7 @@ export function StudioVirtualSpaceTodayBoard({
           <Pin size={13} aria-hidden />
           {bt("팀 공지 게시판", "Team bulletin")}
         </strong>
-        <span className="text-[11px] text-fg-2">{bulletins.length}</span>
+        <span className="text-xs text-fg-2">{bulletins.length}</span>
       </div>
       {bulletins.length > 0 ? (
         <ul className="space-y-1.5">
@@ -96,11 +96,11 @@ export function StudioVirtualSpaceTodayBoard({
             <li key={item.id} className={`flex items-start justify-between gap-2 rounded-lg border p-2 ${item.pinned ? "border-accent bg-raised" : "border-line bg-card"}`}>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5">
-                  {item.pinned ? <span className="rounded bg-accent-soft px-1.5 py-0.5 text-[10px] font-semibold text-accent">{en ? "Pinned" : "고정"}</span> : null}
+                  {item.pinned ? <span className="rounded bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent">{en ? "Pinned" : "고정"}</span> : null}
                   <strong className="truncate text-xs text-fg">{item.title}</strong>
                 </div>
-                {item.body ? <p className="mt-0.5 text-[11px] text-fg-2">{item.body}</p> : null}
-                <small className="text-[11px] text-fg-3">{item.authorName}</small>
+                {item.body ? <p className="mt-0.5 text-xs text-fg-2">{item.body}</p> : null}
+                <small className="text-xs text-fg-3">{item.authorName}</small>
               </div>
               {canEditBoard && (onToggleBulletinPinned || onRemoveBulletin) ? (
                 <div className="flex shrink-0 items-center gap-1">
@@ -133,7 +133,7 @@ export function StudioVirtualSpaceTodayBoard({
           ))}
         </ul>
       ) : (
-        <p className="text-[11px] text-fg-2">{bt("고정된 팀 공지가 없어요. 마감 공지나 검수 요청을 남겨 보세요.", "No team notices yet. Post a deadline reminder or review note.")}</p>
+        <p className="text-xs text-fg-2">{bt("고정된 팀 공지가 없어요. 마감 공지나 검수 요청을 남겨 보세요.", "No team notices yet. Post a deadline reminder or review note.")}</p>
       )}
       {canEditBoard && onAddBulletin ? (
         <form

@@ -4,7 +4,7 @@
  */
 
 import { useMemo, useState } from "react";
-import { ArrowRightLeft, CheckCircle2, FileSignature, Scale, Sparkles } from "lucide-react";
+import { ArrowRightLeft, CheckCircle2, FileSignature, Scale, Compass } from "lucide-react";
 
 import {
   INITIAL_CREW_SEAT_CONTRACT_RECORDS,
@@ -68,7 +68,7 @@ export function ProductionCrewWorkloadContractMatrixSuite() {
       action={
         <div className="flex flex-wrap items-center gap-2">
           <ProductionPill tone="accent">
-            <Sparkles className="mr-1 inline size-3" aria-hidden="true" />
+            <Compass className="mr-1 inline size-3" aria-hidden="true" />
             {bt("ClickUp · Wishket 역공학", "ClickUp · Wishket Internalized")}
           </ProductionPill>
           <ProductionPill tone={summary.readinessScore >= 90 ? "success" : "warning"}>
@@ -134,7 +134,7 @@ export function ProductionCrewWorkloadContractMatrixSuite() {
         <div className="overflow-x-auto rounded-xl border border-line bg-panel p-3">
           <table className="w-full min-w-[46rem] border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-line text-[0.6875rem] text-fg-3">
+              <tr className="border-b border-line text-xs text-fg-3">
                 <th className="py-2 pr-3">{bt("역할 좌석 · 작업자", "Role Seat & Member")}</th>
                 <th className="px-2 py-2">{bt("주간 배정 / 상한 컷", "Assigned / Max Cuts")}</th>
                 <th className="px-2 py-2">{bt("공식 크레딧 표기", "Public Credit Role")}</th>
@@ -161,7 +161,7 @@ export function ProductionCrewWorkloadContractMatrixSuite() {
                       <p className="font-bold text-fg">
                         {bt(seat.roleTitleKo, seat.roleTitleEn)}
                       </p>
-                      <p className="text-[0.6875rem] text-fg-3">
+                      <p className="text-xs text-fg-3">
                         {bt(seat.assigneeNameKo, seat.assigneeNameEn)}
                       </p>
                     </td>
@@ -183,7 +183,7 @@ export function ProductionCrewWorkloadContractMatrixSuite() {
                       {bt(seat.creditAttributionRoleKo, seat.creditAttributionRoleEn)}
                     </td>
                     <td className="px-2 py-2.5">
-                      <span className="inline-flex items-center gap-1 text-[0.6875rem] text-fg-2">
+                      <span className="inline-flex items-center gap-1 text-xs text-fg-2">
                         <Scale className="size-3 text-accent" aria-hidden="true" />
                         {seat.contractType} ·{" "}
                         {seat.secondaryRightsSeparated
@@ -196,7 +196,7 @@ export function ProductionCrewWorkloadContractMatrixSuite() {
                         type="button"
                         data-testid={`toggle-contract-btn-${seat.seatId}`}
                         onClick={() => handleToggleContractSigned(seat.seatId)}
-                        className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[0.6875rem] font-bold transition-colors ${
+                        className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors ${
                           seat.standardContractSigned
                             ? "border-good/40 bg-good/10 text-good"
                             : "border-warn/40 bg-warn/10 text-warn"
@@ -215,7 +215,7 @@ export function ProductionCrewWorkloadContractMatrixSuite() {
                         )}
                       </button>
                     </td>
-                    <td className="pl-2 py-2.5 text-[0.6875rem] leading-4 text-fg-2">
+                    <td className="pl-2 py-2.5 text-xs leading-4 text-fg-2">
                       {bt(seat.advisoryKo, seat.advisoryEn)}
                     </td>
                   </tr>

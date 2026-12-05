@@ -147,13 +147,13 @@ export function PlayPage() {
             key={item.id}
             type="button"
             onClick={() => openGame(item.id, item.id === "sketch-sprint" ? today : undefined)}
-            className="flex min-h-11 flex-col items-start rounded-xl border border-line bg-panel p-3 text-left transition-colors hover:border-accent/50 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="flex min-h-11 flex-col items-start rounded-xl bg-raised/65 p-3 text-left transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             <span className="text-xs font-semibold text-fg-3">{item.step}</span>
             <strong className="mt-1 flex items-center gap-1 text-xs font-bold text-fg break-words [overflow-wrap:anywhere]">
               {item.title} <ArrowRight size={13} aria-hidden />
             </strong>
-            <span className="mt-1 text-[0.7rem] leading-relaxed text-fg-3 break-words [overflow-wrap:anywhere]">{item.desc}</span>
+            <span className="mt-1 text-xs leading-relaxed text-fg-3 break-words [overflow-wrap:anywhere]">{item.desc}</span>
           </button>
         ))}
       </div>
@@ -205,7 +205,7 @@ export function PlayPage() {
       {warning && <p className="play-warning" role="status">{warning}</p>}
       <p className="sr-only" role="status">{filtered.length}개 콘텐츠</p>
       <ul className="play-card-grid">{filtered.map((game, index) => <li key={game.id} {...introItemProps(index)}><article className="play-content-card">
-        <button type="button" className="play-card-open" onClick={() => openGame(game.id)}><div className="play-card-art"><PlayArtwork kind={game.id} /><span className="play-card-index">{String(index + 1).padStart(2, "0")}</span>{game.localOnly && <span className="play-local-badge">LOCAL CREATIVE</span>}</div><div className="play-card-body"><div className="play-card-category"><span>{game.category}</span><span><Clock3 size={12} />{game.duration ?? "3–5분"}</span></div><h3>{game.label}<ArrowRight size={17} /></h3><p>{game.tagline}</p><span className="play-card-mode">{game.localOnly ? "서버 호출 없는 창작 · 결과물/기록 보관" : game.usesCamera ? "카메라·음성 선택 사용 · 버튼 지원" : "웹툰 카탈로그 기반 미니게임"}</span></div></button>
+        <button type="button" className="play-card-open" onClick={() => openGame(game.id)}><div className="play-card-art bg-scrim"><PlayArtwork kind={game.id} /><span className="play-card-index text-on-scrim/90">{String(index + 1).padStart(2, "0")}</span>{game.localOnly && <span className="play-local-badge text-on-scrim">로컬 창작</span>}</div><div className="play-card-body"><div className="play-card-category"><span>{game.category}</span><span><Clock3 size={12} />{game.duration ?? "3–5분"}</span></div><h3>{game.label}<ArrowRight size={17} /></h3><p>{game.tagline}</p><span className="play-card-mode">{game.localOnly ? "서버 호출 없는 창작 · 결과물/기록 보관" : game.usesCamera ? "카메라·음성 선택 사용 · 버튼 지원" : "웹툰 카탈로그 기반 미니게임"}</span></div></button>
         <button type="button" className="play-card-favorite" aria-label={`${game.label} 즐겨찾기`} aria-pressed={journal.favorites.includes(game.id)} onClick={() => toggleFavorite(game.id)}><Heart size={17} fill={journal.favorites.includes(game.id) ? "currentColor" : "none"} /></button>
       </article></li>)}</ul>
       {!filtered.length && <div className="play-empty"><Search size={28} /><h3>{tab === "favorites" ? playStatusText("play.status.page.favoritesEmpty", "좋아하는 콘텐츠를 모아 보세요.") : playStatusText("play.status.page.searchEmpty", "검색한 콘텐츠가 없어요.")}</h3><p>{tab === "favorites" ? "카드의 하트 버튼을 누르면 여기에 모여요." : "다른 검색어나 분류로 새 놀이를 찾아 보세요."}</p><button type="button" className="play-button" onClick={() => { setTab("all"); setQuery(""); const next = new URLSearchParams(params); next.delete("tab"); next.delete("q"); next.delete("game"); setParams(next, { replace: true }); }}>전체 콘텐츠 보기</button></div>}

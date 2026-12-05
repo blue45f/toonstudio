@@ -273,17 +273,17 @@ export function StudioAtelierBrandRegistryPanel(
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent [word-break:keep-all]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent [word-break:keep-all]">
               <Layers className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {pick("10대 고유 브랜드 정본", "10 Proprietary Brands")}
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full border border-line-strong bg-card px-2.5 py-0.5 font-mono text-[11px] font-semibold text-fg-2 tabular-nums">
+            <span className="inline-flex items-center gap-1 rounded-full border border-line-strong bg-card px-2.5 py-0.5 font-mono text-xs font-semibold text-fg-2 tabular-nums">
               <FolderGit2 className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
               {`${BRAND_REGISTRY_MEASURED_AT} · ${BRAND_REGISTRY_BASELINE_COMMIT}`}
             </span>
             <span
               data-testid="brand-header-verdict-badge"
-              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold [word-break:keep-all] ${verdictMeta.badgeClass}`}
+              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold [word-break:keep-all] ${verdictMeta.badgeClass}`}
             >
               {auditResult.verdict === "clean" ? (
                 <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -343,7 +343,7 @@ export function StudioAtelierBrandRegistryPanel(
             <Search className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             {pick("실시간 파일명 · 패키지명 · UI 라벨 브랜드 클린 검사기", "Live Path, Package & UI Label Brand Guard")}
           </label>
-          <span className="font-mono text-[11px] text-fg-2 tabular-nums">
+          <span className="font-mono text-xs text-fg-2 tabular-nums">
             {pick(`규칙 ${EXTERNAL_NAME_DETECTION_RULES.length}종 · 판별 문맥 ${auditResult.resolvedContext}`, `${EXTERNAL_NAME_DETECTION_RULES.length} rules · context ${auditResult.resolvedContext}`)}
           </span>
         </div>
@@ -388,7 +388,7 @@ export function StudioAtelierBrandRegistryPanel(
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 border-t border-line pt-2.5">
-          <span className="text-[11px] font-semibold text-fg-2 [word-break:keep-all]">{pick("빠른 시험:", "Quick probes:")}</span>
+          <span className="text-xs font-semibold text-fg-2 [word-break:keep-all]">{pick("빠른 시험:", "Quick probes:")}</span>
           {BRAND_AUDIT_SAMPLE_PROBES.map((probe) => (
             <button
               key={probe.id}
@@ -410,7 +410,7 @@ export function StudioAtelierBrandRegistryPanel(
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-bold [word-break:keep-all]">{isEn ? verdictMeta.en : verdictMeta.ko}</span>
-            <span className="font-mono text-[11px] tabular-nums">
+            <span className="font-mono text-xs tabular-nums">
               {auditResult.exemptionReason
                 ? `exemption=${auditResult.exemptionReason}`
                 : pick(`검출 ${auditResult.findings.length}건`, `${auditResult.findings.length} finding(s)`)}
@@ -435,21 +435,21 @@ export function StudioAtelierBrandRegistryPanel(
                 >
                   <div className="space-y-0.5">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="rounded border border-line-strong bg-raised px-1.5 py-0.5 font-mono text-[10px] font-bold">{finding.ruleId}</span>
-                      <code className="font-mono text-[11px] font-semibold">{finding.matchedToken}</code>
+                      <span className="rounded border border-line-strong bg-raised px-1.5 py-0.5 font-mono text-xs font-bold">{finding.ruleId}</span>
+                      <code className="font-mono text-xs font-semibold">{finding.matchedToken}</code>
                       <ArrowRight className="h-3 w-3 text-fg-3" aria-hidden="true" />
                       <span className="font-bold text-accent">{finding.recommendedBrandName}</span>
                     </div>
-                    <p className="text-[11px] text-fg-2">{isEn ? finding.rationaleEn : finding.rationaleKo}</p>
+                    <p className="text-xs text-fg-2">{isEn ? finding.rationaleEn : finding.rationaleKo}</p>
                   </div>
-                  <span className="font-mono text-[10px] text-fg-3">{finding.category}</span>
+                  <span className="font-mono text-xs text-fg-3">{finding.category}</span>
                 </li>
               ))}
             </ul>
           )}
 
           {auditResult.advisoryNotesKo.length > 0 && (
-            <ul className="space-y-1 pt-1 text-[11px] text-fg-2 [word-break:keep-all]">
+            <ul className="space-y-1 pt-1 text-xs text-fg-2 [word-break:keep-all]">
               {(isEn ? auditResult.advisoryNotesEn : auditResult.advisoryNotesKo).map((note) => (
                 <li key={note} className="rounded-md border border-line bg-canvas px-2.5 py-1.5">{note}</li>
               ))}
@@ -505,14 +505,14 @@ export function StudioAtelierBrandRegistryPanel(
               >
                 <div className="flex w-full items-center justify-between gap-1">
                   <span className="text-xs font-bold">{brand.formalName}</span>
-                  <span className="rounded border border-line bg-panel px-1.5 py-0.5 font-mono text-[10px] text-fg-2 tabular-nums">
+                  <span className="rounded border border-line bg-panel px-1.5 py-0.5 font-mono text-xs text-fg-2 tabular-nums">
                     {brand.order < 10 ? `0${brand.order}` : `${brand.order}`}
                   </span>
                 </div>
-                <span className="text-[11px] leading-snug text-fg-2">{isEn ? brand.taglineEn : brand.taglineKo}</span>
-                <span className="font-mono text-[10px] text-fg-3">{brand.slug}</span>
+                <span className="text-xs leading-snug text-fg-2">{isEn ? brand.taglineEn : brand.taglineKo}</span>
+                <span className="font-mono text-xs text-fg-3">{brand.slug}</span>
                 {brand.consolidationNoteKo && (
-                  <span className="mt-0.5 rounded border border-warn bg-warning-soft px-1.5 py-0.5 text-[10px] font-semibold text-warn">
+                  <span className="mt-0.5 rounded border border-warn bg-warning-soft px-1.5 py-0.5 text-xs font-semibold text-warn">
                     {pick("character-lab 통합 타깃", "character-lab consolidation")}
                   </span>
                 )}
@@ -528,19 +528,19 @@ export function StudioAtelierBrandRegistryPanel(
           <div key={root.id} data-testid={`scan-root-card-${root.id}`} className="space-y-1.5 rounded-xl border border-line bg-card p-3.5 [word-break:keep-all]">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-bold text-fg">{isEn ? root.labelEn : root.labelKo}</span>
-              <code className="font-mono text-[10px] text-accent">{root.rootPath}</code>
+              <code className="font-mono text-xs text-accent">{root.rootPath}</code>
             </div>
             <div className="grid grid-cols-2 gap-2 pt-1 font-mono text-xs tabular-nums">
               <div className="rounded-lg border border-line bg-panel px-2.5 py-1.5">
-                <div className="text-[10px] text-fg-3">{pick("기준 스캔 전체", "Baseline Scan")}</div>
+                <div className="text-xs text-fg-3">{pick("기준 스캔 전체", "Baseline Scan")}</div>
                 <div className="font-bold text-fg">{`${root.scannedDirs}d / ${root.scannedFiles.toLocaleString("en-US")}f`}</div>
               </div>
               <div className="rounded-lg border border-line bg-panel px-2.5 py-1.5">
-                <div className="text-[10px] text-fg-3">{pick("레거시 매칭", "Matched")}</div>
+                <div className="text-xs text-fg-3">{pick("레거시 매칭", "Matched")}</div>
                 <div className="font-bold text-warn">{`${root.matchedDirs}d / ${root.matchedFiles}f`}</div>
               </div>
             </div>
-            <p className="text-[11px] leading-relaxed text-fg-2">{isEn ? root.notesEn : root.notesKo}</p>
+            <p className="text-xs leading-relaxed text-fg-2">{isEn ? root.notesEn : root.notesKo}</p>
           </div>
         ))}
       </div>
@@ -552,7 +552,7 @@ export function StudioAtelierBrandRegistryPanel(
             <h3 className="text-xs font-bold text-fg [word-break:keep-all]">
               {pick("기준 레거시 경로 4단계 전환 계획", "Baseline Legacy Paths & 4-Phase Plan")}
             </h3>
-            <p className="text-[11px] text-fg-2 [word-break:keep-all]">
+            <p className="text-xs text-fg-2 [word-break:keep-all]">
               {pick(
                 `총 ${filteredMigrationEntries.length}개 항목 표시 · 기존 크레이트·파일 강제 이름변경 없이 파사드·별칭·예외 격리로 안전 전환해요.`,
                 `Showing ${filteredMigrationEntries.length} entries · Safe facade, alias, and vendor isolation without forced renames.`,
@@ -596,22 +596,22 @@ export function StudioAtelierBrandRegistryPanel(
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="rounded border border-line-strong bg-card px-1.5 py-0.5 font-mono text-[10px] font-bold">{entry.id}</span>
+                    <span className="rounded border border-line-strong bg-card px-1.5 py-0.5 font-mono text-xs font-bold">{entry.id}</span>
                     <span className="font-bold text-accent">{brand.formalName}</span>
-                    <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${disp.tone}`}>
+                    <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${disp.tone}`}>
                       {isEn ? disp.en : disp.ko}
                     </span>
                   </div>
-                  <span className="font-mono text-[11px] font-semibold text-fg-2 tabular-nums">
+                  <span className="font-mono text-xs font-semibold text-fg-2 tabular-nums">
                     {pick(`실측 ${entry.measuredFileCount}파일`, `${entry.measuredFileCount} files`)}
                   </span>
                 </div>
-                <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
+                <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs">
                   <code className="break-all text-fg-2">{entry.legacyPath}</code>
                   <ArrowRight className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
                   <code className="break-all font-semibold text-fg">{entry.canonicalTargetPath}</code>
                 </div>
-                <p className="text-[11px] text-fg-2">{isEn ? entry.strategyEn : entry.strategyKo}</p>
+                <p className="text-xs text-fg-2">{isEn ? entry.strategyEn : entry.strategyKo}</p>
               </li>
             );
           })}
@@ -623,8 +623,8 @@ export function StudioAtelierBrandRegistryPanel(
         {ALLOWED_EXTERNAL_REFERENCE_SCOPES.map((scope) => (
           <div key={scope.reason} data-testid={`allowed-scope-${scope.reason}`} className="space-y-1 rounded-xl border border-line bg-card p-3 text-xs [word-break:keep-all]">
             <div className="font-bold text-fg">{isEn ? scope.titleEn : scope.titleKo}</div>
-            <div className="font-mono text-[10px] text-cool">{scope.reason}</div>
-            <p className="text-[11px] text-fg-2">{isEn ? scope.policyEn : scope.policyKo}</p>
+            <div className="font-mono text-xs text-cool">{scope.reason}</div>
+            <p className="text-xs text-fg-2">{isEn ? scope.policyEn : scope.policyKo}</p>
           </div>
         ))}
       </div>
@@ -654,7 +654,7 @@ export function StudioAtelierBrandRegistryPanel(
           </div>
           <pre
             data-testid="brand-export-preview"
-            className="max-h-72 overflow-auto rounded-xl border border-line bg-canvas p-3 font-mono text-[11px] leading-relaxed text-fg"
+            className="max-h-72 overflow-auto rounded-xl border border-line bg-canvas p-3 font-mono text-xs leading-relaxed text-fg"
           >
             {previewFormat === "markdown" ? exportMarkdown : exportJsonBundle.json}
           </pre>

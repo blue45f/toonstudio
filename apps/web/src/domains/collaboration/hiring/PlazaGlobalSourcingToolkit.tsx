@@ -170,7 +170,7 @@ export function PlazaGlobalSourcingToolkit({
             동남아·글로벌 원격 어시 브리지 (시차·공정 번역·3컷 트라이얼·SHA-256 영수증)
           </h4>
         </div>
-        <span className="rounded-md border border-accent/35 bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-accent">
+        <span className="rounded-md border border-accent/35 bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent">
           중개 수수료 0% · 직접 정산 전용
         </span>
       </div>
@@ -230,7 +230,7 @@ export function PlazaGlobalSourcingToolkit({
       {activeTab === "translator" ? (
         <div className="flex flex-col gap-3 rounded-lg border border-line bg-panel p-3">
           <div className="grid gap-2 sm:grid-cols-2">
-            <label className="flex flex-col gap-1 text-[11px] font-medium text-fg-2">
+            <label className="flex flex-col gap-1 text-xs font-medium text-fg-2">
               협업 대상 언어권 (KO·EN·JA·ID·VI·TH·PH·ES)
               <select
                 aria-label="작업 지시서 대상 언어"
@@ -251,7 +251,7 @@ export function PlazaGlobalSourcingToolkit({
               </select>
             </label>
 
-            <label className="flex flex-col gap-1 text-[11px] font-medium text-fg-2">
+            <label className="flex flex-col gap-1 text-xs font-medium text-fg-2">
               서울(KST UTC+9) 대비 현지 시간대 시차 겹침
               <select
                 aria-label="시차 겹침 기준 시간대"
@@ -270,7 +270,7 @@ export function PlazaGlobalSourcingToolkit({
 
           <div
             data-testid="plaza-timezone-overlap-banner"
-            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-good/35 bg-good/10 px-3 py-2 text-[11px] text-good"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-good/35 bg-good/10 px-3 py-2 text-xs text-good"
           >
             <span className="inline-flex items-center gap-1.5 font-semibold">
               <Clock className="size-3.5 shrink-0" aria-hidden="true" />
@@ -288,7 +288,7 @@ export function PlazaGlobalSourcingToolkit({
                   type="button"
                   aria-pressed={selected}
                   onClick={() => toggleTerm(term.id)}
-                  className={`min-h-11 rounded-md border px-2.5 text-[11px] font-medium transition-colors duration-150 motion-reduce:transition-none sm:min-h-8 ${
+                  className={`min-h-11 rounded-md border px-2.5 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none sm:min-h-8 ${
                     selected
                       ? "border-accent bg-accent-soft text-accent"
                       : "border-line bg-card text-fg-2 hover:text-fg"
@@ -301,7 +301,7 @@ export function PlazaGlobalSourcingToolkit({
           </div>
 
           <div className="grid gap-2 sm:grid-cols-3">
-            <label className="flex flex-col gap-1 text-[11px] text-fg-2">
+            <label className="flex flex-col gap-1 text-xs text-fg-2">
               작업 컷 수
               <input
                 type="number"
@@ -312,7 +312,7 @@ export function PlazaGlobalSourcingToolkit({
                 className="min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs tabular-nums text-fg sm:min-h-9"
               />
             </label>
-            <label className="flex flex-col gap-1 text-[11px] text-fg-2">
+            <label className="flex flex-col gap-1 text-xs text-fg-2">
               마감 기준 (KST)
               <input
                 type="text"
@@ -321,7 +321,7 @@ export function PlazaGlobalSourcingToolkit({
                 className="min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs text-fg sm:min-h-9"
               />
             </label>
-            <label className="flex flex-col gap-1 text-[11px] text-fg-2">
+            <label className="flex flex-col gap-1 text-xs text-fg-2">
               추가 메모
               <input
                 type="text"
@@ -333,12 +333,12 @@ export function PlazaGlobalSourcingToolkit({
           </div>
 
           <div className="grid gap-2 sm:grid-cols-2">
-            <pre className="whitespace-pre-wrap rounded-lg border border-line bg-card p-2.5 font-sans text-[11px] leading-[1.55] text-fg-2">
+            <pre className="whitespace-pre-wrap rounded-lg border border-line bg-card p-2.5 font-sans text-xs leading-[1.55] text-fg-2">
               {translatedOrder.koBrief}
             </pre>
             <pre
               data-testid="plaza-translated-work-order"
-              className="whitespace-pre-wrap rounded-lg border border-accent/35 bg-card p-2.5 font-sans text-[11px] leading-[1.55] text-fg"
+              className="whitespace-pre-wrap rounded-lg border border-accent/35 bg-card p-2.5 font-sans text-xs leading-[1.55] text-fg"
             >
               {translatedOrder.translatedBrief}
             </pre>
@@ -375,7 +375,7 @@ export function PlazaGlobalSourcingToolkit({
 
       {activeTab === "trial" ? (
         <div className="flex flex-col gap-2.5 rounded-lg border border-line bg-panel p-3">
-          <p className="text-[11px] text-fg-3">
+          <p className="text-xs text-fg-3">
             본 회차 투입 전 3컷 유료 샘플 트라이얼의 필수 기술·권리 항목을 점검해요.
           </p>
           <ul className="space-y-2">
@@ -396,7 +396,7 @@ export function PlazaGlobalSourcingToolkit({
                       className="min-w-0 flex-1 cursor-pointer"
                     >
                       <strong className="block text-xs font-semibold text-fg">{item.labelKo}</strong>
-                      <span className="block text-[11px] text-fg-3">{item.detailKo}</span>
+                      <span className="block text-xs text-fg-3">{item.detailKo}</span>
                     </label>
                   </div>
                 </li>
@@ -420,7 +420,7 @@ export function PlazaGlobalSourcingToolkit({
 
       {activeTab === "receipt" ? (
         <div className="flex flex-col gap-3 rounded-lg border border-line bg-panel p-3">
-          <p className="flex items-start gap-1.5 rounded-lg border border-line bg-card px-3 py-2 text-[11px] leading-[1.5] text-fg-2">
+          <p className="flex items-start gap-1.5 rounded-lg border border-line bg-card px-3 py-2 text-xs leading-[1.5] text-fg-2">
             <ShieldCheck className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
             <span>
               중개 수수료 0% · 에스크로 예치나 결제 대행 없이 당사자 간 직접 정산 시 컷 수·단가·권장 보너스·Rights BOM 확인 이력을 SHA-256으로 봉인해 분쟁을 예방해요.
@@ -428,7 +428,7 @@ export function PlazaGlobalSourcingToolkit({
           </p>
 
           <div className="grid gap-2 sm:grid-cols-3">
-            <label className="flex flex-col gap-1 text-[11px] text-fg-2">
+            <label className="flex flex-col gap-1 text-xs text-fg-2">
               인계 대상 작업자
               <select
                 aria-label="영수증 대상 작업자"
@@ -444,7 +444,7 @@ export function PlazaGlobalSourcingToolkit({
               </select>
             </label>
 
-            <label className="flex flex-col gap-1 text-[11px] text-fg-2">
+            <label className="flex flex-col gap-1 text-xs text-fg-2">
               검수 완료 컷 수
               <input
                 type="number"
@@ -472,7 +472,7 @@ export function PlazaGlobalSourcingToolkit({
           </div>
 
           {selectedReceiptTrust ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-card px-3 py-2 text-[11px] tabular-nums text-fg-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-card px-3 py-2 text-xs tabular-nums text-fg-2">
               <span>
                 객관 신뢰도 <strong className="text-fg">{selectedReceiptTrust.trustScore}점</strong> ({selectedReceiptTrust.tierLabelKo}) · {selectedReceiptTrust.directBonusGuideKo}
               </span>
@@ -505,7 +505,7 @@ export function PlazaGlobalSourcingToolkit({
           {receipt ? (
             <div
               data-testid="plaza-sha256-receipt-output"
-              className="rounded-lg border border-good/35 bg-good/10 p-3 text-[11px] text-fg"
+              className="rounded-lg border border-good/35 bg-good/10 p-3 text-xs text-fg"
             >
               <div className="flex flex-wrap items-center justify-between gap-2 font-semibold text-good">
                 <span>검수 영수증 봉인 완료 · 중개 수수료 {receipt.feePct}%</span>
@@ -516,17 +516,17 @@ export function PlazaGlobalSourcingToolkit({
                     : ""}
                 </span>
               </div>
-              <p className="mt-1.5 break-all font-mono text-[10px] text-fg-2">
+              <p className="mt-1.5 break-all font-mono text-xs text-fg-2">
                 SHA-256: {receipt.sha256Proof}
               </p>
-              <p className="mt-1 text-[10px] text-fg-3">{receipt.legalGuardKo}</p>
+              <p className="mt-1 text-xs text-fg-3">{receipt.legalGuardKo}</p>
             </div>
           ) : null}
         </div>
       ) : null}
 
       {statusNotice ? (
-        <p role="status" className="text-[11px] font-medium text-good">
+        <p role="status" className="text-xs font-medium text-good">
           {statusNotice}
         </p>
       ) : null}

@@ -4,7 +4,8 @@ import { type PropsWithChildren } from "react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { buildMySpaceSummaryCsv, MySpaceHubPage } from "./MySpaceHubPage";
+import { MySpaceHubPage } from "./MySpaceHubPage";
+import { buildMySpaceSummaryCsv } from "./my-space-summary-csv";
 
 const fixtures = vi.hoisted(() => ({
   continuity: {

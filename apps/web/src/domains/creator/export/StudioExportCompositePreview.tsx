@@ -89,7 +89,7 @@ export function StudioExportCompositePreview({
         <figcaption id={`${previewId}-caption`} className="text-xs font-bold text-fg">
           {bi("출력 합성 미리보기", "Output composite preview")}
         </figcaption>
-        <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-[0.65rem] font-semibold text-fg-2">
+        <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-xs font-semibold text-fg-2">
           {bgStatusLabel}
         </span>
       </div>
@@ -116,7 +116,7 @@ export function StudioExportCompositePreview({
       </div>
       <div
         data-testid="studio-export-visibility-badges"
-        className="mt-2 flex flex-wrap items-center gap-1 text-[0.66rem] text-fg-2"
+        className="mt-2 flex flex-wrap items-center gap-1 text-xs text-fg-2"
       >
         <span className="rounded-md bg-raised px-1.5 py-0.5 font-medium">
           {visibility.excludedHiddenTotal > 0

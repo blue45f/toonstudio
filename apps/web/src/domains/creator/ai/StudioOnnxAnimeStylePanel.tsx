@@ -159,7 +159,7 @@ export function StudioOnnxAnimeStylePanel({
         <Palette size={14} className="text-accent" aria-hidden />
         {T("애니풍 변환")} <StudioAiConnectionBadge kind="local" detail="기기 변환은 로컬 ONNX로 실행돼요. 클라우드 변환 버튼은 개인 키가 있을 때만 활성화돼요." /></div>
 
-      <p className="text-[0.68rem] leading-relaxed text-fg-2">
+      <p className="text-xs leading-relaxed text-fg-2">
         {T("사진, 스케치, 컷을 애니메이션 화풍으로 바꿔요. 기기에서 바로 변환하면 원본이 밖으로 나가지 않아요.")}
       </p>
 
@@ -174,7 +174,7 @@ export function StudioOnnxAnimeStylePanel({
       )}
 
       <div className="flex flex-wrap items-center gap-1">
-        <span className="w-14 shrink-0 text-[0.62rem] font-semibold text-fg-3">
+        <span className="w-14 shrink-0 text-xs font-semibold text-fg-3">
           {T("기기 스타일")}
         </span>
         {STYLE_OPTIONS.map((option) => (
@@ -185,7 +185,7 @@ export function StudioOnnxAnimeStylePanel({
             aria-pressed={kind === option.kind}
             onClick={() => setKind(option.kind)}
             className={cn(
-              "rounded-full border px-2 py-0.5 text-[0.6rem] font-semibold",
+              "rounded-full border px-2 py-0.5 text-xs font-semibold",
               STUDIO_FOCUS_RING,
               kind === option.kind
                 ? "border-accent/60 bg-accent/10 text-fg"
@@ -199,7 +199,7 @@ export function StudioOnnxAnimeStylePanel({
       </div>
 
       <div className="flex flex-wrap items-center gap-1">
-        <span className="w-14 shrink-0 text-[0.62rem] font-semibold text-fg-3">
+        <span className="w-14 shrink-0 text-xs font-semibold text-fg-3">
           {T("용도")}
         </span>
         {Object.values(WEBTOON_STYLE_PURPOSES).map((option) => (
@@ -210,7 +210,7 @@ export function StudioOnnxAnimeStylePanel({
             aria-pressed={purpose === option.id}
             onClick={() => setPurpose(option.id)}
             className={cn(
-              "rounded-full border px-2 py-0.5 text-[0.6rem] font-semibold",
+              "rounded-full border px-2 py-0.5 text-xs font-semibold",
               STUDIO_FOCUS_RING,
               purpose === option.id
                 ? "border-accent/60 bg-accent/10 text-fg"
@@ -256,7 +256,7 @@ export function StudioOnnxAnimeStylePanel({
       </div>
 
       {purpose !== "episode" && (
-        <p className="text-[0.66rem] leading-relaxed text-fg-3">
+        <p className="text-xs leading-relaxed text-fg-3">
           {T("기기 변환은 본편용만 돼요. SD, 피규어, 스케치 용도는 아래 AI 변환으로 해주세요.")}
         </p>
       )}
@@ -297,7 +297,7 @@ export function StudioOnnxAnimeStylePanel({
         )}
       </div>
       {!cloudConfigured && (
-        <p className="text-[0.66rem] leading-relaxed text-fg-3">
+        <p className="text-xs leading-relaxed text-fg-3">
           {T("AI 고화질 변환은 API 키를 등록하면 쓸 수 있어요. 키가 없어도 위 기기 변환은 그대로 돼요.")}
         </p>
       )}
@@ -307,7 +307,7 @@ export function StudioOnnxAnimeStylePanel({
           {error}
         </p>
       ) : (
-        <p className="text-[0.66rem] leading-relaxed text-fg-3">
+        <p className="text-xs leading-relaxed text-fg-3">
           {T("기기 변환은 512px로 줄여 변환한 뒤 원래 크기로 되돌려서 세밀한 선은 조금 뭉개질 수 있어요. 처음 한 번은 스타일 모델(약 8.7MB)을 내려받고, 기기에 따라 수십 초쯤 걸릴 수 있어요.")}
         </p>
       )}

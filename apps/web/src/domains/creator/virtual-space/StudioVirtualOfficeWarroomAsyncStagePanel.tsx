@@ -64,7 +64,7 @@ export function StudioVirtualOfficeWarroomAsyncStagePanel() {
             <h4 className="text-xs font-semibold">
               Welo 네이버후드 자동 방음 경계 & 외부 게스트 패스
             </h4>
-            <span className="rounded border border-line bg-panel px-2 py-0.5 text-[11px]">
+            <span className="rounded border border-line bg-panel px-2 py-0.5 text-xs">
               2인 이상 자동 방음 Lock
             </span>
           </div>
@@ -97,11 +97,11 @@ export function StudioVirtualOfficeWarroomAsyncStagePanel() {
               >
                 <div>
                   <strong>{zone.nameKo}</strong> ({zone.activeMemberCount}명 상주)
-                  <p className="text-[11px] text-fg-2">
+                  <p className="text-xs text-fg-2">
                     코드: {zone.visitorPassCode} · 게스트: {zone.visitorGuestNameKo ?? "없음"}
                   </p>
                 </div>
-                <span className="rounded border border-line bg-card px-2 py-0.5 text-[11px] font-medium">
+                <span className="rounded border border-line bg-card px-2 py-0.5 text-xs font-medium">
                   {zone.autoBoundaryLocked ? "🔒 자동 방음 잠김" : "🔓 개방됨"}
                 </span>
               </li>
@@ -126,11 +126,11 @@ export function StudioVirtualOfficeWarroomAsyncStagePanel() {
                     {thread.episodeLabel} #{thread.cutNumber}컷 ({thread.xPercent}%, {thread.yPercent}%) —{" "}
                     {thread.authorName} ({thread.durationSec}초)
                   </strong>
-                  <span className="rounded border border-line bg-card px-1.5 py-0.5 text-[11px]">
+                  <span className="rounded border border-line bg-card px-1.5 py-0.5 text-xs">
                     {thread.decisionStatus}
                   </span>
                 </div>
-                <p className="text-[11px] text-fg-2">{thread.aiChapterSummaryKo}</p>
+                <p className="text-xs text-fg-2">{thread.aiChapterSummaryKo}</p>
                 <div className="flex gap-1.5 pt-1">
                   <button
                     type="button"
@@ -141,7 +141,7 @@ export function StudioVirtualOfficeWarroomAsyncStagePanel() {
                       );
                       setPanelNoticeKo(`${thread.episodeLabel} #${thread.cutNumber}컷 비동기 비디오 피드백을 최종 승인(Approved)했어요.`);
                     }}
-                    className="rounded border border-accent bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-accent"
+                    className="rounded border border-accent bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent"
                   >
                     최종 승인(Sign-Off)
                   </button>
@@ -153,7 +153,7 @@ export function StudioVirtualOfficeWarroomAsyncStagePanel() {
                       );
                       setPanelNoticeKo(`${thread.episodeLabel} #${thread.cutNumber}컷에 재수정 요청(Changes Requested)을 표시했어요.`);
                     }}
-                    className="rounded border border-line bg-card px-2 py-0.5 text-[11px]"
+                    className="rounded border border-line bg-card px-2 py-0.5 text-xs"
                   >
                     재수정 요청
                   </button>
@@ -169,7 +169,7 @@ export function StudioVirtualOfficeWarroomAsyncStagePanel() {
             <h4 className="text-xs font-semibold">
               Miro 스토리보드 워룸 · 총괄 PD 뷰포트 동기화 & 닷 보팅
             </h4>
-            <span className="rounded border border-line bg-panel px-2 py-0.5 text-[11px] tabular-nums">
+            <span className="rounded border border-line bg-panel px-2 py-0.5 text-xs tabular-nums">
               잔여 투표권: {wave4State.warroomBoard.remainingDots}점
             </span>
           </div>
@@ -218,7 +218,7 @@ export function StudioVirtualOfficeWarroomAsyncStagePanel() {
                     setWave4State((prev) => castWarroomDotVote(prev, option.optionId));
                     setPanelNoticeKo(`${option.labelKo}에 닷 보팅(Dot Vote) 1점을 행사했어요.`);
                   }}
-                  className="rounded border border-line bg-card px-2 py-0.5 text-[11px]"
+                  className="rounded border border-line bg-card px-2 py-0.5 text-xs"
                 >
                   +1 닷 투표
                 </button>
@@ -233,7 +233,7 @@ export function StudioVirtualOfficeWarroomAsyncStagePanel() {
             <h4 className="text-xs font-semibold">
               FigJam 멀티플레이어 커서 챗(/) · 스탬프 휠 · 하이파이브 물리
             </h4>
-            <span className="rounded border border-line bg-panel px-2 py-0.5 text-[11px]">
+            <span className="rounded border border-line bg-panel px-2 py-0.5 text-xs">
               {wave4State.lastHighFiveEffectKo}
             </span>
           </div>
@@ -286,7 +286,7 @@ export function StudioVirtualOfficeWarroomAsyncStagePanel() {
                 <span>
                   <strong>{bubble.authorName}</strong>: {bubble.messageKo}
                 </span>
-                <span className="rounded border border-line bg-card px-1.5 py-0.5 text-[10px]">
+                <span className="rounded border border-line bg-card px-1.5 py-0.5 text-xs">
                   {bubble.stampKind} · ({bubble.x}, {bubble.y})
                 </span>
               </li>
@@ -300,7 +300,7 @@ export function StudioVirtualOfficeWarroomAsyncStagePanel() {
             <h4 className="text-xs font-semibold">
               Discord Go-Live 4K60 작화 방송 그리드 & 스테이지 손들기 큐
             </h4>
-            <span className="rounded border border-line bg-panel px-2 py-0.5 text-[11px]">
+            <span className="rounded border border-line bg-panel px-2 py-0.5 text-xs">
               {wave4State.stageTheater.lastStingerPlayedKo}
             </span>
           </div>
@@ -312,7 +312,7 @@ export function StudioVirtualOfficeWarroomAsyncStagePanel() {
               >
                 <div>
                   <strong>{stream.streamerName}</strong> — {stream.dccAppLabel} ({stream.resolution})
-                  <p className="text-[11px] text-fg-2">시청 크리에이터 {stream.viewersCount}명</p>
+                  <p className="text-xs text-fg-2">시청 크리에이터 {stream.viewersCount}명</p>
                 </div>
                 <button
                   type="button"
@@ -321,7 +321,7 @@ export function StudioVirtualOfficeWarroomAsyncStagePanel() {
                     setWave4State((prev) => switchGoLiveSpotlightStream(prev, stream.streamId));
                     setPanelNoticeKo(`${stream.streamerName}의 ${stream.resolution} 스트림을 시어터 메인 스포트라이트로 전환했어요.`);
                   }}
-                  className="rounded border border-line bg-card px-2 py-0.5 text-[11px]"
+                  className="rounded border border-line bg-card px-2 py-0.5 text-xs"
                 >
                   {stream.spotlighted ? "🌟 메인 스포트라이트" : "스포트라이트 전환"}
                 </button>
@@ -344,7 +344,7 @@ export function StudioVirtualOfficeWarroomAsyncStagePanel() {
                     setWave4State((prev) => promoteStageHandRaiseToSpeaker(prev, req.memberId));
                     setPanelNoticeKo(`${req.memberName} 님을 스테이지 공식 발언자로 승격했어요.`);
                   }}
-                  className="rounded border border-accent bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-accent"
+                  className="rounded border border-accent bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent"
                 >
                   발언자 승격
                 </button>
@@ -378,7 +378,7 @@ export function StudioVirtualOfficeWarroomAsyncStagePanel() {
                   );
                   setPanelNoticeKo(`스튜디오 바이오필릭 환경을 '${labelKo}' 테마로 전환했어요.`);
                 }}
-                className={`rounded border px-2 py-0.5 text-[11px] ${
+                className={`rounded border px-2 py-0.5 text-xs ${
                   wave4State.biophilicWellness.activeThemeId === themeId
                     ? "border-accent bg-accent-soft font-semibold text-accent"
                     : "border-line bg-panel"
@@ -391,7 +391,7 @@ export function StudioVirtualOfficeWarroomAsyncStagePanel() {
           <div className="rounded border border-line bg-panel p-2 text-xs">
             <div className="flex items-center justify-between">
               <strong>{wave4State.threadHuddleSidecar.threadTitleKo}</strong>
-              <span className="text-[11px]">
+              <span className="text-xs">
                 이모지 버스트: {wave4State.threadHuddleSidecar.emojiBurstHistory.join(" ")}
               </span>
             </div>
@@ -408,7 +408,7 @@ export function StudioVirtualOfficeWarroomAsyncStagePanel() {
                       setWave4State((prev) => toggleThreadHuddleChecklistItem(prev, item.itemId));
                       setPanelNoticeKo(`스레드 허들 사이드카 체크리스트(${item.textKo}) 상태를 갱신했어요.`);
                     }}
-                    className="rounded border border-line bg-card px-2 py-0.5 text-[11px]"
+                    className="rounded border border-line bg-card px-2 py-0.5 text-xs"
                   >
                     {item.completed ? "완료 취소" : "체크 완료"}
                   </button>
@@ -444,7 +444,7 @@ export function StudioVirtualOfficeWarroomAsyncStagePanel() {
           {WAVE4_VIRTUAL_OFFICE_REA_EVIDENCE_CATALOG.map((entry) => (
             <article
               key={entry.platformId}
-              className="rounded border border-line bg-panel p-2 text-[11px]"
+              className="rounded border border-line bg-panel p-2 text-xs"
             >
               <div className="flex items-center justify-between">
                 <strong>{entry.platformName}</strong>
@@ -452,7 +452,7 @@ export function StudioVirtualOfficeWarroomAsyncStagePanel() {
                   AST {entry.visitedAstNodes.toLocaleString()}
                 </span>
               </div>
-              <p className="mt-1 truncate text-[10px] text-fg-2" title={entry.astAnalysisId}>
+              <p className="mt-1 truncate text-xs text-fg-2" title={entry.astAnalysisId}>
                 AST: {entry.astAnalysisId.slice(0, 18)}…
               </p>
               <p className="mt-1 text-fg-2">{entry.internalizedFeaturesKo[0]}</p>

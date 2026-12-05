@@ -320,15 +320,15 @@ export function StudioStyleSpectrumGuardianPanel(props: StudioStyleSpectrumGuard
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent">
+            <span className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent">
               <Palette className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {pick("화풍 스펙트럼 가디언", "Style Spectrum Guardian")}
             </span>
-            <span data-testid="style-guardian-approval-badge" className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2.5 py-0.5 text-[11px] font-semibold text-good [word-break:keep-all]">
+            <span data-testid="style-guardian-approval-badge" className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2.5 py-0.5 text-xs font-semibold text-good [word-break:keep-all]">
               <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {pick("작가 승인 후 적용", "Author Approval Required")}
             </span>
-            <span data-testid="style-guardian-status-badge" className="inline-flex items-center gap-1 rounded-full border border-line bg-raised px-2.5 py-0.5 text-[11px] font-semibold text-fg-2 tabular-nums">
+            <span data-testid="style-guardian-status-badge" className="inline-flex items-center gap-1 rounded-full border border-line bg-raised px-2.5 py-0.5 text-xs font-semibold text-fg-2 tabular-nums">
               {sessionStateLabel}
             </span>
           </div>
@@ -403,7 +403,7 @@ export function StudioStyleSpectrumGuardianPanel(props: StudioStyleSpectrumGuard
               <h3 className="text-xs font-semibold text-fg [word-break:keep-all]">
                 {pick("원고 맞춤 화풍 Top-3 제안 (비파괴)", "Manuscript Top-3 Style Recommendations")}
               </h3>
-              <span data-testid="style-detected-signals" className="text-[11px] text-fg-3 [word-break:keep-all]">
+              <span data-testid="style-detected-signals" className="text-xs text-fg-3 [word-break:keep-all]">
                 {proposalBundle.detectedSignals.slice(0, 4).join(" · ")}
               </span>
             </div>
@@ -420,10 +420,10 @@ export function StudioStyleSpectrumGuardianPanel(props: StudioStyleSpectrumGuard
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="space-y-0.5">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="rounded-md border border-accent bg-raised px-2 py-0.5 text-[11px] font-bold text-accent tabular-nums">{`TOP ${proposal.rank}`}</span>
+                          <span className="rounded-md border border-accent bg-raised px-2 py-0.5 text-xs font-bold text-accent tabular-nums">{`TOP ${proposal.rank}`}</span>
                           <h4 className="text-xs font-bold text-fg [word-break:keep-all]">{isEn ? proposal.preset.nameEn : proposal.preset.nameKo}</h4>
                         </div>
-                        <p className="text-[11px] text-fg-2 [word-break:keep-all]">{isEn ? proposal.reasonEn : proposal.reasonKo}</p>
+                        <p className="text-xs text-fg-2 [word-break:keep-all]">{isEn ? proposal.reasonEn : proposal.reasonKo}</p>
                       </div>
                       <span className="font-mono text-xs font-bold text-accent tabular-nums">{`${proposal.matchScore}점`}</span>
                     </div>
@@ -451,13 +451,13 @@ export function StudioStyleSpectrumGuardianPanel(props: StudioStyleSpectrumGuard
                 <GitCompare className="h-4 w-4 text-accent" aria-hidden="true" />
                 {pick("3D→2D 안료/셀 변환 & 이질감 보정 전/후 도해", "3D-to-2D Cel/Pigment & Drift Comparison")}
               </h3>
-              <div data-testid="style-active-preset-label" className="text-[11px] text-fg-2 [word-break:keep-all]">
+              <div data-testid="style-active-preset-label" className="text-xs text-fg-2 [word-break:keep-all]">
                 {session.previewConfig
                   ? pick(`미리보기 중 (미적용) · ${activePreset.nameKo}`, `Previewing (Uncommitted) · ${activePreset.nameEn}`)
                   : isEn ? activePreset.nameEn : activePreset.nameKo}
               </div>
             </div>
-            <span data-testid="style-drift-severity-badge" data-severity={effectiveSeverity} className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ${driftBadgeClass(effectiveSeverity)}`}>
+            <span data-testid="style-drift-severity-badge" data-severity={effectiveSeverity} className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums ${driftBadgeClass(effectiveSeverity)}`}>
               {effectiveSeverity === "harmonized" ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
               {`${severityLabel} (${effectiveDriftScore}점)`}
             </span>
@@ -471,7 +471,7 @@ export function StudioStyleSpectrumGuardianPanel(props: StudioStyleSpectrumGuard
                 <Boxes className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                 {pick("3D 배경·소품 PBR 변환 대상", "3D Backdrop / Prop PBR Source")}
               </span>
-              <span data-testid="style-seam-risk-delta" className="font-mono text-[11px] font-semibold text-good tabular-nums">
+              <span data-testid="style-seam-risk-delta" className="font-mono text-xs font-semibold text-good tabular-nums">
                 {`${pick("이음새 위험", "Seam Risk")} ${transferPlan.beforeSeamRiskScore} → ${transferPlan.afterSeamRiskScore}`}
               </span>
             </div>
@@ -484,26 +484,26 @@ export function StudioStyleSpectrumGuardianPanel(props: StudioStyleSpectrumGuard
               ))}
             </div>
 
-            <div className="grid grid-cols-2 gap-2 pt-1 text-[11px] sm:grid-cols-4 tabular-nums">
+            <div className="grid grid-cols-2 gap-2 pt-1 text-xs sm:grid-cols-4 tabular-nums">
               <div className="rounded-md border border-line bg-raised px-2 py-1.5">
-                <div className="text-[10px] text-fg-3">{pick("셀 밴드", "Cel Bands")}</div>
+                <div className="text-xs text-fg-3">{pick("셀 밴드", "Cel Bands")}</div>
                 <div data-testid="style-transfer-cel-bands" className="font-mono font-bold text-fg">{`${transferPlan.celBands}단`}</div>
               </div>
               <div className="rounded-md border border-line bg-raised px-2 py-1.5">
-                <div className="text-[10px] text-fg-3">{pick("LT 노멀 임계", "LT Normal")}</div>
+                <div className="text-xs text-fg-3">{pick("LT 노멀 임계", "LT Normal")}</div>
                 <div className="font-mono font-bold text-fg">{transferPlan.ltExtraction.normalEdgeThreshold.toFixed(2)}</div>
               </div>
               <div className="rounded-md border border-line bg-raised px-2 py-1.5">
-                <div className="text-[10px] text-fg-3">{pick("금속 반사 억제", "Metal Clamp")}</div>
+                <div className="text-xs text-fg-3">{pick("금속 반사 억제", "Metal Clamp")}</div>
                 <div className="font-mono font-bold text-fg">{`${Math.round(transferPlan.specularConversion.metallicClamp * 100)}%`}</div>
               </div>
               <div className="rounded-md border border-line bg-raised px-2 py-1.5">
-                <div className="text-[10px] text-fg-3">{pick("스크린톤 LPI", "Screentone")}</div>
+                <div className="text-xs text-fg-3">{pick("스크린톤 LPI", "Screentone")}</div>
                 <div className="font-mono font-bold text-fg">{transferPlan.screentoneLpi > 0 ? `${transferPlan.screentoneLpi} LPI` : pick("무망점", "None")}</div>
               </div>
             </div>
 
-            <p data-testid="style-transfer-summary" className="text-[11px] text-fg-2 [word-break:keep-all]">
+            <p data-testid="style-transfer-summary" className="text-xs text-fg-2 [word-break:keep-all]">
               {isEn ? transferPlan.summaryEn : transferPlan.summaryKo}
             </p>
           </div>
@@ -516,7 +516,7 @@ export function StudioStyleSpectrumGuardianPanel(props: StudioStyleSpectrumGuard
             <Layers className="h-4 w-4 text-accent" aria-hidden="true" />
             {pick("6대 대표 화풍 스펙트럼 프리셋", "6 Signature Style Spectrum Presets")}
           </h3>
-          <span className="text-[11px] text-fg-3 tabular-nums [word-break:keep-all]">
+          <span className="text-xs text-fg-3 tabular-nums [word-break:keep-all]">
             {pick("바이올렛 휴(270~320°) 0% · OKLCH 안료 검증됨", "0% Violet Hue (270-320°) · Verified OKLCH Pigments")}
           </span>
         </div>
@@ -535,7 +535,7 @@ export function StudioStyleSpectrumGuardianPanel(props: StudioStyleSpectrumGuard
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <h4 className="text-sm font-bold text-fg [word-break:keep-all]">{isEn ? preset.nameEn : preset.nameKo}</h4>
-                      <p className="text-[11px] text-fg-2 [word-break:keep-all]">{isEn ? preset.taglineEn : preset.taglineKo}</p>
+                      <p className="text-xs text-fg-2 [word-break:keep-all]">{isEn ? preset.taglineEn : preset.taglineKo}</p>
                     </div>
                     <div className="flex shrink-0 items-center gap-1" aria-label={pick("화풍 안료 팔레트", "Style pigment swatches")}>
                       {preset.paletteSwatches.map((swatch, idx) => (
@@ -544,22 +544,22 @@ export function StudioStyleSpectrumGuardianPanel(props: StudioStyleSpectrumGuard
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-1.5 rounded-lg border border-line bg-card px-2.5 py-2 text-center text-[11px] tabular-nums">
+                  <div className="grid grid-cols-3 gap-1.5 rounded-lg border border-line bg-card px-2.5 py-2 text-center text-xs tabular-nums">
                     <div>
-                      <div className="text-[10px] text-fg-3">{pick("선 굵기", "Line")}</div>
+                      <div className="text-xs text-fg-3">{pick("선 굵기", "Line")}</div>
                       <div className="font-mono font-semibold text-fg">{`${preset.lineWidthRangePx.min.toFixed(1)}~${preset.lineWidthRangePx.max.toFixed(1)}px`}</div>
                     </div>
                     <div>
-                      <div className="text-[10px] text-fg-3">{pick("음영·톤", "Bands/LPI")}</div>
+                      <div className="text-xs text-fg-3">{pick("음영·톤", "Bands/LPI")}</div>
                       <div className="font-mono font-semibold text-fg">{preset.screentoneLpi > 0 ? `${preset.shadingSteps}단·${preset.screentoneLpi}` : `${preset.shadingSteps}단`}</div>
                     </div>
                     <div>
-                      <div className="text-[10px] text-fg-3">{pick("채도·이동", "C / Shift")}</div>
+                      <div className="text-xs text-fg-3">{pick("채도·이동", "C / Shift")}</div>
                       <div className="font-mono font-semibold text-fg">{`${preset.maxChromaOklch.toFixed(2)} · ${preset.shadowHueShiftDeg >= 0 ? "+" : ""}${preset.shadowHueShiftDeg}°`}</div>
                     </div>
                   </div>
 
-                  <p className="text-[11px] text-fg-2 [word-break:keep-all]">
+                  <p className="text-xs text-fg-2 [word-break:keep-all]">
                     {isEn ? `${preset.brushRecipe.lineBrushEn} · ${preset.brushRecipe.textureOverlayEn}` : `${preset.brushRecipe.lineBrushKo} · ${preset.brushRecipe.textureOverlayKo}`}
                   </p>
                 </div>
@@ -601,17 +601,17 @@ export function StudioStyleSpectrumGuardianPanel(props: StudioStyleSpectrumGuard
           </div>
 
           <div className="space-y-2 rounded-lg border border-line bg-card p-3">
-            <div className="grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-4 tabular-nums">
-              <div><div className="text-[10px] text-fg-3">{pick("소재 선화", "Asset Line")}</div><div className="font-mono font-semibold text-fg">{`${activeAsset.lineWidthPx.toFixed(2)}px`}</div></div>
-              <div><div className="text-[10px] text-fg-3">{pick("선화 리샘플", "Resample")}</div><div className="font-mono font-semibold text-accent">{`${driftAudit.unificationCorrection.lineResampleScale.toFixed(2)}x`}</div></div>
-              <div><div className="text-[10px] text-fg-3">{pick("채도 매칭", "Chroma Gain")}</div><div className="font-mono font-semibold text-accent">{`${Math.round(driftAudit.unificationCorrection.chromaMatchGain * 100)}%`}</div></div>
-              <div><div className="text-[10px] text-fg-3">{pick("보정 예상", "Projected")}</div><div className="font-mono font-semibold text-good">{`${driftAudit.unificationCorrection.projectedDriftScore}점`}</div></div>
+            <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4 tabular-nums">
+              <div><div className="text-xs text-fg-3">{pick("소재 선화", "Asset Line")}</div><div className="font-mono font-semibold text-fg">{`${activeAsset.lineWidthPx.toFixed(2)}px`}</div></div>
+              <div><div className="text-xs text-fg-3">{pick("선화 리샘플", "Resample")}</div><div className="font-mono font-semibold text-accent">{`${driftAudit.unificationCorrection.lineResampleScale.toFixed(2)}x`}</div></div>
+              <div><div className="text-xs text-fg-3">{pick("채도 매칭", "Chroma Gain")}</div><div className="font-mono font-semibold text-accent">{`${Math.round(driftAudit.unificationCorrection.chromaMatchGain * 100)}%`}</div></div>
+              <div><div className="text-xs text-fg-3">{pick("보정 예상", "Projected")}</div><div className="font-mono font-semibold text-good">{`${driftAudit.unificationCorrection.projectedDriftScore}점`}</div></div>
             </div>
 
             <p data-testid="style-drift-summary" className="text-xs text-fg-2 [word-break:keep-all]">{isEn ? driftAudit.summaryEn : driftAudit.summaryKo}</p>
 
             {(isEn ? driftAudit.warningsEn : driftAudit.warningsKo).slice(0, 3).map((warn) => (
-              <div key={warn} className="rounded-md border border-warn bg-warning-soft px-2.5 py-1.5 text-[11px] font-medium text-warn [word-break:keep-all]">{warn}</div>
+              <div key={warn} className="rounded-md border border-warn bg-warning-soft px-2.5 py-1.5 text-xs font-medium text-warn [word-break:keep-all]">{warn}</div>
             ))}
 
             <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -633,7 +633,7 @@ export function StudioStyleSpectrumGuardianPanel(props: StudioStyleSpectrumGuard
               <SlidersHorizontal className="h-4 w-4 text-accent" aria-hidden="true" />
               {pick("선 굵기 · 셀 밴드 · 채도 미세 보정", "Line Width · Cel Bands · Chroma Tuning")}
             </h3>
-            <span className="text-[11px] text-fg-3 [word-break:keep-all]">{pick("조정 즉시 SVG 도해와 3D→2D 셰이더에 반영", "Updates SVG preview and 3D-to-2D uniforms live")}</span>
+            <span className="text-xs text-fg-3 [word-break:keep-all]">{pick("조정 즉시 SVG 도해와 3D→2D 셰이더에 반영", "Updates SVG preview and 3D-to-2D uniforms live")}</span>
           </div>
 
           <div className="grid grid-cols-1 gap-x-5 gap-y-1.5 sm:grid-cols-2">
@@ -657,7 +657,7 @@ export function StudioStyleSpectrumGuardianPanel(props: StudioStyleSpectrumGuard
           </button>
         </div>
         {showJson ? (
-          <pre data-testid="style-json-preview" className="max-h-60 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] text-fg-2 tabular-nums">
+          <pre data-testid="style-json-preview" className="max-h-60 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs text-fg-2 tabular-nums">
             {jsonText}
           </pre>
         ) : null}

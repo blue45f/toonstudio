@@ -50,7 +50,7 @@ export function StudioFreshIdeasSeriesCard({
                 aria-pressed={seriesPartCount === cnt}
                 data-testid={`fresh-ideas-series-count-${cnt}`}
                 onClick={() => onChangeSeriesPartCount(cnt)}
-                className={`min-h-11 rounded-lg border px-2.5 py-1 font-mono text-[11px] tabular-nums ${
+                className={`min-h-11 rounded-lg border px-2.5 py-1 font-mono text-xs tabular-nums ${
                   seriesPartCount === cnt
                     ? "border-accent bg-raised font-medium text-fg"
                     : "border-line bg-panel text-fg-3 hover:bg-raised"
@@ -68,7 +68,7 @@ export function StudioFreshIdeasSeriesCard({
           <li key={ep.partNumber} className="flex flex-wrap items-center justify-between gap-1.5 rounded border border-line/60 bg-panel/60 px-2.5 py-1.5">
             <div className="min-w-0 flex-1">
               <p className="truncate text-xs font-medium text-fg">{applyMask(ep.episodeTitleKo)}</p>
-              <p className="truncate text-[11px] text-fg-3">{applyMask(ep.cliffhangerBridgeKo)}</p>
+              <p className="truncate text-xs text-fg-3">{applyMask(ep.cliffhangerBridgeKo)}</p>
             </div>
             <div className="flex shrink-0 items-center gap-1">
               {onSelectSeriesEpisodeToModeB && (
@@ -77,7 +77,7 @@ export function StudioFreshIdeasSeriesCard({
                   disabled={disabled}
                   data-testid={`fresh-ideas-promote-series-part-${ep.partNumber}`}
                   onClick={() => onSelectSeriesEpisodeToModeB(ep.lensIndex)}
-                  className={`min-h-11 rounded-lg border border-line bg-card px-2.5 py-1 font-mono text-[11px] text-fg-2 hover:bg-raised ${MOTION_BTN}`}
+                  className={`min-h-11 rounded-lg border border-line bg-card px-2.5 py-1 font-mono text-xs text-fg-2 hover:bg-raised ${MOTION_BTN}`}
                 >
                   초안 전개
                 </button>
@@ -88,7 +88,7 @@ export function StudioFreshIdeasSeriesCard({
                   disabled={disabled}
                   data-testid={`fresh-ideas-series-storyboard-part-${ep.partNumber}`}
                   onClick={() => onPromoteSeriesEpisodeToStoryboard(ep.lensIndex)}
-                  className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-accent/60 bg-card px-2.5 py-1 font-mono text-[11px] text-fg hover:bg-raised ${MOTION_BTN}`}
+                  className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-accent/60 bg-card px-2.5 py-1 font-mono text-xs text-fg hover:bg-raised ${MOTION_BTN}`}
                 >
                   <Clapperboard size={11} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
                   <span>콘티 시드</span>
@@ -100,7 +100,7 @@ export function StudioFreshIdeasSeriesCard({
       </ul>
 
       <div className="mt-2.5 space-y-1.5 border-t border-line pt-2.5">
-        <span className="inline-flex items-center gap-1 font-mono text-[11px] text-fg-2">
+        <span className="inline-flex items-center gap-1 font-mono text-xs text-fg-2">
           <CheckCircle2 size={12} strokeWidth={1.5} className="shrink-0 text-good" aria-hidden />
           <span>@skill 핸드오프 프롬프트 1클릭 복사 (REQ-091~094)</span>
         </span>
@@ -114,11 +114,11 @@ export function StudioFreshIdeasSeriesCard({
               onClick={() => onCopySkillHandoff?.(pkt)}
               className={`flex min-h-11 flex-col items-start justify-center rounded-lg border border-line bg-panel px-2.5 py-1.5 text-left hover:border-accent hover:bg-raised ${MOTION_BTN}`}
             >
-              <span className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-fg">
+              <span className="inline-flex items-center gap-1 font-mono text-xs font-medium text-fg">
                 <Copy size={11} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
                 <span>{pkt.badgeLabelKo}</span>
               </span>
-              <span className="line-clamp-1 text-[11px] text-fg-3">{applyMask(pkt.summaryKo)}</span>
+              <span className="line-clamp-1 text-xs text-fg-3">{applyMask(pkt.summaryKo)}</span>
             </button>
           ))}
         </div>

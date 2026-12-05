@@ -372,7 +372,7 @@ export function TechPresentationDeckSection(props: TechPresentationDeckSectionPr
         <div className="grid items-stretch gap-4 lg:grid-cols-[12rem_minmax(0,1fr)]">
           <div className="flex flex-col items-center justify-center gap-2.5 rounded-2xl border border-line bg-card p-4 text-center">
             <img src={activeSlide.spritePath} alt={pick(activeSlide.spriteAlt, locale)} width={88} height={88} loading="eager" decoding="async" className="h-20 w-20 object-contain sm:h-24 sm:w-24" />
-            <p className="font-mono text-[11px] font-bold text-cool">{activeSlide.brandSystem}</p>
+            <p className="font-mono text-xs font-bold text-cool">{activeSlide.brandSystem}</p>
           </div>
           <div className="min-w-0">
             <SlideFlowArchitectureSvg title={pick(activeSlide.diagramTitle, locale)} nodes={activeSlide.diagramNodes} locale={locale} />
@@ -413,10 +413,10 @@ export function TechPresentationDeckSection(props: TechPresentationDeckSectionPr
         ) : null}
 
         <div className="border-t border-line/70 pt-3">
-          <p className="text-[11px] font-bold tracking-[0.06em] text-fg-3 uppercase">{copy.evidenceLabel}</p>
+          <p className="text-xs font-bold tracking-[0.06em] text-fg-3 uppercase">{copy.evidenceLabel}</p>
           <ul className="mt-2 flex flex-wrap gap-1.5">
             {activeSlide.repoPaths.map((repoPath) => (
-              <li key={repoPath} className="rounded-lg border border-line bg-card px-2.5 py-1 font-mono text-[11px] text-fg-2">{repoPath}</li>
+              <li key={repoPath} className="rounded-lg border border-line bg-card px-2.5 py-1 font-mono text-xs text-fg-2">{repoPath}</li>
             ))}
           </ul>
         </div>
@@ -440,7 +440,7 @@ export function TechPresentationDeckSection(props: TechPresentationDeckSectionPr
                   active ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
                 )}
               >
-                <span className="font-mono text-[11px] font-bold tabular-nums opacity-85">
+                <span className="font-mono text-xs font-bold tabular-nums opacity-85">
                   {String(slide.slideNumber).padStart(2, "0")} · {slide.brandSystem.split("·")[0]?.trim()}
                 </span>
                 <span className="mt-0.5 line-clamp-2 text-xs font-bold">{pick(slide.title, locale)}</span>
@@ -488,7 +488,7 @@ export function TechPresentationDeckSection(props: TechPresentationDeckSectionPr
                   </div>
                 </dl>
               </div>
-              <p className="mt-3 border-t border-line/60 pt-2.5 font-mono text-[11px] text-fg-3">{mod.repoPaths.join(" · ")}</p>
+              <p className="mt-3 border-t border-line/60 pt-2.5 font-mono text-xs text-fg-3">{mod.repoPaths.join(" · ")}</p>
             </article>
           ))}
         </div>

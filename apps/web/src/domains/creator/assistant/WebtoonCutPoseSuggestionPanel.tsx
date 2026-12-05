@@ -65,7 +65,7 @@ const FIELD_CLASS = cn(
   STUDIO_FOCUS_RING,
 );
 const BUTTON_CLASS = cn(
-  "inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 text-[0.68rem] font-bold",
+  "inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-bold",
   STUDIO_EASE,
   STUDIO_FOCUS_RING,
   STUDIO_TOUCH_TARGET,
@@ -115,7 +115,7 @@ function SelectField<T extends string>(props: {
 }) {
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={props.id} className="text-[0.68rem] font-semibold text-fg-2">
+      <label htmlFor={props.id} className="text-xs font-semibold text-fg-2">
         {props.label}
       </label>
       <select
@@ -246,7 +246,7 @@ export function WebtoonCutPoseSuggestionPanel({
             cut: cutLabel,
           })}
         </h4>
-        <span className="inline-flex shrink-0 items-center gap-1 rounded border border-warn/35 bg-warn/10 px-1.5 py-0.5 text-[0.58rem] font-bold text-warn">
+        <span className="inline-flex shrink-0 items-center gap-1 rounded border border-warn/35 bg-warn/10 px-1.5 py-0.5 text-xs font-bold text-warn">
           <AlertTriangle size={11} aria-hidden />
           {bi("휴리스틱 점수", "Heuristic score")}
         </span>
@@ -283,7 +283,7 @@ export function WebtoonCutPoseSuggestionPanel({
       </div>
 
       {emotion === "" ? (
-        <p data-testid="cut-pose-need-emotion" className="rounded-lg border border-line bg-card p-2 text-[0.68rem] text-fg-2">
+        <p data-testid="cut-pose-need-emotion" className="rounded-lg border border-line bg-card p-2 text-xs text-fg-2">
           {bi(
             "이 컷에는 감정 정보가 없어요. 위에서 감정을 고르면 어울리는 포즈를 추천해 드려요.",
             "This cut has no emotion data. Pick an emotion above and matching poses will be suggested.",
@@ -331,7 +331,7 @@ export function WebtoonCutPoseSuggestionPanel({
               <li
                 key={suggestion.presetId}
                 data-testid={`cut-pose-suggestion-${suggestion.presetId}`}
-                className="flex flex-col gap-1.5 rounded-lg border border-line bg-card p-2.5 text-[0.68rem]"
+                className="flex flex-col gap-1.5 rounded-lg border border-line bg-card p-2.5 text-xs"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -341,7 +341,7 @@ export function WebtoonCutPoseSuggestionPanel({
                     </p>
                     <p className="text-fg-3">{suggestion.tone}</p>
                   </div>
-                  <span className="shrink-0 rounded bg-accent-soft px-1.5 py-0.5 font-mono text-[0.62rem] font-bold text-accent">
+                  <span className="shrink-0 rounded bg-accent-soft px-1.5 py-0.5 font-mono text-xs font-bold text-accent">
                     {formatI18nTemplate(bi("적합도 {score}", "Fit {score}"), { score: suggestion.score })}
                   </span>
                 </div>
@@ -399,7 +399,7 @@ export function WebtoonCutPoseSuggestionPanel({
       )}
 
       {suggestions !== null && suggestions.length > 0 ? (
-        <p className="text-[0.62rem] text-fg-3">
+        <p className="text-xs text-fg-3">
           {formatI18nTemplate(
             bi(
               "점수는 휴리스틱이에요: 감정 {e}% · 샷 크기 {s}% · 앵글 {a}%. 감정이 맞지 않는 포즈는 후보에서 빠져요.",
@@ -414,7 +414,7 @@ export function WebtoonCutPoseSuggestionPanel({
         </p>
       ) : null}
 
-      <div className="flex flex-col gap-1.5 border-t border-line pt-2 text-[0.65rem] text-fg-3">
+      <div className="flex flex-col gap-1.5 border-t border-line pt-2 text-xs text-fg-3">
         {canApply ? (
           <p data-testid="cut-pose-target">
             {formatI18nTemplate(

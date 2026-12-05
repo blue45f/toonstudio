@@ -498,7 +498,7 @@ function ThreePreview({
       ) : null}
       {mode === "thumbnail" && poster && state === "ready" ? (
         <span
-          className="pointer-events-none absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full border border-line bg-panel/80 px-2 py-1 text-[0.62rem] font-bold text-fg-2 shadow-sm backdrop-blur"
+          className="pointer-events-none absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full border border-line bg-panel/80 px-2 py-1 text-xs font-bold text-fg-2 shadow-sm backdrop-blur"
           aria-hidden
         >
           <Rotate3d size={12} />
@@ -543,8 +543,8 @@ function GeneratedPoster({
         <span className="mx-auto grid size-14 place-items-center rounded-2xl border border-accent/20 bg-panel/80 text-accent shadow-sm">
           <Box size={25} aria-hidden />
         </span>
-        <p className="mt-3 line-clamp-2 text-sm font-black text-fg">{preview.label}</p>
-        <p className="mt-1 text-[0.68rem] font-semibold text-fg-3">{preview.category}</p>
+        <p className="mt-3 line-clamp-2 text-sm font-bold text-fg">{preview.label}</p>
+        <p className="mt-1 text-xs font-semibold text-fg-3">{preview.category}</p>
       </div>
     </div>
   );
@@ -565,7 +565,7 @@ export function StudioUnifiedAssetPreviewSurface({
   if (preview.kind === "scene-template") {
     return (
       <div
-        className={cn("size-full overflow-hidden bg-white p-2", className)}
+        className={cn("size-full overflow-hidden bg-card p-2", className)}
         data-studio-template-preview="true"
       >
         <StudioSceneTemplateMap summary={preview.summary} label={preview.alt} />
@@ -590,7 +590,7 @@ export function StudioUnifiedAssetPreviewSurface({
     // 벡터 요소는 원고 종이 위 잉크(#16100c) 선화라 어두운 바탕에서는 선이 사라진다.
     // 장면 템플릿 미리보기와 같이 테마와 무관한 흰 종이로 고정한다.
     return (
-      <div className={cn("size-full overflow-hidden bg-white p-2", className)}>
+      <div className={cn("size-full overflow-hidden bg-card p-2", className)}>
         <img
           src={svgToDataUrl(preview.svg)}
           alt={preview.alt}

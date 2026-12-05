@@ -403,16 +403,16 @@ export function StudioAtelierStageLivingPanel(props: StudioAtelierStageLivingPan
     >
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
         <div className="space-y-1">
-          <p className="font-mono text-[11px] font-semibold tracking-wider text-accent uppercase">ToonStudio · AtelierStage Living UX</p>
+          <p className="font-mono text-xs font-semibold tracking-wider text-accent uppercase">ToonStudio · AtelierStage Living UX</p>
           <h2 className="text-base font-bold text-fg [word-break:keep-all]">{pick("함께 마감하는 살아 있는 가상 작업실", "Living Virtual Atelier for Daily Team Deadlines")}</h2>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
             {pick("바닥 클릭 이동·±55° 시선 추적·근접 말풍선·벽면 콘티 핀보드·옆자리 원고 엿보기를 한 화면에서 조작해요.", "Click-to-walk, ±55° look-at, proximity speech bubbles, wall conti pinboard, and instant desk peek in one calm workspace.")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
-          <span data-testid="stage-ground-badge" className="rounded-lg border border-good bg-good-soft px-2.5 py-1 font-mono text-[11px] font-semibold text-good">{`footGroundY ${locomotion.footGroundY}m`}</span>
-          <span data-testid="stage-lookat-badge" className="rounded-lg border border-line bg-card px-2.5 py-1 font-mono text-[11px] font-semibold text-fg">{`${pick("시선", "Look-At")} ${locomotion.lookAt.headYawOffsetDeg}°`}</span>
-          <span data-testid="stage-dock-badge" className="rounded-lg border border-accent bg-accent-soft px-2.5 py-1 font-mono text-[11px] font-semibold text-accent">{`${pick("도크 가림", "Dock")} ${dockBudget.screenOcclusionPercent}% (<10%)`}</span>
+          <span data-testid="stage-ground-badge" className="rounded-lg border border-good bg-good-soft px-2.5 py-1 font-mono text-xs font-semibold text-good">{`footGroundY ${locomotion.footGroundY}m`}</span>
+          <span data-testid="stage-lookat-badge" className="rounded-lg border border-line bg-card px-2.5 py-1 font-mono text-xs font-semibold text-fg">{`${pick("시선", "Look-At")} ${locomotion.lookAt.headYawOffsetDeg}°`}</span>
+          <span data-testid="stage-dock-badge" className="rounded-lg border border-accent bg-accent-soft px-2.5 py-1 font-mono text-xs font-semibold text-accent">{`${pick("도크 가림", "Dock")} ${dockBudget.screenOcclusionPercent}% (<10%)`}</span>
         </div>
       </header>
 
@@ -442,7 +442,7 @@ export function StudioAtelierStageLivingPanel(props: StudioAtelierStageLivingPan
       <div className="space-y-2 rounded-xl border border-line bg-card p-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-xs font-bold text-fg [word-break:keep-all]">{pick("창작자 포즈와 일상 리액션 8종", "8 One-Click Creator Poses & Reactions")}</h3>
-          <span className="text-[11px] text-fg-2 [word-break:keep-all]">{isEn ? locomotion.pose.armCueEn : locomotion.pose.armCueKo}</span>
+          <span className="text-xs text-fg-2 [word-break:keep-all]">{isEn ? locomotion.pose.armCueEn : locomotion.pose.armCueKo}</span>
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label={pick("창작자 포즈 선택", "Creator pose selection")}>
           {CREATOR_STAGE_POSES.map((pose) => (
@@ -456,7 +456,7 @@ export function StudioAtelierStageLivingPanel(props: StudioAtelierStageLivingPan
       <div className="space-y-2 rounded-xl border border-line bg-card p-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="inline-flex items-center gap-1.5 text-xs font-bold text-fg [word-break:keep-all]"><Sun className="h-4 w-4 text-accent" aria-hidden="true" />{pick("4종 작업실 분위기 씬 프리셋", "4 Studio Ambience Scene Presets")}</h3>
-          <span data-testid="stage-ambience-metrics" className="font-mono text-[11px] text-fg-2 tabular-nums">{`${interactions.ambience.colorTempKelvin}K · ${pick("앰비언트", "Ambience")} ${interactions.ambience.ambientVolumePercent}% · ${pick("피로도 설정 예시", "Fatigue preset example")} ${interactions.ambience.visualFatigueScore}/100`}</span>
+          <span data-testid="stage-ambience-metrics" className="font-mono text-xs text-fg-2 tabular-nums">{`${interactions.ambience.colorTempKelvin}K · ${pick("앰비언트", "Ambience")} ${interactions.ambience.ambientVolumePercent}% · ${pick("피로도 설정 예시", "Fatigue preset example")} ${interactions.ambience.visualFatigueScore}/100`}</span>
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label={pick("작업실 분위기 선택", "Studio ambience presets")}>
           {STAGE_AMBIENCE_PRESETS.map((preset) => (
@@ -472,7 +472,7 @@ export function StudioAtelierStageLivingPanel(props: StudioAtelierStageLivingPan
         <div data-testid="stage-desk-peek-portal" className="space-y-3 rounded-xl border border-line bg-card p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="inline-flex items-center gap-1.5 text-xs font-bold text-fg [word-break:keep-all]"><Eye className="h-4 w-4 text-accent" aria-hidden="true" />{pick("옆자리 캔버스 엿보기 & 동시 작업 포털", "Desk Peek & Co-Edit Portal")}</h3>
-            <span className="font-mono text-[11px] text-fg-2 tabular-nums">{`${interactions.deskPeek.distanceM}m · ${interactions.deskPeek.clarity.toUpperCase()}`}</span>
+            <span className="font-mono text-xs text-fg-2 tabular-nums">{`${interactions.deskPeek.distanceM}m · ${interactions.deskPeek.clarity.toUpperCase()}`}</span>
           </div>
           <div className="flex flex-wrap gap-1.5" role="group" aria-label={pick("동료 책상 선택", "Select collaborator desk")}>
             {STAGE_COLLABORATOR_DESKS.map((desk) => (
@@ -485,9 +485,9 @@ export function StudioAtelierStageLivingPanel(props: StudioAtelierStageLivingPan
             <div className="flex items-center justify-between gap-2">
               <div>
                 <p className="text-xs font-bold text-fg [word-break:keep-all]">{`${interactions.deskPeek.desk.creatorName} · ${isEn ? interactions.deskPeek.desk.episodeLabelEn : interactions.deskPeek.desk.episodeLabelKo}`}</p>
-                <p className="text-[11px] text-fg-2 [word-break:keep-all]">{isEn ? interactions.deskPeek.desk.activeLayerEn : interactions.deskPeek.desk.activeLayerKo}</p>
+                <p className="text-xs text-fg-2 [word-break:keep-all]">{isEn ? interactions.deskPeek.desk.activeLayerEn : interactions.deskPeek.desk.activeLayerKo}</p>
               </div>
-              <span className="rounded-md border border-line bg-card px-2 py-1 font-mono text-[11px] font-bold text-fg tabular-nums">{`${interactions.deskPeek.desk.pomodoroRemainingMin}/${interactions.deskPeek.desk.pomodoroTotalMin}m`}</span>
+              <span className="rounded-md border border-line bg-card px-2 py-1 font-mono text-xs font-bold text-fg tabular-nums">{`${interactions.deskPeek.desk.pomodoroRemainingMin}/${interactions.deskPeek.desk.pomodoroTotalMin}m`}</span>
             </div>
             <div className="h-2 w-full overflow-hidden rounded-full bg-canvas" aria-hidden="true">
               <div className="h-full rounded-full bg-accent transition-[width] duration-200 motion-reduce:transition-none" style={{ width: `${interactions.deskPeek.desk.progressPercent}%` }} />
@@ -505,7 +505,7 @@ export function StudioAtelierStageLivingPanel(props: StudioAtelierStageLivingPan
         <div data-testid="stage-pinboard-section" className="space-y-3 rounded-xl border border-line bg-card p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="inline-flex items-center gap-1.5 text-xs font-bold text-fg [word-break:keep-all]"><Pin className="h-4 w-4 text-accent" aria-hidden="true" />{pick("벽면 포스트잇 & 콘티 핀보드", "Wall Sticky-Note & Conti Pinboard")}</h3>
-            <span data-testid="stage-pinboard-metrics" className="font-mono text-[11px] text-fg-2 tabular-nums">{`${interactions.pinboard.completedNotes}/${interactions.pinboard.totalNotes} (${interactions.pinboard.completionRatePercent}%)`}</span>
+            <span data-testid="stage-pinboard-metrics" className="font-mono text-xs text-fg-2 tabular-nums">{`${interactions.pinboard.completedNotes}/${interactions.pinboard.totalNotes} (${interactions.pinboard.completionRatePercent}%)`}</span>
           </div>
           <p className="text-xs text-fg-2">{pick("메모는 이 화면을 닫을 때까지 유지돼요. JSON에는 메모 개수만 담겨요.", "Notes last until this preview closes. JSON includes note counts only.")}</p>
           <form onSubmit={handleAddStickyNote} className="flex flex-wrap items-center gap-2">
@@ -530,7 +530,7 @@ export function StudioAtelierStageLivingPanel(props: StudioAtelierStageLivingPan
                       {note.done ? <Check className="h-3.5 w-3.5" /> : null}
                     </span>
                     <span className={note.done ? "text-fg-3 line-through" : "font-medium text-fg"}>{note.text}</span>
-                    <span className="ml-auto font-mono text-[10px] text-fg-3">{note.author}</span>
+                    <span className="ml-auto font-mono text-xs text-fg-3">{note.author}</span>
                   </button>
                   <button type="button" data-testid={`stage-note-cycle-${note.id}`} onClick={() => setStickyNotes((prev) => cycleWallStickyNoteColor(prev, note.id))} className={BTN_OUTLINE}><span>{pick("색상", "Tone")}</span></button>
                 </li>
@@ -545,17 +545,17 @@ export function StudioAtelierStageLivingPanel(props: StudioAtelierStageLivingPan
           {STAGE_CORE_DOCK_ACTIONS.map((action) => (
             <button key={action.id} type="button" data-testid={`stage-dock-${action.id}`} aria-pressed={activeDockAction === action.id} onClick={() => setActiveDockAction(action.id)} className={activeDockAction === action.id ? BTN_ACTIVE : BTN_OUTLINE}>
               <span>{isEn ? action.labelEn : action.labelKo}</span>
-              <span className="font-mono text-[10px] opacity-70">{action.shortcutKey}</span>
+              <span className="font-mono text-xs opacity-70">{action.shortcutKey}</span>
             </button>
           ))}
         </div>
-        <span data-testid="stage-dock-budget-status" className="font-mono text-[11px] font-semibold text-good tabular-nums">{`${pick("핵심", "Core")} ${dockBudget.dockActionCount}/${dockBudget.coreActionBudget} · ${pick("점유", "Stage")} ${dockBudget.effectiveStageOccupancyPercent}%`}</span>
+        <span data-testid="stage-dock-budget-status" className="font-mono text-xs font-semibold text-good tabular-nums">{`${pick("핵심", "Core")} ${dockBudget.dockActionCount}/${dockBudget.coreActionBudget} · ${pick("점유", "Stage")} ${dockBudget.effectiveStageOccupancyPercent}%`}</span>
       </nav>
 
       <details data-testid="stage-advanced-details" open={advancedOpen} onToggle={(e) => setAdvancedOpen(e.currentTarget.open)} className="rounded-xl border border-line bg-raised p-3">
         <summary className={`flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-lg px-2 text-xs font-bold text-fg [word-break:keep-all] ${FOCUS_RING}`}>
           <span className="inline-flex items-center gap-1.5"><SlidersHorizontal className="h-4 w-4 text-accent" aria-hidden="true" />{pick("고급 공간 설정 · 3단계 근접 대화 존 · JSON 명세", "Advanced Space Settings · 3-Tier Proximity Zone · JSON Spec")}</span>
-          <span className="font-mono text-[11px] text-fg-2 tabular-nums">{`${interactions.voiceChatZone.clearRadiusM}m / ${interactions.voiceChatZone.fadeRadiusM}m`}</span>
+          <span className="font-mono text-xs text-fg-2 tabular-nums">{`${interactions.voiceChatZone.clearRadiusM}m / ${interactions.voiceChatZone.fadeRadiusM}m`}</span>
         </summary>
         <div className="mt-3 space-y-3 border-t border-line pt-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -583,7 +583,7 @@ export function StudioAtelierStageLivingPanel(props: StudioAtelierStageLivingPan
             {copyStatus === "copied" ? <span data-testid="stage-copy-status" role="status" className="inline-flex items-center gap-1 text-xs font-semibold text-good [word-break:keep-all]"><CheckCircle2 className="h-4 w-4" aria-hidden="true" />{pick("AtelierStage JSON을 클립보드에 복사했어요.", "Copied AtelierStage JSON to clipboard.")}</span> : null}
             {copyStatus === "error" ? <span data-testid="stage-copy-error" role="alert" className="text-xs font-semibold text-bad [word-break:keep-all]">{pick("클립보드 권한을 확인한 뒤 다시 시도해 주세요.", "Clipboard permission unavailable. Please retry.")}</span> : null}
           </div>
-          {showJsonPreview ? <pre data-testid="stage-json-preview" className="max-h-52 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] text-fg-2 tabular-nums">{jsonOutput}</pre> : null}
+          {showJsonPreview ? <pre data-testid="stage-json-preview" className="max-h-52 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs text-fg-2 tabular-nums">{jsonOutput}</pre> : null}
         </div>
       </details>
     </section>

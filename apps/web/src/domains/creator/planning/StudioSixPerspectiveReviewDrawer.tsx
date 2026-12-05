@@ -9,7 +9,7 @@ import {
   Info,
   RefreshCw,
   RotateCcw,
-  Sparkles,
+  Compass,
 } from "lucide-react";
 import { useState } from "react";
 
@@ -111,13 +111,13 @@ export function StudioSixPerspectiveReviewDrawer({
         <div className="flex flex-col gap-0.5">
           <h2 className="text-sm font-bold text-fg">웹툰 6관점 증분 자동 검수</h2>
           {state.lastReviewReport ? (
-            <p className="text-[0.72rem] text-fg-2 tabular-nums">
+            <p className="text-xs text-fg-2 tabular-nums">
               해시 불변 보존 {state.lastReviewReport.preservedNodeKeys.length}노드 · 재검수{" "}
               {state.lastReviewReport.reevaluatedNodeKeys.length}노드 · 해결{" "}
               {state.lastReviewReport.resolvedCount} · 보류 {state.lastReviewReport.deferredCount}
             </p>
           ) : (
-            <p className="text-[0.72rem] text-fg-2">
+            <p className="text-xs text-fg-2">
               바뀐 노드만 골라 검수해 기존 해결·보류 판정을 유지해요.
             </p>
           )}
@@ -309,19 +309,19 @@ export function StudioSixPerspectiveReviewDrawer({
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span
                     className={cn(
-                      "inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[0.7rem] font-bold",
+                      "inline-flex items-center gap-1 rounded border px-2 py-0.5 text-xs font-bold",
                       severityChipStyle(finding.severity),
                     )}
                   >
                     <SeverityIcon severity={finding.severity} />
                     {REVIEW_SEVERITY_LABELS_KO[finding.severity]}
                   </span>
-                  <span className="rounded border border-line bg-raised px-2 py-0.5 text-[0.7rem] font-medium text-fg-2">
+                  <span className="rounded border border-line bg-raised px-2 py-0.5 text-xs font-medium text-fg-2">
                     {STORY_REVIEW_PERSPECTIVE_LABELS_KO[finding.perspective]}
                   </span>
                   <span
                     className={cn(
-                      "rounded border px-2 py-0.5 text-[0.7rem] font-semibold",
+                      "rounded border px-2 py-0.5 text-xs font-semibold",
                       finding.status === "resolved"
                         ? "border-good/40 bg-good/10 text-good"
                         : finding.status === "deferred"
@@ -332,7 +332,7 @@ export function StudioSixPerspectiveReviewDrawer({
                     {STATUS_BADGE_KO[finding.status]}
                   </span>
                   {finding.isStale ? (
-                    <span className="rounded border border-warn/40 bg-warn/10 px-2 py-0.5 text-[0.7rem] font-semibold text-warn">
+                    <span className="rounded border border-warn/40 bg-warn/10 px-2 py-0.5 text-xs font-semibold text-warn">
                       재검수 필요
                     </span>
                   ) : null}
@@ -342,7 +342,7 @@ export function StudioSixPerspectiveReviewDrawer({
                   <button
                     type="button"
                     onClick={() => onJumpToNode(finding.targetNodeKey)}
-                    className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-raised px-2.5 text-[0.72rem] font-semibold text-fg-2 hover:border-line-strong hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
+                    className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-raised px-2.5 text-xs font-semibold text-fg-2 hover:border-line-strong hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
                   >
                     <span>원문으로 이동</span>
                     <ArrowRight className="size-3.5" aria-hidden="true" />
@@ -353,15 +353,15 @@ export function StudioSixPerspectiveReviewDrawer({
               <div>
                 <h3 className="text-xs font-bold text-fg">{finding.title}</h3>
                 <p className="mt-0.5 text-xs leading-relaxed text-fg-2">{finding.message}</p>
-                <p className="mt-1 rounded-md border border-line bg-panel px-2.5 py-1.5 text-[0.7rem] text-fg-2">
+                <p className="mt-1 rounded-md border border-line bg-panel px-2.5 py-1.5 text-xs text-fg-2">
                   근거: {finding.quote}
                 </p>
               </div>
 
               {finding.quickFixOptions.length > 0 && onProposeQuickFix ? (
                 <div className="flex flex-col gap-1.5 rounded-lg border border-cool/30 bg-cool/10 p-2.5">
-                  <span className="inline-flex items-center gap-1 text-[0.7rem] font-semibold text-cool">
-                    <Sparkles className="size-3.5" aria-hidden="true" />
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-cool">
+                    <Compass className="size-3.5" aria-hidden="true" />
                     선택형 보완 제안 (승인 게이트로 전달)
                   </span>
                   <div className="flex flex-wrap gap-1.5">

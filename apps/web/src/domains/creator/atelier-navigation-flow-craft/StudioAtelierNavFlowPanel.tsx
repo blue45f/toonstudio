@@ -339,7 +339,7 @@ export function StudioAtelierNavFlowPanel(props: StudioAtelierNavFlowPanelProps)
       <header className="space-y-3 border-b border-line pb-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-fg-2">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-fg-2">
               <span className="inline-flex items-center gap-1 rounded-full border border-accent/40 bg-accent-soft px-2.5 py-0.5 text-accent">
                 <Compass size={13} aria-hidden="true" />
                 {ATELIER_NAV_BRAND.chrome} v3 · {ATELIER_NAV_BRAND.suite}
@@ -366,7 +366,7 @@ export function StudioAtelierNavFlowPanel(props: StudioAtelierNavFlowPanelProps)
 
         <nav data-testid="nav-resume-breadcrumb" aria-label={pick("작업 복귀 경로", "Work Resume Breadcrumb")} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel px-3 py-2 text-xs">
           <ol className="flex flex-wrap items-center gap-1.5 font-medium text-fg [word-break:keep-all]">
-            <li className="rounded bg-accent-soft px-2 py-0.5 text-[11px] font-bold text-accent">{pick("이어쓰기 복귀", "Resume")}</li>
+            <li className="rounded bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent">{pick("이어쓰기 복귀", "Resume")}</li>
             {breadcrumbs.map((crumb, idx) => (
               <li key={`${crumb}-${idx}`} className="inline-flex items-center gap-1.5">
                 {idx > 0 && <span aria-hidden="true" className="text-fg-3">›</span>}
@@ -374,7 +374,7 @@ export function StudioAtelierNavFlowPanel(props: StudioAtelierNavFlowPanelProps)
               </li>
             ))}
           </ol>
-          <span className="text-[11px] text-fg-2 tabular-nums">{activePillar.brandEngine} · {activeFrame.routeHref}</span>
+          <span className="text-xs text-fg-2 tabular-nums">{activePillar.brandEngine} · {activeFrame.routeHref}</span>
         </nav>
       </header>
 
@@ -382,24 +382,24 @@ export function StudioAtelierNavFlowPanel(props: StudioAtelierNavFlowPanelProps)
       {/* 설계 모형 지표 */}
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] font-medium text-fg-2 [word-break:keep-all]">{pick("평균 클릭 깊이", "Avg Click Depth")}</div>
+          <div className="text-xs font-medium text-fg-2 [word-break:keep-all]">{pick("평균 클릭 깊이", "Avg Click Depth")}</div>
           <div data-testid="metric-click-depth" className="mt-1 text-base font-bold text-fg tabular-nums">{ergonomics.legacy.avgClickDepth} → {ergonomics.calm.avgClickDepth}</div>
-          <div className="text-[11px] text-good tabular-nums">-{ergonomics.calm.clickReductionPct}%</div>
+          <div className="text-xs text-good tabular-nums">-{ergonomics.calm.clickReductionPct}%</div>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] font-medium text-fg-2 [word-break:keep-all]">{pick("캔버스 실가용 면적", "Usable Canvas Area")}</div>
+          <div className="text-xs font-medium text-fg-2 [word-break:keep-all]">{pick("캔버스 실가용 면적", "Usable Canvas Area")}</div>
           <div data-testid="metric-canvas-area" className="mt-1 text-base font-bold text-fg tabular-nums">{ergonomics.calm.canvasUsableRatioPct}%</div>
-          <div className="text-[11px] text-good tabular-nums">+{ergonomics.calm.canvasGainPct}%p ({ergonomics.legacy.canvasUsableRatioPct}% 대비)</div>
+          <div className="text-xs text-good tabular-nums">+{ergonomics.calm.canvasGainPct}%p ({ergonomics.legacy.canvasUsableRatioPct}% 대비)</div>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] font-medium text-fg-2 [word-break:keep-all]">{pick("GNB · 탑 바 예산", "GNB & Top Budget")}</div>
+          <div className="text-xs font-medium text-fg-2 [word-break:keep-all]">{pick("GNB · 탑 바 예산", "GNB & Top Budget")}</div>
           <div className="mt-1 text-base font-bold text-fg tabular-nums">{ergonomics.calm.gnbItemCount}축 · {ergonomics.calm.topBarToolCount}도구</div>
-          <div className="text-[11px] text-fg-2 tabular-nums">{ergonomics.calm.topBarHeightPx}px · LNB {ergonomics.calm.lnbWidthPx}px</div>
+          <div className="text-xs text-fg-2 tabular-nums">{ergonomics.calm.topBarHeightPx}px · LNB {ergonomics.calm.lnbWidthPx}px</div>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] font-medium text-fg-2 [word-break:keep-all]">{pick("중복 진입 통합", "Duplicate Entry Cleanup")}</div>
+          <div className="text-xs font-medium text-fg-2 [word-break:keep-all]">{pick("중복 진입 통합", "Duplicate Entry Cleanup")}</div>
           <div className="mt-1 text-base font-bold text-fg tabular-nums">{ergonomics.calm.duplicateEntryEliminatedCount}건 통합</div>
-          <div className="text-[11px] text-fg-2 tabular-nums">{ergonomics.legacy.totalRoutes}라우트 → 24 정본</div>
+          <div className="text-xs text-fg-2 tabular-nums">{ergonomics.legacy.totalRoutes}라우트 → 24 정본</div>
         </div>
       </div>
 
@@ -438,7 +438,7 @@ export function StudioAtelierNavFlowPanel(props: StudioAtelierNavFlowPanelProps)
             <h3 className="text-sm font-bold text-fg [word-break:keep-all]">{pick("6대 작업 단계별 탑 메뉴(5도구) · LNB 자동 변신", "6-Phase Adaptive Top Bar (5 Tools) & LNB Rail")}</h3>
             <p className="text-xs text-fg-2 [word-break:keep-all]">{isEn ? activePhase.focusSummaryEn : activePhase.focusSummaryKo}</p>
           </div>
-          <span className="rounded-full border border-line bg-card px-2.5 py-1 text-[11px] font-semibold text-fg-2">
+          <span className="rounded-full border border-line bg-card px-2.5 py-1 text-xs font-semibold text-fg-2">
             {activePhase.brandEngine} · {isEn ? activePillar.labelEn : activePillar.labelKo}
           </span>
         </div>
@@ -455,13 +455,13 @@ export function StudioAtelierNavFlowPanel(props: StudioAtelierNavFlowPanelProps)
           <div className="space-y-2 rounded-lg border border-line bg-card p-3">
             <div className="flex items-center justify-between text-xs font-bold text-fg">
               <span>{pick("44px 탑 컨텍스트 바 (핵심 5도구 고정)", "44px Top Context Bar (5 Core Tools)")}</span>
-              <span className="text-[11px] font-semibold text-accent tabular-nums">{activePhase.topBarTools.length} / 5</span>
+              <span className="text-xs font-semibold text-accent tabular-nums">{activePhase.topBarTools.length} / 5</span>
             </div>
             <ul data-testid="active-phase-topbar-tools" className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
               {activePhase.topBarTools.map((tool) => (
                 <li key={tool.id} className="flex items-center justify-between rounded-md border border-line bg-panel px-2.5 py-2 text-xs">
                   <span className="font-semibold text-fg [word-break:keep-all]">{isEn ? tool.labelEn : tool.labelKo}</span>
-                  <kbd className="rounded border border-line bg-raised px-1.5 py-0.5 text-[10px] font-bold text-fg-2 tabular-nums">{tool.shortcut}</kbd>
+                  <kbd className="rounded border border-line bg-raised px-1.5 py-0.5 text-xs font-bold text-fg-2 tabular-nums">{tool.shortcut}</kbd>
                 </li>
               ))}
             </ul>
@@ -470,7 +470,7 @@ export function StudioAtelierNavFlowPanel(props: StudioAtelierNavFlowPanelProps)
                 <span>{pick("서랍/Cmd+K로 정리된 보조 도구 보기", "Overflow Tools Tucked in Drawer / Cmd+K")}</span>
                 <span className="tabular-nums">{activePhase.overflowDrawerToolsKo.length}건</span>
               </summary>
-              <ul className="mt-2 list-disc space-y-1 pl-4 text-[11px]">
+              <ul className="mt-2 list-disc space-y-1 pl-4 text-xs">
                 {activePhase.overflowDrawerToolsKo.map((item) => <li key={item}>{item}</li>)}
               </ul>
             </details>
@@ -479,20 +479,20 @@ export function StudioAtelierNavFlowPanel(props: StudioAtelierNavFlowPanelProps)
           <div className="space-y-2 rounded-lg border border-line bg-card p-3">
             <div className="flex items-center justify-between text-xs font-bold text-fg">
               <span>{pick("52px LNB 적응형 아이콘 레일", "52px Adaptive LNB Rail")}</span>
-              <span className="text-[11px] font-semibold text-fg-2 tabular-nums">{activePhase.lnbRailItems.length} / 6</span>
+              <span className="text-xs font-semibold text-fg-2 tabular-nums">{activePhase.lnbRailItems.length} / 6</span>
             </div>
             <ul data-testid="active-phase-lnb-items" className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
               {activePhase.lnbRailItems.map((item) => (
                 <li key={item.id} className="rounded-md border border-line bg-panel p-2 text-xs">
                   <div className="flex items-center justify-between">
-                    <span className="rounded bg-accent-soft px-1.5 py-0.5 text-[10px] font-bold text-accent">{item.shortCode}</span>
-                    <span className="text-[10px] text-fg-3">{item.pinnedByDefault ? pick("고정", "Pin") : pick("보조", "Opt")}</span>
+                    <span className="rounded bg-accent-soft px-1.5 py-0.5 text-xs font-bold text-accent">{item.shortCode}</span>
+                    <span className="text-xs text-fg-3">{item.pinnedByDefault ? pick("고정", "Pin") : pick("보조", "Opt")}</span>
                   </div>
                   <div className="mt-1 font-semibold text-fg [word-break:keep-all]">{isEn ? item.labelEn : item.labelKo}</div>
                 </li>
               ))}
             </ul>
-            <div data-testid="active-phase-footer-status" className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line bg-raised px-2.5 py-1.5 text-[11px] text-fg-2 tabular-nums">
+            <div data-testid="active-phase-footer-status" className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line bg-raised px-2.5 py-1.5 text-xs text-fg-2 tabular-nums">
               <span>{activePhase.footerStatus.saveLabelKo}</span>
               <span>{activePhase.footerStatus.zoomLabel} · {activePhase.footerStatus.syncLabelKo}</span>
             </div>
@@ -507,7 +507,7 @@ export function StudioAtelierNavFlowPanel(props: StudioAtelierNavFlowPanelProps)
             <h3 className="text-sm font-bold text-fg [word-break:keep-all]">{pick("Cmd+K 0-클릭 의도 커맨드 런처 (24 정본 목적지)", "Cmd+K Zero-Click Intent Launcher (24 Canonical Routes)")}</h3>
             <p className="text-xs text-fg-2 [word-break:keep-all]">{pick("한글 초성(ㅂㄹㅅ, ㄱㅅ)이나 하려는 일(선화, 3d, 발표, 캐릭터, 협업, 내보내기)을 입력해 한 번에 이동해요.", "Search by Korean Choseong or natural intent to jump in 1 click.")}</p>
           </div>
-          <span className="rounded-full border border-line bg-card px-2.5 py-1 text-[11px] text-fg-2 tabular-nums">{searchResult.hits.length} / {searchResult.totalCatalogRoutes}</span>
+          <span className="rounded-full border border-line bg-card px-2.5 py-1 text-xs text-fg-2 tabular-nums">{searchResult.hits.length} / {searchResult.totalCatalogRoutes}</span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -559,12 +559,12 @@ export function StudioAtelierNavFlowPanel(props: StudioAtelierNavFlowPanelProps)
                     <div className="min-w-0 space-y-0.5">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="text-xs font-bold text-fg [word-break:keep-all]">{isEn ? hit.route.labelEn : hit.route.labelKo}</span>
-                        <span className="rounded bg-raised px-1.5 py-0.5 text-[10px] font-semibold text-fg-2">{hit.route.brandEngine}</span>
-                        <span className="text-[10px] text-fg-3">{hit.route.href}</span>
+                        <span className="rounded bg-raised px-1.5 py-0.5 text-xs font-semibold text-fg-2">{hit.route.brandEngine}</span>
+                        <span className="text-xs text-fg-3">{hit.route.href}</span>
                       </div>
-                      <p className="truncate text-[11px] text-fg-2 [word-break:keep-all]">{isEn ? hit.route.summaryEn : hit.route.summaryKo}</p>
+                      <p className="truncate text-xs text-fg-2 [word-break:keep-all]">{isEn ? hit.route.summaryEn : hit.route.summaryKo}</p>
                     </div>
-                    <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-accent tabular-nums">
+                    <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-accent tabular-nums">
                       {hit.route.shortcut}
                       <ArrowUpRight size={13} aria-hidden="true" />
                     </span>
@@ -581,10 +581,10 @@ export function StudioAtelierNavFlowPanel(props: StudioAtelierNavFlowPanelProps)
                 <li key={target.routeId} className="rounded-md border border-line bg-panel p-2.5 text-xs">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-bold text-fg [word-break:keep-all]">{idx + 1}. {isEn ? target.labelEn : target.labelKo}</span>
-                    <span className="rounded bg-good-soft px-1.5 py-0.5 text-[10px] font-bold text-good tabular-nums">{target.confidencePct}%</span>
+                    <span className="rounded bg-good-soft px-1.5 py-0.5 text-xs font-bold text-good tabular-nums">{target.confidencePct}%</span>
                   </div>
-                  <div className="mt-0.5 text-[10px] text-fg-3">{target.href} · {target.brandEngine}</div>
-                  <p className="mt-1 text-[11px] text-fg-2 [word-break:keep-all]">{target.reasonKo}</p>
+                  <div className="mt-0.5 text-xs text-fg-3">{target.href} · {target.brandEngine}</div>
+                  <p className="mt-1 text-xs text-fg-2 [word-break:keep-all]">{target.reasonKo}</p>
                 </li>
               ))}
             </ol>
@@ -625,8 +625,8 @@ export function StudioAtelierNavFlowPanel(props: StudioAtelierNavFlowPanelProps)
               } ${FOCUS_RING}`}
             >
               <UndoThumbnailSvg frame={frame} />
-              <div className="text-[11px] font-bold text-fg [word-break:keep-all]">{isEn ? frame.labelEn : frame.labelKo}</div>
-              <div className="flex items-center justify-between text-[10px] text-fg-2 tabular-nums">
+              <div className="text-xs font-bold text-fg [word-break:keep-all]">{isEn ? frame.labelEn : frame.labelKo}</div>
+              <div className="flex items-center justify-between text-xs text-fg-2 tabular-nums">
                 <span>{frame.timestampLabel}</span>
                 <span>{frame.strokeCount}획 · L{frame.layerCount}</span>
               </div>
@@ -643,11 +643,11 @@ export function StudioAtelierNavFlowPanel(props: StudioAtelierNavFlowPanelProps)
             <article key={audit.surfaceId} data-testid={`chrome-audit-${audit.surfaceId}`} className="space-y-1.5 rounded-lg border border-line bg-card p-3 text-xs">
               <div className="flex items-center justify-between gap-2">
                 <h4 className="font-bold text-fg [word-break:keep-all]">{isEn ? audit.titleEn : audit.titleKo}</h4>
-                <span className="rounded bg-raised px-2 py-0.5 text-[10px] font-semibold text-fg-2 tabular-nums">{audit.beforePixels}px → {audit.afterPixels}px</span>
+                <span className="rounded bg-raised px-2 py-0.5 text-xs font-semibold text-fg-2 tabular-nums">{audit.beforePixels}px → {audit.afterPixels}px</span>
               </div>
-              <p className="text-[11px] text-fg-3 [word-break:keep-all]">Before: {audit.legacyMetricKo}</p>
-              <p className="text-[11px] font-semibold text-fg [word-break:keep-all]">After: {audit.calmMetricKo}</p>
-              <p className="text-[11px] font-semibold text-good [word-break:keep-all]">{audit.improvementKo}</p>
+              <p className="text-xs text-fg-3 [word-break:keep-all]">Before: {audit.legacyMetricKo}</p>
+              <p className="text-xs font-semibold text-fg [word-break:keep-all]">After: {audit.calmMetricKo}</p>
+              <p className="text-xs font-semibold text-good [word-break:keep-all]">{audit.improvementKo}</p>
             </article>
           ))}
         </div>
@@ -655,9 +655,9 @@ export function StudioAtelierNavFlowPanel(props: StudioAtelierNavFlowPanelProps)
         <details className="rounded-lg border border-line bg-card px-3 py-2 text-xs">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between font-semibold text-fg [word-break:keep-all]">
             <span>{pick("CalmChrome v3 아키텍처 JSON 스펙 미리보기", "Preview CalmChrome v3 Architecture JSON")}</span>
-            <span className="text-[11px] text-fg-2 tabular-nums">{architectureJson.length} chars</span>
+            <span className="text-xs text-fg-2 tabular-nums">{architectureJson.length} chars</span>
           </summary>
-          <pre data-testid="nav-architecture-json" className="mt-2 max-h-56 overflow-auto rounded-md border border-line bg-canvas p-3 text-[11px] text-fg-2 tabular-nums">
+          <pre data-testid="nav-architecture-json" className="mt-2 max-h-56 overflow-auto rounded-md border border-line bg-canvas p-3 text-xs text-fg-2 tabular-nums">
             {architectureJson}
           </pre>
         </details>

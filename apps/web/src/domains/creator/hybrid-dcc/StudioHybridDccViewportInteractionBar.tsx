@@ -51,7 +51,7 @@ export function StudioHybridDccViewportInteractionBar({
           <button key={key} type="button" className={CONTROL} aria-pressed={preferences[key]}
             onClick={() => onChange({ [key]: !preferences[key] })}>{label}</button>
         ))}
-        <span className="text-[11px] text-fg-3">/ 격리 · F 선택 맞춤 · Esc 드래그 취소</span>
+        <span className="text-xs text-fg-3">/ 격리 · F 선택 맞춤 · Esc 드래그 취소</span>
       </div>
       {onPbrPresetChange ? (
         <details className="group rounded-xl border border-line/70 bg-canvas/35" data-testid="studio-hybrid-dcc-pbr-look-disclosure">
@@ -60,7 +60,7 @@ export function StudioHybridDccViewportInteractionBar({
               <SunMedium size={13} aria-hidden="true" className="shrink-0 text-accent" />
               <span className="truncate">{bt("스튜디오 표면 질감", "Studio surface look")}</span>
             </span>
-            <span className="inline-flex shrink-0 items-center gap-1.5 text-[11px] font-medium text-fg-3">
+            <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-medium text-fg-3">
               <span className="rounded-full bg-raised px-2 py-0.5 text-fg-2">
                 {bt(activePbrPreset.label[0], activePbrPreset.label[1])}
               </span>
@@ -79,7 +79,7 @@ export function StudioHybridDccViewportInteractionBar({
                 className={`${CONTROL} flex flex-col items-start justify-center py-1.5 text-left`}
               >
                 <span className="max-w-full truncate font-semibold text-fg">{bt(preset.label[0], preset.label[1])}</span>
-                <span className="max-w-full truncate text-[10px] font-normal text-fg-3">{bt(preset.hint[0], preset.hint[1])}</span>
+                <span className="max-w-full truncate text-xs font-normal text-fg-3">{bt(preset.hint[0], preset.hint[1])}</span>
               </button>
             ))}
           </div>
@@ -93,7 +93,7 @@ export function StudioHybridDccViewportInteractionBar({
           ["scaleStep", "크기 스냅 간격 (배율)", 0.01],
         ] as const).map(([key, label, step]) => (
           <div key={key} className="grid gap-1">
-            <label htmlFor={`${id}-${key}`} className="text-[11px] text-fg-3">{label}</label>
+            <label htmlFor={`${id}-${key}`} className="text-xs text-fg-3">{label}</label>
             <input key={`${key}:${preferences[key]}`} id={`${id}-${key}`} type="number" className={CONTROL}
               min={STUDIO_HYBRID_DCC_SNAP_LIMITS[key].min} max={STUDIO_HYBRID_DCC_SNAP_LIMITS[key].max}
               step={step} defaultValue={preferences[key]}

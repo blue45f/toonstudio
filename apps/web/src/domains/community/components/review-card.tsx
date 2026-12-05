@@ -127,7 +127,7 @@ export function ReviewCard({
               </Badge>
             ) : null}
           </div>
-          <span className="text-[11px] text-fg-3">{relativeDate(review.createdAt)}</span>
+          <span className="text-xs text-fg-3">{relativeDate(review.createdAt)}</span>
         </div>
         <div className="flex items-center gap-1.5">
           <Stars value={review.rating} size="sm" />

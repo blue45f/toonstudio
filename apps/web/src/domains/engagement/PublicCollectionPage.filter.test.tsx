@@ -9,7 +9,8 @@ import { useApp } from "@/shared/lib/store";
 import type { Title } from "@/shared/lib/types";
 
 import { encodePublicCollectionSnapshot } from "./public-list-share";
-import { PublicCollectionPage, buildPublicCollectionCsv } from "./PublicCollectionPage";
+import { buildPublicCollectionCsv } from "./public-collection-csv";
+import { PublicCollectionPage } from "./PublicCollectionPage";
 
 const apiMocks = vi.hoisted(() => ({
   apiFetch: vi.fn(),

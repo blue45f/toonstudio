@@ -20,6 +20,7 @@ import { useI18n } from "@/shared/lib/i18n";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
 import { IntegrationError, IntegrationLoading, IntegrationPage } from "./IntegrationUi";
+import { buildDeveloperContractCsv } from "./developer-contract-csv";
 import { integrationsStatusText } from "./integrations-status-i18n";
 import { integrationPlatformClient } from "./integration-platform-client";
 import { downloadIntegrationJson } from "./integration-platform-storage";
@@ -38,31 +39,6 @@ function TokenList({ values, emptyLabel }: { values: readonly string[]; emptyLab
       ))}
     </div>
   );
-}
-
-function escapeCsvCell(value: string | number | boolean): string {
-  const raw = String(value ?? "");
-  const safe = /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
-
-export function buildDeveloperContractCsv(
-  manifest: DeveloperManifestResponse,
-  ko: boolean,
-): string {
-  const header = ko ? ["구분", "식별자", "값"] : ["Section", "Identifier", "Value"];
-  const rows: Array<readonly [string, string, string]> = [
-    ["schema", "version", manifest.schema],
-    ["schema", "providers", String(manifest.providers)],
-    ...manifest.scopes.map((s) => ["scope", s, "oauth"] as const),
-    ...manifest.events.map((e) => ["event", e, "webhook"] as const),
-    ...manifest.actions.map((a) => ["action", a, "mcp-rest"] as const),
-    ...Object.entries(manifest.safety).map(([k, v]) => ["safety", k, String(v)] as const),
-  ];
-  return `\uFEFF${[
-    header.map(escapeCsvCell).join(","),
-    ...rows.map((r) => r.map(escapeCsvCell).join(",")),
-  ].join("\r\n")}`;
 }
 
 const START_STEPS = [
@@ -114,7 +90,7 @@ function DeveloperStartGuide({ ko }: { ko: boolean }) {
         </div>
         <figure className="flex flex-col overflow-hidden rounded-2xl border border-line bg-card">
           <figcaption className="flex items-center justify-between border-b border-line px-5 py-3">
-            <span className="text-[0.64rem] font-bold uppercase tracking-[0.15em] text-fg-2">
+            <span className="text-xs font-bold uppercase tracking-[0.15em] text-fg-2">
               {ko ? "첫 요청 · 계약 불러오기" : "First request · load the contract"}
             </span>
             <Code2 size={14} aria-hidden />
@@ -343,7 +319,7 @@ export function DeveloperPlatformPage() {
             decoding="async"
             className="block aspect-[3/1] w-full object-cover motion-safe:animate-fade-up"
           />
-          <figcaption className="absolute bottom-3 left-3 rounded-full border border-line bg-canvas/85 px-2.5 py-1 text-[0.65rem] font-semibold text-fg backdrop-blur-sm">
+          <figcaption className="absolute bottom-3 left-3 rounded-full border border-line bg-canvas/85 px-2.5 py-1 text-xs font-semibold text-fg backdrop-blur-sm">
             {ko ? "개발자 SDK·웹훅 연동 아틀리에 일러스트" : "Developer SDK and webhook illustration"}
           </figcaption>
         </figure>
@@ -508,7 +484,7 @@ export function DeveloperPlatformPage() {
                 </h2>
                 <figure className="mt-3 overflow-hidden rounded-xl border border-line bg-canvas">
                   <figcaption className="flex items-center justify-between border-b border-line px-4 py-2.5">
-                    <span className="text-[0.64rem] font-bold uppercase tracking-[0.15em] text-fg-2">
+                    <span className="text-xs font-bold uppercase tracking-[0.15em] text-fg-2">
                       {ko ? "웹훅 계약 JSON" : "Webhook contract JSON"}
                     </span>
                     <Code2 size={14} aria-hidden />

@@ -55,11 +55,11 @@ export function StudioColorSwatches({ title, colors, value, onChoose, softProofM
           }}
           className="relative min-h-9 min-w-0 rounded-md border border-line-strong focus-visible:ring-2 focus-visible:ring-accent pointer-coarse:min-h-11"
           style={{ background: displayColor }}>
-          {color === value ? <Check size={16} aria-hidden className="mx-auto text-white [filter:drop-shadow(0_1px_1px_black)]" /> : null}
+          {color === value ? <Check size={16} aria-hidden className="mx-auto text-on-scrim [filter:drop-shadow(0_1px_1px_black)]" /> : null}
         </button>;
         })}
       </div>
-      {contrastAudit ? <p className="text-[11px] leading-snug text-fg-2 tabular-nums" role="status">
+      {contrastAudit ? <p className="text-xs leading-snug text-fg-2 tabular-nums" role="status">
         명도 대비 최소 {contrastAudit.minWcagRatio}:1 · ΔL {contrastAudit.minOklchDeltaL}
         {contrastAudit.warningKo ? ` — ${contrastAudit.warningKo}` : " · 색약 3종 변별 양호"}
       </p> : null}

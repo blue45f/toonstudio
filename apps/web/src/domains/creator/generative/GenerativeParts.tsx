@@ -42,7 +42,7 @@ function ReadinessBadge({ readiness }: { readonly readiness: GenerativeModeReadi
         : bt("모델 준비 필요", "Model setup needed");
   return (
     <span className={cn(
-      "inline-flex min-h-7 items-center gap-1.5 rounded-full border px-2.5 text-[0.7rem] font-bold",
+      "inline-flex min-h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs font-bold",
       readiness.state === "ready"
         ? "border-good/45 bg-good/12 text-fg"
         : readiness.state === "checking"
@@ -89,13 +89,13 @@ export function GenerativeModePicker({
             className="size-20 shrink-0 rounded-2xl border border-line bg-canvas object-cover object-[center_18%] lg:h-44 lg:w-full"
           />
           <div className="min-w-0 rounded-2xl border border-accent/35 bg-card/90 p-3 text-sm leading-6 text-fg-2 shadow-sm">
-            <strong className="block text-sm font-black text-fg">Luna</strong>
+            <strong className="block text-sm font-bold text-fg">Luna</strong>
             {bt("무엇으로 바꿔 볼까요? 방식을 고르면 필요한 입력과 결과를 먼저 알려 드릴게요.", "What shall we transform? Pick a mode and I'll show the input it needs and what you'll get.")}
           </div>
         </div>
         <div className="min-w-0">
-          <p className="text-xs font-black uppercase tracking-[0.16em] text-accent">Step 1</p>
-          <h2 id={titleId} className="mt-1 text-2xl font-black tracking-[-0.03em] text-fg">
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-accent">Step 1</p>
+          <h2 id={titleId} className="mt-1 text-2xl font-bold tracking-[-0.03em] text-fg">
             {bt("무엇으로 바꿔 볼까요?", "What would you like to create?")}
           </h2>
           <div className="mt-4 grid gap-3 md:grid-cols-3" role="group" aria-label={bt("변환 방식", "Conversion mode")}>
@@ -120,9 +120,9 @@ export function GenerativeModePicker({
                     </span>
                     <ReadinessBadge readiness={readinessOf(mode.kind)} />
                   </span>
-                  <strong className="mt-3 block text-base font-black text-fg">{bt(mode.title.ko, mode.title.en)}</strong>
+                  <strong className="mt-3 block text-base font-bold text-fg">{bt(mode.title.ko, mode.title.en)}</strong>
                   <span className="mt-1 block text-xs leading-5 text-fg-2">{bt(mode.summary.ko, mode.summary.en)}</span>
-                  <span className="mt-3 grid gap-1 border-t border-line pt-3 text-[0.72rem] leading-5 text-fg-3">
+                  <span className="mt-3 grid gap-1 border-t border-line pt-3 text-xs leading-5 text-fg-3">
                     <span><b className="font-bold text-fg-2">{bt("입력", "Input")}</b> · {bt(mode.input.ko, mode.input.en)}</span>
                     <span><b className="font-bold text-fg-2">{bt("결과", "Output")}</b> · {bt(mode.output.ko, mode.output.en)}</span>
                   </span>
@@ -173,7 +173,7 @@ export function MediaServerStatusCard({
               : ready ? <Check size={18} aria-hidden="true" /> : <CircleAlert size={18} aria-hidden="true" />}
           </span>
           <div className="min-w-0">
-            <h2 id="generate-server-title" className="text-base font-black text-fg" aria-live="polite">{headline}</h2>
+            <h2 id="generate-server-title" className="text-base font-bold text-fg" aria-live="polite">{headline}</h2>
             <p className="mt-1 text-xs leading-5 text-fg-2">
               {probe.phase === "failed" && probe.detail
                 ? probe.detail
@@ -303,13 +303,13 @@ export function InferenceStepper({ state }: { readonly state: InferenceJob["stat
             key={step.en}
             aria-current={active ? "step" : undefined}
             className={cn(
-              "flex min-w-0 flex-col items-center gap-1 rounded-xl border px-1 py-2 text-center text-[0.72rem] font-bold",
+              "flex min-w-0 flex-col items-center gap-1 rounded-xl border px-1 py-2 text-center text-xs font-bold",
               complete || done ? "border-good/40 bg-good/10 text-fg" : active ? "border-accent bg-accent-soft text-fg" : "border-line bg-card text-fg-3",
               halted && "opacity-60",
             )}
           >
             <span aria-hidden="true" className={cn(
-              "grid size-6 place-items-center rounded-full text-[0.7rem]",
+              "grid size-6 place-items-center rounded-full text-xs",
               complete || done ? "bg-good text-canvas" : active ? "bg-accent text-on-accent" : "bg-raised text-fg-3",
             )}>
               {complete || done ? <Check size={13} /> : index + 1}
@@ -351,8 +351,8 @@ export function PromoClipAssembler({
     <section aria-labelledby="generate-promo-title" className="rounded-3xl border border-line bg-panel/70 p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="max-w-3xl">
-          <p className="text-xs font-black uppercase tracking-[0.16em] text-accent">Step 3</p>
-          <h2 id="generate-promo-title" className="mt-1 flex items-center gap-2 text-xl font-black text-fg">
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-accent">Step 3</p>
+          <h2 id="generate-promo-title" className="mt-1 flex items-center gap-2 text-xl font-bold text-fg">
             <Clapperboard size={20} className="text-accent" aria-hidden="true" />
             {bt("생성 영상을 홍보 영상으로 잇기", "Stitch clips into a promo video")}
           </h2>
@@ -365,7 +365,7 @@ export function PromoClipAssembler({
             type="button"
             disabled={!clips.length || exporting}
             onClick={onExport}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent px-4 text-sm font-black text-on-accent hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent px-4 text-sm font-bold text-on-accent hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
           >
             <Film size={16} aria-hidden="true" />
             {bt("연결 영상 내보내기", "Export stitched video")}
@@ -391,7 +391,7 @@ export function PromoClipAssembler({
         <ol className="mt-4 grid gap-2">
           {clips.map((clip, index) => (
             <li key={clip.id} className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-card p-2.5">
-              <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent-soft text-xs font-black text-accent">{index + 1}</span>
+              <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent-soft text-xs font-bold text-accent">{index + 1}</span>
               <input
                 aria-label={bt(`${index + 1}번 영상 자막`, `Caption for clip ${index + 1}`)}
                 value={clip.caption}

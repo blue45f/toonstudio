@@ -129,10 +129,10 @@ export function StudioPublishResultReceipt({
         </span>
         <div className="min-w-0 flex-1">
           <p className={cn("eyebrow", published ? "text-good" : "text-accent")}>{copy.eyebrow}</p>
-          <h2 id={titleId} className="mt-1 text-lg font-black text-fg">{copy.title}</h2>
+          <h2 id={titleId} className="mt-1 text-lg font-bold text-fg">{copy.title}</h2>
           <p className="mt-1 max-w-3xl text-sm leading-relaxed text-fg-2">{copy.description}</p>
         </div>
-        <span className="rounded-full border border-line bg-card/75 px-2.5 py-1 text-[0.68rem] font-bold text-fg-2">
+        <span className="rounded-full border border-line bg-card/75 px-2.5 py-1 text-xs font-bold text-fg-2">
           {studioPublishEnvironmentLabel(environment)}
         </span>
       </div>

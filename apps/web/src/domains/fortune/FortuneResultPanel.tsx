@@ -6,7 +6,7 @@ import {
   SkipBack,
   SkipForward,
   Sparkle,
-  Sparkles,
+  Compass,
   Square,
   Volume2,
 } from "lucide-react";
@@ -101,7 +101,7 @@ export function FortuneResultPanel({
           <div className="md:col-span-4 flex flex-col items-center justify-center p-4 border border-line/45 rounded-2xl bg-card/30 relative overflow-hidden">
             {/* 고득점 축포 — 컨페티 버스트 */}
             {fortuneResult.today.score >= 85 && <ConfettiBurst count={28} />}
-            <span className="text-[10px] font-bold text-fg-3 mb-2">오늘의 점수</span>
+            <span className="text-xs font-bold text-fg-3 mb-2">오늘의 점수</span>
             <div className="relative flex items-center justify-center w-28 h-28">
               {/* SVG 원형 프로그레스 */}
               <svg className="w-full h-full transform -rotate-90">
@@ -117,7 +117,7 @@ export function FortuneResultPanel({
                   cx="56"
                   cy="56"
                   r="48"
-                  className="transition-all duration-1000 ease-out"
+                  className="transition-[background-color,border-color,color,transform,opacity] duration-1000 ease-out"
                   style={{ stroke: "var(--char-accent)" }}
                   strokeWidth="8"
                   fill="transparent"
@@ -128,7 +128,7 @@ export function FortuneResultPanel({
               </svg>
               <div className="absolute flex flex-col items-center">
                 <CountUp value={fortuneResult.today.score} className="text-3xl font-extrabold font-display text-fg" />
-                <span className="text-[9px] font-bold text-accent">SCORE</span>
+                <span className="text-xs font-bold text-accent">SCORE</span>
               </div>
             </div>
             <p className="mt-3 text-xs font-semibold text-fg-2">
@@ -138,7 +138,7 @@ export function FortuneResultPanel({
             <FortuneVoiceNarration
               text={`오늘의 운세 ${fortuneResult.today.score}점. ${fortuneResult.today.score >= 90 ? "최고의 하루예요." : fortuneResult.today.score >= 80 ? "맑고 평온한 하루예요." : "무난하고 조심스러운 하루예요."} 행운의 컬러는 ${fortuneResult.today.color}, 행운의 방향은 ${fortuneResult.today.direction}, 행운의 시간대는 ${fortuneResult.today.time}, 행운의 숫자는 ${fortuneResult.today.luckyNumber}번이에요.`}
               characterId={selectedChar?.id}
-              className="mt-3 rounded-lg border border-line px-3 py-1.5 text-[11px] font-bold text-fg-2 hover:text-fg"
+              className="mt-3 rounded-lg border border-line px-3 py-1.5 text-xs font-bold text-fg-2 hover:text-fg"
             />
           </div>
 
@@ -151,7 +151,7 @@ export function FortuneResultPanel({
               { label: tx("행운의 숫자"), value: fortuneResult.today.luckyNumber, desc: tx("오늘 나를 지켜 줄 숫자") },
             ].map((item, idx) => (
               <div key={idx} className="p-3 border border-line/45 bg-card/20 rounded-xl flex flex-col">
-                <span className="text-[10px] font-bold text-accent uppercase tracking-wider">{item.label}</span>
+                <span className="text-xs font-bold text-accent uppercase tracking-wider">{item.label}</span>
                 <span className="text-base font-extrabold text-fg mt-1 font-serif">{item.value}</span>
                 <span className="text-xs text-fg-3 mt-0.5">{item.desc}</span>
               </div>
@@ -161,7 +161,7 @@ export function FortuneResultPanel({
           {/* 사주 기반 개인화 안내 — 생년월일 입력 시 노출 */}
           {fortuneResult.luckyElement && fortuneResult.saju && (
             <div className="md:col-span-12 flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-xl border border-accent/20 bg-accent-soft/40 px-4 py-3">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-accent">{tx("내 사주 연동")}</span>
+              <span className="text-xs font-bold uppercase tracking-wider text-accent">{tx("내 사주 연동")}</span>
               <span className="text-xs text-fg-2">
                 일주 <strong className="text-fg">{fortuneResult.saju.dayPillar.kanKorean}{fortuneResult.saju.dayPillar.jiKorean}</strong>
               </span>
@@ -221,8 +221,8 @@ export function FortuneResultPanel({
               {fortuneResult.zodiac.glyph}
             </motion.span>
             <span className="mt-2 text-lg font-bold text-fg">{fortuneResult.zodiac.ko}</span>
-            <span className="text-[11px] text-fg-3">{fortuneResult.zodiac.en} · {fortuneResult.zodiac.dateRange}</span>
-            <span className="mt-2 rounded-full border border-accent/25 bg-accent-soft px-2.5 py-0.5 text-[11px] font-bold text-accent">
+            <span className="text-xs text-fg-3">{fortuneResult.zodiac.en} · {fortuneResult.zodiac.dateRange}</span>
+            <span className="mt-2 rounded-full border border-accent/25 bg-accent-soft px-2.5 py-0.5 text-xs font-bold text-accent">
               {fortuneResult.zodiac.element}의 별자리 · {fortuneResult.zodiac.ruling}
             </span>
           </div>
@@ -242,11 +242,11 @@ export function FortuneResultPanel({
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-xl border border-line/45 bg-card/20 p-3">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-accent">행운 컬러</span>
+                <span className="text-xs font-bold uppercase tracking-wider text-accent">행운 컬러</span>
                 <span className="mt-1 block font-serif text-base font-extrabold text-fg">{fortuneResult.zodiac.luckyColor}</span>
               </div>
               <div className="rounded-xl border border-line/45 bg-card/20 p-3">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-accent">행운 숫자</span>
+                <span className="text-xs font-bold uppercase tracking-wider text-accent">행운 숫자</span>
                 <span className="mt-1 block font-serif text-base font-extrabold text-fg">{fortuneResult.zodiac.luckyNumber}</span>
               </div>
             </div>
@@ -260,10 +260,10 @@ export function FortuneResultPanel({
       {activeTab === "prescription" && fortuneResult.query && (
         <div className="p-5 border border-warn/15 bg-gradient-to-br from-warn/5 to-card rounded-2xl relative overflow-hidden space-y-4 text-left">
           {/* 고풍스러운 문양 장식 */}
-          <div className="absolute top-2 right-4 text-[10px] font-bold text-warn/40 uppercase tracking-widest font-display">Prescribed by {selectedChar.name}</div>
+          <div className="absolute top-2 right-4 text-xs font-bold text-warn/40 uppercase tracking-widest font-display">Prescribed by {selectedChar.name}</div>
 
           <div className="space-y-1">
-            <span className="text-[10px] font-bold text-warn/70 ">처방전</span>
+            <span className="text-xs font-bold text-warn/70 ">처방전</span>
             <h4 className="text-sm font-semibold text-fg-2">분석된 고민: "{fortuneResult.query}"</h4>
           </div>
 
@@ -271,7 +271,7 @@ export function FortuneResultPanel({
 
           {/* 독서 가이드 / 연출 문구 */}
           <div className="space-y-2">
-            <span className="text-[10px] font-bold text-warn/60 uppercase tracking-wider block">{tx("독서 처방 가이드")}</span>
+            <span className="text-xs font-bold text-warn/60 uppercase tracking-wider block">{tx("독서 처방 가이드")}</span>
             <p className="text-xs leading-relaxed text-fg-3 italic">
               * 아래 추천한 책(웹툰)을 하루 한 번, 3화 이상 읽으며 마음에 평온을 채우세요. 너무 몰입하면 잠이 모자랄 수 있으니 조심하세요.
             </p>
@@ -286,13 +286,13 @@ export function FortuneResultPanel({
           {/* 궁합 요약 매칭 바 */}
           <div className="p-5 border border-line/45 bg-card/30 rounded-2xl flex flex-col md:flex-row items-center justify-between gap-6">
             <div className="flex flex-col gap-1 text-center md:text-left">
-              <span className="text-[10px] font-bold text-accent ">궁합</span>
+              <span className="text-xs font-bold text-accent ">궁합</span>
               <h4 className="text-lg font-bold text-fg">웹툰 주인공 같은 두 사람의 만남</h4>
               <p className="text-xs text-fg-3">오행의 상생 흐름과 상성 결합도를 분석한 결과예요.</p>
             </div>
             <div className="flex items-center gap-3.5 bg-card px-5 py-3.5 rounded-xl border border-line/40">
               <div className="text-right">
-                <span className="text-[10px] font-bold text-fg-3 block">{tx("궁합 지수")}</span>
+                <span className="text-xs font-bold text-fg-3 block">{tx("궁합 지수")}</span>
                 <span className="text-2xl font-extrabold text-accent font-display">
                   <CountUp value={fortuneResult.score} />%
                 </span>
@@ -345,14 +345,14 @@ export function FortuneResultPanel({
               {fortuneResult.compat.positives && fortuneResult.compat.positives.length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
                   {fortuneResult.compat.positives.map((p, i) => (
-                    <span key={i} className="rounded-full border border-good/25 bg-good/10 px-2.5 py-1 text-[11px] font-semibold text-good">✓ {p}</span>
+                    <span key={i} className="rounded-full border border-good/25 bg-good/10 px-2.5 py-1 text-xs font-semibold text-good">✓ {p}</span>
                   ))}
                 </div>
               )}
               {fortuneResult.compat.cautions && fortuneResult.compat.cautions.length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
                   {fortuneResult.compat.cautions.map((c, i) => (
-                    <span key={i} className="rounded-full border border-warn/25 bg-warn/10 px-2.5 py-1 text-[11px] font-semibold text-warn">⚠ {c}</span>
+                    <span key={i} className="rounded-full border border-warn/25 bg-warn/10 px-2.5 py-1 text-xs font-semibold text-warn">⚠ {c}</span>
                   ))}
                 </div>
               )}
@@ -378,7 +378,7 @@ export function FortuneResultPanel({
           )}>
             {fortuneResult.cards.map((c, i) => (
               <div key={i} className="flex flex-col items-center gap-2">
-                <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-[11px] font-bold text-accent">{c.position}</span>
+                <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-bold text-accent">{c.position}</span>
                 <motion.div
                   className="w-full max-w-[160px]"
                   style={{ perspective: 1000 }}
@@ -389,7 +389,7 @@ export function FortuneResultPanel({
                   <TarotCardFace card={c} />
                 </motion.div>
                 {c.positionMeaningKo && (
-                  <span className="text-center text-[10px] leading-snug text-fg-3">{c.positionMeaningKo}</span>
+                  <span className="text-center text-xs leading-snug text-fg-3">{c.positionMeaningKo}</span>
                 )}
               </div>
             ))}
@@ -409,7 +409,7 @@ export function FortuneResultPanel({
                 <FortuneVoiceNarration
                   text={fortuneResult.interpretation}
                   characterId={selectedChar?.id}
-                  className="rounded-lg border border-line px-2.5 py-1.5 text-[11px] font-bold text-fg-2 hover:text-fg"
+                  className="rounded-lg border border-line px-2.5 py-1.5 text-xs font-bold text-fg-2 hover:text-fg"
                 />
               </div>
               <div className="mt-2 space-y-2">
@@ -437,7 +437,7 @@ export function FortuneResultPanel({
           {/* 타로 카드 풀이 */}
           <div className="flex-1 space-y-4 text-left">
             <div className="space-y-1">
-              <span className="text-[10px] tracking-wider text-accent font-bold">카드 풀이</span>
+              <span className="text-xs tracking-wider text-accent font-bold">카드 풀이</span>
               <h4 className="text-lg font-bold text-fg">
                 {fortuneResult.card.name} 카드의 수호 메시지
               </h4>
@@ -474,7 +474,7 @@ export function FortuneResultPanel({
                 <button
                   type="button"
                   onClick={onTogglePlay}
-                  className="flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent-soft px-3 py-1.5 text-[11px] font-bold text-accent transition-colors hover:bg-accent hover:text-on-accent"
+                  className="flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent-soft px-3 py-1.5 text-xs font-bold text-accent transition-colors hover:bg-accent hover:text-on-accent"
                 >
                   {playback.status === "playing" ? (
                     <><Pause className="h-3 w-3" /> {tx("일시정지")}</>
@@ -525,7 +525,7 @@ export function FortuneResultPanel({
 
           {/* 음성 안내 — 아라·레오나만 음성, 그 외 캐릭터는 무음 자막 재생 */}
           {playback.supported && (
-            <p className="mb-4 flex items-center gap-1.5 text-[11px] text-fg-3">
+            <p className="mb-4 flex items-center gap-1.5 text-xs text-fg-3">
               <Volume2 className="h-3.5 w-3.5" />
               {selectedChar.id === "ara" || selectedChar.id === "leona"
                 ? "유나 보이스로 낭독돼요."
@@ -553,7 +553,7 @@ export function FortuneResultPanel({
       {fortuneResult.recommendations.length > 0 && (
         <div className="border-t border-line/80 pt-6">
           <h4 className="text-xs font-bold text-fg-3 uppercase tracking-wider mb-4 flex items-center gap-2">
-            <Sparkles className="h-3.5 w-3.5 text-accent" />
+            <Compass className="h-3.5 w-3.5 text-accent" />
             <span>{tx("행운의 타이틀")} · {selectedChar.name}</span>
           </h4>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">

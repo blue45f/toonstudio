@@ -96,7 +96,7 @@ function PermissionBadge({
   const meta = PERMISSION_META[value];
   return (
     <span
-      className={`inline-flex min-h-7 items-center gap-1 rounded-full border px-2 text-[0.65rem] font-semibold ${meta.className}`}
+      className={`inline-flex min-h-7 items-center gap-1 rounded-full border px-2 text-xs font-semibold ${meta.className}`}
       title={`${label}: ${meta.label}`}
     >
       <span className="text-current/70">{label}</span>
@@ -118,8 +118,8 @@ function SummaryMetric({
     tone === "bad" ? "text-bad" : tone === "warn" ? "text-warn" : "text-fg";
   return (
     <div className="min-w-0 rounded-xl border border-line bg-card/70 px-3 py-2.5">
-      <p className="text-[0.65rem] font-semibold text-fg-3">{label}</p>
-      <p className={`mt-0.5 text-lg font-black tabular-nums ${valueClass}`}>
+      <p className="text-xs font-semibold text-fg-3">{label}</p>
+      <p className={`mt-0.5 text-lg font-bold tabular-nums ${valueClass}`}>
         {value.toLocaleString("ko-KR")}
       </p>
     </div>
@@ -174,13 +174,13 @@ function DiagnosticRow({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <span
-              className={`rounded-md px-1.5 py-0.5 text-[0.62rem] font-bold ${
+              className={`rounded-md px-1.5 py-0.5 text-xs font-bold ${
                 error ? "bg-bad/10 text-bad" : "bg-warn/10 text-warn"
               }`}
             >
               {DIAGNOSTIC_CATEGORY_LABELS[diagnostic.category]}
             </span>
-            <code className="break-all text-[0.62rem] text-fg-3">
+            <code className="break-all text-xs text-fg-3">
               {diagnostic.code}
             </code>
           </div>
@@ -188,7 +188,7 @@ function DiagnosticRow({
             {diagnostic.message}
           </p>
           {diagnostic.assetId || location ? (
-            <p className="mt-1 truncate text-[0.65rem] text-fg-3">
+            <p className="mt-1 truncate text-xs text-fg-3">
               {[diagnostic.assetId, location].filter(Boolean).join(" · ")}
             </p>
           ) : null}
@@ -208,16 +208,16 @@ function AssetRow({ asset }: { readonly asset: StudioAssetRightsManifestAsset })
       <div className="flex min-w-0 items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="truncate text-xs font-bold text-fg">{asset.assetId}</p>
-          <p className="mt-0.5 truncate font-mono text-[0.62rem] text-fg-3">
+          <p className="mt-0.5 truncate font-mono text-xs text-fg-3">
             {asset.assetVersion ?? "버전 미확인"}
           </p>
         </div>
-        <span className="shrink-0 rounded-full border border-line bg-panel px-2 py-1 text-[0.62rem] font-semibold text-fg-3">
+        <span className="shrink-0 rounded-full border border-line bg-panel px-2 py-1 text-xs font-semibold text-fg-3">
           {asset.usages.length.toLocaleString("ko-KR")}곳
         </span>
       </div>
 
-      <dl className="mt-2.5 grid gap-1.5 text-[0.68rem] sm:grid-cols-2">
+      <dl className="mt-2.5 grid gap-1.5 text-xs sm:grid-cols-2">
         <div className="min-w-0 rounded-lg bg-panel/60 px-2.5 py-2">
           <dt className="font-semibold text-fg-3">출처</dt>
           <dd className="mt-0.5 truncate font-medium text-fg-2">
@@ -239,24 +239,24 @@ function AssetRow({ asset }: { readonly asset: StudioAssetRightsManifestAsset })
       </div>
 
       <details className="group mt-2">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-lg px-2 text-[0.68rem] font-semibold text-fg-3 hover:bg-raised [&::-webkit-details-marker]:hidden">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-fg-3 hover:bg-raised [&::-webkit-details-marker]:hidden">
           <MapPin size={14} aria-hidden />
           페이지·요소 사용 위치
-          <span className="ml-auto text-[0.62rem] group-open:hidden">펼치기</span>
-          <span className="ml-auto hidden text-[0.62rem] group-open:inline">접기</span>
+          <span className="ml-auto text-xs group-open:hidden">펼치기</span>
+          <span className="ml-auto hidden text-xs group-open:inline">접기</span>
         </summary>
         <ul className="flex flex-wrap gap-1.5 px-2 pb-2">
           {visibleUsages.map((usage, index) => (
             <li
               key={`${usage.pageId ?? "work"}:${usage.elementId ?? "page"}:${index}`}
-              className="rounded-lg border border-line bg-panel px-2 py-1 text-[0.62rem] text-fg-3"
+              className="rounded-lg border border-line bg-panel px-2 py-1 text-xs text-fg-3"
             >
               {usage.pageId ? `페이지 ${usage.pageId}` : "작품 전체"}
               {usage.elementId ? ` · ${usage.elementId}` : ""}
             </li>
           ))}
           {asset.usages.length > visibleUsages.length ? (
-            <li className="rounded-lg bg-raised px-2 py-1 text-[0.62rem] font-semibold text-fg-3">
+            <li className="rounded-lg bg-raised px-2 py-1 text-xs font-semibold text-fg-3">
               +{asset.usages.length - visibleUsages.length}곳
             </li>
           ) : null}
@@ -335,9 +335,9 @@ export function StudioAssetRightsManifestPanel({
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-sm font-black text-fg">소재 권리·납품 감사</h2>
+              <h2 className="text-sm font-bold text-fg">소재 권리·납품 감사</h2>
               <span
-                className={`rounded-full border px-2 py-1 text-[0.65rem] font-bold ${
+                className={`rounded-full border px-2 py-1 text-xs font-bold ${
                   ready
                     ? "border-good/35 bg-good/10 text-good"
                     : "border-bad/35 bg-bad/10 text-bad"
@@ -386,11 +386,11 @@ export function StudioAssetRightsManifestPanel({
             <div className="mb-2 flex min-h-8 items-center justify-between gap-2">
               <h3
                 id="asset-rights-diagnostics-heading"
-                className="text-xs font-black text-fg"
+                className="text-xs font-bold text-fg"
               >
                 확인할 항목
               </h3>
-              <span className="text-[0.65rem] font-semibold text-fg-3">
+              <span className="text-xs font-semibold text-fg-3">
                 {result.diagnostics.length.toLocaleString("ko-KR")}개
               </span>
             </div>
@@ -416,7 +416,7 @@ export function StudioAssetRightsManifestPanel({
               />
             )}
             {result.diagnostics.length > visibleDiagnostics.length ? (
-              <p className="mt-2 rounded-lg bg-raised px-3 py-2 text-[0.68rem] text-fg-3">
+              <p className="mt-2 rounded-lg bg-raised px-3 py-2 text-xs text-fg-3">
                 화면 성능을 위해 {visibleDiagnostics.length.toLocaleString("ko-KR")}개만
                 보여 줘요. 전체 내용은 JSON이나 CSV 명세에서 확인할 수 있어요.
               </p>
@@ -425,10 +425,10 @@ export function StudioAssetRightsManifestPanel({
 
           <section aria-labelledby="asset-rights-assets-heading">
             <div className="mb-2 flex min-h-8 items-center justify-between gap-2">
-              <h3 id="asset-rights-assets-heading" className="text-xs font-black text-fg">
+              <h3 id="asset-rights-assets-heading" className="text-xs font-bold text-fg">
                 소재 사용 대장
               </h3>
-              <span className="text-[0.65rem] font-semibold text-fg-3">
+              <span className="text-xs font-semibold text-fg-3">
                 {result.assets.length.toLocaleString("ko-KR")}종
               </span>
             </div>
@@ -449,7 +449,7 @@ export function StudioAssetRightsManifestPanel({
               />
             )}
             {result.assets.length > visibleAssets.length ? (
-              <p className="mt-2 rounded-lg bg-raised px-3 py-2 text-[0.68rem] text-fg-3">
+              <p className="mt-2 rounded-lg bg-raised px-3 py-2 text-xs text-fg-3">
                 화면에는 처음 {visibleAssets.length.toLocaleString("ko-KR")}종만 보여 줘요.
                 전체 대장은 내보내기 파일에 들어 있어요.
               </p>
@@ -464,10 +464,10 @@ export function StudioAssetRightsManifestPanel({
           <div className="flex items-start gap-2">
             <UserCheck className="mt-0.5 shrink-0 text-accent" size={17} aria-hidden />
             <div className="min-w-0">
-              <h3 id="asset-rights-attestation-heading" className="text-xs font-black text-fg">
+              <h3 id="asset-rights-attestation-heading" className="text-xs font-bold text-fg">
                 사람 검토
               </h3>
-              <p className="mt-0.5 text-[0.68rem] leading-relaxed text-fg-3">
+              <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
                 이메일·계정 ID 대신 이 파일에서만 사용할 표시 이름을 입력하세요.
               </p>
             </div>
@@ -507,7 +507,7 @@ export function StudioAssetRightsManifestPanel({
               반려
             </button>
           </div>
-          <p className="mt-2 text-[0.65rem] text-fg-3" aria-live="polite">
+          <p className="mt-2 text-xs text-fg-3" aria-live="polite">
             현재 상태: {result.manifest.attestation.status === "confirmed"
               ? `확인됨 · ${result.manifest.attestation.reviewer ?? ""}`
               : result.manifest.attestation.status === "rejected"
@@ -522,10 +522,10 @@ export function StudioAssetRightsManifestPanel({
         >
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
-              <h3 id="asset-rights-export-heading" className="text-xs font-black text-fg">
+              <h3 id="asset-rights-export-heading" className="text-xs font-bold text-fg">
                 로컬 납품 기록
               </h3>
-              <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
+              <p className="mt-1 text-xs leading-relaxed text-fg-3">
                 JSON은 SHA-256 무결성 검증에, CSV는 스프레드시트 검수에 써요.
               </p>
             </div>
@@ -553,7 +553,7 @@ export function StudioAssetRightsManifestPanel({
             </div>
           </div>
           <p
-            className="mt-2 min-h-4 text-[0.65rem] text-fg-3"
+            className="mt-2 min-h-4 text-xs text-fg-3"
             aria-live="polite"
             data-testid="asset-rights-export-status"
           >
@@ -563,7 +563,7 @@ export function StudioAssetRightsManifestPanel({
 
         <aside className="mt-3 flex items-start gap-2 rounded-xl border border-warn/25 bg-warn/5 px-3 py-2.5">
           <AlertTriangle className="mt-0.5 shrink-0 text-warn" size={15} aria-hidden />
-          <p className="text-[0.68rem] leading-relaxed text-fg-3">
+          <p className="text-xs leading-relaxed text-fg-3">
             <strong className="font-bold text-fg-2">로컬 전용 · 법률 고지:</strong>{" "}
             {STUDIO_ASSET_RIGHTS_MANIFEST_DISCLAIMER}
           </p>

@@ -159,7 +159,7 @@ export function StudioSurfaceState({
       <h3
         className={cn(
           "font-bold tracking-tight text-fg text-pretty",
-          compact ? "text-[0.72rem]" : "text-xs",
+          compact ? "text-xs" : "text-xs",
         )}
       >
         {title}
@@ -168,7 +168,7 @@ export function StudioSurfaceState({
         <p
           className={cn(
             "mx-auto mt-1.5 max-w-[36ch] leading-relaxed text-fg-3 text-pretty",
-            compact ? "text-[0.65rem]" : "text-[0.7rem]",
+            compact ? "text-xs" : "text-xs",
           )}
         >
           {description}

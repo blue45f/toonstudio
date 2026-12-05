@@ -166,7 +166,7 @@ export function DomainPeerBenchmarkDeck(props: DomainPeerBenchmarkDeckProps): Re
                 >
                   <Compass size={13} aria-hidden="true" />
                   <span>{pickDomainText(item.label, locale)}</span>
-                  <span className="text-[10px] opacity-80">{pickDomainText(item.badge, locale)}</span>
+                  <span className="text-xs opacity-80">{pickDomainText(item.badge, locale)}</span>
                 </Link>
               </li>
             );
@@ -219,7 +219,7 @@ export function DomainPeerBenchmarkDeck(props: DomainPeerBenchmarkDeckProps): Re
             <p className="dpb-muted text-xs leading-relaxed">
               {pickDomainText(dataset.honestyBannerBody, locale)}
             </p>
-            <p className="dpb-subtle text-[11px]">{pickDomainText(dataset.snapshotNote, locale)}</p>
+            <p className="dpb-subtle text-xs">{pickDomainText(dataset.snapshotNote, locale)}</p>
           </div>
         </details>
       </header>
@@ -320,7 +320,7 @@ export function DomainPeerBenchmarkDeck(props: DomainPeerBenchmarkDeckProps): Re
               </div>
               <div className="border-t dpb-divider pt-2.5 space-y-1">
                 {insight.evidencePaths.map((repoPath) => (
-                  <p key={repoPath} className="flex items-center gap-1.5 text-[11px] dpb-subtle">
+                  <p key={repoPath} className="flex items-center gap-1.5 text-xs dpb-subtle">
                     <FileCode2 size={12} className="shrink-0" aria-hidden="true" />
                     <code className="truncate">{repoPath}</code>
                   </p>

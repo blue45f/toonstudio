@@ -88,7 +88,7 @@ export function MarketProductionFitWorkbench({ record, className }: MarketProduc
         <p className="text-sm font-bold text-fg">{evaluation.headline}</p>
         <p className="mt-1 text-xs leading-5 text-fg-2 sm:text-sm sm:leading-6">{evaluation.guidance}</p>
         <div
-          className="mt-3 flex flex-wrap items-center gap-1.5 text-[0.68rem] font-semibold"
+          className="mt-3 flex flex-wrap items-center gap-1.5 text-xs font-semibold"
           aria-label={marketStatusText("market.status.productionFit.summaryAria", { pass: evaluation.passCount, review: evaluation.reviewCount, block: evaluation.blockCount }, "문제 없음 {pass}개, 확인 필요 {review}개, 사용 불가 {block}개")}
         >
           <span className="rounded-full bg-good/10 px-2.5 py-1 text-good">문제 없음 {evaluation.passCount}</span>
@@ -117,7 +117,7 @@ export function MarketProductionFitWorkbench({ record, className }: MarketProduc
         <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-3 text-xs font-bold text-fg-2 hover:text-fg [&::-webkit-details-marker]:hidden">
           <Settings2 className="size-4 text-accent" aria-hidden="true" />
           세부 검사와 내 제작 환경 보기
-          <span className="ml-auto text-[0.65rem] font-normal text-fg-3">전문 설정</span>
+          <span className="ml-auto text-xs font-normal text-fg-3">전문 설정</span>
           <ChevronDown className="size-4 text-fg-3 transition-transform group-open:rotate-180" aria-hidden="true" />
         </summary>
         <div className="border-t border-line p-3 sm:p-4">
@@ -136,14 +136,14 @@ export function MarketProductionFitWorkbench({ record, className }: MarketProduc
                         <p className="text-xs font-bold text-fg">{check.label}</p>
                         <p className="mt-1 text-xs leading-relaxed text-fg-2">{check.summary}</p>
                       </div>
-                      <span className={cn("inline-flex min-h-6 shrink-0 items-center gap-1 rounded-full border px-2 text-[0.62rem] font-bold", meta.className)}>
+                      <span className={cn("inline-flex min-h-6 shrink-0 items-center gap-1 rounded-full border px-2 text-xs font-bold", meta.className)}>
                         <Icon className="size-3" aria-hidden="true" />
                         {meta.label}
                       </span>
                     </div>
                     <details className="mt-2">
-                      <summary className="cursor-pointer text-[0.62rem] font-semibold text-fg-3 hover:text-fg">기술 근거 보기</summary>
-                      <p className="mt-1 break-words rounded-md bg-raised px-2 py-1.5 font-mono text-[0.62rem] leading-relaxed text-fg-3">{check.evidence}</p>
+                      <summary className="cursor-pointer text-xs font-semibold text-fg-3 hover:text-fg">기술 근거 보기</summary>
+                      <p className="mt-1 break-words rounded-md bg-raised px-2 py-1.5 font-mono text-xs leading-relaxed text-fg-3">{check.evidence}</p>
                     </details>
                   </li>
                 );

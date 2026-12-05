@@ -6,7 +6,7 @@
  * 컷 배치 좌표를 그대로 보존한다(₩0 브라우저 로컬).
  */
 
-import { BookmarkPlus, Copy, Download, Languages, Sparkles, Trash2 } from "lucide-react";
+import { BookmarkPlus, Copy, Download, Languages, Compass, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import {
@@ -181,7 +181,7 @@ export function StudioSfxTypoStampPanel({
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line/60 pb-3">
         <div className="min-w-0">
           <h3 className="flex items-center gap-2 text-sm font-bold text-fg [word-break:keep-all]">
-            <Sparkles className="size-4 shrink-0 text-accent" aria-hidden="true" />
+            <Compass className="size-4 shrink-0 text-accent" aria-hidden="true" />
             컷별 자동 효과음(SFX) 타이포 & 원근 벡터 스탬프
           </h3>
           <p className="mt-1 text-xs leading-5 text-fg-2 [word-break:keep-all]">
@@ -621,7 +621,7 @@ export function StudioSfxTypoStampPanel({
                   className="min-h-11 min-w-0 flex-1 text-left"
                 >
                   <span className="block truncate text-xs font-bold text-fg">{item.text}</span>
-                  <span className="block text-[0.6875rem] tabular-nums text-fg-3">
+                  <span className="block text-xs tabular-nums text-fg-3">
                     {SFX_STYLE_PRESETS.find((s) => s.id === item.styleId)?.labelKo} · {SFX_DISTORTION_LABELS[item.distortion.mode]} · {item.locale.toUpperCase()}
                   </span>
                 </button>

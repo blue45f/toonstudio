@@ -10,7 +10,7 @@
  * - OKLCH 의미 토큰 전용(원시 색상 0건, 중첩 카드 0건, 회전 스피너 0건, browser-KV 직접 호출 0건)
  */
 
-import { ArrowLeft, ArrowRight, Check, FileUp, Sparkles, Upload, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, FileUp, Compass, Upload, X } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -331,7 +331,7 @@ export function StudioQuickMigrateWizard({
       <header className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
         <div className="min-w-0">
           <div className="flex items-center gap-2 text-xs font-semibold tracking-wider text-accent">
-            <Sparkles size={14} aria-hidden="true" />
+            <Compass size={14} aria-hidden="true" />
             <span className="tabular-nums">
               {bt(`30초 정착 위자드 · ${step}/3`, `30s Quick Setup · ${step}/3`)}
             </span>
@@ -390,7 +390,7 @@ export function StudioQuickMigrateWizard({
                       <span className="text-sm font-semibold text-fg [word-break:keep-all]">
                         {bt(profile.nameKo, profile.nameEn)}
                       </span>
-                      <span className="rounded-md bg-raised px-1.5 py-0.5 text-[11px] font-semibold tracking-wider text-fg-2">
+                      <span className="rounded-md bg-raised px-1.5 py-0.5 text-xs font-semibold tracking-wider text-fg-2">
                         {profile.badgeText}
                       </span>
                     </div>
@@ -501,7 +501,7 @@ export function StudioQuickMigrateWizard({
                     <li key={rec.fileName} className="py-2.5">
                       <div className="flex items-center justify-between gap-2">
                         <span className="truncate text-xs font-medium text-fg-2">{rec.fileName}</span>
-                        <span className="shrink-0 text-[11px] font-medium tabular-nums text-good">
+                        <span className="shrink-0 text-xs font-medium tabular-nums text-good">
                           {Math.round(rec.confidence01 * 100)}%
                         </span>
                       </div>
@@ -509,7 +509,7 @@ export function StudioQuickMigrateWizard({
                         <strong className="text-sm font-semibold text-fg [word-break:keep-all]">
                           {bt(rec.primary.nameKo, rec.primary.nameEn)}
                         </strong>
-                        <span className="text-[11px] text-cool [word-break:keep-all]">
+                        <span className="text-xs text-cool [word-break:keep-all]">
                           {rec.headerInspection.formatVersionLabel}
                         </span>
                       </div>
@@ -611,7 +611,7 @@ export function StudioQuickMigrateWizard({
                     <span className={cn("[word-break:keep-all]", badge.active ? "text-fg" : "text-fg-3")}>
                       {bt(badge.labelKo, badge.labelEn)}
                     </span>
-                    <span className="truncate text-[11px] text-fg-2 [word-break:keep-all]">
+                    <span className="truncate text-xs text-fg-2 [word-break:keep-all]">
                       {bt(badge.detailKo, badge.detailEn)}
                     </span>
                   </li>

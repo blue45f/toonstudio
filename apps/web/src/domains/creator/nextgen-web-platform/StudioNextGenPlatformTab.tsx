@@ -93,7 +93,7 @@ export function StudioNextGenPlatformTab({
               <p className="text-xs font-extrabold text-fg">
                 {bt(feature.labelKo, feature.labelEn)}
               </p>
-              <p className="mt-0.5 text-[0.7rem] text-fg-2">
+              <p className="mt-0.5 text-xs text-fg-2">
                 {feature.supported
                   ? bt("브라우저 기본 지원", "Native browser support")
                   : bt(feature.fallbackLabelKo, feature.fallbackLabelEn)}
@@ -101,7 +101,7 @@ export function StudioNextGenPlatformTab({
             </div>
             <span
               className={cn(
-                "shrink-0 rounded-full border px-2 py-0.5 text-[0.65rem] font-bold",
+                "shrink-0 rounded-full border px-2 py-0.5 text-xs font-bold",
                 feature.supported
                   ? "border-good/45 bg-good/15 text-good"
                   : "border-line bg-card text-fg-2",
@@ -152,7 +152,7 @@ export function StudioNextGenPlatformTab({
                 )}
               >
                 <span className="block">{bt(policy.labelKo, policy.labelEn)}</span>
-                <span className="mt-0.5 block text-[0.68rem] text-fg-3 tabular-nums">
+                <span className="mt-0.5 block text-xs text-fg-3 tabular-nums">
                   {`${policy.targetFps}fps · 작업 ${policy.maxConcurrentWorkers}개`}
                 </span>
               </button>
@@ -199,7 +199,7 @@ export function StudioNextGenPlatformTab({
                 type="button"
                 onClick={() => onSelectFallbackSwatch(swatch.oklch)}
                 aria-label={bt(swatch.labelKo, swatch.labelEn)}
-                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-line bg-card px-2 text-[0.68rem] font-semibold text-fg-2"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2"
               >
                 <span
                   className="mr-1 inline-block size-3 rounded-full border border-line-strong"
@@ -242,7 +242,7 @@ export function StudioNextGenPlatformTab({
             </button>
           </div>
           {fonts.length > 0 ? (
-            <ul data-testid="nextgen-font-list" className="space-y-1 text-[0.72rem] text-fg-2">
+            <ul data-testid="nextgen-font-list" className="space-y-1 text-xs text-fg-2">
               {fonts.slice(0, 4).map((font) => (
                 <li key={`${font.family}-${font.style}`} className="flex justify-between gap-2">
                   <span className="font-bold text-fg">{font.family}</span>
@@ -250,7 +250,7 @@ export function StudioNextGenPlatformTab({
                 </li>
               ))}
               {fontSource ? (
-                <li className="text-[0.68rem] text-fg-3">
+                <li className="text-xs text-fg-3">
                   {fontSource === "local-font-access"
                     ? bt("내 기기 설치 글꼴", "Installed local fonts")
                     : bt("스튜디오 추천 프리셋", "Studio preset fonts")}
@@ -294,10 +294,10 @@ export function StudioNextGenPlatformTab({
               {bt("AI·빠른 이동 점검", "Check AI & Preload")}
             </button>
           </div>
-          {pipNote ? <p className="text-[0.7rem] text-fg-2">{pipNote}</p> : null}
-          {audioNote ? <p className="text-[0.7rem] text-fg-2">{audioNote}</p> : null}
+          {pipNote ? <p className="text-xs text-fg-2">{pipNote}</p> : null}
+          {audioNote ? <p className="text-xs text-fg-2">{audioNote}</p> : null}
           {webNnResult ? (
-            <p className="text-[0.7rem] text-fg-2">
+            <p className="text-xs text-fg-2">
               {bt(
                 `AI 엔진: ${webNnResult.supported ? webNnResult.preferredDevice.toUpperCase() : webNnResult.fallbackBackend.toUpperCase()} · 화면 미리 준비: ${speculationApplied ? "적용됨" : "표준 모드"}`,
                 `AI Engine: ${webNnResult.supported ? webNnResult.preferredDevice.toUpperCase() : webNnResult.fallbackBackend.toUpperCase()} · Preload: ${speculationApplied ? "Active" : "Standard"}`,

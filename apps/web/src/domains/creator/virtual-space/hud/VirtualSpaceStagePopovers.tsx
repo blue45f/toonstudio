@@ -474,7 +474,7 @@ export function VirtualSpaceStagePopovers(props: VirtualSpaceStagePopoversProps)
                 <X size={16} aria-hidden />
               </button>
             </header>
-            <video autoPlay playsInline muted className="min-h-0 flex-1 rounded-xl bg-black object-contain" ref={(el) => { if (el) el.srcObject = socialAndMedia.theaterFeed.stream; }} />
+            <video autoPlay playsInline muted className="min-h-0 flex-1 rounded-xl bg-scrim object-contain" ref={(el) => { if (el) el.srcObject = socialAndMedia.theaterFeed.stream; }} />
           </div>
         </div>
       ) : null}

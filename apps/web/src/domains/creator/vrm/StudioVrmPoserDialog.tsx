@@ -166,7 +166,7 @@ export function StudioVrmPoserDialog({ h }: { h: StudioVrmPoserHost }) {
             role={notice.variant === "error" ? "alert" : "status"}
             data-studio-vrm-poser-notice={notice.variant}
             className={cx(
-              "flex shrink-0 items-center justify-between gap-3 border-b px-4 py-2 text-[0.68rem] leading-relaxed sm:px-5",
+              "flex shrink-0 items-center justify-between gap-3 border-b px-4 py-2 text-xs leading-relaxed sm:px-5",
               notice.variant === "error" && "border-danger/30 bg-danger/10 text-danger",
               notice.variant === "success" && "border-accent/30 bg-accent-soft text-accent",
               notice.variant === "info" && "border-line bg-raised text-fg-2",
@@ -186,7 +186,7 @@ export function StudioVrmPoserDialog({ h }: { h: StudioVrmPoserHost }) {
 
         {!h.cutPaintSession && !broadcastPreviewActive && recentPreferencesSnapshot.state === "memory-only" ? (
           <div
-            className="flex shrink-0 items-center justify-between gap-3 border-b border-warn/30 bg-warn/10 px-4 py-2 text-[0.68rem] leading-relaxed text-warn sm:px-5"
+            className="flex shrink-0 items-center justify-between gap-3 border-b border-warn/30 bg-warn/10 px-4 py-2 text-xs leading-relaxed text-warn sm:px-5"
             role="status"
             aria-live="polite"
             data-studio-vrm-recent-persistence-warning="memory-only"
@@ -240,7 +240,7 @@ export function StudioVrmPoserDialog({ h }: { h: StudioVrmPoserHost }) {
                     title={tab.hint}
                     onKeyDown={handleTabKeyDown}
                     className={cx(
-                      "group flex min-h-11 flex-col items-center gap-1 rounded-xl border px-1 py-1.5 text-[0.66rem] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                      "group flex min-h-11 flex-col items-center gap-1 rounded-xl border px-1 py-1.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                       isActive
                         ? "border-accent/55 bg-accent-soft text-accent shadow-[inset_0_-2px_0_0_var(--color-accent,oklch(0.72_0.16_45))]"
                         : "border-transparent text-fg-3 hover:bg-raised hover:text-fg"

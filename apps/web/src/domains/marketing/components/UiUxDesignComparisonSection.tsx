@@ -126,7 +126,7 @@ function StatusPill({
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-bold tabular-nums",
+        "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-bold tabular-nums",
         toneClass,
       )}
     >
@@ -225,7 +225,7 @@ export function UiUxDesignComparisonSection(
           <div className="max-w-3xl space-y-2">
             <h2
               id={`${uid}-heading`}
-              className="text-xl font-black tracking-tight text-fg [text-wrap:balance] sm:text-2xl lg:text-3xl"
+              className="text-xl font-bold tracking-tight text-fg [text-wrap:balance] sm:text-2xl lg:text-3xl"
             >
               {copy.title}
             </h2>
@@ -328,7 +328,7 @@ export function UiUxDesignComparisonSection(
                         <div className="space-y-2">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span
-                              className="inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums"
+                              className="inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-xs font-bold tabular-nums"
                               style={{
                                 borderColor: pigment.border,
                                 backgroundColor: pigment.soft,
@@ -339,10 +339,10 @@ export function UiUxDesignComparisonSection(
                             </span>
                             <StatusPill status={row.status} locale={locale} />
                           </div>
-                          <p className="text-sm font-black text-fg">
+                          <p className="text-sm font-bold text-fg">
                             {pickUiUxText(row.axisLabel, locale)}
                           </p>
-                          <p className="inline-block rounded-lg border border-line/75 bg-panel px-2 py-1 text-[11px] font-semibold text-fg-2">
+                          <p className="inline-block rounded-lg border border-line/75 bg-panel px-2 py-1 text-xs font-semibold text-fg-2">
                             vs {pickUiUxText(row.peerTools, locale)}
                           </p>
                         </div>
@@ -362,20 +362,20 @@ export function UiUxDesignComparisonSection(
                         <p className="mt-1.5 leading-6 text-fg-2">
                           {pickUiUxText(row.peerPatternDetail, locale)}
                         </p>
-                        <p className="mt-2 rounded-xl border border-line/65 bg-panel/80 px-2.5 py-2 text-[11px] leading-5 text-fg-2">
+                        <p className="mt-2 rounded-xl border border-line/65 bg-panel/80 px-2.5 py-2 text-xs leading-5 text-fg-2">
                           <strong className="font-bold text-fg">{copy.peerStrengthLabel}: </strong>
                           {pickUiUxText(row.candidPeerStrength, locale)}
                         </p>
                       </td>
                       <td className="px-4 py-4">
-                        <p className="text-[11px] leading-5 text-fg-2">
+                        <p className="text-xs leading-5 text-fg-2">
                           {pickUiUxText(row.boundaryNote, locale)}
                         </p>
                         <ul className="mt-2 space-y-1">
                           {row.verifiedEvidencePaths.map((repoPath) => (
                             <li
                               key={repoPath}
-                              className="break-all rounded bg-panel px-1.5 py-0.5 font-mono text-[10px] text-fg-3"
+                              className="break-all rounded bg-panel px-1.5 py-0.5 font-mono text-xs text-fg-3"
                             >
                               {repoPath}
                             </li>
@@ -406,7 +406,7 @@ export function UiUxDesignComparisonSection(
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span
-                      className="inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-bold tabular-nums"
+                      className="inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-xs font-bold tabular-nums"
                       style={{
                         borderColor: pigment.border,
                         backgroundColor: pigment.soft,
@@ -418,7 +418,7 @@ export function UiUxDesignComparisonSection(
                     <StatusPill status={row.status} locale={locale} />
                   </div>
 
-                  <h3 className="text-base font-black text-fg">
+                  <h3 className="text-base font-bold text-fg">
                     {pickUiUxText(row.axisLabel, locale)}
                   </h3>
 
@@ -439,13 +439,13 @@ export function UiUxDesignComparisonSection(
                     <p className="text-xs leading-5 text-fg-2">
                       {pickUiUxText(row.peerPatternDetail, locale)}
                     </p>
-                    <p className="text-[11px] leading-5 text-fg-2">
+                    <p className="text-xs leading-5 text-fg-2">
                       <strong className="font-bold text-fg">{copy.peerStrengthLabel}: </strong>
                       {pickUiUxText(row.candidPeerStrength, locale)}
                     </p>
                   </div>
 
-                  <div className="space-y-1.5 border-t border-line/65 pt-2.5 text-[11px]">
+                  <div className="space-y-1.5 border-t border-line/65 pt-2.5 text-xs">
                     <p className="leading-5 text-fg-2">
                       <strong className="font-bold text-fg">{copy.currentBoundaryLabel}: </strong>
                       {pickUiUxText(row.boundaryNote, locale)}
@@ -454,7 +454,7 @@ export function UiUxDesignComparisonSection(
                       {row.verifiedEvidencePaths.map((repoPath) => (
                         <li
                           key={repoPath}
-                          className="rounded bg-panel px-2 py-0.5 font-mono text-[10px] [overflow-wrap:anywhere] text-fg-3"
+                          className="rounded bg-panel px-2 py-0.5 font-mono text-xs [overflow-wrap:anywhere] text-fg-3"
                         >
                           {repoPath}
                         </li>
@@ -506,7 +506,7 @@ export function UiUxDesignComparisonSection(
                           <CapabilityIcon id={card.id} />
                         </span>
                         <div className="min-w-0">
-                          <span className="font-mono text-[11px] font-bold tabular-nums text-fg-3">
+                          <span className="font-mono text-xs font-bold tabular-nums text-fg-3">
                             0{card.order}
                           </span>
                           <p
@@ -521,7 +521,7 @@ export function UiUxDesignComparisonSection(
                     </div>
 
                     <div>
-                      <h3 className="text-base font-black leading-snug text-fg sm:text-lg">
+                      <h3 className="text-base font-bold leading-snug text-fg sm:text-lg">
                         {pickUiUxText(card.title, locale)}
                       </h3>
                       <p className="mt-1.5 text-xs leading-6 text-fg-2 sm:text-sm">
@@ -546,7 +546,7 @@ export function UiUxDesignComparisonSection(
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line/65 pt-3.5">
-                    <span className="inline-flex min-w-0 items-center gap-1.5 rounded-lg border border-line/75 bg-panel px-2.5 py-1 font-mono text-[11px] [overflow-wrap:anywhere] text-fg-3">
+                    <span className="inline-flex min-w-0 items-center gap-1.5 rounded-lg border border-line/75 bg-panel px-2.5 py-1 font-mono text-xs [overflow-wrap:anywhere] text-fg-3">
                       <FileCode2 size={12} className="shrink-0" aria-hidden="true" />
                       <span className="sr-only">{copy.moduleLabel}: </span>
                       <span>{card.moduleRef}</span>

@@ -3,7 +3,7 @@
  * Calm Atelier / Studio 시맨틱 토큰 전용 · 원시 색상(hex/rgb/hsl) 0건 · Web Storage 0건 · 전 props 선택형 · KO/EN.
  */
 
-import { Activity, CheckCircle2, Eye, Hand, RotateCcw, ShieldCheck, Sliders, Sparkles } from "lucide-react";
+import { Activity, CheckCircle2, Eye, Hand, RotateCcw, ShieldCheck, Sliders, Compass } from "lucide-react";
 import { useId, useMemo, useState, type ReactElement } from "react";
 
 import { useI18n } from "@/shared/lib/i18n";
@@ -193,7 +193,7 @@ export function StudioVrmNaturalRigPanel({
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
         <div className="space-y-0.5">
           <div className="flex items-center gap-1.5 text-sm font-bold text-fg">
-            <Sparkles className="h-4 w-4 text-accent" aria-hidden="true" />
+            <Compass className="h-4 w-4 text-accent" aria-hidden="true" />
             <h2>{pick("3D 자연 리깅 · 소품 표면 밀착 진단", "3D Natural Rigging & Prop Surface-Seat")}</h2>
           </div>
           <p className="text-xs text-fg-2">
@@ -219,7 +219,7 @@ export function StudioVrmNaturalRigPanel({
 
       <div className="mt-3 space-y-3">
         <div>
-          <div className="mb-1.5 text-[11px] font-semibold text-fg-2">
+          <div className="mb-1.5 text-xs font-semibold text-fg-2">
             {pick("검증 포즈 · 소품 조합", "Audit Pose & Prop Preset")}
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -308,7 +308,7 @@ export function StudioVrmNaturalRigPanel({
               className={`h-2 w-full cursor-pointer accent-accent ${FOCUS_RING}`}
             />
             <div className="pt-1">
-              <div className="mb-1 text-[11px] font-semibold text-fg-2">{pick("시선 의도", "Eye Gaze Intent")}</div>
+              <div className="mb-1 text-xs font-semibold text-fg-2">{pick("시선 의도", "Eye Gaze Intent")}</div>
               <div className="grid grid-cols-2 gap-1.5">
                 {GAZE_OPTIONS.map((opt) => {
                   const active = gazeOverride === opt.id;
@@ -322,7 +322,7 @@ export function StudioVrmNaturalRigPanel({
                         setGazeOverride(opt.id);
                         emitWith(presetId, propId, posePct, propPct, hairPct, opt.id, hairVolumeMm);
                       }}
-                      className={`${BTN_CHOICE} px-2 text-[11px] ${active ? BTN_ACTIVE : BTN_IDLE}`}
+                      className={`${BTN_CHOICE} px-2 text-xs ${active ? BTN_ACTIVE : BTN_IDLE}`}
                     >
                       {pick(opt.ko, opt.en)}
                     </button>
@@ -346,18 +346,18 @@ export function StudioVrmNaturalRigPanel({
             </div>
             <dl className="mt-2 grid grid-cols-2 gap-2 tabular-nums">
               <div className="rounded border border-line bg-raised p-2">
-                <dt className="text-[11px] text-fg-2">{pick("쇄골 상승 · 전인", "Clavicle Lift / Protract")}</dt>
+                <dt className="text-xs text-fg-2">{pick("쇄골 상승 · 전인", "Clavicle Lift / Protract")}</dt>
                 <dd className="mt-0.5 font-bold text-fg">
                   +{primaryArm.shoulderElevationDeg.toFixed(1)}° / {primaryArm.clavicleProtractionDeg.toFixed(1)}°
                 </dd>
               </div>
               <div className="rounded border border-line bg-raised p-2">
-                <dt className="text-[11px] text-fg-2">{pick("어깨 핀치 위험", "Shoulder Pinch Risk")}</dt>
+                <dt className="text-xs text-fg-2">{pick("어깨 핀치 위험", "Shoulder Pinch Risk")}</dt>
                 <dd className="mt-0.5 font-bold text-good">
                   {Math.round(primaryArm.pinchRiskBefore * 100)}% → {Math.round(primaryArm.pinchRiskAfter * 100)}%
                 </dd>
               </div>
-              <div className="col-span-2 rounded border border-line bg-raised p-2 text-[11px] text-fg-2">
+              <div className="col-span-2 rounded border border-line bg-raised p-2 text-xs text-fg-2">
                 {pick("콘트라포스토 보정", "Contrapposto")}:{" "}
                 <span className="font-semibold text-fg">
                   {pick("골반", "Hips")} {primaryArm.contrappostoHint.hipsRollDeg}°,{" "}
@@ -380,16 +380,16 @@ export function StudioVrmNaturalRigPanel({
             </div>
             <dl className="mt-2 grid grid-cols-2 gap-2 tabular-nums">
               <div className="rounded border border-line bg-raised p-2">
-                <dt className="text-[11px] text-fg-2">{pick("LBS 단면 붕괴", "LBS Collapse")}</dt>
+                <dt className="text-xs text-fg-2">{pick("LBS 단면 붕괴", "LBS Collapse")}</dt>
                 <dd className="mt-0.5 font-bold text-fg">
                   {primaryGuard.lbsPinchBeforePct.toFixed(1)}% → {primaryGuard.lbsPinchAfterPct.toFixed(1)}%
                 </dd>
               </div>
               <div className="rounded border border-line bg-raised p-2">
-                <dt className="text-[11px] text-fg-2">{pick("DQ 볼륨 보전", "DQ Retention")}</dt>
+                <dt className="text-xs text-fg-2">{pick("DQ 볼륨 보전", "DQ Retention")}</dt>
                 <dd className="mt-0.5 font-bold text-good">{primaryGuard.dqVolumeRetentionPct.toFixed(1)}%</dd>
               </div>
-              <div className="col-span-2 rounded border border-line bg-raised p-2 text-[11px] text-fg-2">
+              <div className="col-span-2 rounded border border-line bg-raised p-2 text-xs text-fg-2">
                 {pick("전완 3구간 분산", "Forearm 3-Chain")}:{" "}
                 <span className="font-semibold text-fg">
                   {primaryGuard.forearmChainDeg.lowerArm}° / {primaryGuard.forearmChainDeg.midForearm}° /{" "}
@@ -412,18 +412,18 @@ export function StudioVrmNaturalRigPanel({
             </div>
             <dl className="mt-2 grid grid-cols-2 gap-2 tabular-nums">
               <div className="rounded border border-line bg-raised p-2">
-                <dt className="text-[11px] text-fg-2">{pick("시선 피치 · 수렴", "Gaze Pitch / Vergence")}</dt>
+                <dt className="text-xs text-fg-2">{pick("시선 피치 · 수렴", "Gaze Pitch / Vergence")}</dt>
                 <dd className="mt-0.5 font-bold text-fg">
                   {report.eyeGaze.effectivePitchDeg}° / {report.eyeGaze.vergenceDeg}° ({report.eyeGaze.resolvedTarget})
                 </dd>
               </div>
               <div className="rounded border border-line bg-raised p-2">
-                <dt className="text-[11px] text-fg-2">{pick("역관절 · 손가락 교차", "Reverse / Crossing")}</dt>
+                <dt className="text-xs text-fg-2">{pick("역관절 · 손가락 교차", "Reverse / Crossing")}</dt>
                 <dd className="mt-0.5 font-bold text-good">
                   {report.tenFingers.reverseJointCount} / {report.tenFingers.crossingPairCount}
                 </dd>
               </div>
-              <div className="col-span-2 rounded border border-line bg-raised p-2 text-[11px] text-fg-2">
+              <div className="col-span-2 rounded border border-line bg-raised p-2 text-xs text-fg-2">
                 {pick("왼손/오른손 PIP 평균", "L/R Mean PIP")}:{" "}
                 <span className="font-semibold text-fg">
                   {report.tenFingers.leftSummary.meanPipCurlDeg}° ({report.tenFingers.leftSummary.mode}) ·{" "}
@@ -440,19 +440,19 @@ export function StudioVrmNaturalRigPanel({
             </div>
             <dl className="mt-2 grid grid-cols-2 gap-2 tabular-nums">
               <div className="rounded border border-line bg-raised p-2">
-                <dt className="text-[11px] text-fg-2">{pick("소품 부양 오차", "Prop Float Gap")}</dt>
+                <dt className="text-xs text-fg-2">{pick("소품 부양 오차", "Prop Float Gap")}</dt>
                 <dd className="mt-0.5 font-bold text-good">
                   {report.propSeat.floatGapBeforeMm.toFixed(1)}mm → {report.propSeat.floatGapAfterMm.toFixed(1)}mm
                 </dd>
               </div>
               <div className="rounded border border-line bg-raised p-2">
-                <dt className="text-[11px] text-fg-2">{pick("헤어·어깨 잔여 관통", "Hair Penetration")}</dt>
+                <dt className="text-xs text-fg-2">{pick("헤어·어깨 잔여 관통", "Hair Penetration")}</dt>
                 <dd className="mt-0.5 font-bold text-good">
                   {report.hairCollision.initialMaxPenetrationMm.toFixed(1)}mm →{" "}
                   {report.hairCollision.resolvedMaxPenetrationMm.toFixed(2)}mm
                 </dd>
               </div>
-              <div className="col-span-2 rounded border border-line bg-raised p-2 text-[11px] text-fg-2">
+              <div className="col-span-2 rounded border border-line bg-raised p-2 text-xs text-fg-2">
                 {pick("소품 기울기 · 배율", "Prop Tilt / Scale")}:{" "}
                 <span className="font-semibold text-fg">
                   [{report.propSeat.tiltDeg.join("°, ")}°] · ×{report.propSeat.recommendedScale.toFixed(2)} ·{" "}

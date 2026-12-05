@@ -156,7 +156,7 @@ export function StudioCompanionWindowLayoutControls({
             </h2>
             <span
               className={cn(
-                "inline-flex max-w-full items-center gap-1 rounded-full border px-1.5 py-0.5 text-[0.61rem] font-semibold leading-none",
+                "inline-flex max-w-full items-center gap-1 rounded-full border px-1.5 py-0.5 text-xs font-semibold leading-none",
                 persistence.warning
                   ? "border-warn/35 bg-warn/10 text-warn"
                   : "border-good/35 bg-good/10 text-good"
@@ -170,7 +170,7 @@ export function StudioCompanionWindowLayoutControls({
               {persistence.label}
             </span>
           </div>
-          <p id={descriptionId} className="mt-0.5 text-[0.66rem] leading-relaxed text-fg-3">
+          <p id={descriptionId} className="mt-0.5 text-xs leading-relaxed text-fg-3">
             역할마다 위치와 크기를 따로 되살려요.
           </p>
         </div>
@@ -188,13 +188,13 @@ export function StudioCompanionWindowLayoutControls({
             "col-span-2 flex min-h-11 min-w-0 w-full items-center justify-between gap-2 rounded-lg border px-2.5 text-left outline-none",
             "transition-[border-color,background-color,color] duration-150 motion-reduce:transition-none",
             "focus-visible:ring-2 focus-visible:ring-accent/70 focus-visible:ring-offset-2 focus-visible:ring-offset-panel",
-            "disabled:cursor-not-allowed disabled:opacity-45",
+            "disabled:cursor-not-allowed disabled:border-line/80 disabled:bg-card",
             enabled
               ? "border-accent/45 bg-accent-soft text-fg"
               : "border-line bg-raised text-fg-2 hover:border-line-strong hover:text-fg"
           )}
         >
-          <span className="min-w-0 text-[0.68rem] font-semibold leading-tight">
+          <span className={cn("min-w-0 text-xs font-semibold leading-tight", enabled && !switchDisabled ? "text-fg" : "text-fg-2")}>
             위치·크기 기억
           </span>
           <SwitchIndicator checked={enabled} />
@@ -207,10 +207,10 @@ export function StudioCompanionWindowLayoutControls({
           onClick={handleCapture}
           className={cn(
             "inline-flex min-h-11 min-w-0 w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-raised px-2",
-            "text-[0.68rem] font-semibold text-fg-2 outline-none transition-[border-color,background-color,color] duration-150",
+            "text-xs font-semibold text-fg-2 outline-none transition-[border-color,background-color,color] duration-150",
             "hover:border-accent/40 hover:bg-accent-soft hover:text-fg motion-reduce:transition-none",
             "focus-visible:ring-2 focus-visible:ring-accent/70 focus-visible:ring-offset-2 focus-visible:ring-offset-panel",
-            "disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line disabled:hover:bg-raised disabled:hover:text-fg-2"
+            "disabled:cursor-not-allowed disabled:bg-card disabled:text-fg-2 disabled:hover:border-line disabled:hover:bg-card disabled:hover:text-fg-2"
           )}
         >
           <Save className="size-3.5 shrink-0" aria-hidden />
@@ -224,10 +224,10 @@ export function StudioCompanionWindowLayoutControls({
           onClick={onClear}
           className={cn(
             "inline-flex min-h-11 min-w-0 w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-raised px-2",
-            "text-[0.68rem] font-semibold text-fg-2 outline-none transition-[border-color,background-color,color] duration-150",
+            "text-xs font-semibold text-fg-2 outline-none transition-[border-color,background-color,color] duration-150",
             "hover:border-danger/40 hover:bg-danger/10 hover:text-danger motion-reduce:transition-none",
             "focus-visible:ring-2 focus-visible:ring-accent/70 focus-visible:ring-offset-2 focus-visible:ring-offset-panel",
-            "disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line disabled:hover:bg-raised disabled:hover:text-fg-2"
+            "disabled:cursor-not-allowed disabled:bg-card disabled:text-fg-2 disabled:hover:border-line disabled:hover:bg-card disabled:hover:text-fg-2"
           )}
         >
           <Trash2 className="size-3.5 shrink-0" aria-hidden />
@@ -240,13 +240,13 @@ export function StudioCompanionWindowLayoutControls({
         role="status"
         aria-live="polite"
         className={cn(
-          "mt-1.5 break-words text-[0.64rem] leading-relaxed",
+          "mt-1.5 break-words text-xs leading-relaxed",
           persistence.warning ? "text-warn" : "text-fg-3"
         )}
       >
         {persistence.detail}
       </p>
-      <p id={privacyId} className="mt-0.5 break-words text-[0.61rem] leading-relaxed text-fg-3">
+      <p id={privacyId} className="mt-0.5 break-words text-xs leading-relaxed text-fg-3">
         창 위치와 크기, 그리고 되살리는 데 꼭 필요한 모니터 크기, 배율, 상대 배치 정보만 이 기기에 저장해요.
         모니터 이름과 ID, 작품, 세션, 계정 정보는 저장하지 않아요.
       </p>

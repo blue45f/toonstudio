@@ -447,12 +447,12 @@ export function CutsFeedPage() {
   return (
     <div className="cuts-feed-shell" data-spectrum-domain="draw">
       <header className="cuts-feed__header">
-        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 max-sm:flex-nowrap">
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
           <h1 className="cuts-feed__title shrink-0">{t("컷츠", "Cuts")}</h1>
           <div
             role="group"
             aria-label={t("피드 필터", "Feed filter")}
-            className="flex min-w-0 flex-wrap items-center gap-1.5 max-sm:flex-nowrap max-sm:overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="flex min-w-0 flex-wrap items-center gap-2"
           >
             {(
               [

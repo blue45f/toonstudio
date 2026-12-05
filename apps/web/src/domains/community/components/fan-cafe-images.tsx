@@ -50,7 +50,7 @@ export function FanPostCardArt({ title, images }: { title: string; images?: stri
         className="aspect-[16/10] w-full object-cover"
       />
       {rest.length > 0 ? (
-        <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-md bg-black/65 px-2 py-1 text-[11px] font-medium tabular-nums text-white">
+        <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-md bg-scrim/65 px-2 py-1 text-xs font-medium tabular-nums text-on-scrim">
           <Images size={12} aria-hidden="true" />
           {`+${rest.length}`}
         </span>

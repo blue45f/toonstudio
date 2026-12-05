@@ -334,7 +334,7 @@ export function StudioNativeWasmMigrationPanel(props: StudioNativeWasmMigrationP
                 className={`${isSelected ? BTN_ACTIVE : BTN_OUTLINE} flex-col items-start justify-start p-3 text-left`}
               >
                 <span className="text-xs font-bold">{isEn ? preset.badgeEn : preset.badgeKo}</span>
-                <span className="text-[11px] font-normal text-fg-2 tabular-nums">
+                <span className="text-xs font-normal text-fg-2 tabular-nums">
                   {preset.input.canvasWidthPx.toLocaleString("en-US")}×{preset.input.canvasHeightPx.toLocaleString("en-US")} · {preset.input.layerCount}L · {preset.input.deviceMemoryGb}GB
                 </span>
               </button>
@@ -362,9 +362,9 @@ export function StudioNativeWasmMigrationPanel(props: StudioNativeWasmMigrationP
                 >
                   <span className="flex flex-col items-start">
                     <span className="text-xs font-semibold">{isEn ? item.labelEn : item.labelKo}</span>
-                    <span className="text-[10px] font-normal text-fg-3">{isEn ? item.hintEn : item.hintKo}</span>
+                    <span className="text-xs font-normal text-fg-3">{isEn ? item.hintEn : item.hintKo}</span>
                   </span>
-                  <span className="rounded bg-canvas px-1.5 py-0.5 font-mono text-[10px] tabular-nums">{pick("가정 ", "Assumed ")}{checked ? "ON" : "OFF"}</span>
+                  <span className="rounded bg-canvas px-1.5 py-0.5 font-mono text-xs tabular-nums">{pick("가정 ", "Assumed ")}{checked ? "ON" : "OFF"}</span>
                 </button>
               );
             })}
@@ -415,36 +415,36 @@ export function StudioNativeWasmMigrationPanel(props: StudioNativeWasmMigrationP
       {/* 자동 선택 티어 & 핵심 4대 지표 카드 */}
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-fg-3">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-fg-3">
             <Gauge className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             <span>{pick("가정에 따른 권장 티어", "Recommended Tier from Assumptions")}</span>
           </div>
           <div data-testid="selected-tier-label" className="mt-1 text-xs font-bold text-fg [word-break:keep-all]">{isEn ? evaluation.tierLabelEn : evaluation.tierLabelKo}</div>
-          <div data-testid="selected-tier-id" className="mt-0.5 font-mono text-[10px] text-accent">{evaluation.selectedTier}</div>
+          <div data-testid="selected-tier-id" className="mt-0.5 font-mono text-xs text-accent">{evaluation.selectedTier}</div>
         </div>
 
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] font-semibold text-fg-3">{pick("예상 활성 타일 RAM", "Est. Active Tile RAM")}</div>
+          <div className="text-xs font-semibold text-fg-3">{pick("예상 활성 타일 RAM", "Est. Active Tile RAM")}</div>
           <div data-testid="estimated-tile-ram-mb" className="mt-1 font-mono text-sm font-bold text-fg tabular-nums">{formatMb(evaluation.estimatedTileRamMb)}</div>
-          <div className="mt-0.5 text-[10px] text-fg-3 tabular-nums">{pick(`밀집 상한 ${formatMb(evaluation.denseTileRamMb)}`, `Dense peak ${formatMb(evaluation.denseTileRamMb)}`)}</div>
+          <div className="mt-0.5 text-xs text-fg-3 tabular-nums">{pick(`밀집 상한 ${formatMb(evaluation.denseTileRamMb)}`, `Dense peak ${formatMb(evaluation.denseTileRamMb)}`)}</div>
         </div>
 
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-fg-3">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-fg-3">
             <HardDrive className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             <span>{pick("OPFS 디스크 스필 필요량", "OPFS Spill Required")}</span>
           </div>
           <div data-testid="opfs-spill-required-mb" className="mt-1 font-mono text-sm font-bold text-fg tabular-nums">{formatMb(evaluation.opfsSpillRequiredMb)}</div>
-          <div className="mt-0.5 text-[10px] text-fg-3 tabular-nums">{pick(`가정 상주 예산 ${evaluation.safeRamBudgetMb} MB`, `Assumed RAM budget ${evaluation.safeRamBudgetMb} MB`)}</div>
+          <div className="mt-0.5 text-xs text-fg-3 tabular-nums">{pick(`가정 상주 예산 ${evaluation.safeRamBudgetMb} MB`, `Assumed RAM budget ${evaluation.safeRamBudgetMb} MB`)}</div>
         </div>
 
         <div className={`rounded-xl border p-3 ${alertToneClass(arenaPlan.thresholdAlertLevel)}`}>
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold">
+          <div className="flex items-center gap-1.5 text-xs font-semibold">
             {arenaPlan.exceeds4096MbThreshold ? <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" /> : <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />}
             <span>{pick("64비트 오프셋 · WebKit 가드", "64-Bit Offset & WebKit Guard")}</span>
           </div>
           <div data-testid="offset-address-mode" className="mt-1 font-mono text-xs font-bold">{arenaPlan.offsetAddressMode}</div>
-          <div data-testid="webkit-guard-status" className="mt-0.5 text-[10px] tabular-nums">{pick("WebKit 가정 정책: ", "Assumed WebKit policy: ")}{evaluation.iosSafariWebKitGuard.status} ({evaluation.iosSafariWebKitGuard.enforcedMaxResidentMb}MB)</div>
+          <div data-testid="webkit-guard-status" className="mt-0.5 text-xs tabular-nums">{pick("WebKit 가정 정책: ", "Assumed WebKit policy: ")}{evaluation.iosSafariWebKitGuard.status} ({evaluation.iosSafariWebKitGuard.enforcedMaxResidentMb}MB)</div>
         </div>
       </div>
 
@@ -454,7 +454,7 @@ export function StudioNativeWasmMigrationPanel(props: StudioNativeWasmMigrationP
         <p data-testid="arena-alert-banner" className={`rounded-lg border px-3 py-2 text-xs [word-break:keep-all] ${alertToneClass(arenaPlan.thresholdAlertLevel)}`}>
           {isEn ? arenaPlan.alertMessageEn : arenaPlan.alertMessageKo}
         </p>
-        <p data-testid="formula-disclosure" className="text-[11px] text-fg-3 tabular-nums [word-break:keep-all]">
+        <p data-testid="formula-disclosure" className="text-xs text-fg-3 tabular-nums [word-break:keep-all]">
           {isEn ? evaluation.formulaDisclosureEn : evaluation.formulaDisclosureKo}
         </p>
       </div>
@@ -465,11 +465,11 @@ export function StudioNativeWasmMigrationPanel(props: StudioNativeWasmMigrationP
           <div className="text-xs font-bold text-fg [word-break:keep-all]">{pick("제로카피 링버퍼 & OPFS LRU 스필 정책", "Zero-Copy Ring Buffer & OPFS LRU Policy")}</div>
           <dl className="grid grid-cols-2 gap-2 text-xs">
             <div className="rounded-lg bg-raised p-2">
-              <dt className="text-[10px] text-fg-3">{pick("링 백킹 메모리", "Ring Backing")}</dt>
+              <dt className="text-xs text-fg-3">{pick("링 백킹 메모리", "Ring Backing")}</dt>
               <dd data-testid="ring-backing-kind" className="font-mono font-bold text-fg">{arenaPlan.ringBuffer.backingMemoryKind}</dd>
             </div>
             <div className="rounded-lg bg-raised p-2">
-              <dt className="text-[10px] text-fg-3">{pick("정렬 · 슬롯 크기", "Align & Slot Size")}</dt>
+              <dt className="text-xs text-fg-3">{pick("정렬 · 슬롯 크기", "Align & Slot Size")}</dt>
               <dd className="font-mono font-bold text-fg tabular-nums">{arenaPlan.ringBuffer.storageAlignmentBytes}B · {arenaPlan.ringBuffer.slotCount}×{arenaPlan.ringBuffer.viewportTileWindow}T</dd>
             </div>
           </dl>
@@ -493,7 +493,7 @@ export function StudioNativeWasmMigrationPanel(props: StudioNativeWasmMigrationP
                     <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>{isEn ? warning.titleEn : warning.titleKo}</span>
                   </div>
-                  <p className="mt-0.5 text-[11px] opacity-90">{isEn ? warning.detailEn : warning.detailKo}</p>
+                  <p className="mt-0.5 text-xs opacity-90">{isEn ? warning.detailEn : warning.detailKo}</p>
                 </li>
               ))}
             </ul>
@@ -508,7 +508,7 @@ export function StudioNativeWasmMigrationPanel(props: StudioNativeWasmMigrationP
             <Layers className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             <span>{pick("Konva 4계층 분리 설계표 (검증 범위 vs 예시 목표)", "4-Layer Konva Decoupling Status Table (Verification Scope vs Illustrative Target)")}</span>
           </div>
-          <span className="font-mono text-[11px] text-fg-3 tabular-nums">
+          <span className="font-mono text-xs text-fg-3 tabular-nums">
             {pick(`예시 목표: 네이티브 ${roadmapSummary.nativeCoreSharePct}% · TS 어댑터 ${roadmapSummary.tsAdapterSharePct}%`, `Illustrative target: Native ${roadmapSummary.nativeCoreSharePct}% · TS Adapter ${roadmapSummary.tsAdapterSharePct}%`)}
           </span>
         </div>
@@ -516,7 +516,7 @@ export function StudioNativeWasmMigrationPanel(props: StudioNativeWasmMigrationP
         <div className="overflow-x-auto">
           <table data-testid="konva-migration-layers-table" className="w-full border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-line text-[11px] text-fg-3">
+              <tr className="border-b border-line text-xs text-fg-3">
                 <th scope="col" className="px-2.5 py-2 font-semibold">{pick("계층 · 영역", "Layer")}</th>
                 <th scope="col" className="px-2.5 py-2 font-semibold">{pick("목표 런타임", "Target Runtime")}</th>
                 <th scope="col" className="px-2.5 py-2 font-semibold">{pick("예시 목표 비중", "Illustrative Target Share")}</th>
@@ -528,17 +528,17 @@ export function StudioNativeWasmMigrationPanel(props: StudioNativeWasmMigrationP
                 <tr key={layer.id} data-testid={`konva-layer-row-${layer.id}`} className="align-top">
                   <td className="px-2.5 py-2.5 font-semibold text-fg [word-break:keep-all]">
                     <div>{isEn ? layer.titleEn : layer.titleKo}</div>
-                    <div className="mt-0.5 text-[11px] font-normal text-fg-3">{isEn ? layer.legacyKonvaSurfaceEn : layer.legacyKonvaSurfaceKo}</div>
+                    <div className="mt-0.5 text-xs font-normal text-fg-3">{isEn ? layer.legacyKonvaSurfaceEn : layer.legacyKonvaSurfaceKo}</div>
                   </td>
                   <td className="px-2.5 py-2.5">
-                    <span className="inline-block rounded-md border border-line bg-raised px-2 py-0.5 font-mono text-[11px] text-fg">
+                    <span className="inline-block rounded-md border border-line bg-raised px-2 py-0.5 font-mono text-xs text-fg">
                       {isEn ? layer.targetRuntimeLabelEn : layer.targetRuntimeLabelKo}
                     </span>
                   </td>
                   <td className="px-2.5 py-2.5 font-mono font-bold tabular-nums">
                     {layer.nativePromotionPct === 100 ? <span className="text-fg-2">{pick("예시 목표 100%", "Illustrative target 100%")}</span> : <span className="text-warn">TS {layer.tsAdapterSharePct}%</span>}
                   </td>
-                  <td className="space-y-1 px-2.5 py-2.5 text-[11px] text-fg-2 [word-break:keep-all]">
+                  <td className="space-y-1 px-2.5 py-2.5 text-xs text-fg-2 [word-break:keep-all]">
                     <div>{isEn ? layer.currentStateEn : layer.currentStateKo}</div>
                     <div className="text-fg-3">{isEn ? layer.targetStateEn : layer.targetStateKo}</div>
                   </td>
@@ -590,7 +590,7 @@ export function StudioNativeWasmMigrationPanel(props: StudioNativeWasmMigrationP
           </div>
         </div>
         {showJsonPreview && (
-          <pre data-testid="manifest-json-preview" className="max-h-56 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] text-fg-2">
+          <pre data-testid="manifest-json-preview" className="max-h-56 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs text-fg-2">
             {manifestJson}
           </pre>
         )}

@@ -18,7 +18,7 @@ export function StudioStickerGrid({
 }): React.ReactElement {
   return (
     <>
-      <p className="mb-1 mt-2 text-[0.66rem] font-medium text-fg-3 border-t border-line pt-2">{title}</p>
+      <p className="mb-1 mt-2 text-xs font-medium text-fg-3 border-t border-line pt-2">{title}</p>
       <div className="grid grid-cols-4 gap-1.5 max-h-48 overflow-y-auto pr-1">
         {items.map((sticker) => (
           <button
@@ -35,7 +35,7 @@ export function StudioStickerGrid({
                 className="h-full w-full object-contain transition-transform group-hover:scale-105"
               />
             </div>
-            <span className="mt-0.5 block w-full truncate text-center text-[0.55rem] text-fg-3">{sticker.label}</span>
+            <span className="mt-0.5 block w-full truncate text-center text-xs text-fg-3">{sticker.label}</span>
           </button>
         ))}
       </div>

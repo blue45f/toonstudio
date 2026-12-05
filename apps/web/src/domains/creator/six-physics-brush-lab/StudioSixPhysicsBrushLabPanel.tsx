@@ -79,7 +79,7 @@ function StrokeSlider(props: {
         onChange={(event) => props.onChange(Number(event.target.value))}
         className="min-h-11 w-full cursor-pointer accent-accent"
       />
-      <p className="text-[11px] text-fg-3 [word-break:keep-all]">{props.hint}</p>
+      <p className="text-xs text-fg-3 [word-break:keep-all]">{props.hint}</p>
     </div>
   );
 }
@@ -356,17 +356,17 @@ function DivergenceAxisCard(props: { readonly axis: BrushDivergenceAxis; readonl
       <div role="meter" aria-label={isEn ? axis.labelEn : axis.labelKo} aria-valuemin={0} aria-valuemax={100} aria-valuenow={axis.divergenceScore} className="h-2 w-full overflow-hidden rounded-full bg-raised">
         <div className="h-full rounded-full bg-accent transition-[width] motion-reduce:transition-none" style={{ width: `${axis.divergenceScore}%` }} />
       </div>
-      <div className="grid grid-cols-1 gap-1.5 text-[11px] sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-1.5 text-xs sm:grid-cols-2">
         <div className="rounded-lg border border-line bg-raised px-2.5 py-1.5 text-fg-2 [word-break:keep-all]">
-          <span className="mr-1 font-mono text-[10px] font-bold text-accent">A</span>
+          <span className="mr-1 font-mono text-xs font-bold text-accent">A</span>
           {isEn ? axis.primarySummaryEn : axis.primarySummaryKo}
         </div>
         <div className="rounded-lg border border-line bg-raised px-2.5 py-1.5 text-fg-2 [word-break:keep-all]">
-          <span className="mr-1 font-mono text-[10px] font-bold text-fg">B</span>
+          <span className="mr-1 font-mono text-xs font-bold text-fg">B</span>
           {isEn ? axis.compareSummaryEn : axis.compareSummaryKo}
         </div>
       </div>
-      <p className="text-[11px] text-fg-3 [word-break:keep-all]">{isEn ? axis.architecturalReasonEn : axis.architecturalReasonKo}</p>
+      <p className="text-xs text-fg-3 [word-break:keep-all]">{isEn ? axis.architecturalReasonEn : axis.architecturalReasonKo}</p>
     </div>
   );
 }
@@ -473,7 +473,7 @@ export function StudioSixPhysicsBrushLabPanel(props: StudioSixPhysicsBrushLabPan
       {/* 헤더 및 주요 동작 */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-raised px-2.5 py-1 text-[11px] font-semibold text-accent [word-break:keep-all]">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-raised px-2.5 py-1 text-xs font-semibold text-accent [word-break:keep-all]">
             <FlaskConical className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             {pick("6종 브러시 · 고정 계수 계산 예제", "Six brushes · illustrative fixed-coefficient formulas")}
           </div>
@@ -512,7 +512,7 @@ export function StudioSixPhysicsBrushLabPanel(props: StudioSixPhysicsBrushLabPan
             <Layers className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             {pick("6종 계산 예제 선택 (기준 A · 비교 B)", "Select Formula Examples (Primary A · Compare B)")}
           </h3>
-          <span className="font-mono text-[11px] text-fg-3 tabular-nums">
+          <span className="font-mono text-xs text-fg-3 tabular-nums">
             {`A: ${primarySpec.paperCitation.shortLabel}  vs  B: ${compareSpec.paperCitation.shortLabel}`}
           </span>
         </div>
@@ -532,19 +532,19 @@ export function StudioSixPhysicsBrushLabPanel(props: StudioSixPhysicsBrushLabPan
                       <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: formatOklch(spec.pigmentOklch) }} aria-hidden="true" />
                       {isEn ? spec.nameEn : spec.nameKo}
                     </span>
-                    <span className="rounded-full border border-line bg-card px-2 py-0.5 font-mono text-[10px] text-fg-2">
+                    <span className="rounded-full border border-line bg-card px-2 py-0.5 font-mono text-xs text-fg-2">
                       {isEn ? spec.familyTagEn : spec.familyTagKo}
                     </span>
                   </div>
-                  <p className="font-mono text-[10px] text-accent">{`${spec.paperCitation.shortLabel} · ${spec.wgslPipeline.pipelineId}`}</p>
-                  <p className="text-[11px] text-fg-2 [word-break:keep-all]">{isEn ? spec.thesisEn : spec.thesisKo}</p>
-                  <div className="grid grid-cols-2 gap-1.5 pt-1 text-[11px] tabular-nums">
+                  <p className="font-mono text-xs text-accent">{`${spec.paperCitation.shortLabel} · ${spec.wgslPipeline.pipelineId}`}</p>
+                  <p className="text-xs text-fg-2 [word-break:keep-all]">{isEn ? spec.thesisEn : spec.thesisKo}</p>
+                  <div className="grid grid-cols-2 gap-1.5 pt-1 text-xs tabular-nums">
                     <div className="rounded-lg border border-line bg-card px-2 py-1">
-                      <div className="text-[10px] text-fg-3 [word-break:keep-all]">{isEn ? sim.signatureMetricLabelEn : sim.signatureMetricLabelKo}</div>
+                      <div className="text-xs text-fg-3 [word-break:keep-all]">{isEn ? sim.signatureMetricLabelEn : sim.signatureMetricLabelKo}</div>
                       <div data-testid={`card-metric-${spec.id}`} className="font-mono font-bold text-fg">{sim.signatureMetricValue}</div>
                     </div>
                     <div className="rounded-lg border border-line bg-card px-2 py-1">
-                      <div className="text-[10px] text-fg-3 [word-break:keep-all]">{isEn ? sim.secondaryMetricLabelEn : sim.secondaryMetricLabelKo}</div>
+                      <div className="text-xs text-fg-3 [word-break:keep-all]">{isEn ? sim.secondaryMetricLabelEn : sim.secondaryMetricLabelKo}</div>
                       <div className="font-mono font-bold text-fg">{sim.secondaryMetricValue}</div>
                     </div>
                   </div>
@@ -596,7 +596,7 @@ export function StudioSixPhysicsBrushLabPanel(props: StudioSixPhysicsBrushLabPan
           <h3 className="text-xs font-semibold text-fg [word-break:keep-all]">
             {pick("동일 펜 획 2단 물리 단면 · 에지 거동 비교 프리뷰 (순수 OKLCH SVG)", "Side-by-Side Physical Cross-Section & Edge Behavior Preview (Pure OKLCH SVG)")}
           </h3>
-          <span className="font-mono text-[11px] text-fg-3 tabular-nums">
+          <span className="font-mono text-xs text-fg-3 tabular-nums">
             {`P=${Math.round(strokeInput.pressure * 100)}% · T=${strokeInput.tiltDeg}° · V=${strokeInput.velocityPxPerSec}px/s · W=${Math.round(strokeInput.waterSolventLoad * 100)}%`}
           </span>
         </div>
@@ -622,10 +622,10 @@ export function StudioSixPhysicsBrushLabPanel(props: StudioSixPhysicsBrushLabPan
             {pick("6축 설계 예제 점수 · 가정 계수", "Six-Axis Illustrative Design Score")}
           </h3>
           <div className="flex flex-wrap items-center gap-2">
-            <span data-testid="divergence-overall-badge" className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-bold tabular-nums ${divergence.isDistinctArchitecture ? "border-good bg-good-soft text-good" : "border-warn bg-warning-soft text-warn"}`}>
+            <span data-testid="divergence-overall-badge" className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-xs font-bold tabular-nums ${divergence.isDistinctArchitecture ? "border-good bg-good-soft text-good" : "border-warn bg-warning-soft text-warn"}`}>
               {pick(`분화도 ${divergence.overallDivergenceScore} / 100`, `Divergence ${divergence.overallDivergenceScore} / 100`)}
             </span>
-            <span data-testid="shared-buffer-overlap-badge" className="rounded-full border border-line bg-card px-2.5 py-0.5 font-mono text-[11px] text-fg-2 tabular-nums">
+            <span data-testid="shared-buffer-overlap-badge" className="rounded-full border border-line bg-card px-2.5 py-0.5 font-mono text-xs text-fg-2 tabular-nums">
               {pick(`설계 버퍼 이름 공유 ${divergence.sharedBufferOverlapPct}%`, `Shared design names ${divergence.sharedBufferOverlapPct}%`)}
             </span>
           </div>
@@ -648,22 +648,22 @@ export function StudioSixPhysicsBrushLabPanel(props: StudioSixPhysicsBrushLabPan
             <div key={spec.id} data-testid={`citation-card-${spec.id}`} className="space-y-2 rounded-xl border border-line bg-raised p-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-bold text-fg [word-break:keep-all]">{isEn ? spec.nameEn : spec.nameKo}</span>
-                <span className="rounded-md border border-line bg-card px-2 py-0.5 font-mono text-[10px] text-accent">{spec.paperCitation.venueYear}</span>
+                <span className="rounded-md border border-line bg-card px-2 py-0.5 font-mono text-xs text-accent">{spec.paperCitation.venueYear}</span>
               </div>
               <p className="text-xs font-semibold text-fg [word-break:keep-all]">{spec.paperCitation.paperTitle}</p>
-              <p className="text-[11px] text-fg-3">{spec.paperCitation.authors}</p>
-              <div className="flex flex-wrap gap-2 text-[11px]">{spec.paperCitation.sourceUrls.map((url, index) => <a key={url} href={url} target="_blank" rel="noreferrer" className="text-accent underline">{pick(`원문 ${index + 1}`, `Source ${index + 1}`)}</a>)}</div>
-              <p className="rounded-lg border border-line bg-card px-2.5 py-1.5 font-mono text-[10px] text-fg-2 [word-break:keep-all]">
+              <p className="text-xs text-fg-3">{spec.paperCitation.authors}</p>
+              <div className="flex flex-wrap gap-2 text-xs">{spec.paperCitation.sourceUrls.map((url, index) => <a key={url} href={url} target="_blank" rel="noreferrer" className="text-accent underline">{pick(`원문 ${index + 1}`, `Source ${index + 1}`)}</a>)}</div>
+              <p className="rounded-lg border border-line bg-card px-2.5 py-1.5 font-mono text-xs text-fg-2 [word-break:keep-all]">
                 {isEn ? spec.paperCitation.equationSummaryEn : spec.paperCitation.equationSummaryKo}
               </p>
               <div className="space-y-1">
-                <div className="flex items-center gap-1 text-[10px] font-semibold text-fg-2">
+                <div className="flex items-center gap-1 text-xs font-semibold text-fg-2">
                   <Cpu className="h-3 w-3 text-accent" aria-hidden="true" />
                   {`${spec.wgslPipeline.pipelineId} (${spec.wgslPipeline.passNames.join(" → ")})`}
                 </div>
-                <ul className="space-y-1 text-[11px] text-fg-3">
+                <ul className="space-y-1 text-xs text-fg-3">
                   {spec.stateBuffers.map((buf) => (
-                    <li key={buf.id} className="flex flex-wrap items-center justify-between gap-1 rounded border border-line bg-card px-2 py-1 font-mono text-[10px]">
+                    <li key={buf.id} className="flex flex-wrap items-center justify-between gap-1 rounded border border-line bg-card px-2 py-1 font-mono text-xs">
                       <span className="text-fg">{buf.id}</span>
                       <span className="tabular-nums">{`${buf.format} · ${buf.bytesPerTexel}B`}</span>
                     </li>
@@ -685,11 +685,11 @@ export function StudioSixPhysicsBrushLabPanel(props: StudioSixPhysicsBrushLabPan
             {showManifestJson ? pick("매니페스트 숨기기", "Hide Manifest") : pick("매니페스트 보기", "Show Manifest")}
           </button>
         </div>
-        <p data-testid="physics-honesty-note" className="text-[11px] text-fg-3 [word-break:keep-all]">
+        <p data-testid="physics-honesty-note" className="text-xs text-fg-3 [word-break:keep-all]">
           {isEn ? manifestBundle.manifest.honestyNoteEn : manifestBundle.manifest.honestyNoteKo}
         </p>
         {showManifestJson ? (
-          <pre data-testid="physics-manifest-json-preview" className="max-h-64 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] text-fg-2">
+          <pre data-testid="physics-manifest-json-preview" className="max-h-64 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs text-fg-2">
             {exportPreview ?? manifestBundle.json}
           </pre>
         ) : null}

@@ -22,7 +22,7 @@ export function MembershipOpsPanel({ pointExpiryDays, formatter }: {
   ];
   return (
     <section className="rounded-3xl border border-line bg-panel p-4 sm:p-8" aria-labelledby="membership-ops-title">
-      <h2 id="membership-ops-title" className="text-xl font-black text-fg sm:text-2xl">{t(COPY.opsTitle)}</h2>
+      <h2 id="membership-ops-title" className="text-xl font-bold text-fg sm:text-2xl">{t(COPY.opsTitle)}</h2>
       <ul className="mt-4 grid gap-3 text-sm leading-6 text-fg-2 md:grid-cols-2">
         {items.map((item) => (
           <li key={item} className="rounded-2xl bg-card/55 p-4">• {item}</li>

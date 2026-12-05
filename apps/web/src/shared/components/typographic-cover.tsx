@@ -30,17 +30,17 @@ export function TypographicCover({
   const background = `linear-gradient(135deg, oklch(0.42 0.11 ${hue}) 0%, oklch(0.56 0.15 ${hue}) 58%, oklch(0.66 0.13 ${(hue + 42) % 360}) 100%)`;
   return (
     <div aria-hidden="true" className={`relative overflow-hidden ${className}`} style={{ background }}>
-      <span className="absolute -right-7 -top-9 h-28 w-28 rounded-full border-[10px] border-white/15" />
-      <span className="absolute -bottom-10 -left-5 h-24 w-24 rounded-full bg-white/15" />
-      <span className="absolute right-3 top-1/2 -translate-y-1/2 select-none text-[5.2rem] font-black leading-none text-white/30">
+      <span aria-hidden="true" className="absolute -right-7 -top-9 h-28 w-28 rounded-full border-[10px] border-on-scrim/15" />
+      <span aria-hidden="true" className="absolute -bottom-10 -left-5 h-24 w-24 rounded-full bg-on-scrim/15" />
+      <span aria-hidden="true" className="absolute right-3 top-1/2 -translate-y-1/2 select-none text-[5.2rem] font-bold leading-none text-on-scrim/30">
         {glyph}
       </span>
       {eyebrow ? (
-        <span className="absolute left-3 top-3 max-w-[70%] truncate text-[11px] font-bold uppercase tracking-[.14em] text-white/85">
+        <span aria-hidden="true" className="absolute left-3 top-3 max-w-[70%] truncate text-xs font-bold uppercase tracking-[.14em] text-on-scrim">
           {eyebrow}
         </span>
       ) : null}
-      <span className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-black/35 to-transparent" />
+      <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-scrim/35 to-transparent" />
     </div>
   );
 }

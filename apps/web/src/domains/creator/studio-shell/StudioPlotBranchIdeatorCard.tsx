@@ -4,7 +4,7 @@
  * 프로젝트 단계(/studio/p/:id/story 등)에서 서버 AI 키나 로그인 없이도 즉시 동작하는
  * 스토리 바이블 연동 3갈래 플롯 분기 · 예상 독자 댓글 · 4컷 콘티 비파괴 추가(Undo 지원) 카드.
  */
-import { ArrowRight, GitBranch, ListPlus, MessageSquareHeart, Sparkles, Undo2 } from "lucide-react";
+import { ArrowRight, GitBranch, ListPlus, MessageSquareHeart, Compass, Undo2 } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -72,7 +72,7 @@ export function StudioPlotBranchIdeatorCard({
   return (
     <div
       data-testid="studio-plot-branch-ideator-card"
-      className="mt-4 rounded-2xl border border-line bg-card/85 p-3.5 sm:p-4"
+      className="mt-4 rounded-2xl bg-card/90 p-3.5 sm:p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
@@ -83,7 +83,7 @@ export function StudioPlotBranchIdeatorCard({
               "3-Way Plot Branching & Reader Reaction Matrix",
             )}
           </span>
-          <span className="rounded-full border border-accent/35 bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent">
+          <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent">
             {bibleSnapshot.matchedItems.length > 0
               ? bt(
                   `스토리 바이블 ${bibleSnapshot.matchedItems.length}건 자동 반영`,
@@ -126,10 +126,10 @@ export function StudioPlotBranchIdeatorCard({
                   aria-pressed={active}
                   onClick={() => setSelectedBranchId(branch.id)}
                   className={cn(
-                    "flex min-h-11 flex-col justify-between rounded-xl border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70",
+                    "flex min-h-11 flex-col justify-between rounded-xl p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70",
                     active
-                      ? "border-accent bg-accent-soft/45 shadow-xs"
-                      : "border-line bg-panel/65 hover:border-accent/45 hover:bg-raised/60",
+                      ? "bg-accent-soft/55 ring-1 ring-inset ring-accent"
+                      : "bg-raised/65 hover:bg-raised",
                   )}
                 >
                   <div>
@@ -153,7 +153,7 @@ export function StudioPlotBranchIdeatorCard({
                       {locale === "ko" ? branch.midpointTurnKo : branch.midpointTurnEn}
                     </p>
                   </div>
-                  <p className="mt-2 flex items-start gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs leading-5 text-fg-2 [word-break:keep-all]">
+                  <p className="mt-2 flex items-start gap-1.5 rounded-lg bg-card px-2.5 py-1.5 text-xs leading-5 text-fg-2 [word-break:keep-all]">
                     <MessageSquareHeart size={13} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
                     <span>{locale === "ko" ? branch.readerCommentKo : branch.readerCommentEn}</span>
                   </p>
@@ -162,7 +162,7 @@ export function StudioPlotBranchIdeatorCard({
             })}
           </div>
 
-          <div className="rounded-xl border border-line bg-panel/70 p-3 text-xs">
+          <div className="rounded-xl bg-raised/65 p-3 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <strong className="font-bold text-fg [word-break:keep-all]">
                 {bt(
@@ -179,7 +179,7 @@ export function StudioPlotBranchIdeatorCard({
               {selectedBranch.beats.map((beat, index) => (
                 <li
                   key={beat.id}
-                  className="rounded-lg border border-line bg-card px-2.5 py-2 leading-5 text-fg-2 [word-break:keep-all]"
+                  className="rounded-lg bg-card px-2.5 py-2 leading-5 text-fg-2 [word-break:keep-all]"
                 >
                   <span className="font-mono font-bold tabular-nums text-accent">#{index + 1}</span>{" "}
                   {beat.summary}
@@ -249,7 +249,7 @@ export function StudioPlotBranchIdeatorCard({
                   className: "min-h-11 gap-1.5 text-xs",
                 })}
               >
-                <Sparkles size={14} aria-hidden="true" />
+                <Compass size={14} aria-hidden="true" />
                 {bt("요청 입력창으로 불러오기", "Load into prompt input")}
               </button>
 

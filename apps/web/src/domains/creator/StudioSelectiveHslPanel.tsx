@@ -27,9 +27,9 @@ import { cn } from "@/shared/lib/utils";
 // 공용 라벨 + 슬라이더 한 줄. 우측 readout은 항상 같은 폭으로 정렬한다(-100..100 수용).
 const LABEL_ROW = "flex items-center justify-between gap-2 text-xs text-fg-2";
 const RANGE_CLASS = "w-24 accent-accent cursor-pointer";
-const READOUT_CLASS = "w-8 text-right text-[10px] tabular-nums text-fg-3";
+const READOUT_CLASS = "w-8 text-right text-xs tabular-nums text-fg-3";
 const CHIP_CLASS =
-  "rounded-md border border-line bg-card px-2 py-0.5 text-[0.6rem] text-fg-2 transition-colors hover:bg-raised hover:text-fg";
+  "rounded-md border border-line bg-card px-2 py-0.5 text-xs text-fg-2 transition-colors hover:bg-raised hover:text-fg";
 
 // 8개 색 밴드 한글 라벨 — HSL_BANDS와 1:1(고정 순서).
 const BAND_LABELS: Record<HslBand, string> = {
@@ -71,7 +71,7 @@ export function StudioSelectiveHslPanel({
     <div className="space-y-2">
       {/* 헤더 + 항등 복귀 */}
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[0.66rem] font-semibold text-fg-3 uppercase tracking-wider">선택 색상 (HSL)</p>
+        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">선택 색상 (HSL)</p>
         <button
           type="button"
           onClick={onReset}
@@ -125,7 +125,7 @@ export function StudioSelectiveHslPanel({
 
       {/* 선택 밴드 라벨 + 색조/채도/명도 슬라이더 — 범위는 SELECTIVE_HSL_RANGE에서. */}
       <div className="space-y-1.5">
-        <p className="text-[0.66rem] font-semibold text-fg-2">{BAND_LABELS[selectedBand]}</p>
+        <p className="text-xs font-semibold text-fg-2">{BAND_LABELS[selectedBand]}</p>
         {BAND_SLIDERS.map(({ key, label }) => {
           const current = adjust[key];
           return (

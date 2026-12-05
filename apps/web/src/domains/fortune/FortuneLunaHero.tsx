@@ -39,7 +39,7 @@ function TodayCardArt({ card, onOpen }: { card: FortuneTodayCard; onOpen: () => 
         aria-label={`${card.name} 타로 리딩 열기`}
         className="block w-full text-left"
       >
-        <div className="relative h-40 overflow-hidden sm:h-44" style={{ backgroundImage: tarotFaceGradient(visual.hue) }}>
+        <div className="relative h-40 overflow-hidden bg-scrim sm:h-44" style={{ backgroundImage: tarotFaceGradient(visual.hue) }}>
           {showArt && (
             <img
               src={resolveAssetUrl(artPath)}
@@ -58,11 +58,11 @@ function TodayCardArt({ card, onOpen }: { card: FortuneTodayCard; onOpen: () => 
               <TarotMotif id={visual.motif} size={88} strokeWidth={1.25} />
             </div>
           )}
-          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/25 to-transparent p-4 pt-12">
-            <span className="block text-[10px] font-bold uppercase tracking-[0.22em]" style={{ color: accent }}>
+          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-scrim/90 via-scrim/45 to-transparent p-4 pt-12">
+            <span className="block text-xs font-bold uppercase tracking-[0.22em]" style={{ color: accent }}>
               {card.nameEn}
             </span>
-            <span className="mt-0.5 block font-serif text-lg font-extrabold text-white">
+            <span className="mt-0.5 block font-serif text-lg font-extrabold text-on-scrim">
               {card.name} — {card.keywords[0]}의 컷
             </span>
           </div>
@@ -107,20 +107,20 @@ export function FortuneLunaHero({ onSaveTodayCards }: { onSaveTodayCards: (text:
   };
 
   return (
-    <section aria-labelledby="fortune-luna-title" className="relative isolate mb-10 overflow-hidden sm:-mx-6 sm:-mt-6">
+    <section aria-labelledby="fortune-luna-title" className="relative isolate mb-10 overflow-hidden bg-scrim text-on-scrim sm:-mx-6 sm:-mt-6">
       {/* 장면 레이어 — 관측소 밤 장면이 무대 전체를 채우고, 패널·카드는 그 위의 섬이다. */}
       <div aria-hidden="true" className="absolute inset-0">
         <FortuneSceneArt theme="violet" fill />
       </div>
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-[linear-gradient(100deg,color-mix(in_oklch,var(--color-canvas)_55%,transparent)_0%,color-mix(in_oklch,var(--color-canvas)_20%,transparent)_48%,transparent_75%),linear-gradient(to_top,color-mix(in_oklch,var(--color-canvas)_45%,transparent)_0%,transparent_42%)]"
+        className="absolute inset-0 bg-[linear-gradient(100deg,color-mix(in_oklch,var(--color-scrim)_72%,transparent)_0%,color-mix(in_oklch,var(--color-scrim)_38%,transparent)_48%,transparent_75%),linear-gradient(to_top,color-mix(in_oklch,var(--color-scrim)_62%,transparent)_0%,transparent_45%)]"
       />
       <div className="relative mx-auto grid w-full max-w-[1180px] grid-cols-1 gap-5 px-4 py-10 sm:px-6 lg:min-h-[460px] lg:grid-cols-[400px_minmax(0,1fr)] lg:py-12">
         {/* 왼쪽: 루나 패널 — 말풍선·종류 칩·생년월일 입력 카드 1장 (장면 위 유리 섬) */}
-        <div className="flex flex-col gap-4 rounded-2xl border border-line bg-panel p-6">
+        <div className="flex flex-col gap-4 rounded-2xl border border-line bg-panel p-6 text-fg">
           <h2 id="fortune-luna-title" className="font-bold text-fg">루나 · 오늘의 운세</h2>
-          <p className="rounded-xl border border-line bg-card px-4 py-3 leading-relaxed text-fg-2">
+          <p className="rounded-xl bg-raised/70 px-4 py-3 leading-relaxed text-fg-2">
             오늘 하루는 어떨까요? 태어난 날을 알려주면, 사주와 별자리로 오늘의 컷을 읽어줄게요.
           </p>
           <div className="flex flex-wrap gap-2" role="group" aria-label="운세 종류">
@@ -152,7 +152,7 @@ export function FortuneLunaHero({ onSaveTodayCards }: { onSaveTodayCards: (text:
               onChange={(event) => setBirthDate(event.target.value)}
               className="w-full rounded-xl border border-line bg-card px-3.5 py-2.5 text-fg focus:border-accent focus:outline-none"
             />
-            <p className="mt-1.5 text-[11px] leading-relaxed text-fg-3">
+            <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
               생년월일은 이 기기에만 저장돼요. 계산도 이 기기에서만 이뤄져 서버로 보내지 않아요.
             </p>
           </div>
@@ -163,20 +163,20 @@ export function FortuneLunaHero({ onSaveTodayCards }: { onSaveTodayCards: (text:
           >
             오늘의 운세 보기 <ArrowRight size={16} />
           </button>
-          <p className="text-[11px] leading-relaxed text-fg-3">
+          <p className="text-xs leading-relaxed text-fg-3">
             운세는 재미와 참고용이에요. 계산 기준과 한계는 결과 아래에 밝혀요.
           </p>
         </div>
 
         {/* 오른쪽: 오늘의 카드 2×2 + 저장·공유 바 (장면 위 섬) */}
         <div className="flex flex-col gap-4">
-          <h2 className="font-bold text-fg">오늘의 카드</h2>
+          <h2 className="font-bold text-on-scrim">오늘의 카드</h2>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             {cards.map((card) => (
               <TodayCardArt key={card.id} card={card} onOpen={() => navigate("/fortune/tarot")} />
             ))}
           </div>
-          <div className="mt-auto flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-panel px-5 py-4">
+          <div className="mt-auto flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-panel px-5 py-4 text-fg">
             <p className="text-fg-2">결과는 카드 단위로 저장·공유할 수 있어요</p>
             <div className="flex gap-2">
               <button
@@ -196,7 +196,7 @@ export function FortuneLunaHero({ onSaveTodayCards }: { onSaveTodayCards: (text:
             </div>
           </div>
           {notice && (
-            <p role="status" aria-live="polite" className="text-xs text-fg-3">
+            <p role="status" aria-live="polite" className="text-xs text-on-scrim/85">
               {notice}
             </p>
           )}

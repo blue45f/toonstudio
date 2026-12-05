@@ -228,11 +228,11 @@ export function KitbashEditorTabSection(props: KitbashEditorTabSectionProps): Re
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="text-xs font-bold text-fg [word-break:keep-all]">{part.nameKo}</span>
-                    <span className="rounded-md border border-line bg-panel px-1.5 py-0.5 text-[11px] font-medium text-fg-2">
+                    <span className="rounded-md border border-line bg-panel px-1.5 py-0.5 text-xs font-medium text-fg-2">
                       {part.provenance === "human-authored-parametric" ? "인간 제작" : part.provenance === "cc0-verified" ? "CC0 검증" : "AI 보조 리메쉬"}
                     </span>
                   </div>
-                  <p className="mt-0.5 text-[11px] text-fg-2 [word-break:keep-all]">
+                  <p className="mt-0.5 text-xs text-fg-2 [word-break:keep-all]">
                     {part.summaryKo} · <span className="tabular-nums">{part.quadCount} 쿼드</span>
                   </p>
                 </div>
@@ -277,7 +277,7 @@ export function KitbashEditorTabSection(props: KitbashEditorTabSectionProps): Re
           >
             {bomCert.summaryKo}
           </p>
-          <div className="flex flex-wrap gap-2 text-[11px] tabular-nums text-fg-2">
+          <div className="flex flex-wrap gap-2 text-xs tabular-nums text-fg-2">
             <span>총 삼각형 {bomCert.totalTriangles.toLocaleString("ko-KR")}</span>
             <span>· 인간/CC0 {Math.round(bomCert.humanCleanRatio * 100)}%</span>
             <span>· {bomCert.integrityDigest.slice(0, 23)}…</span>
@@ -425,7 +425,7 @@ export function AssetPipelineTabSection(props: AssetPipelineTabSectionProps): Re
           <p className="mt-1 text-fg-2 [word-break:keep-all]">{plan.stage1.reasonKo}</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {plan.stage2.partSegments.map((seg) => (
-              <span key={seg.partId} className="rounded-md border border-line bg-panel px-2 py-0.5 text-[11px] text-fg-2 tabular-nums">
+              <span key={seg.partId} className="rounded-md border border-line bg-panel px-2 py-0.5 text-xs text-fg-2 tabular-nums">
                 #{seg.objectIdMaskIndex} {seg.labelKo}
               </span>
             ))}

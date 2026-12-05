@@ -336,7 +336,7 @@ export function StudioPromoPage() {
           <strong className="font-extrabold text-accent">
             {bt("OPUSCLIP · RUNWAY GEN-3 · SORA · VEO 2 · TYPECAST 3초 바이럴 훅 보존율 & 트레일러 디렉터", "OPUSCLIP · RUNWAY GEN-3 · SORA · VEO 2 · TYPECAST 3s Viral Hook & Trailer Director")}
           </strong>
-          <span data-testid="studio-promo-rea-retention-badge" className="rounded-full bg-accent/15 px-2.5 py-0.5 font-mono text-[11px] font-bold text-accent">
+          <span data-testid="studio-promo-rea-retention-badge" className="rounded-full bg-accent/15 px-2.5 py-0.5 font-mono text-xs font-bold text-accent">
             {bt(
               `비율 ${project.ratio} · ${project.seconds}초 · ${project.panels.length}/${maxPanels}컷 · 예상 3초 유지율 ${hookArchetype === "cliffhanger-0to3s" ? "88.4%" : hookArchetype === "action-beat-drop" ? "86.1%" : "83.7%"}`,
               `Ratio ${project.ratio} · ${project.seconds}s · ${project.panels.length}/${maxPanels} cuts · Est. 3s retention ${hookArchetype === "cliffhanger-0to3s" ? "88.4%" : hookArchetype === "action-beat-drop" ? "86.1%" : "83.7%"}`,
@@ -362,7 +362,7 @@ export function StudioPromoPage() {
             </button>
           ))}
         </div>
-        <p data-testid="studio-promo-rea-hook-status" className="mt-2 rounded-xl border border-line bg-panel/70 px-3 py-2 text-[11px] leading-relaxed text-fg-2">
+        <p data-testid="studio-promo-rea-hook-status" className="mt-2 rounded-xl border border-line bg-panel/70 px-3 py-2 text-xs leading-relaxed text-fg-2">
           {hookArchetype === "cliffhanger-0to3s"
             ? bt("OpusClip, TikTok 쇼츠 상위 1% 공식: 가장 긴장감 높은 하이라이트 컷을 1번 장면(0.0~1.8초)에 놓고, 질문을 던지는 자막으로 본편 유입을 늘려요.", "OpusClip/TikTok top-1% formula: places the highest-tension climax cut at 0.0–1.8s with a question hook caption to maximize episode click-through.")
             : hookArchetype === "worldview-lore-reveal"

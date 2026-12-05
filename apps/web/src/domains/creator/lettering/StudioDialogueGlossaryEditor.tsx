@@ -30,11 +30,11 @@ export type StudioDialogueGlossaryEditorProps = {
 };
 
 const inputClass =
-  "w-full rounded-lg border border-line bg-card px-2 py-1.5 text-[0.7rem] text-fg outline-none transition-colors placeholder:text-fg-3 focus:border-accent/50";
+  "w-full rounded-lg border border-line bg-card px-2 py-1.5 text-xs text-fg outline-none transition-colors placeholder:text-fg-3 focus:border-accent/50";
 
 const modeButtonClass = (active: boolean) =>
   cx(
-    "inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[0.58rem] font-semibold transition-colors",
+    "inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs font-semibold transition-colors",
     active
       ? "border-accent/35 bg-accent-soft text-accent"
       : "border-line bg-card text-fg-3 hover:bg-raised"
@@ -90,7 +90,7 @@ export function StudioDialogueGlossaryEditor({
   return (
     <div className="space-y-1">
       <div className="flex items-center justify-between gap-2">
-        <label className="block text-[0.66rem] font-medium text-fg-3" htmlFor="dialogue-translate-glossary">
+        <label className="block text-xs font-medium text-fg-3" htmlFor="dialogue-translate-glossary">
           용어집(선택) — 작품별로 저장돼요
         </label>
         <div className="flex items-center gap-1" role="group" aria-label="용어집 편집 방식">
@@ -125,7 +125,7 @@ export function StudioDialogueGlossaryEditor({
       ) : (
         <div className="space-y-1.5">
           {rows.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-line px-2 py-3 text-center text-[0.62rem] leading-relaxed text-fg-3">
+            <p className="rounded-lg border border-dashed border-line px-2 py-3 text-center text-xs leading-relaxed text-fg-3">
               {t("studio.brushCanvasStatus.lettering.glossaryEmpty", "등록된 규칙이 없어요. 행을 추가하거나 텍스트 모드에서 “원문: 정본” 형식으로 입력하세요.")}
             </p>
           ) : (
@@ -140,7 +140,7 @@ export function StudioDialogueGlossaryEditor({
                     aria-label={`${index + 1}번째 규칙 원문 표기`}
                     className={cx(inputClass, "py-1")}
                   />
-                  <span className="shrink-0 text-[0.62rem] text-fg-3" aria-hidden>
+                  <span className="shrink-0 text-xs text-fg-3" aria-hidden>
                     →
                   </span>
                   <input
@@ -161,7 +161,7 @@ export function StudioDialogueGlossaryEditor({
                     <Trash2 size={11} aria-hidden />
                   </button>
                   {rule.targetTerm.trim() === "" ? (
-                    <span className="shrink-0 text-[0.56rem] font-semibold text-warn">정본 미정</span>
+                    <span className="shrink-0 text-xs font-semibold text-warn">정본 미정</span>
                   ) : null}
                 </li>
               ))}
@@ -170,18 +170,18 @@ export function StudioDialogueGlossaryEditor({
           <button
             type="button"
             onClick={() => commitRows([...rows, { sourceTerm: "", targetTerm: "" }], memoLines)}
-            className="inline-flex items-center gap-1 rounded-lg border border-line bg-card px-2 py-1 text-[0.62rem] font-semibold text-fg-2 transition-colors hover:bg-raised"
+            className="inline-flex items-center gap-1 rounded-lg border border-line bg-card px-2 py-1 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised"
           >
             <ListPlus size={11} aria-hidden /> 규칙 추가
           </button>
           {memoLines.length > 0 ? (
             <div className="rounded-lg border border-line/60 bg-card/40 px-2 py-1.5">
-              <p className="text-[0.58rem] font-semibold text-fg-3">
+              <p className="text-xs font-semibold text-fg-3">
                 메모 줄 {memoLines.length}개 — 규칙이 아닌 줄은 그대로 보존돼요(편집은 텍스트 모드에서)
               </p>
               <ul className="mt-0.5 space-y-0.5">
                 {memoLines.map((line, index) => (
-                  <li key={index} className="truncate text-[0.6rem] text-fg-3" title={line}>
+                  <li key={index} className="truncate text-xs text-fg-3" title={line}>
                     {line}
                   </li>
                 ))}

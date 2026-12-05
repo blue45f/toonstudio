@@ -516,7 +516,7 @@ function AiSettingsEditor({
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <strong>{connection.label}</strong>
-                    <span className="rounded-full border border-line px-2 py-0.5 text-[11px]">{translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "우선순위 ")}{connection.priority ?? 100}</span>
+                    <span className="rounded-full border border-line px-2 py-0.5 text-xs">{translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "우선순위 ")}{connection.priority ?? 100}</span>
                     {connection.enabled === false && <span className="text-xs text-warn">{translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "비활성")}</span>}
                   </div>
                   <p className="break-all text-xs text-fg-2">{connection.baseUrl}</p>

@@ -4,7 +4,7 @@
  * https://www.ggumtoon.com/ (꿈툰 - AI 웹툰·웹소설 창작 스튜디오 및 연재·지갑·정산 플랫폼)
  * 전 기능을 툰스튜디오 웹스튜디오 안에서 실행·검증·적용할 수 있는 통합 워크스페이스 패널.
  */
-import { BookText, Coins, FileCheck2, ImagePlus, Palette, Sparkles, UserPlus, Wand2 } from "lucide-react";
+import { BookText, Coins, FileCheck2, ImagePlus, Palette, Compass, UserPlus, Wand2 } from "lucide-react";
 import { useMemo, useState, type ReactElement } from "react";
 
 import { STUDIO_EASE, STUDIO_FOCUS_RING } from "../studio-panel-ui";
@@ -220,13 +220,13 @@ export function StudioSerialStudioSuitePanel({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2.5">
         <div className="flex items-center gap-2">
           <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-accent-soft text-accent">
-            <Sparkles size={13} aria-hidden="true" />
+            <Compass size={13} aria-hidden="true" />
           </span>
           <div>
             <h3 className="text-xs font-bold text-fg">
               연재 스튜디오 · AI 창작 & 연재·정산 통합 스위트
             </h3>
-            <p className="text-[0.6rem] text-fg-3">
+            <p className="text-xs text-fg-3">
               스타일 3장 생성·등장인물 자동인식 · 캐릭터 시트 · 장면/인페인팅/여백 패널 · 웹소설 DOCX · 이중지갑/기다무/정산
             </p>
           </div>
@@ -234,7 +234,7 @@ export function StudioSerialStudioSuitePanel({
         <div className="flex items-center gap-2">
           <span
             data-testid="ggumtoon-studio-credits-badge"
-            className="inline-flex items-center gap-1 rounded-lg border border-accent/40 bg-accent-soft px-2.5 py-1 text-[0.65rem] font-bold text-accent"
+            className="inline-flex items-center gap-1 rounded-lg border border-accent/40 bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent"
           >
             <Coins size={12} aria-hidden="true" />
             크레딧 잔액: {credits}개
@@ -244,7 +244,7 @@ export function StudioSerialStudioSuitePanel({
             data-testid="ggumtoon-recharge-credits-btn"
             onClick={() => setCredits((c) => c + 50)}
             className={cn(
-              "rounded-lg bg-accent px-2 py-1 text-[0.6rem] font-bold text-fg",
+              "rounded-lg bg-accent px-2 py-1 text-xs font-bold text-fg",
               STUDIO_EASE,
               STUDIO_FOCUS_RING,
             )}
@@ -276,7 +276,7 @@ export function StudioSerialStudioSuitePanel({
             data-testid={`ggumtoon-tab-${tab.id}`}
             onClick={() => setActiveTab(tab.id)}
             className={cn(
-              "rounded-lg border px-2.5 py-1.5 text-[0.64rem] font-bold transition-colors",
+              "rounded-lg border px-2.5 py-1.5 text-xs font-bold transition-colors",
               activeTab === tab.id
                 ? "border-accent bg-accent text-fg"
                 : "border-line bg-raised text-fg-2 hover:bg-card",
@@ -303,7 +303,7 @@ export function StudioSerialStudioSuitePanel({
               {isStyleConfirmed ? (
                 <span
                   data-testid="ggumtoon-style-confirmed-badge"
-                  className="rounded bg-good/20 px-1.5 py-0.5 text-[0.58rem] font-bold text-good"
+                  className="rounded bg-good/20 px-1.5 py-0.5 text-xs font-bold text-good"
                 >
                   ✓ 웹툰 스타일 확정됨 ({DEFAULT_STYLE_NAME})
                 </span>
@@ -317,7 +317,7 @@ export function StudioSerialStudioSuitePanel({
                   type="button"
                   data-testid={`ggumtoon-style-preset-${idx + 1}`}
                   onClick={() => setStylePrompt(preset)}
-                  className="rounded-full border border-line bg-card px-2 py-0.5 text-[0.56rem] text-fg-2 hover:border-accent"
+                  className="rounded-full border border-line bg-card px-2 py-0.5 text-xs text-fg-2 hover:border-accent"
                 >
                   빠른 시작 #{idx + 1}
                 </button>
@@ -330,7 +330,7 @@ export function StudioSerialStudioSuitePanel({
               rows={2}
               value={stylePrompt}
               onChange={(e) => setStylePrompt(e.target.value)}
-              className="w-full resize-none rounded border border-line bg-card px-2.5 py-1.5 text-[0.65rem] text-fg"
+              className="w-full resize-none rounded border border-line bg-card px-2.5 py-1.5 text-xs text-fg"
             />
 
             <div className="flex flex-wrap gap-1.5">
@@ -338,7 +338,7 @@ export function StudioSerialStudioSuitePanel({
                 type="button"
                 data-testid="ggumtoon-generate-style-btn"
                 onClick={() => handleGenerateStyle(false)}
-                className="rounded bg-accent px-2.5 py-1 text-[0.62rem] font-bold text-fg"
+                className="rounded bg-accent px-2.5 py-1 text-xs font-bold text-fg"
               >
                 ⚡ 스타일 이미지 생성 · 3크레딧
               </button>
@@ -346,7 +346,7 @@ export function StudioSerialStudioSuitePanel({
                 type="button"
                 data-testid="ggumtoon-regenerate-style-btn"
                 onClick={() => handleGenerateStyle(true)}
-                className="rounded border border-line bg-card px-2.5 py-1 text-[0.62rem] font-semibold text-fg-2"
+                className="rounded border border-line bg-card px-2.5 py-1 text-xs font-semibold text-fg-2"
               >
                 다시 생성하기 · 1크레딧
               </button>
@@ -355,7 +355,7 @@ export function StudioSerialStudioSuitePanel({
                   type="button"
                   data-testid="ggumtoon-confirm-style-btn"
                   onClick={() => setIsStyleConfirmed(true)}
-                  className="rounded bg-good px-2.5 py-1 text-[0.62rem] font-bold text-fg"
+                  className="rounded bg-good px-2.5 py-1 text-xs font-bold text-fg"
                 >
                   이 스타일로 확정하기
                 </button>
@@ -372,7 +372,7 @@ export function StudioSerialStudioSuitePanel({
                       data-testid={`ggumtoon-style-cand-${idx}`}
                       onClick={() => setSelectedStyleIdx(idx)}
                       className={cn(
-                        "rounded border p-1.5 text-left text-[0.58rem]",
+                        "rounded border p-1.5 text-left text-xs",
                         selectedStyleIdx === idx
                           ? "border-accent bg-accent-soft text-accent"
                           : "border-line bg-raised text-fg-3",
@@ -384,7 +384,7 @@ export function StudioSerialStudioSuitePanel({
                 </div>
                 <p
                   data-testid="ggumtoon-detected-characters-summary"
-                  className="text-[0.58rem] text-fg-2"
+                  className="text-xs text-fg-2"
                 >
                   등장인물 자동 인식(/api/studio/detect-characters):{" "}
                   <strong>{detectedCharacters.length}명 감지됨</strong> —{" "}
@@ -402,27 +402,27 @@ export function StudioSerialStudioSuitePanel({
                 캐릭터 시트 등록 및 재생성 (/api/character/create-sheet ·{" "}
                 {SERIAL_STUDIO_CREDIT_COSTS.character_sheet}크레딧)
               </span>
-              <span className="text-[0.58rem] text-fg-3">3장 후보 동시 생성</span>
+              <span className="text-xs text-fg-3">3장 후보 동시 생성</span>
             </div>
 
             <div className="grid grid-cols-2 gap-1.5">
               <label className="space-y-0.5">
-                <span className="text-[0.58rem] text-fg-3">캐릭터 이름</span>
+                <span className="text-xs text-fg-3">캐릭터 이름</span>
                 <input
                   type="text"
                   data-testid="ggumtoon-char-name-input"
                   value={charName}
                   onChange={(e) => setCharName(e.target.value)}
-                  className="w-full rounded border border-line bg-card px-2 py-1 text-[0.64rem] text-fg"
+                  className="w-full rounded border border-line bg-card px-2 py-1 text-xs text-fg"
                 />
               </label>
               <label className="space-y-0.5">
-                <span className="text-[0.58rem] text-fg-3">추가 설명 (성격·역할)</span>
+                <span className="text-xs text-fg-3">추가 설명 (성격·역할)</span>
                 <input
                   type="text"
                   value={charDescription}
                   onChange={(e) => setCharDescription(e.target.value)}
-                  className="w-full rounded border border-line bg-card px-2 py-1 text-[0.64rem] text-fg"
+                  className="w-full rounded border border-line bg-card px-2 py-1 text-xs text-fg"
                 />
               </label>
             </div>
@@ -433,14 +433,14 @@ export function StudioSerialStudioSuitePanel({
               rows={2}
               value={charAppearance}
               onChange={(e) => setCharAppearance(e.target.value)}
-              className="w-full resize-none rounded border border-line bg-card px-2.5 py-1.5 text-[0.64rem] text-fg"
+              className="w-full resize-none rounded border border-line bg-card px-2.5 py-1.5 text-xs text-fg"
             />
 
             <button
               type="button"
               data-testid="ggumtoon-create-charsheet-btn"
               onClick={handleGenerateCharacterSheet}
-              className="w-full rounded bg-accent py-1.5 text-[0.63rem] font-bold text-fg"
+              className="w-full rounded bg-accent py-1.5 text-xs font-bold text-fg"
             >
               이미지 3장 생성하기 (크레딧 {SERIAL_STUDIO_CREDIT_COSTS.character_sheet}개)
             </button>
@@ -453,7 +453,7 @@ export function StudioSerialStudioSuitePanel({
                 {charSheetUrls.map((u, idx) => (
                   <div
                     key={u}
-                    className="rounded border border-accent/40 bg-card p-1.5 text-[0.56rem] text-fg-2"
+                    className="rounded border border-accent/40 bg-card p-1.5 text-xs text-fg-2"
                   >
                     시트 후보 #{idx + 1}: {charName}
                   </div>
@@ -476,7 +476,7 @@ export function StudioSerialStudioSuitePanel({
                 <ImagePlus size={12} className="text-accent" aria-hidden="true" />
                 장면 생성기 (일반 3장, 3크레딧 / 하이라이트 1장, 5크레딧)
               </span>
-              <label className="inline-flex items-center gap-1 text-[0.58rem] text-fg-2">
+              <label className="inline-flex items-center gap-1 text-xs text-fg-2">
                 <input
                   type="checkbox"
                   data-testid="ggumtoon-cuttoon-mode-toggle"
@@ -489,7 +489,7 @@ export function StudioSerialStudioSuitePanel({
 
             <div className="grid grid-cols-2 gap-1.5">
               <div className="rounded border border-line bg-card p-1.5 space-y-1">
-                <span className="text-[0.58rem] font-semibold text-fg-3">생성 퀄리티</span>
+                <span className="text-xs font-semibold text-fg-3">생성 퀄리티</span>
                 <div className="flex gap-1">
                   {(["normal", "highlight"] as const).map((m) => (
                     <button
@@ -503,7 +503,7 @@ export function StudioSerialStudioSuitePanel({
                         }))
                       }
                       className={cn(
-                        "flex-1 rounded border py-1 text-[0.58rem] font-semibold",
+                        "flex-1 rounded border py-1 text-xs font-semibold",
                         sceneState.mode === m
                           ? "border-accent bg-accent-soft text-accent"
                           : "border-line bg-raised text-fg-3",
@@ -516,7 +516,7 @@ export function StudioSerialStudioSuitePanel({
               </div>
 
               <div className="rounded border border-line bg-card p-1.5 space-y-1">
-                <span className="text-[0.58rem] font-semibold text-fg-3">텍스트 옵션</span>
+                <span className="text-xs font-semibold text-fg-3">텍스트 옵션</span>
                 <div className="flex gap-1">
                   {(["no_text", "with_text"] as const).map((tm) => (
                     <button
@@ -530,7 +530,7 @@ export function StudioSerialStudioSuitePanel({
                         }))
                       }
                       className={cn(
-                        "flex-1 rounded border py-1 text-[0.58rem] font-semibold",
+                        "flex-1 rounded border py-1 text-xs font-semibold",
                         sceneState.textMode === tm
                           ? "border-accent bg-accent-soft text-accent"
                           : "border-line bg-raised text-fg-3",
@@ -563,10 +563,10 @@ export function StudioSerialStudioSuitePanel({
                       : "border-line bg-card text-fg-2",
                   )}
                 >
-                  <div className="text-[0.6rem] font-bold">
+                  <div className="text-xs font-bold">
                     {sz.label} ({sz.ratio})
                   </div>
-                  <div className="text-[0.54rem] opacity-80">{sz.id}</div>
+                  <div className="text-xs opacity-80">{sz.id}</div>
                 </button>
               ))}
             </div>
@@ -577,14 +577,14 @@ export function StudioSerialStudioSuitePanel({
               rows={2}
               value={sceneState.prompt}
               onChange={(e) => setSceneState((prev) => ({ ...prev, prompt: e.target.value }))}
-              className="w-full resize-none rounded border border-line bg-card px-2.5 py-1.5 text-[0.64rem] text-fg"
+              className="w-full resize-none rounded border border-line bg-card px-2.5 py-1.5 text-xs text-fg"
             />
 
             <button
               type="button"
               data-testid="ggumtoon-generate-scene-btn"
               onClick={handleGenerateScene}
-              className="w-full rounded bg-accent py-1.5 text-[0.63rem] font-bold text-fg"
+              className="w-full rounded bg-accent py-1.5 text-xs font-bold text-fg"
             >
               {sceneState.mode === "highlight"
                 ? "⚡ 하이라이트 생성 · 크레딧 5개"
@@ -594,7 +594,7 @@ export function StudioSerialStudioSuitePanel({
             {sceneState.candidateImages ? (
               <p
                 data-testid="ggumtoon-scene-generated-summary"
-                className="text-[0.58rem] text-good font-semibold"
+                className="text-xs text-good font-semibold"
               >
                 생성 완료: {sceneState.candidateImages.length}장 ({sceneState.size}) · 이전 확정 장면 자동 레퍼런스 적용됨
               </p>
@@ -615,27 +615,27 @@ export function StudioSerialStudioSuitePanel({
               value={inpaintPrompt}
               onChange={(e) => setInpaintPrompt(e.target.value)}
               placeholder="수정할 내용을 입력하세요 예: 배경을 밤하늘로 변경"
-              className="w-full rounded border border-line bg-card px-2.5 py-1.5 text-[0.64rem] text-fg"
+              className="w-full rounded border border-line bg-card px-2.5 py-1.5 text-xs text-fg"
             />
             <button
               type="button"
               data-testid="ggumtoon-run-inpaint-btn"
               onClick={handleRunInpaint}
-              className="w-full rounded bg-warn py-1.5 text-[0.62rem] font-bold text-fg"
+              className="w-full rounded bg-warn py-1.5 text-xs font-bold text-fg"
             >
               부분 수정 시작 (크레딧 3개 · 후보 3장 생성)
             </button>
             {inpaintResults.length > 0 ? (
               <p
                 data-testid="ggumtoon-inpaint-results-summary"
-                className="text-[0.58rem] text-warn font-semibold"
+                className="text-xs text-warn font-semibold"
               >
                 인페인팅 수정 후보 {inpaintResults.length}장 생성 완료: {inpaintResults[0]}
               </p>
             ) : null}
 
             <div className="space-y-1.5 rounded border border-line bg-card p-2">
-              <div className="flex items-center justify-between text-[0.58rem]">
+              <div className="flex items-center justify-between text-xs">
                 <span className="font-semibold text-fg">
                   + 여백 패널 (클램핑 높이:{" "}
                   <strong data-testid="ggumtoon-spacer-clamped-height">
@@ -650,22 +650,22 @@ export function StudioSerialStudioSuitePanel({
               </div>
               <div className="grid grid-cols-2 gap-1.5">
                 <label className="space-y-0.5">
-                  <span className="text-[0.56rem] text-fg-3">여백 높이 입력 (80~2000px)</span>
+                  <span className="text-xs text-fg-3">여백 높이 입력 (80~2000px)</span>
                   <input
                     type="number"
                     data-testid="ggumtoon-spacer-height-input"
                     value={spacerHeightInput}
                     onChange={(e) => setSpacerHeightInput(Number(e.target.value) || 0)}
-                    className="w-full rounded border border-line bg-raised px-2 py-1 text-[0.62rem] text-fg"
+                    className="w-full rounded border border-line bg-raised px-2 py-1 text-xs text-fg"
                   />
                 </label>
                 <label className="space-y-0.5">
-                  <span className="text-[0.56rem] text-fg-3">그라디언트 각도 (deg)</span>
+                  <span className="text-xs text-fg-3">그라디언트 각도 (deg)</span>
                   <input
                     type="number"
                     value={spacerAngleInput}
                     onChange={(e) => setSpacerAngleInput(Number(e.target.value) || 0)}
-                    className="w-full rounded border border-line bg-raised px-2 py-1 text-[0.62rem] text-fg"
+                    className="w-full rounded border border-line bg-raised px-2 py-1 text-xs text-fg"
                   />
                 </label>
               </div>
@@ -691,20 +691,20 @@ export function StudioSerialStudioSuitePanel({
               rows={2}
               value={novelPlot}
               onChange={(e) => setNovelPlot(e.target.value)}
-              className="w-full resize-none rounded border border-line bg-card px-2.5 py-1.5 text-[0.64rem] text-fg"
+              className="w-full resize-none rounded border border-line bg-card px-2.5 py-1.5 text-xs text-fg"
             />
             <button
               type="button"
               data-testid="ggumtoon-generate-novel-btn"
               onClick={handleGenerateNovel}
-              className="w-full rounded bg-accent py-1.5 text-[0.62rem] font-bold text-fg"
+              className="w-full rounded bg-accent py-1.5 text-xs font-bold text-fg"
             >
               AI로 웹소설 내용 생성 및 스튜디오 대본 반영 (3크레딧)
             </button>
             {generatedNovelText ? (
               <pre
                 data-testid="ggumtoon-generated-novel-output"
-                className="max-h-28 overflow-y-auto whitespace-pre-wrap rounded border border-line bg-card p-2 text-[0.6rem] text-fg-2"
+                className="max-h-28 overflow-y-auto whitespace-pre-wrap rounded border border-line bg-card p-2 text-xs text-fg-2"
               >
                 {generatedNovelText}
               </pre>
@@ -719,36 +719,36 @@ export function StudioSerialStudioSuitePanel({
 
             <div className="grid grid-cols-2 gap-1.5">
               <label className="space-y-0.5">
-                <span className="text-[0.56rem] text-fg-3">업로드 파일명 (.txt / .docx)</span>
+                <span className="text-xs text-fg-3">업로드 파일명 (.txt / .docx)</span>
                 <input
                   type="text"
                   data-testid="ggumtoon-upload-filename-input"
                   value={uploadFileName}
                   onChange={(e) => setUploadFileName(e.target.value)}
-                  className="w-full rounded border border-line bg-card px-2 py-1 text-[0.62rem] text-fg"
+                  className="w-full rounded border border-line bg-card px-2 py-1 text-xs text-fg"
                 />
               </label>
               <label className="space-y-0.5">
-                <span className="text-[0.56rem] text-fg-3">추출 글자수</span>
+                <span className="text-xs text-fg-3">추출 글자수</span>
                 <input
                   type="number"
                   value={uploadSimCharCount}
                   onChange={(e) => setUploadSimCharCount(Number(e.target.value) || 0)}
-                  className="w-full rounded border border-line bg-card px-2 py-1 text-[0.62rem] text-fg"
+                  className="w-full rounded border border-line bg-card px-2 py-1 text-xs text-fg"
                 />
               </label>
             </div>
 
             <div
               data-testid="ggumtoon-novel-file-validation-msg"
-              className="rounded bg-card px-2 py-1 text-[0.6rem] text-fg-2"
+              className="rounded bg-card px-2 py-1 text-xs text-fg-2"
             >
               {novelFileValidation.valid
                 ? `✓ ${novelFileValidation.extension.toUpperCase()} 파싱 완료 (${novelFileValidation.charCount.toLocaleString()}자 · 권장 분량 충족: ${novelFileValidation.isWithinRecommendedLength ? "예" : "권장 범위 외"})`
                 : `✕ ${novelFileValidation.errorMessage}`}
             </div>
 
-            <div className="flex items-center justify-between gap-2 rounded bg-card px-2 py-1.5 text-[0.6rem]">
+            <div className="flex items-center justify-between gap-2 rounded bg-card px-2 py-1.5 text-xs">
               <label className="flex items-center gap-1.5">
                 <span className="text-fg-3">직접 업로드 컷 세로(px):</span>
                 <input
@@ -756,7 +756,7 @@ export function StudioSerialStudioSuitePanel({
                   data-testid="ggumtoon-manuscript-height-input"
                   value={manuscriptHeightPx}
                   onChange={(e) => setManuscriptHeightPx(Number(e.target.value) || 0)}
-                  className="w-20 rounded border border-line bg-raised px-1.5 py-0.5 text-[0.6rem] text-fg"
+                  className="w-20 rounded border border-line bg-raised px-1.5 py-0.5 text-xs text-fg"
                 />
               </label>
               <span

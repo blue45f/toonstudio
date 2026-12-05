@@ -291,13 +291,13 @@ export function OpfsSnapshotVcsTab({
 
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] text-fg-3">청크 중복제거 절감률</div>
+          <div className="text-xs text-fg-3">청크 중복제거 절감률</div>
           <div className="mt-1 text-sm font-bold tabular-nums text-good">
             {view.stats ? `${view.stats.deduplicationPercent.toFixed(1)}%` : "-"}
           </div>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] text-fg-3">논리 용량 / 실저장 용량</div>
+          <div className="text-xs text-fg-3">논리 용량 / 실저장 용량</div>
           <div className="mt-1 text-xs font-bold tabular-nums text-fg">
             {view.stats
               ? `${formatBytesKo(view.stats.logicalBytes)} / ${formatBytesKo(view.stats.physicalStoredBytes)}`
@@ -305,13 +305,13 @@ export function OpfsSnapshotVcsTab({
           </div>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] text-fg-3">고유 청크 · 총 커밋</div>
+          <div className="text-xs text-fg-3">고유 청크 · 총 커밋</div>
           <div className="mt-1 text-xs font-bold tabular-nums text-fg">
             {view.stats ? `${view.stats.uniqueChunkCount}청크 · ${view.stats.commitCount}커밋` : "-"}
           </div>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] text-fg-3">활성 브랜치 · 해시</div>
+          <div className="text-xs text-fg-3">활성 브랜치 · 해시</div>
           <div className="mt-1 text-xs font-bold text-accent">
             {view.activeBranch} ({view.stats?.hashAlgorithm ?? "sha-256"})
           </div>
@@ -343,7 +343,7 @@ export function OpfsSnapshotVcsTab({
           </div>
           <div className="flex flex-wrap items-end gap-2">
             <div className="flex min-w-40 flex-1 flex-col gap-1">
-              <label htmlFor={`${uid}-branch-name`} className="text-[11px] font-semibold text-fg-2">
+              <label htmlFor={`${uid}-branch-name`} className="text-xs font-semibold text-fg-2">
                 새 브랜치 이름
               </label>
               <input
@@ -373,7 +373,7 @@ export function OpfsSnapshotVcsTab({
           <div className="text-xs font-bold text-fg">스냅샷 커밋 생성</div>
           <div className="grid gap-2 sm:grid-cols-2">
             <div className="flex flex-col gap-1">
-              <label htmlFor={`${uid}-commit-msg`} className="text-[11px] font-semibold text-fg-2">
+              <label htmlFor={`${uid}-commit-msg`} className="text-xs font-semibold text-fg-2">
                 커밋 메시지
               </label>
               <input
@@ -387,7 +387,7 @@ export function OpfsSnapshotVcsTab({
               />
             </div>
             <div className="flex flex-col gap-1">
-              <label htmlFor={`${uid}-layer-mut`} className="text-[11px] font-semibold text-fg-2">
+              <label htmlFor={`${uid}-layer-mut`} className="text-xs font-semibold text-fg-2">
                 레이어 변경 시뮬레이션
               </label>
               <select
@@ -439,17 +439,17 @@ export function OpfsSnapshotVcsTab({
                     className={`min-h-11 w-full min-w-0 cursor-pointer text-left sm:w-auto sm:flex-1 ${FOCUS_RING}`}
                   >
                     <div className="flex flex-col items-start gap-1.5 font-semibold text-fg sm:flex-row sm:flex-wrap sm:items-center">
-                      <span className="font-mono text-[11px] whitespace-nowrap text-accent">{commit.id}</span>
+                      <span className="font-mono text-xs whitespace-nowrap text-accent">{commit.id}</span>
                       <span>{commit.message}</span>
                     </div>
-                    <div className="mt-0.5 text-[11px] tabular-nums text-fg-3">
+                    <div className="mt-0.5 text-xs tabular-nums text-fg-3">
                       레이어 {commit.layerManifest.length}개 · 청크 재사용 {commit.stats.reusedChunks} / 신규{" "}
                       {commit.stats.newChunksWritten}
                     </div>
                   </button>
 
                   {isHead ? (
-                    <span className="self-start rounded-md border border-good/40 bg-good/15 px-2 py-1 text-[11px] font-semibold text-good sm:self-auto">
+                    <span className="self-start rounded-md border border-good/40 bg-good/15 px-2 py-1 text-xs font-semibold text-good sm:self-auto">
                       HEAD
                     </span>
                   ) : (
@@ -484,12 +484,12 @@ export function OpfsSnapshotVcsTab({
                 >
                   <div className="min-w-0">
                     <div className="font-semibold text-fg">{entry.name}</div>
-                    <div className="text-[11px] tabular-nums text-fg-3">
+                    <div className="text-xs tabular-nums text-fg-3">
                       재사용 청크 {entry.reusedChunkCount}개 · 변경 청크 {entry.changedChunkCount}개
                     </div>
                   </div>
                   <span
-                    className={`shrink-0 rounded border px-2 py-0.5 text-[11px] font-semibold ${
+                    className={`shrink-0 rounded border px-2 py-0.5 text-xs font-semibold ${
                       entry.status === "added"
                         ? "border-good/40 bg-good/15 text-good"
                         : entry.status === "modified"

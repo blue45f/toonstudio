@@ -155,7 +155,7 @@ function DivisionHandoffQueue({ aggregate, episodeId, episodeLabel, canEdit, exe
                   </Link> : <p className="break-all text-bad">{bt("선행 작업을 찾을 수 없어요", "Upstream task not found")}: {dependency.id}</p>}
                 </li>)}</ul> : <p className="mt-2 text-fg-3">{bt("지정된 선행 작업 없음", "No upstream tasks specified")}</p>}
                 <p className="mt-2 text-fg-2">{bt(`고정 입력 ${task.inputRevisionRefs.length}개`, `${task.inputRevisionRefs.length} pinned inputs`)}</p>
-                {task.inputRevisionRefs.map((revision) => <p key={`${revision.id}:${revision.revision}:${revision.digest}`} className="mt-1 break-all font-mono text-[0.6875rem] text-fg-3">{revision.id} · r{revision.revision} · {revision.digest.slice(0, 12)}</p>)}
+                {task.inputRevisionRefs.map((revision) => <p key={`${revision.id}:${revision.revision}:${revision.digest}`} className="mt-1 break-all font-mono text-xs text-fg-3">{revision.id} · r{revision.revision} · {revision.digest.slice(0, 12)}</p>)}
                 {task.inputRevisionRefs.length > 0 && !entry.inputVersionsCurrent ? <p className="mt-2 text-warn">{bt("고정 입력이 선행 공정의 최신 승인본과 달라요. 작업 상세에서 입력 버전을 확인하세요.", "Pinned inputs differ from the upstream approved version. Check input versions in task details.")}</p> : null}
                 {entry.uncheckedCount ? <p className="mt-2 text-warn">{bt(`미완료 체크 항목 ${entry.uncheckedCount}개`, `${entry.uncheckedCount} unchecked items`)}</p> : null}
               </div>

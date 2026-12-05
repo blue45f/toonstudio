@@ -201,10 +201,10 @@ export function StudioPageSequenceStrip({
           <Files size={15} aria-hidden />
         </span>
         <span className="min-w-0">
-          <span className="block text-[0.65rem] font-bold text-fg-2">{bt("시퀀스", "Sequence")}</span>
-          <span className="block text-[0.625rem] tabular-nums text-fg-3">{bt(`${pages.length}페이지`, `${pages.length} pages`)}</span>
+          <span className="block text-xs font-bold text-fg-2">{bt("시퀀스", "Sequence")}</span>
+          <span className="block text-xs tabular-nums text-fg-3">{bt(`${pages.length}페이지`, `${pages.length} pages`)}</span>
           {reorderEnabled ? (
-            <span className="block text-[0.625rem] text-fg-3">{bt("끌어서 순서 변경", "Drag to reorder")}</span>
+            <span className="block text-xs text-fg-3">{bt("끌어서 순서 변경", "Drag to reorder")}</span>
           ) : null}
         </span>
       </div>
@@ -302,7 +302,7 @@ export function StudioPageSequenceStrip({
                   </span>
 
                   <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-1 text-[0.625rem] font-semibold tabular-nums text-fg-3">
+                    <span className="flex items-center gap-1 text-xs font-semibold tabular-nums text-fg-3">
                       <span
                         aria-hidden="true"
                         className={cn(

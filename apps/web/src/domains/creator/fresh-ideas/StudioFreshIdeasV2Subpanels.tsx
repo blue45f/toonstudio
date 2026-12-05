@@ -125,7 +125,7 @@ export function FreshIdeasSourceAndDeconstructDrawer({
       {anchorBadges.length > 0 && (
         <div
           data-testid="fresh-ideas-structural-anchors-bar"
-          className="mt-2 flex flex-wrap items-center gap-1.5 font-mono text-[11px] tabular-nums text-fg-2"
+          className="mt-2 flex flex-wrap items-center gap-1.5 font-mono text-xs tabular-nums text-fg-2"
         >
           <span className="text-fg-3">구조 앵커:</span>
           {anchorBadges.map((badge) => (
@@ -185,7 +185,7 @@ export function FreshIdeasSourceAndDeconstructDrawer({
                       contentKo: preset.contentKo,
                     })
                   }
-                  className={`inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-2.5 py-1.5 font-mono text-[11px] text-fg-2 hover:bg-raised ${MOTION_BTN}`}
+                  className={`inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-2.5 py-1.5 font-mono text-xs text-fg-2 hover:bg-raised ${MOTION_BTN}`}
                 >
                   {preset.badgeKo}
                 </button>
@@ -218,27 +218,27 @@ export function FreshIdeasSourceAndDeconstructDrawer({
                 className={`flex min-h-11 flex-col items-start justify-between gap-1 rounded-lg border border-line bg-card p-2.5 text-left hover:border-accent ${MOTION_BTN}`}
               >
                 <span className="text-xs font-medium text-fg">{opt.labelKo}</span>
-                <span className="line-clamp-2 text-[11px] leading-4 text-fg-3">{opt.promptHintKo}</span>
+                <span className="line-clamp-2 text-xs leading-4 text-fg-3">{opt.promptHintKo}</span>
               </button>
             ))}
           </div>
 
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
             <label className="flex flex-col gap-1 sm:col-span-5">
-              <span className="text-[11px] font-medium text-fg-2">요청 의도 · 트리거 라우터 점검</span>
+              <span className="text-xs font-medium text-fg-2">요청 의도 · 트리거 라우터 점검</span>
               <input
                 type="text" disabled={disabled} data-testid="fresh-ideas-trigger-input"
                 value={draft.promptOrGoalKo} placeholder="예: 이 아티클 새 각도로 리믹스해줘 / 요약만 해줘"
                 onChange={(e) => onChangeDraft({ ...draft, promptOrGoalKo: e.target.value })}
                 className="min-h-11 rounded-lg border border-line bg-card px-3 text-xs text-fg"
               />
-              <span data-testid="fresh-ideas-trigger-route-readout" className="font-mono text-[11px] text-fg-3">
+              <span data-testid="fresh-ideas-trigger-route-readout" className="font-mono text-xs text-fg-3">
                 라우팅 판정: {ROUTE_LABELS_KO[routeDecision]}
               </span>
             </label>
 
             <label className="flex flex-col gap-1 sm:col-span-3">
-              <span className="text-[11px] font-medium text-fg-2">원문 소스 유형 (11종)</span>
+              <span className="text-xs font-medium text-fg-2">원문 소스 유형 (11종)</span>
               <select
                 disabled={disabled} data-testid="fresh-ideas-source-kind-select" value={draft.kind}
                 onChange={(e) => onChangeDraft({ ...draft, enabled: true, kind: e.target.value as FreshIdeasSourceKind })}
@@ -249,7 +249,7 @@ export function FreshIdeasSourceAndDeconstructDrawer({
             </label>
 
             <label className="flex flex-col gap-1 sm:col-span-4">
-              <span className="text-[11px] font-medium text-fg-2">출처 URL (전 구간 보존)</span>
+              <span className="text-xs font-medium text-fg-2">출처 URL (전 구간 보존)</span>
               <input
                 type="url" disabled={disabled} data-testid="fresh-ideas-source-url-input"
                 value={draft.url} placeholder="https://example.com/report"
@@ -261,7 +261,7 @@ export function FreshIdeasSourceAndDeconstructDrawer({
 
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <label className="flex flex-col gap-1">
-              <span className="text-[11px] font-medium text-fg-2">주 원문 제목 · 본문</span>
+              <span className="text-xs font-medium text-fg-2">주 원문 제목 · 본문</span>
               <input
                 type="text" disabled={disabled} data-testid="fresh-ideas-source-title-input"
                 value={draft.titleKo} placeholder="리믹스할 문서·회차·릴리즈 제목"
@@ -277,7 +277,7 @@ export function FreshIdeasSourceAndDeconstructDrawer({
             </label>
 
             <label className="flex flex-col gap-1">
-              <span className="text-[11px] font-medium text-fg-2">교차 비교용 보조 원문 (선택 · 다중 문서 충돌 추출)</span>
+              <span className="text-xs font-medium text-fg-2">교차 비교용 보조 원문 (선택 · 다중 문서 충돌 추출)</span>
               <input
                 type="text" disabled={disabled} data-testid="fresh-ideas-second-title-input"
                 value={draft.secondDocTitleKo} placeholder="두 번째 문서·댓글·인터뷰 제목 (선택)"
@@ -314,7 +314,7 @@ export function FreshIdeasSourceAndDeconstructDrawer({
                       key={item.axis} type="button" disabled={disabled}
                       data-testid={`fresh-ideas-blindspot-${item.axis}`}
                       onClick={() => onSelectBlindSpotAxis(item.axis)}
-                      className={`min-h-11 rounded-lg border px-2.5 py-1.5 font-mono text-[11px] tabular-nums ${
+                      className={`min-h-11 rounded-lg border px-2.5 py-1.5 font-mono text-xs tabular-nums ${
                         active ? "border-accent bg-raised font-medium text-fg" : "border-line bg-panel text-fg-3 hover:bg-raised"
                       } ${MOTION_BTN}`}
                     >
@@ -326,7 +326,7 @@ export function FreshIdeasSourceAndDeconstructDrawer({
               {bundle.preservedUrls.length > 0 && (
                 <div className="flex flex-wrap gap-2 pt-1">
                   {bundle.preservedUrls.map((url) => (
-                    <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-mono text-[11px] text-accent underline">
+                    <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-mono text-xs text-accent underline">
                       <span>원문 링크 확인</span>
                       <ExternalLink size={11} strokeWidth={1.5} aria-hidden />
                     </a>
@@ -604,7 +604,7 @@ export function FreshIdeasModeCEcosystemPanel({
                     key={f.id} type="button" disabled={disabled}
                     data-testid={`fresh-ideas-bank-filter-${f.id}`}
                     onClick={() => setBankStatusFilter(f.id)}
-                    className={`min-h-11 rounded-lg border px-2 py-1 font-mono text-[11px] ${
+                    className={`min-h-11 rounded-lg border px-2 py-1 font-mono text-xs ${
                       bankStatusFilter === f.id ? "border-accent bg-raised font-medium text-fg" : "border-line bg-panel text-fg-3 hover:bg-raised"
                     } ${MOTION_BTN}`}
                   >
@@ -616,7 +616,7 @@ export function FreshIdeasModeCEcosystemPanel({
                     type="button" disabled={disabled}
                     data-testid="fresh-ideas-bank-export-filtered-csv-btn"
                     onClick={() => onExportFilteredBankCsv(filteredRecords)}
-                    className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-accent bg-panel px-2.5 py-1 font-mono text-[11px] text-fg hover:bg-raised ${MOTION_BTN}`}
+                    className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-accent bg-panel px-2.5 py-1 font-mono text-xs text-fg hover:bg-raised ${MOTION_BTN}`}
                   >
                     <Download size={11} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
                     <span>필터 CSV 복사</span>
@@ -649,7 +649,7 @@ export function FreshIdeasModeCEcosystemPanel({
                         type="button" disabled={disabled} aria-label={`${rec.lensId} 초안 열기`}
                         data-testid={`fresh-ideas-bank-open-${rec.id}`}
                         onClick={() => onReopenRecordToModeB(rec)}
-                        className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-2 py-1 text-[11px] text-fg-2 hover:bg-raised ${MOTION_BTN}`}
+                        className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-2 py-1 text-xs text-fg-2 hover:bg-raised ${MOTION_BTN}`}
                       >
                         <span>초안 열기</span>
                         <ArrowUpRight size={11} strokeWidth={1.5} aria-hidden />
@@ -659,7 +659,7 @@ export function FreshIdeasModeCEcosystemPanel({
                       aria-label={`${rec.lensId} 진행 상태`} data-testid={`fresh-ideas-bank-status-${rec.id}`}
                       value={rec.draftStatus}
                       onChange={(e) => onChangeRecordStatus(rec.id, e.target.value as IdeaBankSpreadsheetRow["draftStatus"])}
-                      className="min-h-11 rounded-lg border border-line bg-card px-2 font-mono text-[11px] text-fg"
+                      className="min-h-11 rounded-lg border border-line bg-card px-2 font-mono text-xs text-fg"
                     >
                       <option value="Seed">Seed</option>
                       <option value="Drafted">Drafted</option>

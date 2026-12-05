@@ -55,7 +55,7 @@ export function BoardHeader({
         <div className="min-w-0 flex-1 basis-56">
           <div className="flex items-baseline gap-2">
             <p className="text-xs font-semibold text-fg-2">{productionText("승인·완료")}</p>
-            <p className="text-xl font-black tabular-nums text-fg">
+            <p className="text-xl font-bold tabular-nums text-fg">
               {completedCount}
               <span className="ml-1 text-sm font-normal text-fg-3">
                 / {total}

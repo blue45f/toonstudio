@@ -1,4 +1,4 @@
-import { Layers, Sparkles } from "lucide-react";
+import { Layers, Compass } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -359,15 +359,15 @@ export function StudioBg3dAdvancedWorkbenchHub({
         <div className="flex flex-wrap items-center gap-1.5">
           <span
             data-testid="bg3d-workbench-dcc-compat-badge"
-            className="rounded bg-raised px-2 py-0.5 font-mono text-[0.62rem] text-fg-2"
+            className="rounded bg-raised px-2 py-0.5 font-mono text-xs text-fg-2"
           >
             DCC 호환성 ({dccFormatReport.format}): {dccFormatReport.grade} · 누적 3D 배치 {insertedPrimitiveCount}개
           </span>
           <span
             data-testid="bg3d-workbench-last-action"
-            className="inline-flex items-center gap-1 rounded bg-accent/15 px-2 py-0.5 text-[0.64rem] font-semibold text-accent"
+            className="inline-flex items-center gap-1 rounded bg-accent/15 px-2 py-0.5 text-xs font-semibold text-accent"
           >
-            <Sparkles className="size-3" aria-hidden />
+            <Compass className="size-3" aria-hidden />
             {lastActionSummary}
           </span>
         </div>
@@ -383,7 +383,7 @@ export function StudioBg3dAdvancedWorkbenchHub({
               disabled={disabled}
               aria-pressed={groupFilter === group}
               onClick={() => setGroupFilter(group)}
-              className={`min-h-11 rounded-full border px-2.5 text-[0.66rem] font-semibold transition-colors ${
+              className={`min-h-11 rounded-full border px-2.5 text-xs font-semibold transition-colors ${
                 groupFilter === group
                   ? "border-accent bg-accent-soft text-accent"
                   : "border-line bg-panel text-fg-3 hover:bg-raised hover:text-fg"
@@ -456,8 +456,8 @@ export function StudioBg3dAdvancedWorkbenchHub({
                   : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg"
               }`}
             >
-              <span className="text-[0.58rem] text-fg-3">{tab.groupKo}</span>
-              <span className="truncate text-[0.68rem]">{tab.labelKo}</span>
+              <span className="text-xs text-fg-3">{tab.groupKo}</span>
+              <span className="truncate text-xs">{tab.labelKo}</span>
             </button>
           );
         })}

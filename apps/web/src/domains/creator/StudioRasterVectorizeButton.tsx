@@ -131,7 +131,7 @@ export function StudioRasterVectorizeButton({
               aria-pressed={tracePreset === preset.id}
               onClick={() => setTracePreset(preset.id)}
               className={cn(
-                "flex-1 rounded-md border px-1.5 py-1 text-[0.64rem] font-medium",
+                "flex-1 rounded-md border px-1.5 py-1 text-xs font-medium",
                 tracePreset === preset.id
                   ? "border-fg/40 bg-fg/10 text-fg"
                   : "border-line bg-transparent text-fg-3 hover:text-fg",
@@ -142,7 +142,7 @@ export function StudioRasterVectorizeButton({
           ))}
         </div>
         {activePreset ? (
-          <p className="mt-1.5 text-[0.62rem] leading-relaxed text-fg-3">{activePreset.description}</p>
+          <p className="mt-1.5 text-xs leading-relaxed text-fg-3">{activePreset.description}</p>
         ) : null}
         <button type="button" disabled={busy || disabled} onClick={() => void runTrace()} className={buttonClass({ variant: "outline", size: "sm", className: "mt-1.5 w-full gap-2" })}>
           <Shapes size={14} aria-hidden="true" />
@@ -162,7 +162,7 @@ export function StudioRasterVectorizeButton({
         ) : null}
       </div>
 
-      {status ? <p role="status" className="mt-2 text-[0.64rem] leading-relaxed text-fg-3">{status}</p> : null}
+      {status ? <p role="status" className="mt-2 text-xs leading-relaxed text-fg-3">{status}</p> : null}
     </div>
   );
 }

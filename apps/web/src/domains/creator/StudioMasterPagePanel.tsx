@@ -116,14 +116,14 @@ export function StudioMasterPagePanel({
           {editMode ? (
             <p
               role="status"
-              className="rounded-lg border border-accent/40 bg-accent-soft/30 px-2 py-1.5 text-[0.72rem] leading-relaxed text-fg-2"
+              className="rounded-lg border border-accent/40 bg-accent-soft/30 px-2 py-1.5 text-xs leading-relaxed text-fg-2"
             >
               <span className="font-semibold text-accent">마스터 편집 중</span> — 지금 추가·편집하는
               요소는 모든 페이지 공통으로 저장돼요. 페이지의 일반 요소는 반투명 잠금 표시로만
               보여요.
             </p>
           ) : (
-            <p className="text-[0.72rem] leading-relaxed text-fg-3">
+            <p className="text-xs leading-relaxed text-fg-3">
               모든 페이지에 반복되는 로고·워터마크 문구·코너 장식을 한 번만 만들어 두는 공통
               레이어예요. 마스터 요소는 각 페이지의 배경 위, 일반 요소 아래에 깔려요.
             </p>
@@ -132,9 +132,9 @@ export function StudioMasterPagePanel({
 
         {/* 페이지별 숨김 — 표지처럼 마스터가 어울리지 않는 페이지만 끈다(실행취소 가능). */}
         <div className="space-y-1.5">
-          <p className="text-[0.72rem] font-semibold text-fg-2">페이지별 표시</p>
+          <p className="text-xs font-semibold text-fg-2">페이지별 표시</p>
           {masterCount === 0 && !editMode ? (
-            <p className="rounded-lg border border-dashed border-line px-2 py-3 text-center text-[0.72rem] leading-relaxed text-fg-3">
+            <p className="rounded-lg border border-dashed border-line px-2 py-3 text-center text-xs leading-relaxed text-fg-3">
               {r4CreatorStatusText("r4cat1.creator.masterPage.empty", "아직 마스터 요소가 없어요. 위의 ‘마스터 편집 시작’을 누르고 로고나 문구를 추가해 보세요.")}
             </p>
           ) : (
@@ -148,16 +148,16 @@ export function StudioMasterPagePanel({
                   )}
                 >
                   <span className="flex min-w-0 items-center gap-1.5">
-                    <span className="min-w-0 truncate text-[0.72rem] font-medium text-fg-2">
+                    <span className="min-w-0 truncate text-xs font-medium text-fg-2">
                       {pageDisplayName(p, idx)}
                     </span>
                     {p.id === currentPageId && (
-                      <span className="shrink-0 rounded-full border border-accent/40 bg-accent-soft/40 px-1.5 text-[0.72rem] font-medium text-accent">
+                      <span className="shrink-0 rounded-full border border-accent/40 bg-accent-soft/40 px-1.5 text-xs font-medium text-accent">
                         현재
                       </span>
                     )}
                   </span>
-                  <label className="flex shrink-0 cursor-pointer items-center gap-1 text-[0.72rem] text-fg-3">
+                  <label className="flex shrink-0 cursor-pointer items-center gap-1 text-xs text-fg-3">
                     <input
                       type="checkbox"
                       checked={!p.hideMaster}
@@ -176,7 +176,7 @@ export function StudioMasterPagePanel({
         {/* 마스터 비우기 — 실행취소가 없어 2단계 확인으로 보호한다. */}
         <div className="space-y-1.5">
           {confirmClear && (
-            <p role="alert" className="text-[0.72rem] leading-relaxed text-fg-2">
+            <p role="alert" className="text-xs leading-relaxed text-fg-2">
               마스터 요소 {masterCount}개를 모두 삭제할까요? 이 동작은 실행취소할 수 없어요.
             </p>
           )}
@@ -186,7 +186,7 @@ export function StudioMasterPagePanel({
               onClick={handleClear}
               disabled={masterCount === 0}
               className={cn(
-                "flex flex-1 items-center justify-center gap-1 rounded-lg border py-1.5 text-[0.72rem] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
+                "flex flex-1 items-center justify-center gap-1 rounded-lg border py-1.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
                 masterCount === 0
                   ? "cursor-not-allowed border-line bg-card text-fg-3 opacity-60"
                   : confirmClear
@@ -201,7 +201,7 @@ export function StudioMasterPagePanel({
               <button
                 type="button"
                 onClick={() => setConfirmClear(false)}
-                className="rounded-lg border border-line bg-card px-2.5 py-1.5 text-[0.72rem] font-medium text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                className="rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs font-medium text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
               >
                 취소
               </button>
@@ -211,7 +211,7 @@ export function StudioMasterPagePanel({
       </div>
 
       {/* 정직 고지 — 지원 범위·한계를 그대로 밝힌다. */}
-      <div className="space-y-0.5 border-t border-line/60 px-3 py-1.5 text-[0.72rem] leading-snug text-fg-3">
+      <div className="space-y-0.5 border-t border-line/60 px-3 py-1.5 text-xs leading-snug text-fg-3">
         <p>게시·다운로드·페이지 썸네일에 마스터가 함께 담겨요.</p>
         <p>마스터 편집은 실행취소(⌘Z)가 지원되지 않고, 그룹·알파 클리핑은 저장 시 해제돼요.</p>
         <p>패널을 닫으면 마스터 편집 모드도 함께 종료돼요.</p>

@@ -455,11 +455,11 @@ export function StudioCameraFramingCoachPanel(props: StudioCameraFramingCoachPan
             <h2 className="text-base font-bold tracking-tight text-fg [word-break:keep-all]">
               {pick("시선 동선·카메라 앵글 리프레이밍 어드바이저", "Camera Framing & 180° Continuity Coach")}
             </h2>
-            <span data-testid="camera-approval-badge" className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2.5 py-0.5 text-[11px] font-semibold text-good [word-break:keep-all]">
+            <span data-testid="camera-approval-badge" className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2.5 py-0.5 text-xs font-semibold text-good [word-break:keep-all]">
               <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
               {pick("작가 승인 후 적용", "Author Approval Required")}
             </span>
-            <span data-testid="camera-session-status-badge" className="inline-flex items-center rounded-full border border-line bg-raised px-2.5 py-0.5 text-[11px] font-semibold text-fg-2 [word-break:keep-all]">
+            <span data-testid="camera-session-status-badge" className="inline-flex items-center rounded-full border border-line bg-raised px-2.5 py-0.5 text-xs font-semibold text-fg-2 [word-break:keep-all]">
               {sessionStatusLabel}
             </span>
           </div>
@@ -521,11 +521,11 @@ export function StudioCameraFramingCoachPanel(props: StudioCameraFramingCoachPan
 
             <div className="grid items-center gap-4 sm:grid-cols-[1.25fr_0.9fr]">
               <div className="space-y-1.5">
-                <div className="text-[11px] font-semibold text-fg-2 [word-break:keep-all]">{pick("탑뷰 · 180° 액션 축선 & 카메라 반구", "Top View · 180° Action Axis & Hemispheres")}</div>
+                <div className="text-xs font-semibold text-fg-2 [word-break:keep-all]">{pick("탑뷰 · 180° 액션 축선 & 카메라 반구", "Top View · 180° Action Axis & Hemispheres")}</div>
                 <TopView180AxisSvg view={activeView} speakerCount={input.speakerCount} isEn={isEn} />
               </div>
               <div className="space-y-1.5">
-                <div className="text-[11px] font-semibold text-fg-2 [word-break:keep-all]">{pick("9:16 세로 컷 · 고스트 프레임 가이드", "9:16 Vertical Cut · Ghost Frame Guide")}</div>
+                <div className="text-xs font-semibold text-fg-2 [word-break:keep-all]">{pick("9:16 세로 컷 · 고스트 프레임 가이드", "9:16 Vertical Cut · Ghost Frame Guide")}</div>
                 <VerticalCutGhostFrameSvg view={activeView} clipId={`${uid}-frame-clip`} isEn={isEn} />
               </div>
             </div>
@@ -538,7 +538,7 @@ export function StudioCameraFramingCoachPanel(props: StudioCameraFramingCoachPan
                   : audit.status === "warning" ? <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
                     : <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />}
                 <span data-testid="camera-continuity-status-text">{auditLabel}</span>
-                <span className="font-mono text-[11px] tabular-nums">{`PREV ${signedDeg(audit.prevYawDeg)} → NOW ${signedDeg(audit.nextYawDeg)} (Δ${audit.absYawDeltaDeg}°)`}</span>
+                <span className="font-mono text-xs tabular-nums">{`PREV ${signedDeg(audit.prevYawDeg)} → NOW ${signedDeg(audit.nextYawDeg)} (Δ${audit.absYawDeltaDeg}°)`}</span>
               </div>
               {audit.status !== "safe" ? (
                 <button type="button" data-testid="camera-auto-fix-axis-btn" onClick={handleAutoFixAxis} className={BTN_SOLID}>
@@ -548,7 +548,7 @@ export function StudioCameraFramingCoachPanel(props: StudioCameraFramingCoachPan
               ) : null}
             </div>
             <p data-testid="camera-continuity-reason" className="mt-1.5 text-xs leading-relaxed [word-break:keep-all]">{isEn ? audit.reasonEn : audit.reasonKo}</p>
-            <p className="mt-1 text-[11px] opacity-90 [word-break:keep-all]">{isEn ? audit.correctionHintEn : audit.correctionHintKo}</p>
+            <p className="mt-1 text-xs opacity-90 [word-break:keep-all]">{isEn ? audit.correctionHintEn : audit.correctionHintKo}</p>
           </div>
         </div>
 
@@ -557,16 +557,16 @@ export function StudioCameraFramingCoachPanel(props: StudioCameraFramingCoachPan
             <div className="text-xs font-bold text-fg [word-break:keep-all]">{pick("직전 컷 기준 상태", "Previous Cut Reference")}</div>
             <div className="grid gap-2.5 sm:grid-cols-2">
               <div className="space-y-1">
-                <div className="text-[11px] font-medium text-fg-2">{pick("직전 피사체 위치", "Prev Subject Side")}</div>
+                <div className="text-xs font-medium text-fg-2">{pick("직전 피사체 위치", "Prev Subject Side")}</div>
                 <OptionButtonGroup options={SUBJECT_SIDE_OPTIONS} activeId={input.prevSubjectSide} testIdPrefix="camera-prev-side" isEn={isEn} onSelect={(id) => changeInput({ prevSubjectSide: id })} />
               </div>
               <div className="space-y-1">
-                <div className="text-[11px] font-medium text-fg-2">{pick("직전 시선 방향", "Prev Gaze Direction")}</div>
+                <div className="text-xs font-medium text-fg-2">{pick("직전 시선 방향", "Prev Gaze Direction")}</div>
                 <OptionButtonGroup options={GAZE_DIRECTION_OPTIONS} activeId={input.prevGazeDirection} testIdPrefix="camera-prev-gaze" isEn={isEn} onSelect={(id) => changeInput({ prevGazeDirection: id })} />
               </div>
             </div>
             <div className="space-y-1">
-              <div className="text-[11px] font-medium text-fg-2">{pick("직전 샷 스케일", "Prev Shot Scale")}</div>
+              <div className="text-xs font-medium text-fg-2">{pick("직전 샷 스케일", "Prev Shot Scale")}</div>
               <OptionButtonGroup options={SHOT_SCALE_OPTIONS} activeId={input.prevShotScale} testIdPrefix="camera-prev-scale" isEn={isEn} onSelect={(id) => changeInput({ prevShotScale: id })} />
             </div>
             <SliderControlRow
@@ -591,7 +591,7 @@ export function StudioCameraFramingCoachPanel(props: StudioCameraFramingCoachPan
             </div>
             <OptionButtonGroup options={DIALOGUE_TENSION_OPTIONS} activeId={input.dialogueTension} testIdPrefix="camera-tension" isEn={isEn} onSelect={(id) => changeInput({ dialogueTension: id })} />
             <div className="space-y-1">
-              <label htmlFor={`${uid}-dialogue`} className="block text-[11px] font-medium text-fg-2 [word-break:keep-all]">{pick("현재 컷 대사", "Current Cut Dialogue")}</label>
+              <label htmlFor={`${uid}-dialogue`} className="block text-xs font-medium text-fg-2 [word-break:keep-all]">{pick("현재 컷 대사", "Current Cut Dialogue")}</label>
               <textarea
                 id={`${uid}-dialogue`} data-testid="camera-dialogue-input" rows={2} maxLength={MAX_CAMERA_DIALOGUE_LENGTH} value={input.dialogueText}
                 onChange={(e) => changeInput({ dialogueText: e.target.value })}
@@ -638,7 +638,7 @@ export function StudioCameraFramingCoachPanel(props: StudioCameraFramingCoachPan
       <div className="mt-5 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-bold text-fg [word-break:keep-all]">{pick("비파괴 Top-3 구도 고스트 가이드", "Top-3 Non-Destructive Framing Guides")}</h3>
-          <span className="text-[11px] text-fg-3 [word-break:keep-all]">{pick("제안별 연속성 결과를 확인하세요.", "Check the continuity result for each suggestion.")}</span>
+          <span className="text-xs text-fg-3 [word-break:keep-all]">{pick("제안별 연속성 결과를 확인하세요.", "Check the continuity result for each suggestion.")}</span>
         </div>
 
         <div className="grid gap-3 md:grid-cols-3">
@@ -654,11 +654,11 @@ export function StudioCameraFramingCoachPanel(props: StudioCameraFramingCoachPan
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="rounded-md bg-card px-2 py-0.5 font-mono text-[11px] font-bold text-accent tabular-nums">{`#${proposal.rank} · ${proposal.score}/100`}</span>
-                    <span className="rounded-full border border-good bg-good-soft px-2 py-0.5 text-[10px] font-semibold text-good">{isEn ? proposal.badgeEn : proposal.badgeKo}</span>
+                    <span className="rounded-md bg-card px-2 py-0.5 font-mono text-xs font-bold text-accent tabular-nums">{`#${proposal.rank} · ${proposal.score}/100`}</span>
+                    <span className="rounded-full border border-good bg-good-soft px-2 py-0.5 text-xs font-semibold text-good">{isEn ? proposal.badgeEn : proposal.badgeKo}</span>
                   </div>
                   <h4 className="text-sm font-bold text-fg [word-break:keep-all]">{isEn ? proposal.titleEn : proposal.titleKo}</h4>
-                  <div className="grid grid-cols-2 gap-1.5 rounded-lg bg-card p-2 font-mono text-[11px] text-fg-2 tabular-nums">
+                  <div className="grid grid-cols-2 gap-1.5 rounded-lg bg-card p-2 font-mono text-xs text-fg-2 tabular-nums">
                     <span>{`Lens ${proposal.focalLengthMm}mm`}</span>
                     <span>{`Yaw ${signedDeg(proposal.cameraRig.yawDeg)}`}</span>
                     <span>{`Pitch ${signedDeg(proposal.cameraRig.pitchDeg)}`}</span>
@@ -688,7 +688,7 @@ export function StudioCameraFramingCoachPanel(props: StudioCameraFramingCoachPan
 
       {showJson ? (
         <div className="mt-4 rounded-xl border border-line bg-canvas p-3">
-          <pre data-testid="camera-json-preview" className="max-h-60 overflow-auto font-mono text-[11px] leading-relaxed text-fg-2">{jsonText}</pre>
+          <pre data-testid="camera-json-preview" className="max-h-60 overflow-auto font-mono text-xs leading-relaxed text-fg-2">{jsonText}</pre>
         </div>
       ) : null}
 

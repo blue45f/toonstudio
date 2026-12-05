@@ -72,9 +72,9 @@ function MetricCard(props: { readonly label: string; readonly value: string; rea
   const { label, value, sub, testId, tone = "text-fg" } = props;
   return (
     <div className="rounded-xl border border-line bg-raised px-3.5 py-2.5">
-      <div className="text-[11px] font-medium text-fg-3 [word-break:keep-all]">{label}</div>
+      <div className="text-xs font-medium text-fg-3 [word-break:keep-all]">{label}</div>
       <div data-testid={testId} className={`mt-0.5 text-base font-bold tabular-nums ${tone}`}>{value}</div>
-      <div className="mt-0.5 text-[11px] text-fg-3 tabular-nums [word-break:keep-all]">{sub}</div>
+      <div className="mt-0.5 text-xs text-fg-3 tabular-nums [word-break:keep-all]">{sub}</div>
     </div>
   );
 }
@@ -289,11 +289,11 @@ export function StudioEpisodePacingThumbnailPanel(props: StudioEpisodePacingThum
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent">
+            <span className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent">
               <Layers className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {pick("이탈 휴리스틱 · 썸네일 A/B 랩", "Pacing & Thumbnail A/B Lab")}
             </span>
-            <span data-testid="lab-heuristic-badge" className="inline-flex items-center gap-1 rounded-full border border-line-strong bg-raised px-2.5 py-0.5 text-[11px] font-semibold text-fg-2 [word-break:keep-all]">
+            <span data-testid="lab-heuristic-badge" className="inline-flex items-center gap-1 rounded-full border border-line-strong bg-raised px-2.5 py-0.5 text-xs font-semibold text-fg-2 [word-break:keep-all]">
               <Activity className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {pick("규칙 기반 추정", "Rule-Based Heuristic")}
             </span>
@@ -361,7 +361,7 @@ export function StudioEpisodePacingThumbnailPanel(props: StudioEpisodePacingThum
             <div className="space-y-2 rounded-xl border border-line bg-canvas p-3.5">
               <div className="flex items-center justify-between text-xs font-bold text-fg">
                 <span>{pick("컷별 규칙 기반 잔존율 곡선 (추정)", "Heuristic Cut Retention Curve")}</span>
-                <span className="text-[11px] font-medium text-fg-3 tabular-nums">{pick(`말미 추정 잔존 ${pacingAnalysis.summary.estimatedCompletionPct}%`, `Est. end ${pacingAnalysis.summary.estimatedCompletionPct}%`)}</span>
+                <span className="text-xs font-medium text-fg-3 tabular-nums">{pick(`말미 추정 잔존 ${pacingAnalysis.summary.estimatedCompletionPct}%`, `Est. end ${pacingAnalysis.summary.estimatedCompletionPct}%`)}</span>
               </div>
               <RetentionCurveSvg analysis={pacingAnalysis} isEn={isEn} />
             </div>
@@ -398,7 +398,7 @@ export function StudioEpisodePacingThumbnailPanel(props: StudioEpisodePacingThum
                       {s.suggestedChunks.length > 0 ? (
                         <div className="flex flex-wrap gap-1.5 pt-1">
                           {s.suggestedChunks.map((chunk, cIdx) => (
-                            <span key={`${s.id}-${cIdx}`} className="rounded border border-line bg-raised px-2 py-0.5 text-[11px] text-fg-2 tabular-nums">
+                            <span key={`${s.id}-${cIdx}`} className="rounded border border-line bg-raised px-2 py-0.5 text-xs text-fg-2 tabular-nums">
                               {`${cIdx + 1}) ${chunk} (${chunk.length}${isEn ? "ch" : "자"})`}
                             </span>
                           ))}
@@ -432,12 +432,12 @@ export function StudioEpisodePacingThumbnailPanel(props: StudioEpisodePacingThum
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="rounded bg-raised px-2 py-0.5 text-xs font-bold tabular-nums">{isEn ? `Cut ${cut.index + 1}` : `${cut.index + 1}컷`}</span>
                       <span className="text-xs font-bold text-fg [word-break:keep-all]">{isEn ? cut.labelEn : cut.labelKo}</span>
-                      {cut.isOpeningCut ? <span className="rounded border border-accent bg-accent-soft px-1.5 py-0.5 text-[10px] font-semibold text-accent">{pick("초반 3컷", "Opening 3")}</span> : null}
-                      {cut.isClosingCut ? <span className="rounded border border-cool bg-info-soft px-1.5 py-0.5 text-[10px] font-semibold text-cool">{pick("말미 컷", "Ending Cut")}</span> : null}
-                      {cut.hasDialogueWall ? <span data-testid={`cut-wall-badge-${cut.index}`} className="rounded border border-bad bg-card px-1.5 py-0.5 text-[10px] font-bold text-bad">{pick("대사 벽 경고", "Dialogue Wall")}</span> : null}
+                      {cut.isOpeningCut ? <span className="rounded border border-accent bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent">{pick("초반 3컷", "Opening 3")}</span> : null}
+                      {cut.isClosingCut ? <span className="rounded border border-cool bg-info-soft px-1.5 py-0.5 text-xs font-semibold text-cool">{pick("말미 컷", "Ending Cut")}</span> : null}
+                      {cut.hasDialogueWall ? <span data-testid={`cut-wall-badge-${cut.index}`} className="rounded border border-bad bg-card px-1.5 py-0.5 text-xs font-bold text-bad">{pick("대사 벽 경고", "Dialogue Wall")}</span> : null}
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className={`text-[11px] font-semibold tabular-nums ${cut.balloonCount >= CUT_BALLOON_WARNING_MIN ? "text-bad" : "text-fg-2"}`}>
+                      <span className={`text-xs font-semibold tabular-nums ${cut.balloonCount >= CUT_BALLOON_WARNING_MIN ? "text-bad" : "text-fg-2"}`}>
                         {pick(`말풍선 ${cut.balloonCount}개 · ${cut.totalCharCount}자`, `${cut.balloonCount} bubbles · ${cut.totalCharCount}ch`)}
                       </span>
                       <button type="button" data-testid={`cut-add-balloon-${cut.index}`} disabled={cut.balloonCount >= MAX_CUT_BALLOONS} onClick={() => handleAddBalloon(cut.index)} className={BTN_OUTLINE}>
@@ -451,26 +451,26 @@ export function StudioEpisodePacingThumbnailPanel(props: StudioEpisodePacingThum
 
                   <div className="grid gap-2.5 sm:grid-cols-3">
                     <div className="space-y-1">
-                      <label htmlFor={emotionId} className="block text-[11px] font-medium text-fg-2">{pick("감정 상태", "Emotion")}</label>
+                      <label htmlFor={emotionId} className="block text-xs font-medium text-fg-2">{pick("감정 상태", "Emotion")}</label>
                       <select id={emotionId} data-testid={`cut-emotion-${cut.index}`} value={cut.emotion} onChange={(e) => handleUpdateCut(cut.index, { emotion: e.target.value as CutEmotionState })} className={`min-h-11 w-full rounded-lg border border-line bg-card px-2.5 text-xs text-fg ${FOCUS_RING}`}>
                         {EMOTION_OPTIONS.map((opt) => <option key={opt.id} value={opt.id}>{isEn ? opt.en : opt.ko}</option>)}
                       </select>
                     </div>
                     <div className="space-y-1">
-                      <label htmlFor={actionId} className="block text-[11px] font-medium text-fg-2">{pick("행동·사건 변화", "Action Shift")}</label>
+                      <label htmlFor={actionId} className="block text-xs font-medium text-fg-2">{pick("행동·사건 변화", "Action Shift")}</label>
                       <select id={actionId} data-testid={`cut-action-${cut.index}`} value={cut.actionShift} onChange={(e) => handleUpdateCut(cut.index, { actionShift: e.target.value as CutActionShift })} className={`min-h-11 w-full rounded-lg border border-line bg-card px-2.5 text-xs text-fg ${FOCUS_RING}`}>
                         {ACTION_OPTIONS.map((opt) => <option key={opt.id} value={opt.id}>{isEn ? opt.en : opt.ko}</option>)}
                       </select>
                     </div>
                     <div className="space-y-1">
-                      <div className="flex justify-between text-[11px]"><label htmlFor={tensionId} className="font-medium text-fg-2">{pick("컷 긴장도", "Tension")}</label><span className="font-bold tabular-nums text-accent">{cut.tensionLevel}</span></div>
+                      <div className="flex justify-between text-xs"><label htmlFor={tensionId} className="font-medium text-fg-2">{pick("컷 긴장도", "Tension")}</label><span className="font-bold tabular-nums text-accent">{cut.tensionLevel}</span></div>
                       <input id={tensionId} data-testid={`cut-tension-${cut.index}`} type="range" min={0} max={100} step={2} value={cut.tensionLevel} onChange={(e) => handleUpdateCut(cut.index, { tensionLevel: Number(e.target.value) })} className={`mt-2 h-2 w-full cursor-pointer accent-accent ${FOCUS_RING}`} />
                     </div>
                   </div>
 
                   {cut.isClosingCut ? (
                     <div className="space-y-1">
-                      <label htmlFor={hookId} className="block text-[11px] font-medium text-fg-2">{pick("말미 클리프행어 훅 유형", "Ending Cliffhanger Hook")}</label>
+                      <label htmlFor={hookId} className="block text-xs font-medium text-fg-2">{pick("말미 클리프행어 훅 유형", "Ending Cliffhanger Hook")}</label>
                       <select id={hookId} data-testid="closing-hook-select" value={rawCut?.endingHookKind ?? "none"} onChange={(e) => handleUpdateCut(cut.index, { endingHookKind: e.target.value as EndingHookKind, role: e.target.value === "none" ? "dialogue" : "cliffhanger" })} className={`min-h-11 w-full rounded-lg border border-line bg-card px-2.5 text-xs text-fg ${FOCUS_RING}`}>
                         {ENDING_HOOK_OPTIONS.map((opt) => <option key={opt.id} value={opt.id}>{isEn ? opt.en : opt.ko}</option>)}
                       </select>
@@ -482,7 +482,7 @@ export function StudioEpisodePacingThumbnailPanel(props: StudioEpisodePacingThum
                       const bInputId = `${uid}-b-${cut.cutId}-${balloon.id}`;
                       return (
                         <div key={balloon.id} className="rounded-lg border border-line bg-card p-2.5">
-                          <div className="mb-1 flex items-center justify-between gap-2 text-[11px]">
+                          <div className="mb-1 flex items-center justify-between gap-2 text-xs">
                             <label htmlFor={bInputId} className="font-semibold text-fg-2">{`${bIdx + 1}. ${balloon.speaker}`}</label>
                             <div className="flex items-center gap-2">
                               <span data-testid={`balloon-char-count-${cut.index}-${bIdx}`} className={`font-bold tabular-nums ${balloon.exceedsCharLimit ? "text-bad" : "text-fg-3"}`}>
@@ -552,7 +552,7 @@ export function StudioEpisodePacingThumbnailPanel(props: StudioEpisodePacingThum
                   <span>{isEn ? row.platform.shortLabelEn : row.platform.shortLabelKo}</span>
                   <span className="text-accent">{row.winner === "tie" ? pick("동점", "Tie") : pick(`${row.winner} 우세`, `${row.winner} Wins`)}</span>
                 </div>
-                <div className="mt-1 flex justify-between text-[11px] text-fg-2">
+                <div className="mt-1 flex justify-between text-xs text-fg-2">
                   <span>{`A: ${row.candidateA.totalScore} (${row.candidateA.scaledTitleFontPx}px)`}</span>
                   <span>{`B: ${row.candidateB.totalScore} (${row.candidateB.scaledTitleFontPx}px)`}</span>
                 </div>
@@ -582,7 +582,7 @@ export function StudioEpisodePacingThumbnailPanel(props: StudioEpisodePacingThum
       {showReportPreview ? (
         <div className="space-y-1.5 rounded-xl border border-line bg-canvas p-3.5">
           <div className="text-xs font-bold text-fg [word-break:keep-all]">{pick("복사 리포트 미리보기 (Markdown)", "Diagnostic Report Preview (Markdown)")}</div>
-          <pre data-testid="lab-report-preview" className="max-h-56 overflow-auto rounded-lg border border-line bg-raised p-3 font-mono text-[11px] leading-relaxed text-fg-2">
+          <pre data-testid="lab-report-preview" className="max-h-56 overflow-auto rounded-lg border border-line bg-raised p-3 font-mono text-xs leading-relaxed text-fg-2">
             {reportMarkdown}
           </pre>
         </div>

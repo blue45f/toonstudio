@@ -61,7 +61,7 @@ type WorkbenchTab = "quality" | "presets" | "groom" | "pose" | "ink" | "render" 
 type ImportTarget = "manifest" | "presets" | "ink" | "document-v3";
 
 const BUTTON = cn(
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 text-[0.72rem] font-semibold text-fg-2",
+  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2",
   "transition-colors hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none",
   STUDIO_FOCUS_RING,
 );
@@ -103,7 +103,7 @@ function Section({ title, description, children }: {
   return (
     <section className="rounded-2xl border border-line bg-card/70 p-3">
       <h3 className="text-sm font-bold text-fg">{title}</h3>
-      {description ? <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">{description}</p> : null}
+      {description ? <p className="mt-1 text-xs leading-relaxed text-fg-3">{description}</p> : null}
       <div className="mt-3 space-y-2">{children}</div>
     </section>
   );
@@ -400,32 +400,32 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
     <div className="space-y-3">
       <Section title={`${workbench.compatibility.label} · ${workbench.modelId}`} description={workbench.compatibility.summary}>
         <div className="grid grid-cols-3 gap-2 text-center">
-          <div className="rounded-xl bg-good/10 p-2"><strong className="block text-base text-good">{workbench.compatibility.supportedCount}</strong><span className="text-[0.64rem] text-fg-3">지원</span></div>
-          <div className="rounded-xl bg-warn/10 p-2"><strong className="block text-base text-warn">{workbench.compatibility.partialCount}</strong><span className="text-[0.64rem] text-fg-3">일부</span></div>
-          <div className="rounded-xl bg-bad/10 p-2"><strong className="block text-base text-bad">{workbench.compatibility.unsupportedCount}</strong><span className="text-[0.64rem] text-fg-3">미지원</span></div>
+          <div className="rounded-xl bg-good/10 p-2"><strong className="block text-base text-good">{workbench.compatibility.supportedCount}</strong><span className="text-xs text-fg-3">지원</span></div>
+          <div className="rounded-xl bg-warn/10 p-2"><strong className="block text-base text-warn">{workbench.compatibility.partialCount}</strong><span className="text-xs text-fg-3">일부</span></div>
+          <div className="rounded-xl bg-bad/10 p-2"><strong className="block text-base text-bad">{workbench.compatibility.unsupportedCount}</strong><span className="text-xs text-fg-3">미지원</span></div>
         </div>
         <ul className="space-y-1.5">
           {workbench.compatibility.features.map((feature) => (
             <li key={feature.id} className="rounded-xl border border-line bg-panel/70 px-2.5 py-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[0.72rem] font-semibold text-fg">{feature.label}</span>
-                <span className={cn("rounded-full border px-1.5 py-0.5 text-[0.6rem] font-bold", featureTone(feature.status))}>{feature.status}</span>
+                <span className="text-xs font-semibold text-fg">{feature.label}</span>
+                <span className={cn("rounded-full border px-1.5 py-0.5 text-xs font-bold", featureTone(feature.status))}>{feature.status}</span>
               </div>
-              <p className="mt-1 text-[0.64rem] leading-relaxed text-fg-3">{feature.reason}</p>
+              <p className="mt-1 text-xs leading-relaxed text-fg-3">{feature.reason}</p>
             </li>
           ))}
         </ul>
       </Section>
       <Section title="Canonical Character" description="검증된 토폴로지, 리그, 시맨틱 파츠, 렌더 패스 계약을 현재 모델에 연결해요.">
         {workbench.canonicalManifest ? (
-          <div className="rounded-xl border border-good/40 bg-good/10 p-2.5 text-[0.7rem] text-good">
+          <div className="rounded-xl border border-good/40 bg-good/10 p-2.5 text-xs text-good">
             <strong>{workbench.canonicalManifest.identity.topologyFamily}</strong>
             <span className="ml-2">v{workbench.canonicalManifest.identity.version}</span>
           </div>
         ) : (
-          <p className="rounded-xl border border-dashed border-line p-2.5 text-[0.68rem] text-fg-3">현재 모델은 검증 가능한 호환 모드로 동작해요.</p>
+          <p className="rounded-xl border border-dashed border-line p-2.5 text-xs text-fg-3">현재 모델은 검증 가능한 호환 모드로 동작해요.</p>
         )}
-        {workbench.canonicalError ? <p role="alert" className="text-[0.66rem] text-bad">{workbench.canonicalError}</p> : null}
+        {workbench.canonicalError ? <p role="alert" className="text-xs text-bad">{workbench.canonicalError}</p> : null}
         <div className="flex flex-wrap gap-2">
           <button type="button" className={BUTTON} onClick={() => requestImport("manifest")}><Upload size={14} aria-hidden />매니페스트 연결</button>
           <button type="button" className={BUTTON} disabled={!workbench.canonicalManifest} onClick={() => {
@@ -470,13 +470,13 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
     <div className="space-y-3">
       <Section title={`3D 펜선 · ${workbench.surfaceInk.strokeCount}획`} description="UV 픽셀이 아니라 배리센트릭 표면점과 스킨 웨이트를 가진 실제 리본 메시를 생성해요.">
         <button type="button" role="switch" aria-checked={workbench.surfaceInk.active} onClick={() => workbench.surfaceInk.setActive(!workbench.surfaceInk.active)} className={cn(PRIMARY_BUTTON, workbench.surfaceInk.active && "bg-good text-on-accent hover:bg-good")}><PenLine size={14} aria-hidden />{workbench.surfaceInk.active ? "그리기 종료" : "뷰포트에 그리기"}</button>
-        <label className="flex items-center justify-between gap-3 rounded-xl border border-line bg-panel/70 px-3 py-2 text-[0.68rem] font-semibold text-fg-2">선 색
+        <label className="flex items-center justify-between gap-3 rounded-xl border border-line bg-panel/70 px-3 py-2 text-xs font-semibold text-fg-2">선 색
           <input type="color" value={workbench.surfaceInk.style.color} aria-label="3D 펜선 색" onChange={(event) => workbench.surfaceInk.setStyle({ color: event.currentTarget.value })} className="size-11 rounded-lg border border-line bg-card p-0.5" />
         </label>
-        <label className="block text-[0.68rem] font-semibold text-fg-2">선 굵기 · {(workbench.surfaceInk.style.baseWidth * 1000).toFixed(1)}mm
+        <label className="block text-xs font-semibold text-fg-2">선 굵기 · {(workbench.surfaceInk.style.baseWidth * 1000).toFixed(1)}mm
           <input type="range" min="0.002" max="0.03" step="0.001" value={workbench.surfaceInk.style.baseWidth} onChange={(event) => workbench.surfaceInk.setStyle({ baseWidth: Number(event.currentTarget.value) })} className="h-11 w-full" />
         </label>
-        <label className="block text-[0.68rem] font-semibold text-fg-2">불투명도 · {Math.round(workbench.surfaceInk.style.opacity * 100)}%
+        <label className="block text-xs font-semibold text-fg-2">불투명도 · {Math.round(workbench.surfaceInk.style.opacity * 100)}%
           <input type="range" min="0.1" max="1" step="0.05" value={workbench.surfaceInk.style.opacity} onChange={(event) => workbench.surfaceInk.setStyle({ opacity: Number(event.currentTarget.value) })} className="h-11 w-full" />
         </label>
         <div className="grid grid-cols-3 gap-2">
@@ -488,16 +488,16 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
           <button type="button" className={BUTTON} onClick={() => requestImport("ink")}><Upload size={14} aria-hidden />불러오기</button>
           <button type="button" className={BUTTON} disabled={workbench.surfaceInk.strokeCount === 0} onClick={() => downloadText(workbench.surfaceInk.exportJson(), `${workbench.modelId}-surface-ink.json`)}><Download size={14} aria-hidden />백업</button>
         </div>
-        {workbench.surfaceInk.notice ? <p role="status" className="text-[0.66rem] leading-relaxed text-accent">{workbench.surfaceInk.notice}</p> : null}
+        {workbench.surfaceInk.notice ? <p role="status" className="text-xs leading-relaxed text-accent">{workbench.surfaceInk.notice}</p> : null}
       </Section>
       <Section title="동작 방식">
-        <p className="text-[0.68rem] leading-relaxed text-fg-3">선은 Hit Triangle의 배리센트릭 좌표와 보간된 Skin Weight를 저장해요. 포즈는 GPU Skinning으로 따라가며, 토폴로지가 달라지면 원본 획을 지우지 않고 재투영 필요 상태로 보존해요.</p>
-        <div data-testid="shaper-ink-prism-badge" className="rounded-xl border border-line bg-panel/60 px-2.5 py-2 text-[0.65rem] text-fg-2">
+        <p className="text-xs leading-relaxed text-fg-3">선은 Hit Triangle의 배리센트릭 좌표와 보간된 Skin Weight를 저장해요. 포즈는 GPU Skinning으로 따라가며, 토폴로지가 달라지면 원본 획을 지우지 않고 재투영 필요 상태로 보존해요.</p>
+        <div data-testid="shaper-ink-prism-badge" className="rounded-xl border border-line bg-panel/60 px-2.5 py-2 text-xs text-fg-2">
           <div className="flex items-center justify-between font-semibold text-fg">
             <span>삼각기둥 펜선 단면 · 태블릿 필압 증폭</span>
             <span className="font-mono text-accent">{shaperTabletOverdrive.toFixed(1)}x Max</span>
           </div>
-          <p className="mt-1 font-mono text-[0.6rem] text-fg-3">단면: ±{(workbench.surfaceInk.style.baseWidth * 500).toFixed(2)}mm 좌우 기저 · +{(workbench.surfaceInk.style.baseWidth * 300).toFixed(2)}mm 능선 돌출 · 의상 가림 자동 마스킹</p>
+          <p className="mt-1 font-mono text-xs text-fg-3">단면: ±{(workbench.surfaceInk.style.baseWidth * 500).toFixed(2)}mm 좌우 기저 · +{(workbench.surfaceInk.style.baseWidth * 300).toFixed(2)}mm 능선 돌출 · 의상 가림 자동 마스킹</p>
         </div>
       </Section>
     </div>
@@ -509,8 +509,8 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
         <ul className="space-y-1.5">
           {workbench.renderGraph.passes.map((pass) => (
             <li key={pass.id} className="rounded-xl border border-line bg-panel/70 px-2.5 py-2">
-              <div className="flex items-center justify-between gap-2"><span className="text-[0.7rem] font-semibold text-fg">{pass.label}</span><span className={cn("text-[0.62rem] font-bold", passTone(pass.availability))}>{pass.availability}</span></div>
-              {pass.reason ? <p className="mt-1 text-[0.62rem] leading-relaxed text-fg-3">{pass.reason}</p> : null}
+              <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold text-fg">{pass.label}</span><span className={cn("text-xs font-bold", passTone(pass.availability))}>{pass.availability}</span></div>
+              {pass.reason ? <p className="mt-1 text-xs leading-relaxed text-fg-3">{pass.reason}</p> : null}
             </li>
           ))}
         </ul>
@@ -518,19 +518,19 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
       <CharacterOutlineControls h={h} authoring={workbench.authoring} />
       <Section title="PSD 출력 Preflight" description={`${psdPreflight.width}×${psdPreflight.height} · ${psdPreflight.strategy === "tile-worker" ? "타일 Worker" : "직접 처리"}`}>
         <div className="grid grid-cols-3 gap-2 text-center">
-          <div className="rounded-xl bg-good/10 p-2"><strong className="block text-good">{psdPreflight.plannedCount}</strong><span className="text-[0.62rem] text-fg-3">생성</span></div>
-          <div className="rounded-xl bg-warn/10 p-2"><strong className="block text-warn">{psdPreflight.conditionalCount}</strong><span className="text-[0.62rem] text-fg-3">조건부</span></div>
-          <div className="rounded-xl bg-bad/10 p-2"><strong className="block text-bad">{psdPreflight.skippedCount}</strong><span className="text-[0.62rem] text-fg-3">생략</span></div>
+          <div className="rounded-xl bg-good/10 p-2"><strong className="block text-good">{psdPreflight.plannedCount}</strong><span className="text-xs text-fg-3">생성</span></div>
+          <div className="rounded-xl bg-warn/10 p-2"><strong className="block text-warn">{psdPreflight.conditionalCount}</strong><span className="text-xs text-fg-3">조건부</span></div>
+          <div className="rounded-xl bg-bad/10 p-2"><strong className="block text-bad">{psdPreflight.skippedCount}</strong><span className="text-xs text-fg-3">생략</span></div>
         </div>
-        <div data-testid="shaper-psd-preflight-options" className="space-y-1.5 rounded-xl border border-line bg-panel/60 p-2 text-[0.64rem] text-fg-2">
+        <div data-testid="shaper-psd-preflight-options" className="space-y-1.5 rounded-xl border border-line bg-panel/60 p-2 text-xs text-fg-2">
           <label className="flex cursor-pointer items-center gap-2">
             <input type="checkbox" className="size-4 accent-accent" checked={createHairLayer} onChange={(event) => setPsdOptions({ ...psdOptions, createHairLayer: event.currentTarget.checked })} />
             <span>머리카락 그룹 분리 ({psdPreflight.hairGroupLayers.map((layer) => layer.psdLayerName).join(" / ") || "비활성"})</span>
           </label>
         </div>
-        <p className="text-[0.68rem] text-fg-3">예상 작업 메모리 {formatCharacterBytes(psdPreflight.estimatedResidentBytes)}</p>
-        {psdPreflight.warnings.map((warning) => <p key={warning.code} className="rounded-lg border border-warn/35 bg-warn/10 p-2 text-[0.64rem] text-warn">{warning.message}</p>)}
-        <p className="text-[0.64rem] leading-relaxed text-fg-3">실제 PNG·PSD 파일 생성은 아래 기존 내보내기 버튼에서 동일한 카메라·문서 상태를 사용해요.</p>
+        <p className="text-xs text-fg-3">예상 작업 메모리 {formatCharacterBytes(psdPreflight.estimatedResidentBytes)}</p>
+        {psdPreflight.warnings.map((warning) => <p key={warning.code} className="rounded-lg border border-warn/35 bg-warn/10 p-2 text-xs text-warn">{warning.message}</p>)}
+        <p className="text-xs leading-relaxed text-fg-3">실제 PNG·PSD 파일 생성은 아래 기존 내보내기 버튼에서 동일한 카메라·문서 상태를 사용해요.</p>
       </Section>
     </div>
   );
@@ -539,28 +539,28 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
     <div className="space-y-3">
       <Section title="Browser-first 3D Runtime" description="WASM도 브라우저 module Worker에서 실행해요. 프로젝트를 열고 편집하고 저장하고 렌더하는 데 네이티브 호스트가 필요하지 않아요.">
         <div className="grid grid-cols-3 gap-2 text-center">
-          <div className="rounded-xl bg-good/10 p-2"><strong className="block text-good">WEB</strong><span className="text-[0.62rem] text-fg-3">기본 환경</span></div>
-          <div className="rounded-xl bg-good/10 p-2"><strong className="block text-good">NO</strong><span className="text-[0.62rem] text-fg-3">Native 필수</span></div>
-          <div className={cn("rounded-xl p-2", workbench.webRuntime.offlineCapable ? "bg-good/10" : "bg-warn/10")}><strong className={cn("block", workbench.webRuntime.offlineCapable ? "text-good" : "text-warn")}>{workbench.webRuntime.offlineCapable ? "YES" : "LIMIT"}</strong><span className="text-[0.62rem] text-fg-3">오프라인</span></div>
+          <div className="rounded-xl bg-good/10 p-2"><strong className="block text-good">WEB</strong><span className="text-xs text-fg-3">기본 환경</span></div>
+          <div className="rounded-xl bg-good/10 p-2"><strong className="block text-good">NO</strong><span className="text-xs text-fg-3">Native 필수</span></div>
+          <div className={cn("rounded-xl p-2", workbench.webRuntime.offlineCapable ? "bg-good/10" : "bg-warn/10")}><strong className={cn("block", workbench.webRuntime.offlineCapable ? "text-good" : "text-warn")}>{workbench.webRuntime.offlineCapable ? "YES" : "LIMIT"}</strong><span className="text-xs text-fg-3">오프라인</span></div>
         </div>
         <ul className="space-y-1.5">
           {workbench.webRuntime.kernels.map((kernel) => (
             <li key={kernel.id} className="rounded-xl border border-line bg-panel/70 px-2.5 py-2">
               <div className="flex items-center justify-between gap-2">
-                <div className="min-w-0"><p className="truncate text-[0.7rem] font-semibold text-fg">{kernel.label}</p><p className="truncate text-[0.61rem] text-fg-3">{kernel.providerId} · {kernel.execution}</p></div>
-                <span className={cn("rounded-full border px-1.5 py-0.5 text-[0.58rem] font-bold", kernelTone(kernel.status))}>{kernel.status}</span>
+                <div className="min-w-0"><p className="truncate text-xs font-semibold text-fg">{kernel.label}</p><p className="truncate text-xs text-fg-3">{kernel.providerId} · {kernel.execution}</p></div>
+                <span className={cn("rounded-full border px-1.5 py-0.5 text-xs font-bold", kernelTone(kernel.status))}>{kernel.status}</span>
               </div>
-              <p className="mt-1 text-[0.62rem] leading-relaxed text-fg-3">{kernel.reasons.join(" ")}</p>
+              <p className="mt-1 text-xs leading-relaxed text-fg-3">{kernel.reasons.join(" ")}</p>
             </li>
           ))}
         </ul>
-        {workbench.webRuntime.warnings.slice(0, 3).map((warning) => <p key={warning} className="rounded-lg border border-warn/35 bg-warn/10 p-2 text-[0.62rem] text-warn">{warning}</p>)}
+        {workbench.webRuntime.warnings.slice(0, 3).map((warning) => <p key={warning} className="rounded-lg border border-warn/35 bg-warn/10 p-2 text-xs text-warn">{warning}</p>)}
       </Section>
       <Section title={`CharacterDocument V3 · r${workbench.documentV3.revision}`} description={`${workbench.documentV3.topology.family} · ${workbench.documentV3.topology.revision}`}>
         {workbench.hostRuntime.unsupported.length > 0 ? <p role="status" className="text-xs text-warn">
           {workbench.hostRuntime.unsupported.join(" · ")} · {t("studio.character.authoring.preservedUnsupported", "원본은 저장하지만 현재 호환 모델 화면에는 표시할 수 없어요.")}
         </p> : null}
-        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 text-[0.68rem]">
+        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 text-xs">
           <dt className="font-semibold text-fg-2">변형 레이어</dt><dd className="text-fg-3">{workbench.documentV3.deformation.layers.length}개</dd>
           <dt className="font-semibold text-fg-2">Groom</dt><dd className="text-fg-3">{workbench.documentV3.groom.groups.reduce((sum, group) => sum + group.guides.length, 0)} guides</dd>
           <dt className="font-semibold text-fg-2">표면 펜선</dt><dd className="text-fg-3">{workbench.documentV3.surfaceInk.layers.reduce((sum, layer) => sum + layer.strokes.length, 0)}획</dd>
@@ -584,11 +584,11 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
       </Section>
       <Section title="브라우저 Worker 실동작 검증" description="문서 플래그가 아니라 실제 module Worker 또는 브라우저 fallback에서 리본 메시를 생성하고 반환 버퍼를 검증해요.">
         <button type="button" className={PRIMARY_BUTTON} disabled={runtimeTestStatus === "running"} onClick={() => void runRuntimeSelfTest()}><Cpu size={14} aria-hidden />{runtimeTestStatus === "running" ? "검증 중" : "3D 코어 검증"}</button>
-        {runtimeTestMessage ? <p role="status" className={cn("rounded-lg border p-2 text-[0.66rem]", runtimeTestStatus === "failed" ? "border-bad/40 bg-bad/10 text-bad" : runtimeTestStatus === "passed" ? "border-good/40 bg-good/10 text-good" : "border-line bg-panel text-fg-3")}>{runtimeTestMessage}</p> : null}
+        {runtimeTestMessage ? <p role="status" className={cn("rounded-lg border p-2 text-xs", runtimeTestStatus === "failed" ? "border-bad/40 bg-bad/10 text-bad" : runtimeTestStatus === "passed" ? "border-good/40 bg-good/10 text-good" : "border-line bg-panel text-fg-3")}>{runtimeTestMessage}</p> : null}
       </Section>
       <Section title="VRoid Hub · BOOTH 3D 이용권한 매트릭스" description="캐릭터·VRM 소재의 상업 웹툰 연재, 개작, 액션 연출 허용 범위를 즉시 검증해요.">
         <div data-testid="workbench-vrm-license-matrix" className="space-y-2">
-          <label className="block space-y-1 text-[0.68rem] font-semibold text-fg-2">
+          <label className="block space-y-1 text-xs font-semibold text-fg-2">
             <span>라이선스 프리셋</span>
             <select aria-label="VRM 라이선스 프리셋" value={vrmLicensePresetId} onChange={(event) => setVrmLicensePresetId(event.currentTarget.value as VrmUsageConditionMatrix["presetId"])} className={cn("min-h-10 w-full rounded-xl border border-line bg-panel px-2.5 text-xs text-fg", STUDIO_FOCUS_RING)}>
               {VRM_LICENSE_PRESETS.map((preset) => <option key={preset.presetId} value={preset.presetId}>{preset.koTitle}</option>)}
@@ -596,7 +596,7 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
           </label>
           <div className="flex flex-wrap gap-1.5">
             {vrmLicenseBadges.map((badge) => (
-              <span key={badge.id} className={cn("rounded-full border px-2 py-0.5 text-[0.6rem] font-bold", badge.allowed ? "border-good/40 bg-good/10 text-good" : "border-warn/40 bg-warn/10 text-warn")}>
+              <span key={badge.id} className={cn("rounded-full border px-2 py-0.5 text-xs font-bold", badge.allowed ? "border-good/40 bg-good/10 text-good" : "border-warn/40 bg-warn/10 text-warn")}>
                 {badge.koLabel}
               </span>
             ))}
@@ -608,13 +608,13 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
 
   const panel = open ? (
     <>
-      {!viewportOverlay ? <div aria-hidden className="fixed inset-0 z-[94] bg-black/25" onPointerDown={close} /> : null}
+      {!viewportOverlay ? <div aria-hidden className="fixed inset-0 z-[94] bg-scrim/25" onPointerDown={close} /> : null}
       <div ref={panelRef} role="dialog" aria-modal={!viewportOverlay} data-character-authoring-workbench="true" data-drawing={drawing ? "true" : undefined} data-groom-preview={compactGroomPreview ? "true" : undefined} data-studio-vrm-child-tool="true" data-studio-vrm-child-history={drawing || tab === "ink" ? "surface-ink" : undefined} aria-labelledby={titleId} aria-describedby={compactGroomPreview ? undefined : descriptionId} tabIndex={-1} className={cn("fixed right-2 z-[95] flex w-[min(31rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-[0_24px_80px_oklch(0.04_0.01_70/0.65)] outline-none", viewportOverlay ? "bottom-2" : "inset-y-2", compactGroomPreview && "max-h-[40dvh]")}>
         <header className={cn("flex shrink-0 items-center gap-3 border-b border-line px-3", compactGroomPreview ? "py-1" : "py-2.5")}>
-          {compactGroomPreview ? <h2 id={titleId} className="min-w-0 flex-1 text-sm font-bold text-fg">{t("studio.character.groom.preview", "헤어 미리보기")}</h2> : <div className="min-w-0 flex-1"><p className="text-[0.62rem] font-bold tracking-wide text-accent">CHARACTER PLATFORM V3 · WEB FIRST</p><h2 id={titleId} className="truncate text-base font-bold text-fg">캐릭터 품질 워크벤치</h2><p data-testid="workbench-vroid-subroute" className="truncate text-[0.62rem] text-fg-3">{activeSubRoute.koLabel} · <code>{activeSubRoute.vroidRoutePattern}</code></p><p id={descriptionId} className="sr-only">공식 캐릭터, 파츠 프리셋, Pose, 3D 펜선, 렌더 패스, 브라우저 저작 코어를 관리해요.</p></div>}
+          {compactGroomPreview ? <h2 id={titleId} className="min-w-0 flex-1 text-sm font-bold text-fg">{t("studio.character.groom.preview", "헤어 미리보기")}</h2> : <div className="min-w-0 flex-1"><p className="text-xs font-bold tracking-wide text-accent">CHARACTER PLATFORM V3 · WEB FIRST</p><h2 id={titleId} className="truncate text-base font-bold text-fg">캐릭터 품질 워크벤치</h2><p data-testid="workbench-vroid-subroute" className="truncate text-xs text-fg-3">{activeSubRoute.koLabel} · <code>{activeSubRoute.vroidRoutePattern}</code></p><p id={descriptionId} className="sr-only">공식 캐릭터, 파츠 프리셋, Pose, 3D 펜선, 렌더 패스, 브라우저 저작 코어를 관리해요.</p></div>}
           <button type="button" aria-label="캐릭터 품질 워크벤치 닫기" className={ICON_BUTTON} onClick={close}><X size={17} aria-hidden /></button>
         </header>
-        {!viewportOverlay ? <nav aria-label="단계별 연관 이동 동선" data-testid="workbench-onward-bridge" className="flex flex-wrap items-center gap-1.5 border-b border-line bg-card/50 px-3 py-1.5 text-[0.62rem]">
+        {!viewportOverlay ? <nav aria-label="단계별 연관 이동 동선" data-testid="workbench-onward-bridge" className="flex flex-wrap items-center gap-1.5 border-b border-line bg-card/50 px-3 py-1.5 text-xs">
           <span className="font-bold text-fg-3">다음 동선:</span>
           {onwardBridges.map((bridge) => (
             <a key={bridge.id} href={bridge.href} className="rounded-full border border-line bg-panel px-2 py-0.5 font-semibold text-fg-2 hover:border-accent/60 hover:text-accent">
@@ -625,7 +625,7 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
           <CharacterShaperGazeSelect h={h} workbench />
         </nav> : null}
         {drawing ? <div className="flex items-center gap-3 p-3">
-          <p className="min-w-0 flex-1 text-[0.68rem] leading-relaxed text-fg-3">캐릭터 표면에 그리세요. 그리기를 종료하면 펜선 도구로 돌아가요.</p>
+          <p className="min-w-0 flex-1 text-xs leading-relaxed text-fg-3">캐릭터 표면에 그리세요. 그리기를 종료하면 펜선 도구로 돌아가요.</p>
           <button type="button" className={PRIMARY_BUTTON} onClick={() => workbench.surfaceInk.setActive(false)}>그리기 종료</button>
         </div> : <>{!compactGroomPreview ? <div role="tablist" aria-label="캐릭터 품질 기능" className="grid grid-cols-4 gap-1 border-b border-line px-2 py-2">
           {TABS.map((item) => {
@@ -644,7 +644,7 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
                 event.preventDefault();
                 setTab(next.id);
                 document.getElementById(`${tabIds}-${next.id}`)?.focus({ preventScroll: true });
-              }} className={cn("flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[0.62rem] font-semibold", STUDIO_FOCUS_RING, tab === item.id ? "bg-accent-soft text-accent" : "text-fg-3 hover:bg-raised hover:text-fg")}><Icon size={15} aria-hidden /><span className="truncate">{item.label}</span></button>;
+              }} className={cn("flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 text-xs font-semibold", STUDIO_FOCUS_RING, tab === item.id ? "bg-accent-soft text-accent" : "text-fg-3 hover:bg-raised hover:text-fg")}><Icon size={15} aria-hidden /><span className="truncate">{item.label}</span></button>;
           })}
         </div> : null}
         <div id={`${tabIds}-panel`} role={compactGroomPreview ? undefined : "tabpanel"} aria-labelledby={compactGroomPreview ? undefined : `${tabIds}-${tab}`} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3">
@@ -659,11 +659,11 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
           <button type="button" className={BUTTON} onClick={workbench.hostRuntime.retry}>{t("studio.character.authoring.retryApply", "캐릭터에 다시 적용")}</button>
         </div> : null}
         {fileError ? <p role="alert" className="border-t border-line px-3 py-2 text-xs text-bad">{fileError}</p> : null}
-        {workbench.notice ? <p role="status" className="border-t border-line bg-card px-3 py-2 text-[0.68rem] font-semibold text-accent">{workbench.notice}</p> : null}
-        {!compactGroomPreview ? <footer data-testid="workbench-shaper-context-statusbar" className="flex min-h-6 flex-wrap items-center gap-2 border-t border-line bg-panel px-3 py-1 text-[0.6rem] text-fg-2">
+        {workbench.notice ? <p role="status" className="border-t border-line bg-card px-3 py-2 text-xs font-semibold text-accent">{workbench.notice}</p> : null}
+        {!compactGroomPreview ? <footer data-testid="workbench-shaper-context-statusbar" className="flex min-h-6 flex-wrap items-center gap-2 border-t border-line bg-panel px-3 py-1 text-xs text-fg-2">
           {shaperContextStatusGuide.map((item) => (
             <span key={item.keycap} className="inline-flex items-center gap-1">
-              <kbd className="rounded border border-line-strong bg-raised px-1 py-0.5 font-mono text-[0.56rem] font-bold text-accent">{item.keycap}</kbd>
+              <kbd className="rounded border border-line-strong bg-raised px-1 py-0.5 font-mono text-xs font-bold text-accent">{item.keycap}</kbd>
               <span>{item.actionKo}</span>
             </span>
           ))}
@@ -674,7 +674,7 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
   ) : null;
 
   const launcher = (
-      <button ref={triggerRef} type="button" data-character-quality-trigger="true" aria-label="캐릭터 저작 도구" aria-haspopup="dialog" aria-expanded={open} title="캐릭터 품질 워크벤치" onClick={() => setOpen(true)} className={cn("inline-flex min-h-11 items-center justify-center gap-2 border border-accent/55 bg-panel/95 text-[0.72rem] font-bold text-accent hover:bg-accent-soft", launcherRoot ? "size-11 rounded-xl" : "fixed bottom-20 right-4 z-[90] rounded-full px-4 shadow-lg backdrop-blur", STUDIO_FOCUS_RING)}>
+      <button ref={triggerRef} type="button" data-character-quality-trigger="true" aria-label="캐릭터 저작 도구" aria-haspopup="dialog" aria-expanded={open} title="캐릭터 품질 워크벤치" onClick={() => setOpen(true)} className={cn("inline-flex min-h-11 items-center justify-center gap-2 border border-accent/55 bg-panel/95 text-xs font-bold text-accent hover:bg-accent-soft", launcherRoot ? "size-11 rounded-xl" : "fixed bottom-20 right-4 z-[90] rounded-full px-4 shadow-lg backdrop-blur", STUDIO_FOCUS_RING)}>
         <Gauge size={16} aria-hidden />
         <span className={launcherRoot ? "sr-only" : undefined}>저작 도구</span>
       </button>

@@ -175,9 +175,9 @@ export function ProductionStudioRevisionWorkspace({
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <Link2 className="size-4 text-accent" aria-hidden="true" />
-            <p className="text-[0.6875rem] font-black uppercase tracking-[0.12em] text-accent">Production ↔ Studio</p>
+            <p className="text-xs font-bold uppercase tracking-[0.12em] text-accent">Production ↔ Studio</p>
           </div>
-          <h2 id="studio-revision-link-title" className="mt-2 text-lg font-black text-fg">
+          <h2 id="studio-revision-link-title" className="mt-2 text-lg font-bold text-fg">
             실제 원고 revision 연결
           </h2>
           <p className="mt-1 max-w-3xl text-xs leading-5 text-fg-2">
@@ -199,25 +199,25 @@ export function ProductionStudioRevisionWorkspace({
       </header>
       <div className="mt-4 grid gap-2 sm:grid-cols-4">
         <div className="rounded-xl border border-line bg-panel p-3">
-          <p className="text-[0.6875rem] font-bold text-fg-3">필요 revision</p>
-          <p className="mt-1 text-xl font-black text-fg">{coverage.expectedRoles.length}</p>
+          <p className="text-xs font-bold text-fg-3">필요 revision</p>
+          <p className="mt-1 text-xl font-bold text-fg">{coverage.expectedRoles.length}</p>
         </div>
         <div className="rounded-xl border border-good/35 bg-good/10 p-3">
-          <p className="text-[0.6875rem] font-bold text-good">승인 연결</p>
-          <p className="mt-1 text-xl font-black text-fg">{coverage.approvedRoles.length}</p>
+          <p className="text-xs font-bold text-good">승인 연결</p>
+          <p className="mt-1 text-xl font-bold text-fg">{coverage.approvedRoles.length}</p>
         </div>
         <div className="rounded-xl border border-warn/35 bg-warn/10 p-3">
-          <p className="text-[0.6875rem] font-bold text-warn">검수 대기</p>
-          <p className="mt-1 text-xl font-black text-fg">{coverage.pendingRoles.length}</p>
+          <p className="text-xs font-bold text-warn">검수 대기</p>
+          <p className="mt-1 text-xl font-bold text-fg">{coverage.pendingRoles.length}</p>
         </div>
         <div className={cn(
           "rounded-xl border p-3",
           coverage.missingRoles.length > 0 ? "border-bad/35 bg-bad/10" : "border-good/35 bg-good/10",
         )}>
-          <p className={cn("text-[0.6875rem] font-bold", coverage.missingRoles.length > 0 ? "text-bad" : "text-good")}>
+          <p className={cn("text-xs font-bold", coverage.missingRoles.length > 0 ? "text-bad" : "text-good")}>
             미연결
           </p>
-          <p className="mt-1 text-xl font-black text-fg">{coverage.missingRoles.length}</p>
+          <p className="mt-1 text-xl font-bold text-fg">{coverage.missingRoles.length}</p>
         </div>
       </div>
 
@@ -265,14 +265,14 @@ export function ProductionStudioRevisionWorkspace({
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-sm font-black text-fg">{ROLE_LABELS[row.role]}</h3>
-                    <span className="rounded-full border border-line bg-card px-2 py-0.5 text-[0.625rem] font-bold text-fg-3">
+                    <h3 className="text-sm font-bold text-fg">{ROLE_LABELS[row.role]}</h3>
+                    <span className="rounded-full border border-line bg-card px-2 py-0.5 text-xs font-bold text-fg-3">
                       {row.deliverable.expectedFormat}
                     </span>
                   </div>
                   <p className="mt-1 break-words text-xs text-fg-2">{row.deliverable.type}</p>
                   {row.submission ? (
-                    <p className="mt-1 break-all font-mono text-[0.625rem] text-fg-3">
+                    <p className="mt-1 break-all font-mono text-xs text-fg-3">
                       {row.submission.revisionRef.id} · r{row.submission.revisionRef.revision}
                     </p>
                   ) : (
@@ -307,7 +307,7 @@ export function ProductionStudioRevisionWorkspace({
                 </button>
               </div>
               {!canConnect ? (
-                <p id={`${row.deliverable.id}-link-reason`} className="mt-2 text-[0.6875rem] leading-4 text-fg-3">
+                <p id={`${row.deliverable.id}-link-reason`} className="mt-2 text-xs leading-4 text-fg-3">
                   {!row.submission
                     ? "산출물 제출본을 먼저 등록해야 해요."
                     : !assignment
@@ -325,7 +325,7 @@ export function ProductionStudioRevisionWorkspace({
       {rows.length === 0 ? (
         <div className="mt-4 rounded-xl border border-dashed border-line p-6 text-center">
           <FilePlus2 className="mx-auto size-7 text-fg-3" aria-hidden="true" />
-          <p className="mt-2 text-sm font-black text-fg">{t("productionHub.revisionWorkspace.emptyDeliverables", "연결할 제작 산출물이 없어요")}</p>
+          <p className="mt-2 text-sm font-bold text-fg">{t("productionHub.revisionWorkspace.emptyDeliverables", "연결할 제작 산출물이 없어요")}</p>
           <p className="mt-1 text-xs text-fg-2">회차 작업 보드에서 대본, 콘티, 작화, 통합 산출물을 먼저 구성하세요.</p>
         </div>
       ) : null}

@@ -154,7 +154,7 @@
   border: 1px solid color-mix(in oklch, var(--pme-accent) 32%, var(--pme-border));
   background: var(--pme-accent-soft);
   color: var(--color-fg);
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.25;
 }
@@ -242,7 +242,7 @@
 }
 
 .pme-step-chip-num {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 800;
   color: var(--pme-accent);
   font-variant-numeric: tabular-nums;
@@ -349,7 +349,7 @@
   border: 1px solid color-mix(in oklch, var(--color-fg) 16%, transparent);
   background: color-mix(in oklch, var(--color-canvas) 92%, transparent);
   color: var(--color-fg);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.2;
 }
@@ -399,7 +399,7 @@
   border: 1px solid color-mix(in oklch, var(--color-fg) 14%, transparent);
   background: color-mix(in oklch, var(--color-canvas) 92%, transparent);
   color: var(--color-fg);
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 700;
   pointer-events: none;
 }
@@ -427,7 +427,7 @@
   border: 1px solid var(--pme-border);
   background: var(--color-panel);
   color: var(--color-fg-3);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   text-align: left;
   cursor: pointer;

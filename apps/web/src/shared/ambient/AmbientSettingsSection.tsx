@@ -98,7 +98,7 @@ function AmbientPreview({ scene, tone, still, badge, message }: AmbientPreviewPr
         <span className="block h-2 w-3/4 rounded-full bg-fg-3/40" />
         <span className="mt-1.5 block h-2 w-1/2 rounded-full bg-fg-3/25" />
       </div>
-      <span className="absolute left-3 top-3 rounded-full border border-line bg-panel/90 px-2.5 py-1 text-[11px] font-semibold text-fg-2">
+      <span className="absolute left-3 top-3 rounded-full border border-line bg-panel/90 px-2.5 py-1 text-xs font-semibold text-fg-2">
         {badge}
       </span>
       {message ? (
@@ -195,7 +195,7 @@ export function AmbientSettingsSection() {
                   className="sr-only"
                 />
                 <span className="block text-sm font-semibold">{labels.intensityName(level)}</span>
-                <span className="mt-0.5 block text-[11px] leading-tight text-fg-3">
+                <span className="mt-0.5 block text-xs leading-tight text-fg-3">
                   {labels.intensityDescription(level)}
                 </span>
               </label>
@@ -234,7 +234,7 @@ export function AmbientSettingsSection() {
                 <Icon className={cn("size-5 shrink-0", checked ? "text-accent" : "text-fg-3")} aria-hidden="true" />
                 <span className="min-w-0">
                   <span className="block text-sm font-semibold">{labels.effectName(choice)}</span>
-                  <span className="block text-[11px] leading-tight text-fg-3">{labels.effectDescription(choice)}</span>
+                  <span className="block text-xs leading-tight text-fg-3">{labels.effectDescription(choice)}</span>
                 </span>
               </label>
             );

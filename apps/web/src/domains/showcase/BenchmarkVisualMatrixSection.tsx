@@ -273,7 +273,7 @@ export function BenchmarkVisualMatrixSection(
                     scope="row"
                     className="sticky left-0 z-10 bg-card px-3.5 py-2.5 font-semibold text-fg"
                   >
-                    <span className="font-display text-[11px] font-bold text-fg-3">
+                    <span className="font-display text-xs font-bold text-fg-3">
                       {String(axis.order).padStart(2, "0")}
                     </span>{" "}
                     <span>{pick(axis.shortLabel, locale)}</span>
@@ -298,7 +298,7 @@ export function BenchmarkVisualMatrixSection(
                           aria-label={`${pick(axis.shortLabel, locale)} — ${tool.name}: ${pick(BENCHMARK_STATUS_META[cellData.status].label, locale)} (${pick(cellData.badge, locale)})`}
                           onClick={() => handleHeatmapCellClick(axis.id, tool.id)}
                           className={cn(
-                            "ts-hm-cell flex min-h-11 w-full flex-col items-center justify-center rounded-xl px-1.5 py-1.5 text-[11px] font-bold leading-tight",
+                            "ts-hm-cell flex min-h-11 w-full flex-col items-center justify-center rounded-xl px-1.5 py-1.5 text-xs font-bold leading-tight",
                             FOCUS_RING,
                             pigment.cssClass,
                             isFocused && "ts-hm-col-active",
@@ -333,7 +333,7 @@ export function BenchmarkVisualMatrixSection(
               </strong>
               <span
                 className={cn(
-                  "ts-hm-cell inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold",
+                  "ts-hm-cell inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold",
                   getHeatmapPigmentForStatus(inspectedData.status).cssClass,
                 )}
               >
@@ -346,7 +346,7 @@ export function BenchmarkVisualMatrixSection(
             <p className="font-semibold text-fg">{pick(inspectedData.badge, locale)}</p>
             <p className="leading-5 text-fg-2">{pick(inspectedData.note, locale)}</p>
           </div>
-          <div className="max-w-md font-mono text-[11px] text-fg-3">
+          <div className="max-w-md font-mono text-xs text-fg-3">
             {inspectedTool.id === "toonstudio" ? inspectedAxis.evidencePaths[0]
               : inspectedAxis.documentation?.[inspectedTool.id] ? (
                 <a className="underline underline-offset-2" href={inspectedAxis.documentation[inspectedTool.id]} target="_blank" rel="noreferrer">
@@ -486,7 +486,7 @@ export function BenchmarkVisualMatrixSection(
                 {h2h.roundTripFormats.map((fmt) => (
                   <span
                     key={fmt}
-                    className="rounded-full bg-raised px-2.5 py-0.5 font-mono text-[11px] font-bold text-fg"
+                    className="rounded-full bg-raised px-2.5 py-0.5 font-mono text-xs font-bold text-fg"
                   >
                     {fmt}
                   </span>
@@ -502,7 +502,7 @@ export function BenchmarkVisualMatrixSection(
                       <span className="font-bold text-fg">
                         {index + 1}. {pick(step.fromTool, locale)}
                       </span>
-                      <span className="font-mono text-[10px] font-bold text-warn">
+                      <span className="font-mono text-xs font-bold text-warn">
                         {step.formatBadge}
                       </span>
                     </div>

@@ -1,5 +1,5 @@
 import { translateCurrentStaticSourceText, useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
-import { ArrowLeft, ArrowRight, Boxes, Check, ClipboardCheck, Cpu, FileText, LayoutGrid, Network, Palette, PanelsTopLeft, Presentation, Save, Sparkles, type LucideIcon } from "lucide-react";
+import { ArrowLeft, ArrowRight, Boxes, Check, ClipboardCheck, Cpu, FileText, LayoutGrid, Network, Palette, PanelsTopLeft, Presentation, Save, Compass, type LucideIcon } from "lucide-react";
 
 import { DocumentToneSurface } from "./document-tone-surface";
 import { AboutSectionNav } from "./AboutSectionNav";
@@ -127,8 +127,8 @@ function WorkflowStagePanel({ stage, index, api }: {
           ) : null}
         </div>
         {clip ? (
-          <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-black/45 px-2.5 py-1 text-xs font-bold text-white">
-            <Sparkles size={13} aria-hidden="true" />
+          <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-scrim/45 px-2.5 py-1 text-xs font-bold text-on-scrim">
+            <Compass size={13} aria-hidden="true" />
             {bi("생성형 AI 배경 영상", "AI-generated backdrop")}
           </span>
         ) : null}

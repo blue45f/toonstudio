@@ -52,7 +52,7 @@ export function QualitySecurityAttestationStrip({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-display text-[0.68rem] font-black uppercase tracking-[0.16em] text-accent">
+          <p className="font-display text-xs font-bold uppercase tracking-[0.16em] text-accent">
             {showcaseBi(
               "검증된 엔지니어링 · 보안 보증 지표",
               "Verified Engineering & Security Attestations",
@@ -60,7 +60,7 @@ export function QualitySecurityAttestationStrip({
           </p>
           <h3
             id={headingId}
-            className="mt-1.5 text-balance break-keep text-xl font-black tracking-tight text-fg sm:text-2xl"
+            className="mt-1.5 text-balance break-keep text-xl font-bold tracking-tight text-fg sm:text-2xl"
           >
             {showcaseBi(
               "선언에 그치지 않고 CI와 로컬 게이트가 매번 실행하는 무결성 계약 6가지",
@@ -91,11 +91,11 @@ export function QualitySecurityAttestationStrip({
                 <span className="inline-flex size-8 items-center justify-center rounded-xl border border-accent/35 bg-accent-soft text-accent">
                   <Icon size={16} aria-hidden="true" />
                 </span>
-                <span className="rounded-full border border-line bg-panel px-2.5 py-0.5 font-mono text-[0.68rem] font-extrabold tabular-nums text-fg-2">
+                <span className="rounded-full border border-line bg-panel px-2.5 py-0.5 font-mono text-xs font-extrabold tabular-nums text-fg-2">
                   {pickShowcaseText(item.metricBadge)}
                 </span>
               </div>
-              <h4 className="mt-1 text-sm font-black break-keep text-fg">
+              <h4 className="mt-1 text-sm font-bold break-keep text-fg">
                 {pickShowcaseText(item.title)}
               </h4>
               <p className="text-xs leading-6 break-keep text-fg-2">
@@ -111,7 +111,7 @@ export function QualitySecurityAttestationStrip({
         data-attestation-disclosure=""
         className="group/attest mt-4 rounded-2xl border border-line bg-card/65 open:bg-card/90"
       >
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-xs font-black text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-xs font-bold text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
           <span className="flex min-w-0 items-center gap-2 break-keep">
             <Terminal size={15} className="shrink-0 text-accent" aria-hidden="true" />
             <span>
@@ -122,7 +122,7 @@ export function QualitySecurityAttestationStrip({
             </span>
           </span>
           <span className="inline-flex shrink-0 items-center gap-2">
-            <span className="rounded-full border border-accent/35 bg-accent-soft px-2.5 py-0.5 font-mono text-[0.68rem] font-extrabold tabular-nums text-accent">
+            <span className="rounded-full border border-accent/35 bg-accent-soft px-2.5 py-0.5 font-mono text-xs font-extrabold tabular-nums text-accent">
               {QUALITY_SECURITY_ATTESTATIONS.length} CLI
             </span>
             <ChevronDown
@@ -140,14 +140,14 @@ export function QualitySecurityAttestationStrip({
                 key={item.id}
                 className="grid gap-1 rounded-xl border border-line/80 bg-panel/85 p-3"
               >
-                <dt className="flex flex-wrap items-center justify-between gap-2 text-xs font-black text-fg">
+                <dt className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-fg">
                   <span className="break-keep">{pickShowcaseText(item.title)}</span>
-                  <span className="font-mono text-[0.65rem] font-normal text-fg-3">
+                  <span className="font-mono text-xs font-normal text-fg-3">
                     {item.evidencePath}
                   </span>
                 </dt>
                 <dd className="m-0">
-                  <code className="block overflow-x-auto rounded-lg border border-line bg-card px-2.5 py-1.5 font-mono text-[0.72rem] text-accent">
+                  <code className="block overflow-x-auto rounded-lg border border-line bg-card px-2.5 py-1.5 font-mono text-xs text-accent">
                     {item.verifyCommand}
                   </code>
                 </dd>

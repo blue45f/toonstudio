@@ -104,7 +104,7 @@ const PAGE_GAP_PX = 24;
 
 function insightTone(severity: StudioScrollRhythmInsightSeverity): string {
   if (severity === "critical") return "bg-danger";
-  if (severity === "warning") return "bg-amber-400";
+  if (severity === "warning") return "bg-warning-soft";
   return "bg-accent";
 }
 
@@ -137,7 +137,7 @@ function RhythmSummaryCard({
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-[0.68rem] font-bold uppercase tracking-[0.14em] text-fg-4">
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-fg-4">
             Scroll direction
           </p>
           <h3 className="mt-0.5 text-sm font-bold text-fg">연출 리듬 진단</h3>
@@ -146,8 +146,8 @@ function RhythmSummaryCard({
           className="grid size-11 shrink-0 place-items-center rounded-xl border border-accent/30 bg-accent-soft text-center"
           title={`리듬 점수 ${analysis.score}점`}
         >
-          <span className="text-base font-black leading-none text-accent">{analysis.grade}</span>
-          <span className="text-[0.58rem] font-semibold leading-none text-fg-3">
+          <span className="text-base font-bold leading-none text-accent">{analysis.grade}</span>
+          <span className="text-xs font-semibold leading-none text-fg-3">
             {analysis.score}
           </span>
         </div>
@@ -160,19 +160,19 @@ function RhythmSummaryCard({
           { label: "호흡", value: `${analysis.breathingPageCount}p` },
         ].map((item) => (
           <div key={item.label} className="rounded-lg border border-line bg-card px-2 py-2 text-center">
-            <p className="text-[0.62rem] text-fg-4">{item.label}</p>
-            <p className="mt-0.5 text-[0.72rem] font-bold text-fg">{item.value}</p>
+            <p className="text-xs text-fg-4">{item.label}</p>
+            <p className="mt-0.5 text-xs font-bold text-fg">{item.value}</p>
           </div>
         ))}
       </div>
 
       <div className="mt-2.5 rounded-lg border border-line bg-card px-2.5 py-2">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[0.68rem] text-fg-4">마지막 비트</span>
-          <span className="text-[0.7rem] font-semibold text-fg-2">{resolveStudioScrollRhythmEndingLabel(analysis.ending.mode)}</span>
+          <span className="text-xs text-fg-4">마지막 비트</span>
+          <span className="text-xs font-semibold text-fg-2">{resolveStudioScrollRhythmEndingLabel(analysis.ending.mode)}</span>
         </div>
         {analysis.ending.mode !== "none" && (
-          <p className="mt-1 text-[0.64rem] leading-4 text-fg-4">
+          <p className="mt-1 text-xs leading-4 text-fg-4">
             뒤 여백 {analysis.ending.trailingWhitespaceScreens}화면
           </p>
         )}
@@ -180,11 +180,11 @@ function RhythmSummaryCard({
 
       <div className="mt-3 space-y-2">
         <div className="flex items-center justify-between">
-          <p className="text-[0.68rem] font-bold text-fg-2">우선 확인</p>
-          <span className="text-[0.62rem] text-fg-4">{analysis.insights.length}건</span>
+          <p className="text-xs font-bold text-fg-2">우선 확인</p>
+          <span className="text-xs text-fg-4">{analysis.insights.length}건</span>
         </div>
         {analysis.insights.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-line px-2.5 py-3 text-[0.68rem] leading-4 text-fg-3">
+          <p className="rounded-lg border border-dashed border-line px-2.5 py-3 text-xs leading-4 text-fg-3">
             {r3c07StatusText("studio.panelStatus.r3c07.scrollPreview.noIssues", "현재 분석 예산 안에서 큰 리듬 문제를 찾지 못했어요.")}
           </p>
         ) : (
@@ -203,7 +203,7 @@ function RhythmSummaryCard({
                     className={cn("mt-1 size-1.5 shrink-0 rounded-full", insightTone(insight.severity))}
                   />
                   <div className="min-w-0">
-                    <p className="text-[0.68rem] font-semibold text-fg">
+                    <p className="text-xs font-semibold text-fg">
                       {insightText.title}
                       {insight.pageId && pageLabels.has(insight.pageId) && (
                         <span className="ml-1 font-normal text-fg-4">
@@ -211,7 +211,7 @@ function RhythmSummaryCard({
                         </span>
                       )}
                     </p>
-                    <p className="mt-0.5 text-[0.62rem] leading-4 text-fg-4">
+                    <p className="mt-0.5 text-xs leading-4 text-fg-4">
                       {insightText.suggestion}
                     </p>
                   </div>
@@ -406,7 +406,7 @@ export function StudioScrollPreviewPanel({
                   aria-pressed={frameWidthId === preset.id}
                   title={`프레임 폭 — ${preset.label}(${preset.px}px)`}
                   className={cn(
-                    "min-h-6 rounded-md border border-line bg-card px-2 py-0.5 text-[0.72rem] text-fg-2 transition-colors hover:bg-raised hover:text-fg",
+                    "min-h-6 rounded-md border border-line bg-card px-2 py-0.5 text-xs text-fg-2 transition-colors hover:bg-raised hover:text-fg",
                     frameWidthId === preset.id && "border-accent bg-raised text-fg"
                   )}
                 >
@@ -438,7 +438,7 @@ export function StudioScrollPreviewPanel({
             >
               <MapPin size={13} aria-hidden /> 피드백 핀
               {openFeedbackPinCount > 0 ? (
-                <span className="rounded-full bg-accent px-1.5 py-0.5 text-[0.6rem] font-bold tabular-nums text-on-accent">
+                <span className="rounded-full bg-accent px-1.5 py-0.5 text-xs font-bold tabular-nums text-on-accent">
                   {openFeedbackPinCount}
                 </span>
               ) : null}
@@ -452,7 +452,7 @@ export function StudioScrollPreviewPanel({
                 aria-label="자동 스크롤 속도"
                 value={autoScrollSpeed}
                 onChange={(event) => setAutoScrollSpeed(Number(event.target.value))}
-                className="min-h-8 border-0 bg-transparent px-2 text-[0.7rem] font-medium text-fg-2 outline-none"
+                className="min-h-8 border-0 bg-transparent px-2 text-xs font-medium text-fg-2 outline-none"
               >
                 {AUTO_SCROLL_SPEED_PRESETS.map((preset) => (
                   <option key={preset.id} value={preset.pxPerSecond}>
@@ -556,14 +556,14 @@ export function StudioScrollPreviewPanel({
                       </section>
                       <span
                         aria-hidden
-                        className="pointer-events-none absolute left-1.5 top-1.5 z-20 rounded bg-black/55 px-1.5 py-0.5 text-[10px] font-semibold leading-4 text-white"
+                        className="pointer-events-none absolute left-1.5 top-1.5 z-20 rounded bg-scrim/55 px-1.5 py-0.5 text-xs font-semibold leading-4 text-on-scrim"
                       >
                         {displayName}
                       </span>
                       {showRhythmAnalysis && rhythmMetric && (
                         <span
                           aria-label={`${displayName} 리듬 ${rhythmMetric.score}점, 화면당 밀도 ${rhythmMetric.densityPerScreen}`}
-                          className="pointer-events-none absolute right-1.5 top-1.5 z-20 rounded border border-white/20 bg-black/65 px-1.5 py-0.5 text-[10px] font-semibold leading-4 text-white backdrop-blur-sm"
+                          className="pointer-events-none absolute right-1.5 top-1.5 z-20 rounded border border-on-scrim/20 bg-scrim/65 px-1.5 py-0.5 text-xs font-semibold leading-4 text-on-scrim backdrop-blur-sm"
                         >
                           {rhythmMetric.score} · 밀도 {rhythmMetric.densityPerScreen}
                         </span>

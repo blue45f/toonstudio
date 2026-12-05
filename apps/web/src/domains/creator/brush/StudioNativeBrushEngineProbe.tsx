@@ -132,7 +132,7 @@ export default function StudioNativeBrushEngineProbe({ color, strokeWidth }: { c
       <button type="button" className={CONTROL} onClick={() => { stop(); setStatus("시험 엔진을 종료했어요."); }}>시험 종료</button>
     </div>
     <canvas ref={canvas} width={WIDTH} height={HEIGHT} aria-label="실제 엔진 한 획 시험 캔버스"
-      className="block w-full rounded-lg border border-line bg-white" style={{ touchAction: "none", aspectRatio: "2 / 1" }}
+      className="block w-full rounded-lg border border-line bg-card" style={{ touchAction: "none", aspectRatio: "2 / 1" }}
       onPointerDown={pointerDown} onPointerMove={(event) => enqueue(event)}
       onPointerUp={(event) => { enqueue(event, true); if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); }}
       onPointerCancel={() => { stop(); setStatus("시험 획이 취소됐어요. 시험 시작을 다시 눌러주세요."); }}

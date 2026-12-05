@@ -24,14 +24,14 @@ export function MarketTemplatePreview({ template, className }: MarketTemplatePre
           <LayoutTemplate className="h-4 w-4 text-accent" aria-hidden="true" />
           <h2 id="market-template-heading" className="text-xs font-semibold text-fg">템플릿 참고 레이아웃 ({template.name})</h2>
         </div>
-        <span className="inline-flex min-h-6 max-w-full items-center truncate rounded bg-raised px-2 text-[0.65rem] text-fg-3">
+        <span className="inline-flex min-h-6 max-w-full items-center truncate rounded bg-raised px-2 text-xs text-fg-3">
           ID: {template.templateId}
         </span>
       </div>
 
       <div aria-hidden="true" className="flex items-center justify-center bg-canvas/40 p-6">
         <div className="relative w-full max-w-[280px] rounded-lg border-2 border-dashed border-accent/40 bg-panel/80 p-3 shadow-inner">
-          <div className="mb-2 flex items-center justify-between text-[0.62rem] text-fg-3">
+          <div className="mb-2 flex items-center justify-between text-xs text-fg-3">
             <span>캔버스 구성 예시</span>
             <span className="font-semibold text-accent">{is4Cut ? "4컷 표현" : isScroll ? "스크롤 표현" : "컷 분할 표현"}</span>
           </div>
@@ -53,10 +53,10 @@ export function MarketTemplatePreview({ template, className }: MarketTemplatePre
                 도입부 와이드 컷
               </div>
               <div className="grid grid-cols-2 gap-2">
-                <div className="flex h-16 items-center justify-center rounded border border-line bg-card/90 text-[0.68rem] font-bold text-fg-2 shadow-sm">
+                <div className="flex h-16 items-center justify-center rounded border border-line bg-card/90 text-xs font-bold text-fg-2 shadow-sm">
                   클로즈업 A
                 </div>
-                <div className="flex h-16 items-center justify-center rounded border border-line bg-card/90 text-[0.68rem] font-bold text-fg-2 shadow-sm">
+                <div className="flex h-16 items-center justify-center rounded border border-line bg-card/90 text-xs font-bold text-fg-2 shadow-sm">
                   반응 컷 B
                 </div>
               </div>
@@ -70,13 +70,13 @@ export function MarketTemplatePreview({ template, className }: MarketTemplatePre
                 상단 패널
               </div>
               <div className="grid grid-cols-3 gap-1.5">
-                <div className="flex h-14 items-center justify-center rounded border border-line bg-card/90 text-[0.65rem] font-bold text-fg-2 shadow-sm">
+                <div className="flex h-14 items-center justify-center rounded border border-line bg-card/90 text-xs font-bold text-fg-2 shadow-sm">
                   1
                 </div>
-                <div className="flex h-14 items-center justify-center rounded border border-line bg-card/90 text-[0.65rem] font-bold text-fg-2 shadow-sm">
+                <div className="flex h-14 items-center justify-center rounded border border-line bg-card/90 text-xs font-bold text-fg-2 shadow-sm">
                   2
                 </div>
-                <div className="flex h-14 items-center justify-center rounded border border-line bg-card/90 text-[0.65rem] font-bold text-fg-2 shadow-sm">
+                <div className="flex h-14 items-center justify-center rounded border border-line bg-card/90 text-xs font-bold text-fg-2 shadow-sm">
                   3
                 </div>
               </div>
@@ -88,7 +88,7 @@ export function MarketTemplatePreview({ template, className }: MarketTemplatePre
         </div>
       </div>
 
-      <p id="market-template-preview-note" className="border-t border-line bg-panel/30 px-4 py-2 text-[0.68rem] leading-relaxed text-fg-3">
+      <p id="market-template-preview-note" className="border-t border-line bg-panel/30 px-4 py-2 text-xs leading-relaxed text-fg-3">
         템플릿 ID를 바탕으로 단순화한 참고 일러스트이며 실제 Studio 적용 결과와 다를 수 있어요.
       </p>
     </div>

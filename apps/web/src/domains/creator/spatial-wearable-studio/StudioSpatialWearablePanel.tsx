@@ -106,9 +106,9 @@ function KpiCard(props: {
   const { label, value, subtext, testId, valueTone = "text-fg" } = props;
   return (
     <div className="rounded-lg border border-line bg-raised px-3 py-2.5">
-      <div className="text-[11px] font-medium text-fg-3 [word-break:keep-all]">{label}</div>
+      <div className="text-xs font-medium text-fg-3 [word-break:keep-all]">{label}</div>
       <div data-testid={testId} className={`mt-0.5 text-base font-bold tabular-nums ${valueTone}`}>{value}</div>
-      <div className="mt-0.5 text-[11px] text-fg-3 tabular-nums [word-break:keep-all]">{subtext}</div>
+      <div className="mt-0.5 text-xs text-fg-3 tabular-nums [word-break:keep-all]">{subtext}</div>
     </div>
   );
 }
@@ -351,11 +351,11 @@ export function StudioSpatialWearablePanel(props: StudioSpatialWearablePanelProp
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent">
+            <span className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent">
               <Compass className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {pick("공간 · 웨어러블 스튜디오", "Spatial & Wearable Studio")}
             </span>
-            <span data-testid="spatial-estimate-badge" data-source-kind={topology.dataSourceKind} className="inline-flex items-center gap-1 rounded-full border border-line-strong bg-raised px-2.5 py-0.5 text-[11px] font-semibold text-fg-2">
+            <span data-testid="spatial-estimate-badge" data-source-kind={topology.dataSourceKind} className="inline-flex items-center gap-1 rounded-full border border-line-strong bg-raised px-2.5 py-0.5 text-xs font-semibold text-fg-2">
               <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {pick("시뮬레이션 · 추정 (estimate)", "Simulated · Estimate")}
             </span>
@@ -439,7 +439,7 @@ export function StudioSpatialWearablePanel(props: StudioSpatialWearablePanelProp
             return (
               <button key={preset.id} type="button" data-testid={`spatial-preset-${preset.id}`} aria-pressed={matched} onClick={() => handleApplyPreset(preset.id)} className={`flex min-h-11 cursor-pointer flex-col items-start justify-center rounded-lg border px-3 py-2 text-left transition-colors motion-reduce:transition-none [word-break:keep-all] ${FOCUS_RING} ${matched ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg hover:border-line-strong hover:bg-raised"}`}>
                 <span className="text-xs font-bold">{isEn ? preset.labelEn : preset.labelKo}</span>
-                <span className="mt-0.5 text-[11px] text-fg-3">{isEn ? preset.summaryEn : preset.summaryKo}</span>
+                <span className="mt-0.5 text-xs text-fg-3">{isEn ? preset.summaryEn : preset.summaryKo}</span>
               </button>
             );
           })}
@@ -457,16 +457,16 @@ export function StudioSpatialWearablePanel(props: StudioSpatialWearablePanelProp
                     <div className="flex items-center gap-1.5 text-xs font-bold text-fg [word-break:keep-all]">
                       <DeviceNodeIcon id={dev.id} />
                       <span>{isEn ? dev.shortLabelEn : dev.shortLabelKo}</span>
-                      {isHub ? <span className="rounded bg-accent-soft px-1.5 py-0.5 text-[10px] font-semibold text-accent">{pick("허브", "Hub")}</span> : null}
+                      {isHub ? <span className="rounded bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent">{pick("허브", "Hub")}</span> : null}
                     </div>
-                    <div className="text-[11px] text-fg-2 [word-break:keep-all]">{isEn ? dev.roleLabelEn : dev.roleLabelKo}</div>
+                    <div className="text-xs text-fg-2 [word-break:keep-all]">{isEn ? dev.roleLabelEn : dev.roleLabelKo}</div>
                   </div>
                   <button type="button" data-testid={`spatial-toggle-${dev.id}`} aria-pressed={active} onClick={() => handleToggleDevice(dev.id)} className={active ? BTN_ACTIVE : BTN_OUTLINE}>
                     {active ? pick("연결됨", "On") : pick("꺼짐", "Off")}
                   </button>
                 </div>
 
-                <div className="flex flex-wrap gap-1 text-[10px] font-medium">
+                <div className="flex flex-wrap gap-1 text-xs font-medium">
                   {(["webXr", "webRtc", "webBluetooth", "pointerEvents"] as const).map((cap) => {
                     const label = cap === "webXr" ? "WebXR" : cap === "webRtc" ? "WebRTC" : cap === "webBluetooth" ? "BLE" : "Pointer";
                     const lvl = dev.browserCapabilities[cap];
@@ -478,7 +478,7 @@ export function StudioSpatialWearablePanel(props: StudioSpatialWearablePanelProp
                   })}
                 </div>
 
-                <div className="flex items-center justify-between border-t border-line pt-1.5 text-[11px] text-fg-3 tabular-nums">
+                <div className="flex items-center justify-between border-t border-line pt-1.5 text-xs text-fg-3 tabular-nums">
                   <span>{pick(`목표 ${dev.targetBandwidthMbps} Mbps`, `Target ${dev.targetBandwidthMbps} Mbps`)}</span>
                   <span>{alloc ? pick(`배분 ${alloc.allocatedBandwidthMbps} Mbps (${alloc.bandwidthSharePct}%)`, `Alloc ${alloc.allocatedBandwidthMbps} Mbps`) : pick("대기", "Idle")}</span>
                 </div>
@@ -489,7 +489,7 @@ export function StudioSpatialWearablePanel(props: StudioSpatialWearablePanelProp
 
         <div className="grid gap-3 border-t border-line pt-3 lg:grid-cols-2">
           <div className="space-y-1">
-            <div className="flex items-center justify-between text-[11px]">
+            <div className="flex items-center justify-between text-xs">
               <label htmlFor={bwSliderId} className="font-semibold text-fg-2 [word-break:keep-all]">{pick("로컬 링크 가용 대역폭 (추정 시뮬레이션)", "Available Link Bandwidth (Est.)")}</label>
               <span data-testid="spatial-bandwidth-readout" className="font-bold text-fg tabular-nums">{`${availableLinkBandwidthMbps} Mbps`}</span>
             </div>
@@ -508,7 +508,7 @@ export function StudioSpatialWearablePanel(props: StudioSpatialWearablePanelProp
                   {c.severity === "info" ? <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
                   <div>
                     <div className="font-bold">{isEn ? c.titleEn : c.titleKo}</div>
-                    <div className="text-[11px] opacity-90">{isEn ? c.detailEn : c.detailKo}</div>
+                    <div className="text-xs opacity-90">{isEn ? c.detailEn : c.detailKo}</div>
                   </div>
                 </div>
               ))
@@ -522,40 +522,40 @@ export function StudioSpatialWearablePanel(props: StudioSpatialWearablePanelProp
         <div className="space-y-3 rounded-xl border border-line bg-canvas p-4">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-xs font-bold text-fg [word-break:keep-all]">{pick("2. 공간 6DoF 캔버스 · 레퍼런스 월 배치 솔버", "2. 6DoF Spatial Canvas & Reference Wall Solver")}</h3>
-            <span className="text-[11px] text-fg-3 tabular-nums">{pick(`고개 회전 폭 ${spatialRig.ergonomics.horizontalHeadSweepDeg}°`, `Head sweep ${spatialRig.ergonomics.horizontalHeadSweepDeg}°`)}</span>
+            <span className="text-xs text-fg-3 tabular-nums">{pick(`고개 회전 폭 ${spatialRig.ergonomics.horizontalHeadSweepDeg}°`, `Head sweep ${spatialRig.ergonomics.horizontalHeadSweepDeg}°`)}</span>
           </div>
 
           <div className="grid gap-2.5 sm:grid-cols-2">
             <div className="space-y-1">
-              <div className="flex justify-between text-[11px]">
+              <div className="flex justify-between text-xs">
                 <label htmlFor={eyeSliderId} className="font-medium text-fg-2">{pick("눈높이 (m)", "Eye Height (m)")}</label>
                 <span className="font-semibold text-fg tabular-nums">{`${spatialRig.input.eyeHeightM}m`}</span>
               </div>
               <input id={eyeSliderId} data-testid="spatial-eye-height-slider" type="range" min={0.95} max={1.85} step={0.02} value={rigInput.eyeHeightM} onChange={(e) => setRigInput((p) => ({ ...p, eyeHeightM: Number(e.target.value) }))} className={`h-2 w-full cursor-pointer accent-accent ${FOCUS_RING}`} />
             </div>
             <div className="space-y-1">
-              <div className="flex justify-between text-[11px]">
+              <div className="flex justify-between text-xs">
                 <label htmlFor={distSliderId} className="font-medium text-fg-2">{pick("시청 거리 (m)", "Viewing Distance (m)")}</label>
                 <span className="font-semibold text-fg tabular-nums">{`${spatialRig.input.viewingDistanceM}m`}</span>
               </div>
               <input id={distSliderId} data-testid="spatial-distance-slider" type="range" min={0.75} max={2.5} step={0.05} value={rigInput.viewingDistanceM} onChange={(e) => setRigInput((p) => ({ ...p, viewingDistanceM: Number(e.target.value) }))} className={`h-2 w-full cursor-pointer accent-accent ${FOCUS_RING}`} />
             </div>
             <div className="space-y-1">
-              <div className="flex justify-between text-[11px]">
+              <div className="flex justify-between text-xs">
                 <label htmlFor={fovSliderId} className="font-medium text-fg-2">{pick("수평 시야각 FOV (°)", "Horizontal FOV (°)")}</label>
                 <span className="font-semibold text-fg tabular-nums">{`${spatialRig.input.horizontalFovDeg}°`}</span>
               </div>
               <input id={fovSliderId} data-testid="spatial-fov-slider" type="range" min={55} max={115} step={5} value={rigInput.horizontalFovDeg} onChange={(e) => setRigInput((p) => ({ ...p, horizontalFovDeg: Number(e.target.value) }))} className={`h-2 w-full cursor-pointer accent-accent ${FOCUS_RING}`} />
             </div>
             <div className="space-y-1">
-              <div className="flex justify-between text-[11px]">
+              <div className="flex justify-between text-xs">
                 <label htmlFor={pitchSliderId} className="font-medium text-fg-2">{pick("시선 하향각 (권장 0~-15°)", "Gaze Pitch (Ideal 0..-15°)")}</label>
                 <span data-testid="spatial-pitch-readout" className="font-semibold text-fg tabular-nums">{`${spatialRig.input.gazePitchDeg}°`}</span>
               </div>
               <input id={pitchSliderId} data-testid="spatial-pitch-slider" type="range" min={-28} max={14} step={1} value={rigInput.gazePitchDeg} onChange={(e) => setRigInput((p) => ({ ...p, gazePitchDeg: Number(e.target.value) }))} className={`h-2 w-full cursor-pointer accent-accent ${FOCUS_RING}`} />
             </div>
             <div className="space-y-1 sm:col-span-2">
-              <div className="flex justify-between text-[11px]">
+              <div className="flex justify-between text-xs">
                 <label htmlFor={curveSliderId} className="font-medium text-fg-2">{pick("메인 컷 패널 곡률 (°)", "Main Panel Curvature (°)")}</label>
                 <span className="font-semibold text-fg tabular-nums">{`${spatialRig.mainCutPanel.curvatureDeg}° · ${spatialRig.mainCutPanel.curvatureRadiusM !== null ? `R=${spatialRig.mainCutPanel.curvatureRadiusM}m` : pick("평면", "Flat")}`}</span>
               </div>
@@ -569,9 +569,9 @@ export function StudioSpatialWearablePanel(props: StudioSpatialWearablePanelProp
               { testId: "spatial-coord-left", title: pick("좌측 레퍼런스", "Left Ref Board"), pos: spatialRig.leftReferenceBoard.positionM, size: `${spatialRig.leftReferenceBoard.widthM}×${spatialRig.leftReferenceBoard.heightM}m` },
               { testId: "spatial-coord-right", title: pick("우측 3D 포즈", "Right 3D Stage"), pos: spatialRig.rightPoseStage.positionM, size: `${spatialRig.rightPoseStage.widthM}×${spatialRig.rightPoseStage.heightM}×${spatialRig.rightPoseStage.depthM}m` },
             ].map((item) => (
-              <div key={item.testId} data-testid={item.testId} className="rounded-lg border border-line bg-raised p-2.5 text-[11px] tabular-nums">
+              <div key={item.testId} data-testid={item.testId} className="rounded-lg border border-line bg-raised p-2.5 text-xs tabular-nums">
                 <div className="font-bold text-fg [word-break:keep-all]">{item.title}</div>
-                <div className="mt-1 font-mono text-[10px] text-fg-2">{`(${item.pos.x}, ${item.pos.y}, ${item.pos.z})m`}</div>
+                <div className="mt-1 font-mono text-xs text-fg-2">{`(${item.pos.x}, ${item.pos.y}, ${item.pos.z})m`}</div>
                 <div className="mt-0.5 text-fg-3">{item.size}</div>
               </div>
             ))}
@@ -585,12 +585,12 @@ export function StudioSpatialWearablePanel(props: StudioSpatialWearablePanelProp
         <div className="flex flex-col justify-between space-y-3 rounded-xl border border-line bg-canvas p-4">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-xs font-bold text-fg [word-break:keep-all]">{pick("공간 6DoF 배치 평면도 프리뷰", "6DoF Spatial Top-Down Preview")}</h3>
-            <span className="text-[11px] text-fg-3 tabular-nums">{pick("단위: 미터(m) · 추정", "Units: meters · Est.")}</span>
+            <span className="text-xs text-fg-3 tabular-nums">{pick("단위: 미터(m) · 추정", "Units: meters · Est.")}</span>
           </div>
           <div className="rounded-lg border border-line bg-raised p-3">
             <SpatialTopDownFloorPlanSvg rig={spatialRig} isEn={isEn} />
           </div>
-          <p className="text-[11px] text-fg-3 [word-break:keep-all]">{isEn ? spatialRig.provenance.noticeEn : spatialRig.provenance.noticeKo}</p>
+          <p className="text-xs text-fg-3 [word-break:keep-all]">{isEn ? spatialRig.provenance.noticeEn : spatialRig.provenance.noticeKo}</p>
         </div>
       </div>
 
@@ -617,9 +617,9 @@ export function StudioSpatialWearablePanel(props: StudioSpatialWearablePanelProp
 
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-raised p-3">
             <div>
-              <div className="text-[11px] text-fg-3">{isEn ? DIAL_MODE_LABELS[wearableMode].en : DIAL_MODE_LABELS[wearableMode].ko}</div>
+              <div className="text-xs text-fg-3">{isEn ? DIAL_MODE_LABELS[wearableMode].en : DIAL_MODE_LABELS[wearableMode].ko}</div>
               <div data-testid="spatial-dial-value" className="text-xl font-bold text-fg tabular-nums">{activeDialValueLabel}</div>
-              <div data-testid="spatial-dial-haptic" className="text-[11px] text-fg-3 tabular-nums">
+              <div data-testid="spatial-dial-haptic" className="text-xs text-fg-3 tabular-nums">
                 {lastDialAction ? `${lastDialAction.commandId} · haptic:${lastDialAction.hapticPattern}` : pick("크라운 회전·링 트위스트 대기", "Ready for crown or ring gesture")}
               </div>
             </div>
@@ -634,7 +634,7 @@ export function StudioSpatialWearablePanel(props: StudioSpatialWearablePanelProp
           </div>
 
           <div className="space-y-2 border-t border-line pt-3">
-            <div className="flex items-center justify-between text-[11px]">
+            <div className="flex items-center justify-between text-xs">
               <label htmlFor={workMinSliderId} className="font-semibold text-fg-2 [word-break:keep-all]">{pick("연속 작업 경과 시간 (단순 휴식 타이머)", "Elapsed Work Time (Simple Break Timer)")}</label>
               <span data-testid="spatial-work-minutes-readout" className="font-bold text-fg tabular-nums">{`${elapsedWorkMinutes}${pick("분", " min")} · haptic:${breakReminder.watchHapticCue}`}</span>
             </div>
@@ -642,7 +642,7 @@ export function StudioSpatialWearablePanel(props: StudioSpatialWearablePanelProp
             <div data-testid="spatial-break-message" className="rounded-lg border border-line bg-raised px-3 py-2 text-xs text-fg [word-break:keep-all]">
               {isEn ? breakReminder.messageEn : breakReminder.messageKo}
             </div>
-            <div data-testid="spatial-non-medical-notice" className="rounded-lg border border-cool bg-info-soft px-3 py-1.5 text-[11px] font-medium text-cool [word-break:keep-all]">
+            <div data-testid="spatial-non-medical-notice" className="rounded-lg border border-cool bg-info-soft px-3 py-1.5 text-xs font-medium text-cool [word-break:keep-all]">
               {isEn ? breakReminder.disclaimerEn : breakReminder.disclaimerKo}
             </div>
           </div>
@@ -654,7 +654,7 @@ export function StudioSpatialWearablePanel(props: StudioSpatialWearablePanelProp
               <Glasses className="h-4 w-4 text-accent" aria-hidden="true" />
               {pick("4. AR 스마트 글래스 최소 간섭 HUD 프로필", "4. AR Smart Glasses Minimal HUD Profile")}
             </h3>
-            <span data-testid="spatial-ar-occlusion-badge" className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ${arHudProfile.interferenceGrade === "minimal" ? "border-good bg-good-soft text-good" : arHudProfile.interferenceGrade === "moderate" ? "border-warn bg-warning-soft text-warn" : "border-bad bg-bad-soft text-bad"}`}>
+            <span data-testid="spatial-ar-occlusion-badge" className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums ${arHudProfile.interferenceGrade === "minimal" ? "border-good bg-good-soft text-good" : arHudProfile.interferenceGrade === "moderate" ? "border-warn bg-warning-soft text-warn" : "border-bad bg-bad-soft text-bad"}`}>
               {pick(`시야 점유 추정 ${arHudProfile.estimatedFovOcclusionPct}%`, `Est. Occlusion ${arHudProfile.estimatedFovOcclusionPct}%`)}
             </span>
           </div>
@@ -682,14 +682,14 @@ export function StudioSpatialWearablePanel(props: StudioSpatialWearablePanelProp
 
           <div className="grid gap-2.5 sm:grid-cols-2">
             <div className="space-y-1">
-              <div className="flex justify-between text-[11px]">
+              <div className="flex justify-between text-xs">
                 <label htmlFor={hudOpacitySliderId} className="font-medium text-fg-2">{pick("투시선 불투명도", "Grid Opacity")}</label>
                 <span className="font-semibold text-fg tabular-nums">{`${arHudProfile.gridOpacityPct}%`}</span>
               </div>
               <input id={hudOpacitySliderId} data-testid="spatial-ar-opacity-slider" type="range" min={5} max={45} step={1} value={arHudOptions.gridOpacityPct} onChange={(e) => setArHudOptions((p) => ({ ...p, gridOpacityPct: Number(e.target.value) }))} className={`h-2 w-full cursor-pointer accent-accent ${FOCUS_RING}`} />
             </div>
             <div className="space-y-1">
-              <div className="flex justify-between text-[11px]">
+              <div className="flex justify-between text-xs">
                 <label htmlFor={deadlineSliderId} className="font-medium text-fg-2">{pick("마감까지 남은 시간", "Deadline Remaining")}</label>
                 <span className="font-semibold text-fg tabular-nums">{`${arHudProfile.deadlineRemainingMinutes}${pick("분", "m")}`}</span>
               </div>
@@ -701,7 +701,7 @@ export function StudioSpatialWearablePanel(props: StudioSpatialWearablePanelProp
             {arHudProfile.hudElements.map((el) => (
               <li key={el.id} className="flex items-center justify-between rounded-lg border border-line bg-raised px-3 py-1.5 [word-break:keep-all]">
                 <span className="font-medium text-fg">{isEn ? el.labelEn : el.labelKo}</span>
-                <span className="text-[11px] text-fg-3 tabular-nums">{`${el.placementZone} · ${el.estimatedOcclusionPct}%`}</span>
+                <span className="text-xs text-fg-3 tabular-nums">{`${el.placementZone} · ${el.estimatedOcclusionPct}%`}</span>
               </li>
             ))}
           </ul>
@@ -724,7 +724,7 @@ export function StudioSpatialWearablePanel(props: StudioSpatialWearablePanelProp
           </button>
         </div>
         {showJsonPreview ? (
-          <pre data-testid="spatial-json-preview" className="max-h-52 overflow-auto rounded-lg border border-line bg-raised p-3 font-mono text-[11px] leading-relaxed text-fg-2">
+          <pre data-testid="spatial-json-preview" className="max-h-52 overflow-auto rounded-lg border border-line bg-raised p-3 font-mono text-xs leading-relaxed text-fg-2">
             {sessionJson}
           </pre>
         ) : null}

@@ -76,9 +76,9 @@ function MetricCard({
           : "border-line bg-canvas text-fg";
   return (
     <div data-testid={testId} className={`rounded-xl border p-3 text-xs tabular-nums ${toneCls}`}>
-      <div className="text-[11px] opacity-85">{label}</div>
+      <div className="text-xs opacity-85">{label}</div>
       <div className="mt-1 text-base font-bold">{value}</div>
-      <div className="mt-0.5 text-[11px] opacity-80">{sublabel}</div>
+      <div className="mt-0.5 text-xs opacity-80">{sublabel}</div>
     </div>
   );
 }
@@ -172,7 +172,7 @@ export function StudioCollabKmSafeZonePanel({
     >
       <header className="flex flex-wrap items-start justify-between gap-2 border-b border-line pb-3">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-[11px] font-semibold text-fg-2">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-fg-2">
             <ShieldCheck className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             <span>{pick("Yjs · WebRTC 바이너리 델타 · 오프라인 세이프존 허브", "Yjs · WebRTC Binary Delta · Offline SafeZone Hub")}</span>
           </div>
@@ -290,11 +290,11 @@ export function StudioCollabKmSafeZonePanel({
               <Layers className="h-4 w-4 text-accent" aria-hidden="true" />
               {pick("16파장 KM · XOR·RLE·LEB128 실측", "16-Band KM · XOR+RLE+LEB128 Telemetry")}
             </span>
-            <span className="rounded-md border border-line bg-canvas px-2 py-0.5 text-[11px] font-semibold text-fg-2">
+            <span className="rounded-md border border-line bg-canvas px-2 py-0.5 text-xs font-semibold text-fg-2">
               {snapshot.tileSize}×{snapshot.tileSize} RGBA · {KM16_BAND_COUNT}nm-bands
             </span>
           </div>
-          <dl className="grid grid-cols-2 gap-2 text-[11px]">
+          <dl className="grid grid-cols-2 gap-2 text-xs">
             <div className="rounded-lg border border-line bg-canvas p-2">
               <dt className="text-fg-3">{pick("원본 RGBA 누적량", "Raw RGBA Volume")}</dt>
               <dd data-testid="km-raw-bytes" className="mt-0.5 font-bold text-fg">
@@ -330,7 +330,7 @@ export function StudioCollabKmSafeZonePanel({
             </span>
             <span
               data-testid="safezone-cloud-sync-badge"
-              className={`rounded-md border px-2 py-0.5 text-[11px] font-bold ${
+              className={`rounded-md border px-2 py-0.5 text-xs font-bold ${
                 cloudSynced
                   ? "border-good/40 bg-good-soft text-good"
                   : "border-warn/40 bg-warning-soft text-warn"
@@ -339,7 +339,7 @@ export function StudioCollabKmSafeZonePanel({
               {cloudSynced ? pick("클라우드·로컬 일치", "Cloud & Mesh Matched") : pick("오프라인 차분 대기", "Pending Cloud Diff")}
             </span>
           </div>
-          <div className="grid grid-cols-2 gap-2 text-[11px]">
+          <div className="grid grid-cols-2 gap-2 text-xs">
             <div className="rounded-lg border border-line bg-canvas p-2">
               <div className="text-fg-3">{pick("로컬 메시 8인 다이제스트", "Local Mesh Digest")}</div>
               <div data-testid="safezone-mesh-digest" className="mt-0.5 font-mono text-xs font-bold text-fg">
@@ -353,7 +353,7 @@ export function StudioCollabKmSafeZonePanel({
               </div>
             </div>
           </div>
-          <p className="text-[11px] text-fg-2">
+          <p className="text-xs text-fg-2">
             {pick(
               `총 누적 연산 ${snapshot.totalOps}건 · Lamport 시계와 결정론적 OpId 정렬로 역순·지연 패킷도 동일 픽셀로 수렴해요.`,
               `${snapshot.totalOps} total ops · Lamport clock + deterministic OpId total order guarantees bit-identical convergence.`,
@@ -367,7 +367,7 @@ export function StudioCollabKmSafeZonePanel({
           <span className="font-bold text-fg">
             {pick("8인 동시 채색 피어 상태 (Lamport · 미동기화 큐 · 다이제스트)", "8-Artist Replica Roster (Lamport · Outbox · Digest)")}
           </span>
-          <span className="text-[11px] text-fg-3 tabular-nums">
+          <span className="text-xs text-fg-3 tabular-nums">
             {pick(`라운드 #${snapshot.roundNumber}`, `Round #${snapshot.roundNumber}`)}
           </span>
         </div>
@@ -378,14 +378,14 @@ export function StudioCollabKmSafeZonePanel({
             return (
               <li
                 key={replica.peerId}
-                className="flex flex-col justify-between rounded-lg border border-line bg-canvas px-2.5 py-2 text-[11px] tabular-nums"
+                className="flex flex-col justify-between rounded-lg border border-line bg-canvas px-2.5 py-2 text-xs tabular-nums"
               >
                 <div className="flex items-center justify-between gap-1">
                   <span className="font-bold text-fg">
                     {profile ? pick(`${profile.nameKo} (${profile.roleKo})`, `${profile.nameEn} (${profile.roleEn})`) : replica.peerId}
                   </span>
                   <span
-                    className={`rounded border px-1.5 py-0.5 text-[10px] font-bold ${
+                    className={`rounded border px-1.5 py-0.5 text-xs font-bold ${
                       matched ? "border-good/40 bg-good-soft text-good" : "border-bad/40 bg-bad-soft text-bad"
                     }`}
                   >

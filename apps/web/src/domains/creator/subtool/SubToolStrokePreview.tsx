@@ -49,7 +49,7 @@ export function SubToolStrokePreview({
         className="h-[7.5rem] w-full rounded-lg border border-line bg-card [forced-color-adjust:none]"
         style={{ width: "100%", height: "7.5rem" }}
       />
-      <figcaption className="mt-1 text-[0.62rem] text-fg-3">
+      <figcaption className="mt-1 text-xs text-fg-3">
         파라미터가 반영된 간이 미리보기예요.
       </figcaption>
     </figure>

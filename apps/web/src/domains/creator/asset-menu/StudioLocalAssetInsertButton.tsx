@@ -1,4 +1,4 @@
-import { BadgeCheck, Loader2, Plus, Sparkles } from "lucide-react";
+import { BadgeCheck, Loader2, Plus, Compass } from "lucide-react";
 import { useState } from "react";
 
 import type { StudioAsset } from "../studio-asset-library";
@@ -55,17 +55,17 @@ export function StudioLocalAssetInsertButton({ asset, onUse, onUseBg3d }: Props)
         </span>
       )}
       {asset.kind === "ai" && (
-        <span className="pointer-events-none absolute left-1 top-1 inline-flex items-center gap-0.5 rounded-md bg-accent px-1 py-px text-[0.5rem] font-bold uppercase leading-none tracking-wide text-on-accent shadow">
-          <Sparkles size={7} aria-hidden /> AI
+        <span className="pointer-events-none absolute left-1 top-1 inline-flex items-center gap-0.5 rounded-md bg-accent px-1 py-px text-xs font-bold uppercase leading-none tracking-wide text-on-accent shadow">
+          <Compass size={7} aria-hidden /> AI
         </span>
       )}
       {asset.kind === "bg3d" && (
-        <span className="pointer-events-none absolute left-1 top-1 inline-flex items-center gap-0.5 rounded-md border border-line/70 bg-panel/90 px-1 py-px text-[0.5rem] font-bold leading-none tracking-wide text-fg-2 shadow backdrop-blur-sm">
+        <span className="pointer-events-none absolute left-1 top-1 inline-flex items-center gap-0.5 rounded-md border border-line/70 bg-panel/90 px-1 py-px text-xs font-bold leading-none tracking-wide text-fg-2 shadow backdrop-blur-sm">
           <BadgeCheck size={8} className="text-good" aria-hidden />
           {t("studio.assetMenu.rightsBadge", "권리 인증")}
         </span>
       )}
-      <span className="pointer-events-none absolute bottom-1 right-1 inline-flex items-center gap-0.5 rounded-md border border-line/40 bg-panel/90 px-1.5 py-0.5 text-[0.55rem] font-semibold text-fg shadow-sm backdrop-blur-sm">
+      <span className="pointer-events-none absolute bottom-1 right-1 inline-flex items-center gap-0.5 rounded-md border border-line/40 bg-panel/90 px-1.5 py-0.5 text-xs font-semibold text-fg shadow-sm backdrop-blur-sm">
         <Plus size={10} aria-hidden /> {t("studio.assetMenu.cardAction.add", "추가")}
       </span>
     </button>

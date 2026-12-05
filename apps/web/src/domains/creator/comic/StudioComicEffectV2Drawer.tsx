@@ -71,7 +71,7 @@ function LazyMangaToolkitDisclosure(): ReactElement {
     >
       <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-xs font-semibold text-fg-2">
         <span>만화 연출 툴킷</span>
-        <span className="text-[0.68rem] font-normal text-fg-3">컷·말풍선·효과선</span>
+        <span className="text-xs font-normal text-fg-3">컷·말풍선·효과선</span>
       </summary>
       {opened ? (
         <div className="mt-2 rounded-lg border border-line/60 bg-panel/60">
@@ -105,7 +105,7 @@ function LazyProceduralEffectDisclosure({
     >
       <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-xs font-semibold text-fg-2">
         <span>절차적 효과선 벡터 생성기</span>
-        <span className="text-[0.68rem] font-normal text-fg-3">집중·스피드·유선·폭발</span>
+        <span className="text-xs font-normal text-fg-3">집중·스피드·유선·폭발</span>
       </summary>
       {opened ? (
         <div className="mt-2 rounded-lg border border-line/60 bg-panel/60 p-2">
@@ -215,7 +215,7 @@ export function StudioComicEffectV2Drawer({
       >
         <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-xs font-semibold text-fg-2">
           <span>사선·다각형 컷 나이프</span>
-          <span className="text-[0.68rem] font-normal text-fg-3">드래그 분할</span>
+          <span className="text-xs font-normal text-fg-3">드래그 분할</span>
         </summary>
         {knifeOpened ? (
           <div className="mt-2">

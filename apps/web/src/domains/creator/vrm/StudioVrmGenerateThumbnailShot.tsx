@@ -9,7 +9,7 @@ export type StudioVrmThumbnailExpressionOption = {
 };
 
 function chipClass(selected: boolean): string {
-  return `min-h-9 rounded-lg border px-2.5 text-[0.62rem] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40 ${
+  return `min-h-9 rounded-lg border px-2.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40 ${
     selected ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:bg-raised"
   }`;
 }
@@ -46,7 +46,7 @@ export function StudioVrmGenerateThumbnailShot({
 }: StudioVrmGenerateThumbnailShotProps) {
   if (!canShoot) {
     return (
-      <p role="note" className="text-[0.58rem] leading-relaxed text-fg-3" data-studio-vrm-thumbnail-shot="unavailable">
+      <p role="note" className="text-xs leading-relaxed text-fg-3" data-studio-vrm-thumbnail-shot="unavailable">
         {vrmGenerateStatusText(
           "studio.vrmGenerateStatus.thumbnailShotUnavailable",
           "이 기기에서는 3D 로 찍을 수 없어 조형 미리보기 그림을 썸네일로 써요.",
@@ -56,7 +56,7 @@ export function StudioVrmGenerateThumbnailShot({
   }
   return (
     <div className="space-y-2" data-studio-vrm-thumbnail-shot="">
-      <p className="text-[0.58rem] leading-relaxed text-fg-3">
+      <p className="text-xs leading-relaxed text-fg-3">
         만들 캐릭터를 정면에서 찍어 머리와 어깨를 담아요. 표정을 고르고 미리 찍어 볼 수 있어요.
       </p>
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="썸네일 표정">
@@ -94,7 +94,7 @@ export function StudioVrmGenerateThumbnailShot({
         ) : null}
       </div>
       {failed ? (
-        <p role="status" className="text-[0.58rem] font-bold text-danger" data-studio-vrm-thumbnail-shot="failed">
+        <p role="status" className="text-xs font-bold text-danger" data-studio-vrm-thumbnail-shot="failed">
           {vrmGenerateStatusText(
             "studio.vrmGenerateStatus.thumbnailShotFailed",
             "3D 로 찍지 못했어요. VRM 을 만들 때는 조형 미리보기 그림을 썸네일로 써요.",

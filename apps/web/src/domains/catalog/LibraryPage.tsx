@@ -1,3 +1,4 @@
+import "./catalog-page-controls.css";
 import { BookOpenText, Check, ChevronDown, ChevronRight, Library, Link2, ListChecks } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -51,7 +52,7 @@ export function LibraryPage() {
   };
 
   return (
-    <Container size="wide" className="py-6 sm:py-10">
+    <Container size="wide" className="library-page-layout py-6 sm:py-10">
       <header className="mb-5 flex flex-col gap-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight text-fg sm:text-3xl">
@@ -75,7 +76,7 @@ export function LibraryPage() {
               <BookOpenText size={14} strokeWidth={1.6} aria-hidden="true" />
               <span>{bt("감상 일기", "Reading diary")}</span>
               {diaryEntries.length > 0 ? (
-                <span className="rounded-full bg-accent-soft px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-accent">
+                <span className="rounded-full bg-accent-soft px-1.5 py-0.5 font-mono text-xs font-semibold tabular-nums text-accent">
                   {diaryEntries.length}
                 </span>
               ) : null}
@@ -127,7 +128,7 @@ export function LibraryPage() {
                 <Link
                   href={step.href}
                   aria-current={index === currentStep ? "step" : undefined}
-                  className="group flex min-h-11 min-w-0 flex-1 flex-col gap-1 rounded-xl border border-line bg-panel p-2.5 transition-colors duration-150 hover:border-line-strong hover:bg-raised motion-reduce:transition-none sm:p-3"
+                  className="group flex min-h-11 min-w-0 flex-1 flex-col gap-1 rounded-xl bg-raised/65 p-2.5 transition-colors duration-150 hover:bg-raised motion-reduce:transition-none sm:p-3"
                 >
                   <span className="truncate text-xs font-semibold text-fg sm:text-sm">{bt(step.label[0], step.label[1])}</span>
                   <span className="text-xs leading-snug text-fg-3">

@@ -62,7 +62,7 @@ export function StudioSmartShapeEditDialog({ source, onConfirm, onCancel }: {
   };
   if (typeof document === "undefined") return null;
   return createPortal(
-    <div className="fixed inset-0 z-[180] flex items-center justify-center bg-black/45 p-2 sm:p-4" data-studio-smart-shape-edit="true">
+    <div className="fixed inset-0 z-[180] flex items-center justify-center bg-scrim/45 p-2 sm:p-4" data-studio-smart-shape-edit="true">
       <form ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
         data-studio-shortcut-boundary="true"
         className="max-h-[calc(100dvh-1rem)] w-full max-w-xl overflow-y-auto rounded-2xl border border-line bg-card p-4 shadow-2xl"
@@ -77,7 +77,7 @@ export function StudioSmartShapeEditDialog({ source, onConfirm, onCancel }: {
             aria-pressed={kind === value} onClick={() => changeKind(value)}>{LABELS[value]}</button>)}
         </div>
         <svg role="img" aria-label={showOriginal ? "원래 자유선 경로" : "교정 도형 경로"}
-          className="mt-3 h-56 w-full rounded-xl border border-line bg-white"
+          className="mt-3 h-56 w-full rounded-xl border border-line bg-card"
           viewBox={`${bounds.left - margin} ${bounds.top - margin} ${bounds.width + margin * 2} ${bounds.height + margin * 2}`}>
           <polyline points={displayed.reduce((values: string[], point, index) => {
             if (index % 2 === 0) values.push(`${point},${displayed[index + 1]}`); return values;

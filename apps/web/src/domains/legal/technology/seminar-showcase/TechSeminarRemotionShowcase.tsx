@@ -123,7 +123,7 @@ function SeminarStaticStagePreview({
               {chapter.invariantBadge}
             </span>
           </div>
-          <h4 className="mt-2.5 text-balance break-keep text-lg font-black tracking-tight text-fg sm:text-xl">
+          <h4 className="mt-2.5 text-balance break-keep text-lg font-bold tracking-tight text-fg sm:text-xl">
             {chapter.title}
           </h4>
           <p className="mt-1 text-xs leading-6 text-fg-3 sm:text-sm">{chapter.subtitle}</p>
@@ -133,7 +133,7 @@ function SeminarStaticStagePreview({
           <button
             type="button"
             onClick={onStartPlayback}
-            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-black text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-raised motion-reduce:transition-none"
+            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-bold text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-raised motion-reduce:transition-none"
           >
             <Play size={16} fill="currentColor" aria-hidden="true" />
             {reducedMotion ? "정적 프레임 플레이어 열기" : "모션 도식 재생"}
@@ -168,16 +168,16 @@ function SeminarStaticStagePreview({
               )}
             >
               <div>
-                <div className="flex items-center justify-between gap-2 text-[0.72rem] font-bold">
+                <div className="flex items-center justify-between gap-2 text-xs font-bold">
                   <span className={isCurrent ? "text-accent" : "text-fg-3"}>{stage.role}</span>
-                  <span className="rounded-md bg-raised px-2 py-0.5 text-[0.68rem] font-extrabold text-fg-2">
+                  <span className="rounded-md bg-raised px-2 py-0.5 text-xs font-extrabold text-fg-2">
                     {stage.metric}
                   </span>
                 </div>
-                <p className="mt-2 break-keep text-sm font-black leading-snug text-fg">{stage.label}</p>
+                <p className="mt-2 break-keep text-sm font-bold leading-snug text-fg">{stage.label}</p>
                 <p className="mt-1.5 break-keep text-xs leading-5 text-fg-2">{stage.speakerCue}</p>
               </div>
-              <code className="mt-3 block truncate rounded-lg border border-line/70 bg-raised px-2 py-1 text-[0.68rem] text-fg-3">
+              <code className="mt-3 block truncate rounded-lg border border-line/70 bg-raised px-2 py-1 text-xs text-fg-3">
                 {stage.codeRef}
               </code>
             </button>
@@ -187,12 +187,12 @@ function SeminarStaticStagePreview({
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/30 bg-card px-4 py-3">
         <div className="min-w-0 flex-1">
-          <p className="text-[0.72rem] font-extrabold text-accent">
+          <p className="text-xs font-extrabold text-accent">
             발표 한 줄 요약 · 현재 단계: {activeStage.label}
           </p>
           <p className="mt-0.5 break-keep text-sm font-bold leading-6 text-fg">{chapter.presenterOneLiner}</p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-panel px-2.5 py-1.5 font-mono text-[0.72rem] text-fg-3">
+        <span className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-panel px-2.5 py-1.5 font-mono text-xs text-fg-3">
           <FileCode2 size={14} aria-hidden="true" />
           <span className="max-w-[16rem] truncate">{chapter.sourcePaths[0]}</span>
         </span>
@@ -363,18 +363,18 @@ export function TechSeminarRemotionShowcase({
         <div className="grid gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <span className="eyebrow text-accent">REMOTION ARCHITECTURE MOTION</span>
-            <span className="inline-flex items-center rounded-full border border-line bg-card px-2.5 py-0.5 text-[0.72rem] font-bold text-fg-2">
+            <span className="inline-flex items-center rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-bold text-fg-2">
               5개 챕터 · 60초 · 30fps
             </span>
             {reducedMotion ? (
-              <span className="inline-flex items-center rounded-full border border-good/35 bg-good/10 px-2.5 py-0.5 text-[0.72rem] font-bold text-good">
+              <span className="inline-flex items-center rounded-full border border-good/35 bg-good/10 px-2.5 py-0.5 text-xs font-bold text-good">
                 동작 줄이기 적용됨 (정적 단계 모드)
               </span>
             ) : null}
           </div>
           <h3
             id="seminar-remotion-title"
-            className="text-balance break-keep text-2xl font-black tracking-tight text-fg sm:text-3xl"
+            className="text-balance break-keep text-2xl font-bold tracking-tight text-fg sm:text-3xl"
           >
             발표 화면용 인터랙티브 아키텍처 모션 도식
           </h3>
@@ -389,7 +389,7 @@ export function TechSeminarRemotionShowcase({
           <button
             type="button"
             onClick={handleTogglePlay}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-black text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-bold text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
           >
             {fallbackReason ? (
               <>
@@ -456,13 +456,13 @@ export function TechSeminarRemotionShowcase({
                   : "border-line bg-card text-fg-2 hover:border-accent/45 hover:text-fg",
               )}
             >
-              <span className="flex w-full items-center justify-between gap-2 text-[0.7rem] font-extrabold opacity-85">
+              <span className="flex w-full items-center justify-between gap-2 text-xs font-extrabold opacity-85">
                 <span>0{chapter.order}</span>
                 <span className="font-mono tabular-nums">
                   {formatSeminarTimestamp(chapter.startFrame, SEMINAR_REMOTION_FPS)}
                 </span>
               </span>
-              <span className="mt-0.5 truncate text-sm font-black">{chapter.shortLabel}</span>
+              <span className="mt-0.5 truncate text-sm font-bold">{chapter.shortLabel}</span>
             </button>
           );
         })}
@@ -572,7 +572,7 @@ export function TechSeminarRemotionShowcase({
                 )}
               >
                 <span>{stage.label}</span>
-                <span className="font-mono text-[0.68rem] opacity-70">{endOffsetSec}s</span>
+                <span className="font-mono text-xs opacity-70">{endOffsetSec}s</span>
               </button>
             );
           })}
@@ -582,7 +582,7 @@ export function TechSeminarRemotionShowcase({
           <button
             type="button"
             onClick={() => onSelectRecipe(activeChapter.relatedRecipeId)}
-            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-accent/40 bg-accent-soft/50 px-3.5 py-2 text-xs font-black text-accent transition-colors hover:bg-accent hover:text-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-accent/40 bg-accent-soft/50 px-3.5 py-2 text-xs font-bold text-accent transition-colors hover:bg-accent hover:text-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
           >
             연관 실무 레시피 보기
             <ArrowDownRight size={15} aria-hidden="true" />

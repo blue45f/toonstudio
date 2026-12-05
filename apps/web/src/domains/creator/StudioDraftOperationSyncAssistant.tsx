@@ -391,9 +391,9 @@ export function StudioDraftOperationSyncAssistant({
       {pendingCount > 0 ? (
         <span
           className={cn(
-            "rounded-full border border-current/20 px-1.5 py-0.5 text-[0.62rem] tabular-nums opacity-85",
+            "rounded-full border border-current/20 px-1.5 py-0.5 text-xs tabular-nums opacity-85",
             // 상단 바에서는 개수 배지가 폭을 바꾸지 않게 칩 모서리에 겹쳐 얹는다.
-            inline && "absolute -right-1.5 -top-1.5 z-10 bg-panel px-1 py-0 text-[0.58rem] leading-4 opacity-100 shadow-sm",
+            inline && "absolute -right-1.5 -top-1.5 z-10 bg-panel px-1 py-0 text-xs leading-4 opacity-100 shadow-sm",
           )}
         >
           {pendingCount.toLocaleString("ko-KR")}

@@ -53,7 +53,7 @@ export function BoardQuickAdd({ open, onOpenChange, processes, defaultProcess, d
       >
         <Plus className="size-4" aria-hidden="true" />
         {bt("카드 추가", "Add a card")}
-        <kbd aria-hidden="true" className="ml-1 rounded border border-line bg-raised px-1.5 text-[0.6875rem] text-fg-3">C</kbd>
+        <kbd aria-hidden="true" className="ml-1 rounded border border-line bg-raised px-1.5 text-xs text-fg-3">C</kbd>
       </button>
     );
   }
@@ -127,7 +127,7 @@ export function BoardQuickAdd({ open, onOpenChange, processes, defaultProcess, d
           <X className="size-4" aria-hidden="true" />
         </button>
       </div>
-      <p className="mt-2 text-[0.6875rem] leading-5 text-fg-3">
+      <p className="mt-2 text-xs leading-5 text-fg-3">
         {contextLabel ? <span className="mr-1 font-semibold text-fg-2">{contextLabel} ·</span> : null}
         {bt("Enter로 추가 · Shift+Enter 줄바꿈 · 여러 줄을 붙여 넣으면 카드가 여러 장 만들어져요. 새 카드는 항상 '초안'으로 시작해요.", "Enter to add · Shift+Enter for a new line · paste several lines to create several cards. New cards always start as drafts.")}
       </p>

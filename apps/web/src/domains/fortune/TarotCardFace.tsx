@@ -34,7 +34,7 @@ export function TarotCardFace({ card, className }: TarotCardFaceProps) {
   return (
     <Card3D maxTilt={reducedMotion ? 0 : 14} scale={reducedMotion ? 1 : 1.04} className={className}>
       <div
-        className="relative flex aspect-[2/3] flex-col justify-between overflow-hidden rounded-2xl p-3 text-center"
+        className="relative flex aspect-[2/3] flex-col justify-between overflow-hidden rounded-2xl bg-scrim p-3 text-center"
       style={{
         backgroundImage: tarotFaceGradient(visual.hue),
         border: `2px solid ${accent}`,
@@ -78,7 +78,7 @@ export function TarotCardFace({ card, className }: TarotCardFaceProps) {
         <span className="font-display text-sm font-extrabold tracking-widest" style={{ color: accent }}>
           {visual.roman}
         </span>
-        <span className="mt-0.5 block font-display text-[9px] font-bold uppercase tracking-[0.2em] text-white/70">
+        <span className="mt-0.5 block font-display text-xs font-bold uppercase tracking-[0.2em] text-on-scrim/70">
           {card.nameEn}
         </span>
       </div>
@@ -102,11 +102,11 @@ export function TarotCardFace({ card, className }: TarotCardFaceProps) {
         className="relative z-10 border-t pt-2"
         style={{ borderColor: `${accent}40`, background: showArt ? "rgba(0,0,0,0.38)" : undefined }}
       >
-        <span className="block font-serif text-lg font-extrabold text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
+        <span className="block font-serif text-lg font-extrabold text-on-scrim drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
           {card.name}
         </span>
         <span
-          className="mx-auto mt-1 inline-block rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider"
+          className="mx-auto mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-bold uppercase tracking-wider"
           style={{ background: "rgba(0,0,0,0.45)", color: accent }}
         >
           {reversed ? "역방향 · Reversed" : "정방향 · Upright"}
@@ -115,7 +115,7 @@ export function TarotCardFace({ card, className }: TarotCardFaceProps) {
           {card.keywords.slice(0, 3).map((kw, i) => (
             <span
               key={i}
-              className="rounded px-1.5 py-0.5 text-[9px] text-white/85"
+              className="rounded px-1.5 py-0.5 text-xs text-on-scrim/85"
               style={{ background: "rgba(0,0,0,0.5)", border: `1px solid ${accent}30` }}
             >
               #{kw}

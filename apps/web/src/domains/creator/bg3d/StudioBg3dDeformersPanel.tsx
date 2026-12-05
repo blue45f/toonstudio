@@ -1,4 +1,4 @@
-import { Move3d, Sparkles } from "lucide-react";
+import { Move3d, Compass } from "lucide-react";
 import React, { useMemo, useState } from "react";
 
 import {
@@ -106,7 +106,7 @@ export function StudioBg3dDeformersPanel({
           <Move3d className="size-4 text-accent" />
           <span>3D 절차적 디포머 (Mesh Deformers)</span>
         </div>
-        <span className="rounded bg-accent/15 px-1.5 py-0.5 font-mono text-[0.68rem] text-accent font-semibold">
+        <span className="rounded bg-accent/15 px-1.5 py-0.5 font-mono text-xs text-accent font-semibold">
           {axis.toUpperCase()}축 기준
         </span>
       </div>
@@ -130,8 +130,8 @@ export function StudioBg3dDeformersPanel({
                 : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg"
             }`}
           >
-            <span className="text-[0.72rem] leading-tight">{item.label}</span>
-            <span className="mt-0.5 text-[0.62rem] text-fg-3 line-clamp-1">{item.desc}</span>
+            <span className="text-xs leading-tight">{item.label}</span>
+            <span className="mt-0.5 text-xs text-fg-3 line-clamp-1">{item.desc}</span>
           </button>
         ))}
       </div>
@@ -139,7 +139,7 @@ export function StudioBg3dDeformersPanel({
       {/* Deformation Parameters */}
       <div className="flex flex-col gap-2 rounded-lg border border-line bg-card p-2.5">
         <div className="flex items-center justify-between">
-          <span className="text-[0.68rem] text-fg-2">변형 강도 (Strength / Angle):</span>
+          <span className="text-xs text-fg-2">변형 강도 (Strength / Angle):</span>
           <div className="flex items-center gap-2">
             <input
               type="range"
@@ -158,14 +158,14 @@ export function StudioBg3dDeformersPanel({
         </div>
 
         <div className="flex items-center justify-between pt-1">
-          <span className="text-[0.68rem] text-fg-2">변형 기준 축 (Deform Axis):</span>
+          <span className="text-xs text-fg-2">변형 기준 축 (Deform Axis):</span>
           <div className="flex gap-1">
             {(["x", "y", "z"] as const).map((a) => (
               <button
                 key={a}
                 type="button"
                 onClick={() => handleAxisSelect(a)}
-                className={`w-7 rounded py-0.5 font-mono text-[0.68rem] font-bold uppercase transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none ${
+                className={`w-7 rounded py-0.5 font-mono text-xs font-bold uppercase transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none ${
                   axis === a
                     ? "bg-accent text-on-accent"
                     : "border border-line bg-raised text-fg-2 hover:text-fg"
@@ -184,10 +184,10 @@ export function StudioBg3dDeformersPanel({
         data-testid="bg3d-csg-boolean-section"
       >
         <div className="flex items-center justify-between">
-          <span className="text-[0.7rem] font-bold text-fg">CSG 불리언 & 클레이 블렌드 연산</span>
+          <span className="text-xs font-bold text-fg">CSG 불리언 & 클레이 블렌드 연산</span>
           <span
             data-testid="bg3d-csg-plan-readout"
-            className="font-mono text-[0.64rem] text-accent"
+            className="font-mono text-xs text-accent"
           >
             {csgPlan.estimatedTriangles}삼각형 · {csgPlan.estimatedVertices}정점 ·{" "}
             {csgPlan.isManifold ? "매니폴드" : "비매니폴드"}
@@ -221,7 +221,7 @@ export function StudioBg3dDeformersPanel({
                 });
                 onApplyCsgBooleanPlan?.(nextPlan);
               }}
-              className={`rounded border px-2 py-1 text-left text-[0.66rem] transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none ${
+              className={`rounded border px-2 py-1 text-left text-xs transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none ${
                 csgOperation === op.id
                   ? "border-accent bg-accent/10 font-bold text-accent"
                   : "border-line bg-raised/50 text-fg-2 hover:text-fg"
@@ -232,7 +232,7 @@ export function StudioBg3dDeformersPanel({
           ))}
         </div>
         {csgOperation === "smooth-clay-blend" ? (
-          <div className="flex items-center justify-between text-[0.65rem] text-fg-3">
+          <div className="flex items-center justify-between text-xs text-fg-3">
             <span>클레이 블렌드 반경: {clayBlendRadius.toFixed(2)}m</span>
             <input
               type="range"
@@ -258,9 +258,9 @@ export function StudioBg3dDeformersPanel({
             maxBound: 1.0,
           })
         }
-        className="flex items-center justify-center gap-1.5 rounded-lg bg-accent py-2 text-[0.72rem] font-bold text-on-accent shadow-sm transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none hover:bg-accent/90"
+        className="flex items-center justify-center gap-1.5 rounded-lg bg-accent py-2 text-xs font-bold text-on-accent shadow-sm transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none hover:bg-accent/90"
       >
-        <Sparkles className="size-3.5" />
+        <Compass className="size-3.5" />
         <span>선택 3D 메쉬에 디포머 변형 적용</span>
       </button>
     </div>

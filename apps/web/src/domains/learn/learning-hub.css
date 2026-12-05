@@ -3,32 +3,42 @@
 .learn-path-page { padding-bottom: 40px; }
 .learn-skip-link {
   position: absolute;
-  z-index: 20;
-  left: 24px;
-  top: 8px;
   width: 1px;
   height: 1px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
   margin: -1px;
+  border: 0;
   overflow: hidden;
+  clip: rect(0, 0, 0, 0);
   clip-path: inset(50%);
   white-space: nowrap;
   pointer-events: none;
-  transform: translateY(-180%);
-  background: var(--learn-fg);
-  color: var(--learn-bg) !important;
-  padding: 10px 14px;
-  border-radius: 8px;
-  font-weight: 700;
 }
 .learn-skip-link:focus,
 .learn-skip-link:focus-visible {
+  position: fixed;
+  z-index: 1000;
+  top: 8px;
+  left: 8px;
+  display: inline-flex;
+  align-items: center;
   width: auto;
   height: auto;
+  min-height: 44px;
   margin: 0;
+  padding: 10px 14px;
   overflow: visible;
+  clip: auto;
   clip-path: none;
   pointer-events: auto;
-  transform: translateY(0);
+  transform: none;
+  border-radius: 8px;
+  background: var(--learn-fg);
+  color: var(--learn-bg) !important;
+  font-weight: 700;
+  text-decoration: none;
 }
 .learn-hub-hero {
   position: relative;
@@ -423,7 +433,8 @@
   .learn-path-side { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
-  .learn-skip-link { left: 16px; }
+  .learn-skip-link:focus,
+  .learn-skip-link:focus-visible { left: 12px; }
   .learn-hub-hero { padding: 22px 18px; }
   .learn-dashboard-card { padding: 19px; }
   .learn-dashboard-heading { align-items: center; }

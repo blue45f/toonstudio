@@ -1,4 +1,4 @@
-import { AlertTriangle, CalendarClock, CheckCircle2, ChevronDown, ChevronRight, Sparkles } from "lucide-react";
+import { AlertTriangle, CalendarClock, CheckCircle2, ChevronDown, ChevronRight, Compass } from "lucide-react";
 import { Suspense, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -96,13 +96,13 @@ export function ProductionStageDeadlinePlan({
         <p className="flex items-center gap-1.5 text-xs font-bold text-fg">
           <CalendarClock className="size-3.5 text-fg-3" aria-hidden="true" />
           게시 역산 일정
-          <span className="rounded-full border border-line bg-card px-2 py-0.5 text-[0.625rem] font-bold text-fg-2">
+          <span className="rounded-full border border-line bg-card px-2 py-0.5 text-xs font-bold text-fg-2">
             {RELEASE_SOURCE_LABELS[plan.releaseSource]}
           </span>
         </p>
         <div className="flex items-center gap-2">
           {plan.bufferDays !== null ? (
-            <span className={cn("text-xs font-black", warning ? "text-warn" : "text-fg")}>
+            <span className={cn("text-xs font-bold", warning ? "text-warn" : "text-fg")}>
               버퍼 {plan.bufferDays}일
             </span>
           ) : null}
@@ -136,7 +136,7 @@ export function ProductionStageDeadlinePlan({
           >
             <div className="min-w-0">
               <p className="truncate text-xs font-bold text-fg">{stage.label}</p>
-              <p className="mt-0.5 text-[0.6875rem] text-fg-3">
+              <p className="mt-0.5 text-xs text-fg-3">
                 권장 {formatDate(stage.recommendedDueAt)}
                 {stage.daysUntilRecommended !== null && !stage.done ? ` · ${relativeDays(stage.daysUntilRecommended)}` : ""}
                 {stage.driftDays !== null && stage.driftDays !== 0
@@ -145,7 +145,7 @@ export function ProductionStageDeadlinePlan({
               </p>
             </div>
             <span className={cn(
-              "shrink-0 rounded-full border px-1.5 py-0.5 text-[0.625rem] font-bold",
+              "shrink-0 rounded-full border px-1.5 py-0.5 text-xs font-bold",
               STAGE_STATUS_STYLES[stage.status],
             )}>
               {STAGE_STATUS_LABELS[stage.status]}
@@ -162,7 +162,7 @@ export function ProductionStageDeadlinePlan({
       >
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-xs font-bold text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
           <span className="flex min-w-0 items-center gap-2">
-            <Sparkles className="size-4 shrink-0 text-accent" aria-hidden="true" />
+            <Compass className="size-4 shrink-0 text-accent" aria-hidden="true" />
             <span className="min-w-0 [word-break:keep-all]">
               7대 직군별 AI 특화 자동화 · 6대 작가 노가다 박멸 보정 스위트
             </span>

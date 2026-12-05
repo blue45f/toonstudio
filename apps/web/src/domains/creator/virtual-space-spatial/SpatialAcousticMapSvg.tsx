@@ -144,7 +144,7 @@ export function SpatialAcousticMapSvg({
               x={(x1 + x2) / 2}
               y={(y1 + y2) / 2 - 6}
               textAnchor="middle"
-              className={wall.active ? "fill-warn text-[10px] font-bold" : "fill-fg-3 text-[10px]"}
+              className={wall.active ? "fill-warn text-xs font-bold" : "fill-fg-3 text-xs"}
             >
               {wall.active ? `-${wall.occlusionDb}dB` : "개방"}
             </text>
@@ -188,14 +188,14 @@ export function SpatialAcousticMapSvg({
               }
               strokeWidth={2}
             />
-            <text x={px} y={py + 3} textAnchor="middle" className="fill-fg text-[10px] font-bold">
+            <text x={px} y={py + 3} textAnchor="middle" className="fill-fg text-xs font-bold">
               {peer.displayNameKo}
             </text>
             <text
               x={px}
               y={py + 24}
               textAnchor="middle"
-              className="fill-fg-2 text-[9px] font-semibold"
+              className="fill-fg-2 text-xs font-semibold"
             >
               {formatStereoPanKo(evalMix.stereoPan)} · {evalMix.distanceM.toFixed(1)}m
               {isOccluded ? ` · -${evalMix.occlusionDb}dB` : ""}
@@ -217,7 +217,7 @@ export function SpatialAcousticMapSvg({
           x={toSvgX(listener.position.x)}
           y={toSvgY(listener.position.z) + 4}
           textAnchor="middle"
-          className="fill-on-accent text-[11px] font-bold"
+          className="fill-on-accent text-xs font-bold"
         >
           나
         </text>

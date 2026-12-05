@@ -2,7 +2,7 @@ import "../studio-3d-ui/studio-3d-reference-workspace.css";
 // The legacy editor still reuses one mutable host object. Keep this shell out of React Compiler
 // memoization until the remaining document/session controllers stop mutating that identity.
 
-import { SlidersHorizontal, Sparkles, X } from "lucide-react";
+import { SlidersHorizontal, Compass, X } from "lucide-react";
 import { useCallback, useMemo, useReducer, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useInRouterContext } from "react-router-dom";
@@ -434,7 +434,7 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
                 className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-2 text-xs font-bold whitespace-nowrap text-fg-2 hover:text-fg aria-pressed:bg-accent-soft aria-pressed:text-fg sm:px-3"
                 onClick={() => setExperienceMode("simple")}
               >
-                <Sparkles size={12} className="mr-1 hidden sm:inline" aria-hidden />
+                <Compass size={12} className="mr-1 hidden sm:inline" aria-hidden />
                 <span className="hidden sm:inline">장면 도우미</span>
                 <span className="sm:hidden">간편</span>
               </button>

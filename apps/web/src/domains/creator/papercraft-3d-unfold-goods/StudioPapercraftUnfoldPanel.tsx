@@ -269,13 +269,13 @@ export function StudioPapercraftUnfoldPanel(props: StudioPapercraftUnfoldPanelPr
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent [word-break:keep-all]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent [word-break:keep-all]">
               <Scissors className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {pick("3D→2D 칼선 전개도", "3D-to-2D Dieline Unfold")}
             </span>
             <span
               data-testid="papercraft-pair-integrity-badge"
-              className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2.5 py-0.5 text-[11px] font-semibold text-good tabular-nums [word-break:keep-all]"
+              className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2.5 py-0.5 text-xs font-semibold text-good tabular-nums [word-break:keep-all]"
             >
               <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {pick(
@@ -285,7 +285,7 @@ export function StudioPapercraftUnfoldPanel(props: StudioPapercraftUnfoldPanelPr
             </span>
             <span
               data-testid="papercraft-difficulty-badge"
-              className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tabular-nums [word-break:keep-all] ${difficultyBadgeClass(dieline.assemblyDifficulty)}`}
+              className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums [word-break:keep-all] ${difficultyBadgeClass(dieline.assemblyDifficulty)}`}
             >
               {`${isEn ? dieline.assemblyDifficultyLabelEn : dieline.assemblyDifficultyLabelKo} · ${pick(`약 ${dieline.estimatedAssemblyMinutes}분`, `~${dieline.estimatedAssemblyMinutes} min`)}`}
             </span>
@@ -334,7 +334,7 @@ export function StudioPapercraftUnfoldPanel(props: StudioPapercraftUnfoldPanelPr
             <Box className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             {pick("5종 웹툰 굿즈 · 배경 3D 로우폴리 프리셋", "5 Webtoon Goods & Diorama Low-Poly Presets")}
           </h3>
-          <span className="text-[11px] text-fg-3 [word-break:keep-all]">
+          <span className="text-xs text-fg-3 [word-break:keep-all]">
             {isEn ? activePreset.goodsUseEn : activePreset.goodsUseKo}
           </span>
         </div>
@@ -354,11 +354,11 @@ export function StudioPapercraftUnfoldPanel(props: StudioPapercraftUnfoldPanelPr
                 }`}
               >
                 <div className="flex w-full items-center justify-between gap-1.5">
-                  <span className="text-[10px] font-semibold text-fg-3">{isEn ? preset.categoryEn : preset.categoryKo}</span>
-                  <span className="font-mono text-[10px] font-semibold text-fg-2 tabular-nums">{`${preset.recommendedPaperWeight}gsm`}</span>
+                  <span className="text-xs font-semibold text-fg-3">{isEn ? preset.categoryEn : preset.categoryKo}</span>
+                  <span className="font-mono text-xs font-semibold text-fg-2 tabular-nums">{`${preset.recommendedPaperWeight}gsm`}</span>
                 </div>
                 <span className="text-xs font-bold text-fg">{isEn ? preset.nameEn : preset.nameKo}</span>
-                <span className="text-[11px] leading-snug text-fg-2">{isEn ? preset.taglineEn : preset.taglineKo}</span>
+                <span className="text-xs leading-snug text-fg-2">{isEn ? preset.taglineEn : preset.taglineKo}</span>
               </button>
             );
           })}
@@ -408,7 +408,7 @@ export function StudioPapercraftUnfoldPanel(props: StudioPapercraftUnfoldPanelPr
                 </button>
               ))}
             </div>
-            <p data-testid="papercraft-compensation-note" className="text-[11px] text-fg-2 [word-break:keep-all]">
+            <p data-testid="papercraft-compensation-note" className="text-xs text-fg-2 [word-break:keep-all]">
               {`${pick("접힘 공차", "Allowance")} +${dieline.paperCompensation.foldAllowanceMm}mm · ${pick("풀칠 탭", "Tab")} ${dieline.paperCompensation.tabWidthMm}mm · ${
                 isEn ? dieline.paperCompensation.scoringNoteEn : dieline.paperCompensation.scoringNoteKo
               }`}
@@ -458,7 +458,7 @@ export function StudioPapercraftUnfoldPanel(props: StudioPapercraftUnfoldPanelPr
 
           <div className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2">
             <div>
-              <label htmlFor={`${uid}-scale`} className="flex items-center justify-between text-[11px] font-medium text-fg-2 [word-break:keep-all]">
+              <label htmlFor={`${uid}-scale`} className="flex items-center justify-between text-xs font-medium text-fg-2 [word-break:keep-all]">
                 <span>{pick("출력 스케일 배율", "Print Scale")}</span>
                 <span data-testid="papercraft-scale-readout" className="font-mono font-bold text-fg tabular-nums">{`${scale.toFixed(2)}x`}</span>
               </label>
@@ -475,7 +475,7 @@ export function StudioPapercraftUnfoldPanel(props: StudioPapercraftUnfoldPanelPr
               />
             </div>
             <div>
-              <label htmlFor={`${uid}-yaw`} className="flex items-center justify-between text-[11px] font-medium text-fg-2 [word-break:keep-all]">
+              <label htmlFor={`${uid}-yaw`} className="flex items-center justify-between text-xs font-medium text-fg-2 [word-break:keep-all]">
                 <span>{pick("입체 시점 회전 (Yaw)", "Preview Orbit Yaw")}</span>
                 <span data-testid="papercraft-yaw-readout" className="font-mono font-bold text-fg tabular-nums">{`${cameraYawDeg}°`}</span>
               </label>
@@ -518,7 +518,7 @@ export function StudioPapercraftUnfoldPanel(props: StudioPapercraftUnfoldPanelPr
                 ))}
               </div>
             ) : (
-              <span className="font-mono text-[11px] text-fg-3 tabular-nums">{`${dieline.paperSpec.widthMm}×${dieline.paperSpec.heightMm}mm`}</span>
+              <span className="font-mono text-xs text-fg-3 tabular-nums">{`${dieline.paperSpec.widthMm}×${dieline.paperSpec.heightMm}mm`}</span>
             )}
           </div>
           <DielineBlueprintSvg dieline={dieline} activePageIndex={safePageIndex} isEn={isEn} />
@@ -529,7 +529,7 @@ export function StudioPapercraftUnfoldPanel(props: StudioPapercraftUnfoldPanelPr
             <h3 className="text-xs font-semibold text-fg [word-break:keep-all]">
               {pick("0°→90° 실시간 접힘 입체 페이퍼 디오라마 프리뷰", "Live 0°→90° Rigid Paper Diorama Preview")}
             </h3>
-            <span className="font-mono text-[11px] text-fg-3 tabular-nums">
+            <span className="font-mono text-xs text-fg-3 tabular-nums">
               {`${pick("조립 높이", "Height")} ${foldPreview.maxElevationMm}mm`}
             </span>
           </div>
@@ -545,25 +545,25 @@ export function StudioPapercraftUnfoldPanel(props: StudioPapercraftUnfoldPanelPr
       {/* 전개도 핵심 지표 & 풀칠 탭 페어 번호 매칭 표 */}
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] text-fg-3 [word-break:keep-all]">{pick("용지 장수 · 활용률", "Sheets · Utilization")}</div>
+          <div className="text-xs text-fg-3 [word-break:keep-all]">{pick("용지 장수 · 활용률", "Sheets · Utilization")}</div>
           <div data-testid="papercraft-metric-pages" className="mt-1 font-mono text-sm font-bold text-fg tabular-nums">
             {`${dieline.totalPages}${pick("쪽", "p")} · ${dieline.paperUtilizationPercent}%`}
           </div>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] text-fg-3 [word-break:keep-all]">{pick("재단선 · 산/골접기", "Cut · Mtn / Val")}</div>
+          <div className="text-xs text-fg-3 [word-break:keep-all]">{pick("재단선 · 산/골접기", "Cut · Mtn / Val")}</div>
           <div data-testid="papercraft-metric-edges" className="mt-1 font-mono text-sm font-bold text-fg tabular-nums">
             {`${dieline.cutEdges.length} · ${dieline.mountainFoldEdges.length}/${dieline.valleyFoldEdges.length}`}
           </div>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] text-fg-3 [word-break:keep-all]">{pick("풀칠 탭 · 공차 보정", "Tabs · Bend Comp")}</div>
+          <div className="text-xs text-fg-3 [word-break:keep-all]">{pick("풀칠 탭 · 공차 보정", "Tabs · Bend Comp")}</div>
           <div data-testid="papercraft-metric-tabs" className="mt-1 font-mono text-sm font-bold text-accent tabular-nums">
             {`${dieline.glueTabs.length}${pick("쌍", "pr")} · +${dieline.paperCompensation.foldAllowanceMm}mm`}
           </div>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] text-fg-3 [word-break:keep-all]">{pick("재단 / 접선 총 길이", "Cut / Fold Length")}</div>
+          <div className="text-xs text-fg-3 [word-break:keep-all]">{pick("재단 / 접선 총 길이", "Cut / Fold Length")}</div>
           <div data-testid="papercraft-metric-lengths" className="mt-1 font-mono text-sm font-bold text-fg tabular-nums">
             {`${Math.round(dieline.totalCutLengthMm)} / ${Math.round(dieline.totalFoldLengthMm)}mm`}
           </div>
@@ -603,7 +603,7 @@ export function StudioPapercraftUnfoldPanel(props: StudioPapercraftUnfoldPanelPr
           {dieline.glueTabs.slice(0, 12).map((tab) => (
             <span
               key={tab.tabId}
-              className="inline-flex items-center gap-1 rounded-md border border-line bg-card px-2 py-1 font-mono text-[11px] text-fg-2 tabular-nums"
+              className="inline-flex items-center gap-1 rounded-md border border-line bg-card px-2 py-1 font-mono text-xs text-fg-2 tabular-nums"
             >
               <strong className="text-accent">{`#${tab.pairNumber}`}</strong>
               <span>{`${tab.hostFaceId}↔${tab.targetFaceId} (${tab.edgeLengthMm}mm)`}</span>
@@ -614,7 +614,7 @@ export function StudioPapercraftUnfoldPanel(props: StudioPapercraftUnfoldPanelPr
         {sourceDrawer !== "closed" ? (
           <pre
             data-testid={sourceDrawer === "svg" ? "papercraft-svg-preview" : "papercraft-json-preview"}
-            className="max-h-56 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] text-fg-2 tabular-nums"
+            className="max-h-56 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs text-fg-2 tabular-nums"
           >
             {sourceText()}
           </pre>

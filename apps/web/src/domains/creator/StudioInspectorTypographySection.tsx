@@ -123,7 +123,7 @@ export function StudioInspectorTypographySection({
     <>
       <StudioInspectorSection sectionId="element.typography" loadingLabel={t("studio.canvas.panelLoading.typographyFont", "글꼴을 여는 중...")}>
         <div className="mt-2">
-          <p className="mb-1 text-[0.6875rem] font-medium text-fg-3">글꼴</p>
+          <p className="mb-1 text-xs font-medium text-fg-3">글꼴</p>
           <StudioPresetFontPreload />
           <div className="flex flex-wrap gap-1">
             {BRAND_KIT_FONTS.map((f) => (
@@ -227,7 +227,7 @@ export function StudioInspectorTypographySection({
         <details className="mt-2.5 rounded-lg border border-line/60 bg-card/45 p-2 [word-break:keep-all]">
           <summary className="flex min-h-11 cursor-pointer items-center justify-between text-xs font-semibold text-fg-2 transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none hover:text-fg">
             <span>장평·자폭 비율</span>
-            <span className="text-[0.68rem] tabular-nums text-fg-3">
+            <span className="text-xs tabular-nums text-fg-3">
               {textBoxStyle.textHorizontalRatio}% × {textBoxStyle.textVerticalRatio}%
             </span>
           </summary>
@@ -503,7 +503,7 @@ export function StudioInspectorTypographySection({
           <details className="mt-2.5 rounded-lg border border-line/60 bg-card/45 p-2 [word-break:keep-all]">
             <summary className="flex min-h-11 cursor-pointer items-center justify-between text-xs font-semibold text-fg-2 transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none hover:text-fg">
               <span>글자 배경 상자</span>
-              <span className="text-[0.68rem] tabular-nums text-fg-3">
+              <span className="text-xs tabular-nums text-fg-3">
                 {textBoxStyle.textBackgroundEnabled
                   ? `${Math.round(textBoxStyle.textBackgroundAlpha * 100)}%`
                   : "꺼짐"}

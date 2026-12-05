@@ -122,7 +122,7 @@ export function StudioCharacterChatPublishSubPanel({
               type="button"
               aria-pressed={dvStep === st.step}
               onClick={() => setDvStep(st.step)}
-              className={`rounded border px-2 py-0.5 text-[0.58rem] font-bold ${
+              className={`rounded border px-2 py-0.5 text-xs font-bold ${
                 dvStep === st.step
                   ? "border-accent bg-accent-soft text-accent"
                   : "border-line bg-card text-fg-2"
@@ -134,7 +134,7 @@ export function StudioCharacterChatPublishSubPanel({
         </div>
 
         <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-          <div className="rounded border border-line bg-card p-2 text-[0.6rem]">
+          <div className="rounded border border-line bg-card p-2 text-xs">
             <strong className="block text-fg">
               17종 AI 챗 모드 & 7종 프롬프트 템플릿 ({DV_PROMPT_TEMPLATE_CATEGORIES.length}종)
             </strong>
@@ -165,7 +165,7 @@ export function StudioCharacterChatPublishSubPanel({
             </div>
           </div>
 
-          <div className="rounded border border-line bg-card p-2 text-[0.6rem]">
+          <div className="rounded border border-line bg-card p-2 text-xs">
             <strong className="block text-fg">
               키워드 반응형 로어북 매칭 ({matchedLore.length}건 발동) & 대화 중 이미지 재생성(5종)
             </strong>
@@ -183,7 +183,7 @@ export function StudioCharacterChatPublishSubPanel({
                   type="button"
                   aria-pressed={dvRegenPreset === p.preset}
                   onClick={() => setDvRegenPreset(p.preset)}
-                  className={`rounded border px-1.5 py-0.5 text-[0.56rem] font-bold ${
+                  className={`rounded border px-1.5 py-0.5 text-xs font-bold ${
                     dvRegenPreset === p.preset
                       ? "border-accent bg-accent-soft text-accent"
                       : "border-line bg-raised text-fg-3"
@@ -193,7 +193,7 @@ export function StudioCharacterChatPublishSubPanel({
                 </button>
               ))}
             </div>
-            <p className="mt-1 truncate font-mono text-[0.55rem] text-fg-3">{dvRegenPrompt}</p>
+            <p className="mt-1 truncate font-mono text-xs text-fg-3">{dvRegenPrompt}</p>
           </div>
         </div>
       </div>
@@ -203,7 +203,7 @@ export function StudioCharacterChatPublishSubPanel({
   return (
     <div className="flex flex-col gap-2" data-testid="tooning-pillar-tb">
       <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-        <div className="rounded border border-line bg-card p-2 text-[0.6rem]">
+        <div className="rounded border border-line bg-card p-2 text-xs">
           <div className="flex items-center justify-between">
             <strong className="text-fg">웹툰 원고 규격 검증기 (JPG · 최대 700px · 5MB/50MB)</strong>
             <span
@@ -227,7 +227,7 @@ export function StudioCharacterChatPublishSubPanel({
             />
           </label>
           {!tbManuscriptReport.valid && tbManuscriptReport.errors[0] ? (
-            <p className="mt-1 text-[0.58rem] font-semibold text-bad">
+            <p className="mt-1 text-xs font-semibold text-bad">
               {tbManuscriptReport.errors[0].messageKo}
             </p>
           ) : null}
@@ -248,7 +248,7 @@ export function StudioCharacterChatPublishSubPanel({
           </label>
         </div>
 
-        <div className="rounded border border-line bg-card p-2 text-[0.6rem]">
+        <div className="rounded border border-line bg-card p-2 text-xs">
           <strong className="block text-fg">
             웹소설 회차 검증 ({tbNovelValidation.charCount.toLocaleString()} / 15,000자) & 뷰어 설정
           </strong>

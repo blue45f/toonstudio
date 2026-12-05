@@ -398,7 +398,7 @@ export function StudioInspectorNavigator({
               <span className="min-w-0 truncate" title={summary}>{summary}</span>
             </StudioContextPill>
           </div>
-          <p data-studio-inspector-description="true" className="mt-0.5 truncate text-[0.6875rem] text-fg-3 lg:sr-only">
+          <p data-studio-inspector-description="true" className="mt-0.5 truncate text-xs text-fg-3 lg:sr-only">
             {copy("panelHint")}
           </p>
         </div>
@@ -434,7 +434,7 @@ export function StudioInspectorNavigator({
             data-inspector-control-id="panel.chrome.search"
             data-studio-inspector-search-trigger="true"
             className={cn(
-              "inline-flex size-11 shrink-0 items-center justify-center gap-1 rounded-lg border border-line text-[0.6875rem] font-semibold text-fg-2 transition-colors duration-150 hover:border-line-strong hover:bg-raised hover:text-fg lg:hidden",
+              "inline-flex size-11 shrink-0 items-center justify-center gap-1 rounded-lg border border-line text-xs font-semibold text-fg-2 transition-colors duration-150 hover:border-line-strong hover:bg-raised hover:text-fg lg:hidden",
               tabFocusClass
             )}
           >
@@ -522,12 +522,12 @@ export function StudioInspectorNavigator({
           <div className="mb-2 flex items-start justify-between gap-2">
             <div className="min-w-0">
               <p className="text-xs font-bold text-fg">{copy("options")}</p>
-              <p className="mt-0.5 text-[0.6875rem] leading-relaxed text-fg-3">
+              <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
                 {copy("optionsHint")}
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-1">
-              <span className="rounded-full bg-accent-soft px-1.5 py-0.5 text-[0.6875rem] font-bold tabular-nums text-accent">
+              <span className="rounded-full bg-accent-soft px-1.5 py-0.5 text-xs font-bold tabular-nums text-accent">
                 {panelState.visiblePrimaryTabs.length}/{STUDIO_INSPECTOR_PRIMARY_TABS.length}
               </span>
               <button
@@ -549,7 +549,7 @@ export function StudioInspectorNavigator({
             </div>
           </div>
           <fieldset className="m-0 min-w-0 border-0 p-0">
-            <legend className="mb-1 text-[0.6875rem] font-semibold text-fg-2">
+            <legend className="mb-1 text-xs font-semibold text-fg-2">
               {copy("visibleTabs")}
             </legend>
             <div className="grid grid-cols-3 gap-1">
@@ -579,7 +579,7 @@ export function StudioInspectorNavigator({
                     data-inspector-control-id={`panel.chrome.visible.${tabId}`}
                     data-studio-inspector-tab-visibility={tabId}
                     className={cn(
-                      "flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-md border px-1 text-[0.6875rem] font-semibold transition-colors",
+                      "flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-md border px-1 text-xs font-semibold transition-colors",
                       visible
                         ? "border-accent/45 bg-accent-soft text-accent"
                         : "border-line bg-panel text-fg-3 hover:bg-raised hover:text-fg",
@@ -614,7 +614,7 @@ export function StudioInspectorNavigator({
           >
             <span className="min-w-0">
               <span className="block truncate text-xs font-semibold">{copy("compactTabs")}</span>
-              <span className="block truncate text-[0.6875rem] text-fg-3">
+              <span className="block truncate text-xs text-fg-3">
                 {copy("compactTabsHint")}
               </span>
             </span>
@@ -639,14 +639,14 @@ export function StudioInspectorNavigator({
           >
             <span className="min-w-0">
               <span className="block truncate text-xs font-semibold">{copy("dockSide")}</span>
-              <span className="block truncate text-[0.6875rem] text-fg-3">
+              <span className="block truncate text-xs text-fg-3">
                 {copy("dockSideHint")}
               </span>
             </span>
             <SwitchIndicator checked={dockSide === "left"} />
           </button>
           <div className="mt-2 flex items-center justify-between gap-2 border-t border-line/60 pt-2">
-            <p className="min-w-0 text-[0.6875rem] leading-relaxed text-fg-3">
+            <p className="min-w-0 text-xs leading-relaxed text-fg-3">
               {copy("hiddenSearchHint")}
             </p>
             <button
@@ -658,7 +658,7 @@ export function StudioInspectorNavigator({
               data-inspector-priority="chrome"
               data-inspector-control-id="panel.chrome.reset"
               className={cn(
-                "inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md border border-line bg-panel px-2 text-[0.6875rem] font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg",
+                "inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md border border-line bg-panel px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg",
                 tabFocusClass,
               )}
             >
@@ -676,10 +676,10 @@ export function StudioInspectorNavigator({
           className="mb-2 flex min-w-0 items-center gap-2 rounded-lg border border-accent/35 bg-accent-soft/55 px-2 py-1.5"
         >
           <Pin size={13} fill="currentColor" className="shrink-0 text-accent" aria-hidden />
-          <span className="shrink-0 text-[0.6875rem] font-bold text-accent">
+          <span className="shrink-0 text-xs font-bold text-accent">
             {copy("pinned")}
           </span>
-          <span className="min-w-0 truncate text-[0.6875rem] text-fg-3">
+          <span className="min-w-0 truncate text-xs text-fg-3">
             {copy("pinnedHint")}
           </span>
         </div>
@@ -704,12 +704,12 @@ export function StudioInspectorNavigator({
               <span className="block truncate text-xs font-bold text-fg">
                 {hasSelection ? `${selectionSummary} 설정` : copy("currentTool")}
               </span>
-              <span className="block truncate text-[0.6875rem] text-fg-3">
+              <span className="block truncate text-xs text-fg-3">
                 {hasSelection ? copy("openTargetSelection") : copy("openTargetTool")}
               </span>
             </span>
           </span>
-          <span className="shrink-0 text-[0.6875rem] font-bold text-accent">{copy("openTarget")}</span>
+          <span className="shrink-0 text-xs font-bold text-accent">{copy("openTarget")}</span>
         </button>
       ) : null}
 
@@ -725,14 +725,14 @@ export function StudioInspectorNavigator({
             >
               {copy("publishTitle")}
             </p>
-            <p className="truncate text-[0.6875rem] text-fg-3">{copy("publishHint")}</p>
+            <p className="truncate text-xs text-fg-3">{copy("publishHint")}</p>
           </div>
           <button
             type="button"
             onClick={() => navigate({ primary: "properties" })}
             data-inspector-priority="chrome"
             className={cn(
-              "inline-flex min-h-11 min-w-11 shrink-0 items-center gap-1 rounded-md border border-line bg-card px-2 text-[0.6875rem] font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg",
+              "inline-flex min-h-11 min-w-11 shrink-0 items-center gap-1 rounded-md border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg",
               tabFocusClass,
             )}
           >
@@ -782,7 +782,7 @@ export function StudioInspectorNavigator({
               onClick={() => navigate({ primary: tabId })}
               onKeyDown={moveTabFocus}
               className={cn(
-                "relative flex min-h-11 min-w-0 items-center justify-center rounded-md px-0.5 text-[0.6875rem] font-semibold transition-colors duration-150",
+                "relative flex min-h-11 min-w-0 items-center justify-center rounded-md px-0.5 text-xs font-semibold transition-colors duration-150",
                 panelState.compactPrimaryTabs ? "flex-row gap-0" : "flex-col gap-px",
                 active
                   ? "bg-raised text-fg shadow-sm ring-1 ring-accent/25"
@@ -801,7 +801,7 @@ export function StudioInspectorNavigator({
                 />
               ) : null}
               {tabId === "layers" && normalizedLayerCount > 0 ? (
-                <span aria-hidden="true" className="absolute right-1 top-1 rounded-full bg-accent-soft px-1 text-[0.6875rem] font-bold tabular-nums text-accent">
+                <span aria-hidden="true" className="absolute right-1 top-1 rounded-full bg-accent-soft px-1 text-xs font-bold tabular-nums text-accent">
                   {formatNumber(normalizedLayerCount)}
                 </span>
               ) : null}
@@ -835,7 +835,7 @@ export function StudioInspectorNavigator({
                 onClick={() => navigate({ primary: "properties", image: tab.id })}
                 onKeyDown={moveTabFocus}
                 className={cn(
-                  "inline-flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-lg border px-1.5 text-[0.6875rem] font-semibold transition-colors duration-150 pointer-coarse:min-h-11",
+                  "inline-flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-lg border px-1.5 text-xs font-semibold transition-colors duration-150 pointer-coarse:min-h-11",
                   active
                     ? "border-accent bg-accent-soft text-accent shadow-sm"
                     : "border-line bg-card/60 text-fg-3 hover:border-line-strong hover:bg-raised hover:text-fg-2",
@@ -853,7 +853,7 @@ export function StudioInspectorNavigator({
         <div
           id={imageToolsStatusId}
           role="status"
-          className="mt-1.5 flex min-w-0 items-center gap-1.5 rounded-lg border border-line/70 bg-canvas/45 px-2 py-1.5 text-[0.6875rem] leading-relaxed"
+          className="mt-1.5 flex min-w-0 items-center gap-1.5 rounded-lg border border-line/70 bg-canvas/45 px-2 py-1.5 text-xs leading-relaxed"
         >
           <StudioContextPill tone={imageToolsStatusTone}>
             {imageToolsStatusLabel}
@@ -886,7 +886,7 @@ export function StudioInspectorNavigator({
                 onClick={() => navigate({ primary: "document", document: tab.id })}
                 onKeyDown={moveTabFocus}
                 className={cn(
-                  "inline-flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-lg border px-1.5 text-[0.6875rem] font-semibold transition-colors duration-150 pointer-coarse:min-h-11",
+                  "inline-flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-lg border px-1.5 text-xs font-semibold transition-colors duration-150 pointer-coarse:min-h-11",
                   active
                     ? "border-accent bg-accent-soft text-accent shadow-sm"
                     : "border-line bg-card/60 text-fg-3 hover:border-line-strong hover:bg-raised hover:text-fg-2",

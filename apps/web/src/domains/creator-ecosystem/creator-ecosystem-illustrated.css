@@ -11,7 +11,7 @@
   --color-card: #11182a;
   --color-raised: #1a2339;
   --color-line: #303953;
-  --color-accent: #c4b5fd;
+  --color-accent: oklch(0.70 0.15 215);
   --color-cool: #82deec;
   --color-accent-soft: #9d80ee20;
 }

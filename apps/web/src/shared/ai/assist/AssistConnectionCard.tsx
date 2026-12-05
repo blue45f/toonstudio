@@ -10,7 +10,7 @@
 import "./ai-assist-i18n";
 
 import { formatNumber } from "@toonstudio/core/format";
-import { Eye, EyeOff, ImageIcon, KeyRound, LoaderCircle, ShieldCheck, Sparkles, Trash2 } from "lucide-react";
+import { Eye, EyeOff, ImageIcon, KeyRound, LoaderCircle, ShieldCheck, Compass, Trash2 } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 
 import { useT } from "@/shared/lib/i18n";
@@ -270,7 +270,7 @@ export function AssistConnectionCard() {
     >
       <header className="flex flex-wrap items-start gap-3">
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent/10 text-accent" aria-hidden>
-          <Sparkles size={20} />
+          <Compass size={20} />
         </span>
         <div className="min-w-0 flex-1">
           <h2 id={`${idBase}-title`} className="text-lg font-bold">{t("aiAssist.card.title")}</h2>

@@ -4,7 +4,7 @@ import {
   ChevronDown,
   Image as ImageIcon,
   Mountain,
-  Sparkles,
+  Compass,
   UserRound,
   WandSparkles,
   type LucideIcon,
@@ -81,7 +81,7 @@ export function StudioCanvasStartMethods({
       <header className="studio-canvas-start__header">
         <div className="studio-canvas-start__title">
           <span className="studio-canvas-start__eyebrow">
-            <Sparkles size={12} aria-hidden="true" /> START YOUR SCENE
+            <Compass size={12} aria-hidden="true" /> START YOUR SCENE
           </span>
           <h2 id={headingId}>{bt("첫 장면을 어떻게 시작할까요?", "How do you want to start?")}</h2>
           <p>

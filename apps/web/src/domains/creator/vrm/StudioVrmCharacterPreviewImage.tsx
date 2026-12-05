@@ -144,7 +144,7 @@ export function StudioVrmCharacterPreviewImage({
       {!isDisplayedReady ? (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 animate-pulse bg-gradient-to-br from-white/4 via-white/8 to-transparent"
+          className="pointer-events-none absolute inset-0 animate-pulse bg-gradient-to-br from-on-scrim/4 via-on-scrim/8 to-transparent"
           data-testid="vrm-preview-skeleton"
         />
       ) : null}

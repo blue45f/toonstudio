@@ -13,7 +13,7 @@ import {
   LoaderCircle,
   PaintBucket,
   Palette,
-  Sparkles,
+  Compass,
   Square,
   Waves,
 } from "lucide-react";
@@ -214,7 +214,7 @@ export function StudioProceduralArtisticBrushPanel({
           aria-hidden
           className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-accent/30 bg-accent-soft/45 text-accent"
         >
-          <Sparkles size={17} />
+          <Compass size={17} />
         </span>
         <div className="min-w-0">
           <h3 id={headingId} className="text-sm font-bold tracking-tight text-fg">
@@ -222,7 +222,7 @@ export function StudioProceduralArtisticBrushPanel({
           </h3>
           <p
             id={descriptionId}
-            className="mt-0.5 text-[0.68rem] leading-relaxed text-fg-3"
+            className="mt-0.5 text-xs leading-relaxed text-fg-3"
           >
             정한 기법과 시드로 전용 GPU Worker에서 질감을 렌더링해 새 래스터 레이어로 추가해요. 같은 시드면 늘 같은 결과가 나와요.
           </p>
@@ -230,7 +230,7 @@ export function StudioProceduralArtisticBrushPanel({
       </header>
 
       <fieldset disabled={controlsDisabled} className="min-w-0">
-        <legend className="mb-1.5 text-[0.68rem] font-semibold text-fg-2">
+        <legend className="mb-1.5 text-xs font-semibold text-fg-2">
           질감 기법
         </legend>
         <div
@@ -264,13 +264,13 @@ export function StudioProceduralArtisticBrushPanel({
                   className="sr-only"
                   onChange={() => onTechniqueChange(id)}
                 />
-                <span className="flex items-center gap-1 text-[0.68rem] font-semibold">
+                <span className="flex items-center gap-1 text-xs font-semibold">
                   <Icon size={13} aria-hidden />
                   {label}
                 </span>
                 <span
                   id={techniqueDescriptionId}
-                  className="line-clamp-1 text-[0.56rem] text-fg-3"
+                  className="line-clamp-1 text-xs text-fg-3"
                 >
                   {description}
                 </span>
@@ -281,7 +281,7 @@ export function StudioProceduralArtisticBrushPanel({
       </fieldset>
 
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(7.5rem,0.8fr)] gap-2 max-[340px]:grid-cols-1">
-        <label className="min-w-0 text-[0.68rem] font-semibold text-fg-2">
+        <label className="min-w-0 text-xs font-semibold text-fg-2">
           색상
           <span className="mt-1 flex min-w-0 gap-1.5">
             <span className="relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line bg-card">
@@ -296,7 +296,7 @@ export function StudioProceduralArtisticBrushPanel({
               />
               <span
                 aria-hidden
-                className="pointer-events-none absolute inset-1 rounded-md border border-black/15"
+                className="pointer-events-none absolute inset-1 rounded-md border border-scrim/15"
                 style={{ backgroundColor: color }}
               />
             </span>
@@ -314,7 +314,7 @@ export function StudioProceduralArtisticBrushPanel({
           </span>
         </label>
 
-        <label className="min-w-0 text-[0.68rem] font-semibold text-fg-2">
+        <label className="min-w-0 text-xs font-semibold text-fg-2">
           반복 시드
           <input
             type="number"
@@ -395,7 +395,7 @@ export function StudioProceduralArtisticBrushPanel({
         role="status"
         aria-live="polite"
         className={cn(
-          "flex min-h-11 items-center gap-2 rounded-lg border px-2.5 py-2 text-[0.66rem] leading-relaxed",
+          "flex min-h-11 items-center gap-2 rounded-lg border px-2.5 py-2 text-xs leading-relaxed",
           capabilityStatus === "ready"
             ? "border-good/25 bg-good/8 text-fg-2"
             : capabilityStatus === "unavailable"
@@ -418,7 +418,7 @@ export function StudioProceduralArtisticBrushPanel({
       </div>
 
       {disabled && disabledReason ? (
-        <p className="text-[0.66rem] leading-relaxed text-warn" role="status">
+        <p className="text-xs leading-relaxed text-warn" role="status">
           {disabledReason}
         </p>
       ) : null}
@@ -427,7 +427,7 @@ export function StudioProceduralArtisticBrushPanel({
         <p
           id={errorId}
           role="alert"
-          className="rounded-lg border border-bad/35 bg-bad/10 px-2.5 py-2 text-[0.66rem] leading-relaxed text-bad"
+          className="rounded-lg border border-bad/35 bg-bad/10 px-2.5 py-2 text-xs leading-relaxed text-bad"
         >
           {error}
         </p>
@@ -470,7 +470,7 @@ export function StudioProceduralArtisticBrushPanel({
           {busy ? (
             <LoaderCircle size={14} className="animate-spin" aria-hidden />
           ) : (
-            <Sparkles size={14} aria-hidden />
+            <Compass size={14} aria-hidden />
           )}
           {busy ? r3c07StatusText("studio.panelStatus.r3c07.proceduralBrushPanel.generating", "생성 중…") : "질감 생성"}
         </button>

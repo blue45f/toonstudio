@@ -109,14 +109,14 @@ export function CollabThreadDeepLinkCard({ workId }: { readonly workId: string }
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-center gap-2">
           <MessageSquareWarning className="size-5 text-accent" aria-hidden="true" />
-          <h3 className="text-base font-black text-fg">{bt("알림에서 연 핀 스레드", "Pin thread opened from your inbox")}</h3>
+          <h3 className="text-base font-bold text-fg">{bt("알림에서 연 핀 스레드", "Pin thread opened from your inbox")}</h3>
           {thread ? (
-            <span className={`rounded-full px-2 py-0.5 text-[0.65rem] font-bold ${thread.status === "resolved" ? "bg-good/15 text-good" : "bg-warn/15 text-warn"}`}>
+            <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${thread.status === "resolved" ? "bg-good/15 text-good" : "bg-warn/15 text-warn"}`}>
               {thread.status === "resolved" ? bt("해결됨", "Resolved") : bt("열림", "Open")}
             </span>
           ) : null}
           {anchorLabel ? (
-            <span className="rounded-full bg-raised px-2 py-0.5 text-[0.65rem] font-bold text-fg-2">
+            <span className="rounded-full bg-raised px-2 py-0.5 text-xs font-bold text-fg-2">
               {bt(anchorLabel.ko, anchorLabel.en)}{anchorPage ? ` · ${anchorPage}` : ""}
             </span>
           ) : null}

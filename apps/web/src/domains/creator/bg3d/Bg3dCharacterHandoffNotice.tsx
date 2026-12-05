@@ -23,7 +23,7 @@ export function Bg3dCharacterHandoffNotice({
         type="button"
         disabled={busy}
         onClick={onPlace}
-        className="min-h-11 rounded-lg bg-accent px-3 py-1.5 text-[0.72rem] font-bold text-on-accent"
+        className="min-h-11 rounded-lg bg-accent px-3 py-1.5 text-xs font-bold text-on-accent"
       >
         3D 배경 바닥 배치 · 조명 맞춤
       </button>

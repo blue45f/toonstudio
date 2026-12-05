@@ -81,7 +81,7 @@ export function StudioQuickShapePanel({
               <p className="text-[0.78rem] font-semibold tracking-tight text-fg">
                 {localizeText(t, "스마트 도형", "studio.quickShape.title")}
               </p>
-              <p className="mt-0.5 text-[0.66rem] leading-relaxed text-fg-3">
+              <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
                 {active
                   ? localizeText(
                       t,

@@ -60,7 +60,7 @@ export function EngineeringAtlasMaps({ maps, selected, printing, visibleAtlas, o
       {maps.map(({ map, rows }) => (
         <article key={map.id} className="grid content-start gap-3 rounded-3xl border border-line/70 bg-panel/55 p-5">
           <p className="text-xs font-bold text-accent-2">{bi("지도 항목", "Map rows")} · {rows.length === map.rows.length ? rows.length : `${rows.length}/${map.rows.length}`}</p>
-          <h3 className="break-keep text-lg font-black text-fg">{bi(map.title.ko, map.title.en)}</h3>
+          <h3 className="break-keep text-lg font-bold text-fg">{bi(map.title.ko, map.title.en)}</h3>
           <p className="text-sm leading-7 text-fg-2">{bi(map.intro.ko, map.intro.en)}</p>
           <button type="button" data-atlas-map-choice={map.id} aria-label={`${bi(map.title.ko, map.title.en)} · ${bi("지도 열기", "Open map")}`}
             className="inline-flex min-h-11 scroll-mt-32 scroll-mb-24 items-center justify-between gap-3 rounded-xl border border-line bg-card px-4 text-sm font-bold text-fg focus-visible:ring-2 focus-visible:ring-accent"

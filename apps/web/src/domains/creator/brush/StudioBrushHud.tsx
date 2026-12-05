@@ -382,7 +382,7 @@ export const StudioBrushHud = memo(function StudioBrushHud({
             height: Math.max(3, Math.min(14, strokeWidth / 3)),
           }}
         />
-        <span aria-hidden className="mt-0.5 text-[0.55rem] font-bold tabular-nums text-fg-3">
+        <span aria-hidden className="mt-0.5 text-xs font-bold tabular-nums text-fg-3">
           {strokeWidth}
         </span>
       </StudioInlineScrubber>
@@ -402,7 +402,7 @@ export const StudioBrushHud = memo(function StudioBrushHud({
           className="size-3 rounded-sm bg-fg-2"
           style={{ opacity: Math.max(0.08, brushOpacity) }}
         />
-        <span aria-hidden className="mt-0.5 text-[0.55rem] font-bold tabular-nums text-fg-3">
+        <span aria-hidden className="mt-0.5 text-xs font-bold tabular-nums text-fg-3">
           {opacityPercent}
         </span>
       </StudioInlineScrubber>

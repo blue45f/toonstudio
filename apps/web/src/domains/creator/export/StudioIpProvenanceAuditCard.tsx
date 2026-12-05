@@ -97,7 +97,7 @@ export function StudioIpProvenanceAuditCard({
         <span
           data-testid="provenance-chain-status-badge"
           className={cn(
-            "inline-flex items-center gap-1 rounded px-2 py-0.5 text-[0.62rem] font-bold",
+            "inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs font-bold",
             audit.allStagesVerified ? "bg-good/10 text-good" : "bg-warn/10 text-warn",
           )}
         >
@@ -118,7 +118,7 @@ export function StudioIpProvenanceAuditCard({
         {audit.stages.map((stageItem) => (
           <li
             key={stageItem.stage}
-            className="flex items-center justify-between gap-2 rounded-lg border border-line bg-raised/60 px-2.5 py-1.5 text-[0.62rem]"
+            className="flex items-center justify-between gap-2 rounded-lg border border-line bg-raised/60 px-2.5 py-1.5 text-xs"
           >
             <span className="font-semibold text-fg-2">{stageItem.stage}</span>
             <span
@@ -134,7 +134,7 @@ export function StudioIpProvenanceAuditCard({
       </ul>
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-2">
-        <span className="font-mono text-[0.6rem] text-fg-3">
+        <span className="font-mono text-xs text-fg-3">
           Master Audit: {audit.masterChainAuditHash}
         </span>
         <button
@@ -143,7 +143,7 @@ export function StudioIpProvenanceAuditCard({
             void handleCopyAuditJson();
           }}
           className={cn(
-            "inline-flex items-center gap-1 rounded-lg border border-line bg-raised px-2.5 text-[0.64rem] font-bold text-fg hover:bg-card",
+            "inline-flex items-center gap-1 rounded-lg border border-line bg-raised px-2.5 text-xs font-bold text-fg hover:bg-card",
             STUDIO_EASE,
             STUDIO_FOCUS_RING,
             STUDIO_TOUCH_TARGET,

@@ -12,7 +12,7 @@ import {
   Palette,
   PictureInPicture2,
   SquareSplitHorizontal,
-  WandSparkles,
+  Compass,
 } from "lucide-react";
 import { memo, Suspense, useId, useState, type ComponentProps } from "react";
 
@@ -606,7 +606,7 @@ export const StudioToolBeltCreateModeGroups = memo(function StudioToolBeltCreate
                     !allows("toolbar-ai") && "sr-only"
                   )}
                 >
-                  <WandSparkles
+                  <Compass
                     size={STUDIO_ICON_SIZE.toolCompact}
                     strokeWidth={STUDIO_ICON_STROKE}
                     aria-hidden

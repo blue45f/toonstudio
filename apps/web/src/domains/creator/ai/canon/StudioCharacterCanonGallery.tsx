@@ -59,9 +59,9 @@ function UsageCard({
           {bt("컷", "Panel")} {usage.panelIndex + 1}
         </strong>
         {usage.panelSummary ? (
-          <span className="mt-0.5 block truncate text-[0.65rem] text-fg-2">{usage.panelSummary}</span>
+          <span className="mt-0.5 block truncate text-xs text-fg-2">{usage.panelSummary}</span>
         ) : null}
-        <span className="mt-0.5 block truncate text-[0.62rem] text-fg-3">
+        <span className="mt-0.5 block truncate text-xs text-fg-3">
           {usage.sessionLabel || usage.sessionId} · {formatInjectedAt(usage.injectedAt, locale)}
         </span>
       </span>

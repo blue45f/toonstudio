@@ -72,7 +72,7 @@ function TactileSlider(props: {
         onChange={(event) => props.onChange(Number(event.target.value))}
         className="min-h-11 w-full cursor-pointer accent-accent"
       />
-      <p className="text-[11px] text-fg-3 [word-break:keep-all]">{props.hint}</p>
+      <p className="text-xs text-fg-3 [word-break:keep-all]">{props.hint}</p>
     </div>
   );
 }
@@ -367,7 +367,7 @@ export function StudioAtelierInkOpticalPanel(props: StudioAtelierInkOpticalPanel
       {/* 헤더 + 빠른 동작 */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-raised px-2.5 py-1 text-[11px] font-semibold text-accent [word-break:keep-all]">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-raised px-2.5 py-1 text-xs font-semibold text-accent [word-break:keep-all]">
             <Brush className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             {pick("AtelierInk · ToonCore · SpectrumCompute 광학 질감 엔진", "AtelierInk · ToonCore · SpectrumCompute Optical Grain Engine")}
           </div>
@@ -431,7 +431,7 @@ export function StudioAtelierInkOpticalPanel(props: StudioAtelierInkOpticalPanel
             <Layers className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             {pick("6종 아틀리에 시그니처 화구", "Six AtelierInk Signature Brushes")}
           </h3>
-          <span className="font-mono text-[11px] text-fg-3 tabular-nums">
+          <span className="font-mono text-xs text-fg-3 tabular-nums">
             {`${isEn ? activePreset.paperProfile.nameEn : activePreset.paperProfile.nameKo} · ${activePreset.nibSharpnessDpi} DPI`}
           </span>
         </div>
@@ -454,12 +454,12 @@ export function StudioAtelierInkOpticalPanel(props: StudioAtelierInkOpticalPanel
                     <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: formatOklch(preset.pigmentOklch) }} aria-hidden="true" />
                     {isEn ? preset.nameEn : preset.nameKo}
                   </span>
-                  <span className="font-mono text-[10px] text-fg-3 tabular-nums">
+                  <span className="font-mono text-xs text-fg-3 tabular-nums">
                     {`${preset.defaults.bristleCount}${pick("모", "b")}`}
                   </span>
                 </div>
-                <p className="text-[11px] text-fg-2 [word-break:keep-all]">{isEn ? preset.taglineEn : preset.taglineKo}</p>
-                <span className="font-mono text-[10px] text-accent [word-break:keep-all]">
+                <p className="text-xs text-fg-2 [word-break:keep-all]">{isEn ? preset.taglineEn : preset.taglineKo}</p>
+                <span className="font-mono text-xs text-accent [word-break:keep-all]">
                   {isEn ? preset.mediumCategoryEn : preset.mediumCategoryKo}
                 </span>
               </button>
@@ -475,7 +475,7 @@ export function StudioAtelierInkOpticalPanel(props: StudioAtelierInkOpticalPanel
             <SlidersHorizontal className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             {pick("실시간 화구 물리 · 광학 파라미터", "Live Tactile & Optical Controls")}
           </h3>
-          <span data-testid="roughness-transition-pill" className="inline-flex items-center gap-1 font-mono text-[11px] text-fg-2 tabular-nums">
+          <span data-testid="roughness-transition-pill" className="inline-flex items-center gap-1 font-mono text-xs text-fg-2 tabular-nums">
             <Droplets className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             {pick(
               `거칠기 ${report.wetDryOptical.surfaceRoughness.toFixed(2)} (${WET_SURFACE_ROUGHNESS}→${DRY_SURFACE_ROUGHNESS})`,
@@ -558,12 +558,12 @@ export function StudioAtelierInkOpticalPanel(props: StudioAtelierInkOpticalPanel
               <div key={item.id} data-testid={`root-cause-${item.id}`} className="border-t border-line/60 pt-2 first:border-t-0 first:pt-0">
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="font-semibold text-fg [word-break:keep-all]">{`${item.id}. ${isEn ? item.flawEn : item.flawKo}`}</span>
-                  <span className="font-mono text-[11px] font-bold text-good tabular-nums">
+                  <span className="font-mono text-xs font-bold text-good tabular-nums">
                     {item.resolved ? pick("해결", "Resolved") : pick("점검", "Check")}
                   </span>
                 </div>
-                <p className="text-[11px] text-fg-2 [word-break:keep-all]">{isEn ? item.solutionEn : item.solutionKo}</p>
-                <div className="mt-1 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-fg-3 tabular-nums">
+                <p className="text-xs text-fg-2 [word-break:keep-all]">{isEn ? item.solutionEn : item.solutionKo}</p>
+                <div className="mt-1 flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-fg-3 tabular-nums">
                   <span>{`${pick("구형", "Legacy")}: ${item.legacyMetric}`}</span>
                   <span className="text-accent">{`AtelierInk: ${item.atelierInkMetric}`}</span>
                 </div>
@@ -582,7 +582,7 @@ export function StudioAtelierInkOpticalPanel(props: StudioAtelierInkOpticalPanel
               <div key={axis.id} data-testid={`realism-axis-${axis.id}`} className="space-y-1">
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="font-medium text-fg [word-break:keep-all]">{isEn ? axis.labelEn : axis.labelKo}</span>
-                  <span className="font-mono text-[11px] text-fg-2 tabular-nums">
+                  <span className="font-mono text-xs text-fg-2 tabular-nums">
                     {`${axis.legacyScore} → `}
                     <strong className="text-good">{axis.atelierInkScore}</strong>
                     {` (+${axis.delta})`}
@@ -591,11 +591,11 @@ export function StudioAtelierInkOpticalPanel(props: StudioAtelierInkOpticalPanel
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-canvas">
                   <div className="h-full rounded-full bg-accent" style={{ width: `${axis.atelierInkScore}%` }} />
                 </div>
-                <p className="text-[10px] text-fg-3 [word-break:keep-all]">{isEn ? axis.summaryEn : axis.summaryKo}</p>
+                <p className="text-xs text-fg-3 [word-break:keep-all]">{isEn ? axis.summaryEn : axis.summaryKo}</p>
               </div>
             ))}
           </div>
-          <div data-testid="wgsl-contract-summary" className="border-t border-line/60 pt-2 font-mono text-[10px] text-fg-2 tabular-nums">
+          <div data-testid="wgsl-contract-summary" className="border-t border-line/60 pt-2 font-mono text-xs text-fg-2 tabular-nums">
             {pick(
               `WGSL 정적 검증 ${wgslValidation.valid ? "통과" : "실패"} · Uniform ${wgslValidation.uniformStructBytes}B / Bristle ${wgslValidation.bristleStructBytes}B (16B 정렬) · 예약어 충돌 ${wgslValidation.reservedKeywordHits.length}건`,
               `WGSL static contract ${wgslValidation.valid ? "PASS" : "FAIL"} · Uniform ${wgslValidation.uniformStructBytes}B / Bristle ${wgslValidation.bristleStructBytes}B (16B aligned) · ${wgslValidation.reservedKeywordHits.length} reserved hits`,
@@ -629,14 +629,14 @@ export function StudioAtelierInkOpticalPanel(props: StudioAtelierInkOpticalPanel
             </button>
           </div>
         </div>
-        <p data-testid="atelier-ink-honesty-note" className="text-[11px] text-fg-3 [word-break:keep-all]">
+        <p data-testid="atelier-ink-honesty-note" className="text-xs text-fg-3 [word-break:keep-all]">
           {isEn ? exportBundle.spec.honestyNoteEn : exportBundle.spec.honestyNoteKo}
         </p>
         {previewMode !== "hidden" ? (
           <pre
             data-testid="atelier-ink-code-preview"
             data-preview-mode={previewMode}
-            className="max-h-64 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] text-fg-2"
+            className="max-h-64 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs text-fg-2"
           >
             {previewMode === "json" ? exportBundle.json : exportBundle.wgsl}
           </pre>

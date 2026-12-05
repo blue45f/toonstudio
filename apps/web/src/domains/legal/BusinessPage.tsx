@@ -20,6 +20,7 @@ import {
 } from "@toonstudio/core/business-inquiry";
 
 import { DocumentToneSurface } from "./document-tone-surface";
+import "./legal-story-hero.css";
 
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
@@ -162,7 +163,7 @@ export function BusinessPage() {
 
   return (
     <DocumentToneSurface kind="explanation">
-      <Container size="wide" className="py-8 sm:py-12 lg:py-16">
+      <Container size="wide" className="legal-story-hero-page py-8 sm:py-12 lg:py-16">
         <PublicStoryHero
           purpose="collaborate"
           eyebrow="BUSINESS · IR · SPONSORSHIP"
@@ -210,7 +211,7 @@ export function BusinessPage() {
                   type="button"
                   aria-pressed={active}
                   onClick={() => chooseType(item)}
-                  className={`min-h-32 rounded-2xl border p-5 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                  className={`min-h-32 rounded-2xl border p-5 text-left transition-[background-color,border-color,color,transform,opacity] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                     active
                       ? "border-accent bg-accent-soft shadow-sm"
                       : "border-line bg-card/70 hover:-translate-y-0.5 hover:border-accent/45 hover:bg-raised"

@@ -186,7 +186,7 @@ export function MarketDetailPackageInspector({
               type="button"
               onClick={() => void copyHash("manifest", record.manifestHash)}
               aria-label={t("패키지 manifest SHA-256 해시 복사", "Copy manifest SHA-256 hash")}
-              className="inline-flex min-h-12 min-w-12 items-center gap-1 rounded-md border border-line bg-panel px-2 py-0.5 font-mono text-[11px] text-fg-2 transition-colors hover:border-accent/40 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="inline-flex min-h-12 min-w-12 items-center gap-1 rounded-md border border-line bg-panel px-2 py-0.5 font-mono text-xs text-fg-2 transition-colors hover:border-accent/40 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               {copiedHashId === "manifest" ? (
                 <Check className="size-3 text-good" aria-hidden="true" />
@@ -247,7 +247,7 @@ export function MarketDetailPackageInspector({
                   <p className="break-all font-mono text-xs text-fg-3">{entry.id}</p>
                 </div>
                 <div className="flex max-w-full flex-wrap items-center gap-2">
-                  <span className="rounded bg-raised px-1.5 py-0.5 text-[0.65rem] text-fg-2">
+                  <span className="rounded bg-raised px-1.5 py-0.5 text-xs text-fg-2">
                     {DELIVERY_LABELS[entry.delivery.mode] ?? entry.delivery.mode}
                   </span>
                   <span className="numeral tnum text-xs text-fg-3">
@@ -259,7 +259,7 @@ export function MarketDetailPackageInspector({
                     type="button"
                     onClick={() => void copyHash(entry.id, entry.delivery.sha256)}
                     aria-label={`${entry.name} ${t("SHA-256 해시 복사", "Copy SHA-256 hash")}`}
-                    className="inline-flex min-h-12 min-w-12 items-center gap-1 rounded border border-line bg-panel px-1.5 py-0.5 font-mono text-[10px] text-fg-3 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    className="inline-flex min-h-12 min-w-12 items-center gap-1 rounded border border-line bg-panel px-1.5 py-0.5 font-mono text-xs text-fg-3 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   >
                     {copiedHashId === entry.id ? (
                       <Check className="size-3 text-good" aria-hidden="true" />

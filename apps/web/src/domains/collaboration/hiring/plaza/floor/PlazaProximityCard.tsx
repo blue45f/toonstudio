@@ -176,14 +176,14 @@ export function PlazaPersonCard(props: PersonCardProps) {
             {roleShort(person.roleCode)} · {pc(availabilityCopyKey(person.availability))}
           </p>
           {person.headline ? (
-            <p className="mt-0.5 truncate text-[11px] leading-4 text-fg-3" data-user-content={example ? undefined : "true"}>
+            <p className="mt-0.5 truncate text-xs leading-4 text-fg-3" data-user-content={example ? undefined : "true"}>
               {person.headline}
             </p>
           ) : null}
         </div>
       </div>
       {bubbleText ? (
-        <p className="w-full truncate rounded-lg border border-accent/50 bg-accent-soft px-2 py-1 text-[11px] font-medium text-fg" data-user-content="true">
+        <p className="w-full truncate rounded-lg border border-accent/50 bg-accent-soft px-2 py-1 text-xs font-medium text-fg" data-user-content="true">
           {bubbleText}
         </p>
       ) : null}

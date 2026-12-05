@@ -77,7 +77,7 @@ function PageRow({ page, index, count, targetWidthPx, issues, locale, onMove, on
         </span>
         <span className="text-xs tabular-nums text-fg-2">{formatStudioByteSize(page.size)}</span>
         {offWidth ? (
-          <span className="rounded-full border border-warn/60 bg-warning-soft px-2 py-0.5 text-[0.6875rem] font-semibold text-fg">
+          <span className="rounded-full border border-warn/60 bg-warning-soft px-2 py-0.5 text-xs font-semibold text-fg">
             {formatI18nTemplate(bt("폭 기준 {target}px과 달라요", "Differs from the {target}px width"), { target: targetWidthPx ?? 0 })}
           </span>
         ) : null}
@@ -156,7 +156,7 @@ function EpisodeCard({ episode, stats, issues, locale, targetWidthPx, actions }:
     <li>
       <section ref={cardRef} className="rounded-2xl border border-line bg-panel p-4" aria-labelledby={headingId}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h4 ref={headingRef} id={headingId} tabIndex={-1} className="text-base font-black text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80">
+          <h4 ref={headingRef} id={headingId} tabIndex={-1} className="text-base font-bold text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80">
             {label}
             {episode.title.trim() ? <span className="ml-2 font-semibold text-fg-2">{episode.title.trim()}</span> : null}
           </h4>
@@ -300,7 +300,7 @@ export function SubmissionEpisodeSection({ episodes, stats, issues, locale, targ
   return (
     <section aria-labelledby={titleId} className="space-y-3">
       <div>
-        <h3 ref={headingRef} id={titleId} tabIndex={-1} className="text-base font-black text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80">
+        <h3 ref={headingRef} id={titleId} tabIndex={-1} className="text-base font-bold text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80">
           {bt("회차 원고", "Episode manuscripts")}
         </h3>
         <p className={cn("mt-1 text-sm leading-relaxed", enough ? "text-fg-2" : "font-semibold text-fg")}>

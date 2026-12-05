@@ -67,7 +67,7 @@ export function DeckClock({
   if (!timed) {
     return (
       <div className="grid gap-1" role="timer" aria-live="off" aria-label={bi("발표 경과 시간", "Talk elapsed time")}>
-        <p className="font-display text-4xl font-black tabular-nums tracking-tight text-fg">{formatClock(elapsed)}</p>
+        <p className="font-display text-4xl font-bold tabular-nums tracking-tight text-fg">{formatClock(elapsed)}</p>
         <p className="text-xs font-bold text-fg-3">{bi("경과 시간 · 이 트랙에는 시간 배정이 없습니다", "Elapsed time · this track has no time budget")}</p>
       </div>
     );
@@ -76,7 +76,7 @@ export function DeckClock({
   return (
     <div className="grid gap-2" role="timer" aria-live="off" aria-label={bi("발표 경과 시간", "Talk elapsed time")}>
       <div className="flex items-baseline justify-between gap-3">
-        <p className="font-display text-4xl font-black tabular-nums tracking-tight text-fg">{formatClock(elapsed)}</p>
+        <p className="font-display text-4xl font-bold tabular-nums tracking-tight text-fg">{formatClock(elapsed)}</p>
         <p className="font-display text-sm font-bold tabular-nums text-fg-3">/ {formatClock(totalSeconds)}</p>
       </div>
       <p
@@ -322,7 +322,7 @@ export function DeckPresenterPanel({
               {formatI18nTemplate(String(bi("예산 {value0}", "Budget {value0}")), { value0: formatClock(section.seconds) })}
             </span>
           </p>
-          <p className="text-sm font-black text-fg">{section.title}</p>
+          <p className="text-sm font-bold text-fg">{section.title}</p>
           <DeckSectionStrip model={model} index={index} />
         </div>
       ) : null}
@@ -419,7 +419,7 @@ export function DeckPresenterPanel({
             {slide.evidence?.length ? (
               <ul className="grid gap-1.5">
                 {slide.evidence.map((path) => (
-                  <li key={path}><code className="block overflow-x-auto whitespace-nowrap rounded-lg bg-raised px-2.5 py-1.5 font-mono text-[0.7rem] text-fg-2">{path}</code></li>
+                  <li key={path}><code className="block overflow-x-auto whitespace-nowrap rounded-lg bg-raised px-2.5 py-1.5 font-mono text-xs text-fg-2">{path}</code></li>
                 ))}
               </ul>
             ) : null}

@@ -1,6 +1,6 @@
 import "./ai-simple-setup.css";
 
-import { ChevronDown, Cpu, ExternalLink, KeyRound, ShieldCheck, SlidersHorizontal, Sparkles } from "lucide-react";
+import { ChevronDown, Cpu, ExternalLink, KeyRound, ShieldCheck, SlidersHorizontal, Compass } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 
 import {
@@ -252,7 +252,7 @@ export function StudioSimpleAiSetupCard({
               className="ai-simple-switch-btn"
               onClick={handleToggleAutoBestQuality}
             >
-              <Sparkles className="size-4 text-accent" aria-hidden="true" />
+              <Compass className="size-4 text-accent" aria-hidden="true" />
               <span>자동 최상 품질</span>
               <span className="ai-simple-switch-track" aria-hidden="true">
                 <span className="ai-simple-switch-thumb" />
@@ -329,14 +329,14 @@ export function StudioSimpleAiSetupCard({
                       {isActive ? "현재 사용 중" : isUnconnectedServerTier ? "연결 전" : TIER_STATUS_LABEL_KO[tier.status]}
                     </span>
                   </div>
-                  <p className="ai-simple-num text-[0.7rem] font-semibold text-fg-2">
+                  <p className="ai-simple-num text-xs font-semibold text-fg-2">
                     {isUnconnectedServerTier
                       ? "서버 공용 AI 연결 후 활성화"
                       : tier.totalTokens > 0
                         ? `${formatTokenCount(tier.remainingTokens)} / ${formatTokenCount(tier.totalTokens)} 토큰`
                         : tier.resetWindowKo}
                   </p>
-                  <p className="text-[0.6875rem] leading-4 text-fg-3">{tier.modelId}</p>
+                  <p className="text-xs leading-4 text-fg-3">{tier.modelId}</p>
                 </article>
               );
             })}
@@ -359,7 +359,7 @@ export function StudioSimpleAiSetupCard({
           >
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="space-y-1">
-                <h3 className="flex items-center gap-1.5 text-sm font-black text-fg">
+                <h3 className="flex items-center gap-1.5 text-sm font-bold text-fg">
                   <KeyRound className="size-4 text-accent" aria-hidden="true" />
                   {decision.needsUserKeyPrompt
                     ? effectiveServerPoolConnected

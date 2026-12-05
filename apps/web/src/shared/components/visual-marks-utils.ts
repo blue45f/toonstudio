@@ -10,6 +10,39 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import type { Platform } from "@/shared/lib/types";
+
+/**
+ * 플랫폼 틴트 배지 위에서 라이트·다크 양쪽 모두 WCAG AA(>= 5:1) 대비를 지키는 전경색 정본.
+ * 밝은 종이 표면(#DDF6E4 등)에서 형광 연두·노랑의 저대비(1.6:1)를 막고 다크에서는 원색 활기를 유지한다.
+ */
+export const PLATFORM_TAG_TEXT_COLORS: Readonly<Record<Platform["id"], string>> = {
+  "naver-webtoon": "light-dark(#00662E, #00DC64)",
+  "naver-series": "light-dark(#00662E, #27DC74)",
+  "kakao-page": "light-dark(#705300, #FFCD00)",
+  "kakao-webtoon": "light-dark(#A8132B, #FF8596)",
+  ridi: "light-dark(#0D5494, #63B8FF)",
+  munpia: "light-dark(#1D4299, #8AAEFF)",
+  joara: "light-dark(#0E6359, #3CD6C3)",
+  novelpia: "light-dark(#4B30B8, #B09BFF)",
+  lezhin: "light-dark(#A31220, #FF8590)",
+  bomtoon: "light-dark(#9E1B4B, #FF8CB4)",
+  toptoon: "light-dark(#99250A, #FF8A6E)",
+  postype: "light-dark(#242424, #E6E2DC)",
+  mrblue: "light-dark(#1A46B8, #85AEFF)",
+  comico: "light-dark(#A61B0E, #FF8073)",
+  toomics: "light-dark(#A6000D, #FF7580)",
+  bookcube: "light-dark(#184F91, #7AB8FF)",
+  onestory: "light-dark(#A82019, #FF8780)",
+  kyobo: "light-dark(#315719, #97D16B)",
+  yes24: "light-dark(#1D3E7D, #88B0FF)",
+  kmas: "light-dark(#47396B, #B9A8E3)",
+};
+
+export function platformTagTextColor(platformId: Platform["id"], fallbackColor?: string): string {
+  return PLATFORM_TAG_TEXT_COLORS[platformId] ?? fallbackColor ?? "var(--color-fg)";
+}
+
 export const COLLECTION_ICON_OPTIONS: {
   value: string;
   label: string;

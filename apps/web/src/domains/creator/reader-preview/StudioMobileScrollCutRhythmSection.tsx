@@ -30,7 +30,7 @@ function severityBadge(severity: MobileScrollRhythmSeverity): {
     return { label: "경고", dotClass: "bg-danger" };
   }
   if (severity === "warning") {
-    return { label: "주의", dotClass: "bg-amber-400" };
+    return { label: "주의", dotClass: "bg-warning-soft" };
   }
   return { label: "참고", dotClass: "bg-accent" };
 }
@@ -58,10 +58,10 @@ export function StudioMobileScrollCutRhythmSection({
       className="mt-3 border-t border-line pt-3"
     >
       <div className="flex items-baseline justify-between gap-2">
-        <h4 className="text-[0.68rem] font-bold text-fg-2">모바일 390×844 컷 리듬</h4>
+        <h4 className="text-xs font-bold text-fg-2">모바일 390×844 컷 리듬</h4>
         <span
           data-testid="mobile-cut-rhythm-score"
-          className="text-[0.64rem] font-bold tabular-nums text-accent"
+          className="text-xs font-bold tabular-nums text-accent"
         >
           {report.grade} · {report.overallScore}점
         </span>
@@ -69,31 +69,31 @@ export function StudioMobileScrollCutRhythmSection({
 
       <div className="mt-2 grid grid-cols-3 gap-1.5 text-center tabular-nums">
         <div className="rounded-lg border border-line bg-card px-1.5 py-1.5">
-          <p className="text-[0.58rem] text-fg-4">1화면 최대</p>
-          <p className="mt-0.5 text-[0.7rem] font-bold text-fg">
+          <p className="text-xs text-fg-4">1화면 최대</p>
+          <p className="mt-0.5 text-xs font-bold text-fg">
             {report.screenDensity.maxCutsPerScreen}컷
           </p>
         </div>
         <div className="rounded-lg border border-line bg-card px-1.5 py-1.5">
-          <p className="text-[0.58rem] text-fg-4">밀집 구간</p>
-          <p className="mt-0.5 text-[0.7rem] font-bold text-fg">
+          <p className="text-xs text-fg-4">밀집 구간</p>
+          <p className="mt-0.5 text-xs font-bold text-fg">
             {report.suffocatingZones.length}곳
           </p>
         </div>
         <div className="rounded-lg border border-line bg-card px-1.5 py-1.5">
-          <p className="text-[0.58rem] text-fg-4">빈 여백</p>
-          <p className="mt-0.5 text-[0.7rem] font-bold text-fg">
+          <p className="text-xs text-fg-4">빈 여백</p>
+          <p className="mt-0.5 text-xs font-bold text-fg">
             {report.draggingVoidZones.length}곳
           </p>
         </div>
       </div>
 
       {report.cutCount === 0 ? (
-        <p className="mt-2 rounded-lg border border-dashed border-line px-2.5 py-2 text-[0.64rem] leading-4 text-fg-3">
+        <p className="mt-2 rounded-lg border border-dashed border-line px-2.5 py-2 text-xs leading-4 text-fg-3">
           분석할 컷이 없어요.
         </p>
       ) : report.feedbacks.length === 0 ? (
-        <p className="mt-2 rounded-lg border border-dashed border-line px-2.5 py-2 text-[0.64rem] leading-4 text-fg-3">
+        <p className="mt-2 rounded-lg border border-dashed border-line px-2.5 py-2 text-xs leading-4 text-fg-3">
           390×844 기준 밀집·빈 여백 경고가 없어요.
         </p>
       ) : (
@@ -115,13 +115,13 @@ export function StudioMobileScrollCutRhythmSection({
                   className={cn("mt-1 size-1.5 shrink-0 rounded-full", badge.dotClass)}
                 />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[0.64rem] font-semibold text-fg">
+                  <span className="block text-xs font-semibold text-fg">
                     {badge.label} · {cutRangeLabel}
                     {pageLabel ? (
                       <span className="ml-1 font-normal text-fg-4">· {pageLabel}</span>
                     ) : null}
                   </span>
-                  <span className="mt-0.5 block text-[0.62rem] leading-4 text-fg-3">
+                  <span className="mt-0.5 block text-xs leading-4 text-fg-3">
                     {feedback.messageKo}
                   </span>
                 </span>

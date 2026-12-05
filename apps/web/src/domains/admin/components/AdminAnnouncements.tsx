@@ -395,7 +395,7 @@ export function AdminAnnouncements({ userId }: AdminAnnouncementsProps) {
               )}
             >
               {filter.label}
-              <span className="numeral rounded-full bg-black/20 px-1.5 py-0.5 text-[0.65rem]">
+              <span className="numeral rounded-full bg-scrim/20 px-1.5 py-0.5 text-xs">
                 {filter.count}
               </span>
             </button>
@@ -453,7 +453,7 @@ export function AdminAnnouncements({ userId }: AdminAnnouncementsProps) {
               <article
                 key={item.id}
                 className={cn(
-                  "rounded-2xl border p-5 transition-all",
+                  "rounded-2xl border p-5 transition-[background-color,border-color,color,transform,opacity]",
                   status === "active"
                     ? "border-line-strong/80 bg-card/80 shadow-md"
                     : "border-line/60 bg-canvas/40",
@@ -464,7 +464,7 @@ export function AdminAnnouncements({ userId }: AdminAnnouncementsProps) {
                     <div className="flex flex-wrap items-center gap-2">
                       <span
                         className={cn(
-                          "rounded-md border px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-wider",
+                          "rounded-md border px-2 py-0.5 text-xs font-bold uppercase tracking-wider",
                           LEVEL_TONE[item.level],
                         )}
                       >
@@ -472,13 +472,13 @@ export function AdminAnnouncements({ userId }: AdminAnnouncementsProps) {
                       </span>
                       <span
                         className={cn(
-                          "rounded-md border px-2 py-0.5 text-[0.65rem] font-semibold",
+                          "rounded-md border px-2 py-0.5 text-xs font-semibold",
                           STATUS_TONE[status],
                         )}
                       >
                         {statusLabels[status]}
                       </span>
-                      <span className="rounded-md border border-line-strong bg-raised px-2 py-0.5 font-mono text-[0.65rem] text-fg-2">
+                      <span className="rounded-md border border-line-strong bg-raised px-2 py-0.5 font-mono text-xs text-fg-2">
                         {item.placement}
                       </span>
                       <span className="text-xs text-fg-3">
@@ -495,7 +495,7 @@ export function AdminAnnouncements({ userId }: AdminAnnouncementsProps) {
                       </p>
                     ) : null}
 
-                    <div className="flex flex-wrap gap-x-4 gap-y-1 pt-2 text-[0.7rem] text-fg-3">
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 pt-2 text-xs text-fg-3">
                       <span>
                         {copy.announcements.createdPrefix}: {formatDate(item.createdAt)}
                       </span>
@@ -617,7 +617,7 @@ export function AdminAnnouncements({ userId }: AdminAnnouncementsProps) {
                   }
                   className="w-full resize-y rounded-xl border border-line bg-canvas px-3 py-2 text-sm text-fg outline-none focus:border-accent/60"
                 />
-                <span className="text-right text-[0.68rem] text-fg-3">
+                <span className="text-right text-xs text-fg-3">
                   {draft.content.length}/5000
                 </span>
               </label>
@@ -793,7 +793,7 @@ export function AdminAnnouncements({ userId }: AdminAnnouncementsProps) {
               <div className="mt-4 overflow-hidden rounded-xl border border-line bg-card shadow-lg">
                 <div
                   className={cn(
-                    "border-b px-4 py-2 text-[0.7rem] font-semibold uppercase tracking-wider",
+                    "border-b px-4 py-2 text-xs font-semibold uppercase tracking-wider",
                     LEVEL_TONE[draft.level],
                   )}
                 >
@@ -806,7 +806,7 @@ export function AdminAnnouncements({ userId }: AdminAnnouncementsProps) {
                   <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-fg-3">
                     {draft.content || t("admin.announcements.inputContent")}
                   </p>
-                  <p className="mt-4 text-[0.68rem] text-fg-3">
+                  <p className="mt-4 text-xs text-fg-3">
                     {copy.announcements.targetPrefix}: {draft.targetRole}
                   </p>
                 </div>

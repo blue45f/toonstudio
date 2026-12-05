@@ -76,7 +76,7 @@ const HUD_ACTION_CLASS = cn(
 );
 
 const ZOOM_INPUT_CLASS = cn(
-  "h-9 w-[4.25rem] rounded-lg border border-line/80 bg-card px-2 pr-5 text-right text-xs font-black tabular-nums text-fg",
+  "h-9 w-[4.25rem] rounded-lg border border-line/80 bg-card px-2 pr-5 text-right text-xs font-bold tabular-nums text-fg",
   "placeholder:text-fg-3 hover:border-line-strong focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
 );
 
@@ -127,7 +127,7 @@ function HudAction({
         )}
       >
         {Icon ? <Icon size={16} strokeWidth={1.75} aria-hidden /> : children}
-        {text ? <span className="text-[0.66rem] font-black">{text}</span> : null}
+        {text ? <span className="text-xs font-bold">{text}</span> : null}
       </button>
     </StudioToolHintTarget>
   );
@@ -161,7 +161,7 @@ function ZoomPresetButton({
         if (available) onSelect(preset);
       }}
       className={cn(
-        "h-8 min-w-10 rounded-lg border border-line/70 bg-card px-2 text-[0.65rem] font-black tabular-nums text-fg-2",
+        "h-8 min-w-10 rounded-lg border border-line/70 bg-card px-2 text-xs font-bold tabular-nums text-fg-2",
         "hover:border-line-strong hover:bg-raised hover:text-fg",
         STUDIO_EASE,
         STUDIO_FOCUS_RING,
@@ -505,7 +505,7 @@ export function StudioViewToolsHud({
               onClick={onActual}
             >
               <span
-                className="text-[0.68rem] font-black tabular-nums"
+                className="text-xs font-bold tabular-nums"
                 aria-hidden
               >
                 1:1
@@ -550,7 +550,7 @@ export function StudioViewToolsHud({
             aria-live="polite"
             aria-atomic="true"
             aria-label={`현재 회전 각도 ${rotation}도`}
-            className="mx-1 min-w-12 rounded-lg border border-line/70 bg-card px-2 py-1.5 text-center text-[0.72rem] font-black tabular-nums text-fg-2"
+            className="mx-1 min-w-12 rounded-lg border border-line/70 bg-card px-2 py-1.5 text-center text-xs font-bold tabular-nums text-fg-2"
           >
             {rotation}°
           </span>

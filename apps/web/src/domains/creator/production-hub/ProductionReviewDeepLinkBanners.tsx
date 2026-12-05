@@ -399,7 +399,7 @@ export function ProductionCollabHubDeepLinkBanner({
               type="button"
               data-testid="collab-hub-switch-latest-revision"
               onClick={onSwitchToLatest}
-              className={buttonClass({ size: "sm", className: "min-h-8 px-2.5 text-[0.7rem]" })}
+              className={buttonClass({ size: "sm", className: "min-h-8 px-2.5 text-xs" })}
             >
               {bt(`최신본(${latestRevisionId})으로 전환`, `Switch to latest (${latestRevisionId})`)}
             </button>
@@ -408,7 +408,7 @@ export function ProductionCollabHubDeepLinkBanner({
             type="button"
             data-testid="collab-hub-copy-review-link"
             onClick={onCopyReviewLink}
-            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-8 gap-1 px-2.5 text-[0.7rem]" })}
+            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-8 gap-1 px-2.5 text-xs" })}
           >
             {reviewCopied ? <Check size={12} aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
             {reviewCopied ? bt("검수 링크 복사됨", "Review link copied") : bt("검수 링크 복사", "Copy review link")}

@@ -252,10 +252,10 @@ export function ReviewPlaylistPanel({
 
           {current ? (
             <div className="rounded-2xl border border-accent/40 bg-accent-soft p-4">
-              <p className="text-[0.6875rem] font-black uppercase tracking-[0.14em] text-accent">
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">
                 {bt(`지금 검수 중 · ${currentIndex + 1}/${progress.total}`, `Now reviewing · ${currentIndex + 1}/${progress.total}`)}
               </p>
-              <p className="mt-1.5 text-sm font-black text-fg">
+              <p className="mt-1.5 text-sm font-bold text-fg">
                 {current.episodeLabel}
                 <span className="ml-2 text-xs font-semibold text-fg-2">{current.versionLabel}</span>
               </p>
@@ -324,7 +324,7 @@ export function ReviewPlaylistPanel({
                 }`}
                 aria-current={index === currentIndex ? "true" : undefined}
               >
-                <span className="w-6 shrink-0 font-black text-fg-3">{index + 1}</span>
+                <span className="w-6 shrink-0 font-bold text-fg-3">{index + 1}</span>
                 <span className="min-w-0 flex-1 truncate font-semibold text-fg">{item.episodeLabel}</span>
                 <span className="text-fg-3">{item.versionLabel}</span>
                 {item.openPinCount > 0 ? (

@@ -408,7 +408,7 @@ function EpisodeSynopsisSurface({
             <p className="mt-1 text-fg-2">
               회차 목표 초안: {storySeedNotice.livingSpecSeed.goalKo} · <span className="font-mono tabular-nums">{storySeedNotice.cutSeed.cuts.length}컷</span> · 출처 <span className="font-mono tabular-nums">{storySeedNotice.cutSeed.preservedUrls.length}건</span>
             </p>
-            {seedAppliedBannerKo ? <p data-testid="story-planning-fresh-ideas-apply-notice" className="mt-1 font-mono text-[11px] text-good">{seedAppliedBannerKo}</p> : null}
+            {seedAppliedBannerKo ? <p data-testid="story-planning-fresh-ideas-apply-notice" className="mt-1 font-mono text-xs text-good">{seedAppliedBannerKo}</p> : null}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" data-testid="story-planning-apply-fresh-ideas-seed-btn" onClick={() => {
@@ -439,7 +439,7 @@ function EpisodeSynopsisSurface({
         <div role="status" aria-live="polite" data-testid="story-planning-storyboard-packet-banner" className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel px-4 py-2.5 text-xs text-fg-2 [word-break:keep-all]">
           <div className="min-w-0 flex-1">
             <strong className="text-fg">{storyboardPacketNotice.summaryKo}</strong> · <span className="font-mono tabular-nums">{storyboardPacketNotice.packetId}</span> ({storyboardPacketNotice.cuts.map((c) => c.cameraShotCode).join(" → ")})
-            {seedAppliedBannerKo ? <p className="mt-1 font-mono text-[11px] text-good">{seedAppliedBannerKo}</p> : null}
+            {seedAppliedBannerKo ? <p className="mt-1 font-mono text-xs text-good">{seedAppliedBannerKo}</p> : null}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" data-testid="story-planning-apply-storyboard-packet-btn" onClick={() => {

@@ -85,7 +85,7 @@ const BTN_TRANSITION =
 const BTN_BASE = `inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg text-xs font-semibold [word-break:keep-all] ${BTN_TRANSITION} ${FOCUS_RING}`;
 const BTN_ACTIVE = `${BTN_BASE} border border-accent bg-accent px-3 py-2 text-on-accent`;
 const BTN_OUTLINE = `${BTN_BASE} border border-line bg-card px-3 py-2 text-fg hover:border-line-strong hover:bg-raised`;
-const BTN_CHIP = `${BTN_BASE} border border-line bg-canvas px-2.5 py-2 text-[11px] text-fg-2 hover:border-line-strong hover:bg-raised hover:text-fg`;
+const BTN_CHIP = `${BTN_BASE} border border-line bg-canvas px-2.5 py-2 text-xs text-fg-2 hover:border-line-strong hover:bg-raised hover:text-fg`;
 
 const QUICK_SEARCH_PRESETS: readonly string[] = ["ㅅㅎ ㅊㅅ", "선이 자꾸 떨려요", "마감 1시간 남았어요"];
 
@@ -269,11 +269,11 @@ export function StudioSemanticMentorTriagePanel(props: StudioSemanticMentorTriag
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-semibold text-fg [word-break:keep-all]">{item.actionLabelKo}</span>
-                    <span className="rounded bg-raised px-1.5 py-0.5 text-[10px] text-fg-2 tabular-nums">
+                    <span className="rounded bg-raised px-1.5 py-0.5 text-xs text-fg-2 tabular-nums">
                       {getResolvedDisplayChord(keymap, item.commandId) ?? item.shortcutHint}
                     </span>
                   </div>
-                  <p className="mt-0.5 text-[11px] text-fg-2 [word-break:keep-all]">{item.whyItHelpsKo}</p>
+                  <p className="mt-0.5 text-xs text-fg-2 [word-break:keep-all]">{item.whyItHelpsKo}</p>
                 </div>
                 <button type="button" onClick={() => handleRunCommand(item.commandId)} aria-label={`${item.actionLabelKo} 실행`} className={BTN_OUTLINE}>
                   실행
@@ -283,7 +283,7 @@ export function StudioSemanticMentorTriagePanel(props: StudioSemanticMentorTriag
           )}
         </ul>
         {lastExecutedId !== null && (
-          <p className="mt-2 text-[11px] text-fg-2" data-testid="last-executed-command">최근 실행 명령: {lastExecutedId}</p>
+          <p className="mt-2 text-xs text-fg-2" data-testid="last-executed-command">최근 실행 명령: {lastExecutedId}</p>
         )}
       </div>
 
@@ -294,7 +294,7 @@ export function StudioSemanticMentorTriagePanel(props: StudioSemanticMentorTriag
               <Compass className="h-3.5 w-3.5" aria-hidden="true" />
               위스퍼 코치 · 다음 한 걸음
             </h3>
-            <span className="text-[11px] text-fg-2 tabular-nums" data-testid="whisper-hint-count">
+            <span className="text-xs text-fg-2 tabular-nums" data-testid="whisper-hint-count">
               최대 {whisperResult.maxHintsBudget}건 · 표시 {whisperResult.hints.length}건
             </span>
           </div>
@@ -302,7 +302,7 @@ export function StudioSemanticMentorTriagePanel(props: StudioSemanticMentorTriag
             <p className="font-semibold text-fg [word-break:keep-all]">
               다음 추천: {whisperResult.nextBestStep.actionLabelKo} (약 {whisperResult.nextBestStep.estimatedMinutes}분)
             </p>
-            <p className="mt-0.5 text-[11px] text-fg-2 [word-break:keep-all]">{whisperResult.nextBestStep.headlineKo}</p>
+            <p className="mt-0.5 text-xs text-fg-2 [word-break:keep-all]">{whisperResult.nextBestStep.headlineKo}</p>
           </div>
           <div className="mt-2 space-y-2" data-testid="whisper-hints-list">
             {whisperResult.hints.map((hint) => (
@@ -314,7 +314,7 @@ export function StudioSemanticMentorTriagePanel(props: StudioSemanticMentorTriag
               >
                 <div className="min-w-0">
                   <p style={{ color: OKLCH.amberText }} className="text-xs font-semibold [word-break:keep-all]">{hint.titleKo}</p>
-                  <p className="mt-0.5 text-[11px] text-fg-2 [word-break:keep-all]">{hint.detailKo}</p>
+                  <p className="mt-0.5 text-xs text-fg-2 [word-break:keep-all]">{hint.detailKo}</p>
                 </div>
                 <button type="button" onClick={() => handleDismissHint(hint.ruleId)} aria-label={`${hint.titleKo} 힌트 닫기`} className={BTN_CHIP}>
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -330,7 +330,7 @@ export function StudioSemanticMentorTriagePanel(props: StudioSemanticMentorTriag
               <Repeat className="h-3.5 w-3.5" aria-hidden="true" />
               반복 작업 매크로 제안
             </h3>
-            <span className="text-[11px] text-fg-2 [word-break:keep-all]">{macroReport.estimateBasisLabelKo}</span>
+            <span className="text-xs text-fg-2 [word-break:keep-all]">{macroReport.estimateBasisLabelKo}</span>
           </div>
           <div className="mt-2 space-y-2" data-testid="macro-proposals-list">
             {macroReport.proposals.map((proposal) => (
@@ -341,7 +341,7 @@ export function StudioSemanticMentorTriagePanel(props: StudioSemanticMentorTriag
                 className="rounded-lg border border-line bg-canvas p-2.5"
               >
                 <p className="text-xs font-semibold text-fg [word-break:keep-all]">{proposal.titleKo}</p>
-                <p className="mt-0.5 text-[11px] text-fg-2 tabular-nums [word-break:keep-all]">
+                <p className="mt-0.5 text-xs text-fg-2 tabular-nums [word-break:keep-all]">
                   {proposal.repeatCount}회 반복 감지 · 회당 약 {proposal.estimatedSavedSecPerRun}초 절감 ({proposal.estimateBasisLabelKo})
                 </p>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -372,7 +372,7 @@ export function StudioSemanticMentorTriagePanel(props: StudioSemanticMentorTriag
               <Keyboard className="h-4 w-4" aria-hidden="true" />
               익숙한 앱 단축키 미러 ({keymap.profileLabelKo})
             </span>
-            <span className="text-[11px] text-fg-2 tabular-nums" data-testid="keymap-summary-badge">
+            <span className="text-xs text-fg-2 tabular-nums" data-testid="keymap-summary-badge">
               충돌 {keymap.conflictCountAfterResolution}건 · OS 차이 {keymap.osModifierDifferences.length}건
             </span>
           </summary>
@@ -387,11 +387,11 @@ export function StudioSemanticMentorTriagePanel(props: StudioSemanticMentorTriag
                 OS 전환: {targetOs === "macos" ? "macOS (Cmd)" : "Windows (Ctrl)"}
               </button>
             </div>
-            <div className="grid grid-cols-2 gap-1.5 text-[11px] sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-1.5 text-xs sm:grid-cols-3">
               {keymap.bindings.slice(0, 6).map((b) => (
                 <div key={b.actionId} className="flex items-center justify-between rounded-lg border border-line bg-canvas px-2.5 py-1.5">
                   <span className="text-fg-2 [word-break:keep-all]">{b.labelKo}</span>
-                  <kbd className="font-mono text-[11px] font-semibold text-fg">{b.displayChord}</kbd>
+                  <kbd className="font-mono text-xs font-semibold text-fg">{b.displayChord}</kbd>
                 </div>
               ))}
             </div>
@@ -404,7 +404,7 @@ export function StudioSemanticMentorTriagePanel(props: StudioSemanticMentorTriag
               <Clock className="h-4 w-4" aria-hidden="true" />
               마감 트리아지 · 독자 화면 명암 · 감독판 BOM
             </span>
-            <span className="text-[11px] text-fg-2 tabular-nums" data-testid="triage-summary-badge">
+            <span className="text-xs text-fg-2 tabular-nums" data-testid="triage-summary-badge">
               예산 {triagePlan.remainingMinutes}분 · 절감 {triagePlan.savedMinutesByShortcuts}분 · 명암 주의 {readerReport.failingScreenChecksCount}건
             </span>
           </summary>
@@ -428,10 +428,10 @@ export function StudioSemanticMentorTriagePanel(props: StudioSemanticMentorTriag
                   <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                   독자 3종 화면 & 스크롤 속도계
                 </p>
-                <p className="mt-1 text-[11px] text-fg-2 tabular-nums [word-break:keep-all]">
+                <p className="mt-1 text-xs text-fg-2 tabular-nums [word-break:keep-all]">
                   평균 {readerReport.averageScrollPxPerSec} px/s · 예상 읽기 {readerReport.totalEstimatedReadingSec}초 · 분당 감정 비트 {readerReport.emotionalBeatDensityPerMin}회
                 </p>
-                <ul className="mt-1.5 space-y-1 text-[11px]">
+                <ul className="mt-1.5 space-y-1 text-xs">
                   {readerReport.panels[0]?.screens.map((sc) => (
                     <li key={sc.screenProfile} className="flex items-center justify-between gap-2">
                       <span className="text-fg-2">{sc.screenLabelKo}</span>
@@ -450,10 +450,10 @@ export function StudioSemanticMentorTriagePanel(props: StudioSemanticMentorTriag
                   <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                   인터랙티브 감독판 Rights BOM
                 </p>
-                <p className="mt-1 text-[11px] text-fg-2 tabular-nums [word-break:keep-all]">
+                <p className="mt-1 text-xs text-fg-2 tabular-nums [word-break:keep-all]">
                   라이선스 확인 {directorsCut.clearedAssetCount}/{directorsCut.totalAssetCount} · {directorsCut.exportAllowed ? "내보내기 가능" : "검증 전 차단"}
                 </p>
-                <p className="mt-1 text-[11px] text-fg-2 [word-break:keep-all]">
+                <p className="mt-1 text-xs text-fg-2 [word-break:keep-all]">
                   레이어 토글 {directorsCut.layerToggles.length}종 · 작가 코멘터리 핀 {directorsCut.commentaryPins.length}개
                 </p>
               </div>
@@ -467,7 +467,7 @@ export function StudioSemanticMentorTriagePanel(props: StudioSemanticMentorTriag
               <BookOpen className="h-4 w-4" aria-hidden="true" />
               웹소설 라이브 바인더 · 반복 소품 · 댓글 보호 요약
             </span>
-            <span className="text-[11px] text-fg-2 tabular-nums" data-testid="binder-summary-badge">
+            <span className="text-xs text-fg-2 tabular-nums" data-testid="binder-summary-badge">
               컷 {liveNovelReport.cutCount}개 · 변경 감지 {liveNovelReport.driftItems.length}건 · 소품 {propReport.recurringProps.length}종
             </span>
           </summary>
@@ -481,16 +481,16 @@ export function StudioSemanticMentorTriagePanel(props: StudioSemanticMentorTriag
                 onChange={(e) => setNovelDraft(e.target.value)}
                 className={`w-full rounded-lg border border-line bg-canvas p-2.5 text-xs text-fg ${FOCUS_RING}`}
               />
-              <p className="mt-1 text-[11px] text-fg-2 tabular-nums" data-testid="novel-sync-drift-status">
+              <p className="mt-1 text-xs text-fg-2 tabular-nums" data-testid="novel-sync-drift-status">
                 {liveNovelReport.hasSyncDrift ? `원고 변경 ${liveNovelReport.driftItems.length}건 감지됨 — 말풍선 재동기화 필요` : "원고와 컷 말풍선이 모두 동기화되어 있습니다."}
               </p>
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
-              <div style={{ backgroundColor: OKLCH.tealSoftBg }} className="rounded-lg border border-line p-2.5 text-[11px]">
+              <div style={{ backgroundColor: OKLCH.tealSoftBg }} className="rounded-lg border border-line p-2.5 text-xs">
                 <p style={{ color: OKLCH.tealText }} className="font-semibold">댓글 창작자 보호 요약</p>
                 <p className="mt-1 text-fg-2 [word-break:keep-all]" data-testid="comment-digest-notice">{commentDigest.filteredNoiseNoticeKo}</p>
               </div>
-              <div className="rounded-lg border border-line bg-canvas p-2.5 text-[11px]">
+              <div className="rounded-lg border border-line bg-canvas p-2.5 text-xs">
                 <p className="flex items-center gap-1 font-semibold text-fg">
                   <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
                   비의료 작업 리듬 참고

@@ -7,7 +7,7 @@ import {
   FileDiff,
   RefreshCcw,
   ShieldAlert,
-  Sparkles,
+  Compass,
   UserCheck,
 } from "lucide-react";
 import { useState } from "react";
@@ -118,7 +118,7 @@ export function ProductionSubmissionResubmitComposer({
       className="mt-3 rounded-2xl border border-accent/45 bg-accent-soft/45 p-3.5 text-xs text-fg"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="flex items-center gap-1.5 font-black text-fg">
+        <p className="flex items-center gap-1.5 font-bold text-fg">
           <RefreshCcw className="size-4 text-accent" aria-hidden="true" />
           {bt(
             `${submission.revisionRef.revision}차 수정 요청 반영 → ${nextRevNumber}차 새 제출본 재제출`,
@@ -129,7 +129,7 @@ export function ProductionSubmissionResubmitComposer({
           {unresolvedBlockingCount > 0 ? (
             <span
               data-testid="resubmit-unresolved-blocker-warning"
-              className="rounded-full border border-bad/45 bg-bad/15 px-2.5 py-0.5 text-[0.6875rem] font-bold text-bad"
+              className="rounded-full border border-bad/45 bg-bad/15 px-2.5 py-0.5 text-xs font-bold text-bad"
             >
               {bt(
                 `필수 차단 질문 미해결 ${unresolvedBlockingCount}건`,
@@ -137,14 +137,14 @@ export function ProductionSubmissionResubmitComposer({
               )}
             </span>
           ) : null}
-          <span className="rounded-full border border-warn/40 bg-warn/10 px-2.5 py-0.5 text-[0.6875rem] font-bold text-warn">
+          <span className="rounded-full border border-warn/40 bg-warn/10 px-2.5 py-0.5 text-xs font-bold text-warn">
             {bt("새 리비전은 0승인부터 재검수", "New revision resets approvals to 0")}
           </span>
         </div>
       </div>
 
       {priorApprovalSummary.length > 0 ? (
-        <p className="mt-2 rounded-xl border border-warn/35 bg-card/85 px-3 py-2 text-[0.6875rem] leading-5 text-fg-2">
+        <p className="mt-2 rounded-xl border border-warn/35 bg-card/85 px-3 py-2 text-xs leading-5 text-fg-2">
           <strong className="text-fg">
             {bt("기존 승인 승계 안 함:", "Prior approvals not carried over:")}
           </strong>{" "}
@@ -168,7 +168,7 @@ export function ProductionSubmissionResubmitComposer({
                   data-testid="resubmit-select-all-cuts"
                   disabled={!canEdit || pending || changedCutIds.length === allCutIds.length}
                   onClick={() => setChangedCutIds(allCutIds)}
-                  className="rounded-md border border-line bg-panel px-2 py-0.5 text-[0.65rem] font-bold text-fg-2 hover:text-fg disabled:opacity-45"
+                  className="rounded-md border border-line bg-panel px-2 py-0.5 text-xs font-bold text-fg-2 hover:text-fg disabled:opacity-45"
                 >
                   {bt("전체 선택", "Select all")}
                 </button>
@@ -177,7 +177,7 @@ export function ProductionSubmissionResubmitComposer({
                   data-testid="resubmit-clear-cuts"
                   disabled={!canEdit || pending || changedCutIds.length === 0}
                   onClick={() => setChangedCutIds([])}
-                  className="rounded-md border border-line bg-panel px-2 py-0.5 text-[0.65rem] font-bold text-fg-2 hover:text-fg disabled:opacity-45"
+                  className="rounded-md border border-line bg-panel px-2 py-0.5 text-xs font-bold text-fg-2 hover:text-fg disabled:opacity-45"
                 >
                   {bt("선택 해제", "Clear")}
                 </button>
@@ -220,7 +220,7 @@ export function ProductionSubmissionResubmitComposer({
                 data-testid="resubmit-resolve-all-threads"
                 disabled={!canEdit || pending || resolveIds.length === openClarifications.length}
                 onClick={() => setResolveIds(openClarifications.map((item) => item.id))}
-                className="rounded-md border border-line bg-panel px-2 py-0.5 text-[0.65rem] font-bold text-fg-2 hover:text-fg disabled:opacity-45"
+                className="rounded-md border border-line bg-panel px-2 py-0.5 text-xs font-bold text-fg-2 hover:text-fg disabled:opacity-45"
               >
                 {bt("모두 해결 표시", "Mark all resolved")}
               </button>
@@ -232,9 +232,9 @@ export function ProductionSubmissionResubmitComposer({
                 const resolved = resolveIds.includes(thread.id);
                 return (
                   <li key={thread.id} className="flex items-start justify-between gap-2 rounded-lg border border-line bg-panel px-2.5 py-1.5">
-                    <span className="min-w-0 text-[0.6875rem] leading-4 text-fg-2">
+                    <span className="min-w-0 text-xs leading-4 text-fg-2">
                       {thread.blocking ? (
-                        <span className="mr-1 inline-block rounded bg-bad/15 px-1.5 py-0.5 text-[0.625rem] font-bold text-bad">
+                        <span className="mr-1 inline-block rounded bg-bad/15 px-1.5 py-0.5 text-xs font-bold text-bad">
                           {bt("차단", "Blocker")}
                         </span>
                       ) : null}
@@ -247,7 +247,7 @@ export function ProductionSubmissionResubmitComposer({
                       disabled={!canEdit || pending}
                       onClick={() => toggleResolve(thread.id)}
                       className={cn(
-                        "shrink-0 rounded-md border px-2 py-1 text-[0.65rem] font-bold",
+                        "shrink-0 rounded-md border px-2 py-1 text-xs font-bold",
                         resolved
                           ? "border-good/45 bg-good/15 text-good"
                           : "border-warn/45 bg-warn/15 text-warn",
@@ -260,7 +260,7 @@ export function ProductionSubmissionResubmitComposer({
               })}
             </ul>
           ) : (
-            <p className="mt-2 text-[0.6875rem] text-fg-3">
+            <p className="mt-2 text-xs text-fg-3">
               {bt("추가 인계 질문 없이 검수 수정 요청을 반영해 재제출해요.", "Resubmit after addressing the review change request.")}
             </p>
           )}
@@ -297,7 +297,7 @@ export function ProductionSubmissionResubmitComposer({
           onClick={autofillNote}
           className={buttonClass({ variant: "outline", size: "sm", className: "min-h-10 shrink-0 gap-1 text-xs" })}
         >
-          <Sparkles className="size-3.5" aria-hidden="true" />
+          <Compass className="size-3.5" aria-hidden="true" />
           {bt("자동 요약", "Auto-fill")}
         </button>
         <button
@@ -313,7 +313,7 @@ export function ProductionSubmissionResubmitComposer({
       </div>
 
       {nextReviewerLabels.length > 0 ? (
-        <p className="mt-2 text-[0.6875rem] text-fg-2">
+        <p className="mt-2 text-xs text-fg-2">
           <strong className="text-fg">{bt("재제출 후 다음 검수 담당자:", "Next reviewers after resubmit:")}</strong>{" "}
           {nextReviewerLabels.join(" · ")}
         </p>
@@ -359,7 +359,7 @@ export function ProductionSubmissionResubmissionSummaryBanner({
       className="mt-3 space-y-2.5 rounded-2xl border border-accent/40 bg-card p-3.5 text-xs text-fg"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="flex items-center gap-1.5 font-black text-fg">
+        <p className="flex items-center gap-1.5 font-bold text-fg">
           <FileDiff className="size-4 text-accent" aria-hidden="true" />
           {bt(
             `${submission.revisionRef.revision}차 재제출 검수 브리핑 (이전 ${summary.previousRevisionNumber ?? submission.revisionRef.revision - 1}차 대체)`,
@@ -371,14 +371,14 @@ export function ProductionSubmissionResubmissionSummaryBanner({
             type="button"
             data-testid="resubmit-summary-copy-btn"
             onClick={() => { void handleCopyBrief(); }}
-            className="inline-flex min-h-7 items-center gap-1 rounded-full border border-line bg-panel px-2.5 py-0.5 text-[0.6875rem] font-bold text-fg-2 hover:text-fg"
+            className="inline-flex min-h-7 items-center gap-1 rounded-full border border-line bg-panel px-2.5 py-0.5 text-xs font-bold text-fg-2 hover:text-fg"
           >
             {copied ? <Check className="size-3.5 text-good" aria-hidden="true" /> : <ClipboardCopy className="size-3.5" aria-hidden="true" />}
             {copied ? bt("브리핑 복사됨", "Brief copied") : bt("브리핑 복사", "Copy brief")}
           </button>
           <span
             data-resubmit-prior-approval-reset="true"
-            className="inline-flex items-center gap-1 rounded-full border border-warn/40 bg-warn/10 px-2.5 py-0.5 text-[0.6875rem] font-bold text-warn"
+            className="inline-flex items-center gap-1 rounded-full border border-warn/40 bg-warn/10 px-2.5 py-0.5 text-xs font-bold text-warn"
           >
             <ShieldAlert className="size-3.5" aria-hidden="true" />
             {summary.priorApprovedReviewers.length > 0
@@ -398,7 +398,7 @@ export function ProductionSubmissionResubmissionSummaryBanner({
       ) : null}
 
       {summary.priorApprovedReviewers.length > 0 ? (
-        <p className="rounded-xl border border-warn/30 bg-warn/10 px-3 py-2 text-[0.6875rem] leading-5 text-fg">
+        <p className="rounded-xl border border-warn/30 bg-warn/10 px-3 py-2 text-xs leading-5 text-fg">
           {bt(
             `주의: ${summary.priorApprovedReviewers.map((r) => `${r.displayName}(${reviewLaneLabel(r.lane, bt)})`).join(", ")}의 승인은 이전 ${summary.previousRevisionNumber}차 기록이며, 현재 ${submission.revisionRef.revision}차 제출본 승인으로 표시되지 않아요.`,
             `Note: Approvals from ${summary.priorApprovedReviewers.map((r) => `${r.displayName} (${reviewLaneLabel(r.lane, bt)})`).join(", ")} belong to rev. ${summary.previousRevisionNumber} and are not counted as rev. ${submission.revisionRef.revision} approvals.`,
@@ -422,7 +422,7 @@ export function ProductionSubmissionResubmissionSummaryBanner({
                 type="button"
                 data-resubmit-jump-cut={cutId}
                 onClick={() => onSelectCut(cutId)}
-                className="inline-flex min-h-7 items-center gap-1 rounded-lg border border-accent/45 bg-accent-soft px-2 py-0.5 text-[0.6875rem] font-bold text-accent hover:bg-accent hover:text-on-accent"
+                className="inline-flex min-h-7 items-center gap-1 rounded-lg border border-accent/45 bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent hover:bg-accent hover:text-on-accent"
               >
                 {cutId} · {bt("변경됨", "Changed")}
                 <ArrowRight className="size-3" aria-hidden="true" />
@@ -431,7 +431,7 @@ export function ProductionSubmissionResubmissionSummaryBanner({
             {summary.unchangedCutIds.map((cutId) => (
               <span
                 key={cutId}
-                className="inline-flex min-h-7 items-center rounded-lg border border-line bg-card px-2 py-0.5 text-[0.6875rem] text-fg-3"
+                className="inline-flex min-h-7 items-center rounded-lg border border-line bg-card px-2 py-0.5 text-xs text-fg-3"
               >
                 {cutId} · {bt("변경 없음", "Unchanged")}
               </span>
@@ -451,7 +451,7 @@ export function ProductionSubmissionResubmissionSummaryBanner({
               `Requests: ${summary.resolvedRequests.length} resolved · ${summary.openRequests.length} open`,
             )}
           </p>
-          <ul className="mt-1.5 space-y-1 text-[0.6875rem]">
+          <ul className="mt-1.5 space-y-1 text-xs">
             {summary.resolvedRequests.slice(0, 3).map((req) => (
               <li key={req.id} className="flex items-center gap-1.5 text-good">
                 <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />
@@ -483,11 +483,11 @@ export function ProductionSubmissionResubmissionSummaryBanner({
               `Next reviewers (${pendingNextReviewers.length} awaiting)`,
             )}
           </p>
-          <ul className="mt-1.5 space-y-1 text-[0.6875rem]">
+          <ul className="mt-1.5 space-y-1 text-xs">
             {pendingNextReviewers.map((reviewer) => (
               <li key={`${reviewer.lane}:${reviewer.assignmentId}`} className="flex items-center justify-between gap-2 text-fg-2">
                 <span className="font-semibold text-fg">{reviewer.displayName} · {reviewer.roleLabel}</span>
-                <span className="rounded-full border border-warn/35 bg-warn/10 px-2 py-0.5 text-[0.625rem] font-bold text-warn">
+                <span className="rounded-full border border-warn/35 bg-warn/10 px-2 py-0.5 text-xs font-bold text-warn">
                   {reviewLaneLabel(reviewer.lane, bt)} {bt("검수 대기", "Awaiting")}
                 </span>
               </li>
@@ -495,7 +495,7 @@ export function ProductionSubmissionResubmissionSummaryBanner({
             {currentApprovedReviewers.map((reviewer) => (
               <li key={`ok-${reviewer.lane}:${reviewer.assignmentId}`} className="flex items-center justify-between gap-2 text-good">
                 <span className="font-semibold">{reviewer.displayName} · {reviewer.roleLabel}</span>
-                <span className="rounded-full border border-good/35 bg-good/10 px-2 py-0.5 text-[0.625rem] font-bold">
+                <span className="rounded-full border border-good/35 bg-good/10 px-2 py-0.5 text-xs font-bold">
                   {reviewLaneLabel(reviewer.lane, bt)} {bt("이번 리비전 승인", "Approved")}
                 </span>
               </li>

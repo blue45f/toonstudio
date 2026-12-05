@@ -18,7 +18,7 @@ export function CollaborationModerationPage() {
   const { gate, uid } = useAdminGate();
   useDocumentTitle(bt("구인·의뢰 신고 검토 · ToonStudio", "Gig & commission report review · ToonStudio"));
   return <Container size="wide" className="max-w-4xl py-10">
-    <Link href="/collaborate" className="text-sm text-accent">{bt("구인·의뢰로 돌아가기", "Back to gigs & commissions")}</Link>
+    <Link href="/collaborate" className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-accent transition-colors hover:bg-accent-soft">{bt("구인·의뢰로 돌아가기", "Back to gigs & commissions")}</Link>
     <h1 className="mt-6 text-3xl font-bold text-fg">{bt("신고 검토", "Report review")}</h1>
     <p className="mt-3 text-sm text-fg-3">{bt("운영자 전용 · 삭제되지 않은 공고의 최근 신고 100건", "Moderator-only · latest 100 reports on non-deleted posts")}</p>
     <div className="mt-6">
@@ -65,7 +65,7 @@ function Reports() {
       />
     )}
     {items?.map((item, index) => <article key={`${item.postId}:${index}`} className="rounded-2xl border border-line bg-panel p-5">
-      <Link href={`/collaborate/${item.postId}`} className="text-lg font-bold text-fg hover:text-accent">{item.title}</Link>
+      <Link href={`/collaborate/${item.postId}`} className="inline-flex min-h-11 items-center text-lg font-bold text-fg hover:text-accent">{item.title}</Link>
       <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-fg-2">{item.reason}</p>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3"><span className="text-xs text-fg-3">{new Date(item.createdAt).toLocaleString("ko-KR")} · {item.hidden ? bt("비공개", "Hidden") : bt("공개 중", "Visible")}</span><button type="button" disabled={busy} className={collabButton} onClick={() => { void moderate(item); }}>{item.hidden ? bt("공개 복원", "Restore visibility") : bt("공고 비공개", "Hide post")}</button></div>
     </article>)}

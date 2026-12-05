@@ -44,7 +44,7 @@ export function StudioProjectSaveBadge({
   const Icon = attention ? AlertTriangle : FolderOpen;
   return (
     <span className={cn(
-      "inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[0.68rem] font-medium",
+      "inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-medium",
       attention ? "border-warning/35 bg-warning-soft/20 text-warning" : "border-line bg-panel text-fg-2",
     )}>
       <Icon size={13} strokeWidth={1.6} aria-hidden="true" />
@@ -226,7 +226,7 @@ export function StudioProjectLibraryModal({
         aria-hidden="true"
         data-studio-modal-backdrop="true"
         onClick={onClose}
-        className="absolute inset-0 cursor-default bg-black/55 backdrop-blur-sm"
+        className="absolute inset-0 cursor-default bg-scrim/55 backdrop-blur-sm"
       />
       <section
         ref={dialogRef}
@@ -240,7 +240,7 @@ export function StudioProjectLibraryModal({
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 id={titleId} className="text-xl font-black text-fg">{title}</h2>
+            <h2 id={titleId} className="text-xl font-bold text-fg">{title}</h2>
             <p id={descriptionId} className="mt-2 text-sm leading-6 text-fg-2">{description}</p>
           </div>
           <button

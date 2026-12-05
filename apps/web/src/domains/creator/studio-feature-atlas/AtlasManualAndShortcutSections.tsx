@@ -155,7 +155,7 @@ export function AtlasRoleManualSection({
               }`}
             >
               <span className="text-xs font-bold text-fg">{manual.shortLabelKo}</span>
-              <span className="flex w-full items-center justify-between text-[0.72rem] text-fg-2 tabular-nums">
+              <span className="flex w-full items-center justify-between text-xs text-fg-2 tabular-nums">
                 <span>{manual.totalMinutes}분 코스</span>
                 <span className={roleProgress.isAllDone ? "font-semibold text-good" : "font-medium"}>
                   {roleProgress.completedCount}/{roleProgress.totalCount} 체크
@@ -231,7 +231,7 @@ export function AtlasRoleManualSection({
               className="h-2.5 w-full overflow-hidden rounded-full bg-raised"
             >
               <div
-                className={`h-full transition-all motion-reduce:transition-none ${
+                className={`h-full transition-[background-color,border-color,color,transform,opacity] motion-reduce:transition-none ${
                   progress.isAllDone ? "bg-good" : "bg-accent"
                 }`}
                 style={{ width: `${progress.completionPct}%` }}
@@ -265,7 +265,7 @@ export function AtlasRoleManualSection({
                   />
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-md border border-line bg-raised px-1.5 py-0.5 text-[0.7rem] font-bold text-fg-2 tabular-nums">
+                      <span className="rounded-md border border-line bg-raised px-1.5 py-0.5 text-xs font-bold text-fg-2 tabular-nums">
                         {step.order}단계 · {step.durationMinutes}분
                       </span>
                       <label
@@ -277,7 +277,7 @@ export function AtlasRoleManualSection({
                         {step.titleKo}
                       </label>
                       {step.shortcutHint ? (
-                        <kbd className="rounded border border-line bg-panel px-1.5 py-0.5 text-[0.72rem] font-semibold text-fg-2">
+                        <kbd className="rounded border border-line bg-panel px-1.5 py-0.5 text-xs font-semibold text-fg-2">
                           {step.shortcutHint}
                         </kbd>
                       ) : null}
@@ -317,7 +317,7 @@ export function AtlasRoleManualSection({
           {roleFaqs.map((faq) => (
             <article key={faq.id} className="flex flex-col justify-between gap-2.5 rounded-lg border border-line bg-card p-3">
               <div className="space-y-1.5">
-                <span className="inline-block rounded-full border border-line bg-raised px-2 py-0.5 text-[0.7rem] font-semibold text-fg-2">
+                <span className="inline-block rounded-full border border-line bg-raised px-2 py-0.5 text-xs font-semibold text-fg-2">
                   {faq.symptomTagKo}
                 </span>
                 <h5 className="text-xs font-bold leading-snug text-fg [word-break:keep-all]">
@@ -426,7 +426,7 @@ export function AtlasShortcutsAndFaqSection({
               className="flex flex-col justify-between gap-3 rounded-xl border border-line bg-card p-4"
             >
               <div className="space-y-2">
-                <span className="inline-block rounded-full border border-line bg-raised px-2.5 py-0.5 text-[0.72rem] font-semibold text-fg-2">
+                <span className="inline-block rounded-full border border-line bg-raised px-2.5 py-0.5 text-xs font-semibold text-fg-2">
                   {faq.symptomTagKo}
                 </span>
                 <h4 className="text-sm font-bold text-fg [word-break:keep-all]">

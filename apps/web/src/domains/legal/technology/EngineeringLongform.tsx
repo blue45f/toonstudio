@@ -1,4 +1,4 @@
-import { ArrowUp, ChevronDown, ChevronsDownUp, ChevronsUpDown, ListTree, Sparkles } from "lucide-react";
+import { ArrowUp, ChevronDown, ChevronsDownUp, ChevronsUpDown, ListTree, Compass } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import "./engineering-surfaces.css";
@@ -43,8 +43,8 @@ export function EngineeringKeySummary({
       )}
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="engineering-key-summary-title" className="flex items-center gap-2 text-sm font-black text-fg">
-          <Sparkles size={16} className="text-accent" aria-hidden="true" />
+        <h2 id="engineering-key-summary-title" className="flex items-center gap-2 text-sm font-bold text-fg">
+          <Compass size={16} className="text-accent" aria-hidden="true" />
           {bi("핵심 요약", "Key summary")}
         </h2>
         {meta ? <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-fg-3">{meta}</div> : null}
@@ -245,7 +245,7 @@ function TocList({
       {groups.map((group) => (
         <div key={group.id}>
           {group.label ? (
-            <p className="px-3 pb-1 pt-1 font-display text-[0.62rem] font-black uppercase tracking-[0.14em] text-fg-3">{group.label}</p>
+            <p className="px-3 pb-1 pt-1 font-display text-xs font-bold uppercase tracking-[0.14em] text-fg-3">{group.label}</p>
           ) : null}
           <ol className="grid gap-0.5">
             {group.items.map((item) => {
@@ -263,7 +263,7 @@ function TocList({
                         : "border-transparent text-fg-3 hover:bg-raised hover:text-fg",
                     )}
                   >
-                    {item.marker ? <span className="mt-px shrink-0 font-display font-black tabular-nums text-accent">{item.marker}</span> : null}
+                    {item.marker ? <span className="mt-px shrink-0 font-display font-bold tabular-nums text-accent">{item.marker}</span> : null}
                     <span className="min-w-0">{item.label}</span>
                   </a>
                 </li>
@@ -341,7 +341,7 @@ export function EngineeringLongformLayout({
       <div className="hidden xl:sticky xl:top-[calc(var(--site-header-height,5rem)+1rem)] xl:block">
         <nav aria-label={tocLabel} className="grid gap-3 rounded-3xl border border-line/70 bg-panel/80 p-3 shadow-sm backdrop-blur-xl">
           <div className="grid gap-2 px-2 pt-1">
-            <p className="flex items-center justify-between gap-2 text-xs font-black text-fg">
+            <p className="flex items-center justify-between gap-2 text-xs font-bold text-fg">
               <span className="inline-flex items-center gap-1.5"><ListTree size={14} className="text-accent" aria-hidden="true" />{bi("이 페이지", "On this page")}</span>
               <span className="font-display tabular-nums text-fg-3">{progress}%</span>
             </p>
@@ -369,8 +369,8 @@ export function EngineeringLongformLayout({
         <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-2xl px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
           <ListTree size={16} className="shrink-0 text-accent" aria-hidden="true" />
           <span className="min-w-0 flex-1">
-            <span className="block text-[0.68rem] font-bold text-fg-3">{tocLabel} · {progress}%</span>
-            <span className="block truncate text-sm font-black text-fg">{activeLabel}</span>
+            <span className="block text-xs font-bold text-fg-3">{tocLabel} · {progress}%</span>
+            <span className="block truncate text-sm font-bold text-fg">{activeLabel}</span>
           </span>
           <ChevronDown size={16} className="shrink-0 text-accent transition-transform group-open/toc:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
         </summary>

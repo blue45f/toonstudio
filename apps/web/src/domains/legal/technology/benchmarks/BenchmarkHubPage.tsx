@@ -161,7 +161,7 @@ export function BenchmarkHubPage() {
           <Scale size={15} aria-hidden="true" />
           {copy.eyebrow}
         </p>
-        <h1 className="mt-3 max-w-4xl break-keep text-3xl font-black tracking-tight text-fg sm:text-4xl">
+        <h1 className="mt-3 max-w-4xl break-keep text-3xl font-bold tracking-tight text-fg sm:text-4xl">
           {copy.title}
         </h1>
         <p className="mt-3 max-w-3xl break-keep text-sm leading-7 text-fg-2 sm:text-base">
@@ -411,7 +411,7 @@ export function BenchmarkHubPage() {
         <p className="font-display text-xs font-bold tracking-[0.12em] text-accent uppercase">
           {copy.suitesEyebrow}
         </p>
-        <h2 id="benchmark-suites-heading" className="mt-1 break-keep text-2xl font-black text-fg sm:text-3xl">
+        <h2 id="benchmark-suites-heading" className="mt-1 break-keep text-2xl font-bold text-fg sm:text-3xl">
           {copy.suitesTitle}
         </h2>
         <p className="mt-2 max-w-3xl break-keep text-sm leading-6 text-fg-2">
@@ -457,7 +457,7 @@ export function BenchmarkHubPage() {
                     <span className="grid size-11 shrink-0 place-items-center rounded-2xl border border-accent/35 bg-accent-soft text-accent">
                       <Icon size={20} aria-hidden="true" />
                     </span>
-                    <div className="flex flex-wrap justify-end gap-1.5 text-[11px] font-bold tabular-nums">
+                    <div className="flex flex-wrap justify-end gap-1.5 text-xs font-bold tabular-nums">
                       {isRoleHighlighted ? (
                         <span className="rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-accent">
                           {copy.roleMatchBadge}
@@ -473,7 +473,7 @@ export function BenchmarkHubPage() {
                   </div>
 
                   <div>
-                    <h3 className="break-keep text-lg font-black tracking-tight text-fg">
+                    <h3 className="break-keep text-lg font-bold tracking-tight text-fg">
                       {pickBenchmarkText(dataset.title, locale)}
                     </h3>
                     <p className="mt-2 break-keep text-sm leading-6 text-fg-2">
@@ -501,7 +501,7 @@ export function BenchmarkHubPage() {
                     {competitors.map((tool) => (
                       <span
                         key={tool.id}
-                        className="rounded-full border border-line/75 bg-panel/75 px-2.5 py-0.5 text-[11px] font-semibold text-fg-3"
+                        className="rounded-full border border-line/75 bg-panel/75 px-2.5 py-0.5 text-xs font-semibold text-fg-3"
                       >
                         {tool.shortName}
                       </span>
@@ -535,7 +535,7 @@ export function BenchmarkHubPage() {
               <p className="font-display text-xs font-bold tracking-[0.12em] text-accent uppercase">
                 {copy.charterEyebrow}
               </p>
-              <h2 id="benchmark-charter-heading" className="break-keep text-lg font-black text-fg sm:text-xl">
+              <h2 id="benchmark-charter-heading" className="break-keep text-lg font-bold text-fg sm:text-xl">
                 {copy.charterTitle}
               </h2>
             </div>
@@ -548,17 +548,17 @@ export function BenchmarkHubPage() {
           <div className="mt-5 grid gap-4 border-t border-line/70 pt-5 md:grid-cols-3">
             <article className="rounded-2xl border border-line/75 bg-card p-5">
               <ShieldCheck size={20} className="text-accent" aria-hidden="true" />
-              <h3 className="mt-3 break-keep text-base font-black text-fg">{copy.charter1Title}</h3>
+              <h3 className="mt-3 break-keep text-base font-bold text-fg">{copy.charter1Title}</h3>
               <p className="mt-1.5 break-keep text-xs leading-6 text-fg-2">{copy.charter1Body}</p>
             </article>
             <article className="rounded-2xl border border-line/75 bg-card p-5">
               <FileCode2 size={20} className="text-accent" aria-hidden="true" />
-              <h3 className="mt-3 break-keep text-base font-black text-fg">{copy.charter2Title}</h3>
+              <h3 className="mt-3 break-keep text-base font-bold text-fg">{copy.charter2Title}</h3>
               <p className="mt-1.5 break-keep text-xs leading-6 text-fg-2">{copy.charter2Body}</p>
             </article>
             <article className="rounded-2xl border border-line/75 bg-card p-5">
               <Scale size={20} className="text-accent" aria-hidden="true" />
-              <h3 className="mt-3 break-keep text-base font-black text-fg">{copy.charter3Title}</h3>
+              <h3 className="mt-3 break-keep text-base font-bold text-fg">{copy.charter3Title}</h3>
               <p className="mt-1.5 break-keep text-xs leading-6 text-fg-2">{copy.charter3Body}</p>
             </article>
           </div>
@@ -580,7 +580,7 @@ export function BenchmarkHubPage() {
         <p className="font-display text-xs font-bold tracking-[0.12em] text-accent uppercase">
           {copy.crossEyebrow}
         </p>
-        <h2 id="benchmark-cross-heading" className="mt-1 break-keep text-xl font-black text-fg sm:text-2xl">
+        <h2 id="benchmark-cross-heading" className="mt-1 break-keep text-xl font-bold text-fg sm:text-2xl">
           {copy.crossTitle}
         </h2>
         <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -592,11 +592,11 @@ export function BenchmarkHubPage() {
               className="group flex min-h-11 flex-col justify-between gap-2 rounded-2xl border border-line/70 bg-card/80 p-4 transition-colors hover:border-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <div>
-                <span className="inline-flex items-center gap-1 rounded-full border border-line bg-panel px-2 py-0.5 text-[11px] font-bold text-fg-3">
+                <span className="inline-flex items-center gap-1 rounded-full border border-line bg-panel px-2 py-0.5 text-xs font-bold text-fg-3">
                   <GitCompareArrows size={11} aria-hidden="true" />
                   {pickBenchmarkText(link.badge, locale)}
                 </span>
-                <p className="mt-2 break-keep text-sm font-black text-fg group-hover:text-accent">
+                <p className="mt-2 break-keep text-sm font-bold text-fg group-hover:text-accent">
                   {pickBenchmarkText(link.label, locale)}
                 </p>
                 <p className="mt-1 break-keep text-xs leading-5 text-fg-3">

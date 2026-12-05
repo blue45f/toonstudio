@@ -13,5 +13,5 @@ export function StudioDeviceStorageMessage({ message }: { readonly message: stri
 
 export function StudioVrmStorageNotice({ message, authority }: { readonly message: string; readonly authority: string }) {
   const warning = authority === "memory" || authority === "read-error";
-  return <div className={`rounded-lg border px-2.5 py-2 text-[0.65rem] leading-relaxed ${warning ? "border-warn/35 bg-warn/10 text-warn" : "border-line/55 bg-card/35 text-fg-3"}`} role="status" aria-live="polite" data-studio-vrm-creative-authority={authority}><StudioDeviceStorageMessage message={message} /></div>;
+  return <div className={`rounded-lg border px-2.5 py-2 text-xs leading-relaxed ${warning ? "border-warn/35 bg-warn/10 text-warn" : "border-line/55 bg-card/35 text-fg-3"}`} role="status" aria-live="polite" data-studio-vrm-creative-authority={authority}><StudioDeviceStorageMessage message={message} /></div>;
 }

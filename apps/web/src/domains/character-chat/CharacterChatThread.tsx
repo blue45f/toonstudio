@@ -60,7 +60,7 @@ export function CharacterAvatar({
   return (
     <span
       aria-hidden
-      className={cn("grid shrink-0 place-items-center rounded-full bg-accent-soft font-black text-accent", classes)}
+      className={cn("grid shrink-0 place-items-center rounded-full bg-accent-soft font-bold text-accent", classes)}
     >
       {profile.characterName.slice(0, 1)}
     </span>
@@ -89,7 +89,7 @@ function MessageBubble({
             "inline-block whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-left text-sm leading-relaxed",
             isFan
               ? "rounded-br-md bg-accent text-on-accent"
-              : "rounded-bl-md border border-line bg-card text-fg",
+              : "rounded-bl-md bg-raised/70 text-fg",
           )}
         >
           {message.text}
@@ -333,7 +333,7 @@ export function CharacterChatThread({
         {spoilerFence || personaTone ? (
           <p
             data-testid="character-chat-active-director"
-            className="mb-2 flex flex-wrap items-center gap-1.5 text-[0.7rem] text-fg-2 [word-break:keep-all]"
+            className="mb-2 flex flex-wrap items-center gap-1.5 text-xs text-fg-2 [word-break:keep-all]"
           >
             <span className="font-bold text-accent">{t("적용 중 연출", "Active direction")}</span>
             <span className="rounded-md bg-panel px-2 py-0.5 font-semibold text-fg">
@@ -369,7 +369,7 @@ export function CharacterChatThread({
           aria-label={t("추천 대화 시작 문구", "Suggested conversation starters")}
           className="mb-2 flex flex-wrap items-center gap-1.5"
         >
-          <span className="text-[0.68rem] font-semibold text-fg-3">
+          <span className="text-xs font-semibold text-fg-3">
             {t("추천 첫마디", "Icebreakers")}
           </span>
           {[
@@ -421,7 +421,7 @@ export function CharacterChatThread({
             {t("보내기", "Send")}
           </button>
         </form>
-        <p className="mt-2 text-[0.65rem] leading-relaxed text-fg-3">
+        <p className="mt-2 text-xs leading-relaxed text-fg-3">
           {t(
             "Enter로 보내고 Shift+Enter로 줄을 바꿔요. 대화는 이 브라우저에만 남아요.",
             "Press Enter to send, Shift+Enter for a new line. This conversation stays in your browser.",

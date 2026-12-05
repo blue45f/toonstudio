@@ -432,11 +432,11 @@ export function StudioImmersiveFeedbackHudPanel(props: StudioImmersiveFeedbackHu
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2.5 py-0.5 font-mono text-[11px] font-bold text-accent tabular-nums">
+            <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2.5 py-0.5 font-mono text-xs font-bold text-accent tabular-nums">
               <Maximize2 className="h-3 w-3 shrink-0" aria-hidden="true" />
               {`${feedbackState.viewport.canvasOccupancyPercent}% CANVAS · ${pick("규격 목표", "DESIGN TARGET")}`}
             </span>
-            <span className="font-mono text-[11px] text-fg-3 tabular-nums">{pick("미리보기·토큰 규격 전용", "Preview & Token Spec Only")}</span>
+            <span className="font-mono text-xs text-fg-3 tabular-nums">{pick("미리보기·토큰 규격 전용", "Preview & Token Spec Only")}</span>
           </div>
           <h2 className="text-base font-bold text-fg [word-break:keep-all]">
             {pick("아틀리에 몰입 모드 & 5종 촉각 피드백 HUD", "Atelier Immersive Mode & 5 Tactile Visual Feedback HUD")}
@@ -501,7 +501,7 @@ export function StudioImmersiveFeedbackHudPanel(props: StudioImmersiveFeedbackHu
               <Eye className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
               {pick("실시간 캔버스 HUD 목업 (가장자리 호버 감지)", "Live Canvas HUD Mockup (Edge Hover Active)")}
             </span>
-            <span className="font-mono text-[11px] text-fg-3 tabular-nums">
+            <span className="font-mono text-xs text-fg-3 tabular-nums">
               {`EDGE ${feedbackState.edgeReveal.edgeDistancePx}px · ${feedbackState.edgeReveal.fadeDurationMs}ms`}
             </span>
           </div>
@@ -513,9 +513,9 @@ export function StudioImmersiveFeedbackHudPanel(props: StudioImmersiveFeedbackHu
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
             {metricCards.map((card) => (
               <div key={card.testId} className={`rounded-lg bg-raised p-2.5 ${card.span}`}>
-                <div className="text-[11px] text-fg-3">{card.title}</div>
+                <div className="text-xs text-fg-3">{card.title}</div>
                 <div data-testid={card.testId} className={`mt-0.5 font-mono text-xs font-bold tabular-nums ${card.tone}`}>{card.value}</div>
-                <div className="truncate font-mono text-[10px] text-fg-3 tabular-nums">{card.sub}</div>
+                <div className="truncate font-mono text-xs text-fg-3 tabular-nums">{card.sub}</div>
               </div>
             ))}
           </div>
@@ -581,7 +581,7 @@ export function StudioImmersiveFeedbackHudPanel(props: StudioImmersiveFeedbackHu
 
             <div
               data-testid="tactile-loupe-guidance"
-              className={`rounded-lg px-3 py-2 text-[11px] leading-relaxed ${
+              className={`rounded-lg px-3 py-2 text-xs leading-relaxed ${
                 feedbackState.eyedropperLoupe.violetSlopDetected || feedbackState.eyedropperLoupe.cvdWarningLevel !== "safe"
                   ? "bg-warning-soft text-warn"
                   : "bg-good-soft text-good"
@@ -618,7 +618,7 @@ export function StudioImmersiveFeedbackHudPanel(props: StudioImmersiveFeedbackHu
           </p>
         ) : null}
         {jsonOpen ? (
-          <pre data-testid="tactile-json-preview" className="max-h-64 overflow-auto rounded-lg bg-canvas p-3 font-mono text-[11px] text-fg-2 tabular-nums">
+          <pre data-testid="tactile-json-preview" className="max-h-64 overflow-auto rounded-lg bg-canvas p-3 font-mono text-xs text-fg-2 tabular-nums">
             {specJsonText}
           </pre>
         ) : null}

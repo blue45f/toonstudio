@@ -7,7 +7,7 @@
  * 비모달이라 포커스를 가두지 않는다. 항목은 네이티브 버튼이라 Enter·Space 가 그대로 통한다.
  */
 
-import { Keyboard, Pencil, Sparkles, X } from "lucide-react";
+import { Keyboard, Pencil, Compass, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
@@ -84,7 +84,7 @@ function StudioCharmBarMenuBody({ canEdit, onStartEditing, onApplyStarter, onClo
         {bi("순서·삭제 편집", "Edit order and removal")}
       </button>
       <button type="button" onClick={onApplyStarter} className={ITEM_CLASS}>
-        <Sparkles size={14} aria-hidden="true" />
+        <Compass size={14} aria-hidden="true" />
         {bi("기본 참 다시 담기", "Add the starter charms again")}
       </button>
       <button
@@ -101,7 +101,7 @@ function StudioCharmBarMenuBody({ canEdit, onStartEditing, onApplyStarter, onClo
         <dl id={listId} className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-lg border border-line bg-card p-2 text-xs" data-studio-charm-shortcuts="">
           {STUDIO_CHARM_SHORTCUTS.map((shortcut) => (
             <div key={shortcut.id} className="contents">
-              <dt><kbd className="rounded border border-line bg-raised px-1 py-0.5 font-mono text-[0.68rem] text-fg">{shortcut.keys}</kbd></dt>
+              <dt><kbd className="rounded border border-line bg-raised px-1 py-0.5 font-mono text-xs text-fg">{shortcut.keys}</kbd></dt>
               <dd className="text-fg-2">{shortcutAction(shortcut.id)}</dd>
             </div>
           ))}

@@ -120,7 +120,7 @@ export function MarketFitScenePreview({ record, evaluation }: MarketFitScenePrev
             style={{ opacity: opacity / 100 }}
           >
             <div
-              className="group relative aspect-[16/9] overflow-hidden rounded-lg shadow-lg ring-1 ring-black/25"
+              className="group relative aspect-[16/9] overflow-hidden rounded-lg shadow-lg ring-1 ring-scrim/25"
               style={{ width: `${scale}%` }}
             >
               <MarketResourceCover record={record} />
@@ -172,7 +172,7 @@ export function MarketFitScenePreview({ record, evaluation }: MarketFitScenePrev
                   />
                   <span
                     className={cn(
-                      "block truncate px-1.5 py-1 text-[0.65rem] font-semibold",
+                      "block truncate px-1.5 py-1 text-xs font-semibold",
                       active ? "bg-accent/10 text-fg" : "bg-card text-fg-2",
                     )}
                   >

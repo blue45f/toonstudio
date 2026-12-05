@@ -141,7 +141,7 @@ export function StudioBrushPhysicsProPanel({
     >
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-[11px] font-semibold text-fg-2">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-fg-2">
             <Paintbrush className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             <span>{pick("Canvas2D 실시간 물리 질감 · 256×256 더티 타일", "Live Canvas2D Physics · 256×256 Dirty Tiles")}</span>
           </div>
@@ -163,7 +163,7 @@ export function StudioBrushPhysicsProPanel({
         <div className="rounded-xl border border-line bg-card p-3 lg:col-span-5">
           <div className="flex items-center justify-between gap-2 text-xs">
             <span className="font-semibold text-fg">{pick("라이브 질감 스와치 프리뷰", "Live Texture Swatch Preview")}</span>
-            <span data-testid="active-paper-badge" className="rounded-md border border-line bg-canvas px-2 py-0.5 text-[11px] font-medium text-fg-2">
+            <span data-testid="active-paper-badge" className="rounded-md border border-line bg-canvas px-2 py-0.5 text-xs font-medium text-fg-2">
               {pick(activePaper.labelKo, activePaper.labelEn)}
             </span>
           </div>
@@ -177,8 +177,8 @@ export function StudioBrushPhysicsProPanel({
               className="block h-auto w-full"
             />
           </div>
-          <p className="mt-2 text-[11px] text-fg-3">{pick(activePaper.summaryKo, activePaper.summaryEn)}</p>
-          <div className="mt-2 grid grid-cols-2 gap-1.5 text-[11px]">
+          <p className="mt-2 text-xs text-fg-3">{pick(activePaper.summaryKo, activePaper.summaryEn)}</p>
+          <div className="mt-2 grid grid-cols-2 gap-1.5 text-xs">
             <div className="rounded-lg border border-line bg-canvas px-2 py-1.5">
               <div className="text-fg-3">{pick("기울기 타원비", "Tilt Aspect")}</div>
               <div data-testid="swatch-tilt-aspect" className="font-bold tabular-nums text-fg">{swatch.tiltEllipseAspect.toFixed(2)}×</div>
@@ -227,7 +227,7 @@ export function StudioBrushPhysicsProPanel({
                   return (
                     <button key={item.id} type="button" aria-pressed={active} onClick={() => { setDualMode(item.id); emitChange({ dualMode: item.id }); }} className={`${BTN_CHOICE} flex-col gap-0.5 py-1.5 ${active ? BTN_ACTIVE : BTN_IDLE}`}>
                       <span>{pick(item.ko, item.en)}</span>
-                      <span className="text-[10px] font-normal text-fg-3">{pick(item.hintKo, item.hintEn)}</span>
+                      <span className="text-xs font-normal text-fg-3">{pick(item.hintKo, item.hintEn)}</span>
                     </button>
                   );
                 })}
@@ -287,7 +287,7 @@ export function StudioBrushPhysicsProPanel({
               <Sun className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="tabular-nums">{pick(`12종 혼합 브러시 · 평균 ${oracle.avgTileMs.toFixed(2)}ms`, `12 Mixed Brushes · avg ${oracle.avgTileMs.toFixed(2)}ms`)}</span>
             </span>
-            <span data-testid="oracle-overall-badge" className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold tabular-nums ${oracle.passed ? "border-good/40 bg-good-soft text-good" : "border-bad/40 bg-bad-soft text-bad"}`}>
+            <span data-testid="oracle-overall-badge" className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold tabular-nums ${oracle.passed ? "border-good/40 bg-good-soft text-good" : "border-bad/40 bg-bad-soft text-bad"}`}>
               <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{oracle.passed ? pick("전 항목 합격", "ALL PASS") : pick("점검 필요", "CHECK")} · {oracle.score}%</span>
             </span>
@@ -297,11 +297,11 @@ export function StudioBrushPhysicsProPanel({
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
           {oracle.checks.map((check) => (
             <div key={check.id} data-testid={`oracle-check-${check.id}`} className={`rounded-lg border p-2.5 text-xs ${check.passed ? "border-good/40 bg-good-soft/50" : "border-bad/40 bg-bad-soft/50"}`}>
-              <div className="text-[11px] font-medium text-fg-2">{pick(check.labelKo, check.labelEn)}</div>
+              <div className="text-xs font-medium text-fg-2">{pick(check.labelKo, check.labelEn)}</div>
               <div className={`mt-1 text-sm font-bold tabular-nums ${check.passed ? "text-good" : "text-bad"}`}>
                 {check.value.toFixed(check.unit === "ms" ? 2 : 3)}{check.unit}
               </div>
-              <div className="mt-0.5 text-[10px] tabular-nums text-fg-3">
+              <div className="mt-0.5 text-xs tabular-nums text-fg-3">
                 {check.targetText} · {check.passed ? pick("합격", "PASS") : pick("미달", "FAIL")}
               </div>
             </div>

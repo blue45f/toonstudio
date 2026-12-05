@@ -138,31 +138,31 @@
 }
 
 /* ------------------------------------------------------------ 움직임 */
-.home-reel-scene[data-state="active"] .home-reel-a-draw { stroke-dasharray: 1 1.02; animation: home-reel-k-draw var(--t) var(--e, linear) both; }
-.home-reel-scene[data-state="active"] .home-reel-a-nib { animation: home-reel-k-nib var(--t) var(--e, linear) none; }
-.home-reel-scene[data-state="active"] .home-reel-a-out { animation: home-reel-k-out var(--t) var(--ease-out-expo) both; }
-.home-reel-scene[data-state="active"] .home-reel-a-from { animation: home-reel-k-from var(--t) var(--e, var(--ease-out-expo)) both; }
-.home-reel-scene[data-state="active"] .home-reel-a-rise { animation: home-reel-k-rise var(--t) var(--e, var(--ease-out-expo)) both; }
-.home-reel-scene[data-state="active"] .home-reel-a-pop { animation: home-reel-k-pop var(--t) linear both; }
-.home-reel-scene[data-state="active"] .home-reel-a-rush { animation: home-reel-k-rush var(--t) var(--ease-out-expo) both; }
-.home-reel-scene[data-state="active"] .home-reel-a-stamp { transform-box: fill-box; transform-origin: center; animation: home-reel-k-stamp var(--t) var(--ease-out-expo) both; }
-.home-reel-scene[data-state="active"] .home-reel-a-in { animation: home-reel-k-in var(--t) var(--ease-out-expo) both; }
-.home-reel-scene[data-state="active"] .home-reel-a-wipex { transform-box: fill-box; transform-origin: left center; animation: home-reel-k-wipex var(--t) var(--e, linear) both; }
-.home-reel-scene[data-state="active"] .home-reel-a-wipey { transform-box: fill-box; transform-origin: center top; animation: home-reel-k-wipey var(--t) var(--e, linear) both; }
-.home-reel-scene[data-state="active"] .home-reel-a-burst { animation: home-reel-k-burst var(--t) linear none; }
+.home-reel-scene[data-state="active"] .home-reel-a-draw { stroke-dasharray: 1 1.02; animation: home-reel-k-draw var(--t, 0) var(--e, linear) both; }
+.home-reel-scene[data-state="active"] .home-reel-a-nib { animation: home-reel-k-nib var(--t, 0) var(--e, linear) none; }
+.home-reel-scene[data-state="active"] .home-reel-a-out { animation: home-reel-k-out var(--t, 0) var(--ease-out-expo) both; }
+.home-reel-scene[data-state="active"] .home-reel-a-from { animation: home-reel-k-from var(--t, 0) var(--e, var(--ease-out-expo)) both; }
+.home-reel-scene[data-state="active"] .home-reel-a-rise { animation: home-reel-k-rise var(--t, 0) var(--e, var(--ease-out-expo)) both; }
+.home-reel-scene[data-state="active"] .home-reel-a-pop { animation: home-reel-k-pop var(--t, 0) linear both; }
+.home-reel-scene[data-state="active"] .home-reel-a-rush { animation: home-reel-k-rush var(--t, 0) var(--ease-out-expo) both; }
+.home-reel-scene[data-state="active"] .home-reel-a-stamp { transform-box: fill-box; transform-origin: center; animation: home-reel-k-stamp var(--t, 0) var(--ease-out-expo) both; }
+.home-reel-scene[data-state="active"] .home-reel-a-in { animation: home-reel-k-in var(--t, 0) var(--ease-out-expo) both; }
+.home-reel-scene[data-state="active"] .home-reel-a-wipex { transform-box: fill-box; transform-origin: left center; animation: home-reel-k-wipex var(--t, 0) var(--e, linear) both; }
+.home-reel-scene[data-state="active"] .home-reel-a-wipey { transform-box: fill-box; transform-origin: center top; animation: home-reel-k-wipey var(--t, 0) var(--e, linear) both; }
+.home-reel-scene[data-state="active"] .home-reel-a-burst { animation: home-reel-k-burst var(--t, 0) linear none; }
 .home-reel-scene[data-state="active"] :is(.home-reel-a-draw, .home-reel-a-nib, .home-reel-a-out, .home-reel-a-from, .home-reel-a-rise, .home-reel-a-pop, .home-reel-a-rush, .home-reel-a-stamp, .home-reel-a-in, .home-reel-a-wipex, .home-reel-a-wipey, .home-reel-a-burst) {
-  animation-delay: calc(var(--d) - var(--home-reel-seek, 0ms));
+  animation-delay: calc(var(--d, 0) - var(--home-reel-seek, 0ms));
 }
 .home-reel-scene[data-state="active"] .home-reel-a-caret {
-  animation: home-reel-k-caret var(--tm) var(--e, linear) both, home-reel-k-on var(--t) linear none;
-  animation-delay: calc(var(--d) - var(--home-reel-seek, 0ms));
+  animation: home-reel-k-caret var(--tm, 0) var(--e, linear) both, home-reel-k-on var(--t, 0) linear none;
+  animation-delay: calc(var(--d, 0) - var(--home-reel-seek, 0ms));
 }
 
 @keyframes home-reel-k-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes home-reel-k-nib { from { stroke-dashoffset: 0; opacity: 1; } to { stroke-dashoffset: -1; opacity: 1; } }
 @keyframes home-reel-k-out { from { opacity: 1; } to { opacity: 0; } }
-@keyframes home-reel-k-from { from { transform: var(--from); } to { transform: var(--to, none); } }
-@keyframes home-reel-k-rise { from { transform: var(--from); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes home-reel-k-from { from { transform: var(--from, 0); } to { transform: var(--to, none); } }
+@keyframes home-reel-k-rise { from { transform: var(--from, 0); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes home-reel-k-pop {
   0% { transform: scale(0.2); opacity: 0; }
   30% { opacity: 1; }
@@ -175,7 +175,7 @@
 @keyframes home-reel-k-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes home-reel-k-wipex { from { transform: scaleX(0); } to { transform: none; } }
 @keyframes home-reel-k-wipey { from { transform: scaleY(0); } to { transform: none; } }
-@keyframes home-reel-k-caret { from { transform: translateX(0); } to { transform: translateX(var(--cx)); } }
+@keyframes home-reel-k-caret { from { transform: translateX(0); } to { transform: translateX(var(--cx, 50%)); } }
 @keyframes home-reel-k-on { from, to { opacity: 1; } }
 @keyframes home-reel-k-burst {
   0% { opacity: 0; transform: scale(1.14); }

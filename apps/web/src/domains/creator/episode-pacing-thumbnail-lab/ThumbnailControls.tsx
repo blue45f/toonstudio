@@ -43,7 +43,7 @@ function ThumbnailCropPreviewSvg(props: {
 
   return (
     <div className="flex flex-col items-center gap-1.5 rounded-xl border border-line bg-raised p-3">
-      <div className="flex w-full items-center justify-between text-[11px] text-fg-3 tabular-nums">
+      <div className="flex w-full items-center justify-between text-xs text-fg-3 tabular-nums">
         <span className="font-semibold text-fg-2">{isEn ? platform.labelEn : platform.labelKo}</span>
         <span>{`${platform.widthPx}×${platform.heightPx}px · ${audit.scaleFactor}×`}</span>
       </div>
@@ -143,7 +143,7 @@ export function CandidateControlCard(props: {
 
       <ThumbnailCropPreviewSvg candidate={candidate} audit={audit} showOverlays={showOverlays} isEn={isEn} />
 
-      <div className="grid grid-cols-2 gap-2 text-[11px] tabular-nums sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 text-xs tabular-nums sm:grid-cols-4">
         <div className="rounded-lg border border-line bg-raised px-2.5 py-1.5">
           <div className="text-fg-3">{pick("축소 타이틀", "Scaled Title")}</div>
           <div data-testid={`thumb-title-px-${candidate.id}`} className={`font-bold ${audit.titleMeetsMinHeight ? "text-good" : "text-bad"}`}>
@@ -172,11 +172,11 @@ export function CandidateControlCard(props: {
 
       <div className="grid gap-2.5 sm:grid-cols-2">
         <div className="space-y-1">
-          <label htmlFor={titleId} className="block text-[11px] font-medium text-fg-2">{pick("타이틀 문구", "Title Text")}</label>
+          <label htmlFor={titleId} className="block text-xs font-medium text-fg-2">{pick("타이틀 문구", "Title Text")}</label>
           <input id={titleId} data-testid={`thumb-title-input-${candidate.id}`} type="text" maxLength={4096} value={candidate.titleText} onChange={(e) => onChange({ titleText: e.target.value })} className={`min-h-11 w-full rounded-lg border border-line bg-card px-2.5 text-xs text-fg ${FOCUS_RING}`} />
         </div>
         <div className="space-y-1">
-          <label htmlFor={toneId} className="block text-[11px] font-medium text-fg-2">{pick("배경·타이틀 톤 (OKLCH)", "Tone Preset (OKLCH)")}</label>
+          <label htmlFor={toneId} className="block text-xs font-medium text-fg-2">{pick("배경·타이틀 톤 (OKLCH)", "Tone Preset (OKLCH)")}</label>
           <select id={toneId} data-testid={`thumb-tone-select-${candidate.id}`} value={candidate.tonePresetId} onChange={(e) => onSelectTone(e.target.value as ThumbnailTonePresetId)} className={`min-h-11 w-full rounded-lg border border-line bg-card px-2.5 text-xs text-fg ${FOCUS_RING}`}>
             {THUMBNAIL_TONE_PRESETS.map((preset) => <option key={preset.id} value={preset.id}>{isEn ? preset.labelEn : preset.labelKo}</option>)}
           </select>
@@ -185,19 +185,19 @@ export function CandidateControlCard(props: {
 
       <div className="grid gap-2.5 sm:grid-cols-2">
         <div className="space-y-1">
-          <div className="flex justify-between text-[11px]"><label htmlFor={fxId} className="text-fg-2">{pick("크롭 초점 X", "Focal X")}</label><span className="font-semibold tabular-nums">{candidate.focalX.toFixed(2)}</span></div>
+          <div className="flex justify-between text-xs"><label htmlFor={fxId} className="text-fg-2">{pick("크롭 초점 X", "Focal X")}</label><span className="font-semibold tabular-nums">{candidate.focalX.toFixed(2)}</span></div>
           <input id={fxId} data-testid={`thumb-focal-x-${candidate.id}`} type="range" min={0.1} max={0.9} step={0.02} value={candidate.focalX} onChange={(e) => onChange({ focalX: Number(e.target.value) })} className={`h-2 w-full cursor-pointer accent-accent ${FOCUS_RING}`} />
         </div>
         <div className="space-y-1">
-          <div className="flex justify-between text-[11px]"><label htmlFor={fyId} className="text-fg-2">{pick("크롭 초점 Y", "Focal Y")}</label><span className="font-semibold tabular-nums">{candidate.focalY.toFixed(2)}</span></div>
+          <div className="flex justify-between text-xs"><label htmlFor={fyId} className="text-fg-2">{pick("크롭 초점 Y", "Focal Y")}</label><span className="font-semibold tabular-nums">{candidate.focalY.toFixed(2)}</span></div>
           <input id={fyId} data-testid={`thumb-focal-y-${candidate.id}`} type="range" min={0.1} max={0.9} step={0.02} value={candidate.focalY} onChange={(e) => onChange({ focalY: Number(e.target.value) })} className={`h-2 w-full cursor-pointer accent-accent ${FOCUS_RING}`} />
         </div>
         <div className="space-y-1">
-          <div className="flex justify-between text-[11px]"><label htmlFor={zoomId} className="text-fg-2">{pick("확대 줌", "Zoom")}</label><span className="font-semibold tabular-nums">{`${candidate.zoom.toFixed(2)}×`}</span></div>
+          <div className="flex justify-between text-xs"><label htmlFor={zoomId} className="text-fg-2">{pick("확대 줌", "Zoom")}</label><span className="font-semibold tabular-nums">{`${candidate.zoom.toFixed(2)}×`}</span></div>
           <input id={zoomId} data-testid={`thumb-zoom-${candidate.id}`} type="range" min={1} max={2} step={0.04} value={candidate.zoom} onChange={(e) => onChange({ zoom: Number(e.target.value) })} className={`h-2 w-full cursor-pointer accent-accent ${FOCUS_RING}`} />
         </div>
         <div className="space-y-1">
-          <div className="flex justify-between text-[11px]"><label htmlFor={fontId} className="text-fg-2">{pick("원본 타이틀 폰트", "Source Font")}</label><span className="font-semibold tabular-nums">{`${candidate.sourceTitleFontPx}px`}</span></div>
+          <div className="flex justify-between text-xs"><label htmlFor={fontId} className="text-fg-2">{pick("원본 타이틀 폰트", "Source Font")}</label><span className="font-semibold tabular-nums">{`${candidate.sourceTitleFontPx}px`}</span></div>
           <input id={fontId} data-testid={`thumb-font-${candidate.id}`} type="range" min={36} max={120} step={2} value={candidate.sourceTitleFontPx} onChange={(e) => onChange({ sourceTitleFontPx: Number(e.target.value) })} className={`h-2 w-full cursor-pointer accent-accent ${FOCUS_RING}`} />
         </div>
       </div>
@@ -206,7 +206,7 @@ export function CandidateControlCard(props: {
         <button type="button" data-testid={`thumb-scrim-toggle-${candidate.id}`} aria-pressed={candidate.hasTitleScrim} onClick={() => onChange({ hasTitleScrim: !candidate.hasTitleScrim })} className={candidate.hasTitleScrim ? BTN_ACTIVE : BTN_OUTLINE}>
           {candidate.hasTitleScrim ? pick("타이틀 스크림 ON", "Title Scrim ON") : pick("타이틀 스크림 OFF", "Title Scrim OFF")}
         </button>
-        <span className="text-[11px] text-fg-3 tabular-nums [word-break:keep-all]">
+        <span className="text-xs text-fg-3 tabular-nums [word-break:keep-all]">
           {pick(`3규격 누적 개선 처방 ${allPrescriptionsCount}건`, `${allPrescriptionsCount} prescriptions across 3 specs`)}
         </span>
       </div>

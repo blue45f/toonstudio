@@ -233,7 +233,7 @@ export function StudioSecurityRbacPanel({
       {auditLogs.length > 0 && (
         <div className="rounded-lg border border-line bg-card p-3 text-xs text-fg-3">
           <p className="mb-1.5 font-medium text-fg-2">최근 보안 감사 로그</p>
-          <ul className="space-y-1 overflow-x-auto font-mono text-[11px] [word-break:normal]">
+          <ul className="space-y-1 overflow-x-auto font-mono text-xs [word-break:normal]">
             {auditLogs.map((log) => (
               <li key={log.id} className="whitespace-nowrap">
                 [{log.scopeType}:{log.scopeId}] {log.targetUserId} — {log.action}

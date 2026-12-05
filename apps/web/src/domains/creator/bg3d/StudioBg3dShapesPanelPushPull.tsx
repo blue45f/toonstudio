@@ -91,11 +91,11 @@ export function StudioBg3dPushPullSection({
           <h4 className="text-xs font-bold text-fg">
             면 밀기·당기기
           </h4>
-          <p className="mt-1 text-[0.65rem] leading-relaxed text-fg-3">
+          <p className="mt-1 text-xs leading-relaxed text-fg-3">
             선택한 면만 수치만큼 이동하고 반대 면은 그 자리에 고정해요.
           </p>
         </div>
-        <span className="shrink-0 rounded-full border border-accent/25 bg-accent-soft px-2 py-0.5 text-[0.6rem] font-bold text-accent">
+        <span className="shrink-0 rounded-full border border-accent/25 bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent">
           Push/Pull
         </span>
       </div>
@@ -114,7 +114,7 @@ export function StudioBg3dPushPullSection({
                   disabled={!available || locked}
                   aria-pressed={pushPullAxis === axis}
                   className={cx(
-                    "min-h-9 rounded-lg border text-[0.68rem] font-bold uppercase transition-colors disabled:cursor-not-allowed disabled:opacity-35",
+                    "min-h-9 rounded-lg border text-xs font-bold uppercase transition-colors disabled:cursor-not-allowed disabled:opacity-35",
                     pushPullAxis === axis && available
                       ? "border-accent/55 bg-accent-soft text-accent"
                       : "border-line bg-panel text-fg-2 hover:bg-raised",
@@ -143,7 +143,7 @@ export function StudioBg3dPushPullSection({
                 disabled={locked}
                 aria-pressed={pushPullFace === face}
                 className={cx(
-                  "min-h-9 rounded-lg border text-[0.68rem] font-semibold transition-colors disabled:opacity-35",
+                  "min-h-9 rounded-lg border text-xs font-semibold transition-colors disabled:opacity-35",
                   pushPullFace === face
                     ? "border-accent/55 bg-accent-soft text-accent"
                     : "border-line bg-panel text-fg-2 hover:bg-raised",
@@ -181,7 +181,7 @@ export function StudioBg3dPushPullSection({
 
           <p
             aria-live="polite"
-            className="mt-2 min-h-4 text-[0.62rem] leading-relaxed text-fg-3"
+            className="mt-2 min-h-4 text-xs leading-relaxed text-fg-3"
           >
             {pushPullFeedback
               ?? (snapSettings.enabled
@@ -190,7 +190,7 @@ export function StudioBg3dPushPullSection({
           </p>
         </>
       ) : (
-        <p className="mt-2 rounded-lg border border-line bg-panel px-2.5 py-2 text-[0.65rem] leading-relaxed text-fg-3">
+        <p className="mt-2 rounded-lg border border-line bg-panel px-2.5 py-2 text-xs leading-relaxed text-fg-3">
           곡면·테이퍼 도형은 형태를 속이지 않도록 비활성화했어요.
           현재 상자 전 방향과 기둥·파이프의 높이 면을 지원해요.
         </p>

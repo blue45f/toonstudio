@@ -1,12 +1,17 @@
 import { engagementStatusText } from "./engagement-status-i18n";
 import { apiFetch } from "@/platform/api";
-import { ArrowLeft, ArrowRight, Download, RotateCcw, Search, ShieldCheck, Sparkles, Wand2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Download, RotateCcw, Search, ShieldCheck, Compass, Wand2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import type { ContentIntensity } from "./engagement-model";
 import { useEngagement, useEngagementHydrated } from "./engagement-store";
 import { TasteSpectrumBar } from "./taste-spectrum-bar";
+import {
+  buildTasteSpectrumCsv,
+  type TasteFormat,
+  type TasteStatus,
+} from "./taste-spectrum-csv";
 
 import type { Title } from "@/shared/lib/types";
 
@@ -66,56 +71,7 @@ const STEPS = [
   { id: 4, label: "완료" },
 ] as const;
 
-type TasteFormat = "all" | "webtoon" | "webnovel";
-type TasteStatus = "all" | "ongoing" | "completed";
-
-export interface TasteSpectrumCsvInput {
-  exportedAt: string;
-  genres: readonly string[];
-  codes: readonly string[];
-  contentIntensity: ContentIntensity;
-  format: TasteFormat;
-  status: TasteStatus;
-  avoidTags: readonly string[];
-  selectedTitleIds: readonly string[];
-  recommendedTitles: ReadonlyArray<{ id: string; title: string; author: string; genres: readonly string[] }>;
-}
-
-export function escapeTasteCsvCell(raw: string): string {
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  if (/[",\r\n]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
-}
-
-export function buildTasteSpectrumCsv(input: TasteSpectrumCsvInput): string {
-  const rows: string[][] = [
-    ["category", "key", "value", "extra"],
-    ["meta", "exportedAt", input.exportedAt, "ISO-8601"],
-    ["preference", "genres", input.genres.join(" | "), String(input.genres.length)],
-    ["preference", "codes", input.codes.join(" | "), String(input.codes.length)],
-    ["preference", "contentIntensity", input.contentIntensity, ""],
-    ["preference", "format", input.format, ""],
-    ["preference", "status", input.status, ""],
-    ["preference", "avoidTags", input.avoidTags.join(" | "), String(input.avoidTags.length)],
-    ["preference", "selectedTitleIds", input.selectedTitleIds.join(" | "), String(input.selectedTitleIds.length)],
-  ];
-
-  for (const item of input.recommendedTitles) {
-    rows.push([
-      "recommendedTitle",
-      item.id,
-      item.title,
-      `${item.author} | ${item.genres.join("·")}`,
-    ]);
-  }
-
-  const body = rows
-    .map((cols) => cols.map((cell) => escapeTasteCsvCell(cell)).join(","))
-    .join("\r\n");
-  return `\uFEFF${body}`;
-}
+export type { TasteSpectrumCsvInput } from "./taste-spectrum-csv";
 
 export function TasteOnboardingPage() {
   useDocumentTitle("취향 스펙트럼 만들기");
@@ -308,10 +264,10 @@ export function TasteOnboardingPage() {
       <PageIntro variant="unfold">
       <header className="mx-auto max-w-3xl text-center">
         <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-accent-soft text-accent">
-          <Sparkles size={22} aria-hidden="true" />
+          <Compass size={22} aria-hidden="true" />
         </span>
         <p className="eyebrow mt-4 text-accent">TASTE ONBOARDING</p>
-        <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">나의 취향 스펙트럼 만들기</h1>
+        <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">나의 취향 스펙트럼 만들기</h1>
         <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-fg-2">
           장르와 좋아한 작품을 고르면 추천의 시작점을 만들어요. 아래 회피 태그는 카탈로그에
           같은 태그가 명시된 작품에만 적용하며, 공식 콘텐츠 경고를 대신하지 않아요.
@@ -388,7 +344,7 @@ export function TasteOnboardingPage() {
               </button>
             </div>
 
-            <h2 className="font-black text-fg">좋아하는 장르를 2개 이상 골라 주세요</h2>
+            <h2 className="font-bold text-fg">좋아하는 장르를 2개 이상 골라 주세요</h2>
             <p className="mt-1 text-xs leading-5 text-fg-3">고르는 대로 위 스펙트럼 바가 장르 색으로 채워져요.</p>
             <div role="group" aria-label="선호 장르" className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
               {ONBOARDING_GENRES.map((genre) => {
@@ -500,11 +456,11 @@ export function TasteOnboardingPage() {
                         )}
                       >
                         <MiniPoster title={title} className="aspect-[3/4] w-14 rounded shadow-sm" />
-                        <span className="mt-1.5 block w-full px-1 text-center text-[0.65rem] font-semibold leading-4 text-fg line-clamp-1">
+                        <span className="mt-1.5 block w-full px-1 text-center text-xs font-semibold leading-4 text-fg line-clamp-1">
                           {title.title}
                         </span>
                         {selected ? (
-                          <span className="absolute right-1.5 top-1.5 flex size-4 items-center justify-center rounded-full bg-accent text-[10px] font-bold text-on-accent shadow" aria-hidden="true">
+                          <span className="absolute right-1.5 top-1.5 flex size-4 items-center justify-center rounded-full bg-accent text-xs font-bold text-on-accent shadow" aria-hidden="true">
                             ✓
                           </span>
                         ) : null}
@@ -549,7 +505,7 @@ export function TasteOnboardingPage() {
                 <ShieldCheck size={18} aria-hidden="true" />
               </span>
               <div>
-                <h2 className="font-black text-fg">감상 강도</h2>
+                <h2 className="font-bold text-fg">감상 강도</h2>
                 <p className="mt-1 text-xs leading-5 text-fg-3">언제든 다시 바꿀 수 있고, 고른 내용은 이 브라우저의 추천 화면에 쓰여요.</p>
               </div>
             </div>
@@ -584,7 +540,7 @@ export function TasteOnboardingPage() {
                 <ShieldCheck size={18} aria-hidden="true" />
               </span>
               <div>
-                <h2 className="font-black text-fg">회피 태그</h2>
+                <h2 className="font-bold text-fg">회피 태그</h2>
                 <p className="mt-1 text-xs leading-5 text-fg-3">고른 태그가 명시된 작품은 추천에서 제외해요. 공식 콘텐츠 경고를 대신하지 않아요.</p>
               </div>
             </div>
@@ -619,7 +575,7 @@ export function TasteOnboardingPage() {
         {step === 4 ? (
           <div className="mt-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-black text-fg">취향 스펙트럼이 완성됐어요</h2>
+              <h2 className="font-bold text-fg">취향 스펙트럼이 완성됐어요</h2>
               <button
                 type="button"
                 data-testid="taste-export-csv"

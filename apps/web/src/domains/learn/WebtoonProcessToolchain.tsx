@@ -60,8 +60,8 @@ export function WebtoonProcessToolchain() {
   return (
     <section aria-labelledby="process-toolchain-title" className="scroll-mt-28 space-y-4" data-own-control-size="" id="process-toolchain">
       <div>
-        <p className="text-[11px] font-black uppercase tracking-[0.18em] text-accent">Process toolchain</p>
-        <h2 className="mt-2 text-2xl font-black leading-tight text-ink md:text-3xl" id="process-toolchain-title">
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent">Process toolchain</p>
+        <h2 className="mt-2 text-2xl font-bold leading-tight text-ink md:text-3xl" id="process-toolchain-title">
           {bt("공정별로 쓰이는 도구들", "The tools used at each stage")}
         </h2>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
@@ -94,10 +94,10 @@ export function WebtoonProcessToolchain() {
         {stages.map((stage) => (
           <li className="rounded-2xl border border-line bg-panel p-4" data-process-toolchain-stage={stage.id} key={stage.id}>
             <div className="flex items-baseline gap-2">
-              <span aria-hidden="true" className="text-xs font-black text-accent">
+              <span aria-hidden="true" className="text-xs font-bold text-accent">
                 {String(stage.index + 1).padStart(2, "0")}
               </span>
-              <h3 className="text-base font-black text-ink">{stage.title}</h3>
+              <h3 className="text-base font-bold text-ink">{stage.title}</h3>
             </div>
             <p className="mt-2 text-sm leading-6 text-fg-2">{stage.summary}</p>
             <ul className="mt-3 space-y-2">
@@ -113,12 +113,12 @@ export function WebtoonProcessToolchain() {
                       <span className="text-sm font-bold text-ink">{tool.name}</span>
                     )}
                     {tool.kind === "builtin" ? (
-                      <span className="rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-black text-on-accent">
+                      <span className="rounded-full bg-accent px-1.5 py-0.5 text-xs font-bold text-on-accent">
                         {bt("툰스튜디오 내장", "Built-in")}
                       </span>
                     ) : null}
                     {tool.pricing ? (
-                      <span className="rounded-full border border-line px-1.5 py-0.5 text-[10px] font-bold text-fg-2">
+                      <span className="rounded-full border border-line px-1.5 py-0.5 text-xs font-bold text-fg-2">
                         {localize(PRICING_LABELS[tool.pricing].ko, PRICING_LABELS[tool.pricing].en)}
                       </span>
                     ) : null}
@@ -132,7 +132,7 @@ export function WebtoonProcessToolchain() {
       </ul>
 
       <div className="rounded-2xl border border-line bg-panel p-5">
-        <h3 className="text-base font-black text-ink">
+        <h3 className="text-base font-bold text-ink">
           {bt("툰스튜디오는 이 도구들을 잇는 자리예요", "Where ToonStudio fits")}
         </h3>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
@@ -188,7 +188,7 @@ export function WebtoonProcessToolchain() {
                   data-testid={`learn-rea-lab-${lab.id}`}
                   aria-pressed={practiceLabMode === lab.id}
                   onClick={() => setPracticeLabMode(lab.id)}
-                  className={`inline-flex min-h-11 items-center rounded-full px-3.5 py-2 text-[11px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                  className={`inline-flex min-h-11 items-center rounded-full px-3.5 py-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                     practiceLabMode === lab.id
                       ? "bg-accent text-on-accent"
                       : "border border-line bg-panel text-fg-2 hover:border-accent/45"
@@ -199,7 +199,7 @@ export function WebtoonProcessToolchain() {
               ))}
             </div>
             <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={bt("크로키 주기 미리보기", "Croquis Interval Preview")}>
-              <span className="text-[11px] font-bold text-fg-2">{bt("크로키 주기:", "Croquis Interval:")}</span>
+              <span className="text-xs font-bold text-fg-2">{bt("크로키 주기:", "Croquis Interval:")}</span>
               {([30, 60, 180] as const).map((sec) => (
                 <button
                   key={sec}
@@ -207,7 +207,7 @@ export function WebtoonProcessToolchain() {
                   data-testid={`learn-rea-croquis-interval-${sec}`}
                   aria-pressed={croquisIntervalSec === sec}
                   onClick={() => setCroquisIntervalSec(sec)}
-                  className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-3 py-1.5 text-[11px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                  className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-3 py-1.5 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                     croquisIntervalSec === sec ? "bg-accent text-on-accent" : "border border-line bg-panel text-fg-2 hover:border-accent/45"
                   }`}
                 >
@@ -215,7 +215,7 @@ export function WebtoonProcessToolchain() {
                 </button>
               ))}
             </div>
-            <p data-testid="learn-rea-active-practice-summary" className="w-full text-[11px] font-semibold text-fg-2">
+            <p data-testid="learn-rea-active-practice-summary" className="w-full text-xs font-semibold text-fg-2">
               {bt(
                 `[실습 계획 미리보기] ${practiceLabMode === "posemaniacs-croquis" ? `Posemaniacs·Line of Action·Anatomy Next ${croquisIntervalSec}초 근육 회전/손발/투시 박스 드릴` : practiceLabMode === "savethecat-15beat" ? "Save the Cat! 15비트(오프닝 이미지→촉매→미드포인트→피날레) & Dramatica/Causality 복선 회수 매트릭스" : practiceLabMode === "shotdeck-lighting" ? "ShotDeck·Flim.ai 시네마틱 24mm 광각/50mm 표준/85mm 인물 심도 & 3점 조명 색온도 매칭" : "Wacom Academy 필압/기울기 베지어 커브 교정 & AnimSchool/CG Spectrum 실루엣·무게중심(Line of Action) 클리닉"}`,
                 `[Practice Plan Preview] ${practiceLabMode} · Reference interval: ${croquisIntervalSec}s`,

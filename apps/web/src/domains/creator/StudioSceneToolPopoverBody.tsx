@@ -106,32 +106,32 @@ export function StudioSceneToolPopoverBody({
             STUDIO_FOCUS_RING,
           )}
         >
-          <span className="flex items-center gap-2 text-[0.72rem] font-bold text-fg">
+          <span className="flex items-center gap-2 text-xs font-bold text-fg">
             <Boxes size={17} aria-hidden className="text-accent" />
             3D 장면 만들기
           </span>
-          <span className="mt-1.5 block text-[0.61rem] leading-relaxed text-fg-3">
+          <span className="mt-1.5 block text-xs leading-relaxed text-fg-3">
             배경과 캐릭터를 같은 카메라, 조명, 바닥에 놓고 포즈와 소품을 조정한 뒤 고해상도로 현재 컷에 넣어요.
           </span>
         </button>
 
-        <p className="mb-1.5 mt-3 px-0.5 text-[0.59rem] font-semibold text-fg-3">빠른 전문 편집</p>
+        <p className="mb-1.5 mt-3 px-0.5 text-xs font-semibold text-fg-3">빠른 전문 편집</p>
         <div className="grid grid-cols-2 gap-1.5">
           <button type="button" className={QUICK_CARD} onClick={() => closeAnd(() => setCharacterShaperOpen(true))}>
             <UsersRound size={14} aria-hidden className="text-accent" />
-            <span className="mt-1.5 block text-[0.61rem] font-bold text-fg">{t("studio.settings.tool.vrm3d", "3D 캐릭터 작업실")}</span>
-            <span className="mt-0.5 block text-[0.54rem] leading-snug text-fg-3">얼굴·헤어·체형·의상·포즈·손</span>
+            <span className="mt-1.5 block text-xs font-bold text-fg">{t("studio.settings.tool.vrm3d", "3D 캐릭터 작업실")}</span>
+            <span className="mt-0.5 block text-xs leading-snug text-fg-3">얼굴·헤어·체형·의상·포즈·손</span>
           </button>
           <button type="button" className={QUICK_CARD} onClick={() => closeAnd(() => setMannequinPoserOpen(true))}>
             <PersonStanding size={14} aria-hidden className="text-accent" />
-            <span className="mt-1.5 block text-[0.61rem] font-bold text-fg">인체 참고</span>
-            <span className="mt-0.5 block text-[0.54rem] leading-snug text-fg-3">빠른 데생 포즈</span>
+            <span className="mt-1.5 block text-xs font-bold text-fg">인체 참고</span>
+            <span className="mt-0.5 block text-xs leading-snug text-fg-3">빠른 데생 포즈</span>
           </button>
         </div>
       </section>
 
       <div className="mb-2 border-t border-line pt-2">
-        <p className="mb-1.5 px-0.5 text-[0.62rem] font-semibold text-fg-3">2D 배경 도구</p>
+        <p className="mb-1.5 px-0.5 text-xs font-semibold text-fg-3">2D 배경 도구</p>
         <StudioMenuSubtabs
           aria-label="배경 메뉴 구역"
           activeId={menu === "bgScene" || menu === "tone" || menu === "bgFill" ? menu : "bgFill"}
@@ -192,8 +192,8 @@ export function StudioSceneToolPopoverBody({
       )}
       {menu === "tone" && (
         <>
-          <p className="mb-1.5 text-[0.66rem] font-medium text-fg-3">만화 스크린톤</p>
-          <p className="mb-2 rounded-lg border border-line bg-card px-2 py-1.5 text-[0.66rem] leading-snug text-fg-3">
+          <p className="mb-1.5 text-xs font-medium text-fg-3">만화 스크린톤</p>
+          <p className="mb-2 rounded-lg border border-line bg-card px-2 py-1.5 text-xs leading-snug text-fg-3">
             톤을 누르면 캔버스에 깔려요. 패널을 먼저 선택하면 그 칸을 덮고, 망점 크기는 칸에 맞춰 일정하게 유지돼요.
           </p>
           <div className="relative mb-2">
@@ -203,7 +203,7 @@ export function StudioSceneToolPopoverBody({
               placeholder="톤 검색 (망점·선·교차선...)"
               value={toneSearchQuery}
               onChange={(event) => setToneSearchQuery(event.target.value)}
-              className="w-full rounded-lg border border-line bg-card py-1 pl-6 pr-5 text-[0.65rem] placeholder:text-fg-3 outline-none transition-colors focus:border-accent focus:ring-1 focus:ring-accent/40"
+              className="w-full rounded-lg border border-line bg-card py-1 pl-6 pr-5 text-xs placeholder:text-fg-3 outline-none transition-colors focus:border-accent focus:ring-1 focus:ring-accent/40"
             />
             {toneSearchQuery && (
               <button

@@ -384,7 +384,7 @@ export function StudioDistributedCrdtSyncPanel(props: StudioDistributedCrdtSyncP
             <h2 id={headingId} className="text-sm font-bold tracking-tight text-fg [word-break:keep-all]">
               {pick("HLC CRDT 타일 메타데이터 병합 예제 · GPU 비용 추정", "HLC CRDT Tile Metadata Model & GPU Cost Estimate")}
             </h2>
-            <span data-testid="convergence-status-badge" className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ${allPeersConverged ? "border-good bg-good-soft text-good" : "border-warn bg-warning-soft text-warn"}`}>
+            <span data-testid="convergence-status-badge" className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums ${allPeersConverged ? "border-good bg-good-soft text-good" : "border-warn bg-warning-soft text-warn"}`}>
               {allPeersConverged ? <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> : <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />}
               {allPeersConverged ? pick(`${peers.length}/${peers.length} 피어 FNV-1a 100% 일치`, `${peers.length}/${peers.length} Peers FNV-1a 100% Match`) : pick("오프라인 분기 중 · 병합 대기", "Partitioned · Awaiting Merge")}
             </span>
@@ -401,7 +401,7 @@ export function StudioDistributedCrdtSyncPanel(props: StudioDistributedCrdtSyncP
 
       {/* 네트워크 시나리오 4종 선택 */}
       <div className="space-y-1.5">
-        <div className="text-[11px] font-semibold text-fg-3">{pick("네트워크 가상 시나리오 & 경로 가정", "Modeled Network Scenario & Transport")}</div>
+        <div className="text-xs font-semibold text-fg-3">{pick("네트워크 가상 시나리오 & 경로 가정", "Modeled Network Scenario & Transport")}</div>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
           {CRDT_NETWORK_SCENARIOS.map((sc) => {
             const active = sc.id === scenarioId;
@@ -413,13 +413,13 @@ export function StudioDistributedCrdtSyncPanel(props: StudioDistributedCrdtSyncP
             );
           })}
         </div>
-        <p data-testid="scenario-summary-text" className="text-[11px] text-fg-3 [word-break:keep-all]">{isEn ? scenarioSpec.summaryEn : scenarioSpec.summaryKo}</p>
+        <p data-testid="scenario-summary-text" className="text-xs text-fg-3 [word-break:keep-all]">{isEn ? scenarioSpec.summaryEn : scenarioSpec.summaryKo}</p>
       </div>
 
       {/* 4피어 역할 선택 & 활성 타일 선택 */}
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
         <div className="space-y-1.5 lg:col-span-2">
-          <div className="text-[11px] font-semibold text-fg-3">{pick("로컬 예제 피어 선택 (지연 미측정)", "Active Example Peer (Latency Unmeasured)")}</div>
+          <div className="text-xs font-semibold text-fg-3">{pick("로컬 예제 피어 선택 (지연 미측정)", "Active Example Peer (Latency Unmeasured)")}</div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {peers.map((peer) => {
               const selected = peer.peerId === activePeer.peerId;
@@ -427,14 +427,14 @@ export function StudioDistributedCrdtSyncPanel(props: StudioDistributedCrdtSyncP
               return (
                 <button key={peer.peerId} type="button" data-testid={`peer-select-${peer.peerId}`} aria-pressed={selected} onClick={() => setActivePeerId(peer.peerId)} className={selected ? BTN_ACTIVE : BTN_OUTLINE}>
                   <span>{isEn ? role.roleLabelEn : role.roleLabelKo}</span>
-                  <span className="font-mono text-[10px] opacity-80 tabular-nums">{peer.isOffline ? "OPFS" : `op:${peer.opLog.length}`}</span>
+                  <span className="font-mono text-xs opacity-80 tabular-nums">{peer.isOffline ? "OPFS" : `op:${peer.opLog.length}`}</span>
                 </button>
               );
             })}
           </div>
         </div>
         <div className="space-y-1.5">
-          <div className="text-[11px] font-semibold text-fg-3">{pick("로컬 필기 대상 256×256 타일", "Target 256×256 Tile")}</div>
+          <div className="text-xs font-semibold text-fg-3">{pick("로컬 필기 대상 256×256 타일", "Target 256×256 Tile")}</div>
           <div className="grid grid-cols-4 gap-1.5">
             {FOCUS_TILES.map((t) => {
               const active = selectedTile.x === t.x && selectedTile.y === t.y;
@@ -471,33 +471,33 @@ export function StudioDistributedCrdtSyncPanel(props: StudioDistributedCrdtSyncP
       {/* 핵심 KPI 카드 4종 */}
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-fg-3"><Layers className="h-3.5 w-3.5" aria-hidden="true" />{pick("GPU 타일 패스 절감 추정", "Estimated GPU Pass Savings")}</div>
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-fg-3"><Layers className="h-3.5 w-3.5" aria-hidden="true" />{pick("GPU 타일 패스 절감 추정", "Estimated GPU Pass Savings")}</div>
           <div data-testid="kpi-coalesce-pct" className="mt-1 font-mono text-base font-bold text-fg tabular-nums">{lastCoalesce.coalescingReductionPct.toFixed(1)}%</div>
-          <div className="mt-0.5 text-[10px] text-fg-3 tabular-nums">{pick(`${lastCoalesce.naiveDrawCalls} op → ${lastCoalesce.coalescedDrawCalls} 추정 패스 · 지연 미측정`, `${lastCoalesce.naiveDrawCalls} ops → ${lastCoalesce.coalescedDrawCalls} modeled passes · latency unmeasured`)}</div>
+          <div className="mt-0.5 text-xs text-fg-3 tabular-nums">{pick(`${lastCoalesce.naiveDrawCalls} op → ${lastCoalesce.coalescedDrawCalls} 추정 패스 · 지연 미측정`, `${lastCoalesce.naiveDrawCalls} ops → ${lastCoalesce.coalescedDrawCalls} modeled passes · latency unmeasured`)}</div>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-fg-3"><Activity className="h-3.5 w-3.5" aria-hidden="true" />{pick("시간창 충돌 후보 (250ms)", "Time-Window Conflict Candidates")}</div>
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-fg-3"><Activity className="h-3.5 w-3.5" aria-hidden="true" />{pick("시간창 충돌 후보 (250ms)", "Time-Window Conflict Candidates")}</div>
           <div data-testid="kpi-conflicts-count" className="mt-1 font-mono text-base font-bold text-fg tabular-nums">{totalConflictsResolved}</div>
-          <div className="mt-0.5 text-[10px] text-fg-3 tabular-nums">{pick(`역순 ${totalOutOfOrderAccepted}건 · 중복 무시 ${totalDuplicatesIgnored}건`, `Out-of-order ${totalOutOfOrderAccepted} · Dup ignored ${totalDuplicatesIgnored}`)}</div>
+          <div className="mt-0.5 text-xs text-fg-3 tabular-nums">{pick(`역순 ${totalOutOfOrderAccepted}건 · 중복 무시 ${totalDuplicatesIgnored}건`, `Out-of-order ${totalOutOfOrderAccepted} · Dup ignored ${totalDuplicatesIgnored}`)}</div>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-fg-3"><WifiOff className="h-3.5 w-3.5" aria-hidden="true" />{pick("메모리 대기열 (OPFS 미연결)", "Memory Queue (OPFS Unconnected)")}</div>
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-fg-3"><WifiOff className="h-3.5 w-3.5" aria-hidden="true" />{pick("메모리 대기열 (OPFS 미연결)", "Memory Queue (OPFS Unconnected)")}</div>
           <div data-testid="kpi-offline-queue" className="mt-1 font-mono text-base font-bold text-fg tabular-nums">{totalOfflineQueueDepth}</div>
-          <div className="mt-0.5 text-[10px] text-fg-3 tabular-nums">{pick(`추정 델타 ${snapshot.bandwidthBudget.compressedDeltaBytes} B (${snapshot.bandwidthBudget.jsonSavingsPct}% 절감)`, `Modeled ${snapshot.bandwidthBudget.compressedDeltaBytes} B (${snapshot.bandwidthBudget.jsonSavingsPct}% saved)`)}</div>
+          <div className="mt-0.5 text-xs text-fg-3 tabular-nums">{pick(`추정 델타 ${snapshot.bandwidthBudget.compressedDeltaBytes} B (${snapshot.bandwidthBudget.jsonSavingsPct}% 절감)`, `Modeled ${snapshot.bandwidthBudget.compressedDeltaBytes} B (${snapshot.bandwidthBudget.jsonSavingsPct}% saved)`)}</div>
         </div>
         <div className={`rounded-xl border p-3 ${proof?.allLawsVerified ? "border-good bg-good-soft text-good" : "border-line bg-card text-fg"}`}>
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold"><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />{pick("CRDT 예제 집합 검사", "CRDT Sample Checks")}</div>
+          <div className="flex items-center gap-1.5 text-xs font-semibold"><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />{pick("CRDT 예제 집합 검사", "CRDT Sample Checks")}</div>
           <div data-testid="kpi-proof-badge" className="mt-1 font-mono text-xs font-bold tabular-nums">
             {proof ? (proof.allLawsVerified ? pick("4/4 예제 검사 통과", "4/4 Sample Checks Passed") : pick("검증 실패", "Failed")) : pick("예제 검사 대기", "Ready to Check")}
           </div>
-          <div className="mt-0.5 truncate font-mono text-[10px] opacity-85">{proof ? proof.canonicalHash : canonicalHash}</div>
+          <div className="mt-0.5 truncate font-mono text-xs opacity-85">{proof ? proof.canonicalHash : canonicalHash}</div>
         </div>
       </div>
 
       {/* 순수 시맨틱 SVG 히트맵 & HLC 시계·작업 수 */}
       <div className="space-y-2 rounded-xl border border-line bg-card p-3.5">
         <TileHeatmapAndHlcSvg peers={peers} activePeer={activePeer} selectedTileKey={selectedTileKey} coalesceReport={lastCoalesce} allConverged={allPeersConverged} isEn={isEn} />
-        <div className="grid grid-cols-1 gap-1.5 text-[11px] text-fg-2 sm:grid-cols-2 [word-break:keep-all]">
+        <div className="grid grid-cols-1 gap-1.5 text-xs text-fg-2 sm:grid-cols-2 [word-break:keep-all]">
           <div className="rounded-lg bg-raised px-2.5 py-1.5">{isEn ? snapshot.runtimeBoundary.currentEn : snapshot.runtimeBoundary.currentKo}</div>
           <div className="rounded-lg bg-raised px-2.5 py-1.5">{isEn ? snapshot.runtimeBoundary.targetEn : snapshot.runtimeBoundary.targetKo}</div>
         </div>
@@ -507,7 +507,7 @@ export function StudioDistributedCrdtSyncPanel(props: StudioDistributedCrdtSyncP
       <div className="overflow-x-auto rounded-xl border border-line bg-card p-3.5">
         <table data-testid="peer-hash-table" className="w-full border-collapse text-left text-xs">
           <thead>
-            <tr className="border-b border-line text-[11px] text-fg-3">
+            <tr className="border-b border-line text-xs text-fg-3">
               <th scope="col" className="px-2 py-1.5 font-semibold">{pick("피어 역할", "Peer Role")}</th>
               <th scope="col" className="px-2 py-1.5 font-semibold">{pick("전송 경로", "Transport Path")}</th>
               <th scope="col" className="px-2 py-1.5 font-semibold">{pick("HLC 시계", "HLC Clock")}</th>
@@ -523,14 +523,14 @@ export function StudioDistributedCrdtSyncPanel(props: StudioDistributedCrdtSyncP
                 <tr key={peer.peerId} data-testid={`peer-hash-row-${peer.peerId}`}>
                   <td className="px-2 py-2 font-semibold text-fg [word-break:keep-all]">{isEn ? peer.roleLabelEn : peer.roleLabelKo}</td>
                   <td className="px-2 py-2">
-                    <span data-testid={`peer-transport-${peer.peerId}`} className={`inline-block rounded-md border px-2 py-0.5 font-mono text-[10px] font-semibold ${transportBadgeClass(peer.transportChannel)}`}>
+                    <span data-testid={`peer-transport-${peer.peerId}`} className={`inline-block rounded-md border px-2 py-0.5 font-mono text-xs font-semibold ${transportBadgeClass(peer.transportChannel)}`}>
                       {transportLabel(peer.transportChannel)}
                     </span>
                   </td>
-                  <td className="px-2 py-2 font-mono text-[10px] text-fg-3 tabular-nums">{formatHlc(peer.clock)}</td>
+                  <td className="px-2 py-2 font-mono text-xs text-fg-3 tabular-nums">{formatHlc(peer.clock)}</td>
                   <td className="px-2 py-2 text-right font-mono text-xs tabular-nums">{peer.offlineOutbox.length}</td>
-                  <td data-testid={`peer-hash-${peer.peerId}`} className="px-2 py-2 font-mono text-[11px] text-fg-2 tabular-nums">{peer.stateHash}</td>
-                  <td className="px-2 py-2 text-right font-mono text-[10px] font-bold">
+                  <td data-testid={`peer-hash-${peer.peerId}`} className="px-2 py-2 font-mono text-xs text-fg-2 tabular-nums">{peer.stateHash}</td>
+                  <td className="px-2 py-2 text-right font-mono text-xs font-bold">
                     {matched ? <span className="text-good">{pick("100% 일치", "MATCH")}</span> : <span className="text-warn">{pick("분기", "DIVERGED")}</span>}
                   </td>
                 </tr>
@@ -559,7 +559,7 @@ export function StudioDistributedCrdtSyncPanel(props: StudioDistributedCrdtSyncP
           </div>
         </div>
         {showPreview && (
-          <pre data-testid="crdt-json-preview" className="max-h-60 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] text-fg-2">
+          <pre data-testid="crdt-json-preview" className="max-h-60 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs text-fg-2">
             {snapshotJson}
           </pre>
         )}

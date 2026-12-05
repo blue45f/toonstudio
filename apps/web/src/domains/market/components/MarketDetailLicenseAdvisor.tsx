@@ -6,7 +6,7 @@ import {
   Layers,
   Shield,
   ShieldCheck,
-  Sparkles,
+  Compass,
   Users,
   XCircle,
 } from "lucide-react";
@@ -108,7 +108,7 @@ export function MarketDetailLicenseAdvisor({
           <ShieldCheck className="h-4 w-4 text-good" aria-hidden="true" />
           {t("이용 조건과 호환성", "Usage terms and compatibility")}
         </h2>
-        <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
+        <p className="mt-1 text-xs leading-relaxed text-fg-3">
           {t(
             "제공자가 안내한 이용 조건과 호환 정보예요. 작업에 적용하기 전에 세부 조건을 확인하세요.",
             "These usage terms and compatibility details are provided by the publisher. Check the conditions before using the material in your work.",
@@ -121,11 +121,11 @@ export function MarketDetailLicenseAdvisor({
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-good" aria-hidden="true" />
           <div className="min-w-0">
             <p className="text-xs font-semibold text-fg">{license.label}</p>
-            <p className="mt-0.5 text-[0.68rem] leading-relaxed text-fg-3">
+            <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
               {t("사용 조건: ", "Terms: ")}
               {license.summary}
             </p>
-            <p className="mt-1 break-words text-[0.65rem] leading-relaxed text-fg-3">
+            <p className="mt-1 break-words text-xs leading-relaxed text-fg-3">
               {record.attributionText
                 ? `${t("출처 표기: ", "Attribution: ")}${record.attributionText}`
                 : t("게시된 출처 표기문 없음", "No custom attribution line declared")}
@@ -139,12 +139,12 @@ export function MarketDetailLicenseAdvisor({
             <p className="text-xs font-semibold text-fg">
               {t("Studio 호환 선언", "Studio compatibility")}
             </p>
-            <p className="mt-0.5 text-[0.68rem] leading-relaxed text-fg-3">
+            <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
               {record.compatibility.engines
                 .map((engine) => ENGINE_LABELS[engine] ?? engine)
                 .join(", ")}
             </p>
-            <p className="mt-1 text-[0.65rem] text-fg-3">
+            <p className="mt-1 text-xs text-fg-3">
               {t("최소 Studio v", "Minimum Studio v")}
               {record.minimumStudioVersion}
             </p>
@@ -152,14 +152,14 @@ export function MarketDetailLicenseAdvisor({
         </div>
 
         <div className="flex items-start gap-2.5 rounded-lg border border-line/60 bg-panel/50 p-3">
-          <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden="true" />
+          <Compass className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden="true" />
           <div className="min-w-0">
             <p className="text-xs font-semibold text-fg">
               {record.containsAi
                 ? t("AI 사용 포함으로 공개", "Disclosed as containing AI")
                 : t("AI 사용 미포함으로 공개", "Disclosed as not containing AI")}
             </p>
-            <p className="mt-0.5 text-[0.68rem] leading-relaxed text-fg-3">
+            <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
               {t(
                 "배급자 manifest의 공개값이며 ToonStudio의 독립 감정이나 보증 배지가 아니에요.",
                 "Publisher-declared manifest disclosure, not an independent legal certification.",
@@ -177,7 +177,7 @@ export function MarketDetailLicenseAdvisor({
                 : t("외부 허용 출처로 공개", "Disclosed from permissive source")}
             </p>
             {record.provenance.origin === "permissive" ? (
-              <p className="mt-0.5 text-[0.68rem] leading-relaxed text-fg-3">
+              <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
                 {record.provenance.sourceName} ·{" "}
                 <a
                   href={record.provenance.sourceUrl}
@@ -198,7 +198,7 @@ export function MarketDetailLicenseAdvisor({
                 </a>
               </p>
             ) : (
-              <p className="mt-0.5 text-[0.68rem] leading-relaxed text-fg-3">
+              <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
                 {t(
                   "배급자가 원본 제작자로 선언한 릴리스예요.",
                   "Release declared as authored by the publisher.",
@@ -215,27 +215,27 @@ export function MarketDetailLicenseAdvisor({
         className="grid grid-cols-2 gap-2 border-t border-line/70 pt-3.5 text-xs sm:grid-cols-4"
       >
         <div className="rounded-lg border border-line bg-panel/60 p-2.5">
-          <span className="block text-[11px] text-fg-3">{t("상업 작품 사용", "Commercial work")}</span>
+          <span className="block text-xs text-fg-3">{t("상업 작품 사용", "Commercial work")}</span>
           <strong className={cn("mt-0.5 inline-flex items-center gap-1 font-bold", commercialAllowed ? "text-good" : "text-warn")}>
             {commercialAllowed ? <CheckCircle2 className="size-3.5" aria-hidden="true" /> : <XCircle className="size-3.5" aria-hidden="true" />}
             {commercialAllowed ? t("허용 선언", "Permitted") : t("비상업 전용", "Non-commercial")}
           </strong>
         </div>
         <div className="rounded-lg border border-line bg-panel/60 p-2.5">
-          <span className="block text-[11px] text-fg-3">{t("원고 내 가공·편집", "Adaptation in cuts")}</span>
+          <span className="block text-xs text-fg-3">{t("원고 내 가공·편집", "Adaptation in cuts")}</span>
           <strong className="mt-0.5 inline-flex items-center gap-1 font-bold text-good">
             <CheckCircle2 className="size-3.5" aria-hidden="true" />
             {t("가능", "Allowed")}
           </strong>
         </div>
         <div className="rounded-lg border border-line bg-panel/60 p-2.5">
-          <span className="block text-[11px] text-fg-3">{t("출처 표기 조건", "Attribution")}</span>
+          <span className="block text-xs text-fg-3">{t("출처 표기 조건", "Attribution")}</span>
           <strong className={cn("mt-0.5 inline-flex items-center gap-1 font-bold", attributionRequired ? "text-accent" : "text-fg")}>
             {attributionRequired ? t("표기 필요", "Required") : t("선택 사항", "Optional")}
           </strong>
         </div>
         <div className="rounded-lg border border-line bg-panel/60 p-2.5">
-          <span className="block text-[11px] text-fg-3">{t("리소스 단독 재배포", "Raw redistribution")}</span>
+          <span className="block text-xs text-fg-3">{t("리소스 단독 재배포", "Raw redistribution")}</span>
           <strong className={cn("mt-0.5 inline-flex items-center gap-1 font-bold", rawRedistributionAllowed ? "text-fg" : "text-bad")}>
             {rawRedistributionAllowed ? t("라이선스 조건부", "Per CC terms") : t("금지", "Prohibited")}
           </strong>
@@ -287,7 +287,7 @@ export function MarketDetailLicenseAdvisor({
                 aria-label={t("작업 범위 유형", "Usage tier")}
                 value={selectedTier}
                 onChange={(event) => setSelectedTier(event.target.value as WebtoonLicenseTier)}
-                className="h-7 rounded border border-line bg-card px-2 text-[11px] text-fg"
+                className="h-7 rounded border border-line bg-card px-2 text-xs text-fg"
               >
                 <option value="solo-creator">{t("1인 작가 기준", "Solo creator (1)")}</option>
                 <option value="studio-team">{t("팀 작업 (최대 5인)", "Studio team (≤5)")}</option>
@@ -297,7 +297,7 @@ export function MarketDetailLicenseAdvisor({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <label className="inline-flex items-center gap-1.5 text-[11px] text-fg-2">
+            <label className="inline-flex items-center gap-1.5 text-xs text-fg-2">
               <span>{t("동시 작업 인원:", "Active seats:")}</span>
               <input
                 type="number"
@@ -311,7 +311,7 @@ export function MarketDetailLicenseAdvisor({
                 className="h-7 w-14 rounded border border-line bg-card px-1.5 text-center font-mono text-xs text-fg"
               />
             </label>
-            <label className="inline-flex items-center gap-1.5 text-[11px] text-fg-2">
+            <label className="inline-flex items-center gap-1.5 text-xs text-fg-2">
               <input
                 type="checkbox"
                 checked={resellingRaw}
@@ -323,7 +323,7 @@ export function MarketDetailLicenseAdvisor({
 
           <p
             className={cn(
-              "flex items-start gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-medium",
+              "flex items-start gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium",
               compliance.isCompliant
                 ? "bg-good/10 text-good"
                 : "bg-warn/15 text-fg",

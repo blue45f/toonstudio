@@ -188,7 +188,7 @@ export function CharacterInterviewPanel(props: CharacterInterviewPanelProps) {
   if (characters.length === 0) {
     return (
       <section className="rounded-2xl border border-line bg-card p-5">
-        <h2 className="text-base font-black text-fg">캐릭터 인터뷰</h2>
+        <h2 className="text-base font-bold text-fg">캐릭터 인터뷰</h2>
         <p className="mt-2 text-sm leading-relaxed text-fg-2">
           {restStatusText("rest.status.characterInterview.empty", "아직 캐릭터가 없어요. 스토리 바이블에 캐릭터를 먼저 만들면 그 캐릭터와 인터뷰할 수 있어요.")}
         </p>
@@ -199,7 +199,7 @@ export function CharacterInterviewPanel(props: CharacterInterviewPanelProps) {
   return (
     <section className="flex flex-col rounded-2xl border border-line bg-card">
       <header className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3">
-        <h2 className="text-base font-black text-fg">캐릭터 인터뷰</h2>
+        <h2 className="text-base font-bold text-fg">캐릭터 인터뷰</h2>
         <label className="sr-only" htmlFor="character-interview-character">
           인터뷰할 캐릭터
         </label>
@@ -241,7 +241,7 @@ export function CharacterInterviewPanel(props: CharacterInterviewPanelProps) {
             {canon.grounding.sourcedFields.map((field) => (
               <span
                 key={field}
-                className="rounded-full bg-accent-soft px-2.5 py-1 text-[0.7rem] font-bold text-accent"
+                className="rounded-full bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent"
               >
                 {INTERVIEW_GROUNDING_FIELD_LABELS[field]} 고정됨
               </span>
@@ -249,7 +249,7 @@ export function CharacterInterviewPanel(props: CharacterInterviewPanelProps) {
             {canon.grounding.missingFields.map((field) => (
               <span
                 key={field}
-                className="rounded-full border border-line px-2.5 py-1 text-[0.7rem] font-semibold text-fg-3"
+                className="rounded-full border border-line px-2.5 py-1 text-xs font-semibold text-fg-3"
               >
                 {INTERVIEW_GROUNDING_FIELD_LABELS[field]} 비어 있음
               </span>
@@ -381,7 +381,7 @@ export function CharacterInterviewPanel(props: CharacterInterviewPanelProps) {
 
       {characterMemos.length > 0 ? (
         <div className="border-t border-line px-4 py-3" aria-label="저장한 설정 메모">
-          <h3 className="text-sm font-black text-fg">설정 메모 ({characterMemos.length})</h3>
+          <h3 className="text-sm font-bold text-fg">설정 메모 ({characterMemos.length})</h3>
           <ul className="mt-2 flex flex-col gap-2">
             {characterMemos.map((memo) => {
               const patch = interviewMemoSheetPatch(memo, sheetProfile);
@@ -390,13 +390,13 @@ export function CharacterInterviewPanel(props: CharacterInterviewPanelProps) {
                   <p className="text-xs font-bold text-fg-2">{memo.title}</p>
                   <p className="mt-1 text-sm leading-relaxed text-fg">{memo.body}</p>
                   {patch ? (
-                    <p className="mt-1 text-[0.7rem] leading-relaxed text-fg-3">
+                    <p className="mt-1 text-xs leading-relaxed text-fg-3">
                       {patch.alreadyReflected
                         ? `이미 시트 ${patch.fieldLabel}에 반영돼 있어요.`
                         : `시트 ${patch.fieldLabel}에 덧붙일 수 있어요 — 캐논 시트에서 확인하고 저장해 주세요.`}
                     </p>
                   ) : (
-                    <p className="mt-1 text-[0.7rem] leading-relaxed text-fg-3">
+                    <p className="mt-1 text-xs leading-relaxed text-fg-3">
                       자유 메모는 시트에 바로 붙지 않아요. 작가 메모로만 남아요.
                     </p>
                   )}

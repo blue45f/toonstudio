@@ -92,7 +92,7 @@ export function CharacterCanonicalPartsPanel({ workbench }: {
 
   if (workbench.options.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-line bg-panel/50 p-4 text-[0.7rem] leading-relaxed text-fg-3">
+      <div className="rounded-2xl border border-dashed border-line bg-panel/50 p-4 text-xs leading-relaxed text-fg-3">
         <div className="mb-2 flex items-center gap-2 font-bold text-fg-2">
           <Boxes size={15} aria-hidden />Production Library
         </div>
@@ -109,7 +109,7 @@ export function CharacterCanonicalPartsPanel({ workbench }: {
             <Boxes size={16} className="text-accent" aria-hidden />
             <p className="text-[0.76rem] font-bold text-fg">Production Library</p>
           </div>
-          <p className="mt-1 text-[0.63rem] leading-relaxed text-fg-3">
+          <p className="mt-1 text-xs leading-relaxed text-fg-3">
             실제 authored donor/GLB만 사용해요. 적용 전 무결성·권리·호환성을 재검증하고 실패하면 현재 캐릭터를 그대로 유지해요.
           </p>
         </div>
@@ -118,7 +118,7 @@ export function CharacterCanonicalPartsPanel({ workbench }: {
           disabled={selectedOptions.length === 0 || workbench.busyPartId !== null}
           onClick={() => void workbench.clear()}
           className={cn(
-            "inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-[0.66rem] font-semibold text-fg-2",
+            "inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2",
             "hover:bg-raised disabled:cursor-not-allowed disabled:opacity-40",
             STUDIO_FOCUS_RING,
           )}
@@ -129,27 +129,27 @@ export function CharacterCanonicalPartsPanel({ workbench }: {
 
       <div className="grid grid-cols-3 gap-2" aria-label="Production Library 현황">
         <div className="rounded-xl border border-good/30 bg-good/8 p-2.5">
-          <span className="block text-[0.58rem] font-semibold text-fg-3">사용 가능</span>
+          <span className="block text-xs font-semibold text-fg-3">사용 가능</span>
           <strong className="mt-0.5 block text-base text-good">{supportedCount}</strong>
         </div>
         <div className="rounded-xl border border-accent/30 bg-accent-soft/70 p-2.5">
-          <span className="block text-[0.58rem] font-semibold text-fg-3">적용 중</span>
+          <span className="block text-xs font-semibold text-fg-3">적용 중</span>
           <strong className="mt-0.5 block text-base text-accent">{selectedOptions.length}</strong>
         </div>
         <div className="rounded-xl border border-warn/30 bg-warn/8 p-2.5">
-          <span className="block text-[0.58rem] font-semibold text-fg-3">{creatorSub2StatusText("studio.creatorSub2.status.character.partsPanel.incompatible", "호환 불가")}</span>
+          <span className="block text-xs font-semibold text-fg-3">{creatorSub2StatusText("studio.creatorSub2.status.character.partsPanel.incompatible", "호환 불가")}</span>
           <strong className="mt-0.5 block text-base text-warn">{unavailableCount}</strong>
         </div>
       </div>
 
-      <div data-testid="shaper-parts-modifier-guide" className="flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-line bg-panel/60 px-2.5 py-1.5 text-[0.6rem] text-fg-3">
+      <div data-testid="shaper-parts-modifier-guide" className="flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-line bg-panel/60 px-2.5 py-1.5 text-xs text-fg-3">
         <span className="font-semibold text-fg-2">파츠 교체 0.2초 모핑 (p={morphSample.power}) · Crease FNV-1a #{seamVertexHash.hash.toString(16).slice(0, 6)}</span>
         <span className="font-mono text-accent">{modifierLabel}</span>
       </div>
 
       {selectedOptions.length > 0 ? (
         <div className="rounded-2xl border border-accent/30 bg-accent-soft/45 p-2.5">
-          <div className="mb-2 flex items-center gap-1.5 text-[0.64rem] font-bold text-accent">
+          <div className="mb-2 flex items-center gap-1.5 text-xs font-bold text-accent">
             <Layers3 size={13} aria-hidden />현재 조합
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -160,7 +160,7 @@ export function CharacterCanonicalPartsPanel({ workbench }: {
                 disabled={workbench.busyPartId !== null}
                 onClick={() => void workbench.remove(option.part.slot)}
                 className={cn(
-                  "inline-flex min-h-9 items-center gap-1.5 rounded-full border border-accent/35 bg-card px-2.5 text-[0.62rem] font-semibold text-fg-2",
+                  "inline-flex min-h-9 items-center gap-1.5 rounded-full border border-accent/35 bg-card px-2.5 text-xs font-semibold text-fg-2",
                   "hover:bg-raised disabled:opacity-40",
                   STUDIO_FOCUS_RING,
                 )}
@@ -196,7 +196,7 @@ export function CharacterCanonicalPartsPanel({ workbench }: {
           aria-pressed={slotFilter === "all"}
           onClick={() => setSlotFilter("all")}
           className={cn(
-            "min-h-9 shrink-0 rounded-full border px-3 text-[0.62rem] font-semibold",
+            "min-h-9 shrink-0 rounded-full border px-3 text-xs font-semibold",
             slotFilter === "all" ? "border-accent/50 bg-accent-soft text-accent" : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg",
             STUDIO_FOCUS_RING,
           )}
@@ -212,7 +212,7 @@ export function CharacterCanonicalPartsPanel({ workbench }: {
               aria-pressed={slotFilter === slot}
               onClick={() => setSlotFilter(slot)}
               className={cn(
-                "min-h-9 shrink-0 rounded-full border px-3 text-[0.62rem] font-semibold",
+                "min-h-9 shrink-0 rounded-full border px-3 text-xs font-semibold",
                 slotFilter === slot ? "border-accent/50 bg-accent-soft text-accent" : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg",
                 STUDIO_FOCUS_RING,
               )}
@@ -224,7 +224,7 @@ export function CharacterCanonicalPartsPanel({ workbench }: {
       </div>
 
       {visibleOptions.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-line p-5 text-center text-[0.68rem] text-fg-3">
+        <div className="rounded-xl border border-dashed border-line p-5 text-center text-xs text-fg-3">
           {creatorSub2StatusText("studio.creatorSub2.status.character.partsPanel.partsEmpty", "조건에 맞는 production part가 없어요.")}
         </div>
       ) : (
@@ -261,10 +261,10 @@ export function CharacterCanonicalPartsPanel({ workbench }: {
                       className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03] motion-reduce:transition-none"
                     />
                   ) : (
-                    <div className="grid h-full place-items-center text-[0.62rem] font-bold tracking-wider text-fg-3">3D PART</div>
+                    <div className="grid h-full place-items-center text-xs font-bold tracking-wider text-fg-3">3D PART</div>
                   )}
                   <span className={cn(
-                    "absolute left-2 top-2 rounded-full border px-1.5 py-0.5 text-[0.54rem] font-extrabold backdrop-blur",
+                    "absolute left-2 top-2 rounded-full border px-1.5 py-0.5 text-xs font-extrabold backdrop-blur",
                     option.status === "supported" ? "border-good/45 bg-panel/85 text-good" : "border-warn/45 bg-panel/85 text-warn",
                   )}>
                     {option.status === "supported" ? `Q${Math.round(option.part.quality.minimumScore)}` : creatorSub2StatusText("studio.creatorSub2.status.character.partsPanel.incompatible", "호환 불가")}
@@ -276,16 +276,16 @@ export function CharacterCanonicalPartsPanel({ workbench }: {
                   ) : null}
                 </div>
                 <span className="block p-2.5">
-                  <span className="block truncate text-[0.7rem] font-bold text-fg">{option.part.label}</span>
-                  <span className="mt-0.5 block text-[0.58rem] font-semibold text-accent">{SLOT_LABELS[option.part.slot]}</span>
-                  <span className="mt-2 grid grid-cols-2 gap-x-2 gap-y-1 text-[0.55rem] text-fg-3">
+                  <span className="block truncate text-xs font-bold text-fg">{option.part.label}</span>
+                  <span className="mt-0.5 block text-xs font-semibold text-accent">{SLOT_LABELS[option.part.slot]}</span>
+                  <span className="mt-2 grid grid-cols-2 gap-x-2 gap-y-1 text-xs text-fg-3">
                     <span>{bindingLabel(option.part.binding.kind)}</span>
                     <span>{option.part.lods.length > 0 ? `LOD ${option.part.lods.length}` : "LOD 원본"}</span>
                     <span className="truncate">{option.part.provenance.sourceLicense}</span>
                     <span className="truncate text-right">{option.part.provenance.creatorId}</span>
                   </span>
                   <span className={cn(
-                    "mt-2 block min-h-7 text-[0.57rem] leading-snug",
+                    "mt-2 block min-h-7 text-xs leading-snug",
                     option.status === "supported" ? selected ? "font-semibold text-accent" : "text-good" : "text-warn",
                   )}>
                     {applying ? "SHA·리그·품질 검증 후 적용 중…" : selected ? "현재 캐릭터에 적용됨" : option.status === "supported" ? "즉시 미리보기 가능" : option.reason}
@@ -298,7 +298,7 @@ export function CharacterCanonicalPartsPanel({ workbench }: {
       )}
 
       {workbench.error ? (
-        <p role="alert" className="rounded-xl border border-bad/40 bg-bad/10 p-2.5 text-[0.64rem] leading-relaxed text-bad">
+        <p role="alert" className="rounded-xl border border-bad/40 bg-bad/10 p-2.5 text-xs leading-relaxed text-bad">
           {workbench.error}
         </p>
       ) : null}

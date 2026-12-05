@@ -204,13 +204,13 @@ export function StudioTimelapseShareDialog({
           ) : (
             <>
               {previewUrl && (
-                <figure className="mb-4 overflow-hidden rounded-xl border border-line bg-black">
+                <figure className="mb-4 overflow-hidden rounded-xl border border-line bg-scrim">
                   <video
                     src={previewUrl}
                     controls
                     playsInline
                     preload="metadata"
-                    className="aspect-[9/16] max-h-[300px] w-full bg-black object-contain"
+                    className="aspect-[9/16] max-h-[300px] w-full bg-scrim object-contain"
                     aria-label={b("공유할 타임랩스 미리보기", "Timelapse preview")}
                   >
                     <track
@@ -220,7 +220,7 @@ export function StudioTimelapseShareDialog({
                       label={b("발화 없음", "No speech")}
                     />
                   </video>
-                  <figcaption className="flex items-center justify-between gap-2 px-2.5 py-1.5 text-[0.68rem] text-fg-3">
+                  <figcaption className="flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs text-fg-3">
                     <span>
                       {source.resolutionLabel} · {formatSeconds(source.durationSec)} ·{" "}
                       {b(`${source.stepCount}단계`, `${source.stepCount} steps`)}
@@ -275,7 +275,7 @@ export function StudioTimelapseShareDialog({
                   ))}
                 </select>
               </label>
-              <p className="mb-3 text-[0.68rem] text-fg-3">
+              <p className="mb-3 text-xs text-fg-3">
                 {visibility === "public" &&
                   b(
                     "타임랩스 갤러리에 공개돼요. 로그인 없이도 볼 수 있어요.",

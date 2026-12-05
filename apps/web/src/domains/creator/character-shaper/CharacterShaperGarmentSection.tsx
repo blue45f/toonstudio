@@ -108,7 +108,7 @@ export function CharacterShaperGarmentSection({
                     <Layers size={12} aria-hidden />
                     {channel.labelKo}
                   </span>
-                  <span className="text-[0.68rem] text-fg-3">{isEquipped ? "착용" : "원본"}</span>
+                  <span className="text-xs text-fg-3">{isEquipped ? "착용" : "원본"}</span>
                 </button>
               );
             })}
@@ -192,7 +192,7 @@ export function CharacterShaperGarmentSection({
         ) : (
           equipped.map(({ wardrobeSlot, equip }) => (
             <div key={wardrobeSlot} className="space-y-2">
-              <p className="text-[0.66rem] font-bold text-fg-3">{WARDROBE_SLOT_LABELS[wardrobeSlot]}</p>
+              <p className="text-xs font-bold text-fg-3">{WARDROBE_SLOT_LABELS[wardrobeSlot]}</p>
               <CharacterColorControl
                 label={`${WARDROBE_SLOT_LABELS[wardrobeSlot]} 색`}
                 value={equip.color ?? null}
@@ -235,7 +235,7 @@ export function CharacterShaperGarmentSection({
           <>
             {presentCostumeSlots.map((costumeSlot) => (
               <div key={costumeSlot} role="group" aria-label={`${COSTUME_SLOT_LABELS[costumeSlot]} 색 덮기`} className="flex flex-wrap items-center gap-1">
-                <span className="mr-1 text-[0.66rem] font-bold text-fg-3">{COSTUME_SLOT_LABELS[costumeSlot]}</span>
+                <span className="mr-1 text-xs font-bold text-fg-3">{COSTUME_SLOT_LABELS[costumeSlot]}</span>
                 {COSTUME_PALETTES.slice(0, 6).map((palette) => (
                   <button
                     key={palette.id}
@@ -263,14 +263,14 @@ export function CharacterShaperGarmentSection({
                       title={hidden ? `${entry.label} 다시 표시` : `${entry.label} 숨기기`}
                       onClick={() => h.toggleCostumeMesh(entry.key)}
                       className={cn(
-                        "flex min-h-11 w-full items-center gap-2 rounded-xl border px-2.5 text-left text-[0.7rem] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none",
+                        "flex min-h-11 w-full items-center gap-2 rounded-xl border px-2.5 text-left text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none",
                         STUDIO_FOCUS_RING,
                         hidden ? "border-line bg-card text-fg-3" : "border-accent/45 bg-accent-soft/60 text-accent",
                       )}
                     >
                       {hidden ? <EyeOff size={14} aria-hidden /> : <Eye size={14} aria-hidden />}
                       <span className="min-w-0 flex-1 truncate">{entry.label}</span>
-                      <span className="shrink-0 text-[0.62rem] font-bold">{hidden ? "숨김" : "표시"}</span>
+                      <span className="shrink-0 text-xs font-bold">{hidden ? "숨김" : "표시"}</span>
                     </button>
                   </li>
                 );

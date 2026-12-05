@@ -57,7 +57,7 @@ export function TracePracticePage() {
   useDocumentTitle("따라 그리기 연습");
   return <Container size="wide" className="py-7 sm:py-10 lg:py-12">
     <header className="rounded-3xl border border-line bg-panel p-6 sm:p-8">
-      <h1 className="mt-3 max-w-3xl text-3xl font-black tracking-tight sm:text-5xl">참고 이미지는 가이드로, 내 선은 원고에.</h1>
+      <h1 className="mt-3 max-w-3xl text-3xl font-bold tracking-tight sm:text-5xl">참고 이미지는 가이드로, 내 선은 원고에.</h1>
       <p className="mt-4 max-w-3xl text-sm leading-7 text-fg-2 sm:text-base">
         {t("연습을 시작해 참고 이미지를 고른 뒤 ‘이 이미지로 따라 그리기’를 누르세요. 이미지를 가이드로 보며 내 원고에 직접 그릴 수 있어요.", "Start practicing, choose a reference image, then select ‘Trace this image’. Draw on your own manuscript while using the image as a guide.")}
       </p>

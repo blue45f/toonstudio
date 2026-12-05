@@ -8,7 +8,7 @@ import {
   Search,
   Send,
   ShieldCheck,
-  Sparkles,
+  Compass,
   Trash2,
 } from "lucide-react";
 import {
@@ -81,15 +81,15 @@ function AuthorBadge({
 }) {
   if (badge === "publisher") {
     return (
-      <span className="inline-flex items-center gap-0.5 rounded bg-accent/15 px-1.5 py-0.5 text-[0.62rem] font-bold text-accent">
-        <Sparkles className="size-2.5" aria-hidden="true" />
+      <span className="inline-flex items-center gap-0.5 rounded bg-accent/15 px-1.5 py-0.5 text-xs font-bold text-accent">
+        <Compass className="size-2.5" aria-hidden="true" />
         배급자
       </span>
     );
   }
   if (badge === "studio-verified") {
     return (
-      <span className="inline-flex items-center gap-0.5 rounded bg-good/15 px-1.5 py-0.5 text-[0.62rem] font-semibold text-good">
+      <span className="inline-flex items-center gap-0.5 rounded bg-good/15 px-1.5 py-0.5 text-xs font-semibold text-good">
         <ShieldCheck className="size-2.5" aria-hidden="true" />
         Studio 사용 인증
       </span>
@@ -97,7 +97,7 @@ function AuthorBadge({
   }
   if (badge === "library-member") {
     return (
-      <span className="rounded bg-cool/15 px-1.5 py-0.5 text-[0.62rem] font-medium text-cool">
+      <span className="rounded bg-cool/15 px-1.5 py-0.5 text-xs font-medium text-cool">
         소장 회원
       </span>
     );
@@ -254,7 +254,7 @@ export function MarketCommentsSection({
             className="w-full rounded-xl border border-line bg-panel p-3 text-xs leading-relaxed text-fg placeholder:text-fg-3 focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
           />
           <div className="mt-1.5 flex items-center justify-between gap-3 px-1">
-            <span className="text-[0.68rem] text-fg-3">
+            <span className="text-xs text-fg-3">
               {commentInput.length} / 700자 · 작성자 이름은 로그인 계정을 사용해요.
             </span>
             <button
@@ -375,13 +375,13 @@ export function MarketCommentsSection({
                           (reply.author.badge === "publisher" ||
                             Boolean(publisherId && reply.author.id === publisherId)),
                       ) ? (
-                        <span className="inline-flex items-center gap-0.5 rounded bg-good/15 px-1.5 py-0.5 text-[0.62rem] font-semibold text-good">
+                        <span className="inline-flex items-center gap-0.5 rounded bg-good/15 px-1.5 py-0.5 text-xs font-semibold text-good">
                           <CheckCircle2 className="size-2.5" aria-hidden="true" />
                           배급자 답변 완료
                         </span>
                       ) : null}
                     </div>
-                    <time dateTime={comment.createdAt} className="text-[0.65rem] text-fg-3">
+                    <time dateTime={comment.createdAt} className="text-xs text-fg-3">
                       {formatRelativeTime(comment.createdAt)}
                     </time>
                   </div>
@@ -415,7 +415,7 @@ export function MarketCommentsSection({
                     aria-pressed={comment.likedByViewer}
                     title={authenticated ? undefined : "로그인 후 좋아요를 누를 수 있어요."}
                     className={cn(
-                      "inline-flex items-center gap-1 text-[0.7rem] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+                      "inline-flex items-center gap-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50",
                       comment.likedByViewer
                         ? "text-warn"
                         : "text-fg-3 hover:text-warn",
@@ -437,7 +437,7 @@ export function MarketCommentsSection({
                       setReplyInput("");
                     }}
                     disabled={!authenticated || Boolean(pendingAction)}
-                    className="text-[0.7rem] font-medium text-fg-3 transition-colors hover:text-accent disabled:cursor-not-allowed disabled:opacity-50"
+                    className="text-xs font-medium text-fg-3 transition-colors hover:text-accent disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     답글 달기
                   </button>
@@ -455,7 +455,7 @@ export function MarketCommentsSection({
                             {reply.author.name}
                           </span>
                           <AuthorBadge badge={reply.author.badge} />
-                          <time dateTime={reply.createdAt} className="shrink-0 text-[0.62rem] text-fg-3">
+                          <time dateTime={reply.createdAt} className="shrink-0 text-xs text-fg-3">
                             {formatRelativeTime(reply.createdAt)}
                           </time>
                         </div>
@@ -484,7 +484,7 @@ export function MarketCommentsSection({
                           disabled={!authenticated || Boolean(pendingAction)}
                           aria-pressed={reply.likedByViewer}
                           className={cn(
-                            "mt-2 ml-4 inline-flex items-center gap-1 text-[0.65rem] font-medium transition-colors disabled:opacity-50",
+                            "mt-2 ml-4 inline-flex items-center gap-1 text-xs font-medium transition-colors disabled:opacity-50",
                             reply.likedByViewer ? "text-warn" : "text-fg-3 hover:text-warn",
                           )}
                         >
@@ -547,7 +547,7 @@ export function MarketCommentsSection({
       </div>
 
       {data?.truncated.comments ? (
-        <p className="mt-4 text-center text-[0.68rem] text-fg-3">
+        <p className="mt-4 text-center text-xs text-fg-3">
           대화가 많아 최신 댓글 일부만 표시하고 있어요.
         </p>
       ) : null}

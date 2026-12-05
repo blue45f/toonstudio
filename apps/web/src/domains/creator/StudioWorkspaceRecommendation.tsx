@@ -27,7 +27,7 @@ export function StudioWorkspaceRecommendation({
       data-workspace-recommendation={recommendation.id}
       className="rounded-xl border border-accent/35 bg-accent-soft/25 p-3"
     >
-      <div className="mb-2 flex items-center gap-1.5 text-[0.6875rem] font-bold text-accent">
+      <div className="mb-2 flex items-center gap-1.5 text-xs font-bold text-accent">
         <span className="rounded-full bg-accent px-2 py-0.5 text-on-accent">{recommendation.badgeLabel}</span>
         <span>{recommendation.notice}</span>
       </div>
@@ -41,11 +41,11 @@ export function StudioWorkspaceRecommendation({
           </span>
           <span
             id={descriptionId}
-            className="mt-1 block text-[0.6875rem] leading-relaxed text-fg-2"
+            className="mt-1 block text-xs leading-relaxed text-fg-2"
           >
             {recommendation.description}
           </span>
-          <span className="mt-1.5 block rounded-lg border border-line bg-card/55 px-2 py-1.5 text-[0.6875rem] text-fg-3">
+          <span className="mt-1.5 block rounded-lg border border-line bg-card/55 px-2 py-1.5 text-xs text-fg-3">
             {recommendation.detail}
           </span>
         </span>

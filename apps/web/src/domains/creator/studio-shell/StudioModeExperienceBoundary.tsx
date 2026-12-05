@@ -3,7 +3,7 @@ import {
   ArrowRight,
   Download,
   Layers3,
-  Sparkles,
+  Compass,
   Workflow,
 } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -321,7 +321,7 @@ export function StudioModeExperienceBoundary({
         data-studio-mode-experience="true"
       >
         <summary
-          className="flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-full border border-line-strong bg-card/95 px-3 py-2 text-xs font-black text-fg shadow-lg backdrop-blur supports-[backdrop-filter]:bg-card/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+          className="flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-full border border-line-strong bg-card/95 px-3 py-2 text-xs font-bold text-fg shadow-lg backdrop-blur supports-[backdrop-filter]:bg-card/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
           aria-label={locale === "ko" ? `${experienceLabel} 제작 모드 열기` : `Open ${experienceLabel} production mode`}
         >
           <span className="grid size-6 place-items-center rounded-full bg-accent-soft text-accent">
@@ -334,8 +334,8 @@ export function StudioModeExperienceBoundary({
         <div className="mt-2 w-[min(38rem,calc(100vw-1.5rem))] rounded-2xl border border-line bg-card/98 p-4 shadow-xl backdrop-blur supports-[backdrop-filter]:bg-card/95">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-[0.6rem] font-black uppercase tracking-[0.15em] text-accent">{formatProfile ? "PROJECT FORMAT" : "MODE PROFILE"}</p>
-              <h2 className="mt-1 text-sm font-black text-fg">{experienceLabel}</h2>
+              <p className="text-xs font-bold uppercase tracking-[0.15em] text-accent">{formatProfile ? "PROJECT FORMAT" : "MODE PROFILE"}</p>
+              <h2 className="mt-1 text-sm font-bold text-fg">{experienceLabel}</h2>
               <p className="mt-1 text-xs leading-5 text-fg-3">{experienceDescription}</p>
             </div>
             <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
@@ -345,19 +345,19 @@ export function StudioModeExperienceBoundary({
 
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <section>
-              <p className="text-[0.6rem] font-black uppercase tracking-wide text-fg-3">
+              <p className="text-xs font-bold uppercase tracking-wide text-fg-3">
                 {locale === "ko" ? "작업공간" : "Workspaces"}
               </p>
               {projectDefinition ? (
                 <div className="mt-1.5 flex flex-wrap gap-1.5" data-studio-project-workspaces="true">
                   {projectDefinition.enabledWorkspaces.map((item) => (
-                    <span key={item} className="rounded-full border border-line bg-card px-2 py-1 text-[0.62rem] font-semibold text-fg-3">
+                    <span key={item} className="rounded-full border border-line bg-card px-2 py-1 text-xs font-semibold text-fg-3">
                       {PROJECT_WORKSPACE_LABELS[item][locale]}
                     </span>
                   ))}
                 </div>
               ) : null}
-              <p className="mt-2 text-[0.6rem] font-black uppercase tracking-wide text-fg-3">
+              <p className="mt-2 text-xs font-bold uppercase tracking-wide text-fg-3">
                 {locale === "ko" ? "현재 문서에서 전환" : "Switch this document"}
               </p>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -368,7 +368,7 @@ export function StudioModeExperienceBoundary({
                     aria-pressed={workspace === item}
                     onClick={() => switchWorkspace(item)}
                     className={cn(
-                      "min-h-8 rounded-full border px-2.5 text-[0.68rem] font-bold",
+                      "min-h-8 rounded-full border px-2.5 text-xs font-bold",
                       workspace === item
                         ? "border-accent bg-accent-soft text-accent"
                         : "border-line bg-panel text-fg-2 hover:bg-raised",
@@ -381,7 +381,7 @@ export function StudioModeExperienceBoundary({
             </section>
 
             <section data-studio-mode-landmark={profile.shell}>
-              <p className="text-[0.6rem] font-black uppercase tracking-wide text-fg-3">AI</p>
+              <p className="text-xs font-bold uppercase tracking-wide text-fg-3">AI</p>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {profile.aiActions.slice(0, 4).map((actionId) => (
                   <button
@@ -406,9 +406,9 @@ export function StudioModeExperienceBoundary({
                         ? (locale === "ko" ? "이 작업에 맞는 AI 도구를 열었어요." : "Opened the AI tool for this task.")
                         : (locale === "ko" ? "AI 메뉴에서 해당 작업을 이어서 선택하세요." : "Continue from the AI menu and choose the matching action."));
                     }}
-                    className="min-h-8 rounded-full border border-line bg-panel px-2.5 text-[0.68rem] font-bold text-fg-2 hover:border-accent/45 hover:bg-accent-soft/50"
+                    className="min-h-8 rounded-full border border-line bg-panel px-2.5 text-xs font-bold text-fg-2 hover:border-accent/45 hover:bg-accent-soft/50"
                   >
-                    <Sparkles size={10} className="mr-1 inline text-accent" aria-hidden="true" />
+                    <Compass size={10} className="mr-1 inline text-accent" aria-hidden="true" />
                     {(AI_ACTION_LABELS[actionId] ?? { ko: actionId, en: actionId })[locale]}
                   </button>
                 ))}
@@ -431,14 +431,14 @@ export function StudioModeExperienceBoundary({
                 <Download size={13} aria-hidden="true" />
                 {locale === "ko" ? "내보내기" : "Export"}
               </button>
-              <span className="text-[0.65rem] text-fg-3">
+              <span className="text-xs text-fg-3">
                 {deliveryProfiles.slice(0, 4).map((preset) => (EXPORT_LABELS[preset] ?? { ko: preset, en: preset })[locale]).join(" · ")}
               </span>
             </div>
 
             {handoffs.length > 0 ? (
               <div className="mt-3">
-                <p className="text-[0.6rem] font-black uppercase tracking-wide text-fg-3">
+                <p className="text-xs font-bold uppercase tracking-wide text-fg-3">
                   {locale === "ko" ? "이어 만들기" : "Continue production"}
                 </p>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -460,7 +460,7 @@ export function StudioModeExperienceBoundary({
                           setNotice(error instanceof Error ? error.message : (locale === "ko" ? "이어 만들기를 시작하지 못했어요." : "Could not continue production."));
                         }
                       }}
-                      className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-accent/35 bg-accent-soft/40 px-3 text-[0.7rem] font-black text-fg hover:bg-accent-soft"
+                      className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-accent/35 bg-accent-soft/40 px-3 text-xs font-bold text-fg hover:bg-accent-soft"
                     >
                       {handoff.label[locale]}
                       <ArrowRight size={12} aria-hidden="true" />
@@ -471,7 +471,7 @@ export function StudioModeExperienceBoundary({
             ) : null}
           </div>
 
-          {notice ? <p role="status" className="mt-3 rounded-lg bg-panel px-3 py-2 text-[0.68rem] text-fg-2">{notice}</p> : null}
+          {notice ? <p role="status" className="mt-3 rounded-lg bg-panel px-3 py-2 text-xs text-fg-2">{notice}</p> : null}
         </div>
       </details>
       </StudioChromePortal>

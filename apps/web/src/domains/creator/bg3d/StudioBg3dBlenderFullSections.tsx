@@ -263,7 +263,7 @@ export function StudioBg3dBlenderFullSections({
             <Layers className="size-3.5 text-accent" aria-hidden />
             6. 모디파이어 설정·절차형 배경 프리셋
           </span>
-          <span data-testid="bg3d-blender-modifier-readout" className="font-mono text-[0.62rem] text-accent">
+          <span data-testid="bg3d-blender-modifier-readout" className="font-mono text-xs text-accent">
             {modEval.summaryKo}
           </span>
         </div>
@@ -306,7 +306,7 @@ export function StudioBg3dBlenderFullSections({
             />
           </div>
 
-          <div className="flex flex-col justify-between rounded border border-line bg-card p-2 text-[0.63rem]">
+          <div className="flex flex-col justify-between rounded border border-line bg-card p-2 text-xs">
             <label className="inline-flex items-center gap-1.5">
               <input
                 type="checkbox"
@@ -331,7 +331,7 @@ export function StudioBg3dBlenderFullSections({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="font-mono text-[0.6rem] text-fg-3">
+          <span className="font-mono text-xs text-fg-3">
             소재 노드 경로: {modEval.assetNodePathsUsed.join(" · ")}
           </span>
           <button
@@ -342,7 +342,7 @@ export function StudioBg3dBlenderFullSections({
               onStatusChange?.(modEval.summaryKo);
               onInsertScenePrimitives?.(modEval.primitives, modEval.summaryKo);
             }}
-            className="inline-flex items-center gap-1 rounded bg-accent px-2.5 py-1 text-[0.65rem] font-bold text-on-accent"
+            className="inline-flex items-center gap-1 rounded bg-accent px-2.5 py-1 text-xs font-bold text-on-accent"
           >
             <Plus size={14} strokeWidth={1.5} aria-hidden />
             <span>현재 3D 장면에 모디파이어 생성물 배치</span>
@@ -360,7 +360,7 @@ export function StudioBg3dBlenderFullSections({
             <Box className="size-3.5 text-accent" aria-hidden />
             7. 메시 편집·조형 설정
           </span>
-          <span className="font-mono text-[0.62rem] text-fg-2">{editSculptEval.summaryKo}</span>
+          <span className="font-mono text-xs text-fg-2">{editSculptEval.summaryKo}</span>
         </div>
 
         <div className="flex flex-wrap gap-1">
@@ -374,7 +374,7 @@ export function StudioBg3dBlenderFullSections({
                 setEditOp(op.id);
                 onStatusChange?.(`메시 편집 설정: ${op.labelKo}`);
               }}
-              className={`rounded border px-2 py-0.5 text-[0.62rem] ${
+              className={`rounded border px-2 py-0.5 text-xs ${
                 editOp === op.id
                   ? "border-accent bg-accent/15 font-bold text-accent"
                   : "border-line bg-card text-fg-2"
@@ -394,7 +394,7 @@ export function StudioBg3dBlenderFullSections({
                 disabled={disabled}
                 data-testid={`bg3d-blender-sculpt-${tool.id}`}
                 onClick={() => setSculptTool(tool.id)}
-                className={`rounded border px-2 py-0.5 text-[0.6rem] ${
+                className={`rounded border px-2 py-0.5 text-xs ${
                   sculptTool === tool.id
                     ? "border-accent bg-accent/20 font-semibold text-accent"
                     : "border-line bg-panel text-fg-2"
@@ -405,7 +405,7 @@ export function StudioBg3dBlenderFullSections({
             ))}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-[0.62rem]">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
             <span>Dyntopo 디테일: {dyntopoPx}px</span>
             <input
               type="range"
@@ -426,7 +426,7 @@ export function StudioBg3dBlenderFullSections({
                 onStatusChange?.(editSculptEval.summaryKo);
                 onInsertScenePrimitives?.(editSculptEval.primitives, editSculptEval.summaryKo);
               }}
-              className="inline-flex items-center gap-1 rounded bg-accent px-2 py-1 text-[0.62rem] font-bold text-on-accent"
+              className="inline-flex items-center gap-1 rounded bg-accent px-2 py-1 text-xs font-bold text-on-accent"
             >
               <Plus size={14} strokeWidth={1.5} aria-hidden />
               <span>현재 3D 장면에 조형 메시 배치 ({editSculptEval.primitives.length})</span>
@@ -452,7 +452,7 @@ export function StudioBg3dBlenderFullSections({
             <PenTool className="size-3.5 text-accent" aria-hidden />
             8. 3D 선화 레이어, 마스크, 어니언 스킨 설정
           </span>
-          <span data-testid="bg3d-blender-gp3-readout" className="font-mono text-[0.62rem] text-accent">
+          <span data-testid="bg3d-blender-gp3-readout" className="font-mono text-xs text-accent">
             {gp3FreestyleEval.summaryKo}
           </span>
         </div>
@@ -467,7 +467,7 @@ export function StudioBg3dBlenderFullSections({
                 disabled={disabled}
                 data-testid={`bg3d-blender-fs-edge-${edge.id}`}
                 onClick={() => toggleFreestyleEdge(edge.id)}
-                className={`rounded border px-2 py-0.5 text-[0.6rem] ${
+                className={`rounded border px-2 py-0.5 text-xs ${
                   active
                     ? "border-accent bg-accent/15 font-bold text-accent"
                     : "border-line bg-card text-fg-3"
@@ -479,7 +479,7 @@ export function StudioBg3dBlenderFullSections({
           })}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded bg-card px-2.5 py-1.5 text-[0.63rem]">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded bg-card px-2.5 py-1.5 text-xs">
           <div className="flex flex-wrap items-center gap-3">
             <label className="inline-flex items-center gap-1">
               <span>선화 레이어: {gp3LayerCount}</span>
@@ -529,7 +529,7 @@ export function StudioBg3dBlenderFullSections({
               onStatusChange?.(gp3FreestyleEval.summaryKo);
               onSyncSceneLineArt?.(true, gp3FreestyleEval.summaryKo);
             }}
-            className="inline-flex items-center gap-1 rounded bg-accent px-2.5 py-1 text-[0.65rem] font-bold text-on-accent"
+            className="inline-flex items-center gap-1 rounded bg-accent px-2.5 py-1 text-xs font-bold text-on-accent"
           >
             <PenTool size={14} strokeWidth={1.5} aria-hidden />
             <span>3D 뷰포트 선화 미리보기(LineArt) 즉시 동기화</span>
@@ -556,7 +556,7 @@ export function StudioBg3dBlenderFullSections({
                 type="button"
                 disabled={disabled}
                 onClick={() => setGlareType(gt)}
-                className={`rounded border px-2 py-0.5 text-[0.6rem] ${
+                className={`rounded border px-2 py-0.5 text-xs ${
                   glareType === gt ? "border-accent bg-accent/15 font-bold text-accent" : "border-line bg-card text-fg-2"
                 }`}
               >
@@ -564,7 +564,7 @@ export function StudioBg3dBlenderFullSections({
               </button>
             ))}
           </div>
-          <div className="flex items-center justify-between text-[0.62rem]">
+          <div className="flex items-center justify-between text-xs">
             <span>렌즈 색수차(`CompositorNodeLensdist`): {chromaticDispersion.toFixed(2)}</span>
             <input
               type="range"
@@ -578,7 +578,7 @@ export function StudioBg3dBlenderFullSections({
               className="w-24 accent-accent"
             />
           </div>
-          <p className="font-mono text-[0.6rem] text-fg-3">{compositorEval.summaryKo}</p>
+          <p className="font-mono text-xs text-fg-3">{compositorEval.summaryKo}</p>
         </div>
 
         <div className="flex flex-col justify-between gap-2 rounded-lg border border-line bg-panel/50 p-2.5">
@@ -588,7 +588,7 @@ export function StudioBg3dBlenderFullSections({
               9B. 강체, 천, 유체 설정
             </span>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[0.62rem]">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex gap-1">
               {(["GAS", "LIQUID"] as const).map((ft) => (
                 <button
@@ -596,7 +596,7 @@ export function StudioBg3dBlenderFullSections({
                   type="button"
                   disabled={disabled}
                   onClick={() => setFluidDomainType(ft)}
-                  className={`rounded border px-2 py-0.5 text-[0.6rem] ${
+                  className={`rounded border px-2 py-0.5 text-xs ${
                     fluidDomainType === ft
                       ? "border-accent bg-accent/15 font-bold text-accent"
                       : "border-line bg-card text-fg-2"
@@ -617,7 +617,7 @@ export function StudioBg3dBlenderFullSections({
               <span>Cloth 내부 압력·봉제 스프링</span>
             </label>
           </div>
-          <div className="flex items-center justify-between text-[0.62rem]">
+          <div className="flex items-center justify-between text-xs">
             <span>복셀 분할 해상도: {fluidDivisions}³</span>
             <input
               type="range"
@@ -632,7 +632,7 @@ export function StudioBg3dBlenderFullSections({
             />
           </div>
           <div className="flex items-center justify-between gap-2">
-            <span className="font-mono text-[0.59rem] text-fg-3">{physicsEval.summaryKo}</span>
+            <span className="font-mono text-xs text-fg-3">{physicsEval.summaryKo}</span>
             <button
               type="button"
               disabled={disabled}
@@ -641,7 +641,7 @@ export function StudioBg3dBlenderFullSections({
                 onStatusChange?.(physicsEval.summaryKo);
                 onInsertScenePrimitives?.(physicsEval.primitives, physicsEval.summaryKo);
               }}
-              className="shrink-0 rounded bg-accent px-2 py-1 text-[0.62rem] font-bold text-on-accent"
+              className="shrink-0 rounded bg-accent px-2 py-1 text-xs font-bold text-on-accent"
             >
               물리 도메인 배치
             </button>
@@ -659,7 +659,7 @@ export function StudioBg3dBlenderFullSections({
             <Camera className="size-3.5 text-accent" aria-hidden />
             10. 시네마틱 카메라 설정·배경 세트
           </span>
-          <span className="font-mono text-[0.62rem] text-accent">{cameraEval.summaryKo}</span>
+          <span className="font-mono text-xs text-accent">{cameraEval.summaryKo}</span>
         </div>
 
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -675,7 +675,7 @@ export function StudioBg3dBlenderFullSections({
                   type="button"
                   disabled={disabled}
                   onClick={() => setCameraType(ct)}
-                  className={`rounded border px-2 py-0.5 text-[0.6rem] ${
+                  className={`rounded border px-2 py-0.5 text-xs ${
                     cameraType === ct ? "border-accent bg-accent/15 font-bold text-accent" : "border-line bg-panel text-fg-2"
                   }`}
                 >
@@ -712,7 +712,7 @@ export function StudioBg3dBlenderFullSections({
               onChange={(e) => setShiftY(Number(e.target.value))}
               className="mt-2 w-full accent-accent"
             />
-            <p className="mt-1 text-[0.6rem] text-fg-3">
+            <p className="mt-1 text-xs text-fg-3">
               수직선 왜곡 없는 건축·웹툰 2점 투시 보정
             </p>
           </div>
@@ -736,7 +736,7 @@ export function StudioBg3dBlenderFullSections({
               onChange={(e) => setFstop(Number(e.target.value))}
               className="mt-2 w-full accent-accent"
             />
-            <p className="mt-1 text-[0.6rem] text-fg-3">
+            <p className="mt-1 text-xs text-fg-3">
               착란원(CoC) {cameraEval.circleOfConfusionMm}mm · 어안 최대각 {cameraEval.fisheyeMaxAngleDeg}°
             </p>
           </div>
@@ -751,7 +751,7 @@ export function StudioBg3dBlenderFullSections({
                 disabled={disabled}
                 data-testid={`bg3d-blender-scene-theme-${theme.id}`}
                 onClick={() => setSelectedThemeId(theme.id)}
-                className={`rounded border px-2 py-1 text-[0.63rem] ${
+                className={`rounded border px-2 py-1 text-xs ${
                   selectedThemeId === theme.id
                     ? "border-accent bg-accent/15 font-bold text-accent"
                     : "border-line bg-panel text-fg-2"
@@ -771,7 +771,7 @@ export function StudioBg3dBlenderFullSections({
                 onStatusChange?.(cameraEval.summaryKo);
                 onApplySceneCamera?.(cameraEval.cameraSettings, cameraEval.summaryKo);
               }}
-              className="inline-flex items-center gap-1 rounded border border-accent bg-accent/15 px-2.5 py-1 text-[0.65rem] font-bold text-accent"
+              className="inline-flex items-center gap-1 rounded border border-accent bg-accent/15 px-2.5 py-1 text-xs font-bold text-accent"
             >
               <Camera className="size-3" aria-hidden />
               <span>현재 3D 뷰포트에 카메라 설정 적용</span>
@@ -786,7 +786,7 @@ export function StudioBg3dBlenderFullSections({
                 onStatusChange?.(msg);
                 onInsertScenePrimitives?.(themeScene.primitives, msg);
               }}
-              className="inline-flex items-center gap-1 rounded bg-accent px-2.5 py-1 text-[0.65rem] font-bold text-on-accent"
+              className="inline-flex items-center gap-1 rounded bg-accent px-2.5 py-1 text-xs font-bold text-on-accent"
             >
               <Plus size={14} strokeWidth={1.5} aria-hidden />
               <span>현재 3D 장면에 배경 세트 즉시 배치</span>

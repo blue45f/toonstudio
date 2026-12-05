@@ -47,7 +47,7 @@ function HintCard({ title, revealed }: { title: PlayTitle; revealed: boolean }) 
       />
       {/* 공개 시 제목 띠 — 정답 확인용. */}
       {revealed && (
-        <div className="absolute inset-x-0 bottom-0 truncate rounded-b-xl bg-black/60 px-2 py-1 text-center text-xs font-semibold text-white">
+        <div className="absolute inset-x-0 bottom-0 truncate rounded-b-xl bg-scrim/60 px-2 py-1 text-center text-xs font-semibold text-on-scrim">
           {title.title}
         </div>
       )}

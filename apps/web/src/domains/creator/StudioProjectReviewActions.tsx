@@ -165,7 +165,7 @@ export function StudioProjectReviewActions({
     <>
       <div className="col-span-2 border-t border-line/60 px-2 pb-1 pt-2 sm:col-span-3">
         <span className="block text-xs font-bold text-fg">검수 · 미리보기</span>
-        <span className="mt-0.5 block text-[0.65rem] text-fg-3">
+        <span className="mt-0.5 block text-xs text-fg-3">
           타임라인, 스토리보드, 독자 시점, 검토와 댓글
         </span>
       </div>
@@ -188,7 +188,7 @@ export function StudioProjectReviewActions({
           >
             <Icon size={14} aria-hidden /> {action.label}
             {action.badge && action.badge > 0 ? (
-              <span className="rounded-full bg-accent-soft px-1.5 text-[0.65rem] font-bold text-accent">
+              <span className="rounded-full bg-accent-soft px-1.5 text-xs font-bold text-accent">
                 {action.badge > 99 ? "99+" : action.badge}
               </span>
             ) : null}

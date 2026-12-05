@@ -56,7 +56,7 @@ export function PromotionEditorPage() {
   const bt = useBilingual(SCOPE);
   const { id } = useParams(), userId = useApp((state) => state.userId), hydrated = useHydrated();
   useDocumentTitle(id ? bt("작품 소개 수정 · ToonStudio", "Edit work introduction · ToonStudio") : bt("내 작품 소개하기 · ToonStudio", "Introduce my work · ToonStudio"));
-  if (!hydrated || !userId) return <div className="pc-shell pc-narrow"><Link to="/community/promote">{bt("← 홍보 커뮤니티", "← Promotion community")}</Link><div className="pc-empty"><h1>{hydrated ? bt("로그인 후 작품을 소개해 주세요", "Sign in to introduce your work") : bt("로그인 상태 확인 중", "Checking sign-in status")}</h1><p>{bt("상단 로그인 버튼을 이용해 주세요. 작품 감상은 로그인 없이 이용할 수 있어요.", "Use the sign-in button above. Browsing works is available without sign-in.")}</p></div></div>;
+  if (!hydrated || !userId) return <div className="pc-shell pc-narrow"><Link className="inline-flex min-h-11 items-center px-2" to="/community/promote">{bt("← 홍보 커뮤니티", "← Promotion community")}</Link><div className="pc-empty"><h1>{hydrated ? bt("로그인 후 작품을 소개해 주세요", "Sign in to introduce your work") : bt("로그인 상태 확인 중", "Checking sign-in status")}</h1><p>{bt("상단 로그인 버튼을 이용해 주세요. 작품 감상은 로그인 없이 이용할 수 있어요.", "Use the sign-in button above. Browsing works is available without sign-in.")}</p></div></div>;
   return <PromotionEditor key={`${userId}:${id ?? "new"}`} id={id} userId={userId} />;
 }
 function PromotionEditor({ id, userId }: { id?: string; userId: string }) {

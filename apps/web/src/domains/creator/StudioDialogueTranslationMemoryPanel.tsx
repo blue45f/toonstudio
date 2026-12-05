@@ -108,7 +108,7 @@ function conflictList(
   return (
     <div
       role="alert"
-      className="rounded-lg border border-warn/35 bg-warn/10 px-2.5 py-2 text-[0.65rem] leading-relaxed text-warn"
+      className="rounded-lg border border-warn/35 bg-warn/10 px-2.5 py-2 text-xs leading-relaxed text-warn"
     >
       <p className="flex items-center gap-1 font-semibold">
         <AlertTriangle size={12} aria-hidden />
@@ -155,28 +155,28 @@ function TranslationMemoryMatchCard({
   return (
     <article className="space-y-2 rounded-xl border border-line bg-card/70 p-2.5 shadow-sm">
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-[0.68rem] font-semibold text-fg">{label}</span>
+        <span className="text-xs font-semibold text-fg">{label}</span>
         {fuzzyScore === undefined ? null : (
-          <span className="rounded-full border border-line bg-panel px-1.5 py-0.5 text-[0.6rem] text-fg-3">
+          <span className="rounded-full border border-line bg-panel px-1.5 py-0.5 text-xs text-fg-3">
             {Math.round(fuzzyScore * 100)}% 유사
           </span>
         )}
         <span
           className={cx(
-            "rounded-full border px-1.5 py-0.5 text-[0.6rem] font-semibold",
+            "rounded-full border px-1.5 py-0.5 text-xs font-semibold",
             statusClass(entry.status)
           )}
         >
           {STATUS_LABEL[entry.status]}
         </span>
         {stale ? (
-          <span className="rounded-full border border-bad/35 bg-bad/10 px-1.5 py-0.5 text-[0.6rem] font-semibold text-bad">
+          <span className="rounded-full border border-bad/35 bg-bad/10 px-1.5 py-0.5 text-xs font-semibold text-bad">
             원문 변경 · 재검토 필요
           </span>
         ) : null}
       </div>
 
-      <div className="grid gap-1.5 text-[0.67rem] leading-relaxed">
+      <div className="grid gap-1.5 text-xs leading-relaxed">
         <p className="rounded-lg bg-panel/70 px-2 py-1.5 text-fg-3">
           <span className="font-semibold text-fg-2">원문</span>
           <span className="ml-1.5 whitespace-pre-wrap">{entry.sourceText}</span>
@@ -199,7 +199,7 @@ function TranslationMemoryMatchCard({
               ? "현재 대사 번역으로 명시적으로 재사용"
               : "원문 변경 또는 용어집 충돌을 먼저 검토하세요."
           }
-          className="inline-flex min-h-11 items-center justify-center gap-1 rounded-lg bg-accent px-2.5 text-[0.68rem] font-semibold text-on-accent transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
+          className="inline-flex min-h-11 items-center justify-center gap-1 rounded-lg bg-accent px-2.5 text-xs font-semibold text-on-accent transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
         >
           <RotateCcw size={12} aria-hidden />
           번역 재사용
@@ -207,7 +207,7 @@ function TranslationMemoryMatchCard({
         <button
           type="button"
           onClick={onEdit}
-          className="inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border border-line bg-panel px-2.5 text-[0.68rem] font-medium text-fg-2 transition-colors hover:bg-raised"
+          className="inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border border-line bg-panel px-2.5 text-xs font-medium text-fg-2 transition-colors hover:bg-raised"
         >
           <PencilLine size={12} aria-hidden />
           편집란에 복사
@@ -217,7 +217,7 @@ function TranslationMemoryMatchCard({
             type="button"
             onClick={onReview}
             disabled={stale}
-            className="inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border border-line bg-panel px-2.5 text-[0.68rem] font-medium text-fg-2 transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-45"
+            className="inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border border-line bg-panel px-2.5 text-xs font-medium text-fg-2 transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-45"
           >
             <Check size={12} aria-hidden />
             검토 완료
@@ -228,7 +228,7 @@ function TranslationMemoryMatchCard({
             type="button"
             onClick={onApprove}
             disabled={stale || conflicts.length > 0}
-            className="inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border border-good/35 bg-good/10 px-2.5 text-[0.68rem] font-semibold text-good transition-colors hover:bg-good/15 disabled:cursor-not-allowed disabled:opacity-45"
+            className="inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border border-good/35 bg-good/10 px-2.5 text-xs font-semibold text-good transition-colors hover:bg-good/15 disabled:cursor-not-allowed disabled:opacity-45"
           >
             <BadgeCheck size={12} aria-hidden />
             승인
@@ -239,7 +239,7 @@ function TranslationMemoryMatchCard({
             type="button"
             onClick={onInvalidate}
             disabled={entry.stale}
-            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-bad/30 bg-bad/5 px-2.5 text-[0.68rem] font-medium text-bad transition-colors hover:bg-bad/10 disabled:cursor-not-allowed disabled:opacity-45"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-bad/30 bg-bad/5 px-2.5 text-xs font-medium text-bad transition-colors hover:bg-bad/10 disabled:cursor-not-allowed disabled:opacity-45"
           >
             무효화
           </button>
@@ -559,7 +559,7 @@ export function StudioDialogueTranslationMemoryPanel({
             <Languages size={15} className="text-accent" aria-hidden />
             번역 메모리
           </h2>
-          <p className="mt-0.5 text-[0.63rem] leading-relaxed text-fg-3">
+          <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
             작품, 화자, 언어쌍이 같은 번역만 골라 안전하게 다시 써요.
           </p>
         </div>
@@ -578,7 +578,7 @@ export function StudioDialogueTranslationMemoryPanel({
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3">
         <div
           className={cx(
-            "rounded-xl border px-2.5 py-2 text-[0.65rem] leading-relaxed",
+            "rounded-xl border px-2.5 py-2 text-xs leading-relaxed",
             storageUnavailable
               ? "border-warn/35 bg-warn/10 text-warn"
               : library.status === "invalid"
@@ -601,7 +601,7 @@ export function StudioDialogueTranslationMemoryPanel({
           aria-label="현재 대사 번역 메모리 조건"
           className="rounded-xl border border-line bg-card/45 p-2.5"
         >
-          <div className="flex flex-wrap items-center gap-1.5 text-[0.62rem] text-fg-3">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs text-fg-3">
             <span
               className="max-w-full truncate rounded-full bg-panel px-2 py-1"
               title={`작품 범위: ${workScope}`}
@@ -618,7 +618,7 @@ export function StudioDialogueTranslationMemoryPanel({
               리비전 {String(sourceRevision)}
             </span>
           </div>
-          <p className="mt-2 max-h-20 overflow-auto whitespace-pre-wrap text-[0.69rem] leading-relaxed text-fg">
+          <p className="mt-2 max-h-20 overflow-auto whitespace-pre-wrap text-xs leading-relaxed text-fg">
             {sourceText || frozenStatus3Text("studio.frozenStatus3.tm.emptyNoSource", "원문이 없어요.")}
           </p>
         </section>
@@ -647,12 +647,12 @@ export function StudioDialogueTranslationMemoryPanel({
             />
           </section>
         ) : (
-          <p className="rounded-xl border border-dashed border-line px-3 py-3 text-center text-[0.67rem] leading-relaxed text-fg-3">{frozenStatus3Text("studio.frozenStatus3.tm.emptyNoExactMatch", "이 조건과 정확히 일치하는 로컬 번역이 없어요.")}</p>
+          <p className="rounded-xl border border-dashed border-line px-3 py-3 text-center text-xs leading-relaxed text-fg-3">{frozenStatus3Text("studio.frozenStatus3.tm.emptyNoExactMatch", "이 조건과 정확히 일치하는 로컬 번역이 없어요.")}</p>
         )}
 
         {matches.fuzzy.length > 0 ? (
           <section aria-label="유사 번역 제안" className="space-y-2">
-            <div className="flex items-start gap-2 rounded-xl border border-accent/25 bg-accent-soft px-2.5 py-2 text-[0.64rem] leading-relaxed text-fg-2">
+            <div className="flex items-start gap-2 rounded-xl border border-accent/25 bg-accent-soft px-2.5 py-2 text-xs leading-relaxed text-fg-2">
               <ShieldCheck
                 size={13}
                 className="mt-0.5 shrink-0 text-accent"
@@ -690,11 +690,11 @@ export function StudioDialogueTranslationMemoryPanel({
           <div className="flex items-center justify-between gap-2">
             <label
               htmlFor={`${importInputId}-draft`}
-              className="text-[0.68rem] font-semibold text-fg"
+              className="text-xs font-semibold text-fg"
             >
               번역문 초안
             </label>
-            <span className="text-[0.6rem] tabular-nums text-fg-3">
+            <span className="text-xs tabular-nums text-fg-3">
               {translationDraft.length.toLocaleString("ko-KR")} /{" "}
               {STUDIO_TRANSLATION_MEMORY_MAX_TRANSLATION_CHARS.toLocaleString(
                 "ko-KR"
@@ -714,7 +714,7 @@ export function StudioDialogueTranslationMemoryPanel({
             }
             rows={3}
             placeholder="검토할 번역문을 입력하세요."
-            className="w-full resize-y rounded-xl border border-line bg-panel px-2.5 py-2 text-[0.7rem] leading-relaxed text-fg outline-none placeholder:text-fg-3 focus:border-accent"
+            className="w-full resize-y rounded-xl border border-line bg-panel px-2.5 py-2 text-xs leading-relaxed text-fg outline-none placeholder:text-fg-3 focus:border-accent"
           />
           <button
             type="button"
@@ -738,7 +738,7 @@ export function StudioDialogueTranslationMemoryPanel({
           <p
             role={notice.tone === "bad" ? "alert" : "status"}
             className={cx(
-              "rounded-xl border px-2.5 py-2 text-[0.65rem] leading-relaxed",
+              "rounded-xl border px-2.5 py-2 text-xs leading-relaxed",
               notice.tone === "good"
                 ? "border-good/35 bg-good/10 text-good"
                 : notice.tone === "bad"
@@ -753,7 +753,7 @@ export function StudioDialogueTranslationMemoryPanel({
 
       <footer className="border-t border-line/70 bg-card/40 px-3 py-2.5">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-[0.62rem] tabular-nums text-fg-3">
+          <p className="text-xs tabular-nums text-fg-3">
             로컬 항목 {library.entries.length.toLocaleString("ko-KR")} /{" "}
             {STUDIO_TRANSLATION_MEMORY_MAX_ENTRIES.toLocaleString("ko-KR")}
           </p>
@@ -774,7 +774,7 @@ export function StudioDialogueTranslationMemoryPanel({
               htmlFor={importInputId}
               aria-disabled={importBusy || hydrating}
               className={cx(
-                "inline-flex min-h-11 cursor-pointer items-center justify-center gap-1 rounded-xl border border-line bg-panel px-2.5 text-[0.67rem] font-medium text-fg-2 transition-colors hover:bg-raised",
+                "inline-flex min-h-11 cursor-pointer items-center justify-center gap-1 rounded-xl border border-line bg-panel px-2.5 text-xs font-medium text-fg-2 transition-colors hover:bg-raised",
                 (importBusy || hydrating) && "pointer-events-none opacity-50"
               )}
             >
@@ -785,7 +785,7 @@ export function StudioDialogueTranslationMemoryPanel({
               type="button"
               onClick={downloadExport}
               disabled={library.entries.length === 0}
-              className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-line bg-panel px-2.5 text-[0.67rem] font-medium text-fg-2 transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-line bg-panel px-2.5 text-xs font-medium text-fg-2 transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-45"
             >
               <Download size={12} aria-hidden />
               JSON 내보내기

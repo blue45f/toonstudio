@@ -23,9 +23,9 @@ import { cn } from "@/shared/lib/utils";
 
 const LABEL_ROW = "flex items-center justify-between gap-2 text-xs text-fg-2";
 const RANGE_CLASS = "w-24 accent-accent cursor-pointer";
-const READOUT_CLASS = "w-8 text-right text-[10px] tabular-nums text-fg-3";
+const READOUT_CLASS = "w-8 text-right text-xs tabular-nums text-fg-3";
 const TYPE_CHIP_CLASS =
-  "rounded-md border border-line bg-card px-2 py-0.5 text-[0.6rem] text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50";
+  "rounded-md border border-line bg-card px-2 py-0.5 text-xs text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50";
 
 const BORDER_TYPE_OPTIONS: ReadonlyArray<{
   id: StudioLayerBorderEffectType;
@@ -95,7 +95,7 @@ export function StudioLayerBorderEffectPanel({
       className="shrink-0 space-y-2 rounded-xl border border-line bg-panel/40 p-2.5"
     >
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[0.66rem] font-semibold text-fg-3 uppercase tracking-wider">
+        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">
           경계 효과 (레이어 테두리)
         </p>
         <label className="flex cursor-pointer items-center gap-1.5 text-xs text-fg-2">

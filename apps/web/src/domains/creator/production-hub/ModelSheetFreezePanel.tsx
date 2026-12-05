@@ -64,11 +64,11 @@ function CharacterRow({
       <div className="flex flex-wrap items-center gap-2">
         <p className="text-sm font-semibold text-fg">{character.characterName}</p>
         {frozen ? (
-          <span className="rounded-full border border-line bg-accent-soft px-2 py-0.5 text-[0.7rem] font-bold text-fg">
+          <span className="rounded-full border border-line bg-accent-soft px-2 py-0.5 text-xs font-bold text-fg">
             {bt(`동결됨 · 기준본 ${sheet.frozenRevision}판`, `Frozen · revision ${sheet.frozenRevision}`)}
           </span>
         ) : (
-          <span className="rounded-full border border-line bg-card px-2 py-0.5 text-[0.7rem] text-fg-3">
+          <span className="rounded-full border border-line bg-card px-2 py-0.5 text-xs text-fg-3">
             {bt("동결 전 (초안)", "Not frozen (draft)")}
           </span>
         )}

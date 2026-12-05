@@ -22,7 +22,19 @@ export function CollabNotice({ children, error = false }: { children: ReactNode;
   return <div role={error ? "alert" : "status"} className={`rounded-2xl border p-4 text-sm leading-relaxed ${error ? "border-bad/40 bg-bad/10 text-bad" : "border-accent/30 bg-accent/10 text-fg"}`}>{children}</div>;
 }
 export function CollabLogin() {
-  return <CollabNotice>공고 열람은 누구나 가능해요. 등록·지원·저장은 로그인 후 이용할 수 있어요. <Link href="/me" className="font-bold underline underline-offset-4">로그인 / 회원가입</Link></CollabNotice>;
+  return (
+    <CollabNotice>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span>공고 열람은 누구나 가능해요. 등록·지원·저장은 로그인 후 이용할 수 있어요.</span>
+        <Link
+          href="/me"
+          className="inline-flex min-h-11 shrink-0 items-center rounded-lg bg-accent px-3.5 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-2"
+        >
+          로그인 / 회원가입
+        </Link>
+      </div>
+    </CollabNotice>
+  );
 }
 export function PortfolioLink({ url, children = "포트폴리오 보기" }: { url: string; children?: ReactNode }) {
   const safe = safeCollaborationUrl(url);
@@ -35,7 +47,7 @@ export function CollaborationCard({ post, onSave, busy }: { post: CollaborationP
       <div className="flex flex-wrap gap-2 text-xs font-semibold"><span className="rounded-full bg-accent/10 px-3 py-1.5 text-accent">{COLLABORATION_TYPES[post.type]}</span><span className="rounded-full bg-raised px-3 py-1.5 text-fg-2">{COLLABORATION_ROLES[post.role]}</span></div>
       <button type="button" onClick={onSave} disabled={busy} aria-label={post.saved ? `${post.title} 저장 취소` : `${post.title} 저장`} aria-pressed={post.saved} className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl border border-line text-accent hover:bg-raised disabled:opacity-50"><Bookmark size={18} fill={post.saved ? "currentColor" : "none"} aria-hidden="true" /></button>
     </div>
-    <Link href={`/collaborate/${post.id}`} className="mt-4 block text-lg font-bold leading-snug text-fg hover:text-accent"><h2>{post.title}</h2></Link>
+    <Link href={`/collaborate/${post.id}`} className="mt-3 inline-flex min-h-11 items-center text-lg font-bold leading-snug text-fg hover:text-accent"><h2>{post.title}</h2></Link>
     <p className="mt-3 text-base font-bold text-accent">{collaborationBudget(post)}</p>
     <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-fg-2">{post.details.description}</p>
     <div className="mt-4 flex flex-wrap gap-2 text-xs text-fg-2">{post.details.tools.slice(0, 4).map((tool) => <span key={tool} className="rounded-md bg-raised px-2 py-1">{tool}</span>)}<span className="rounded-md bg-raised px-2 py-1">{COLLABORATION_PAY[post.payType]}</span></div>

@@ -124,9 +124,9 @@ export function AvatarUploader({
             text-on-accent는 다크 테마에서 진한색(oklch 0.2)이라 스크림 위에서 안 보인다. */}
         <span className="absolute inset-0 grid place-items-center bg-[oklch(0.12_0.02_70/0.55)] opacity-0 transition-opacity group-hover:opacity-100">
           {busy ? (
-            <span className="size-5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+            <span className="size-5 animate-spin rounded-full border-2 border-on-scrim/40 border-t-white" />
           ) : (
-            <Camera size={20} className="text-white" />
+            <Camera size={20} className="text-on-scrim" />
           )}
         </span>
       </button>
@@ -154,7 +154,7 @@ export function AvatarUploader({
             </button>
           )}
         </div>
-        <p className="text-[0.72rem] leading-relaxed text-fg-3">
+        <p className="text-xs leading-relaxed text-fg-3">
           {t("avatar.uploadHint")}
         </p>
       </div>

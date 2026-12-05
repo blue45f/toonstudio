@@ -366,7 +366,7 @@ export function ServiceStatusPage() {
                         </strong>
                         <span
                           className={cn(
-                            "inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold",
+                            "inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-bold",
                             statusCopy.className,
                           )}
                         >
@@ -374,7 +374,7 @@ export function ServiceStatusPage() {
                           {bi(statusCopy.ko, statusCopy.en)}
                         </span>
                       </div>
-                      <p className="text-[11px] leading-4 text-fg-3 [word-break:keep-all]">
+                      <p className="text-xs leading-4 text-fg-3 [word-break:keep-all]">
                         {bi(lane.noteKo, lane.noteEn)}
                       </p>
                     </div>

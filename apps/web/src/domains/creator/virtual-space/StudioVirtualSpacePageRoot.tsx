@@ -338,7 +338,7 @@ export function StudioVirtualSpacePage({ projectIdOverride, homeHeader, personal
     return (
       <Container size="wide" className="py-10">
         <section className="rounded-3xl border border-line bg-card p-6" role="alert">
-          <h1 className="text-xl font-black">{bt("프로젝트를 찾을 수 없어요.", "Project not found.")}</h1>
+          <h1 className="text-xl font-bold">{bt("프로젝트를 찾을 수 없어요.", "Project not found.")}</h1>
           <Link href="/studio" className={buttonClass({ className: "mt-5" })}>
             {bt("내 작업으로", "Go to My work")}
           </Link>

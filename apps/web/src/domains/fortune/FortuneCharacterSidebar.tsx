@@ -48,7 +48,7 @@ export function FortuneCharacterSidebar({
 
         {/* 연속 출석 스트릭 */}
         {streak > 0 && (
-          <span className="mt-2 inline-flex items-center gap-1 rounded-full border border-accent/25 bg-accent-soft px-2.5 py-0.5 text-[11px] font-bold text-accent">
+          <span className="mt-2 inline-flex items-center gap-1 rounded-full border border-accent/25 bg-accent-soft px-2.5 py-0.5 text-xs font-bold text-accent">
             🔥 {streak}일 연속 출석
           </span>
         )}
@@ -64,7 +64,7 @@ export function FortuneCharacterSidebar({
       {/* 에이전트 인사말 + 음성 안내 패널 */}
       <div className="flex-1 rounded-2xl border border-line bg-card/40 p-5 flex flex-col gap-4">
         <div>
-          <span className="text-[10px] tracking-wider text-accent font-bold mb-2 block">캐릭터의 한마디</span>
+          <span className="text-xs tracking-wider text-accent font-bold mb-2 block">캐릭터의 한마디</span>
           <p className="font-serif text-sm leading-relaxed text-fg-2 whitespace-pre-wrap">
             {`"${selectedChar.greeting}"`}
           </p>
@@ -72,8 +72,8 @@ export function FortuneCharacterSidebar({
 
         {/* {tx("웹툰 재생")} 상태 — 결과가 있을 때만 노출 */}
         {hasPanels ? (
-          <div className="mt-auto rounded-xl border border-line/70 bg-panel/40 p-3 space-y-2">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-fg-3">{tx("웹툰 음성 재생")}</span>
+          <div className="mt-auto rounded-xl bg-raised/65 p-3 space-y-2">
+            <span className="text-xs font-bold uppercase tracking-wider text-fg-3">{tx("웹툰 음성 재생")}</span>
             {playback.supported ? (
               <button
                 type="button"

@@ -6,10 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
 
-import {
-  CreatorRevenueDashboardPage,
-  buildCreatorRevenueCsv,
-} from "./CreatorRevenueDashboardPage";
+import { buildCreatorRevenueCsv } from "../models/creator-revenue-csv";
+import { CreatorRevenueDashboardPage } from "./CreatorRevenueDashboardPage";
 
 vi.mock("@/domains/auth/public/session/auth-session-store", () => ({
   useSession: () => ({

@@ -8,7 +8,7 @@
  * 4. 사진 및 영상을 만화로 변환하는 스타일 툴 (원더쉐어 필모라 Filmora · 캔바 Canva AI)
  */
 
-import { Brush, Layers, Palette, Sparkles, Wand2 } from "lucide-react";
+import { Brush, Layers, Palette, Compass, Wand2 } from "lucide-react";
 import { useMemo, useState, type ReactElement } from "react";
 
 import { STUDIO_EASE, STUDIO_FOCUS_RING } from "../studio-panel-ui";
@@ -267,7 +267,7 @@ export function StudioAiWebtoonEcosystemWorkbenchPanel({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 text-xs font-bold text-fg [word-break:keep-all]">
-          <Sparkles size={14} className="text-accent" aria-hidden="true" />
+          <Compass size={14} className="text-accent" aria-hidden="true" />
           웹툰·인스타툰 12종 제작 보조 워크벤치
         </span>
         <span
@@ -422,13 +422,13 @@ export function StudioAiWebtoonEcosystemWorkbenchPanel({
                 ))}
               </div>
 
-              <label className="inline-flex items-center gap-1 text-[0.58rem] text-fg-2">
+              <label className="inline-flex items-center gap-1 text-xs text-fg-2">
                 <span>화풍:</span>
                 <select
                   aria-label="스토리→만화 화풍 패밀리 선택"
                   value={gentoonStyleId}
                   onChange={(e) => setGentoonStyleId(e.target.value as GenToonStyleFamilyId)}
-                  className="rounded border border-line bg-card px-1.5 py-0.5 text-[0.58rem] text-fg"
+                  className="rounded border border-line bg-card px-1.5 py-0.5 text-xs text-fg"
                 >
                   {GENTOON_STYLE_FAMILIES.map((st) => (
                     <option key={st.id} value={st.id}>
@@ -438,13 +438,13 @@ export function StudioAiWebtoonEcosystemWorkbenchPanel({
                 </select>
               </label>
 
-              <label className="inline-flex items-center gap-1 text-[0.58rem] text-fg-2">
+              <label className="inline-flex items-center gap-1 text-xs text-fg-2">
                 <span>언어(21개국):</span>
                 <select
                   aria-label="스토리→만화 다국어 선택"
                   value={gentoonLang}
                   onChange={(e) => setGentoonLang(e.target.value as GenToonLanguageCode)}
-                  className="rounded border border-line bg-card px-1.5 py-0.5 text-[0.58rem] text-fg"
+                  className="rounded border border-line bg-card px-1.5 py-0.5 text-xs text-fg"
                 >
                   {GENTOON_SUPPORTED_LANGUAGES.map((lang) => (
                     <option key={lang.code} value={lang.code}>
@@ -459,7 +459,7 @@ export function StudioAiWebtoonEcosystemWorkbenchPanel({
               {gentoonResult.worksheetPanels.map((panel) => (
                 <div
                   key={panel.panelNumber}
-                  className="rounded border border-line bg-card p-1.5 text-[0.58rem]"
+                  className="rounded border border-line bg-card p-1.5 text-xs"
                 >
                   <strong className="text-accent">{panel.beatLabelKo}</strong> (
                   {panel.cameraFraming})
@@ -474,7 +474,7 @@ export function StudioAiWebtoonEcosystemWorkbenchPanel({
           </div>
 
           <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
-            <div className="flex flex-col gap-1 rounded border border-line bg-raised p-2 text-[0.59rem]">
+            <div className="flex flex-col gap-1 rounded border border-line bg-raised p-2 text-xs">
               <strong className="text-accent">글로 캐릭터 연출</strong>
               <p className="text-fg-2">{tooningResult.autoDirectingSummaryKo}</p>
               {tooningResult.beats[0] ? (
@@ -486,7 +486,7 @@ export function StudioAiWebtoonEcosystemWorkbenchPanel({
               ) : null}
             </div>
 
-            <div className="flex flex-col gap-1 rounded border border-line bg-raised p-2 text-[0.59rem]">
+            <div className="flex flex-col gap-1 rounded border border-line bg-raised p-2 text-xs">
               <strong className="text-accent">4면도 캐릭터 시트 & 연속 컷</strong>
               <p className="text-fg-2">
                 시드 #{comicAiResult.characterSheet.seedLockNumber} · LoRA{" "}
@@ -498,7 +498,7 @@ export function StudioAiWebtoonEcosystemWorkbenchPanel({
               </span>
             </div>
 
-            <div className="flex flex-col gap-1 rounded border border-line bg-raised p-2 text-[0.59rem]">
+            <div className="flex flex-col gap-1 rounded border border-line bg-raised p-2 text-xs">
               <strong className="text-accent">올인원 출판 & 영상화 브리지</strong>
               <p className="text-fg-2">
                 출판 경로: <code>{dashtoonResult.publicationManifest.readerRoute}</code> (
@@ -528,7 +528,7 @@ export function StudioAiWebtoonEcosystemWorkbenchPanel({
                 <Brush size={12} className="text-accent" aria-hidden="true" />
                 에이드 (AiD 3.1) 4단계 작화 파이프라인 (01 스케치 → 02 선화 → 03 채색 → 04 배경 · PSD 내보내기)
               </span>
-              <span className="text-[0.58rem] font-semibold text-good">
+              <span className="text-xs font-semibold text-good">
                 {aidResult.characterSheet.totalSheetCount}장 시트(선화 5·채색 5) ·{" "}
                 {aidResult.psdExportManifest.fileName}
               </span>
@@ -579,7 +579,7 @@ export function StudioAiWebtoonEcosystemWorkbenchPanel({
               </div>
             </div>
 
-            <p className="text-[0.59rem] text-fg-2">
+            <p className="text-xs text-fg-2">
               {aidResult.stageOutputs.find((s) => s.stageId === aidStage)?.technicalSummaryKo}{" "}
               (브러시: {aidResult.brushCanvasSpec.brushTypeKo}{" "}
               {aidResult.brushCanvasSpec.brushSizePx}px · 선 보정{" "}
@@ -592,7 +592,7 @@ export function StudioAiWebtoonEcosystemWorkbenchPanel({
               {aidResult.psdExportManifest.layers.map((layer) => (
                 <div
                   key={layer.layerOrder}
-                  className="rounded border border-line bg-card p-1 text-[0.56rem]"
+                  className="rounded border border-line bg-card p-1 text-xs"
                 >
                   <strong className="text-accent">L{layer.layerOrder}</strong> {layer.layerNameKo}{" "}
                   ({layer.blendMode})
@@ -602,7 +602,7 @@ export function StudioAiWebtoonEcosystemWorkbenchPanel({
           </div>
 
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <div className="flex items-center gap-2.5 rounded border border-line bg-raised p-2 text-[0.59rem]">
+            <div className="flex items-center gap-2.5 rounded border border-line bg-raised p-2 text-xs">
               <img
                 src={naverPainterResult.previewSvgDataUrl}
                 alt="네이버웹툰 AI 페인터 힌트 채색 프리뷰"

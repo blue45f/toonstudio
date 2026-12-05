@@ -12,7 +12,7 @@ import {
   LoaderCircle,
   Scale,
   ShieldCheck,
-  Sparkles,
+  Compass,
   Undo2,
   UserPlus,
   Workflow,
@@ -112,8 +112,8 @@ function MetricComparison({
 }) {
   return (
     <div className="rounded-xl border border-line bg-card p-3">
-      <p className="text-[0.625rem] font-bold text-fg-3">{label}</p>
-      <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm font-black">
+      <p className="text-xs font-bold text-fg-3">{label}</p>
+      <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm font-bold">
         <span className="text-fg-3">{before}{suffix}</span>
         <ArrowRight className="size-3.5 text-fg-3" aria-hidden="true" />
         <span className={metricTone(before, after)}>{after}{suffix}</span>
@@ -254,9 +254,9 @@ export function ProductionRecoveryScenarioPanel({
           <div className="max-w-3xl">
             <div className="flex items-center gap-2 text-accent">
               <FlaskConical className="size-4" aria-hidden="true" />
-              <p className="text-[0.6875rem] font-black uppercase tracking-[0.12em]">{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionRecoveryScenarioPanel", "en", "Recovery Plan Lab")}</p>
+              <p className="text-xs font-bold uppercase tracking-[0.12em]">{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionRecoveryScenarioPanel", "en", "Recovery Plan Lab")}</p>
             </div>
-            <h2 id="production-recovery-scenarios-heading" className="mt-2 text-lg font-black text-fg">
+            <h2 id="production-recovery-scenarios-heading" className="mt-2 text-lg font-bold text-fg">
               {translateCurrentStaticSourceText("domains.creator.production.hub.ProductionRecoveryScenarioPanel", "ko", "복구 계획 비교")}</h2>
             <p className="mt-1 text-xs leading-5 text-fg-2">
               {translateCurrentStaticSourceText("domains.creator.production.hub.ProductionRecoveryScenarioPanel", "ko", "일정, 지원 인력, 차단 해소, 선행 작업, 범위 분할을 원본 데이터에 적용하지 않고 먼저 계산해요. 안전하게 되돌릴 수 있는 변경만 사용자 확인 후 적용할 수 있어요.")}</p>
@@ -284,8 +284,8 @@ export function ProductionRecoveryScenarioPanel({
         <div className="flex items-start gap-3 border-b border-bad/25 bg-bad/10 px-4 py-3 sm:px-5" role="alert">
           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-bad" aria-hidden="true" />
           <div>
-            <p className="text-xs font-black text-fg">안전한 변경 조건을 확인해 주세요</p>
-            <p className="mt-1 text-[0.6875rem] leading-5 text-fg-2">{operationError}</p>
+            <p className="text-xs font-bold text-fg">안전한 변경 조건을 확인해 주세요</p>
+            <p className="mt-1 text-xs leading-5 text-fg-2">{operationError}</p>
           </div>
         </div>
       ) : null}
@@ -293,8 +293,8 @@ export function ProductionRecoveryScenarioPanel({
       {lastApplied ? (
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-good/25 bg-good/10 px-4 py-3 sm:px-5" role="status">
           <div className="min-w-0">
-            <p className="text-xs font-black text-fg">{undoConflictTaskIds.length > 0 ? `${lastApplied.title} 이후 추가 변경 감지` : `${lastApplied.title} 적용됨`}</p>
-            <p className="mt-1 text-[0.6875rem] leading-5 text-fg-2">{undoConflictTaskIds.length > 0
+            <p className="text-xs font-bold text-fg">{undoConflictTaskIds.length > 0 ? `${lastApplied.title} 이후 추가 변경 감지` : `${lastApplied.title} 적용됨`}</p>
+            <p className="mt-1 text-xs leading-5 text-fg-2">{undoConflictTaskIds.length > 0
               ? r44CreatorHubStatusText("r44cat1.hub.recovery.undoConflictBody", { count: undoConflictTaskIds.length }, "같은 업무 {count}개가 이후 변경되어 자동 되돌리기를 잠갔어요. 최신 내용을 확인한 뒤 직접 조정해 주세요.")
               : r44CreatorHubStatusText("r44cat1.hub.recovery.originalKeptBody", "원래 업무 상태를 보관했어요. 이후 같은 업무가 바뀌면 덮어쓰지 않고 되돌리기를 중단해요.")}</p>
           </div>
@@ -325,10 +325,10 @@ export function ProductionRecoveryScenarioPanel({
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className={cn("rounded-full border px-2 py-0.5 text-[0.6875rem] font-bold", toneClass(copy.tone))}>{copy.label}</span>
-                      <span className="text-[0.625rem] font-semibold text-fg-3">{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionRecoveryScenarioPanel", "ko", "효과 점수 ")}{scenario.improvementScore}</span>
+                      <span className={cn("rounded-full border px-2 py-0.5 text-xs font-bold", toneClass(copy.tone))}>{copy.label}</span>
+                      <span className="text-xs font-semibold text-fg-3">{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionRecoveryScenarioPanel", "ko", "효과 점수 ")}{scenario.improvementScore}</span>
                     </div>
-                    <h3 className="mt-2 break-words text-sm font-black leading-5 text-fg">{scenario.title}</h3>
+                    <h3 className="mt-2 break-words text-sm font-bold leading-5 text-fg">{scenario.title}</h3>
                     <p className="mt-1 text-xs leading-5 text-fg-2">{scenario.description}</p>
                   </div>
                 </header>
@@ -341,12 +341,12 @@ export function ProductionRecoveryScenarioPanel({
                 </div>
 
                 <div className="mt-3 rounded-xl border border-good/25 bg-good/10 p-3">
-                  <p className="flex items-center gap-2 text-[0.6875rem] font-black text-fg">
-                    <Sparkles className="size-3.5 text-good" aria-hidden="true" /> {translateCurrentStaticSourceText("domains.creator.production.hub.ProductionRecoveryScenarioPanel", "ko", "예상 개선")}</p>
-                  <p className="mt-1 text-[0.6875rem] leading-5 text-fg-2">{scenarioBenefit(scenario)}</p>
+                  <p className="flex items-center gap-2 text-xs font-bold text-fg">
+                    <Compass className="size-3.5 text-good" aria-hidden="true" /> {translateCurrentStaticSourceText("domains.creator.production.hub.ProductionRecoveryScenarioPanel", "ko", "예상 개선")}</p>
+                  <p className="mt-1 text-xs leading-5 text-fg-2">{scenarioBenefit(scenario)}</p>
                 </div>
 
-                <ul className="mt-3 space-y-1 text-[0.6875rem] leading-5 text-fg-2">
+                <ul className="mt-3 space-y-1 text-xs leading-5 text-fg-2">
                   {scenario.rationale.map((reason) => (
                     <li key={reason} className="flex gap-2">
                       <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-good" aria-hidden="true" />
@@ -355,7 +355,7 @@ export function ProductionRecoveryScenarioPanel({
                   ))}
                 </ul>
 
-                <p className="mt-3 rounded-xl border border-warn/25 bg-warn/10 p-3 text-[0.6875rem] leading-5 text-fg-2">
+                <p className="mt-3 rounded-xl border border-warn/25 bg-warn/10 p-3 text-xs leading-5 text-fg-2">
                   <strong className="text-fg">{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionRecoveryScenarioPanel", "ko", "적용 전 확인:")}</strong> {scenario.caution}
                 </p>
 
@@ -375,7 +375,7 @@ export function ProductionRecoveryScenarioPanel({
                       {applying ? translateCurrentStaticSourceText("domains.creator.production.hub.ProductionRecoveryScenarioPanel", "ko", "적용 중…") : canEdit ? scenario.applyLabel : translateCurrentStaticSourceText("domains.creator.production.hub.ProductionRecoveryScenarioPanel", "ko", "편집 권한 필요")}
                     </button>
                   ) : (
-                    <span className="rounded-full border border-line bg-raised px-2 py-1 text-[0.6875rem] font-bold text-fg-3">{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionRecoveryScenarioPanel", "ko", "미리보기 전용")}</span>
+                    <span className="rounded-full border border-line bg-raised px-2 py-1 text-xs font-bold text-fg-3">{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionRecoveryScenarioPanel", "ko", "미리보기 전용")}</span>
                   )}
                 </footer>
               </article>
@@ -385,7 +385,7 @@ export function ProductionRecoveryScenarioPanel({
       ) : (
         <div className="p-10 text-center">
           <CheckCircle2 className="mx-auto size-8 text-good" aria-hidden="true" />
-          <p className="mt-3 text-sm font-black text-fg">{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionRecoveryScenarioPanel", "ko", "비교할 복구 계획이 없어요")}</p>
+          <p className="mt-3 text-sm font-bold text-fg">{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionRecoveryScenarioPanel", "ko", "비교할 복구 계획이 없어요")}</p>
           <p className="mt-1 text-xs leading-5 text-fg-2">{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionRecoveryScenarioPanel", "ko", "작업에 마감, 공수, 담당자, 선행 관계가 연결되면 자동으로 후보를 계산해요.")}</p>
         </div>
       )}

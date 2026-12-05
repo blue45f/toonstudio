@@ -109,7 +109,7 @@ export function StudioWebtoonRolePipelineSubPanel(): ReactElement {
   return (
     <section data-testid="webtoon-role-pipeline-section" aria-describedby={scopeNoticeId}
       aria-label={bi("분업 계획·권한 예시", "Production plan and permission preview")}
-      className="space-y-2.5 text-[0.66rem]">
+      className="space-y-2.5 text-xs">
       <p id={scopeNoticeId} data-testid="role-pipeline-scope-notice" className="rounded border border-accent/30 bg-accent-soft/20 p-2 text-fg-2">
         {bi(
           "분업 계획·권한 예시예요. 실제 원고·서버 권한·담당자·작업공간은 변경하지 않아요. 이 탭을 떠나면 계획은 초기화돼요.",
@@ -123,7 +123,7 @@ export function StudioWebtoonRolePipelineSubPanel(): ReactElement {
         <div className="flex flex-wrap items-center justify-between gap-1">
           <span className="font-bold text-fg">{bi("① 예시 직군 선택", "1. Choose a preview role")}</span>
           <span data-testid="role-pipeline-permission-badge"
-            className="rounded bg-accent-soft px-1.5 py-0.5 font-mono text-[0.6rem] font-bold text-accent">
+            className="rounded bg-accent-soft px-1.5 py-0.5 font-mono text-xs font-bold text-accent">
             {bi(rolePreset.permissionBadgeKo, `Permission example: ${rolePreset.canonWriteAccess}, ${rolePreset.allowedLayerGroups.length} planned groups`)}
           </span>
         </div>
@@ -150,25 +150,25 @@ export function StudioWebtoonRolePipelineSubPanel(): ReactElement {
               </span>
             ))}
           </div>
-          <div className="mt-1.5 font-mono text-[0.6rem] text-fg-2">
+          <div className="mt-1.5 font-mono text-xs text-fg-2">
             {bi("추천 작업공간 예시", "Workspace example")}: [{rolePreset.workspaceId}] · {bi("도구 슬롯 예시", "Command examples")}: {rolePreset.recommendedCommandBarSlots.join(" → ")}
           </div>
-          <div className="mt-0.5 text-[0.6rem] text-fg-3">{bi("참고 도구", "Reference tools")}: {rolePreset.familiarTools.join(" · ")}</div>
+          <div className="mt-0.5 text-xs text-fg-3">{bi("참고 도구", "Reference tools")}: {rolePreset.familiarTools.join(" · ")}</div>
           <div
             data-testid="role-pipeline-deliverable-checklist"
-            className="mt-1.5 rounded border border-line bg-card/80 p-1.5 font-mono text-[0.57rem] text-fg-2"
+            className="mt-1.5 rounded border border-line bg-card/80 p-1.5 font-mono text-xs text-fg-2"
           >
             {bi("인계 전 체크리스트", "Pre-handoff checklist")}: {deliverableChecklist.join(" · ")}
           </div>
           <div
             data-testid="role-pipeline-krita-medibang-workflow"
-            className="mt-1 rounded border border-line bg-card/60 p-1.5 font-mono text-[0.56rem] text-fg-3"
+            className="mt-1 rounded border border-line bg-card/60 p-1.5 font-mono text-xs text-fg-3"
           >
             {bi(kritaMediBangGuide.summaryKo, kritaMediBangGuide.summaryEn)}
           </div>
           <div
             data-testid="role-pipeline-cognitive-load-badge"
-            className="mt-1 font-mono text-[0.56rem] text-accent"
+            className="mt-1 font-mono text-xs text-accent"
           >
             {bi(cognitiveLoadMetrics.summaryKo, cognitiveLoadMetrics.summaryEn)}
           </div>
@@ -177,7 +177,7 @@ export function StudioWebtoonRolePipelineSubPanel(): ReactElement {
           <div className="flex flex-wrap items-center justify-between gap-1">
             <span className="font-bold text-fg">{bi("③ 그룹별 편집·동결 계획 예시 (18종)", "3. Edit and freeze preview (18 groups)")}</span>
             <span data-testid="role-layer-guard-status" role="status" aria-live="polite"
-              className={`rounded px-1.5 py-0.5 font-mono text-[0.6rem] font-bold ${layerGuard.allowed ? "bg-success/15 text-success" : "bg-danger/15 text-danger"}`}>
+              className={`rounded px-1.5 py-0.5 font-mono text-xs font-bold ${layerGuard.allowed ? "bg-success/15 text-success" : "bg-danger/15 text-danger"}`}>
               {layerGuard.allowed
                 ? rolePreset.requiresLeadReview ? bi("계획상 제안 가능", "Proposal preview") : bi("계획상 편집 가능", "Edit preview")
                 : bi("계획상 편집 제외", "Excluded from edit plan")}
@@ -190,7 +190,7 @@ export function StudioWebtoonRolePipelineSubPanel(): ReactElement {
               return (
                 <button key={group.id} type="button" data-testid={`role-layer-chip-${group.id}`}
                   aria-pressed={selected} onClick={() => setSelectedLayerGroup(group.id)}
-                  className={`rounded border px-1.5 py-0.5 text-[0.58rem] font-semibold transition-colors ${selected ? "border-accent bg-accent text-on-accent" : guard.allowed ? "border-success/40 bg-success/10 text-fg" : "border-line bg-panel text-fg-3 opacity-75"}`}>
+                  className={`rounded border px-1.5 py-0.5 text-xs font-semibold transition-colors ${selected ? "border-accent bg-accent text-on-accent" : guard.allowed ? "border-success/40 bg-success/10 text-fg" : "border-line bg-panel text-fg-3 opacity-75"}`}>
                   <span aria-hidden="true">{guard.allowed ? "🔓" : "🔒"}</span>{" "}
                   {bi(group.labelKo, group.id.replaceAll("-", " "))}{" · "}
                   {guard.allowed ? bi("담당 예시", "planned") : bi("편집 제외", "excluded")}
@@ -198,14 +198,14 @@ export function StudioWebtoonRolePipelineSubPanel(): ReactElement {
               );
             })}
           </div>
-          <p data-testid="role-layer-guard-reason" className="mt-1.5 font-mono text-[0.6rem] text-fg-2">{bi(layerGuard.reasonKo, layerGuard.reasonEn)}</p>
+          <p data-testid="role-layer-guard-reason" className="mt-1.5 font-mono text-xs text-fg-2">{bi(layerGuard.reasonKo, layerGuard.reasonEn)}</p>
         </div>
       </div>
       <div className="rounded border border-line bg-raised/40 p-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <span className="font-bold text-fg">{bi("④ 8단계 공정 인계·이전 공정 동결 계획", "4. Eight-stage handoff and upstream freeze plan")}</span>
-            <span data-testid="role-pipeline-active-stage-label" className="ml-2 rounded bg-accent/15 px-1.5 py-0.5 font-mono text-[0.6rem] font-bold text-accent">
+            <span data-testid="role-pipeline-active-stage-label" className="ml-2 rounded bg-accent/15 px-1.5 py-0.5 font-mono text-xs font-bold text-accent">
               {activeStage ? bi(`현재 계획: ${activeStage.labelKo}`, `Current plan: Step ${activeStage.stepNumber} · ${activeStage.id}`) : bi("잘못된 공정 계획", "Invalid stage plan")}
             </span>
           </div>
@@ -218,7 +218,7 @@ export function StudioWebtoonRolePipelineSubPanel(): ReactElement {
                 setHandoffState(next);
                 setSelectedRoleId(next.activeAssigneeRoleId);
               }}
-              className="rounded bg-accent px-2.5 py-1 text-[0.62rem] font-bold text-on-accent hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50">
+              className="rounded bg-accent px-2.5 py-1 text-xs font-bold text-on-accent hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50">
               {handoffState.isEpisodeApprovedFrozen
                 ? bi("최종 동결 계획 완료", "Final freeze plan complete")
                 : bi("다음 공정으로 인계 계획 →", "Plan next stage handoff →")}
@@ -228,7 +228,7 @@ export function StudioWebtoonRolePipelineSubPanel(): ReactElement {
               setHandoffState(initial);
               setSelectedRoleId(initial.activeAssigneeRoleId);
               setSelectedLayerGroup("story-notes");
-            }} className="rounded border border-line bg-card px-2 py-1 text-[0.6rem] text-fg-2 hover:text-fg">
+            }} className="rounded border border-line bg-card px-2 py-1 text-xs text-fg-2 hover:text-fg">
               {bi("계획 초기화", "Reset plan")}
             </button>
           </div>
@@ -239,14 +239,14 @@ export function StudioWebtoonRolePipelineSubPanel(): ReactElement {
         <div className="mt-1.5 grid grid-cols-2 gap-1 sm:grid-cols-4">
           {WEBTOON_E2E_ROLE_PIPELINE_STAGES.map((stage) => (
             <div key={stage.id} aria-current={stage.id === handoffState.activeStageId ? "step" : undefined}
-              className={`rounded border p-1.5 text-[0.58rem] ${stage.id === handoffState.activeStageId ? "border-accent bg-accent-soft/35 font-bold text-fg" : "border-line bg-card/70 text-fg-2"}`}>
+              className={`rounded border p-1.5 text-xs ${stage.id === handoffState.activeStageId ? "border-accent bg-accent-soft/35 font-bold text-fg" : "border-line bg-card/70 text-fg-2"}`}>
               <div>{bi(stage.labelKo, `Step ${stage.stepNumber} · ${stage.id}`)}</div>
-              <div className="mt-0.5 font-mono text-[0.55rem] text-fg-3">{bi("그룹", "Groups")} {stage.ownedLayerGroups.length} · {stage.workspaceId}</div>
+              <div className="mt-0.5 font-mono text-xs text-fg-3">{bi("그룹", "Groups")} {stage.ownedLayerGroups.length} · {stage.workspaceId}</div>
             </div>
           ))}
         </div>
         {handoffState.handoffHistory.length > 0 ? (
-          <div data-testid="role-pipeline-handoff-log" className="mt-1.5 font-mono text-[0.58rem] text-fg-2">
+          <div data-testid="role-pipeline-handoff-log" className="mt-1.5 font-mono text-xs text-fg-2">
             {bi("최근 인계 계획", "Latest planned handoff")}: {bi(
               handoffState.handoffHistory[handoffState.handoffHistory.length - 1]?.noteKo ?? "",
               `${handoffState.handoffHistory.at(-1)?.fromStageId} → ${handoffState.handoffHistory.at(-1)?.toStageId}`,
@@ -275,7 +275,7 @@ export function StudioWebtoonRolePipelineSubPanel(): ReactElement {
           </div>
           <span
             data-testid="role-pipeline-parallel-pair-status"
-            className={`font-mono text-[0.57rem] ${parallelPair.conflictFree ? "text-success" : "text-danger"}`}
+            className={`font-mono text-xs ${parallelPair.conflictFree ? "text-success" : "text-danger"}`}
           >
             {bi(parallelPair.summaryKo, parallelPair.summaryEn)}
           </span>

@@ -135,7 +135,7 @@ export function StudioSaveConflictResolutionDialog({
                 <span className="block text-xs font-semibold [word-break:keep-all]">
                   두 버전 모두 보존하기 (추천)
                 </span>
-                <span className="block text-[0.7rem] opacity-85 [word-break:keep-all]">
+                <span className="block text-xs opacity-85 [word-break:keep-all]">
                   이 기기 작업은 유지하고, 다른 곳의 최신본은 별도 사본으로 저장해요.
                 </span>
               </span>
@@ -155,7 +155,7 @@ export function StudioSaveConflictResolutionDialog({
                 <span className="block text-xs font-semibold [word-break:keep-all]">
                   이 기기 작업본으로 계속하기
                 </span>
-                <span className="block text-[0.7rem] text-fg-3 [word-break:keep-all]">
+                <span className="block text-xs text-fg-3 [word-break:keep-all]">
                   현재 화면에 보이는 작업을 기준으로 이어서 저장해요.
                 </span>
               </span>
@@ -175,7 +175,7 @@ export function StudioSaveConflictResolutionDialog({
                 <span className="block text-xs font-semibold [word-break:keep-all]">
                   다른 곳의 최신본 불러오기
                 </span>
-                <span className="block text-[0.7rem] text-fg-3 [word-break:keep-all]">
+                <span className="block text-xs text-fg-3 [word-break:keep-all]">
                   이 기기의 미반영 변경을 내려놓고 최신본으로 교체해요.
                 </span>
               </span>

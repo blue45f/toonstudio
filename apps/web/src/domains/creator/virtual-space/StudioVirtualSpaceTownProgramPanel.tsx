@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CalendarDays, Gamepad2, Hand, MapPin, MessageCircle, MicOff, MonitorUp, Presentation, Smartphone, Sparkles, UsersRound, Wrench } from "lucide-react";
+import { CalendarDays, Gamepad2, Hand, MapPin, MessageCircle, MicOff, MonitorUp, Presentation, Smartphone, Compass, UsersRound, Wrench } from "lucide-react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -166,7 +166,7 @@ export function StudioVirtualSpaceTownProgramPanel({
 
   return <section className="vs2-panel studio-vspace-town-program" data-space-interactive="true">
     <header>
-      <div><Sparkles size={17} aria-hidden /><h2>{bt("살아 있는 제작 마을", "Living production town")}</h2></div>
+      <div><Compass size={17} aria-hidden /><h2>{bt("살아 있는 제작 마을", "Living production town")}</h2></div>
       <p>{personal
         ? bt("마을을 둘러보고 미니게임, 꾸미기 보상과 공간 블루프린트를 즐겨 보세요.", "Explore the town, play mini-games and enjoy cosmetic rewards and space blueprints.")
         : bt("업무 동선, 이벤트, 소규모 대화, 미니게임, 팀 자리와 공간 블루프린트를 한곳에서 관리해요.", "Manage work routes, events, bubbles, mini-games, desk pods and space blueprints in one place.")}</p>
@@ -296,7 +296,7 @@ export function StudioVirtualSpaceTownProgramPanel({
         const unlocked = studioVirtualRewardUnlocked(rewards, reward.id);
         const definition = studioVirtualRewardById(reward.id);
         return <article key={reward.id} data-unlocked={unlocked || undefined}>
-          <div><Sparkles size={15} aria-hidden /><strong>{bt(definition.labelKo, definition.labelEn)}</strong>
+          <div><Compass size={15} aria-hidden /><strong>{bt(definition.labelKo, definition.labelEn)}</strong>
             <span>{unlocked ? bt("획득", "Unlocked") : bt("잠김", "Locked")}</span></div>
           <p>{unlocked
             ? bt("확률형 재화 없이 획득한 꾸미기 보상이에요.", "A cosmetic reward earned without currency or chance mechanics.")

@@ -364,7 +364,7 @@ export function StudioFilterGalleryPreview({
             aria-pressed={compare}
             disabled={!showCanvas}
             onClick={() => setCompare((current) => !current)}
-            className={buttonClass({ variant: "ghost", className: "min-h-9 gap-1 px-2 text-[0.7rem]" })}
+            className={buttonClass({ variant: "ghost", className: "min-h-9 gap-1 px-2 text-xs" })}
           >
             <History size={13} aria-hidden /> {studioFilterGalleryPreviewCopy("showOriginal")}
           </button>
@@ -373,7 +373,7 @@ export function StudioFilterGalleryPreview({
             aria-pressed={actualSize}
             disabled={!showCanvas}
             onClick={() => setActualSize((current) => !current)}
-            className={buttonClass({ variant: "ghost", className: "min-h-9 gap-1 px-2 text-[0.7rem]" })}
+            className={buttonClass({ variant: "ghost", className: "min-h-9 gap-1 px-2 text-xs" })}
           >
             {actualSize ? <Minimize2 size={13} aria-hidden /> : <Maximize2 size={13} aria-hidden />} {studioFilterGalleryPreviewCopy("actualSize")}
           </button>
@@ -428,7 +428,7 @@ export function StudioFilterGalleryPreview({
       </div>
       <div className="flex min-h-4 flex-wrap items-center gap-x-2 gap-y-1">
         {/* 결과를 믿을 수 없게 되는 상태만 알린다. 계산 중·결과 캡션은 알리지 않는 따로 둔 문단이다. */}
-        <p role="status" className="flex items-start gap-1 text-[0.7rem] leading-snug text-warn">
+        <p role="status" className="flex items-start gap-1 text-xs leading-snug text-warn">
           {status.tone === "warn" ? (
             <>
               <TriangleAlert size={12} aria-hidden className="mt-px shrink-0" />
@@ -437,18 +437,18 @@ export function StudioFilterGalleryPreview({
           ) : null}
         </p>
         {onPickPoint && showCanvas ? (
-          <p data-gallery-preview-pick-hint="true" className="text-[0.62rem] leading-snug text-fg-3">
+          <p data-gallery-preview-pick-hint="true" className="text-xs leading-snug text-fg-3">
             {studioFilterGalleryPreviewCopy("pickCenterHint")}
           </p>
         ) : null}
         {status.tone === "info" ? (
-          <p data-gallery-preview-caption="true" className="text-[0.62rem] leading-snug text-fg-3">{status.caption}</p>
+          <p data-gallery-preview-caption="true" className="text-xs leading-snug text-fg-3">{status.caption}</p>
         ) : null}
         {offerCanvasPreview ? (
           <button
             type="button"
             onClick={onEnableCanvasPreview}
-            className={buttonClass({ variant: "ghost", className: "min-h-8 px-2 text-[0.7rem]" })}
+            className={buttonClass({ variant: "ghost", className: "min-h-8 px-2 text-xs" })}
           >
             {studioFilterGalleryPreviewCopy("enableCanvasPreview")}
           </button>

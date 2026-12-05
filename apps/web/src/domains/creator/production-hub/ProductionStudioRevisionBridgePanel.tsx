@@ -185,7 +185,7 @@ export function ProductionStudioRevisionBridgePanel({
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <GitBranch className="size-4 text-accent" aria-hidden="true" />
-            <h2 id="production-studio-bridge-title" className="font-black text-fg">
+            <h2 id="production-studio-bridge-title" className="font-bold text-fg">
               Studio 정본 연결
             </h2>
           </div>
@@ -253,23 +253,23 @@ export function ProductionStudioRevisionBridgePanel({
 
           <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
             <div className="rounded-xl border border-line bg-panel p-3">
-              <p className="text-[0.6875rem] font-bold uppercase tracking-[0.12em] text-fg-3">Studio 산출물</p>
-              <p className="mt-2 text-2xl font-black text-fg">{state.kind === "ready" ? state.data.project.artifacts.length : 0}</p>
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-fg-3">Studio 산출물</p>
+              <p className="mt-2 text-2xl font-bold text-fg">{state.kind === "ready" ? state.data.project.artifacts.length : 0}</p>
               <p className="mt-1 text-xs text-fg-2">ProjectGraph v3 정본</p>
             </div>
             <div className="rounded-xl border border-good/30 bg-good/10 p-3">
-              <p className="text-[0.6875rem] font-bold uppercase tracking-[0.12em] text-fg-3">고정 완료</p>
-              <p className="mt-2 text-2xl font-black text-fg">{audit.boundTaskCount}</p>
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-fg-3">고정 완료</p>
+              <p className="mt-2 text-2xl font-bold text-fg">{audit.boundTaskCount}</p>
               <p className="mt-1 text-xs text-fg-2">실제 digest 일치</p>
             </div>
             <div className="rounded-xl border border-warn/30 bg-warn/10 p-3">
-              <p className="text-[0.6875rem] font-bold uppercase tracking-[0.12em] text-fg-3">연결 가능</p>
-              <p className="mt-2 text-2xl font-black text-fg">{audit.recommendableTaskCount}</p>
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-fg-3">연결 가능</p>
+              <p className="mt-2 text-2xl font-bold text-fg">{audit.recommendableTaskCount}</p>
               <p className="mt-1 text-xs text-fg-2">승인본 우선 추천</p>
             </div>
             <div className="rounded-xl border border-bad/30 bg-bad/10 p-3">
-              <p className="text-[0.6875rem] font-bold uppercase tracking-[0.12em] text-fg-3">불일치</p>
-              <p className="mt-2 text-2xl font-black text-fg">{audit.staleTaskCount + submissionIssues.length}</p>
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-fg-3">불일치</p>
+              <p className="mt-2 text-2xl font-bold text-fg">{audit.staleTaskCount + submissionIssues.length}</p>
               <p className="mt-1 text-xs text-fg-2">검수 전 해결 필요</p>
             </div>
           </div>
@@ -277,7 +277,7 @@ export function ProductionStudioRevisionBridgePanel({
             <div className="mt-4 rounded-xl border border-line bg-panel/65 p-3 sm:p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <h3 className="text-sm font-black text-fg">입력 revision 연결</h3>
+                  <h3 className="text-sm font-bold text-fg">입력 revision 연결</h3>
                   <p className="mt-1 text-xs leading-5 text-fg-2">
                     범위와 담당 공정이 일치하는 승인 revision을 우선해요. 승인본이 없으면 현재 head를 제안해요.
                   </p>
@@ -302,19 +302,19 @@ export function ProductionStudioRevisionBridgePanel({
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className={cn(
-                          "rounded-full border px-2 py-0.5 text-[0.6875rem] font-bold",
+                          "rounded-full border px-2 py-0.5 text-xs font-bold",
                           statusTone(binding.status),
                         )}>
                           {bridgeStatusLabel(binding.status, modelTranslate)}
                         </span>
-                        <span className="text-[0.6875rem] font-semibold text-fg-3">
+                        <span className="text-xs font-semibold text-fg-3">
                           {binding.department ?? "공정 미분류"}
                         </span>
                       </div>
                       <h4 className="mt-2 truncate text-sm font-bold text-fg">{binding.task.title}</h4>
                       <p className="mt-1 text-xs leading-5 text-fg-2">{binding.reason}</p>
                       {binding.recommended ? (
-                        <p className="mt-1 break-all font-mono text-[0.6875rem] text-fg-3">
+                        <p className="mt-1 break-all font-mono text-xs text-fg-3">
                           {binding.recommended.artifactTitle} · {binding.recommended.revisionRef.id}
                           {binding.recommended.approved ? " · 승인본" : binding.recommended.head ? " · 현재 head" : ""}
                         </p>
@@ -342,7 +342,7 @@ export function ProductionStudioRevisionBridgePanel({
 
           {submissionIssues.length > 0 ? (
             <div className="mt-4 rounded-xl border border-bad/30 bg-bad/10 p-3 sm:p-4">
-              <h3 className="text-sm font-black text-fg">제출본 정본 불일치</h3>
+              <h3 className="text-sm font-bold text-fg">제출본 정본 불일치</h3>
               <p className="mt-1 text-xs leading-5 text-fg-2">
                 {t("productionHub.status.revisionBridgeSubmittedPreserved", "이미 제출된 revision은 자동으로 바꾸지 않아요. 새 Studio revision으로 다시 제출하고 기존 제출본은 그대로 두세요.")}
               </p>
@@ -351,7 +351,7 @@ export function ProductionStudioRevisionBridgePanel({
                   <li key={binding.submission.id} className="rounded-lg border border-bad/25 bg-card/70 p-3">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className={cn(
-                        "rounded-full border px-2 py-0.5 text-[0.6875rem] font-bold",
+                        "rounded-full border px-2 py-0.5 text-xs font-bold",
                         statusTone(binding.status),
                       )}>
                         {binding.status === "stale" ? "digest 불일치" : "정본 없음"}

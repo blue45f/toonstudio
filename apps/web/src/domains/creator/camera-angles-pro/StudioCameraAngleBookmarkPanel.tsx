@@ -152,7 +152,7 @@ export function StudioCameraAngleBookmarkPanel({
             대표 웹툰 카메라 구도를 바로 적용하고, 자주 쓰는 각도는 이 기기에 북마크로 저장해요.
           </p>
         </div>
-        <span className="rounded-lg border border-line bg-panel px-2 py-1 text-[0.6875rem] font-semibold tabular-nums text-fg-2">
+        <span className="rounded-lg border border-line bg-panel px-2 py-1 text-xs font-semibold tabular-nums text-fg-2">
           12종 · 북마크 {bookmarks.length}
         </span>
       </header>
@@ -201,11 +201,11 @@ export function StudioCameraAngleBookmarkPanel({
             >
               <span className="flex w-full items-center justify-between gap-2 text-xs font-bold">
                 <span>{preset.nameKo}</span>
-                <span className="shrink-0 text-[0.6875rem] font-medium text-fg-3">
+                <span className="shrink-0 text-xs font-medium text-fg-3">
                   {preset.sceneCueKo}
                 </span>
               </span>
-              <span className="text-[0.6875rem] tabular-nums text-fg-2">
+              <span className="text-xs tabular-nums text-fg-2">
                 {formatPoseSummary(preset)}
               </span>
             </button>
@@ -272,7 +272,7 @@ export function StudioCameraAngleBookmarkPanel({
                     <span className="block truncate text-xs font-bold text-fg">
                       {bm.name} <span className="font-normal text-fg-3">· {bm.cutLabel}</span>
                     </span>
-                    <span className="block text-[0.6875rem] tabular-nums text-fg-2">
+                    <span className="block text-xs tabular-nums text-fg-2">
                       {formatPoseSummary(bm)}
                     </span>
                   </button>

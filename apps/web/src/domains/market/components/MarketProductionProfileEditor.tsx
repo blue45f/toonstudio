@@ -112,7 +112,7 @@ export function MarketProductionProfileEditor({
           <span
             id={versionHelpId}
             className={cn(
-              "mt-1.5 block text-[0.68rem] font-normal leading-relaxed",
+              "mt-1.5 block text-xs font-normal leading-relaxed",
               versionInvalid ? "text-danger" : "text-fg-3",
             )}
           >
@@ -224,7 +224,7 @@ export function MarketProductionProfileEditor({
       <p
         role="status"
         className={cn(
-          "mt-3 text-[0.68rem] leading-relaxed",
+          "mt-3 text-xs leading-relaxed",
           persistenceAvailable ? "text-fg-3" : "text-warn",
         )}
       >

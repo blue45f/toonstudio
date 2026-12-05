@@ -334,7 +334,7 @@ export function StudioProductionJobWorkspace({
                   step.done ? "border-good/40 bg-good/10 text-fg" : "border-line bg-card/70 text-fg-3",
                 )}
               >
-                <span aria-hidden="true" className={cn("grid size-6 shrink-0 place-items-center rounded-full text-[0.7rem]", step.done ? "bg-good text-canvas" : "bg-raised")}>
+                <span aria-hidden="true" className={cn("grid size-6 shrink-0 place-items-center rounded-full text-xs", step.done ? "bg-good text-canvas" : "bg-raised")}>
                   {step.done ? <Check size={13} /> : index + 1}
                 </span>
                 {bt(step.ko, step.en)}

@@ -55,7 +55,7 @@ export function TechSeminarShowcaseStudio() {
         <p className="eyebrow text-accent">INTERACTIVE SEMINAR STUDIO</p>
         <h2
           id="tech-seminar-showcase-heading"
-          className="text-balance break-keep text-2xl font-black tracking-tight text-fg sm:text-3xl"
+          className="text-balance break-keep text-2xl font-bold tracking-tight text-fg sm:text-3xl"
         >
           Remotion 모션 도식 플레이어 &amp; 타 사이트 실무 재사용 레시피 6선
         </h2>

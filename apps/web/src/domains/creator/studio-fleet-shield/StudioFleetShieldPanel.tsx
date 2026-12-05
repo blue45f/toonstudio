@@ -5,7 +5,7 @@
  */
 
 import {
-  Activity, AlertTriangle, CheckCircle2, Film, Flame, Layers, QrCode, Radar, RotateCw, ShieldCheck, Smartphone, Sparkles,
+  Activity, AlertTriangle, CheckCircle2, Film, Flame, Layers, QrCode, Radar, RotateCw, ShieldCheck, Smartphone, Compass,
 } from "lucide-react";
 import { useId, useMemo, useState, type ReactElement } from "react";
 
@@ -75,7 +75,7 @@ function MetricTile({ label, value, testId, tone = "default" }: {
     : tone === "bad" ? "border-bad/40 bg-bad-soft text-bad" : "border-line bg-canvas text-fg";
   return (
     <div data-testid={testId} className={`rounded-lg border p-2.5 text-xs tabular-nums ${cls}`}>
-      <div className="text-[11px] opacity-80">{label}</div>
+      <div className="text-xs opacity-80">{label}</div>
       <div className="mt-0.5 text-sm font-bold">{value}</div>
     </div>
   );
@@ -173,7 +173,7 @@ export function StudioFleetShieldPanel({
       className={`rounded-2xl border border-line bg-panel p-4 text-fg [word-break:keep-all] ${className ?? ""}`}
     >
       <header className="space-y-1 border-b border-line pb-3">
-        <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-[11px] font-semibold text-fg-2">
+        <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-fg-2">
           <ShieldCheck className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
           <span>{pick("IP 스타일 보호 · QR 무선 보조화면 · CP 50작품 관제", "IP Style Shield · Wireless QR Companion · 50-Series CP Fleet")}</span>
         </div>
@@ -226,7 +226,7 @@ export function StudioFleetShieldPanel({
                 <span>{pick("1클릭 DMCA 신고 패키지 생성", "Generate 1-Click DMCA Package")}</span>
               </button>
             </div>
-            <div data-testid="dmca-summary-bar" className="rounded-lg border border-line bg-canvas px-3 py-2 text-[11px] text-fg-2 tabular-nums">
+            <div data-testid="dmca-summary-bar" className="rounded-lg border border-line bg-canvas px-3 py-2 text-xs text-fg-2 tabular-nums">
               {dmcaPkg.caseId} · {pick("법정 요건", "Statutory")} {dmcaPkg.statutoryChecklist.filter((c) => c.satisfied).length}/{dmcaPkg.statutoryChecklist.length} · SHA-256 {dmcaPkg.evidenceSha256.slice(0, 14)}
             </div>
             {dmcaNoticeMsg && <p role="status" className="rounded-lg border border-good/40 bg-good-soft px-3 py-1.5 text-xs font-medium text-good">{dmcaNoticeMsg}</p>}
@@ -253,13 +253,13 @@ export function StudioFleetShieldPanel({
                 <div data-testid="motion-poster-metrics" className="flex flex-wrap gap-2 text-fg-2">
                   <span className="rounded-md border border-good/40 bg-good-soft px-2 py-0.5 font-bold text-good">{motionPlan.fps}fps · {motionPlan.totalFrames}f · {motionPlan.seamlessLoopVerified ? pick("무이음 OK", "Seamless OK") : "Drift"}</span>
                   <span className="rounded-md border border-line bg-canvas px-2 py-0.5">{pick("피크 줌", "Peak Zoom")} ×{peakPosterFrame?.zoomScale.toFixed(3)}</span>
-                  <span className="rounded-md border border-line bg-canvas px-2 py-0.5"><Sparkles className="mr-1 inline h-3 w-3 text-accent" aria-hidden="true" />{pick("눈깜빡·머리카락·빛가루·줌", "Eye·Hair·Motes·Zoom")}</span>
+                  <span className="rounded-md border border-line bg-canvas px-2 py-0.5"><Compass className="mr-1 inline h-3 w-3 text-accent" aria-hidden="true" />{pick("눈깜빡·머리카락·빛가루·줌", "Eye·Hair·Motes·Zoom")}</span>
                 </div>
                 <div className="grid grid-cols-3 gap-1.5">
                   {motionPlan.exportManifests.map((m) => (
                     <div key={m.format} data-testid={`poster-manifest-${m.format}`} className="rounded-lg border border-line bg-canvas p-2">
                       <div className="font-bold uppercase text-fg">{m.format}</div>
-                      <div className="text-[11px] text-fg-2">{(m.estimatedBytes / 1024).toFixed(0)} KiB · {m.frameDelayMs}ms</div>
+                      <div className="text-xs text-fg-2">{(m.estimatedBytes / 1024).toFixed(0)} KiB · {m.frameDelayMs}ms</div>
                     </div>
                   ))}
                 </div>
@@ -277,7 +277,7 @@ export function StudioFleetShieldPanel({
               {qrCells.map((c) => <rect key={c.key} x={c.x} y={c.y} width={1} height={1} fill="currentColor" />)}
             </svg>
             <div data-testid="companion-pairing-code" className="text-sm font-bold tracking-wider tabular-nums text-fg">{companionSession.pairingCode}</div>
-            <div data-testid="companion-status-badge" className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${companionSession.status === "paired" ? "border-good/40 bg-good-soft text-good" : "border-warn/40 bg-warning-soft text-warn"}`}>
+            <div data-testid="companion-status-badge" className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${companionSession.status === "paired" ? "border-good/40 bg-good-soft text-good" : "border-warn/40 bg-warning-soft text-warn"}`}>
               {companionSession.status === "paired" ? `${companionSession.pairedDevice?.deviceName} (${companionSession.pairedDevice?.latencyMs}ms)` : pick(`스캔 대기 · TTL ${companionSession.ttlSeconds}초`, `Awaiting Scan · TTL ${companionSession.ttlSeconds}s`)}
             </div>
             <div className="flex flex-wrap justify-center gap-1.5">
@@ -304,7 +304,7 @@ export function StudioFleetShieldPanel({
               <button type="button" onClick={() => runCompanionCmd({ type: "control-reference", grayscale: !companionSession.referencePin.grayscale })} className={`${BTN_CHOICE} ${BTN_IDLE}`}><Layers className="h-3.5 w-3.5" aria-hidden="true" />{pick("레퍼런스 흑백 토글", "Toggle Ref Gray")}</button>
             </div>
             {companionNotice && <p role="status" className={`rounded-lg border px-3 py-1.5 text-xs font-medium ${companionSession.status === "paired" ? "border-good/40 bg-good-soft text-good" : "border-warn/40 bg-warning-soft text-warn"}`}>{companionNotice}</p>}
-            <ul className="space-y-1 text-[11px] text-fg-2 tabular-nums">
+            <ul className="space-y-1 text-xs text-fg-2 tabular-nums">
               {companionSession.commandLog.slice(0, 4).map((e) => (
                 <li key={e.seq} className="flex items-center justify-between rounded-md border border-line bg-canvas px-2.5 py-1"><span>#{e.seq} · {pick(e.summaryKo, e.summaryEn)}</span><span className="text-fg-3">{e.type}</span></li>
               ))}
@@ -335,10 +335,10 @@ export function StudioFleetShieldPanel({
                 <li key={s.seriesId} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-canvas px-2.5 py-2">
                   <div>
                     <span className="font-bold text-fg">{s.seriesId} · {pick(s.titleKo, s.titleEn)}</span>
-                    <span className="ml-2 text-[11px] text-fg-3">{s.platform} · Ep.{s.episodeNumber} · D-{s.hoursToDeadline}h · QA {s.qaPassRatePct}%</span>
-                    <p className="mt-0.5 text-[11px] text-fg-2">{pick(s.recommendedActionKo, s.recommendedActionEn)}</p>
+                    <span className="ml-2 text-xs text-fg-3">{s.platform} · Ep.{s.episodeNumber} · D-{s.hoursToDeadline}h · QA {s.qaPassRatePct}%</span>
+                    <p className="mt-0.5 text-xs text-fg-2">{pick(s.recommendedActionKo, s.recommendedActionEn)}</p>
                   </div>
-                  <span className={`rounded-md border px-2 py-0.5 text-[11px] font-bold ${TIER_CLS[s.riskTier]}`}>{s.compositePriorityScore}</span>
+                  <span className={`rounded-md border px-2 py-0.5 text-xs font-bold ${TIER_CLS[s.riskTier]}`}>{s.compositePriorityScore}</span>
                 </li>
               ))}
             </ul>
@@ -347,7 +347,7 @@ export function StudioFleetShieldPanel({
           <div className="rounded-xl border border-line bg-card p-3 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="inline-flex items-center gap-1.5 font-bold text-fg"><Flame className="h-4 w-4 text-accent" aria-hidden="true" />{pick("독자 반응·이탈 히트맵 원고 컷 역추적 오버레이", "Reader Reaction & Drop-Off Cut Overlay")}</span>
-              <span data-testid="heatmap-kpi-badge" className="rounded-md border border-line bg-canvas px-2 py-0.5 text-[11px] font-bold tabular-nums text-fg">
+              <span data-testid="heatmap-kpi-badge" className="rounded-md border border-line bg-canvas px-2 py-0.5 text-xs font-bold tabular-nums text-fg">
                 {pick(`초반3컷 ${heatmapReport.openingThreeCutRetentionPct}% · 완독 ${heatmapReport.endEpisodeRetentionPct}% · 폭주 ${heatmapReport.peakCommentCutId}`, `3-Cut ${heatmapReport.openingThreeCutRetentionPct}% · End ${heatmapReport.endEpisodeRetentionPct}% · Peak ${heatmapReport.peakCommentCutId}`)}
               </span>
             </div>
@@ -363,7 +363,7 @@ export function StudioFleetShieldPanel({
               <div className="space-y-1.5">
                 <span className="inline-flex items-center gap-1 text-xs font-bold text-fg"><Activity className="h-3.5 w-3.5 text-accent" aria-hidden="true" />{pick("다음 회차 연출·대사 호흡 권고안", "Next-Episode Directing Recommendations")}</span>
                 {heatmapReport.nextEpisodeRecommendations.map((rec) => (
-                  <div key={rec.id} className="rounded-lg border border-line bg-canvas p-2 text-[11px] text-fg-2">
+                  <div key={rec.id} className="rounded-lg border border-line bg-canvas p-2 text-xs text-fg-2">
                     <div className="flex items-center gap-1 font-bold text-fg"><AlertTriangle className="h-3 w-3 text-warn" aria-hidden="true" /><span>{rec.metricEvidence}</span></div>
                     <p className="mt-0.5">{pick(rec.guidanceKo, rec.guidanceEn)}</p>
                   </div>
