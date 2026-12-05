@@ -626,7 +626,7 @@ export function compositeDualBrushFloatBuffer(
 ): Float32Array {
   const safeTileSize = Math.max(1, Math.floor(Number.isFinite(tileSize) ? tileSize : 1));
   const rawScale = Number.isFinite(config.textureScale) ? config.textureScale : 1;
-  const scale = Math.max(0.25, Math.min(4, rawScale || 1));
+  const scale = Math.fround(Math.max(0.25, Math.min(4, rawScale || 1)));
   const strength = Math.max(0, Math.min(1, Number.isFinite(config.textureStrength) ? config.textureStrength : 0));
   const modeCode = BLEND_MODE_CODE[config.blendMode];
   if (modeCode !== undefined && baseMask.length >= width * height && textureTile.length >= safeTileSize * safeTileSize) {

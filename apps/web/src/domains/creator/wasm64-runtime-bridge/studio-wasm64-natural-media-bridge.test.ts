@@ -122,7 +122,7 @@ describe("스튜디오 내추럴 미디어 · 듀얼 브러시 · 핀홀 QA Nati
 
     resetStudioWasmDrawingToolsBridge();
     const tsSoak = simulateCapillarySoakAndWetEdge(makeCanvas(), w, h, {
-      paperPreset: "cold-press-watercolor",
+      paperPreset: "cold-press",
       iterations: 3,
     });
     const tsRidgeRgba = makeCanvas();
@@ -137,7 +137,7 @@ describe("스튜디오 내추럴 미디어 · 듀얼 브러시 · 핀홀 QA Nati
     });
     const tsLit = applyImpastoReliefLighting(tsRidgeRgba, tsHf, w, h, {
       lightAzimuthDeg: 35,
-      paperPreset: "oil-linen-canvas",
+      paperPreset: "linen-canvas",
     });
     const waxMask = Float32Array.from({ length: w * h }, (_, i) => (i % w < 12 ? 0.9 : 0));
     const tsWax = applyCrossMediaInteraction({
@@ -145,7 +145,7 @@ describe("스튜디오 내추럴 미디어 · 듀얼 브러시 · 핀홀 QA Nati
       baseRgba: makeCanvas(),
       width: w,
       height: h,
-      paperPreset: "cold-press-watercolor",
+      paperPreset: "cold-press",
       waxMask,
     });
     const tsStump = applyCrossMediaInteraction({
@@ -153,12 +153,12 @@ describe("스튜디오 내추럴 미디어 · 듀얼 브러시 · 핀홀 QA Nati
       baseRgba: makeCanvas(),
       width: w,
       height: h,
-      paperPreset: "rough-sketch-tooth",
+      paperPreset: "sketchbook-tooth",
     });
 
     await attachStudioWasmDrawingToolsFromBytes(readFileSync(MEM64_WASM));
     const w64Soak = simulateCapillarySoakAndWetEdge(makeCanvas(), w, h, {
-      paperPreset: "cold-press-watercolor",
+      paperPreset: "cold-press",
       iterations: 3,
     });
     const w64RidgeRgba = makeCanvas();
@@ -173,14 +173,14 @@ describe("스튜디오 내추럴 미디어 · 듀얼 브러시 · 핀홀 QA Nati
     });
     const w64Lit = applyImpastoReliefLighting(w64RidgeRgba, w64Hf, w, h, {
       lightAzimuthDeg: 35,
-      paperPreset: "oil-linen-canvas",
+      paperPreset: "linen-canvas",
     });
     const w64Wax = applyCrossMediaInteraction({
       mode: "wax-resist",
       baseRgba: makeCanvas(),
       width: w,
       height: h,
-      paperPreset: "cold-press-watercolor",
+      paperPreset: "cold-press",
       waxMask,
     });
     const w64Stump = applyCrossMediaInteraction({
@@ -188,7 +188,7 @@ describe("스튜디오 내추럴 미디어 · 듀얼 브러시 · 핀홀 QA Nati
       baseRgba: makeCanvas(),
       width: w,
       height: h,
-      paperPreset: "rough-sketch-tooth",
+      paperPreset: "sketchbook-tooth",
     });
 
     expect(w64Soak.diffusedPixelCount).toBe(tsSoak.diffusedPixelCount);
