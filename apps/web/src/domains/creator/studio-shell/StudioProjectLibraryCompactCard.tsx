@@ -135,6 +135,7 @@ export function StudioProjectLibraryCompactCard(props: CardProps & { readonly se
   return (
     <article
       data-studio-project-card="true"
+      data-project-kind={project.kind}
       data-selected={checked || undefined}
       data-recent-primary={isMostRecent || undefined}
       className="studio-library-project-row"
@@ -174,7 +175,7 @@ export function StudioProjectLibraryCompactCard(props: CardProps & { readonly se
             aria-label={formatI18nTemplate(bt("이어서 작업: {value0}", "Continue: {value0}"), { value0: project.title })}
           >
             <span>{bt("이어서 작업", "Continue")}</span>
-            <ArrowRight size={15} strokeWidth={1.6} aria-hidden="true" />
+            <ArrowRight size={15} strokeWidth={1.6} aria-hidden="true" className="studio-library-row-arrow" />
           </Link>
         </div>
       </div>

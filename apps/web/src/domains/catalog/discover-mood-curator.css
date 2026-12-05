@@ -1,20 +1,32 @@
 /*
- * discover-mood-curator.css — 디스커버 1초 무드×시간 큐레이터 Warm-Ink 연출.
+ * discover-mood-curator.css — 디스커버 1초 무드×시간 큐레이터 & 스포트라이트 4색 도메인 안료 입체 연출.
+ * 원시 hex/rgb/hsl 및 보라색(270~320°) 사용 금지. 비합성 box-shadow 트랜지션 배제.
  */
 
 .discover-mood-shell {
   position: relative;
   overflow: hidden;
-  border-radius: 1rem;
-  border: 1px solid var(--color-line);
-  background: var(--color-panel);
+  border-radius: 1.125rem;
+  border: 1px solid color-mix(in oklch, var(--mood-active-tone, var(--color-accent)) 32%, var(--color-line));
+  background:
+    radial-gradient(
+      95% 88% at 0% 0%,
+      color-mix(in oklch, var(--mood-active-tone, var(--color-accent)) 12%, transparent),
+      transparent 60%
+    ),
+    var(--color-panel);
+  box-shadow: inset 0 1.5px 0 color-mix(in oklch, var(--mood-active-tone, var(--color-accent)) 46%, transparent);
 }
 
 .discover-mood-ribbon {
   position: absolute;
   inset: 0 0 auto 0;
-  height: 1px;
-  background: color-mix(in oklch, var(--mood-active-tone, var(--color-accent)) 28%, var(--color-line));
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    var(--mood-active-tone, var(--color-accent)),
+    color-mix(in oklch, var(--mood-active-tone, var(--color-accent)) 28%, var(--color-line))
+  );
   transition: opacity 200ms ease;
 }
 
@@ -23,46 +35,122 @@
   border: 1px solid var(--color-line);
   background: var(--color-card);
   transition:
-    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    translate 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    scale 120ms cubic-bezier(0.34, 1.56, 0.64, 1),
     border-color 160ms ease,
-    background-color 160ms ease,
-    box-shadow 180ms ease;
+    background-color 160ms ease;
 }
 
-.discover-mood-chip:hover {
-  border-color: color-mix(in oklch, var(--chip-tone, var(--color-accent)) 60%, var(--color-line));
-  background: color-mix(in oklch, var(--chip-tone, var(--color-accent)) 8%, var(--color-card));
+@media (hover: hover) and (pointer: fine) {
+  .discover-mood-chip:hover {
+    translate: 0 -1.5px;
+    border-color: color-mix(in oklch, var(--chip-tone, var(--color-accent)) 62%, var(--color-line));
+    background: color-mix(in oklch, var(--chip-tone, var(--color-accent)) 9%, var(--color-card));
+  }
 }
 
 .discover-mood-chip:active {
-  transform: scale(0.98);
+  scale: 0.98;
 }
 
 .discover-mood-chip[aria-pressed="true"] {
   border-color: var(--chip-tone, var(--color-accent));
-  background: color-mix(in oklch, var(--chip-tone, var(--color-accent)) 14%, var(--color-card));
-  box-shadow: 0 0 0 1px color-mix(in oklch, var(--chip-tone, var(--color-accent)) 32%, transparent);
+  background: color-mix(in oklch, var(--chip-tone, var(--color-accent)) 15%, var(--color-card));
+  box-shadow: inset 0 1.5px 0 color-mix(in oklch, var(--chip-tone, var(--color-accent)) 65%, transparent);
 }
 
 .discover-mood-pick-card {
   position: relative;
-  border: 1px solid var(--color-line);
-  background: var(--color-card);
+  border: 1px solid color-mix(in oklch, var(--mood-active-tone, var(--color-accent)) 22%, var(--color-line));
+  background:
+    radial-gradient(
+      120% 100% at 0% 0%,
+      color-mix(in oklch, var(--mood-active-tone, var(--color-accent)) 8%, transparent),
+      transparent 64%
+    ),
+    var(--color-card);
+  box-shadow: inset 0 1px 0 color-mix(in oklch, var(--mood-active-tone, var(--color-accent)) 36%, transparent);
   transition:
-    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    translate 190ms cubic-bezier(0.22, 1, 0.36, 1),
+    scale 120ms cubic-bezier(0.34, 1.56, 0.64, 1),
     border-color 180ms ease,
-    box-shadow 180ms ease;
+    background-color 180ms ease;
+}
+
+.discover-mood-pick-reason {
+  color: var(--mood-active-tone, var(--color-accent));
+}
+
+.discover-mood-pick-thumb {
+  position: relative;
+  display: block;
+  width: 3.25rem;
+  height: 4.375rem;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 0.625rem;
+  border: 1px solid color-mix(in oklch, var(--mood-active-tone, var(--color-accent)) 34%, var(--color-line));
+  background: var(--color-panel);
+}
+
+.discover-mood-pick-thumb > img {
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.discover-mood-pick-thumb__fallback {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 0.35rem;
+  background: linear-gradient(
+    148deg,
+    color-mix(in oklch, var(--mood-active-tone, var(--color-accent)) 28%, var(--color-panel)),
+    color-mix(in oklch, var(--color-cool, var(--color-accent)) 14%, var(--color-canvas))
+  );
+}
+
+.discover-mood-pick-thumb__spine {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: color-mix(in oklch, var(--mood-active-tone, var(--color-accent)) 62%, transparent);
+}
+
+.discover-mood-pick-thumb__seal {
+  position: relative;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 999px;
+  border: 1.5px solid color-mix(in oklch, var(--mood-active-tone, var(--color-accent)) 76%, var(--color-fg));
+  background: color-mix(in oklch, var(--color-panel) 82%, transparent);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .discover-mood-pick-card:hover {
-    transform: translateY(-2px);
-    border-color: color-mix(in oklch, var(--mood-active-tone, var(--color-accent)) 62%, var(--color-line));
-    box-shadow: 0 12px 28px -16px color-mix(in oklch, var(--mood-active-tone, var(--color-accent)) 34%, var(--color-canvas));
+    translate: 0 -2.5px;
+    border-color: var(--mood-active-tone, var(--color-accent));
+    background:
+      radial-gradient(
+        120% 100% at 0% 0%,
+        color-mix(in oklch, var(--mood-active-tone, var(--color-accent)) 14%, transparent),
+        transparent 66%
+      ),
+      var(--color-raised);
+  }
+
+  .discover-mood-pick-card:hover .discover-mood-pick-thumb > img {
+    transform: scale(1.06);
   }
 }
 
-/* DiscoverSpotlight 차분한 Warm-Ink 상단 헤어라인 */
+.discover-mood-pick-card:active {
+  scale: 0.99;
+}
+
+/* DiscoverSpotlight 포인터 추적 스페큘러 광원 & 도메인 안료 진행 도트 */
 .discover-spotlight {
   position: relative;
 }
@@ -71,29 +159,100 @@
   position: absolute;
   inset: 0 0 auto 0;
   z-index: 3;
-  height: 1px;
+  height: 2px;
   pointer-events: none;
-  background: color-mix(in oklch, var(--color-fg) 12%, var(--color-line));
-  opacity: 0.9;
+  background: linear-gradient(
+    90deg,
+    var(--spectrum-pigment-draw, var(--color-accent)),
+    var(--spectrum-pigment-3d, var(--color-cool, var(--color-accent))),
+    transparent 88%
+  );
+  opacity: 0.88;
+}
+
+.discover-spotlight__specular-glow {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    380px circle at var(--spot-x, 62%) var(--spot-y, 42%),
+    oklch(0.99 0.008 82 / 0.18),
+    color-mix(in oklch, var(--spectrum-pigment-draw, var(--color-accent)) 12%, transparent) 44%,
+    transparent 74%
+  );
+  transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.discover-spotlight[data-spotlight-hover="true"] .discover-spotlight__specular-glow {
+  opacity: 1;
+}
+
+.discover-spotlight-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.discover-spotlight-progress__dot {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--color-fg-3) 45%, transparent);
+  transition:
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 200ms ease;
+}
+
+.discover-spotlight-progress__dot[data-active="true"] {
+  background: var(--spectrum-pigment-draw, var(--color-accent));
+  transform: scaleX(2.2);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .discover-mood-ribbon,
   .discover-mood-chip,
-  .discover-mood-pick-card {
+  .discover-mood-pick-card,
+  .discover-mood-pick-thumb > img,
+  .discover-spotlight__specular-glow,
+  .discover-spotlight-progress__dot {
     transition: none !important;
+    translate: none !important;
+    scale: none !important;
     transform: none !important;
+  }
+
+  .discover-spotlight__specular-glow {
+    display: none;
   }
 }
 
+:root[data-design-theme="contrast"] .discover-mood-shell,
+:root[data-design-theme="contrast"] .discover-mood-pick-card {
+  background-image: none;
+  box-shadow: none;
+}
+
 :root[data-design-theme="contrast"] .discover-mood-ribbon,
-:root[data-design-theme="contrast"] .discover-spotlight__prism-rim {
+:root[data-design-theme="contrast"] .discover-spotlight__prism-rim,
+:root[data-design-theme="contrast"] .discover-spotlight__specular-glow {
   display: none;
 }
 
 @media (forced-colors: active) {
+  .discover-mood-shell,
+  .discover-mood-pick-card,
+  .discover-mood-pick-thumb {
+    background: Canvas;
+    color: CanvasText;
+    border-color: CanvasText;
+    box-shadow: none;
+  }
+
   .discover-mood-ribbon,
-  .discover-spotlight__prism-rim {
+  .discover-spotlight__prism-rim,
+  .discover-spotlight__specular-glow {
     display: none;
   }
 }

@@ -115,8 +115,7 @@
     translate 200ms cubic-bezier(0.22, 1, 0.36, 1),
     scale 120ms cubic-bezier(0.34, 1.56, 0.64, 1),
     border-color 160ms ease,
-    background-color 160ms ease,
-    box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    background-color 160ms ease;
 }
 
 .studio-vivid-start-top {
@@ -224,16 +223,64 @@
   background: var(--color-panel);
 }
 
-[data-studio-library-vivid="true"] .studio-library-resume {
-  border-color: color-mix(in oklch, var(--spectrum-pigment-draw, var(--color-accent)) 44%, var(--color-line-strong)) !important;
-  border-radius: 18px !important;
-  box-shadow:
-    inset 0 1.5px 0 color-mix(in oklch, var(--spectrum-pigment-draw, var(--color-accent)) 56%, transparent),
-    0 18px 36px -22px color-mix(in oklch, var(--color-fg) 20%, transparent) !important;
+/* 최근 작업 대표 카드 & 원고 목록 행 — 도메인 안료 상단 림 + 3D 표지 틸트 + 합성 레이어 리프트 */
+.studio-library-resume,
+.studio-library-project-row {
+  --project-pigment: var(--spectrum-pigment-draw, var(--color-accent));
 }
 
-[data-studio-library-vivid="true"] .studio-library-resume-cover { height: 204px; border-radius: 17px 17px 0 0; }
-[data-studio-library-vivid="true"] .studio-library-resume-open { border-radius: 10px; min-height: 48px; padding-inline: 20px; font-size: 0.9375rem; }
+:is(.studio-library-resume, .studio-library-project-row)[data-project-kind="cuttoon"] {
+  --project-pigment: var(--spectrum-pigment-character, var(--color-accent));
+}
+
+:is(.studio-library-resume, .studio-library-project-row)[data-project-kind="illustration"] {
+  --project-pigment: var(--spectrum-pigment-collab, var(--color-accent));
+}
+
+:is(.studio-library-resume, .studio-library-project-row):is([data-project-kind="comic"], [data-project-kind="novel"]) {
+  --project-pigment: var(--spectrum-pigment-3d, var(--color-accent));
+}
+
+[data-studio-library-vivid="true"] .studio-library-resume {
+  border-color: color-mix(in oklch, var(--project-pigment) 44%, var(--color-line-strong)) !important;
+  border-radius: 18px !important;
+  background:
+    radial-gradient(95% 88% at 0% 0%, color-mix(in oklch, var(--project-pigment) 10%, transparent), transparent 58%),
+    var(--color-panel) !important;
+  box-shadow:
+    inset 0 1.5px 0 color-mix(in oklch, var(--project-pigment) 56%, transparent),
+    0 18px 36px -22px color-mix(in oklch, var(--color-fg) 20%, transparent) !important;
+  transition: translate 200ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease;
+}
+
+[data-studio-library-vivid="true"] .studio-library-resume-cover {
+  height: 204px;
+  border-radius: 17px 17px 0 0;
+}
+
+[data-studio-library-vivid="true"] .studio-library-resume-open {
+  border-radius: 10px;
+  min-height: 48px;
+  padding-inline: 20px;
+  font-size: 0.9375rem;
+}
+
+.studio-library-resume-arrow,
+.studio-library-row-arrow {
+  transition: translate 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-studio-library-vivid="true"] .studio-library-workspace .studio-library-project-row {
+  border-color: color-mix(in oklch, var(--project-pigment) 26%, var(--color-line)) !important;
+  background:
+    radial-gradient(120% 100% at 0% 0%, color-mix(in oklch, var(--project-pigment) 7%, transparent), transparent 64%),
+    var(--color-panel) !important;
+  box-shadow: inset 0 1.5px 0 color-mix(in oklch, var(--project-pigment) 42%, transparent) !important;
+  transition:
+    translate 190ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 170ms ease,
+    background-color 170ms ease !important;
+}
 
 [data-studio-library-vivid="true"] .studio-library-entry-actions > a { border-radius: 8px; }
 [data-studio-library-vivid="true"] .studio-library-work-list-heading button { min-height: 44px; }
@@ -270,6 +317,24 @@
     translate: 2px -2px;
     color: var(--tile-pigment);
   }
+  [data-studio-library-vivid="true"] .studio-library-resume:hover {
+    translate: 0 -2px;
+    border-color: var(--project-pigment) !important;
+  }
+  [data-studio-library-vivid="true"] .studio-library-resume:hover .studio-library-resume-arrow {
+    translate: 3px 0;
+  }
+  [data-studio-library-vivid="true"] .studio-library-workspace .studio-library-project-row:hover {
+    translate: 0 -2px;
+    border-color: color-mix(in oklch, var(--project-pigment) 68%, var(--color-line-strong)) !important;
+    background:
+      radial-gradient(120% 100% at 0% 0%, color-mix(in oklch, var(--project-pigment) 13%, transparent), transparent 66%),
+      color-mix(in oklch, var(--color-panel) 84%, var(--color-card)) !important;
+  }
+  [data-studio-library-vivid="true"] .studio-library-workspace .studio-library-project-row:hover .studio-library-row-arrow {
+    translate: 2.5px 0;
+    color: var(--project-pigment);
+  }
 }
 
 @media (max-width: 639px) {
@@ -286,10 +351,14 @@
   .studio-vivid-start-tile,
   .studio-vivid-start-thumb > img,
   .studio-vivid-start-arrow,
-  .studio-vivid-try-sample > summary > svg:last-child {
-    transition: none;
-    translate: none;
-    scale: none;
+  .studio-vivid-try-sample > summary > svg:last-child,
+  [data-studio-library-vivid="true"] .studio-library-resume,
+  [data-studio-library-vivid="true"] .studio-library-workspace .studio-library-project-row,
+  .studio-library-resume-arrow,
+  .studio-library-row-arrow {
+    transition: none !important;
+    translate: none !important;
+    scale: none !important;
   }
 }
 
@@ -297,8 +366,10 @@
 :root[data-design-theme="contrast"] .studio-vivid-first-work,
 :root[data-design-theme="contrast"] .studio-vivid-create,
 :root[data-design-theme="contrast"] .studio-vivid-start-tile,
-:root[data-design-theme="contrast"] .studio-vivid-server-resume {
-  background-image: none;
+:root[data-design-theme="contrast"] .studio-vivid-server-resume,
+:root[data-design-theme="contrast"] [data-studio-library-vivid="true"] .studio-library-resume,
+:root[data-design-theme="contrast"] [data-studio-library-vivid="true"] .studio-library-workspace .studio-library-project-row {
+  background-image: none !important;
   box-shadow: none !important;
 }
 
@@ -307,10 +378,12 @@
   .studio-vivid-first-work,
   .studio-vivid-create,
   .studio-vivid-start-tile,
-  .studio-vivid-server-resume {
-    background: Canvas;
+  .studio-vivid-server-resume,
+  [data-studio-library-vivid="true"] .studio-library-resume,
+  [data-studio-library-vivid="true"] .studio-library-workspace .studio-library-project-row {
+    background: Canvas !important;
     color: CanvasText;
-    border-color: CanvasText;
+    border-color: CanvasText !important;
     box-shadow: none !important;
   }
   .studio-vivid-start-icon,

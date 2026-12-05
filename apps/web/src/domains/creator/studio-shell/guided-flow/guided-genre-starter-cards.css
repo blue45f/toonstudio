@@ -1,0 +1,155 @@
+/*
+ * guided-genre-starter-cards.css — /create 및 /studio/new 장르 프리셋 3D 원고 판형 미니어처.
+ * 4종 도메인 안료(draw · character · market · 3d)만 사용하며, 원시 hex/rgb/hsl 및 보라색(270~320°) 사용 금지.
+ */
+
+.guided-genre-card {
+  --genre-pigment: var(--spectrum-pigment-draw, var(--color-accent));
+  position: relative;
+  border: 1px solid color-mix(in oklch, var(--genre-pigment) 28%, var(--color-line));
+  background: var(--color-panel);
+  box-shadow: inset 0 1.5px 0 color-mix(in oklch, var(--genre-pigment) 48%, transparent);
+  transition:
+    translate 190ms cubic-bezier(0.22, 1, 0.36, 1),
+    scale 120ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    border-color 170ms ease,
+    background-color 170ms ease;
+}
+
+.guided-genre-card[data-starter-id="romance"] {
+  --genre-pigment: var(--spectrum-pigment-draw, var(--color-accent));
+}
+
+.guided-genre-card[data-starter-id="action"] {
+  --genre-pigment: var(--spectrum-pigment-character, var(--color-accent));
+}
+
+.guided-genre-card[data-starter-id="daily"] {
+  --genre-pigment: var(--spectrum-pigment-market, var(--color-accent));
+}
+
+.guided-genre-card[data-starter-id="mystery"] {
+  --genre-pigment: var(--spectrum-pigment-3d, var(--color-accent));
+}
+
+.guided-genre-diagram {
+  --genre-pigment: var(--spectrum-pigment-draw, var(--color-accent));
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      95% 95% at 50% 12%,
+      color-mix(in oklch, var(--genre-pigment) 15%, transparent),
+      transparent 68%
+    ),
+    var(--color-canvas);
+}
+
+.guided-genre-diagram[data-genre-starter-diagram="cuttoon"] {
+  --genre-pigment: var(--spectrum-pigment-market, var(--color-accent));
+}
+
+.guided-genre-diagram[data-genre-starter-diagram="page-comic"] {
+  --genre-pigment: var(--spectrum-pigment-3d, var(--color-accent));
+}
+
+.guided-genre-card > .guided-genre-diagram {
+  --genre-pigment: inherit;
+}
+
+.guided-genre-card[data-starter-id="romance"] > .guided-genre-diagram {
+  --genre-pigment: var(--spectrum-pigment-draw, var(--color-accent));
+}
+
+.guided-genre-card[data-starter-id="action"] > .guided-genre-diagram {
+  --genre-pigment: var(--spectrum-pigment-character, var(--color-accent));
+}
+
+.guided-genre-card[data-starter-id="daily"] > .guided-genre-diagram {
+  --genre-pigment: var(--spectrum-pigment-market, var(--color-accent));
+}
+
+.guided-genre-card[data-starter-id="mystery"] > .guided-genre-diagram {
+  --genre-pigment: var(--spectrum-pigment-3d, var(--color-accent));
+}
+
+.guided-genre-diagram__sheet {
+  border-radius: 5px;
+  border: 1px solid color-mix(in oklch, var(--genre-pigment) 44%, var(--color-line-strong));
+  background: var(--color-panel);
+  box-shadow: 0 10px 20px -14px color-mix(in oklch, var(--color-fg) 26%, transparent);
+  transform: perspective(520px) rotateX(6deg) rotateY(-6deg);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.guided-genre-diagram__cut {
+  border-radius: 2px;
+  border: 1px solid var(--color-line);
+  background: var(--color-raised);
+}
+
+.guided-genre-diagram__cut--focus {
+  border-color: color-mix(in oklch, var(--genre-pigment) 62%, var(--color-line-strong));
+  background: color-mix(in oklch, var(--genre-pigment) 20%, var(--color-raised));
+}
+
+.guided-genre-card__badge {
+  color: color-mix(in oklch, var(--genre-pigment) 78%, var(--color-fg-2));
+}
+
+.guided-genre-card__arrow {
+  transition: translate 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .guided-genre-card:hover {
+    translate: 0 -2.5px;
+    border-color: var(--genre-pigment);
+    background: var(--color-raised);
+  }
+
+  .guided-genre-card:hover .guided-genre-diagram__sheet,
+  button:hover > .guided-genre-diagram .guided-genre-diagram__sheet {
+    transform: perspective(520px) rotateX(0deg) rotateY(0deg) translateY(-2px);
+  }
+
+  .guided-genre-card:hover .guided-genre-card__arrow {
+    translate: 2.5px 0;
+  }
+}
+
+.guided-genre-card:active {
+  scale: 0.99;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guided-genre-card,
+  .guided-genre-diagram__sheet,
+  .guided-genre-card__arrow {
+    transition: none !important;
+    translate: none !important;
+    scale: none !important;
+    transform: none !important;
+  }
+}
+
+:root[data-design-theme="contrast"] .guided-genre-card,
+:root[data-design-theme="contrast"] .guided-genre-diagram,
+:root[data-design-theme="contrast"] .guided-genre-diagram__sheet {
+  background-image: none;
+  box-shadow: none;
+  transform: none;
+}
+
+@media (forced-colors: active) {
+  .guided-genre-card,
+  .guided-genre-diagram,
+  .guided-genre-diagram__sheet,
+  .guided-genre-diagram__cut {
+    background: Canvas;
+    color: CanvasText;
+    border-color: CanvasText;
+    box-shadow: none;
+    transform: none;
+  }
+}

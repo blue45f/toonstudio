@@ -1,6 +1,7 @@
 import { ArrowRight, BookOpen } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { usePointerTilt } from "@/shared/hooks/use-pointer-tilt";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 
@@ -33,6 +34,11 @@ export function StudioProjectLibraryResumeCard({
   readonly renameForm?: ReactNode;
 }) {
   const bt = useBilingual("StudioProjectLibraryResumeCard");
+  const coverTilt = usePointerTilt<HTMLDivElement>({
+    maxTilt: 4.2,
+    perspectivePx: 960,
+    enableSpecularRim: true,
+  });
   const hasConflict = profile.bindings.some((binding) => binding.syncState === "conflict");
   const hasError = profile.bindings.some((binding) => binding.syncState === "error");
   const needsConnection = profile.bindings.some((binding) => binding.connectionRequired);
@@ -52,10 +58,21 @@ export function StudioProjectLibraryResumeCard({
       data-studio-recent-work-bar="true"
       data-studio-project-card="true"
       data-recent-primary="true"
+      data-project-kind={project.kind}
       data-selected={checked || undefined}
+      onPointerEnter={coverTilt.handlers.onPointerEnter}
+      onPointerDown={coverTilt.handlers.onPointerDown}
+      onPointerMove={coverTilt.handlers.onPointerMove}
+      onPointerUp={coverTilt.handlers.onPointerUp}
+      onPointerLeave={coverTilt.handlers.onPointerLeave}
+      onPointerCancel={coverTilt.handlers.onPointerCancel}
       className="studio-library-resume"
     >
-      <div className="studio-library-resume-cover">
+      <div
+        ref={coverTilt.ref}
+        data-studio-resume-tilt-cover="true"
+        className="studio-library-resume-cover atelier-stage-3d"
+      >
         <StudioProjectCardThumbnail project={project} authUserId={authUserId} locale={locale} variant="cover" />
       </div>
       {selection ? <div className="studio-library-resume-selection">{selection}</div> : null}
@@ -82,7 +99,7 @@ export function StudioProjectLibraryResumeCard({
           className="studio-library-resume-open"
         >
           <span>{bt("이어서 작업", "Continue")}</span>
-          <ArrowRight size={16} strokeWidth={1.7} aria-hidden="true" />
+          <ArrowRight size={16} strokeWidth={1.7} aria-hidden="true" className="studio-library-resume-arrow" />
         </Link>
       </div>
       <div className="studio-library-resume-state">

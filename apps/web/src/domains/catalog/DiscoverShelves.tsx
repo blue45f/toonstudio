@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState, type KeyboardEvent } from "react";
 
 import { ErrorState } from "@/shared/components/feedback/error-state";
 import { Rail, Section } from "@/shared/components/section";
@@ -62,6 +62,7 @@ export function DiscoverShelves({ snapshot, loading, error, onRetry }: DiscoverS
   const [userCollapsed, setUserCollapsed] = useState(false);
   const [selectedShelf, setSelectedShelf] = useState<ShelfFilterKey>("all");
   const filterStripRef = useRef<HTMLDivElement>(null);
+  const shelfTabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const filterInk = useCatalogInkIndicator(filterStripRef, selectedShelf, {
     activeSelector: '[aria-pressed="true"]',
     itemSelector: "button",
@@ -86,6 +87,28 @@ export function DiscoverShelves({ snapshot, loading, error, onRetry }: DiscoverS
   const revealMoreShelves = useCallback(() => {
     setExpandedShelves(true);
   }, []);
+
+  const handleShelfTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const count = availableFilterKeys.length;
+    if (count <= 1) return;
+    let nextIdx: number | null = null;
+    if (event.key === "ArrowRight") {
+      nextIdx = (index + 1) % count;
+    } else if (event.key === "ArrowLeft") {
+      nextIdx = (index - 1 + count) % count;
+    } else if (event.key === "Home") {
+      nextIdx = 0;
+    } else if (event.key === "End") {
+      nextIdx = count - 1;
+    }
+    if (nextIdx === null) return;
+    event.preventDefault();
+    const nextKey = availableFilterKeys[nextIdx];
+    if (!nextKey) return;
+    setSelectedShelf(nextKey);
+    setUserCollapsed(false);
+    shelfTabRefs.current[nextIdx]?.focus();
+  };
 
   const { sentinelRef: shelvesSentinelRef, isEnd: isShelvesEnd } = useInfiniteScrollSentinel({
     hasMore: hasMoreShelves,
@@ -176,17 +199,21 @@ export function DiscoverShelves({ snapshot, loading, error, onRetry }: DiscoverS
           onBlurCapture={filterInk.onBlurCapture}
           className="discover-shelf-tabs"
         >
-          {availableFilterKeys.map((key) => {
+          {availableFilterKeys.map((key, index) => {
             const active = key === activeFilter;
             return (
               <button
                 key={key}
+                ref={(element) => {
+                  shelfTabRefs.current[index] = element;
+                }}
                 type="button"
                 aria-pressed={active}
                 onClick={() => {
                   setSelectedShelf(key);
                   setUserCollapsed(false);
                 }}
+                onKeyDown={(event) => handleShelfTabKeyDown(event, index)}
                 className={cn(
                   "discover-shelf-tab",
                   active && "is-active",
