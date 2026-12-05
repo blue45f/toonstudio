@@ -15,6 +15,9 @@ import {
 import type { EpisodeTelemetrySourceInput } from "../fresh-ideas/fresh-ideas-episode-telemetry-adapter";
 import type { FreshIdeasStorySeedPayload } from "../fresh-ideas/fresh-ideas-story-seed-bridge";
 import type { FreshIdeasThreeCutStoryboardPacket } from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
+import { buildStoryPlanningEpisodeTelemetrySource } from "../fresh-ideas/fresh-ideas-studio-host-telemetry";
+import { stagePendingStudioScriptSeed } from "../lettering/studio-pending-script-seed";
+import { parseWebtoonScript } from "../lettering/studio-script-to-panels-seed";
 import { updateStudioProjectFeatureSuite } from "../studio-project-feature-suite-store";
 import type { StudioStoryBeat, StudioStoryBeatKind } from "../studio-storyboard-planner";
 import { updateStudioStoryPlan } from "../studio-shell/studio-story-plan-update";
@@ -46,32 +49,14 @@ export interface FreshIdeasPlanningUndoToken {
 export function buildPlanningEpisodeTelemetrySource(
   activePlan: EpisodePlanWithSynopsis | undefined,
   fallbackTitleKo: string,
+  worldLoreCount = 0,
 ): EpisodeTelemetrySourceInput {
-  if (!activePlan) {
-    return { episodeTitleKo: fallbackTitleKo, pages: [] };
-  }
-  const title = `${activePlan.episodeNumber}화 · ${activePlan.title.trim() || "회차 기획"}`;
-  if (activePlan.turningPoints.length === 0 && !activePlan.synopsis?.trim()) {
-    return {
-      episodeTitleKo: title,
-      episodeNumber: activePlan.episodeNumber,
-      pages: [],
-    };
-  }
-  const points =
-    activePlan.turningPoints.length > 0
-      ? activePlan.turningPoints
-      : [activePlan.synopsis?.trim() || activePlan.logline.trim()].filter(Boolean);
-  return {
-    episodeTitleKo: title,
-    episodeNumber: activePlan.episodeNumber,
-    cuts: points.map((point, idx) => ({
-      id: `plan-cut-${activePlan.episodeNumber}-${idx + 1}`,
-      dialogueTexts: point.trim() ? [point.trim()] : [],
-      hasBg3d: idx === 0,
-      isSilentAction: point.trim().length === 0,
-    })),
-  };
+  return (
+    buildStoryPlanningEpisodeTelemetrySource({
+      plan: activePlan,
+      worldLoreCount,
+    }) ?? { episodeTitleKo: fallbackTitleKo, pages: [] }
+  );
 }
 
 function mapBeatKind(labelKo: string, index: number): StudioStoryBeatKind {
@@ -202,10 +187,40 @@ export function applyFreshIdeasSeedToProjectPlanning(options: {
 export function applyThreeCutPacketToProjectBeats(options: {
   readonly storage: Storage;
   readonly projectId: string;
+  readonly episodeId?: string;
   readonly packet: FreshIdeasThreeCutStoryboardPacket;
   readonly eventTarget?: Window;
 }): FreshIdeasPlanningUndoToken {
-  const { storage, projectId, packet, eventTarget } = options;
+  const { storage, projectId, episodeId, packet, eventTarget } = options;
+  const currentPlanning = readStudioProjectPlanning(storage, projectId);
+  const targetPlan =
+    currentPlanning?.plans.find((plan) => plan.episodeId === episodeId) ??
+    currentPlanning?.plans[0] ??
+    null;
+
+  const previousPlan: EpisodePlanWithSynopsis | null = targetPlan
+    ? { ...targetPlan, turningPoints: [...targetPlan.turningPoints] }
+    : null;
+
+  if (targetPlan) {
+    const cutTurningPoints = packet.cuts.map(
+      (cut) => `${cut.cutNumber}컷(${cut.cameraShotCode}·${cut.beatRoleKo}): ${cut.dialogueDraftKo}`,
+    );
+    const nextSynopsis = targetPlan.synopsis?.trim()
+      ? `${targetPlan.synopsis.trim()}\n\n${packet.scriptText}`
+      : packet.scriptText;
+    saveStudioEpisodePlan(
+      storage,
+      projectId,
+      {
+        ...targetPlan,
+        turningPoints: [...targetPlan.turningPoints, ...cutTurningPoints].slice(0, 8),
+        synopsis: nextSynopsis,
+      },
+      eventTarget,
+    );
+  }
+
   const beatsToAppend: readonly StudioStoryBeat[] = packet.cuts.map((cut, idx) => ({
     id: `fi-sb3-${cut.cutNumber}`,
     sceneId: `scene:${packet.packetId}`,
@@ -232,11 +247,11 @@ export function applyThreeCutPacketToProjectBeats(options: {
 
   return {
     projectId,
-    previousPlan: null,
+    previousPlan,
     addedBeatIds,
     livingSpecKey: storyLivingSpecStorageKey(projectId),
     previousLivingSpecRaw: null,
-    summaryKo: `${packet.cuts.length}컷 콘티 초안 패킷(${packet.lensIndexTag} · ${packet.v3LensAngleKo})을 기획 컷 목록에 사본으로 추가했어요.`,
+    summaryKo: `${packet.cuts.length}컷 콘티 초안 패킷(${packet.lensIndexTag} · ${packet.v3LensAngleKo})을 회차 전환점·시놉시스·기획 컷 목록에 사본으로 추가했어요.`,
   };
 }
 
@@ -277,13 +292,41 @@ export function handoffFreshIdeasScriptToEditor(
   sessionStorage: Storage,
   projectId: string,
   scriptText: string,
+  options?: {
+    readonly packetId?: string;
+    readonly sourceLabelKo?: string;
+    readonly cutCountOption?: 3 | 4;
+  },
 ): string {
+  const trimmedScript = scriptText.slice(0, 6_000);
   const handoff = createStudioAiProjectHandoff({
     projectId,
     tool: "composition",
-    prompt: scriptText.slice(0, 6_000),
+    prompt: trimmedScript,
     source: "story",
   });
   writeStudioAiProjectHandoff(sessionStorage, handoff);
+
+  if (trimmedScript.trim().length > 0) {
+    const parsed = parseWebtoonScript(trimmedScript);
+    const cutCount = Math.max(1, parsed.cuts.length);
+    const dialogueCount = parsed.cuts.reduce((sum, cut) => sum + cut.dialogues.length, 0);
+    stagePendingStudioScriptSeed(
+      {
+        packetId: options?.packetId ?? `planning-handoff-${projectId}`,
+        sourceLabelKo: options?.sourceLabelKo ?? "기획실 5-Lens 콘티 핸드오프",
+        scriptText: trimmedScript,
+        cutCount,
+        dialogueCount,
+        ...(options?.cutCountOption
+          ? { cutCountOption: options.cutCountOption }
+          : cutCount === 3 || cutCount === 4
+            ? { cutCountOption: cutCount }
+            : {}),
+      },
+      sessionStorage,
+    );
+  }
+
   return freshIdeasEditorHandoffHref(projectId);
 }

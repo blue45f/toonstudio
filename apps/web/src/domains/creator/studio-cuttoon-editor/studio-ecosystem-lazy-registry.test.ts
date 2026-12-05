@@ -33,15 +33,15 @@ describe("studio-ecosystem-lazy-registry", () => {
     // 오직 경량 `studio-intent-lazy-loader` 한 건만 정적 import 허용
     expect(staticImportSpecifiers).toEqual(["../studio-intent-lazy-loader"]);
 
-    // 80/80 전체 엔트리가 동적 `() => import("...")`로 등록되어야 한다
+    // 81/81 전체 엔트리가 동적 `() => import("...")`로 등록되어야 한다
     const dynamicImportCount = (source.match(/\(\)\s*=>\s*import\(["']/gu) ?? []).length;
-    expect(dynamicImportCount).toBe(80);
-    expect(STUDIO_ECOSYSTEM_LAZY_ENTRIES).toHaveLength(80);
+    expect(dynamicImportCount).toBe(81);
+    expect(STUDIO_ECOSYSTEM_LAZY_ENTRIES).toHaveLength(81);
   });
 
-  it("planned 상태가 0건이며 80/80 모든 확장 생태계 커맨드가 라이브 지연 로더로 1:1 연결된다", () => {
+  it("planned 상태가 0건이며 81개 지연 로더가 확장 생태계 커맨드와 누락 없이 연결된다", () => {
     const ids = STUDIO_ECOSYSTEM_LAZY_ENTRIES.map((e) => e.id);
-    expect(new Set(ids).size).toBe(80);
+    expect(new Set(ids).size).toBe(81);
 
     const plannedEntries = STUDIO_ECOSYSTEM_LAZY_ENTRIES.filter((e) => e.status === "planned");
     expect(plannedEntries).toHaveLength(0);
@@ -99,6 +99,13 @@ describe("studio-ecosystem-lazy-registry", () => {
 
     const entry = getEcosystemLazyEntry("radial-pie-3d-menu");
     expect(entry?.primaryExportName).toBe("Studio3dRadialPieMenu");
+
+    const freshIdeasEntry = getEcosystemLazyEntry("fresh-ideas-workbench");
+    expect(freshIdeasEntry?.primaryExportName).toBe("StudioFreshIdeasV2WorkbenchCard");
+    expect(getEcosystemLoaderStatusBadge("fresh-ideas-workbench")).toEqual({
+      status: "ui-ready",
+      badgeKo: "패널 준비됨",
+    });
   });
 
   it("런타임 오버라이드 등록·초기가 정상 동작한다", async () => {

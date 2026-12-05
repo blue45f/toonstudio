@@ -74,7 +74,8 @@ export type StudioEcosystemLoaderId =
   | "vrm-garment-conform-engine" | "vrm-pattern-sewing-drape-engine" | "hybrid-sdf-clay-engine"
   | "smart-mask-triplanar-engine" | "dip-pen-impasto-package" | "shaper-15-slot-package"
   | "clip-vector-sut-package" | "planned-live2d-artmesh-rig" | "planned-rive-state-machine"
-  | "planned-multiplane-z-camera" | "planned-ai-node-graph";
+  | "planned-multiplane-z-camera" | "planned-ai-node-graph"
+  | "fresh-ideas-workbench";
 
 const STATUS_BADGE_BY_STATUS: Readonly<Record<StudioEcosystemAvailabilityStatus, string>> = Object.freeze({
   "ui-ready": "패널 준비됨",
@@ -352,6 +353,9 @@ export const STUDIO_ECOSYSTEM_LAZY_ENTRIES: readonly StudioEcosystemLazyEntry[] 
   liveEntry("planned-ai-node-graph", "비파괴 멀티모달 AI 노드 파이프라인", "engine", "engine-ready",
     "../ai/node-pipeline/studio-ai-node-graph-engine", "createAiNodeGraph",
     () => import("../ai/node-pipeline/studio-ai-node-graph-engine")),
+  liveEntry("fresh-ideas-workbench", "아이디어 리믹스 · 5-Lens 콘티 작업대", "panel", "ui-ready",
+    "../public/fresh-ideas-workbench", "StudioFreshIdeasV2WorkbenchCard",
+    () => import("../public/fresh-ideas-workbench")),
 ]);
 
 const LAZY_ENTRY_BY_ID = new Map<StudioEcosystemLoaderId, StudioEcosystemLazyEntry>(

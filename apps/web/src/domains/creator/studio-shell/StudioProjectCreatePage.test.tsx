@@ -5,6 +5,14 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 
 import { readStudioWebtoonOnboardingProfile } from "@/shared/lib/webtoon-production-onboarding";
+import {
+  loadFreshIdeasBridgeEnvelope,
+  resetFreshIdeasBridgeEnvelope,
+} from "../fresh-ideas/fresh-ideas-spark-pace-bridge";
+import {
+  clearPendingStudioScriptSeed,
+  peekPendingStudioScriptSeed,
+} from "../lettering/studio-pending-script-seed";
 import { readStudioProjectDocuments } from "../studio-project-document-store";
 import { readStudioProjectLibrary } from "../studio-project-library-store";
 import { readStudioSaveProfiles } from "../save-first/studio-save-profile";
@@ -50,11 +58,17 @@ function formatButton(container: HTMLElement, format: string): HTMLButtonElement
 
 beforeEach(() => {
   window.localStorage.clear();
+  window.sessionStorage.clear();
+  clearPendingStudioScriptSeed();
+  resetFreshIdeasBridgeEnvelope();
 });
 
 afterEach(() => {
   cleanup();
   window.localStorage.clear();
+  window.sessionStorage.clear();
+  clearPendingStudioScriptSeed();
+  resetFreshIdeasBridgeEnvelope();
 });
 
 describe("StudioProjectCreatePage", () => {
@@ -624,5 +638,43 @@ describe("StudioProjectCreatePage", () => {
     await waitFor(() => {
       expect(readStudioProjectLibrary(window.localStorage).projects).toHaveLength(2);
     });
+  });
+
+  it("handles ?template=three-cut-remix&preset=...&genre=...&refSlug=... by showing a remix banner and staging PendingStudioScriptSeed + Spark handoff on create", async () => {
+    const { container } = renderCreate(
+      "/studio/new?template=three-cut-remix&preset=action-climax&genre=%EC%95%A1%EC%85%98&refSlug=shadow-blade-01",
+    );
+
+    const banner = screen.getByTestId("studio-create-three-cut-remix-banner");
+    expect(banner.textContent).toContain("액션·클라이맥스 3컷 템플릿");
+    expect(banner.textContent).toContain("shadow-blade-01");
+    expect(banner.textContent).toContain("액션");
+    expect(formatButton(container, "vertical-webtoon").getAttribute("aria-pressed")).toBe("true");
+
+    const titleInput = createControl("textbox", { name: /프로젝트 이름|Project name/u }) as HTMLInputElement;
+    expect(titleInput.value).toBe("액션 3컷 리믹스");
+
+    fireEvent.click(createControl("button", {
+      name: /세로 연재 웹툰 시작|Start Vertical serial webtoon/u,
+    }));
+
+    await waitFor(() => {
+      const loc = screen.getByLabelText("location").textContent ?? "";
+      expect(loc).toMatch(/^\/studio\/p\/[^/]+\/d\/[^?]+/u);
+      expect(loc).toContain("format=vertical-webtoon");
+      expect(loc).toContain("tool=fresh-ideas");
+    });
+
+    const stagedSeed = peekPendingStudioScriptSeed();
+    expect(stagedSeed).not.toBeNull();
+    expect(stagedSeed?.cutCount).toBe(3);
+    expect(stagedSeed?.cutCountOption).toBe(3);
+    expect(stagedSeed?.scriptText).toContain("[컷 1");
+    expect(stagedSeed?.scriptText).toContain("[컷 3");
+
+    const sparkHandoff = loadFreshIdeasBridgeEnvelope().sparkHandoff;
+    expect(sparkHandoff).not.toBeNull();
+    expect(sparkHandoff?.recommendedCoreLensId).toBe("contrarian-take");
+    expect(sparkHandoff?.challengeTitle).toBe("액션 3컷 리믹스");
   });
 });

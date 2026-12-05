@@ -1,5 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
+import type { FreshIdeasThreeCutStoryboardPacket } from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
+import {
+  STUDIO_PENDING_MOTION_TIMELINE_SEED_EVENT,
+  buildCelFrameBeatPlanFromMotionSeed,
+  buildCelFrameSoundtrackBeatPlan,
+  peekPendingMotionTimelineSeed,
+  type PendingMotionTimelineSeedPayload,
+} from "../fresh-ideas/fresh-ideas-timeline-audio-bridge";
 import {
   createFrameSoundtrack,
   frameIndexForSoundtrackTime,
@@ -15,6 +23,8 @@ export function StudioFrameSoundtrackBar({
   soundtrack,
   onSoundtrackChange,
   onActiveFrameChange,
+  onApplyFrameDurations,
+  storyboardPacket,
 }: {
   frames: readonly StudioAnimFrame[];
   fps: number | undefined;
@@ -22,16 +32,39 @@ export function StudioFrameSoundtrackBar({
   soundtrack: StudioFrameSoundtrack | null | undefined;
   onSoundtrackChange: (soundtrack: StudioFrameSoundtrack | null) => void;
   onActiveFrameChange: (frameId: string) => void;
+  onApplyFrameDurations?: (durationsMs: readonly number[]) => void;
+  storyboardPacket?: FreshIdeasThreeCutStoryboardPacket | null;
 }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [notice, setNotice] = useState("");
   const [playing, setPlaying] = useState(false);
+  const [pendingMotionSeed, setPendingMotionSeed] =
+    useState<PendingMotionTimelineSeedPayload | null>(() => peekPendingMotionTimelineSeed());
 
   useEffect(() => {
+    setPendingMotionSeed(peekPendingMotionTimelineSeed());
+    const handleSeedSync = () => setPendingMotionSeed(peekPendingMotionTimelineSeed());
+    window.addEventListener(STUDIO_PENDING_MOTION_TIMELINE_SEED_EVENT, handleSeedSync);
     return () => {
+      window.removeEventListener(STUDIO_PENDING_MOTION_TIMELINE_SEED_EVENT, handleSeedSync);
       audioRef.current?.pause();
     };
   }, []);
+
+  const fiveLensBeatPlan = useMemo(() => {
+    if (!soundtrack || frames.length === 0) return null;
+    if (storyboardPacket) {
+      return buildCelFrameSoundtrackBeatPlan(storyboardPacket, soundtrack.durationMs, frames.length);
+    }
+    if (pendingMotionSeed) {
+      return buildCelFrameBeatPlanFromMotionSeed(
+        pendingMotionSeed,
+        soundtrack.durationMs,
+        frames.length,
+      );
+    }
+    return null;
+  }, [frames.length, pendingMotionSeed, soundtrack, storyboardPacket]);
 
   function stop() {
     audioRef.current?.pause();
@@ -131,6 +164,43 @@ export function StudioFrameSoundtrackBar({
           소리 빼기
         </button>
       </div>
+      {fiveLensBeatPlan ? (
+        <div
+          data-testid="frame-soundtrack-5lens-beat-chip"
+          className="mt-2 space-y-1.5 rounded-lg border border-accent/45 bg-card p-2 text-xs text-fg"
+        >
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="font-semibold text-accent">5-Lens 오디오 박자 홀드</span>
+            <span className="font-mono tabular-nums text-fg-2">
+              {fiveLensBeatPlan.lensIndexTag}
+            </span>
+          </div>
+          <p className="text-fg-2 tabular-nums">{fiveLensBeatPlan.summaryKo}</p>
+          <p className="font-mono text-xs tabular-nums text-fg-3">
+            {fiveLensBeatPlan.recommendedFrameDurationsMs
+              .slice(0, 6)
+              .map((ms) => `${ms}ms`)
+              .join(" · ")}
+            {fiveLensBeatPlan.recommendedFrameDurationsMs.length > 6 ? " …" : ""}
+          </p>
+          <button
+            type="button"
+            data-testid="frame-soundtrack-apply-beat-btn"
+            onClick={() => {
+              onApplyFrameDurations?.(fiveLensBeatPlan.recommendedFrameDurationsMs);
+              const firstMarker = fiveLensBeatPlan.beatMarkers[0];
+              const targetFrame = firstMarker ? frames[firstMarker.frameIndex] : frames[0];
+              if (targetFrame) onActiveFrameChange(targetFrame.id);
+              setNotice(
+                `5-Lens 박자 홀드 제안(${fiveLensBeatPlan.recommendedFrameDurationsMs.map((ms) => `${ms}ms`).join(", ")})을 준비했어요.`,
+              );
+            }}
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-accent/60 bg-raised px-2.5 text-xs font-semibold text-fg transition-[background-color,border-color,transform] duration-150 hover:bg-panel enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none"
+          >
+            박자 홀드 적용
+          </button>
+        </div>
+      ) : null}
       {notice ? <p className="px-1 pt-1 text-xs text-fg-2">{notice}</p> : null}
     </section>
   );

@@ -17,6 +17,11 @@ export const EPISODE_TELEMETRY_MEASUREMENT_NEEDED_TAG = "[측정 필요]" as con
 export const FIRST_EPISODE_OPENING_3CUT_MODE_LABEL_KO = "첫 1화 오프닝 3컷 설계 모드" as const;
 export const MEASURED_EPISODE_MODE_LABEL_KO = "열린 원고 실측 바인딩" as const;
 
+export function formatMeasurementNeededPlaceholder(metricLabelKo: string): string {
+  const cleaned = metricLabelKo.trim();
+  return cleaned ? `[측정 필요: ${cleaned}]` : EPISODE_TELEMETRY_MEASUREMENT_NEEDED_TAG;
+}
+
 export interface EpisodeTelemetryElementLike {
   readonly id?: string;
   readonly type: string;
@@ -113,6 +118,7 @@ export interface FreshIdeasEpisodeTelemetrySnapshot {
   readonly silentActionCutRatio: number | null;
   readonly silentActionCutPercent: number | null;
   readonly unmeasuredFields: readonly EpisodeTelemetryMetricKey[];
+  readonly measurementPlaceholdersKo: readonly string[];
   readonly metricsDisplayKo: EpisodeTelemetryMetricsDisplayKo;
   readonly badgeSummaryKo: string;
   readonly diagnosticNoteKo: string;
@@ -376,7 +382,7 @@ function extractCutsFromPageElements(
 
 function buildDiagnosticNoteKo(cutCount: number, avgChars: number | null, bg3dPct: number | null, silentPct: number | null): string {
   if (cutCount === 0) {
-    return `열린 원고에 배치된 컷이 없어(0컷) ${FIRST_EPISODE_OPENING_3CUT_MODE_LABEL_KO}로 전환했어요. 평균 대사·3D 배경 비율·무대사 액션 비율은 ${EPISODE_TELEMETRY_MEASUREMENT_NEEDED_TAG} 상태로 유지하며 임의 수치를 채우지 않아요.`;
+    return `열린 원고에 배치된 컷이 없어(0컷) ${FIRST_EPISODE_OPENING_3CUT_MODE_LABEL_KO}로 전환했어요. ${formatMeasurementNeededPlaceholder("평균 대사·3D 배경 비율·무대사 액션 비율")} 상태로 유지하며 임의 수치를 채우지 않아요.`;
   }
   const notes: string[] = [];
   if (avgChars !== null && avgChars >= 28) notes.push(`컷당 평균 대사(${avgChars}자)가 높은 편이라 말풍선 호흡 분리가 유리해요.`);
@@ -449,6 +455,13 @@ export function extractEpisodeTelemetryForFreshIdeas(
     averageDialogueCharsPerCut, bg3dCutRatio, bg3dCutPercent, silentActionCutRatio, silentActionCutPercent,
     unmeasuredFields: isEmptyDocument
       ? Object.freeze(["averageDialogueCharsPerCut", "bg3dCutRatio", "silentActionCutRatio"] as const)
+      : Object.freeze([] as const),
+    measurementPlaceholdersKo: isEmptyDocument
+      ? Object.freeze([
+          formatMeasurementNeededPlaceholder("컷당 평균 대사 글자 수(자/컷)"),
+          formatMeasurementNeededPlaceholder("3D 배경 적용 컷 비율(%)"),
+          formatMeasurementNeededPlaceholder("무대사 액션 컷 비율(%)"),
+        ])
       : Object.freeze([] as const),
     metricsDisplayKo, badgeSummaryKo,
     diagnosticNoteKo: buildDiagnosticNoteKo(cutCount, averageDialogueCharsPerCut, bg3dCutPercent, silentActionCutPercent),

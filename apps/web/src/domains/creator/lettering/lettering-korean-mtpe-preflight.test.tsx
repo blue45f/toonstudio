@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  loadFreshIdeasBridgeEnvelope,
+  resetFreshIdeasBridgeEnvelope,
+} from "../fresh-ideas/fresh-ideas-spark-pace-bridge";
 import type { EpisodeCutInput } from "../publishing-preflight-pro/platform-publishing-specs";
 import { StudioPublishingPreflightPanel } from "../publishing-preflight-pro/StudioPublishingPreflightPanel";
 import {
@@ -12,6 +16,11 @@ import {
 import { SOURCE_LOCALE } from "./studio-dialogue-source-locale";
 import { StudioDialogueReviewSection } from "./StudioDialogueReviewSection";
 import { StudioStoryEditorSurface } from "./StudioStoryEditorSurface";
+
+beforeEach(() => {
+  window.sessionStorage.clear();
+  resetFreshIdeasBridgeEnvelope();
+});
 
 afterEach(cleanup);
 
@@ -141,6 +150,17 @@ describe("Lettering · MTPE Review · Publishing Preflight × Korean Editorial G
 
     fireEvent.click(screen.getByTestId("ppf-ko-toggle-editorial-fix"));
     expect(screen.getByTestId("ppf-korean-lettering-status").textContent).toContain("통과");
+
+    // 390px 과밀 말풍선이 남아 있으므로 5-Lens 펀치업 브리지 전송 버튼이 노출되고 실제 Pace 핸드오프를 발행한다
+    fireEvent.click(screen.getByTestId("ppf-ko-send-fresh-ideas-punchup-btn"));
+    const envelope = loadFreshIdeasBridgeEnvelope();
+    expect(envelope.paceHandoff).not.toBeNull();
+    expect(envelope.paceHandoff?.bottleneckStageId).toBe("lettering");
+    expect(envelope.paceHandoff?.sourceContentKo).toContain("과밀 말풍선");
+    expect(screen.getByTestId("ppf-ko-fresh-ideas-punchup-notice").textContent).toContain(
+      "5-Lens 펀치업 브리지로 보냈어요",
+    );
+
     expect(auditDialogueReviewKoreanMtpe([], new Map()).improvableRowCount).toBe(0);
     expect(buildStoryEditorKoreanEditorialDrafts([], {}).actionableCount).toBe(0);
   });

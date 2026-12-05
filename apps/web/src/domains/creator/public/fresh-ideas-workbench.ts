@@ -148,6 +148,35 @@ export {
   type VersionShareBriefAndVoiceReport,
 } from "../fresh-ideas/studio-version-share-stage-handoff-brief";
 export {
+  recommendHighestRoiLens,
+  type FreshIdeasReviewFeedbackSignal,
+  type FreshIdeasRoiRecommendation,
+  type RoiMatchedSignalId,
+} from "../fresh-ideas/fresh-ideas-lenses-engine";
+export {
+  buildFrontendProductSpecSections,
+  buildWeb3dBlenderChoreographySections,
+  isTechnicalSpecChannelId,
+  type TechnicalSpecChannelId,
+} from "../fresh-ideas/fresh-ideas-spec-expansion";
+export {
+  FRESH_IDEAS_PREFS_KEY,
+  FRESH_IDEAS_PREFS_NAMESPACE,
+  freshIdeasUserPrefs,
+  type FreshIdeasUserPrefsRecord,
+} from "../fresh-ideas/fresh-ideas-user-prefs-repository";
+export {
+  buildCelFrameBeatPlanFromMotionSeed,
+  buildCelFrameSoundtrackBeatPlan,
+  buildMotionEpisodeFromStoryboardPacket,
+  consumePendingMotionTimelineSeed,
+  peekPendingMotionTimelineSeed,
+  stagePendingMotionTimelineSeed,
+  type CelFrameBeatMarker,
+  type CelFrameSoundtrackBeatPlan,
+  type PendingMotionTimelineSeedPayload,
+} from "../fresh-ideas/fresh-ideas-timeline-audio-bridge";
+export {
   buildCreativeConsensusPerspectivesAndEnergy,
   buildDivisionQueueEnergyAndPerspectives,
   type ConsensusMediationAndEnergyReport,
@@ -155,7 +184,6 @@ export {
   type DivisionEnergyAndPerspectivesReport,
   type DivisionTriagedTaskAction,
 } from "../fresh-ideas/studio-division-consensus-perspectives-energy";
-export type { FreshIdeasReviewFeedbackSignal } from "../fresh-ideas/fresh-ideas-lenses-engine";
 export {
   buildLayerMergeGateBriefAndPerspectives,
   buildOutsourcingSettlementPerspectivesAndVoice,

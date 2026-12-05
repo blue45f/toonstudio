@@ -132,6 +132,7 @@ const LOADER_CATEGORY_OVERRIDES: Readonly<Partial<Record<StudioEcosystemLoaderId
   "hybrid-sdf-clay-engine": "bg3d-dcc",
   "smart-mask-triplanar-engine": "bg3d-dcc",
   "story-find-replace-panel": "story-planning",
+  "fresh-ideas-workbench": "story-planning",
   "shot-grammar-floorplan-engine": "story-planning",
   "consistency-asset-strip": "story-planning",
   "story-three-view-workspace": "story-planning",

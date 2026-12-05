@@ -49,6 +49,7 @@ function renderPage() {
 }
 
 beforeEach(() => {
+  window.sessionStorage.clear();
   creatorClient.listChallenges.mockResolvedValue([ONGOING]);
   creatorClient.getChallenge.mockResolvedValue({ ...ONGOING, works: [] });
 });
@@ -56,6 +57,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  window.sessionStorage.clear();
 });
 
 describe("CreateChallengesPage", () => {
@@ -103,6 +105,40 @@ describe("CreateChallengesPage", () => {
     expect(within(remixBar).getByTestId("challenge-spark-studio-cta").getAttribute("href")).toBe(
       "/studio?challengeId=c1",
     );
+  });
+
+  it("챌린지 스파크를 5렌즈 시드로 전달하거나 스튜디오 CTA를 누르면 Konva 3·4컷 대본 시드를 즉시 예약한다", async () => {
+    renderPage();
+    const remixBar = await screen.findByTestId("challenge-spark-remix-bar");
+
+    fireEvent.click(within(remixBar).getByTestId("challenge-spark-cut-count-4"));
+    fireEvent.click(within(remixBar).getByTestId("challenge-spark-send-fresh-ideas-btn"));
+
+    const rawFourCut = window.sessionStorage.getItem("toonstudio:pending-script-seed");
+    expect(rawFourCut).not.toBeNull();
+    const parsedFourCut = JSON.parse(rawFourCut!) as {
+      readonly cutCount: number;
+      readonly dialogueCount: number;
+      readonly scriptText: string;
+    };
+    expect(parsedFourCut.cutCount).toBe(4);
+    expect(parsedFourCut.dialogueCount).toBeGreaterThanOrEqual(4);
+    expect(parsedFourCut.scriptText).toContain("[컷 4");
+
+    window.sessionStorage.removeItem("toonstudio:pending-script-seed");
+    fireEvent.click(within(remixBar).getByTestId("challenge-spark-cut-count-3"));
+    const studioCta = within(remixBar).getByTestId("challenge-spark-studio-cta");
+    studioCta.addEventListener("click", (event) => event.preventDefault());
+    fireEvent.click(studioCta);
+
+    const rawThreeCut = window.sessionStorage.getItem("toonstudio:pending-script-seed");
+    expect(rawThreeCut).not.toBeNull();
+    const parsedThreeCut = JSON.parse(rawThreeCut!) as {
+      readonly cutCount: number;
+      readonly scriptText: string;
+    };
+    expect(parsedThreeCut.cutCount).toBe(3);
+    expect(parsedThreeCut.scriptText).toContain("[컷 3");
   });
 
   it("참여작이 없으면 스튜디오 참여 행동을 함께 안내한다", async () => {

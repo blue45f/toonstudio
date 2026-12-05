@@ -33,6 +33,7 @@ import {
 import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import type { StudioExpandedEcosystemCommand } from "../shortcuts/studio-expanded-ecosystem-commands";
+import type { PageState } from "../studio-page-state";
 import { StudioExpandedEngineRealToolCard } from "./StudioExpandedEngineRealToolCard";
 import { StudioExpandedToolUiStage } from "./StudioExpandedToolUiStage";
 import {
@@ -69,6 +70,7 @@ export interface StudioExpandedToolRunnerHostProps {
   readonly projectId?: string;
   readonly onBack: () => void;
   readonly onCloseDrawer?: () => void;
+  readonly onCommitSeededCanvasPages?: (pages: readonly PageState[], summary: string) => void;
 }
 
 interface ErrorBoundaryProps {
@@ -503,6 +505,7 @@ export function StudioExpandedToolRunnerHost({
   projectId,
   onBack,
   onCloseDrawer,
+  onCommitSeededCanvasPages,
 }: StudioExpandedToolRunnerHostProps): ReactElement {
   const t = useT();
   const resolvedProjectId = resolveActiveExpandedProjectId(projectId);
@@ -616,6 +619,7 @@ export function StudioExpandedToolRunnerHost({
                 onBack={onBack}
                 onCloseDrawer={onCloseDrawer}
                 onActivity={activity.show}
+                onCommitSeededCanvasPages={onCommitSeededCanvasPages}
               />
               {activityNotice}
             </div>

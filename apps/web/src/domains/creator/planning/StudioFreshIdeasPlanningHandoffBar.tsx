@@ -15,7 +15,7 @@ import {
   type FreshIdeasPlanningUndoToken,
 } from "./fresh-ideas-planning-apply-bridge";
 import type { EpisodePlanWithSynopsis } from "./studio-episode-synopsis";
-import type { StudioProjectPlanningState } from "./studio-planning-store";
+import { readStudioProjectPlanning, type StudioProjectPlanningState } from "./studio-planning-store";
 import type { PlotrDocumentState } from "./plotr/plotr-types";
 import { loadPlotrDocumentSync, savePlotrDocument } from "./plotr/plotr-device-store";
 import {
@@ -190,7 +190,14 @@ export function StudioFreshIdeasPlanningHandoffBar({
             <a
               data-testid="story-planning-open-editor-handoff-link"
               href={freshIdeasEditorHandoffHref(projectId)}
-              onClick={() => handoffFreshIdeasScriptToEditor(window.sessionStorage, projectId, storySeedNotice.cutSeed.scriptText)}
+              onClick={() =>
+                handoffFreshIdeasScriptToEditor(
+                  window.sessionStorage,
+                  projectId,
+                  storySeedNotice.cutSeed.scriptText,
+                  { sourceLabelKo: `${storySeedNotice.sourceTitle} (${storySeedNotice.lensLabelKo})` },
+                )
+              }
               className={ACTION_BTN_SECONDARY}
             >
               {t("편집기 콘티로 열기", "Open in comic storyboard editor")}
@@ -225,10 +232,14 @@ export function StudioFreshIdeasPlanningHandoffBar({
                 const token = applyThreeCutPacketToProjectBeats({
                   storage: window.localStorage,
                   projectId,
+                  episodeId: targetPlan?.episodeId,
                   packet: storyboardPacketNotice,
                   eventTarget: window,
                 });
-                if (targetPlan) {
+                const refreshed = readStudioProjectPlanning(window.localStorage, projectId);
+                if (refreshed) {
+                  onReplacePlanningState(refreshed);
+                } else if (targetPlan) {
                   const cutTurningPoints = storyboardPacketNotice.cuts.map(
                     (c) => `${c.cutNumber}컷(${c.cameraShotCode}·${c.beatRoleKo}): ${c.dialogueDraftKo}`,
                   );
@@ -282,7 +293,18 @@ export function StudioFreshIdeasPlanningHandoffBar({
             <a
               data-testid="story-planning-open-packet-editor-link"
               href={freshIdeasEditorHandoffHref(projectId)}
-              onClick={() => handoffFreshIdeasScriptToEditor(window.sessionStorage, projectId, storyboardPacketNotice.scriptText)}
+              onClick={() =>
+                handoffFreshIdeasScriptToEditor(
+                  window.sessionStorage,
+                  projectId,
+                  storyboardPacketNotice.scriptText,
+                  {
+                    packetId: storyboardPacketNotice.packetId,
+                    sourceLabelKo: `${storyboardPacketNotice.sourceTitleKo} (${storyboardPacketNotice.lensIndexTag})`,
+                    cutCountOption: storyboardPacketNotice.cutCountOption,
+                  },
+                )
+              }
               className={ACTION_BTN_SECONDARY}
             >
               {t("편집기 콘티로 열기", "Open in comic storyboard editor")}

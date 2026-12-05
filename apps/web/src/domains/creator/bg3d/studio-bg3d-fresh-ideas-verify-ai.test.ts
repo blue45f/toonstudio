@@ -105,9 +105,13 @@ describe("studio-bg3d-fresh-ideas-verify-ai", () => {
     const { headerKo, remixes, cycleTimeBenchmark, weeklyEpisodeRoi } =
       generateBlenderWebtoonFreshIdeasRemix(input);
 
-    expect(headerKo).toContain("💡 Remix:");
+    expect(headerKo).toContain("Remix:");
+    expect(headerKo).not.toMatch(/[🔥📖📊✅🎯💡]/u);
     expect(headerKo).toContain(input.lightingPreset.nameKo);
     expect(remixes).toHaveLength(5);
+    for (const remix of remixes) {
+      expect(remix.badgeKo).not.toMatch(/[🔥📖📊✅🎯💡]/u);
+    }
     expect(remixes.map((r) => r.id)).toEqual([
       "contrarian-take",
       "personal-story-hook",

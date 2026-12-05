@@ -1,14 +1,22 @@
 // 창작 챌린지 — 진행 중 주제 카드(D-day) + 챌린지별 참여작 그리드 + 참여 3단계 안내.
 import { ArrowLeft, CalendarClock, FileSpreadsheet, LayoutGrid, Lightbulb, PenLine, Search, Share2, Trophy, Users } from "lucide-react";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { buildChallengesScheduleCsv } from "./challenges/challenge-schedule-csv";
-
 import { WorkGridSkeleton } from "./creator-community-ui";
 import { buildStudioHref } from "./creator-studio-links";
 import { ChallengeSparkRemixBar } from "./fresh-ideas/ChallengeSparkRemixBar";
 import { StudioPageIntro } from "./page-intro/StudioPageIntro";
+import {
+  buildThreeCutStoryboardSeedPacket,
+  deconstructFreshIdeasThesis,
+  generateFiveOrthogonalLenses,
+  ingestFreshIdeasSources,
+  stagePendingStudioScriptSeed,
+  type SparkToFreshIdeasHandoffPacket,
+  type StoryboardCutCountOption,
+} from "./public/fresh-ideas-bridges";
 import { SHOWCASE_HOME_PATH, showcaseChallengeHref } from "./publishing/showcase-links";
 import { ShowcaseRail } from "./publishing/ShowcaseRail";
 import {
@@ -151,12 +159,82 @@ function ChallengeListSkeleton() {
   );
 }
 
-function JoinFromStudioLink({ challenge }: { challenge: ChallengeSummary }) {
+function stageChallengeSparkScriptSeed(packet: SparkToFreshIdeasHandoffPacket): void {
+  const bundle = ingestFreshIdeasSources([
+    {
+      id: packet.handoffId,
+      title: packet.sourceTitleKo,
+      kind: "visual-diagram",
+      content: packet.sourceContentKo,
+    },
+  ]);
+  const deconstruction = deconstructFreshIdeasThesis(bundle);
+  const lenses = generateFiveOrthogonalLenses(bundle, deconstruction, {
+    preferredLensId: packet.recommendedCoreLensId,
+  });
+  const selectedLens = lenses[packet.recommendedLensIndex] ?? lenses[0]!;
+  const storyboard = buildThreeCutStoryboardSeedPacket({
+    lens: selectedLens,
+    sourceTitle: packet.challengeTitle,
+    cutCountOption: packet.recommendedCutCount,
+    register: "haeyo",
+  });
+  stagePendingStudioScriptSeed({
+    packetId: storyboard.packetId,
+    sourceLabelKo: `${packet.challengeTitle} · ${packet.moodLabelKo} (${packet.recommendedCutCount}컷 스파크)`,
+    scriptText: storyboard.scriptText,
+    cutCount: storyboard.canvasSeed.totalCutCount,
+    dialogueCount: storyboard.canvasSeed.totalDialogueCount,
+  });
+}
+
+function stageChallengeFallbackScriptSeed(
+  challenge: ChallengeSummary,
+  cutCount: StoryboardCutCountOption,
+): void {
+  const title = challenge.title.trim() || "주간 챌린지";
+  const theme = challenge.theme.trim() || title;
+  const bundle = ingestFreshIdeasSources([
+    {
+      id: `challenge-studio-${challenge.id}-${cutCount}c`,
+      title,
+      kind: "article",
+      content: `챌린지 주제: ${theme}`,
+    },
+  ]);
+  const deconstruction = deconstructFreshIdeasThesis(bundle);
+  const lenses = generateFiveOrthogonalLenses(bundle, deconstruction, {
+    preferredLensId: "personal-story-hook",
+  });
+  const selectedLens = lenses[1] ?? lenses[0]!;
+  const storyboard = buildThreeCutStoryboardSeedPacket({
+    lens: selectedLens,
+    sourceTitle: title,
+    cutCountOption: cutCount,
+    register: "haeyo",
+  });
+  stagePendingStudioScriptSeed({
+    packetId: storyboard.packetId,
+    sourceLabelKo: `${title} (${cutCount}컷 챌린지 시드)`,
+    scriptText: storyboard.scriptText,
+    cutCount: storyboard.canvasSeed.totalCutCount,
+    dialogueCount: storyboard.canvasSeed.totalDialogueCount,
+  });
+}
+
+function JoinFromStudioLink({
+  challenge,
+  onBeforeJoin,
+}: {
+  challenge: ChallengeSummary;
+  onBeforeJoin?: () => void;
+}) {
   const bt = useBilingual("CreateChallengesPage");
   return (
     <Link
       href={buildStudioHref({ challengeId: challenge.id })}
       data-no-sfx
+      onClick={onBeforeJoin}
       className={buttonClass({ size: "sm", variant: "solid", className: "min-h-11 gap-1.5" })}
     >
       <PenLine size={14} aria-hidden />
@@ -244,6 +322,39 @@ export function CreateChallengesPage() {
     ?? ongoing[0]
     ?? filteredChallenges[0]
     ?? null;
+  const stagedSparkKeyRef = useRef<string | null>(null);
+  const sparkContainerRef = useRef<HTMLDivElement | null>(null);
+
+  const handleSparkToFreshIdeas = (packet: SparkToFreshIdeasHandoffPacket) => {
+    stageChallengeSparkScriptSeed(packet);
+    stagedSparkKeyRef.current = `${packet.challengeId}:${packet.recommendedCutCount}`;
+  };
+
+  useEffect(() => {
+    const container = sparkContainerRef.current;
+    if (!container || !selected || selected.state === "ended") return;
+    const onCaptureStudioCta = (event: Event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      if (!target.closest('[data-testid="challenge-spark-studio-cta"]')) return;
+      const isFourCut = Boolean(
+        container.querySelector('[data-testid="challenge-spark-cut-count-4"][aria-pressed="true"]'),
+      );
+      const activeCutCount: StoryboardCutCountOption = isFourCut ? 4 : 3;
+      const nextKey = `${selected.id}:${activeCutCount}`;
+      if (stagedSparkKeyRef.current === nextKey) return;
+      stageChallengeFallbackScriptSeed(selected, activeCutCount);
+      stagedSparkKeyRef.current = nextKey;
+    };
+    container.addEventListener("click", onCaptureStudioCta, true);
+    return () => container.removeEventListener("click", onCaptureStudioCta, true);
+  }, [selected]);
+
+  const handleBeforeJoinFromStudio = (challenge: ChallengeSummary) => {
+    if (stagedSparkKeyRef.current?.startsWith(`${challenge.id}:`)) return;
+    stageChallengeFallbackScriptSeed(challenge, 3);
+    stagedSparkKeyRef.current = `${challenge.id}:3`;
+  };
 
   const select = (challenge: ChallengeSummary) => {
     const params = new URLSearchParams(searchParams);
@@ -427,7 +538,12 @@ export function CreateChallengesPage() {
                         actionLabel={bt("챌린지 보기", "View the challenge")}
                         className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11 gap-1.5" })}
                       />
-                      {selected.state === "ended" ? null : <JoinFromStudioLink challenge={selected} />}
+                      {selected.state === "ended" ? null : (
+                        <JoinFromStudioLink
+                          challenge={selected}
+                          onBeforeJoin={() => handleBeforeJoinFromStudio(selected)}
+                        />
+                      )}
                     </span>
                   </div>
                   {selected.theme ? (
@@ -435,7 +551,14 @@ export function CreateChallengesPage() {
                       {selected.theme}
                     </p>
                   ) : null}
-                  {selected.state !== "ended" ? <ChallengeSparkRemixBar challenge={selected} /> : null}
+                  {selected.state !== "ended" ? (
+                    <div ref={sparkContainerRef}>
+                      <ChallengeSparkRemixBar
+                        challenge={selected}
+                        onSendToFreshIdeas={handleSparkToFreshIdeas}
+                      />
+                    </div>
+                  ) : null}
                   <ChallengeEntries challenge={selected} />
                 </section>
               ) : null}

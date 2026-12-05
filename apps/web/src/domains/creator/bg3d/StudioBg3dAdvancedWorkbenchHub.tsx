@@ -544,6 +544,7 @@ export function StudioBg3dAdvancedWorkbenchHub({
             onInsertScenePrimitives={handleInsertScenePrimitives}
             onApplySceneCamera={proSuiteRuntime || onApplySceneCamera ? handleApplySceneCamera : undefined}
             onSyncSceneLineArt={handleSyncSceneLineArt}
+            proSuiteRuntime={proSuiteRuntime}
           />
         ) : null}
 

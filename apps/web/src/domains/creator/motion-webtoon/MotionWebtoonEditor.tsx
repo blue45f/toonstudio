@@ -11,10 +11,17 @@
 
 import { Clapperboard, Film, Play } from "lucide-react";
 import type { JSX } from "react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { VOICE_CHARACTER_PRESET_IDS, getVoiceCharacterPreset } from "@/shared/voice/voice-character-presets";
+
+import {
+  STUDIO_PENDING_MOTION_TIMELINE_SEED_EVENT,
+  consumePendingMotionTimelineSeed,
+  peekPendingMotionTimelineSeed,
+  type PendingMotionTimelineSeedPayload,
+} from "../fresh-ideas/fresh-ideas-timeline-audio-bridge";
 
 import { MotionWebtoonCaptionPanel } from "./MotionWebtoonCaptionPanel";
 import { MotionWebtoonEasingControl } from "./MotionWebtoonEasingControl";
@@ -137,12 +144,30 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
   const [sampleBackup, setSampleBackup] = useState<MotionEpisode | null>(null);
   const [bgmEnabled, setBgmEnabled] = useState(true);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
-  // 스튜디오 컷 가져오기 (JSON 붙여넣기) — 스튜디오 컷 목록 화면에서 직접
-  // 넘어오는 경로는 아직 없으므로, 컷 배열 JSON을 붙여넣어 변환한다.
+  // 스튜디오 5-Lens 콘티 패킷 1클릭 수신 + JSON 배열 붙여넣기 폴백
+  const [pendingMotionSeed, setPendingMotionSeed] = useState<PendingMotionTimelineSeedPayload | null>(() => peekPendingMotionTimelineSeed());
   const [studioImportJson, setStudioImportJson] = useState("");
   const [studioImportTitle, setStudioImportTitle] = useState("");
   const [studioImportError, setStudioImportError] = useState<string | null>(null);
   const [studioImportNotice, setStudioImportNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    setPendingMotionSeed(peekPendingMotionTimelineSeed());
+    const onSeedSync = () => setPendingMotionSeed(peekPendingMotionTimelineSeed());
+    window.addEventListener(STUDIO_PENDING_MOTION_TIMELINE_SEED_EVENT, onSeedSync);
+    return () => window.removeEventListener(STUDIO_PENDING_MOTION_TIMELINE_SEED_EVENT, onSeedSync);
+  }, []);
+
+  const importPendingMotionSeed = () => {
+    const consumed = consumePendingMotionTimelineSeed();
+    setPendingMotionSeed(null);
+    if (!consumed) return;
+    if (episode.cuts.length > 0) setSampleBackup(episode);
+    update(consumed.episode);
+    setSelectedCutId(consumed.episode.cuts[0]?.id ?? null);
+    setStudioImportError(null);
+    setStudioImportNotice(`5-Lens 콘티 패킷(${consumed.lensIndexTag} · ${consumed.lensAngleKo}) ${consumed.episode.cuts.length}컷과 SRT 자막을 바로 불러왔어요.`);
+  };
   const importStudioCuts = () => {
     let parsed: unknown;
     try {
@@ -379,6 +404,17 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
       {studioImportNotice && (
         <p className="mw-ai-notice" role="status">{studioImportNotice}</p>
       )}
+
+      {pendingMotionSeed ? (
+        <section role="status" aria-live="polite" data-testid="motion-webtoon-storyboard-seed-banner" className="mw-panel flex flex-wrap items-center justify-between gap-2 [word-break:keep-all]">
+          <p className="text-xs text-fg">
+            <strong>{pendingMotionSeed.sourceTitleKo}</strong> · {pendingMotionSeed.lensIndexTag} {pendingMotionSeed.lensAngleKo} ({pendingMotionSeed.episode.cuts.length}컷 · 총 {pendingMotionSeed.totalDurationSeconds}초 · SRT 자막 준비됨)
+          </p>
+          <button type="button" data-testid="motion-webtoon-import-5lens-seed-btn" className="mw-btn mw-btn-primary min-h-11" onClick={importPendingMotionSeed}>
+            스튜디오 5-Lens 콘티 패킷 바로 불러오기
+          </button>
+        </section>
+      ) : null}
 
       <details className="mw-panel" aria-label="스튜디오 컷 가져오기">
         <summary className="mw-panel-title">스튜디오 컷 가져오기</summary>

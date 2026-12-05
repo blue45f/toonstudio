@@ -1,0 +1,231 @@
+/**
+ * 스토리 에디터 양방향 역동기화(Live 2D Canvas -> 대본 · 페이스 보드 · Living Spec Diff 게이트)
+ * 및 예약 콘티 시드 다국어 리플로우 보존 헬퍼.
+ */
+import { publishStoryboardToPaceBoard } from "../fresh-ideas/fresh-ideas-spark-pace-bridge";
+import { enqueuePendingAiProposal } from "../planning/studio-story-living-spec-store";
+import type { StoryLivingSpecState } from "../planning/studio-story-living-spec-types";
+import {
+  LOCALE_TYPOGRAPHY_PROFILES,
+  type BubbleReflowLocale,
+} from "./multilingual-bubble-reflow-solver";
+import { reflowAndSnapPagesForLocale } from "./studio-bubble-multitail-reflow-sync";
+import type { DialoguePageLike } from "./studio-dialogue-batch";
+import type { PendingStudioScriptSeedPayload } from "./studio-pending-script-seed";
+import {
+  seedPanelsFromScript,
+  syncCanvasDialoguesBackToScript,
+  type BidirectionalSyncReport,
+  type ScriptPanelSeedBinding,
+  type SeededScriptCanvasResult,
+  type StoryDialogueMatch,
+} from "./studio-script-to-panels-seed";
+
+const STORY_LIVING_SPEC_UPDATED_EVENT = "toonstudio:story-living-spec-updated";
+
+function livingSpecStorageKey(projectId: string): string {
+  return `toonstudio:story-living-spec:v1:${encodeURIComponent(projectId.trim())}`;
+}
+
+export interface CanvasReverseSyncDispatchResult {
+  readonly syncReport: BidirectionalSyncReport;
+  readonly paceBoardPublished: boolean;
+  readonly livingSpecProposalEnqueued: boolean;
+  readonly statusMessageKo: string;
+}
+
+export function renderExcerptSegments(match: StoryDialogueMatch): {
+  readonly before: string;
+  readonly hit: string;
+  readonly after: string;
+} {
+  const windowStart = Math.max(0, match.start - 14);
+  const windowEnd = Math.min(match.fullText.length, match.end + 18);
+  const prefix = windowStart > 0 ? "…" : "";
+  const suffix = windowEnd < match.fullText.length ? "…" : "";
+  return {
+    before: `${prefix}${match.fullText.slice(windowStart, match.start)}`,
+    hit: match.fullText.slice(match.start, match.end),
+    after: `${match.fullText.slice(match.end, windowEnd)}${suffix}`,
+  };
+}
+
+/**
+ * 예약 콘티 시드(`PendingStudioScriptSeedPayload`)를 720px Konva 프레임·말풍선으로 시드하며,
+ * 다국어(`en | ja | es`) 또는 일본어 세로쓰기(`jaTategaki`) 설정이 있으면 리플로우·꼬리 재스냅까지 보존한다.
+ */
+export function seedPendingScriptWithLocaleReflow(
+  consumed: PendingStudioScriptSeedPayload,
+): {
+  readonly seeded: SeededScriptCanvasResult;
+  readonly appliedLocale: BubbleReflowLocale | null;
+  readonly statusMessageKo: string;
+} {
+  const baseSeeded = seedPanelsFromScript(consumed.scriptText, {
+    speakerAnchorPresetByCut: consumed.speakerAnchorPresetByCut,
+    cutsPerPage: consumed.cutCountOption,
+  });
+
+  const needsLocaleReflow =
+    (consumed.locale !== undefined && consumed.locale !== "ko") || consumed.jaTategaki === true;
+
+  if (!needsLocaleReflow) {
+    return {
+      seeded: baseSeeded,
+      appliedLocale: consumed.locale ?? null,
+      statusMessageKo: `${consumed.sourceLabelKo}에서 ${baseSeeded.totalCutCount}컷 프레임과 Konva 꼬리 스냅 말풍선 레이어 ${baseSeeded.totalDialogueCount}개를 주입했어요.`,
+    };
+  }
+
+  const targetLocale: BubbleReflowLocale = consumed.locale ?? "ja";
+  const jaTategaki = consumed.jaTategaki ?? targetLocale === "ja";
+  const reflowed = reflowAndSnapPagesForLocale(baseSeeded.pages, {
+    locale: targetLocale,
+    jaTategaki,
+    canvasWidth: 720,
+    simulateExpansionWhenUntranslated: false,
+  });
+
+  const mergedPages = reflowed.pages.map((page, idx) => ({
+    ...page,
+    canvasH: baseSeeded.pages[idx]?.canvasH ?? 1280,
+  }));
+
+  const seeded: SeededScriptCanvasResult = {
+    ...baseSeeded,
+    pages: mergedPages,
+  };
+  const labelKo = LOCALE_TYPOGRAPHY_PROFILES[targetLocale].labelKo;
+  return {
+    seeded,
+    appliedLocale: targetLocale,
+    statusMessageKo: `${consumed.sourceLabelKo}에서 ${seeded.totalCutCount}컷 프레임·말풍선 ${seeded.totalDialogueCount}개를 ${labelKo}${jaTategaki ? "(세로쓰기)" : ""} 리플로우로 주입했어요.`,
+  };
+}
+
+function enqueueCanvasReverseSyncLivingSpecProposal(params: {
+  readonly projectId: string;
+  readonly sourceLabelKo: string;
+  readonly updatedScript: string;
+  readonly updatedLineCount: number;
+  readonly cutCount: number;
+  readonly storage: Storage | null;
+}): boolean {
+  const { storage, projectId } = params;
+  if (!storage || !projectId.trim()) return false;
+  const key = livingSpecStorageKey(projectId);
+  try {
+    const raw = storage.getItem(key);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw) as {
+      readonly schemaVersion?: number;
+      readonly projectId?: string;
+      readonly state?: StoryLivingSpecState;
+      readonly cutApprovals?: Readonly<Record<string, unknown>>;
+    } | null;
+    if (!parsed?.state || parsed.projectId !== projectId) return false;
+
+    const now = new Date().toISOString();
+    const targetNode = parsed.state.nodes[0];
+    const dialogueLines = params.updatedScript
+      .split(/\n+/u)
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0 && !line.startsWith("[컷"))
+      .slice(0, 8);
+    const nextState = enqueuePendingAiProposal(parsed.state, {
+      targetEntityId: targetNode?.key ?? "EP-01",
+      op: targetNode ? "update" : "create",
+      source: "cross_doc_sync",
+      title: `2D 캔버스 대사 역동기화 (${params.updatedLineCount}건 수정)`,
+      rationale: `${params.sourceLabelKo}의 캔버스 말풍선 수정 ${params.updatedLineCount}건(${params.cutCount}컷)을 리빙 스펙 검토 큐에 비파괴 제안으로 올렸어요.`,
+      proposedSnapshot: {
+        title: targetNode?.title ?? params.sourceLabelKo,
+        summary: params.updatedScript.slice(0, 600),
+        dialogueLines,
+      },
+      createdAt: now,
+    });
+    const nextRecord = {
+      schemaVersion: 1,
+      projectId,
+      state: nextState,
+      cutApprovals: parsed.cutApprovals ?? {},
+      updatedAt: now,
+    };
+    storage.setItem(key, JSON.stringify(nextRecord));
+    if (typeof window !== "undefined" && typeof window.dispatchEvent === "function") {
+      window.dispatchEvent(new CustomEvent(STORY_LIVING_SPEC_UPDATED_EVENT, { detail: nextRecord }));
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * 2D 캔버스 말풍선 수정 내용을 대본으로 역동기화하고, 선택 시 페이스 보드·리빙 스펙 Diff 큐에도 비파괴 스냅샷을 발행한다.
+ */
+export function runCanvasToScriptReverseSync(params: {
+  readonly scriptDraft: string;
+  readonly pages: readonly DialoguePageLike[];
+  readonly bindings: readonly ScriptPanelSeedBinding[];
+  readonly publishToPlanningSpec: boolean;
+  readonly projectId?: string;
+  readonly sourceLabelKo?: string;
+  readonly packetId?: string;
+  readonly storage?: Storage | null;
+}): CanvasReverseSyncDispatchResult {
+  const syncReport = syncCanvasDialoguesBackToScript(
+    params.scriptDraft,
+    params.pages,
+    params.bindings,
+  );
+
+  let paceBoardPublished = false;
+  let livingSpecProposalEnqueued = false;
+
+  if (params.publishToPlanningSpec) {
+    const cutOption: 3 | 4 = params.bindings.length >= 4 ? 4 : 3;
+    const sourceTitle = params.sourceLabelKo?.trim() || "열린 2D 캔버스 역동기화";
+    publishStoryboardToPaceBoard({
+      packetId: params.packetId?.trim() || `canvas-sync-${Date.now().toString(36)}`,
+      sourceTitle,
+      cutCount: cutOption,
+      lensIndexTag: "SYNC",
+      lensLabelKo: "캔버스 대사 역동기화",
+      lensLabelEn: "Canvas Dialogue Reverse Sync",
+      applied: false,
+      createdAtIso: new Date().toISOString(),
+    });
+    paceBoardPublished = true;
+
+    const targetStorage =
+      params.storage !== undefined
+        ? params.storage
+        : typeof window !== "undefined"
+          ? window.localStorage
+          : null;
+    if (params.projectId) {
+      livingSpecProposalEnqueued = enqueueCanvasReverseSyncLivingSpecProposal({
+        projectId: params.projectId,
+        sourceLabelKo: sourceTitle,
+        updatedScript: syncReport.updatedScript,
+        updatedLineCount: syncReport.updatedLineCount,
+        cutCount: params.bindings.length,
+        storage: targetStorage,
+      });
+    }
+  }
+
+  const extraNotes: string[] = [];
+  if (paceBoardPublished) extraNotes.push("페이스 보드 동기화");
+  if (livingSpecProposalEnqueued) extraNotes.push("리빙 스펙 Diff 제안 등록");
+  const suffix = extraNotes.length > 0 ? ` · ${extraNotes.join(" + ")}` : "";
+
+  return {
+    syncReport,
+    paceBoardPublished,
+    livingSpecProposalEnqueued,
+    statusMessageKo: `캔버스 대사 변경 ${syncReport.updatedLineCount}건을 대본에 역동기화했어요 (유지 ${syncReport.preservedUnchangedCount}건${suffix}).`,
+  };
+}

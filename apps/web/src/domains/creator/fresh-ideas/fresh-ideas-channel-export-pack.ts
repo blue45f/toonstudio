@@ -130,7 +130,9 @@ export function extractStandaloneChannelCards(
   if (
     draft.channelId !== "ig-carousel" &&
     draft.channelId !== "x-threads" &&
-    draft.channelId !== "shorts-reels-60s"
+    draft.channelId !== "shorts-reels-60s" &&
+    draft.channelId !== "frontend-product-spec" &&
+    draft.channelId !== "web3d-blender-choreography"
   ) {
     return Object.freeze([]);
   }
@@ -142,10 +144,13 @@ export function extractStandaloneChannelCards(
       .map((sec, index) => {
         const masked = apply(sec);
         const labelMatch =
-          /^(슬라이드\s*[\d-]+\s*\([^)]+\)|[1-9]\/|\[\d{2}:\d{2}-\d{2}:\d{2}[^\]]*\])/u.exec(
+          /^(슬라이드\s*[\d-]+\s*\([^)]+\)|[1-9]\/|\[\d{2}:\d{2}-\d{2}:\d{2}[^\]]*\]|\[[^\]]{2,44}\])/u.exec(
             masked.trim(),
           );
-        const badgeKo = labelMatch ? labelMatch[1]!.replace(/\/$/u, "번 카드") : `섹션 ${index + 1}`;
+        const rawBadge = labelMatch ? labelMatch[1]!.replace(/\/$/u, "번 카드") : `섹션 ${index + 1}`;
+        const badgeKo = rawBadge.startsWith("[") && rawBadge.endsWith("]") && !/^\[\d{2}:\d{2}/u.test(rawBadge)
+          ? rawBadge.slice(1, -1).trim()
+          : rawBadge;
         return Object.freeze({
           index,
           badgeKo,

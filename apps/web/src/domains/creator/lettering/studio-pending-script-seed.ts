@@ -5,6 +5,7 @@
  * 3·4컷 콘티 대본과 컷별 화자 꼬리 앵커 프리셋을 스토리 에디터(`StudioStoryEditorFindReplace`)
  * 말풍선 레이어로 손실 없이 전달한다.
  */
+import type { BubbleReflowLocale } from "./multilingual-bubble-reflow-solver";
 import type { SpeakerAnchorPreset } from "./studio-bubble-viewport-tail-snap";
 
 export const STUDIO_PENDING_SCRIPT_SEED_KEY = "toonstudio:pending-script-seed";
@@ -18,9 +19,14 @@ export interface PendingStudioScriptSeedPayload {
   readonly dialogueCount: number;
   readonly stagedAtIso: string;
   readonly speakerAnchorPresetByCut?: Readonly<Record<number, SpeakerAnchorPreset>>;
+  readonly locale?: BubbleReflowLocale;
+  readonly jaTategaki?: boolean;
+  readonly cutCountOption?: 3 | 4;
 }
 
 let memoryFallbackSeed: PendingStudioScriptSeedPayload | null = null;
+
+const VALID_LOCALES = new Set<string>(["ko", "en", "ja", "es"]);
 
 const VALID_PRESETS = new Set<string>([
   "dialogue-alternating",
@@ -29,6 +35,14 @@ const VALID_PRESETS = new Set<string>([
   "right",
   "chorus-dual",
 ]);
+
+function sanitizeLocale(raw: unknown): BubbleReflowLocale | undefined {
+  return typeof raw === "string" && VALID_LOCALES.has(raw) ? (raw as BubbleReflowLocale) : undefined;
+}
+
+function sanitizeCutCountOption(raw: unknown): 3 | 4 | undefined {
+  return raw === 3 || raw === 4 ? raw : undefined;
+}
 
 function sanitizePresetMap(
   raw: unknown,
@@ -75,6 +89,14 @@ export function stagePendingStudioScriptSeed(
   storage?: Storage | null,
 ): PendingStudioScriptSeedPayload {
   const sanitizedPresets = sanitizePresetMap(input.speakerAnchorPresetByCut);
+  const sanitizedLocale = sanitizeLocale(input.locale);
+  const sanitizedCutCountOption = sanitizeCutCountOption(input.cutCountOption);
+  const sanitizedJaTategaki =
+    typeof input.jaTategaki === "boolean"
+      ? input.jaTategaki
+      : sanitizedLocale === "ja"
+        ? true
+        : undefined;
   const payload: PendingStudioScriptSeedPayload = Object.freeze({
     packetId: input.packetId.trim() || "conti-seed",
     sourceLabelKo: input.sourceLabelKo.trim() || "리믹스 콘티 시드",
@@ -83,6 +105,9 @@ export function stagePendingStudioScriptSeed(
     dialogueCount: Math.max(0, Math.floor(input.dialogueCount)),
     stagedAtIso: input.stagedAtIso ?? new Date().toISOString(),
     ...(sanitizedPresets ? { speakerAnchorPresetByCut: sanitizedPresets } : {}),
+    ...(sanitizedLocale ? { locale: sanitizedLocale } : {}),
+    ...(sanitizedJaTategaki !== undefined ? { jaTategaki: sanitizedJaTategaki } : {}),
+    ...(sanitizedCutCountOption ? { cutCountOption: sanitizedCutCountOption } : {}),
   });
 
   memoryFallbackSeed = payload;
@@ -109,12 +134,29 @@ export function peekPendingStudioScriptSeed(
     if (raw) {
       const parsed: unknown = JSON.parse(raw);
       if (isValidPayload(parsed)) {
-        const sanitizedPresets = sanitizePresetMap(
-          (parsed as { speakerAnchorPresetByCut?: unknown }).speakerAnchorPresetByCut,
-        );
-        return sanitizedPresets
-          ? { ...parsed, speakerAnchorPresetByCut: sanitizedPresets }
-          : parsed;
+        const rawRec = parsed as {
+          speakerAnchorPresetByCut?: unknown;
+          locale?: unknown;
+          jaTategaki?: unknown;
+          cutCountOption?: unknown;
+        };
+        const sanitizedPresets = sanitizePresetMap(rawRec.speakerAnchorPresetByCut);
+        const sanitizedLocale = sanitizeLocale(rawRec.locale);
+        const sanitizedCutCountOption = sanitizeCutCountOption(rawRec.cutCountOption);
+        const sanitizedJaTategaki =
+          typeof rawRec.jaTategaki === "boolean" ? rawRec.jaTategaki : undefined;
+        return {
+          packetId: parsed.packetId,
+          sourceLabelKo: parsed.sourceLabelKo,
+          scriptText: parsed.scriptText,
+          cutCount: parsed.cutCount,
+          dialogueCount: parsed.dialogueCount,
+          stagedAtIso: parsed.stagedAtIso,
+          ...(sanitizedPresets ? { speakerAnchorPresetByCut: sanitizedPresets } : {}),
+          ...(sanitizedLocale ? { locale: sanitizedLocale } : {}),
+          ...(sanitizedJaTategaki !== undefined ? { jaTategaki: sanitizedJaTategaki } : {}),
+          ...(sanitizedCutCountOption ? { cutCountOption: sanitizedCutCountOption } : {}),
+        };
       }
     }
   } catch {

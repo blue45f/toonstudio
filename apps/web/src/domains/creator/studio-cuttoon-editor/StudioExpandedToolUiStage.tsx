@@ -16,6 +16,8 @@ import type { Studio3dHeadMixerPanelProps } from "../character-shaper/Studio3dHe
 import type { StudioBodyRatioMatrixPadProps } from "../character-shaper/StudioBodyRatioMatrixPad";
 import type { StudioCharacterInlineQuickBarProps } from "../comic/StudioCharacterInlineQuickBar";
 import type { StudioPanelKnifeControlSectionProps } from "../comic/StudioPanelKnifeControlSection";
+import type { StudioFreshIdeasV2WorkbenchCardProps } from "../fresh-ideas/StudioFreshIdeasV2WorkbenchCard";
+import type { FreshIdeasThreeCutStoryboardPacket } from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
 import type { StudioAdjustmentLayerInspectorProps } from "../layer/StudioAdjustmentLayerInspector";
 import type { StudioBlendIfPanelProps } from "../layer/StudioBlendIfPanel";
 import type { StudioParametricEmotionBubblePanelProps } from "../lettering/StudioParametricEmotionBubblePanel";
@@ -33,10 +35,13 @@ import type { StudioUnified3dStageShellProps } from "../studio-3d-ui/StudioUnifi
 import type { StudioOnCanvasMeshWarpOverlayProps } from "../transform/StudioOnCanvasMeshWarpOverlay";
 import type { StudioHandPoseTrianglePadProps } from "../vrm/StudioHandPoseTrianglePad";
 import type { StudioSurfaceBoundStrokeControlsProps } from "../vrm/StudioSurfaceBoundStrokeControls";
+import type { PageState } from "../studio-page-state";
 import type { StudioConsistencyAssetStripProps } from "./StudioConsistencyAssetStrip";
 import type { StudioExpandedShadingOpenCardProps } from "./StudioExpandedShadingOpenCard";
 import type { StudioSelectionContextPromptBarProps } from "./StudioSelectionContextPromptBar";
 import type { StudioEcosystemLoaderId } from "./studio-ecosystem-lazy-registry";
+import { useStudioLiveCanvasBridge } from "./studio-live-canvas-bridge-context";
+import { mergeSeededDialoguePagesIntoLiveCanvasPages } from "./studio-seeded-canvas-pages-merge";
 import {
   STUDIO_CANVAS_ZONES,
   STUDIO_STORY_LIVING_SPEC_UPDATED_EVENT,
@@ -83,6 +88,8 @@ export interface StudioExpandedToolUiStageProps {
   readonly onBack: () => void;
   readonly onCloseDrawer?: () => void;
   readonly onActivity: (message: string) => void;
+  /** 열린 2D Konva 캔버스 페이지에 시드·수정된 프레임 및 다중 꼬리 말풍선을 실행취소 지원 단일 커밋으로 반영한다. */
+  readonly onCommitSeededCanvasPages?: (pages: readonly PageState[], summary: string) => void;
 }
 
 const CHIP_BTN = "min-h-11 rounded-lg border px-2.5 text-xs font-medium transition-colors";
@@ -97,14 +104,17 @@ export function StudioExpandedToolUiStage({
   onBack,
   onActivity,
   onCloseDrawer,
+  onCommitSeededCanvasPages,
 }: StudioExpandedToolUiStageProps): ReactElement | null {
   const documentGuide = useStudioDocumentGuide();
+  const liveCanvas = useStudioLiveCanvasBridge();
   const bt = useBilingual("StudioExpandedToolUiStage");
   const t = useT();
-  const resolvedProjectId = resolveActiveExpandedProjectId(projectId);
+  const resolvedProjectId = resolveActiveExpandedProjectId(projectId ?? liveCanvas?.projectId);
   const [workspace, setWorkspace] = useState<StudioExpandedLiveWorkspaceState>(() => readExpandedLiveWorkspace(resolvedProjectId));
   const [dialoguePages, setDialoguePages] = useState(() => readDialoguePagesFromLivePlanning(resolvedProjectId));
   const [storyRecord, setStoryRecord] = useState(() => readProjectStoryLivingSpecRecord(resolvedProjectId));
+  const [latestFreshIdeasPacket, setLatestFreshIdeasPacket] = useState<FreshIdeasThreeCutStoryboardPacket | null>(null);
 
   const [lightBall, setLightBall] = useState(createSampleLightBallState);
   const [knifeFrame, setKnifeFrame] = useState(createSampleKnifeFrame);
@@ -164,6 +174,27 @@ export function StudioExpandedToolUiStage({
   ) => {
     setWorkspace(dispatchCanvasZoneDragTransfer(resolvedProjectId, { ...item, fromZone, toZone }));
     onActivity(`${item.label} 항목을 4구역 드래그 브리지로 전송했어요.`);
+  };
+
+  const commitSeededPagesToCanvas = (
+    incomingPages: StudioStoryEditorFindReplaceProps["pages"],
+    summaryKo: string,
+  ): boolean => {
+    const baseCanvasPages = liveCanvas?.pages ?? [];
+    const targetPageId = liveCanvas?.currentPageId ?? baseCanvasPages[0]?.id ?? "page-1";
+    const mergedPages = mergeSeededDialoguePagesIntoLiveCanvasPages(
+      baseCanvasPages,
+      targetPageId,
+      incomingPages,
+    );
+    if (onCommitSeededCanvasPages) {
+      onCommitSeededCanvasPages(mergedPages, summaryKo);
+      return true;
+    }
+    if (liveCanvas) {
+      return liveCanvas.commitPages(mergedPages);
+    }
+    return false;
   };
 
   switch (loaderId) {
@@ -323,21 +354,87 @@ export function StudioExpandedToolUiStage({
         onActivity,
         ...(onCloseDrawer ? { onCloseDrawer } : {}),
       });
-    case "story-find-replace-panel":
+    case "story-find-replace-panel": {
+      const activeDialoguePages =
+        liveCanvas && liveCanvas.pages.length > 0 ? liveCanvas.pages : dialoguePages;
+      const activePageId = liveCanvas?.currentPageId ?? activeDialoguePages[0]?.id ?? "page-1";
       return renderModuleComponent<StudioStoryEditorFindReplaceProps>(loadedModule, primaryExportName, {
-        pages: dialoguePages,
-        currentPageId: dialoguePages[0]?.id ?? "page-1",
+        pages: activeDialoguePages,
+        currentPageId: activePageId,
+        projectId: resolvedProjectId,
         onApplyPages: (nextPages, summary) => {
+          const summaryKo = `대사 ${summary.replacedCount}건을 열린 캔버스와 기획 스토어에 반영했어요.`;
+          const committedLive = commitSeededPagesToCanvas(nextPages, summaryKo);
           setWorkspace(commitDialoguePagesToLivePlanning(resolvedProjectId, nextPages, summary.replacedCount));
           setDialoguePages(nextPages);
-          onActivity(`대사 ${summary.replacedCount}건을 에피소드 기획·대사 실스토어에 반영했어요.`);
+          onActivity(
+            committedLive
+              ? summaryKo
+              : `대사 ${summary.replacedCount}건을 에피소드 기획·대사 실스토어에 반영했어요.`,
+          );
         },
         onSeedFromScript: (seeded) => {
+          const summaryKo = `대본에서 ${seeded.totalCutCount}컷 프레임·Konva 꼬리 스냅 말풍선 ${seeded.totalDialogueCount}개를 열린 캔버스에 주입했어요.`;
+          const committedLive = commitSeededPagesToCanvas(seeded.pages, summaryKo);
           setWorkspace(commitDialoguePagesToLivePlanning(resolvedProjectId, seeded.pages, seeded.totalDialogueCount));
           setDialoguePages(seeded.pages);
-          onActivity(`대본에서 ${seeded.totalCutCount}컷 프레임·Konva 꼬리 스냅 말풍선 ${seeded.totalDialogueCount}건을 실스토어에 시드했어요.`);
+          onActivity(
+            committedLive
+              ? summaryKo
+              : `대본에서 ${seeded.totalCutCount}컷 프레임·Konva 꼬리 스냅 말풍선 ${seeded.totalDialogueCount}건을 실스토어에 시드했어요.`,
+          );
+        },
+        onCanvasReverseSync: (report) => {
+          onActivity(report.statusMessageKo);
         },
       });
+    }
+    case "fresh-ideas-workbench": {
+      const liveTitleKo = liveCanvas?.documentTitleKo?.trim() || "현재 열린 원고";
+      const hasLivePages = Boolean(liveCanvas && liveCanvas.pages.length > 0);
+      const telemetrySource = hasLivePages
+        ? { episodeTitleKo: liveTitleKo, pages: liveCanvas!.pages }
+        : { episodeTitleKo: liveTitleKo, pages: [] };
+      return (
+        <div className="space-y-3" data-testid="expanded-fresh-ideas-workbench-stage">
+          {renderModuleComponent<StudioFreshIdeasV2WorkbenchCardProps>(loadedModule, primaryExportName, {
+            sourceTitle: liveTitleKo,
+            sourceSummaryKo: hasLivePages
+              ? `열린 2D 캔버스 ${liveCanvas!.pages.length}페이지의 실제 컷·대사 밀도·3D 배경 비율을 바탕으로 5대 각도 장면과 3·4컷 콘티를 설계해요.`
+              : "현재 열린 원고에서 5대 각도 장면 리믹스와 3·4컷 Konva 말풍선 콘티를 바로 설계해요.",
+            episodeTelemetrySource: telemetrySource,
+            onCreateStoryboardSeedPacket: (packet) => {
+              setLatestFreshIdeasPacket(packet);
+              onActivity(packet.summaryKo);
+            },
+          })}
+          {latestFreshIdeasPacket ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent bg-raised px-3 py-2 text-xs text-fg">
+              <span className="min-w-0 flex-1 font-medium">
+                생성된 {latestFreshIdeasPacket.cutCountOption}컷 콘티 ({latestFreshIdeasPacket.lensIndexTag} ·{" "}
+                {latestFreshIdeasPacket.v3LensAngleKo})를 열린 2D 캔버스에 바로 반영할 수 있어요.
+              </span>
+              <button
+                type="button"
+                data-testid="expanded-fresh-ideas-commit-canvas-btn"
+                onClick={() => {
+                  const summaryKo = `${latestFreshIdeasPacket.cutCountOption}컷 콘티 프레임·말풍선 레이어(${latestFreshIdeasPacket.canvasSeed.totalDialogueCount}개)를 열린 캔버스에 주입했어요.`;
+                  const committed = commitSeededPagesToCanvas(latestFreshIdeasPacket.canvasSeed.pages, summaryKo);
+                  onActivity(
+                    committed
+                      ? summaryKo
+                      : `${latestFreshIdeasPacket.cutCountOption}컷 콘티를 작업 사본에 보관했어요.`,
+                  );
+                }}
+                className="inline-flex min-h-11 shrink-0 items-center rounded-lg bg-accent px-3 text-xs font-semibold text-on-accent transition-[background-color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                캔버스 말풍선 레이어 즉시 주입
+              </button>
+            </div>
+          ) : null}
+        </div>
+      );
+    }
     case "story-three-view-workspace":
       return renderModuleComponent<StudioStoryThreeViewWorkspaceProps>(loadedModule, primaryExportName, {
         state: storyRecord.state,

@@ -1,4 +1,4 @@
-import { Lightbulb, Upload } from "lucide-react";
+import { Lightbulb, Layers, Upload } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
@@ -9,6 +9,7 @@ import { PurposeHeader } from "@/shared/components/layout/PurposeHeader";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n";
+import { buildThreeCutRemixBlueprint } from "@/shared/lib/title-to-three-cut-remix-bridge";
 import { cn } from "@/shared/lib/utils";
 import {
   DEFAULT_WEBTOON_ONBOARDING_SELECTION, createStudioWebtoonOnboardingProfile,
@@ -30,6 +31,8 @@ import {
   studioCreateLaneForStartPoint, studioCreateLaneSpec, type StudioCreateLane,
 } from "../studio-create-lane";
 import { buildStudioModeLaunchHref, resolveStudioModeCreationPlan } from "../studio-mode-creation-plan";
+import { publishSparkHandoffToFreshIdeas } from "../fresh-ideas/fresh-ideas-spark-pace-bridge";
+import { stagePendingStudioScriptSeed } from "../lettering/studio-pending-script-seed";
 import { createStudioProjectWithInitialDocument, reuseOrCreateStudioProjectWithInitialDocument } from "../studio-project-creation";
 import { STUDIO_PROJECT_CREATE_TEMPLATES } from "../save-first/studio-project-create-options";
 import { ensureStudioSaveProfile } from "../save-first/studio-save-profile";
@@ -70,6 +73,15 @@ export function StudioModeProjectCreatePage() {
   const savedDraft = useMemo(() => readStudioCreateSessionDraft(sessionKey), [sessionKey]);
   const locale = useI18n((state) => state.lang) === "ko" ? "ko" : "en";
   const rawPresetParam = searchParams.get("preset");
+  const isThreeCutRemix = searchParams.get("template") === "three-cut-remix";
+  const remixGenreParam = searchParams.get("genre")?.trim() || "드라마";
+  const remixRefSlugParam = searchParams.get("refSlug")?.trim() || "";
+  const threeCutRemixBlueprint = useMemo(
+    () => (isThreeCutRemix
+      ? buildThreeCutRemixBlueprint({ slug: remixRefSlugParam || "original-remix", genres: [remixGenreParam] })
+      : null),
+    [isThreeCutRemix, remixGenreParam, remixRefSlugParam],
+  );
   const initialPreset = findGuidedGenreStarter(rawPresetParam);
   // /create 프리셋 카드가 preset=webtoon-standard처럼 형식 템플릿 id를
   // 넘기면 템플릿 선택으로 받아들인다. 장르 프리셋·?template=이 우선한다.
@@ -77,7 +89,9 @@ export function StudioModeProjectCreatePage() {
     ?? initialPreset?.templateId
     ?? studioProjectFormatTemplateId(rawPresetParam);
   const requestedSelection = webtoonOnboardingSelectionFromSearchParams(searchParams);
-  const initialFormatId = requestedFormat(searchParams.get("format"), searchParams.get("kind"), requestedTemplateId, rawPresetParam);
+  const initialFormatId = isThreeCutRemix
+    ? "vertical-webtoon"
+    : requestedFormat(searchParams.get("format"), searchParams.get("kind"), requestedTemplateId, rawPresetParam);
   const initialFormat = studioProjectFormatProfile(initialFormatId);
   const initialAuxiliary = requestedAuxiliary(searchParams.get("format"), searchParams.get("kind"), requestedTemplateId);
   const normalizedTemplateId = normalizedRequestedTemplate(initialFormatId, requestedTemplateId);
@@ -94,8 +108,9 @@ export function StudioModeProjectCreatePage() {
   );
   const [templateId, setTemplateId] = useState(() => savedDraft?.templateId ?? initialSelectedTemplateId);
   const requestedTitle = normalizeStudioProjectTitleDraft(searchParams.get("title"));
-  const [title, setTitle] = useState(() => savedDraft?.title ?? requestedTitle ?? (initialAuxiliary ? bt(initialAuxiliary.defaultTitleKo, initialAuxiliary.defaultTitleEn) : bt(initialFormat.defaultTitleKo, initialFormat.defaultTitleEn)));
-  const [titleEdited, setTitleEdited] = useState(() => savedDraft?.titleEdited ?? (requestedTitle !== null));
+  const remixDefaultTitle = threeCutRemixBlueprint ? `${threeCutRemixBlueprint.primaryGenre} 3컷 리믹스` : null;
+  const [title, setTitle] = useState(() => savedDraft?.title ?? requestedTitle ?? remixDefaultTitle ?? (initialAuxiliary ? bt(initialAuxiliary.defaultTitleKo, initialAuxiliary.defaultTitleEn) : bt(initialFormat.defaultTitleKo, initialFormat.defaultTitleEn)));
+  const [titleEdited, setTitleEdited] = useState(() => savedDraft?.titleEdited ?? (requestedTitle !== null || remixDefaultTitle !== null));
   const requestedStart = requestedStartPoint(searchParams.get("start"));
   const entryLane = resolveStudioCreateLane(searchParams);
   const explicitEntryLane = studioCreateExplicitLane(searchParams);
@@ -338,6 +353,21 @@ export function StudioModeProjectCreatePage() {
         target: window,
       });
 
+      if (threeCutRemixBlueprint) {
+        const presetId = rawPresetParam?.trim() || threeCutRemixBlueprint.templateId;
+        const scriptText = threeCutRemixBlueprint.panels.map((p) => `[컷 ${p.index} - ${p.roleKo} · ${p.cameraHintKo}]\n주인공: ${normalizedTitle} ${p.roleKo} 대사 초안`).join("\n\n");
+        stagePendingStudioScriptSeed({ packetId: `remix-${threeCutRemixBlueprint.sourceSlug}-${presetId}`, sourceLabelKo: `${threeCutRemixBlueprint.templateNameKo} (${threeCutRemixBlueprint.sourceSlug})`, scriptText, cutCount: 3, dialogueCount: 3, locale: "ko", cutCountOption: 3 });
+        const moodId = presetId === "romance-beat" ? "flutter" : presetId === "slice-of-life" ? "afterglow" : "tension";
+        const lensCfg = presetId === "romance-beat" ? { id: "personal-story-hook" as const, index: 1 } : presetId === "mystery-reveal" ? { id: "what-they-missed" as const, index: 4 } : { id: "contrarian-take" as const, index: 0 };
+        publishSparkHandoffToFreshIdeas({
+          handoffId: `remix-${threeCutRemixBlueprint.sourceSlug}-${presetId}`, challengeId: `remix-${threeCutRemixBlueprint.sourceSlug}`, challengeTitle: normalizedTitle,
+          challengeTheme: `${threeCutRemixBlueprint.primaryGenre} · ${threeCutRemixBlueprint.templateNameKo}`, moodId, moodLabelKo: threeCutRemixBlueprint.primaryGenre, moodLabelEn: presetId,
+          cameraLabelKo: threeCutRemixBlueprint.panels[0].cameraHintKo, cameraLabelEn: presetId, ratioLabelKo: "800px 세로 3컷", seed: 3,
+          sourceTitleKo: `[3컷 리믹스] ${normalizedTitle} (${threeCutRemixBlueprint.primaryGenre})`, sourceContentKo: threeCutRemixBlueprint.panels.map((p) => `${p.index}컷 ${p.roleKo} (${p.cameraHintKo})`).join("\n"),
+          recommendedCoreLensId: lensCfg.id, recommendedLensIndex: lensCfg.index, recommendedCutCount: 3, createdAtIso: new Date().toISOString(),
+        });
+      }
+
       if (structuredWebtoon) {
         writeStudioWebtoonOnboardingProfile(
           window.localStorage,
@@ -353,8 +383,8 @@ export function StudioModeProjectCreatePage() {
       // 레인 착지 (S2-7): 콘티·빈 캔버스·템플릿 레인은 재료 기본값(idea)이 아니라
       // 에디터로 착지한다. 이야기 레인과 레인 없는 진입은 아래 기존 착지(기획)를 따른다.
       if (!auxiliary && studioCreateLanding(lane) === "editor") {
-        const launchHref = buildStudioModeLaunchHref(result, modePlan);
-        navigate(hrefWithFormat(launchHref, format.id));
+        const launchHref = hrefWithFormat(buildStudioModeLaunchHref(result, modePlan), format.id);
+        navigate(threeCutRemixBlueprint ? `${launchHref}${launchHref.includes("?") ? "&" : "?"}tool=fresh-ideas` : launchHref);
         return true;
       }
       if (!auxiliary && effectiveStartPoint === "idea") {
@@ -420,6 +450,17 @@ export function StudioModeProjectCreatePage() {
             )}
           />
           <StudioCreateStepNavigation step={stepFlow.step} onStep={stepFlow.goTo} />
+
+          {threeCutRemixBlueprint ? (
+            <div data-testid="studio-create-three-cut-remix-banner" className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-accent/50 bg-accent-soft/35 px-4 py-3 text-sm text-fg [word-break:keep-all]">
+              <Layers size={16} className="shrink-0 text-accent" aria-hidden="true" />
+              <div className="min-w-0 flex-1 space-y-0.5">
+                <p className="font-semibold text-fg"><span className="text-accent">{threeCutRemixBlueprint.templateNameKo}</span>{remixRefSlugParam ? <span className="ml-2 font-mono text-xs text-fg-2">참고 리듬: {remixRefSlugParam}</span> : null}</p>
+                <p className="text-xs text-fg-2">{threeCutRemixBlueprint.primaryGenre} 장르 세로 3컷 구성({threeCutRemixBlueprint.panels.map((p) => `${p.index}컷 ${p.roleKo}`).join(" → ")}) · 생성 시 3컷 콘티 시드와 5-Lens 발상실이 자동 연결돼요.</p>
+              </div>
+              <button type="button" onClick={focusName} className="inline-flex min-h-11 items-center rounded-lg px-2 text-xs font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70">{bt("작품명 확인", "Check title")}</button>
+            </div>
+          ) : null}
 
           {importedIdea ? (
             <p

@@ -26,6 +26,7 @@ export function FreshIdeasSkillChainingWorkbench({
   modeC,
   sourceTitle = "",
   preservedUrls = [],
+  extraBannedPhrases = [],
   privacyMaskEnabled = false,
   requestedTab = null,
   onSelectLensToModeB,
@@ -33,6 +34,7 @@ export function FreshIdeasSkillChainingWorkbench({
   readonly disabled?: boolean;
   readonly sourceTitle?: string;
   readonly preservedUrls?: readonly string[];
+  readonly extraBannedPhrases?: readonly string[];
   readonly lenses: readonly FreshIdeaLensCardV2[];
   readonly modeC: ModeCEcosystemBundle;
   readonly privacyMaskEnabled?: boolean;
@@ -96,9 +98,18 @@ export function FreshIdeasSkillChainingWorkbench({
         customSampleKo: committedVoiceSample,
         baseHeadlineKo: relayedMeetingMemo?.headlineKo ?? modeC.osmuPackage.linkedInFeedCut.headlineVariants.directThesisKo,
         baseBodyKo: relayedMeetingMemo?.bodyKo ?? (modeC.osmuPackage.linkedInFeedCut.bodySectionsKo[0] ?? primaryLens.angleKo),
+        extraBannedWords: extraBannedPhrases,
         privacyMaskEnabled,
       }),
-    [voicePreset, committedVoiceSample, relayedMeetingMemo, modeC.osmuPackage.linkedInFeedCut, primaryLens.angleKo, privacyMaskEnabled],
+    [
+      voicePreset,
+      committedVoiceSample,
+      relayedMeetingMemo,
+      modeC.osmuPackage.linkedInFeedCut,
+      primaryLens.angleKo,
+      extraBannedPhrases,
+      privacyMaskEnabled,
+    ],
   );
 
   const copyText = async (tag: string, text: string) => {

@@ -3,17 +3,14 @@
  * Konva 단일·합창 꼬리 스냅 · 연속 대사 이중 로브(`double`) 병합/분할 · S-커브 시선 스태거 · 다국어 리플로우 연동 패널.
  */
 import {
-  ArrowLeftRight,
   ChevronDown,
   ChevronUp,
-  FileText,
   Layers,
   Lock,
   Replace,
   ReplaceAll,
   RotateCcw,
   Search,
-  Sparkles,
   X,
 } from "lucide-react";
 import {
@@ -53,22 +50,29 @@ import {
   type PendingStudioScriptSeedPayload,
 } from "./studio-pending-script-seed";
 import {
+  renderExcerptSegments,
+  runCanvasToScriptReverseSync,
+  seedPendingScriptWithLocaleReflow,
+  type CanvasReverseSyncDispatchResult,
+} from "./studio-canvas-script-reverse-sync";
+import {
   collectStoryDialogueMatches,
   reconcileScriptWithCanvasEdits,
   replaceSingleStoryMatch,
   runStoryBatchFindReplace,
   seedPanelsFromScript,
-  syncCanvasDialoguesBackToScript,
   type SeededScriptCanvasResult,
-  type StoryDialogueMatch,
 } from "./studio-script-to-panels-seed";
 import { StudioStoryEditorBalloonActionBar } from "./StudioStoryEditorBalloonActionBar";
+
+import { StudioStoryScriptSeedSection } from "./StudioStoryScriptSeedSection";
 
 import { cn } from "@/shared/lib/utils";
 
 export interface StudioStoryEditorFindReplaceProps {
   readonly pages: readonly DialoguePageLike[];
   readonly currentPageId: string;
+  readonly projectId?: string;
   readonly disabled?: boolean;
   readonly className?: string;
   /** 단건/일괄 치환·꼬리 스냅·이중 로브 병합·시선 스태거·리플로우·시드 결과를 호스트 문서 상태에 단일 히스토리 커밋으로 반영한다. */
@@ -80,6 +84,8 @@ export interface StudioStoryEditorFindReplaceProps {
   readonly onNavigateMatch?: (pageId: string, elementId: string) => void;
   /** 대본 `[컷 N]` 시드 결과를 호스트에 넘긴다(선택 — 미지정 시 onApplyPages 로 커밋). */
   readonly onSeedFromScript?: (result: SeededScriptCanvasResult) => void;
+  /** 캔버스→대본 역동기화 시 페이스 보드·리빙 스펙 Diff 동기화 결과를 호스트에 알린다. */
+  readonly onCanvasReverseSync?: (result: CanvasReverseSyncDispatchResult) => void;
 }
 
 const INTERACTIVE_TRANSITION =
@@ -88,30 +94,16 @@ const INTERACTIVE_TRANSITION =
 const FOCUS_RING =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
-function renderExcerptSegments(match: StoryDialogueMatch): {
-  readonly before: string;
-  readonly hit: string;
-  readonly after: string;
-} {
-  const windowStart = Math.max(0, match.start - 14);
-  const windowEnd = Math.min(match.fullText.length, match.end + 18);
-  const prefix = windowStart > 0 ? "…" : "";
-  const suffix = windowEnd < match.fullText.length ? "…" : "";
-  return {
-    before: `${prefix}${match.fullText.slice(windowStart, match.start)}`,
-    hit: match.fullText.slice(match.start, match.end),
-    after: `${match.fullText.slice(match.end, windowEnd)}${suffix}`,
-  };
-}
-
 export function StudioStoryEditorFindReplace({
   pages,
   currentPageId,
+  projectId,
   disabled = false,
   className,
   onApplyPages,
   onNavigateMatch,
   onSeedFromScript,
+  onCanvasReverseSync,
 }: StudioStoryEditorFindReplaceProps): ReactElement {
   const [findQuery, setFindQuery] = useState("");
   const [replaceText, setReplaceText] = useState("");
@@ -130,6 +122,11 @@ export function StudioStoryEditorFindReplace({
   const [lastSeedPresets, setLastSeedPresets] = useState<
     Readonly<Record<number, SpeakerAnchorPreset>> | undefined
   >(undefined);
+  const [lastSeedMeta, setLastSeedMeta] = useState<{
+    readonly packetId?: string;
+    readonly sourceLabelKo?: string;
+  }>({});
+  const [syncToPlanningSpec, setSyncToPlanningSpec] = useState(true);
   const [pendingSeed, setPendingSeed] = useState<PendingStudioScriptSeedPayload | null>(() =>
     peekPendingStudioScriptSeed(),
   );
@@ -348,10 +345,9 @@ export function StudioStoryEditorFindReplace({
     if (!consumed) return;
     setScriptDraft(consumed.scriptText);
     setLastSeedPresets(consumed.speakerAnchorPresetByCut);
+    setLastSeedMeta({ packetId: consumed.packetId, sourceLabelKo: consumed.sourceLabelKo });
     setScriptDrawerOpen(true);
-    const seeded = seedPanelsFromScript(consumed.scriptText, {
-      speakerAnchorPresetByCut: consumed.speakerAnchorPresetByCut,
-    });
+    const { seeded, statusMessageKo } = seedPendingScriptWithLocaleReflow(consumed);
     setLastUndoPages(pages);
     setLastSeedResult(seeded);
     if (onSeedFromScript) {
@@ -359,23 +355,34 @@ export function StudioStoryEditorFindReplace({
     } else {
       onApplyPages(seeded.pages, { replacedCount: seeded.totalDialogueCount });
     }
-    setStatusMessage(
-      `${consumed.sourceLabelKo}에서 ${seeded.totalCutCount}컷 프레임과 Konva 꼬리 스냅 말풍선 레이어 ${seeded.totalDialogueCount}개를 주입했어요.`,
-    );
+    setStatusMessage(statusMessageKo);
   }, [disabled, onApplyPages, onSeedFromScript, pages]);
 
   const handleSyncCanvasBackToScript = useCallback(() => {
     if (disabled || !lastSeedResult) return;
-    const synced = syncCanvasDialoguesBackToScript(
+    const result = runCanvasToScriptReverseSync({
       scriptDraft,
       pages,
-      lastSeedResult.bindings,
-    );
-    setScriptDraft(synced.updatedScript);
-    setStatusMessage(
-      `캔버스 대사 변경 ${synced.updatedLineCount}건을 대본에 역동기화했어요 (유지 ${synced.preservedUnchangedCount}건).`,
-    );
-  }, [disabled, lastSeedResult, pages, scriptDraft]);
+      bindings: lastSeedResult.bindings,
+      publishToPlanningSpec: syncToPlanningSpec,
+      projectId,
+      packetId: lastSeedMeta.packetId,
+      sourceLabelKo: lastSeedMeta.sourceLabelKo,
+    });
+    setScriptDraft(result.syncReport.updatedScript);
+    setStatusMessage(result.statusMessageKo);
+    onCanvasReverseSync?.(result);
+  }, [
+    disabled,
+    lastSeedMeta.packetId,
+    lastSeedMeta.sourceLabelKo,
+    lastSeedResult,
+    onCanvasReverseSync,
+    pages,
+    projectId,
+    scriptDraft,
+    syncToPlanningSpec,
+  ]);
 
   const handleReconcileSeedWithCanvasEdits = useCallback(() => {
     if (disabled || !lastSeedResult || !scriptDraft.trim()) return;
@@ -438,7 +445,7 @@ export function StudioStoryEditorFindReplace({
                 FOCUS_RING,
               )}
             >
-              <Sparkles size={13} aria-hidden />
+              <Layers size={13} aria-hidden />
               <span>캔버스 말풍선 레이어 즉시 주입</span>
             </button>
             <button
@@ -675,81 +682,20 @@ export function StudioStoryEditorFindReplace({
         </ul>
       ) : null}
 
-      <details
-        open={scriptDrawerOpen || undefined}
-        onToggle={(event) => setScriptDrawerOpen(event.currentTarget.open)}
-        className="rounded-xl border border-line bg-card px-3 py-2"
-      >
-        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-xs font-bold text-fg-2">
-          <FileText size={14} aria-hidden className="text-accent" />
-          <span>대본([컷 N])에서 컷·말풍선 자동 시드 및 양방향 동기화</span>
-        </summary>
-        <div className="mt-2 flex flex-col gap-2 pb-1">
-          <label className="sr-only" htmlFor="story-script-seed-textarea">
-            대본 입력
-          </label>
-          <textarea
-            id="story-script-seed-textarea"
-            data-testid="story-script-seed-textarea"
-            rows={4}
-            value={scriptDraft}
-            disabled={disabled}
-            onChange={(event) => setScriptDraft(event.target.value)}
-            placeholder={"[컷 1 - 로우 앵글]\n민수: 잠깐만… // 방금 저 불빛 봤어?\n민수·서연: 같이 가자!"}
-            className={cn(
-              "w-full rounded-lg border border-line bg-panel p-2.5 text-xs leading-relaxed text-fg placeholder:text-fg-3",
-              FOCUS_RING,
-            )}
-          />
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              disabled={disabled || scriptDraft.trim().length === 0}
-              onClick={handleSeedScript}
-              className={cn(
-                "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-accent px-3.5 text-xs font-bold text-on-accent disabled:opacity-40",
-                INTERACTIVE_TRANSITION,
-                FOCUS_RING,
-              )}
-            >
-              <Sparkles size={14} aria-hidden />
-              <span>대본으로 컷·말풍선 시드</span>
-            </button>
-            {lastSeedResult ? (
-              <>
-                <button
-                  type="button"
-                  disabled={disabled}
-                  data-testid="story-editor-sync-canvas-to-script-btn"
-                  onClick={handleSyncCanvasBackToScript}
-                  className={cn(
-                    "inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg",
-                    INTERACTIVE_TRANSITION,
-                    FOCUS_RING,
-                  )}
-                >
-                  <ArrowLeftRight size={13} aria-hidden />
-                  <span>캔버스 수정 대사를 대본으로 역동기화</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={disabled || scriptDraft.trim().length === 0}
-                  data-testid="story-editor-reconcile-seed-btn"
-                  onClick={handleReconcileSeedWithCanvasEdits}
-                  className={cn(
-                    "inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent bg-panel px-3 text-xs font-semibold text-fg hover:bg-raised",
-                    INTERACTIVE_TRANSITION,
-                    FOCUS_RING,
-                  )}
-                >
-                  <Layers size={13} aria-hidden className="text-accent" />
-                  <span>수동 수정 보존하며 대본 재시드</span>
-                </button>
-              </>
-            ) : null}
-          </div>
-        </div>
-      </details>
+      {/* 접이식 [컷 N] 대본 시드 입력 및 양방향 동기화 */}
+      <StudioStoryScriptSeedSection
+        open={scriptDrawerOpen}
+        onToggleOpen={setScriptDrawerOpen}
+        scriptDraft={scriptDraft}
+        onChangeScriptDraft={setScriptDraft}
+        disabled={disabled}
+        hasSeedResult={Boolean(lastSeedResult)}
+        syncToPlanningSpec={syncToPlanningSpec}
+        onToggleSyncToPlanningSpec={setSyncToPlanningSpec}
+        onSeedScript={handleSeedScript}
+        onSyncCanvasBackToScript={handleSyncCanvasBackToScript}
+        onReconcileSeedWithCanvasEdits={handleReconcileSeedWithCanvasEdits}
+      />
     </section>
   );
 }

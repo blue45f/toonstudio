@@ -1,10 +1,13 @@
-import { useState } from "react";
-import { Clapperboard, ExternalLink, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowRight, Clapperboard, ExternalLink, X } from "lucide-react";
+
+import { useI18n } from "@/shared/lib/i18n-core";
 
 import {
   CONTRARIAN_MODE_OPTIONS,
   type ContrarianIntensityMode,
   type FreshIdeaLensCardV2,
+  type FreshIdeasRoiRecommendation,
 } from "./fresh-ideas-lenses-engine";
 import { deidentifyInternalDraftText } from "./fresh-ideas-quality-ecosystem";
 import type {
@@ -27,6 +30,7 @@ export function FreshIdeasModeALensAndStoryboardPanel({
   storyboardCutCount,
   activeStoryboardPacket,
   personalExperienceNoteKo = "",
+  roiRecommendation,
   onSelectCutCount,
   onGenerateStoryboard,
   onUpdateStoryboardCutDialogue,
@@ -34,6 +38,7 @@ export function FreshIdeasModeALensAndStoryboardPanel({
   onApplyPersonalExperience,
   onClearPersonalExperience,
   onSelectContrarianMode,
+  onJumpToRecommendedLensModeB,
 }: {
   readonly disabled?: boolean;
   readonly activeLens: FreshIdeaLensCardV2;
@@ -45,6 +50,7 @@ export function FreshIdeasModeALensAndStoryboardPanel({
   readonly storyboardCutCount: StoryboardCutCountOption;
   readonly activeStoryboardPacket: FreshIdeasThreeCutStoryboardPacket | null;
   readonly personalExperienceNoteKo?: string;
+  readonly roiRecommendation?: FreshIdeasRoiRecommendation;
   readonly onSelectCutCount: (count: StoryboardCutCountOption) => void;
   readonly onGenerateStoryboard: () => void;
   readonly onUpdateStoryboardCutDialogue?: (cutNumber: number, nextDialogueKo: string) => void;
@@ -52,8 +58,14 @@ export function FreshIdeasModeALensAndStoryboardPanel({
   readonly onApplyPersonalExperience?: (experienceKo: string) => void;
   readonly onClearPersonalExperience?: () => void;
   readonly onSelectContrarianMode: (mode: ContrarianIntensityMode) => void;
+  readonly onJumpToRecommendedLensModeB?: (lensIndex: number) => void;
 }) {
+  const activeLocale = useI18n((state) => state.lang);
+  const isEnglishLocale = activeLocale.toLowerCase().startsWith("en");
   const [experienceDraft, setExperienceDraft] = useState(personalExperienceNoteKo);
+  useEffect(() => {
+    setExperienceDraft(personalExperienceNoteKo);
+  }, [personalExperienceNoteKo]);
   const applyMask = (text: string) => (privacyMaskEnabled ? deidentifyInternalDraftText(text) : text);
 
   const submitExperienceSlot = () => {
@@ -272,6 +284,40 @@ export function FreshIdeasModeALensAndStoryboardPanel({
               <ExternalLink size={11} strokeWidth={1.5} aria-hidden />
             </a>
           ))}
+        </div>
+      )}
+
+      {roiRecommendation && (
+        <div
+          data-testid="fresh-ideas-roi-recommendation"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-accent/40 bg-card px-3 py-2 text-xs [word-break:keep-all]"
+        >
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <span className="inline-flex items-center gap-1.5 font-mono text-xs tabular-nums text-fg">
+              <strong className="text-accent">
+                {isEnglishLocale
+                  ? `Top ROI · Lens ${roiRecommendation.indexTag} (${roiRecommendation.labelEn})`
+                  : `추천 우선순위 · ${roiRecommendation.indexTag} ${roiRecommendation.labelKo}`}
+              </strong>
+            </span>
+            <p className="text-xs leading-5 text-fg-2">
+              {isEnglishLocale
+                ? roiRecommendation.reasonOneLineEn
+                : applyMask(roiRecommendation.reasonOneLineKo)}
+            </p>
+          </div>
+          {onJumpToRecommendedLensModeB && (
+            <button
+              type="button"
+              disabled={disabled}
+              data-testid="fresh-ideas-roi-expand-btn"
+              onClick={() => onJumpToRecommendedLensModeB(roiRecommendation.lensIndex)}
+              className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-accent bg-raised px-3 py-1.5 text-xs font-medium text-fg hover:bg-panel ${MOTION_BTN}`}
+            >
+              <span>{isEnglishLocale ? "Expand This Lens" : "이 렌즈로 바로 확장"}</span>
+              <ArrowRight size={13} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
+            </button>
+          )}
         </div>
       )}
     </div>

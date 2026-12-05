@@ -1,5 +1,22 @@
 import type { AiBlueprintLocale } from "@/domains/creator/public/ai-quick-blueprint";
+import {
+  buildThreeCutStoryboardSeedPacket,
+  deconstructFreshIdeasThesis,
+  freshIdeasIdeaBank,
+  generateFiveOrthogonalLenses,
+  ingestFreshIdeasSources,
+  publishSparkHandoffToFreshIdeas,
+  stagePendingStudioScriptSeed,
+  type FreshIdeaLensCardV2,
+  type FreshIdeasSourceItem,
+  type FreshIdeasThreeCutStoryboardPacket,
+  type PendingStudioScriptSeedPayload,
+  type SparkToFreshIdeasHandoffPacket,
+  type StoryboardCutCountOption,
+} from "@/domains/creator/public/fresh-ideas-bridges";
 import type { StoryField } from "@/shared/lib/creator-resources";
+
+export type { StoryboardCutCountOption };
 
 export type StoryLabRemixLensId =
   | "contrarian"
@@ -138,4 +155,199 @@ export function buildStoryLabFreshIdeasAngles(
       ending: `Fully aware of the price, ${hero} signs the first installment in extreme close-up.`,
     },
   ]);
+}
+
+type StoryLabIdeaBankRow = Parameters<typeof freshIdeasIdeaBank.append>[0][number];
+
+interface StoryLabLensBridgeSpec {
+  readonly coreLensId: SparkToFreshIdeasHandoffPacket["recommendedCoreLensId"];
+  readonly lensIndex: 0 | 1 | 2 | 3 | 4;
+  readonly moodId: SparkToFreshIdeasHandoffPacket["moodId"];
+  readonly moodLabelKo: string;
+  readonly moodLabelEn: string;
+  readonly cameraLabelKo: string;
+  readonly cameraLabelEn: string;
+}
+
+const STORY_LAB_LENS_BRIDGE_MAP: Readonly<Record<StoryLabRemixLensId, StoryLabLensBridgeSpec>> = {
+  contrarian: {
+    coreLensId: "contrarian-take",
+    lensIndex: 0,
+    moodId: "tension",
+    moodLabelKo: "긴장 · 통념 뒤집기",
+    moodLabelEn: "Tension · Contrarian flip",
+    cameraLabelKo: "클로즈업 반전",
+    cameraLabelEn: "Close-up twist",
+  },
+  vulnerability: {
+    coreLensId: "personal-story-hook",
+    lensIndex: 1,
+    moodId: "flutter",
+    moodLabelKo: "현장 공감 · 균열",
+    moodLabelEn: "Empathy · Vulnerability",
+    cameraLabelKo: "오버숄더 밀착",
+    cameraLabelEn: "Over-shoulder close",
+  },
+  "rule-evidence": {
+    coreLensId: "data-evidence-angle",
+    lensIndex: 2,
+    moodId: "tension",
+    moodLabelKo: "단서 검증",
+    moodLabelEn: "Rule & proof",
+    cameraLabelKo: "부감 단서 인서트",
+    cameraLabelEn: "High-angle clue insert",
+  },
+  "tactical-move": {
+    coreLensId: "practical-playbook",
+    lensIndex: 3,
+    moodId: "afterglow",
+    moodLabelKo: "우회 돌파",
+    moodLabelEn: "Tactical bypass",
+    cameraLabelKo: "원테이크 질주",
+    cameraLabelEn: "One-take rush",
+  },
+  "hidden-cost": {
+    coreLensId: "what-they-missed",
+    lensIndex: 4,
+    moodId: "humor",
+    moodLabelKo: "사각지대 대가",
+    moodLabelEn: "Hidden cost",
+    cameraLabelKo: "하이앵글 고립",
+    cameraLabelEn: "High-angle isolation",
+  },
+};
+
+export interface StoryLabStudioHandoffBundle {
+  readonly sourceTitle: string;
+  readonly selectedLens: FreshIdeaLensCardV2;
+  readonly storyboardPacket: FreshIdeasThreeCutStoryboardPacket;
+  readonly sparkHandoff: SparkToFreshIdeasHandoffPacket;
+  readonly ideaBankRow: StoryLabIdeaBankRow;
+  readonly scriptSeedInput: Omit<PendingStudioScriptSeedPayload, "stagedAtIso">;
+}
+
+export interface StoryLabStudioHandoffResult extends StoryLabStudioHandoffBundle {
+  readonly stagedScript: PendingStudioScriptSeedPayload;
+  readonly bankSaved: boolean;
+  readonly bankRecordCount: number | null;
+}
+
+export function buildStoryLabStudioHandoffBundle(
+  story: Readonly<Partial<Record<StoryField, string>>>,
+  angle: StoryLabRemixOption,
+  cutCount: StoryboardCutCountOption,
+  nowIso = new Date().toISOString(),
+): StoryLabStudioHandoffBundle {
+  const mapping = STORY_LAB_LENS_BRIDGE_MAP[angle.id];
+  const titleText = story.title?.trim();
+  const heroText = story.protagonist?.trim();
+  const desireText = story.desire?.trim();
+  const worldText = story.world?.trim();
+  const sourceTitle = titleText || (heroText ? `${heroText} 1화 기획` : "스토리 연구실 1화 기획");
+
+  const contentParts = [
+    heroText ? `주인공: ${heroText}` : null,
+    desireText ? `핵심 욕망: ${desireText}` : null,
+    worldText ? `세계관 규칙: ${worldText}` : null,
+    `선택 관점: ${angle.indexTag} ${angle.labelKo}`,
+    `장애물: ${angle.obstacle}`,
+    `실패 대가: ${angle.stakes}`,
+    `중반 반전: ${angle.turn}`,
+    `1화 엔딩: ${angle.ending}`,
+  ].filter((part): part is string => Boolean(part));
+
+  const sourceItem: FreshIdeasSourceItem = {
+    id: `story-lab-${angle.id}-${cutCount}c`,
+    title: sourceTitle,
+    kind: "article",
+    content: contentParts.join("\n"),
+  };
+
+  const bundle = ingestFreshIdeasSources([sourceItem]);
+  const deconstruction = deconstructFreshIdeasThesis(bundle);
+  const lenses = generateFiveOrthogonalLenses(bundle, deconstruction, {
+    preferredLensId: mapping.coreLensId,
+  });
+  const selectedLens = lenses[mapping.lensIndex] ?? lenses[0]!;
+  const storyboardPacket = buildThreeCutStoryboardSeedPacket({
+    lens: selectedLens,
+    sourceTitle,
+    cutCountOption: cutCount,
+    register: "haeyo",
+  });
+
+  const sparkHandoff: SparkToFreshIdeasHandoffPacket = Object.freeze({
+    handoffId: `story-lab-${storyboardPacket.packetId}`,
+    challengeId: "story-lab",
+    challengeTitle: sourceTitle,
+    challengeTheme: desireText || angle.obstacle,
+    moodId: mapping.moodId,
+    moodLabelKo: mapping.moodLabelKo,
+    moodLabelEn: mapping.moodLabelEn,
+    cameraLabelKo: mapping.cameraLabelKo,
+    cameraLabelEn: mapping.cameraLabelEn,
+    ratioLabelKo: cutCount === 4 ? "세로 9:16 · 4컷 기·승·전·결" : "세로 9:16 · 3컷 오프닝",
+    seed: mapping.lensIndex + 1,
+    sourceTitleKo: `[스토리 연구실] ${sourceTitle} · ${angle.indexTag} ${angle.labelKo}`,
+    sourceContentKo: `${sourceItem.content}\n\n${storyboardPacket.scriptText}`,
+    recommendedCoreLensId: mapping.coreLensId,
+    recommendedLensIndex: mapping.lensIndex,
+    recommendedCutCount: cutCount,
+    createdAtIso: nowIso,
+  });
+
+  const ideaBankRow: StoryLabIdeaBankRow = Object.freeze({
+    dateIso: nowIso.slice(0, 10),
+    sourceTitleAndUrl: `${sourceTitle} (/story-lab)`,
+    lensId: `${selectedLens.indexTag}-${selectedLens.id}`,
+    headlineKo: selectedLens.headlineKo,
+    targetPersonaAndChannel: `${bundle.targetPersonaKo} · story-lab-${cutCount}cut`,
+    effortTagKo: selectedLens.effortTagKo,
+    draftStatus: "Drafted",
+  });
+
+  const scriptSeedInput: Omit<PendingStudioScriptSeedPayload, "stagedAtIso"> = Object.freeze({
+    packetId: storyboardPacket.packetId,
+    sourceLabelKo: `${sourceTitle} (${selectedLens.indexTag} · ${storyboardPacket.v3LensAngleKo} · ${cutCount}컷)`,
+    scriptText: storyboardPacket.scriptText,
+    cutCount: storyboardPacket.canvasSeed.totalCutCount,
+    dialogueCount: storyboardPacket.canvasSeed.totalDialogueCount,
+  });
+
+  return Object.freeze({
+    sourceTitle,
+    selectedLens,
+    storyboardPacket,
+    sparkHandoff,
+    ideaBankRow,
+    scriptSeedInput,
+  });
+}
+
+export async function dispatchStoryLabToStudioClosedLoop(
+  story: Readonly<Partial<Record<StoryField, string>>>,
+  angle: StoryLabRemixOption,
+  cutCount: StoryboardCutCountOption,
+  nowIso = new Date().toISOString(),
+): Promise<StoryLabStudioHandoffResult> {
+  const handoffBundle = buildStoryLabStudioHandoffBundle(story, angle, cutCount, nowIso);
+  publishSparkHandoffToFreshIdeas(handoffBundle.sparkHandoff);
+  const stagedScript = stagePendingStudioScriptSeed(handoffBundle.scriptSeedInput);
+
+  try {
+    const records = await freshIdeasIdeaBank.append([handoffBundle.ideaBankRow]);
+    return Object.freeze({
+      ...handoffBundle,
+      stagedScript,
+      bankSaved: true,
+      bankRecordCount: records.length,
+    });
+  } catch {
+    return Object.freeze({
+      ...handoffBundle,
+      stagedScript,
+      bankSaved: false,
+      bankRecordCount: null,
+    });
+  }
 }
