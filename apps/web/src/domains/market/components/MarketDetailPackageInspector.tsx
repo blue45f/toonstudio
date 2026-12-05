@@ -26,19 +26,22 @@ export function MarketDetailPackageInspector({
 }: MarketDetailPackageInspectorProps) {
   const t = useBilingual("MarketDetailPackageInspector");
   const [entryFilter, setEntryFilter] = useState("");
+  const [deliveryModeFilter, setDeliveryModeFilter] = useState<"all" | "portable-json" | "procedural-recipe" | "builtin-ref">("all");
   const [copiedHashId, setCopiedHashId] = useState<string | null>(null);
   const [failedHash, setFailedHash] = useState<string | null>(null);
 
   const normalizedQuery = entryFilter.trim().toLocaleLowerCase("ko-KR");
   const filteredEntries = useMemo(() => {
-    if (!normalizedQuery) return record.entries;
-    return record.entries.filter(
-      (entry) =>
+    return record.entries.filter((entry) => {
+      if (deliveryModeFilter !== "all" && entry.delivery.mode !== deliveryModeFilter) return false;
+      if (!normalizedQuery) return true;
+      return (
         entry.name.toLocaleLowerCase("ko-KR").includes(normalizedQuery) ||
         entry.id.toLocaleLowerCase("ko-KR").includes(normalizedQuery) ||
-        entry.delivery.mode.toLocaleLowerCase("ko-KR").includes(normalizedQuery),
-    );
-  }, [normalizedQuery, record.entries]);
+        entry.delivery.mode.toLocaleLowerCase("ko-KR").includes(normalizedQuery)
+      );
+    });
+  }, [deliveryModeFilter, normalizedQuery, record.entries]);
 
   const specSummary = useMemo(() => {
     const portableCount = record.entries.filter(
@@ -91,20 +94,54 @@ export function MarketDetailPackageInspector({
           {t("개", "")}
         </h2>
       </div>
-      {record.entries.length > 2 ? (
-        <div className="relative">
-          <Search
-            className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-fg-3"
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            value={entryFilter}
-            onChange={(event) => setEntryFilter(event.target.value)}
-            aria-label={t("패키지 구성 항목 검색", "Search package entries")}
-            placeholder={t("구성 항목 찾기…", "Find an included item…")}
-            className="min-h-12 w-full rounded-xl border border-line bg-card pl-8 pr-3 text-sm text-fg focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/70"
-          />
+      {record.entries.length > 1 ? (
+        <div className="space-y-2">
+          {record.entries.length > 2 ? (
+            <div className="relative">
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-fg-3"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={entryFilter}
+                onChange={(event) => setEntryFilter(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && event.nativeEvent.isComposing) event.preventDefault();
+                }}
+                aria-label={t("패키지 구성 항목 검색", "Search package entries")}
+                placeholder={t("구성 항목 이름·ID·전달 규격 검색…", "Filter included items by name, ID, or delivery…")}
+                className="min-h-12 w-full rounded-xl border border-line bg-card pl-8 pr-3 text-sm text-fg focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/70"
+              />
+            </div>
+          ) : null}
+          {new Set(record.entries.map((entry) => entry.delivery.mode)).size > 1 ? (
+            <div role="group" aria-label={t("전달 규격별 보기", "Filter by delivery mode")} className="flex flex-wrap gap-1.5">
+              {([
+                ["all", t("전체 규격", "All modes")],
+                ["portable-json", "JSON"],
+                ["procedural-recipe", t("절차형 레시피", "Procedural")],
+                ["builtin-ref", t("스튜디오 내장 참조", "Built-in ref")],
+              ] as const).map(([modeKey, label]) => {
+                const count = modeKey === "all" ? record.entries.length : record.entries.filter((e) => e.delivery.mode === modeKey).length;
+                if (modeKey !== "all" && count === 0) return null;
+                const active = deliveryModeFilter === modeKey;
+                return (
+                  <button
+                    key={modeKey}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setDeliveryModeFilter(modeKey)}
+                    className={`min-h-9 rounded-lg border px-2.5 text-xs font-medium transition-colors ${
+                      active ? "border-accent bg-accent-soft text-accent" : "border-line bg-panel text-fg-2 hover:text-fg"
+                    }`}
+                  >
+                    {label} ({count})
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
         </div>
       ) : null}
 

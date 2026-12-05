@@ -44,6 +44,7 @@ import {
 } from "./creator-marketplace.repository-contract";
 import {
   appendMarketplaceFacetFilters,
+  buildMarketplaceSearchSqlCondition,
   creatorMarketplaceReleaseLockKey,
   escapeLikePattern,
   mapLifecycleStoredRow,
@@ -164,12 +165,8 @@ export class DrizzleCreatorMarketplaceResourceRepository
     }
     appendMarketplaceFacetFilters(filters, input);
     if (input.search) {
-      const pattern = `%${escapeLikePattern(input.search)}%`;
-      filters.push(
-        // This expression intentionally mirrors the lower-cased generated searchText column in
-        // migration 0022. pg_trgm keeps partial, Korean, tag, and package-id searches indexable.
-        sql`${creatorMarketplaceResources.searchText} LIKE lower(${pattern}) ESCAPE '\\'`
-      );
+      const searchCond = buildMarketplaceSearchSqlCondition(input.search);
+      if (searchCond) filters.push(searchCond);
     }
     if (input.cursor) {
       const newestBoundary = newestCursorBoundary(input.cursor.createdAt, input.cursor.id);
@@ -267,10 +264,8 @@ export class DrizzleCreatorMarketplaceResourceRepository
     ];
     appendMarketplaceFacetFilters(filters, input);
     if (input.search) {
-      const pattern = `%${escapeLikePattern(input.search)}%`;
-      filters.push(
-        sql`${creatorMarketplaceResources.searchText} LIKE lower(${pattern}) ESCAPE '\\'`
-      );
+      const searchCond = buildMarketplaceSearchSqlCondition(input.search);
+      if (searchCond) filters.push(searchCond);
     }
     if (input.cursor) {
       const newestBoundary = newestCursorBoundary(input.cursor.createdAt, input.cursor.id);

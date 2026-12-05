@@ -1,6 +1,9 @@
-import { ArrowUpRight, Search } from "lucide-react";
+import { ArrowUpRight, Clock3, Search, X } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+
+import { useMarketSearchHistory } from "../hooks/use-market-search-history";
+import { extractMarketInlineOperators } from "../models/market-search-operators";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import {
@@ -28,6 +31,7 @@ export function MarketHomeSearch({
   const errorId = useId();
   const bt = useBilingual("MarketHomeSearch");
   const navigate = useNavigate();
+  const { recentSearches, recordRecentSearch, removeRecentSearch } = useMarketSearchHistory();
 
   return (
     <div className={cn("max-w-xl", className ?? "mt-5")}>
@@ -38,9 +42,27 @@ export function MarketHomeSearch({
         onSubmit={(event) => {
           event.preventDefault();
           if (composing.current) return;
+          const inline = extractMarketInlineOperators(query);
+          if (inline.hasInlineOperators) {
+            const cleanParsed = CreatorMarketplaceResourceSearchQuerySchema.safeParse(inline.cleanSearch);
+            setInvalid(!cleanParsed.success);
+            if (!cleanParsed.success) return;
+            const nextParams = new URLSearchParams();
+            if (cleanParsed.data) {
+              nextParams.set("q", cleanParsed.data);
+              recordRecentSearch(cleanParsed.data);
+            }
+            for (const [key, val] of Object.entries(inline.patch)) {
+              if (val) nextParams.set(key, val);
+            }
+            const qs = nextParams.toString();
+            navigate(`/market/browse${qs ? `?${qs}` : ""}`);
+            return;
+          }
           const parsed = CreatorMarketplaceResourceSearchQuerySchema.safeParse(query);
           setInvalid(!parsed.success);
           if (parsed.success) {
+            if (parsed.data) recordRecentSearch(parsed.data);
             navigate(`/market/browse${parsed.data ? `?${new URLSearchParams({ q: parsed.data })}` : ""}`);
           }
         }}
@@ -54,7 +76,7 @@ export function MarketHomeSearch({
             type="search"
             aria-label={bt("찾고 싶은 소재", "Find materials")}
             value={query}
-            placeholder={bt("어떤 장면을 만들고 있나요?", "What scene are you creating?")}
+            placeholder={bt("어떤 장면을 만들고 있나요? (예: #로판 kind:brush -호러)", "What scene are you creating? (e.g. #rofan kind:brush)")}
             maxLength={CREATOR_MARKETPLACE_RESOURCE_QUERY_SEARCH_MAX_CHARACTERS}
             aria-invalid={invalid || undefined}
             aria-describedby={invalid ? errorId : undefined}
@@ -109,6 +131,33 @@ export function MarketHomeSearch({
           </Link>
         ))}
       </nav>
+
+      {recentSearches.length > 0 ? (
+        <div data-testid="market-home-recent-searches" className="mt-1.5 flex flex-wrap items-center gap-1.5">
+          <span className="inline-flex items-center gap-1 text-xs text-fg-3">
+            <Clock3 className="size-3" aria-hidden="true" />
+            {bt("최근 검색", "Recent")}
+          </span>
+          {recentSearches.slice(0, 4).map((term) => (
+            <span
+              key={`recent-${term}`}
+              className="inline-flex items-center rounded-[7px] border border-line bg-panel pl-2 pr-1 text-xs text-fg-2"
+            >
+              <Link href={`/market/browse?${new URLSearchParams({ q: term })}`} className="py-1 hover:text-fg">
+                {term}
+              </Link>
+              <button
+                type="button"
+                aria-label={bt(`최근 검색어 ${term} 삭제`, `Remove recent search ${term}`)}
+                onClick={() => removeRecentSearch(term)}
+                className="ml-1 rounded p-1 text-fg-3 hover:text-fg"
+              >
+                <X className="size-3" aria-hidden="true" />
+              </button>
+            </span>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }

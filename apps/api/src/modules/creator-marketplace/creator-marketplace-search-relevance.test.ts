@@ -5,6 +5,7 @@ import {
   starterListCandidates,
   starterRelevanceScore,
 } from "./creator-marketplace-list-helpers";
+import { buildMarketplaceSearchSqlCondition } from "./creator-marketplace.repository-filters";
 
 describe("creator-marketplace server hybrid search & relevance ranking", () => {
   it("matches multi-token Korean/English synonyms, Choseong, and -exclude tokens in starterListCandidates", () => {
@@ -37,5 +38,10 @@ describe("creator-marketplace server hybrid search & relevance ranking", () => {
     candidates.sort((a, b) => compareListCandidates(a, b, "relevance"));
     expect(candidates[0]?.record.packageId).toBe("official/brush/pro-real-g-pen");
     expect(starterRelevanceScore(candidates[0]!.record, "리얼 G펜")).toBeGreaterThan(400);
+  });
+
+  it("builds pg_trgm-compatible SQL conditions for multi-token synonyms and -exclude filters", () => {
+    expect(buildMarketplaceSearchSqlCondition("   ")).toBeNull();
+    expect(buildMarketplaceSearchSqlCondition("로판 드레스 -사이버펑크")).not.toBeNull();
   });
 });
