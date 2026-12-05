@@ -398,8 +398,8 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
           en: "Hexagonal grid",
         },
         detail: {
-          ko: "아이소메트릭 그리드에서 육각을 켜면 0·60·120도 선으로 육각 칸이 보이고, 직선 도구도 그 축에 붙는다. 끄면 다시 세 방향 아이소메트릭 선이다.",
-          en: "Turning on Hex in the isometric grid draws lines at 0, 60, and 120 degrees, and the straight-line tool locks to those axes. Turning it off restores the three isometric directions.",
+          ko: "아이소메트릭 그리드에서 육각을 켜면 0·60·120도 선으로 육각 칸이 보이고, 직선 도구도 그 축에 붙는다. 그 선택은 페이지에 남고, 끄면 다시 세 방향 아이소메트릭 선이며 키는 빠진다.",
+          en: "Turning on Hex in the isometric grid draws lines at 0, 60, and 120 degrees, and the straight-line tool locks to those axes. The page keeps that choice. Turning it off restores the three isometric directions and drops the key.",
         },
       },
       {

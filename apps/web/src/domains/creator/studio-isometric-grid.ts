@@ -216,17 +216,39 @@ export function hexagonalGridLines(
 
 export type StudioGuideLattice = "isometric" | "hex";
 
+export const STUDIO_GUIDE_LATTICE_EVENT = "toonstudio:guide-lattice";
+
 let guideLattice: StudioGuideLattice = "isometric";
 const guideLatticeListeners = new Set<() => void>();
+
+export function normalizeStudioGuideLattice(value: unknown): StudioGuideLattice {
+  return value === "hex" ? "hex" : "isometric";
+}
+
+/** 아이소메트릭은 기본이라 페이지 키를 남기지 않는다. */
+export function studioGuideLatticeForDocument(lattice: StudioGuideLattice): "hex" | undefined {
+  return lattice === "hex" ? "hex" : undefined;
+}
 
 export function readStudioGuideLattice(): StudioGuideLattice {
   return guideLattice;
 }
 
 export function setStudioGuideLattice(next: StudioGuideLattice): void {
-  if (next === guideLattice) return;
-  guideLattice = next;
+  const lattice = normalizeStudioGuideLattice(next);
+  if (lattice === guideLattice) return;
+  guideLattice = lattice;
   for (const listener of guideLatticeListeners) listener();
+}
+
+/** 화면 격자를 바꾸고, 편집 호스트가 현재 페이지에 적도록 알린다. */
+export function requestStudioGuideLattice(next: StudioGuideLattice): StudioGuideLattice {
+  const lattice = normalizeStudioGuideLattice(next);
+  setStudioGuideLattice(lattice);
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent(STUDIO_GUIDE_LATTICE_EVENT, { detail: lattice }));
+  }
+  return lattice;
 }
 
 export function subscribeStudioGuideLattice(listener: () => void): () => void {

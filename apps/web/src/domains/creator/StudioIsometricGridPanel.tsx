@@ -16,7 +16,7 @@ import {
   ISOMETRIC_CELL_SIZE_MIN,
   clampIsometricCellSize,
   readStudioGuideLattice,
-  setStudioGuideLattice,
+  requestStudioGuideLattice,
   subscribeStudioGuideLattice,
   type IsometricGridConfig,
 } from "./studio-isometric-grid";
@@ -228,7 +228,7 @@ export function StudioIsometricGridPanel({
         <StudioToggleChip
           active={lattice === "hex"}
           disabled={disabled || !active}
-          onClick={() => setStudioGuideLattice(lattice === "hex" ? "isometric" : "hex")}
+          onClick={() => requestStudioGuideLattice(lattice === "hex" ? "isometric" : "hex")}
           aria-label="육각 격자"
           title="0·60·120도 선으로 육각 칸을 보여 줘요."
         >

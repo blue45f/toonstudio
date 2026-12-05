@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import { describe, expect, it } from "vitest";
 
 import {
@@ -16,9 +18,12 @@ import {
   isometricGridLines,
   MAX_LINES_PER_AXIS,
   projectPointOntoIsometricAxis,
+  requestStudioGuideLattice,
   resetStudioGuideLatticeForTests,
   resolveIsometricAxisRay,
   setStudioGuideLattice,
+  STUDIO_GUIDE_LATTICE_EVENT,
+  studioGuideLatticeForDocument,
   shouldSnapStrokeToIsometricAxis,
   snapStrokePointToIsometricGrid,
   type IsometricAxisRay,
@@ -272,5 +277,24 @@ describe("shouldSnapStrokeToIsometricAxis", () => {
       mode: "pen",
       kind: "line",
     })).toBe(false);
+  });
+});
+
+describe("guide lattice document", () => {
+  it("keeps hex on the page and drops the isometric default", () => {
+    expect(studioGuideLatticeForDocument("hex")).toBe("hex");
+    expect(studioGuideLatticeForDocument("isometric")).toBeUndefined();
+    const seen: string[] = [];
+    const onLattice = (event: Event) => {
+      seen.push((event as CustomEvent<string>).detail);
+    };
+    window.addEventListener(STUDIO_GUIDE_LATTICE_EVENT, onLattice);
+    try {
+      expect(requestStudioGuideLattice("hex")).toBe("hex");
+      expect(seen).toEqual(["hex"]);
+    } finally {
+      window.removeEventListener(STUDIO_GUIDE_LATTICE_EVENT, onLattice);
+      resetStudioGuideLatticeForTests();
+    }
   });
 });

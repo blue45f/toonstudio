@@ -506,7 +506,7 @@ import {
   type StudioInspectorRoute,
 } from "./studio-inspector-layout";
 import { resolveStudioInteractiveThreeDSurfaceAdmission } from "./studio-interactive-3d-surface";
-import { clampIsometricCellSize, type IsometricAxisRay } from "./studio-isometric-grid";
+import { clampIsometricCellSize, setStudioGuideLattice, STUDIO_GUIDE_LATTICE_EVENT, studioGuideLatticeForDocument, type IsometricAxisRay, type StudioGuideLattice } from "./studio-isometric-grid";
 import type { ImageFilterFields } from "./render/studio-konva-filter-fields";
 import { studioKonvaRuntime as KonvaRuntime } from "./render/studio-konva-runtime";
 import {
@@ -2424,6 +2424,23 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   useEffect(() => {
     setStudioGuideColor(activePage.guideColor);
   }, [activePage.id, activePage.guideColor]);
+  const applyGuideLatticeRef = useRef<(lattice: StudioGuideLattice) => void>(() => {});
+  applyGuideLatticeRef.current = (lattice: StudioGuideLattice) => {
+    if ((activePage.guideLattice ?? "isometric") === lattice) return;
+    if (!markStudioDocumentChanged()) return;
+    updateActivePage({ guideLattice: studioGuideLatticeForDocument(lattice) });
+  };
+  useEffect(() => {
+    const onGuideLattice = (event: Event) => {
+      const detail = (event as CustomEvent<StudioGuideLattice>).detail;
+      if (detail === "hex" || detail === "isometric") applyGuideLatticeRef.current(detail);
+    };
+    window.addEventListener(STUDIO_GUIDE_LATTICE_EVENT, onGuideLattice);
+    return () => window.removeEventListener(STUDIO_GUIDE_LATTICE_EVENT, onGuideLattice);
+  }, []);
+  useEffect(() => {
+    setStudioGuideLattice(activePage.guideLattice ?? "isometric");
+  }, [activePage.id, activePage.guideLattice]);
   // ── 페이지 색보정(그레이드) ──────────────────────────────────────────────
   // 그레이드 슬라이더는 연속 입력이라 저장 중 차단(fail-closed)을 쓰면 드래그가 끊긴다.
   // 대신 저장 중이 아닐 때 조용히 범프해 오토세이브 게이트가 이 커밋을 버리지 않게 한다.

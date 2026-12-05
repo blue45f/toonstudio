@@ -29,7 +29,7 @@ import type { StudioShared3dStagePersistedState } from "../studio-shared-3d-stag
 
 const PAGE_PAYLOAD_KEYS = [
   "bg", "bgGrad", "canvasH", "name", "note", "hideMaster", "shotType", "cameraAngle",
-  "drawingAssist", "drawingPractice", "paperSurface", "paperGrainVisible", "guideColor", "layerComps", "colorProof",
+  "drawingAssist", "drawingPractice", "paperSurface", "paperGrainVisible", "guideColor", "guideLattice", "layerComps", "colorProof",
 ] as const;
 
 export const STUDIO_CRDT_PAGE_PAYLOAD_VERSION = 1 as const;
@@ -66,6 +66,7 @@ export interface StudioCrdtCompatibleOrderedPage<
   paperSurface?: StudioPaperSurfaceSettings;
   paperGrainVisible?: boolean;
   guideColor?: string;
+  guideLattice?: "isometric" | "hex";
   layerComps?: readonly StudioLayerComp[];
   colorProof?: StudioColorProofDocument;
   /** Synchronized through the dedicated per-stage CRDT sidecar, never the 8 KiB page envelope. */
@@ -129,6 +130,9 @@ function validateOptionalPageProperties(props: StudioCrdtJsonObject): void {
   }
   if ("guideColor" in props && (typeof props.guideColor !== "string" || !/^#[0-9a-f]{6}$/u.test(props.guideColor))) {
     throw new Error("페이지 격자 색이 올바르지 않아요.");
+  }
+  if ("guideLattice" in props && props.guideLattice !== "isometric" && props.guideLattice !== "hex") {
+    throw new Error("페이지 격자 종류가 올바르지 않아요.");
   }
 }
 
