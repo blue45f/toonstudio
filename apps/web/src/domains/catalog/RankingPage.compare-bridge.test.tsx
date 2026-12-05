@@ -27,7 +27,6 @@ function makeRanked(rank: number, slug: string, title: string, score: number): R
     rank,
     delta: 0,
     score,
-    delta: rank,
     title: {
       id: slug,
       slug,

@@ -14,6 +14,7 @@ export {
   expandLensToChannelDraft,
   evaluateChannelDraftReadiness,
   serializeChannelDraftClipboardText,
+  type ChannelDraftPacingTelemetry,
   type ChannelDraftReadinessReport,
   type ExpandedChannelDraftV2,
 } from "../fresh-ideas/fresh-ideas-channels-localization";
