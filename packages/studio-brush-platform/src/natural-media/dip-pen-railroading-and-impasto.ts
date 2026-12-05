@@ -7,6 +7,8 @@
  * 앱/랩 직접 참조 없이 Float32Array 결정적 연산만 수행한다.
  */
 
+import { getStudioBrushNaturalMediaWasm64 } from "../wasm64-natural-media-accelerator";
+
 const f = Math.fround;
 const MAX_SUBSTEP_MS = 2;
 const KM_R_MIN = 1e-4;
@@ -179,6 +181,11 @@ export function stepDipPenNibFlex(
   dtMs: number,
   spec: DipPenNibSpec,
 ): DipPenNibOutput {
+  const wasm = getStudioBrushNaturalMediaWasm64();
+  if (wasm) {
+    const [nibGap, width, rx, ry] = wasm.stepDipPenNibFlex(state.data, pressure, dtMs, [spec.stiffness, spec.damping, spec.threshold, spec.gapMax, spec.widthGain, spec.baseWidth, spec.aspect]);
+    return { nibGap, width, rx, ry };
+  }
   const safeDt = Number.isFinite(dtMs) ? Math.max(0, Math.min(250, dtMs)) : 0;
   const target = computeDipPenNibTarget(pressure, spec);
   const wn = Math.max(1, spec.stiffness);
@@ -225,6 +232,11 @@ export function evaluateDipPenRailroadingProfile(
   railroadThresholdRatio = 0.72,
   crossPos = 0,
 ): DipPenRailroadingOutput {
+  const wasm = getStudioBrushNaturalMediaWasm64();
+  if (wasm) {
+    const [splitRatio, centerAlpha, outerTrackAlpha, crossSectionAlpha] = wasm.evaluateDipPenRailroading(nibGap, gapMax, railroadThresholdRatio, crossPos);
+    return { splitRatio, centerAlpha, outerTrackAlpha, crossSectionAlpha };
+  }
   const safeGapMax = Math.max(1e-4, gapMax);
   const gapRatio = Math.max(0, Math.min(1.5, nibGap / safeGapMax));
   const threshold = Math.max(0.2, Math.min(0.98, railroadThresholdRatio));
@@ -260,6 +272,8 @@ export function sampleDipPenStrokeCrossSection(
   railroadThresholdRatio: number,
   samples = 33,
 ): Float32Array {
+  const wasm = getStudioBrushNaturalMediaWasm64();
+  if (wasm) return wasm.sampleDipPenCrossSection(nibGap, gapMax, railroadThresholdRatio, samples);
   const count = Math.max(3, Math.floor(samples));
   const out = new Float32Array(count);
   for (let i = 0; i < count; i += 1) {
@@ -398,6 +412,8 @@ export function depositImpastoOilWindow(
   color: readonly [number, number, number],
   mixing = 0.55,
 ): void {
+  const wasm = getStudioBrushNaturalMediaWasm64();
+  if (wasm) { wasm.oilDepositWindow(win.width, win.heightPx, win.height, win.base, win.wet, win.cr, win.cg, win.cb, dep, color, mixing); return; }
   const len = Math.min(dep.length, win.height.length);
   for (let o = 0; o < len; o += 1) {
     const dv = dep[o] ?? 0;
@@ -480,6 +496,8 @@ export function pushImpastoOilWindow(
   dirY: Int8Array,
   mixing = 0.55,
 ): void {
+  const wasm = getStudioBrushNaturalMediaWasm64();
+  if (wasm) { wasm.oilPushWindow(win.width, win.heightPx, win.height, win.base, win.wet, win.cr, win.cg, win.cb, amount, dirX, dirY, mixing); return; }
   const { width: w, heightPx: h } = win;
   const n = w * h;
   const mv = new Float32Array(n);
@@ -579,6 +597,8 @@ export function scrapeImpastoPaletteKnife(
   const { width: w, heightPx: h } = win;
   const n = w * h;
   if (n === 0 || !(options.radius > 0)) return;
+  const wasm = getStudioBrushNaturalMediaWasm64();
+  if (wasm) { wasm.oilScrapePaletteKnife(w, h, win.height, win.base, win.wet, win.cr, win.cg, win.cb, [options.centerX, options.centerY, options.radius, options.angleRad, options.scrapeStrength ?? 0.72, options.mixing ?? 0.55, options.lateralRidgeThreshold ?? 0.45]); return; }
   const clampedStrength = Math.max(0, Math.min(0.95, options.scrapeStrength ?? 0.72));
   const mixing = Math.max(0, Math.min(1, options.mixing ?? 0.55));
   const ridgeThreshold = Math.max(0.15, Math.min(0.85, options.lateralRidgeThreshold ?? 0.45));
@@ -636,6 +656,8 @@ export function stepImpastoBinghamLeveling(
   win: ImpastoOilWindow,
   options: ImpastoStepOptions,
 ): { readonly movedVolume: number } {
+  const wasm = getStudioBrushNaturalMediaWasm64();
+  if (wasm) return { movedVolume: wasm.oilStepBinghamLeveling(win.width, win.heightPx, win.height, win.base, win.wet, win.cr, win.cg, win.cb, [options.viscosity, options.oilYield, options.dryingMs, options.dtMs]) };
   const { width: w, heightPx: h } = win;
   const rate = OIL_LEVEL_RATE * Math.max(0, 1 - options.viscosity) * (options.dtMs / (1000 / 60));
   const yieldH = Math.max(0, options.oilYield) * OIL_YIELD_SCALE;
@@ -712,6 +734,8 @@ export function computeImpastoReliefNormals(
   win: ImpastoOilWindow,
   reliefScale = 2.0,
 ): Float32Array {
+  const wasm = getStudioBrushNaturalMediaWasm64();
+  if (wasm) return wasm.oilComputeReliefNormals(win.width, win.heightPx, win.height, reliefScale);
   const { width: w, heightPx: h } = win;
   const normals = new Float32Array(w * h * 3);
   for (let y = 0; y < h; y += 1) {

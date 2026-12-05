@@ -6,6 +6,8 @@
  * Bridge Reliability Index(BRI)를 산출하기 위한 단일 정본 커널이다.
  */
 
+import { getStudioBrushNaturalMediaWasm64 } from "../wasm64-natural-media-accelerator";
+
 export type Vec3 = readonly [number, number, number];
 export type Vec2 = readonly [number, number];
 
@@ -162,6 +164,11 @@ export function projectWorldPointToScreen(
   worldPos: Vec3,
   camera: LinkedInkCameraSpec,
 ): ProjectedPoint {
+  const wasm = getStudioBrushNaturalMediaWasm64();
+  if (wasm) {
+    const [screenX, screenY, viewDepth, ndcZ] = wasm.projectWorldPointScreen(worldPos, [...camera.eye, ...camera.target, ...camera.up, camera.fovYDeg, camera.viewportWidthPx, camera.viewportHeightPx, camera.near ?? 0.1, camera.far ?? 200]);
+    return { screenX, screenY, viewDepth, ndcZ };
+  }
   const basis = buildCameraBasis(camera);
   const rel = sub3(worldPos, camera.eye);
   const xCam = dot3(rel, basis.right);
@@ -235,6 +242,35 @@ export function evaluateTriangleBarycentricPoint(
 export function evaluateLinkedInkBarycentricBridge(
   input: LinkedInkBarycentricInput,
 ): LinkedInkBarycentricEvaluation {
+  const wasm = getStudioBrushNaturalMediaWasm64();
+  if (wasm) {
+    const triIdxById = new Map<string, number>();
+    const triBuf = new Float64Array(input.triangles.length * 9);
+    input.triangles.forEach((tri, idx) => { triIdxById.set(tri.id, idx); triBuf.set([...tri.v0, ...tri.v1, ...tri.v2], idx * 9); });
+    const ancBuf = new Float64Array(input.anchors.length * 8);
+    input.anchors.forEach((anc, idx) => {
+      const obs = anc.observedScreenPx;
+      const vis = anc.drawnVisible === undefined ? -1 : anc.drawnVisible ? 1 : 0;
+      ancBuf.set([triIdxById.get(anc.triangleId) ?? -1, anc.u, anc.v, anc.normalOffsetMeters ?? 0, obs ? 1 : 0, obs?.[0] ?? 0, obs?.[1] ?? 0, vis], idx * 8);
+    });
+    const syncLatencyMs = Math.max(0, Number.isFinite(input.syncLatencyMs) ? input.syncLatencyMs : 150);
+    const camBuf = new Float64Array([...input.camera.eye, ...input.camera.target, ...input.camera.up, input.camera.fovYDeg, input.camera.viewportWidthPx, input.camera.viewportHeightPx, input.camera.near ?? 0.1, input.camera.far ?? 200, syncLatencyMs, Math.max(0, input.depthBias ?? 0.0005)]);
+    const { samples7, summary8, validCount } = wasm.evaluateLinkedInkBatch(triBuf, ancBuf, camBuf);
+    const samples: LinkedInkAnchorSampleReport[] = [];
+    for (let i = 0; i < validCount; i += 1) {
+      const o = i * 7;
+      const flags = Math.round(samples7[o + 6] ?? 0);
+      samples.push({ triangleId: input.triangles[Math.round(samples7[o] ?? 0)]?.id ?? "", groundTruthScreenPx: [samples7[o + 1] ?? 0, samples7[o + 2] ?? 0], reprojectedScreenPx: [samples7[o + 3] ?? 0, samples7[o + 4] ?? 0], reprojectionErrorPx: samples7[o + 5] ?? 0, groundTruthOccluded: (flags & 1) !== 0, occlusionLeaked: (flags & 2) !== 0 });
+    }
+    const meanReprojectionErrorPx = summary8[1] ?? 0;
+    const hiddenLineOcclusionLeakRatio = summary8[3] ?? 0;
+    const bridgeReliabilityIndex = summary8[6] ?? 0;
+    const mCode = Math.round(summary8[7] ?? 0);
+    const mode: LinkedInkBarycentricEvaluation["mode"] = mCode === 0 ? "live-bidirectional" : mCode === 1 ? "tangent-rebake" : "snapshot-locked-homography";
+    const authoredDeltaPreserved = input.authoredDeltaLayerSeparated ?? true;
+    const passedHardGate = (meanReprojectionErrorPx <= 1.5 && hiddenLineOcclusionLeakRatio <= 0.005 && bridgeReliabilityIndex >= 75) || (mode === "snapshot-locked-homography" && authoredDeltaPreserved);
+    return Object.freeze({ anchorCount: validCount, meanReprojectionErrorPx, maxReprojectionErrorPx: summary8[2] ?? 0, hiddenLineOcclusionLeakRatio, occludedAnchorCount: Math.round(summary8[4] ?? 0), leakedOcclusionCount: Math.round(summary8[5] ?? 0), syncLatencyMs, bridgeReliabilityIndex, mode, authoredDeltaPreserved, passedHardGate, samples: Object.freeze(samples) });
+  }
   const triMap = new Map<string, LinkedInkTriangle3D>();
   for (const tri of input.triangles) triMap.set(tri.id, tri);
 

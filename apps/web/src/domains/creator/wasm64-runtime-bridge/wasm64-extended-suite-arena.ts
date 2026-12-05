@@ -25,6 +25,7 @@ export interface RawExtendedSuiteExports {
   readonly wasm_extended_capabilities: () => number;
   readonly wasm_drawing_tools_pro_capabilities: () => number;
   readonly wasm_production_wave5_capabilities: () => number;
+  readonly wasm_natural_media_qa_capabilities: () => number;
   readonly wasm_alloc: (byteLen: number) => number;
   readonly wasm_free: (ptr: number, byteLen: number) => void;
   readonly wasm_flood_fill_rgba: (
@@ -282,6 +283,7 @@ const REQUIRED_EXTENDED_FUNCTIONS: readonly (keyof RawExtendedSuiteExports)[] = 
   "wasm_extended_capabilities",
   "wasm_drawing_tools_pro_capabilities",
   "wasm_production_wave5_capabilities",
+  "wasm_natural_media_qa_capabilities",
   "wasm_alloc",
   "wasm_free",
   "wasm_flood_fill_rgba",

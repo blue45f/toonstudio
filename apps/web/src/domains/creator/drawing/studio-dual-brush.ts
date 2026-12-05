@@ -11,10 +11,8 @@ import {
   type DualBrushTipCompositeOptions,
   type DualBrushTipCompositeResult,
 } from "../drawing-pro/studio-gap-closing-fill-and-dual-brush";
-import {
-  synthesizeCrayonWaxPaperStamp,
-  type CrayonWaxStampResult,
-} from "./brush-quality-soak-guard";
+import { tryWasmCompositeDualBrushF32, tryWasmGenerateDualBrushTextureTile } from "../wasm64-runtime-bridge/studio-wasm64-natural-media-bridge";
+import { synthesizeCrayonWaxPaperStamp, type CrayonWaxStampResult } from "./brush-quality-soak-guard";
 import type { StudioNaturalMediaBrushId } from "./studio-natural-media-brushes";
 
 export type StudioDualBrushBlendMode = "multiply" | "screen" | "overlay" | "linear-burn" | "hard-light";
@@ -451,13 +449,15 @@ export interface GenerateTextureTileOptions {
 }
 
 /** 질감 타일 한 변 size px의 그레이스케일 타일(0..1 Float32Array) 생성. */
-export function generateTextureTile(
-  id: StudioDualBrushTextureId,
-  options: GenerateTextureTileOptions = {},
-): Float32Array {
+const TEXTURE_KIND_CODE: Readonly<Record<StudioDualBrushTextureId, 0 | 1 | 2 | 3 | 4 | 5>> = { paper: 0, "canvas-weave": 1, sand: 2, fibers: 3, grain: 4, mesh: 5 };
+const BLEND_MODE_CODE: Readonly<Record<StudioDualBrushBlendMode, 0 | 1 | 2 | 3 | 4>> = { multiply: 0, screen: 1, overlay: 2, "linear-burn": 3, "hard-light": 4 };
+
+export function generateTextureTile(id: StudioDualBrushTextureId, options: GenerateTextureTileOptions = {}): Float32Array {
   const texture = getDualBrushTexture(id);
   const size = Math.max(8, Math.min(512, Math.floor(options.size ?? texture?.tileSize ?? 128)));
   const seed = options.seed ?? id.length * 7919 + 17;
+  const wasmTile = tryWasmGenerateDualBrushTextureTile(TEXTURE_KIND_CODE[id] ?? 0, size, seed);
+  if (wasmTile) return wasmTile;
   const tile = new Float32Array(size * size);
 
   for (let y = 0; y < size; y += 1) {
@@ -621,19 +621,19 @@ export function applyDualBrushStrength(
  * `target` 버퍼를 전달하면 장시간 연속 획에서 재할당 없이 제자리 합성한다.
  */
 export function compositeDualBrushFloatBuffer(
-  baseMask: Float32Array,
-  textureTile: Float32Array,
-  tileSize: number,
-  width: number,
-  height: number,
-  config: Pick<StudioDualBrushConfig, "blendMode" | "textureStrength" | "textureScale">,
-  target?: Float32Array,
+  baseMask: Float32Array, textureTile: Float32Array, tileSize: number, width: number, height: number,
+  config: Pick<StudioDualBrushConfig, "blendMode" | "textureStrength" | "textureScale">, target?: Float32Array,
 ): Float32Array {
-  const out = target && target.length >= baseMask.length ? target : new Float32Array(baseMask.length);
   const safeTileSize = Math.max(1, Math.floor(Number.isFinite(tileSize) ? tileSize : 1));
   const rawScale = Number.isFinite(config.textureScale) ? config.textureScale : 1;
   const scale = Math.max(0.25, Math.min(4, rawScale || 1));
   const strength = Math.max(0, Math.min(1, Number.isFinite(config.textureStrength) ? config.textureStrength : 0));
+  const modeCode = BLEND_MODE_CODE[config.blendMode];
+  if (modeCode !== undefined && baseMask.length >= width * height && textureTile.length >= safeTileSize * safeTileSize) {
+    const wasmOut = tryWasmCompositeDualBrushF32(baseMask, textureTile, safeTileSize, width, height, modeCode, strength, scale, target);
+    if (wasmOut) return wasmOut;
+  }
+  const out = target && target.length >= baseMask.length ? target : new Float32Array(baseMask.length);
 
   for (let y = 0; y < height; y += 1) {
     const ty = Math.floor(y / scale) % safeTileSize;
