@@ -198,6 +198,18 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
           en: "Choosing both hands applies one hand preset to each side. A partner figure's hands change together only for the sides that are selected.",
         },
       },
+      {
+        id: "hand-model-drop",
+        live: true,
+        title: {
+          ko: "손 모델을 놓으면 양손이 바뀐다",
+          en: "Drop a hand model to replace both hands",
+        },
+        detail: {
+          ko: "마법 포즈 탭에서 손 모델을 고르거나 놓으면 주인공 인형의 왼손과 오른손이 그 모델로 바뀐다.",
+          en: "On the magic pose tab, choosing or dropping a hand model replaces the lead figure's left and right hands with that model.",
+        },
+      },
     ],
   },
   {
