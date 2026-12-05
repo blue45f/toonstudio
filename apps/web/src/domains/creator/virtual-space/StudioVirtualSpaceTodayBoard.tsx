@@ -1,4 +1,4 @@
-import { CalendarClock, CheckCircle2, ClipboardList, Pin, RefreshCw, Route, TriangleAlert } from "lucide-react";
+import { CalendarClock, CheckCircle2, ClipboardList, Pin, RefreshCw, Route, Trash2, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 
 import Link from "@/shared/navigation/router-link";
@@ -36,6 +36,8 @@ export function StudioVirtualSpaceTodayBoard({
   canEditBoard = false,
   onUpsertDeadline,
   onAddBulletin,
+  onToggleBulletinPinned,
+  onRemoveBulletin,
 }: {
   readonly snapshot: StudioVirtualOperationsSnapshot;
   readonly workId: string;
@@ -46,7 +48,10 @@ export function StudioVirtualSpaceTodayBoard({
   readonly canEditBoard?: boolean;
   readonly onUpsertDeadline?: (input: { readonly episodeLabel: string; readonly title: string; readonly targetIso: string }) => void;
   readonly onAddBulletin?: (title: string, body: string) => void;
+  readonly onToggleBulletinPinned?: (id: string) => void;
+  readonly onRemoveBulletin?: (id: string) => void;
 }) {
+  const en = typeof document !== "undefined" && Boolean(document.documentElement.lang?.toLowerCase().startsWith("en"));
   const bt = useBilingual("StudioVirtualSpaceTodayBoard");
   const locale = bt("ko-KR", "en-US");
   const [taskFilter, setTaskFilter] = useState<TodayTaskFilter>("all");
@@ -88,10 +93,42 @@ export function StudioVirtualSpaceTodayBoard({
       {bulletins.length > 0 ? (
         <ul className="space-y-1.5">
           {bulletins.slice(0, 4).map((item) => (
-            <li key={item.id} className="rounded-lg border border-line bg-card p-2">
-              <strong className="block text-xs text-fg">{item.title}</strong>
-              {item.body ? <p className="mt-0.5 text-[11px] text-fg-2">{item.body}</p> : null}
-              <small className="text-[11px] text-fg-3">{item.authorName}</small>
+            <li key={item.id} className={`flex items-start justify-between gap-2 rounded-lg border p-2 ${item.pinned ? "border-accent bg-raised" : "border-line bg-card"}`}>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5">
+                  {item.pinned ? <span className="rounded bg-accent-soft px-1.5 py-0.5 text-[10px] font-semibold text-accent">{en ? "Pinned" : "고정"}</span> : null}
+                  <strong className="truncate text-xs text-fg">{item.title}</strong>
+                </div>
+                {item.body ? <p className="mt-0.5 text-[11px] text-fg-2">{item.body}</p> : null}
+                <small className="text-[11px] text-fg-3">{item.authorName}</small>
+              </div>
+              {canEditBoard && (onToggleBulletinPinned || onRemoveBulletin) ? (
+                <div className="flex shrink-0 items-center gap-1">
+                  {onToggleBulletinPinned ? (
+                    <button
+                      type="button"
+                      data-testid={`bulletin-pin-${item.id}`}
+                      aria-pressed={item.pinned}
+                      aria-label={item.pinned ? (en ? `Unpin ${item.title}` : `${item.title} 고정 해제`) : (en ? `Pin ${item.title}` : `${item.title} 상단 고정`)}
+                      onClick={() => onToggleBulletinPinned(item.id)}
+                      className={`inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg border text-xs transition-colors ${item.pinned ? "border-accent bg-accent-soft text-accent" : "border-line bg-panel text-fg-2 hover:text-fg"}`}
+                    >
+                      <Pin size={12} aria-hidden />
+                    </button>
+                  ) : null}
+                  {onRemoveBulletin ? (
+                    <button
+                      type="button"
+                      data-testid={`bulletin-remove-${item.id}`}
+                      aria-label={en ? `Delete ${item.title}` : `${item.title} 공지 삭제`}
+                      onClick={() => onRemoveBulletin(item.id)}
+                      className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-line bg-panel text-fg-2 transition-colors hover:border-bad hover:text-bad"
+                    >
+                      <Trash2 size={12} aria-hidden />
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
             </li>
           ))}
         </ul>
@@ -113,6 +150,7 @@ export function StudioVirtualSpaceTodayBoard({
             type="text"
             value={bulletinTitle}
             onChange={(e) => setBulletinTitle(e.target.value)}
+            onKeyDown={(e) => { if (e.nativeEvent.isComposing) e.stopPropagation(); }}
             placeholder={bt("공지 제목 입력…", "Notice title…")}
             className="min-h-10 rounded-lg border border-line bg-card px-2.5 text-xs text-fg"
           />
@@ -121,6 +159,7 @@ export function StudioVirtualSpaceTodayBoard({
               type="text"
               value={bulletinBody}
               onChange={(e) => setBulletinBody(e.target.value)}
+              onKeyDown={(e) => { if (e.nativeEvent.isComposing) e.stopPropagation(); }}
               placeholder={bt("세부 내용(선택)", "Details (optional)")}
               className="min-h-10 flex-1 rounded-lg border border-line bg-card px-2.5 text-xs text-fg"
             />

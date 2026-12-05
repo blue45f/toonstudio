@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { SpaceCutReviewPin } from "./crdt/studio-virtual-space-yjs-doc";
 import { StudioVirtualSpaceCutHandoffBoard } from "./StudioVirtualSpaceCutHandoffBoard";
-import type { SpaceCutHandoffItem } from "./studio-virtual-space-cut-handoff";
+import { createSpaceCutHandoffItem, type SpaceCutHandoffItem } from "./studio-virtual-space-cut-handoff";
 
 afterEach(cleanup);
 
@@ -192,5 +192,29 @@ describe("StudioVirtualSpaceCutHandoffBoard", () => {
     expect(screen.getByTestId("space-cut-copy-brief-btn")).toBeTruthy();
     fireEvent.click(screen.getByTestId("space-cut-clear-done-btn"));
     expect(onClearCompleted).toHaveBeenCalledOnce();
+  });
+
+  it("장기 체류 SLA 배지를 표시하고 검수 핀 탭에서 직접 핀 등록 및 인계 생성을 실행한다", () => {
+    const nowMs = 1_700_000_000_000;
+    const staleItem = createSpaceCutHandoffItem({ id: "h-stale", episodeLabel: "EP.12", cutLabel: "#07", fromStage: "line", toStage: "color", authorSessionId: "u1", authorName: "선화", now: nowMs - 150 * 60 * 1_000 })!;
+    const onCreateHandoff = vi.fn();
+    const onAddReviewPin = vi.fn();
+    render(
+      <StudioVirtualSpaceCutHandoffBoard
+        cutHandoffs={[staleItem]}
+        reviewPins={[{ id: "pin-1", cutId: "#07컷", x: 0.4, y: 0.6, comment: "어깨 명암 경계 자연스럽게", status: "open", authorSessionId: "pd", authorName: "PD", createdAt: nowMs - 10_000 }]}
+        canEdit selfDisplayName="PD" nowMs={nowMs}
+        onCreateHandoff={onCreateHandoff} onAcceptHandoff={vi.fn()} onAdvanceHandoff={vi.fn()} onRemoveHandoff={vi.fn()} onToggleReviewPin={vi.fn()} onAddReviewPin={onAddReviewPin}
+      />,
+    );
+    expect(screen.getByTestId("space-cut-stale-summary").textContent).toContain("2시간+ 체류 1건");
+    expect(screen.getByTestId("cut-elapsed-h-stale").textContent).toBe("2시간 경과");
+    fireEvent.click(screen.getByRole("tab", { name: /검수 핀/u }));
+    fireEvent.change(screen.getByLabelText("검수 핀 컷 번호"), { target: { value: "#19컷" } });
+    fireEvent.change(screen.getByLabelText("검수 핀 코멘트"), { target: { value: "말풍선 꼬리 방향 수정" } });
+    fireEvent.submit(screen.getByTestId("space-review-pin-form"));
+    expect(onAddReviewPin).toHaveBeenCalledWith({ cutId: "#19컷", x: 0.5, y: 0.5, comment: "말풍선 꼬리 방향 수정" });
+    fireEvent.click(screen.getByTestId("review-pin-to-handoff-pin-1"));
+    expect(onCreateHandoff).toHaveBeenCalledWith(expect.objectContaining({ cutLabel: "#07컷", fromStage: "review", toStage: "line", note: "어깨 명암 경계 자연스럽게", urgent: true }));
   });
 });

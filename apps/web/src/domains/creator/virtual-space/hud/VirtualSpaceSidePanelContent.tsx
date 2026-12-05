@@ -30,6 +30,8 @@ import { StudioVirtualSpaceGuide } from "../StudioVirtualSpaceGuide";
 import { StudioVirtualSpaceLightingPanel } from "../StudioVirtualSpaceLightingPanel";
 import { StudioVirtualSpaceMegaphonePanel } from "../StudioVirtualSpaceMegaphonePanel";
 import { StudioVirtualSpaceCutHandoffBoard } from "../StudioVirtualSpaceCutHandoffBoard";
+import { promoteStickyNoteToCutHandoffDraft } from "../space-chat-pipeline-bridge";
+import type { StudioP2pBoardNote } from "../studio-virtual-space-p2p-board";
 import { StudioVirtualSpacePanelGate } from "../StudioVirtualSpacePanelGate";
 import { StudioVirtualSpaceUserList } from "../StudioVirtualSpaceUserList";
 import { StudioVirtualThemeCharacterPicker } from "../StudioVirtualThemeCharacterPicker";
@@ -386,8 +388,7 @@ export function VirtualSpaceSidePanelContent(props: VirtualSpaceSidePanelContent
             deadlines={yjsSpace.state.deadlines}
             bulletins={yjsSpace.state.bulletins}
             canEditBoard={permissions.canUseBoard}
-            onUpsertDeadline={yjsSpace.upsertDeadline}
-            onAddBulletin={yjsSpace.addBulletin}
+            onUpsertDeadline={yjsSpace.upsertDeadline} onAddBulletin={yjsSpace.addBulletin} onToggleBulletinPinned={yjsSpace.toggleBulletinPinned} onRemoveBulletin={yjsSpace.removeBulletin}
           />
           <div className="space-link-grid">
             <button type="button" className="space-link-row" onClick={() => setPanel("work")}><ClipboardList size={17} aria-hidden />{bt("검수·작업함", "Reviews & inbox")}</button>
@@ -402,7 +403,7 @@ export function VirtualSpaceSidePanelContent(props: VirtualSpaceSidePanelContent
             onAcceptHandoff={yjsSpace.acceptCutHandoff}
             onAdvanceHandoff={yjsSpace.advanceCutHandoff}
             onRemoveHandoff={yjsSpace.removeCutHandoff} onClearCompleted={yjsSpace.clearCompletedCutHandoffs}
-            onToggleReviewPin={yjsSpace.toggleReviewPinResolved}
+            onToggleReviewPin={yjsSpace.toggleReviewPinResolved} onAddReviewPin={yjsSpace.addReviewPin}
             onMoveToRoom={(roomId) => moveToRoomOrPlace(roomId)}
             onShareToChat={!personal && onBroadcastChat ? (msg) => { onBroadcastChat(msg); notify("전체 채팅에 컷 인계 알림을 보냈어요."); } : undefined}
           />
@@ -632,6 +633,7 @@ export function VirtualSpaceSidePanelContent(props: VirtualSpaceSidePanelContent
           ) : (
             <StudioVirtualSpaceStickyNotes
               notes={yjsSpace.state.stickyNotes}
+              boardNotes={yjsSpace.state.boardEntities.filter((e): e is StudioP2pBoardNote => e.kind === "note")}
               canEdit={permissions.canUseBoard}
               onCreate={yjsSpace.createSticky}
               onMove={yjsSpace.moveSticky}
@@ -640,6 +642,8 @@ export function VirtualSpaceSidePanelContent(props: VirtualSpaceSidePanelContent
               onToggleDone={yjsSpace.toggleStickyDone}
               onRemove={yjsSpace.removeSticky}
               onRecolor={yjsSpace.recolorSticky}
+              onImportBoardNote={yjsSpace.importBoardNoteAsSticky}
+              onPromoteToCutHandoff={(sticky) => { const d = promoteStickyNoteToCutHandoffDraft(sticky.text); if (d) { yjsSpace.createCutHandoff(d); yjsSpace.toggleStickyDone(sticky.id); setPanel("today"); } }}
             />
           )}
         </StudioVirtualSpacePanelGate>

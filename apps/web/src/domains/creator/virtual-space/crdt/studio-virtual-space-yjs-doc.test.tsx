@@ -385,4 +385,21 @@ describe("가상 공간 멀티피어(DirectPort) 및 멀티탭(BroadcastChannel)
     });
     expect(tabA.current.state.cutHandoffs).toEqual([]);
   });
+
+  it("화이트보드 메모 포스트잇 가져오기 중복 방지와 팀 공지 상단 고정·삭제가 Yjs에 반영된다", () => {
+    const { result } = renderHook(() => useVirtualSpaceYjsDoc(input));
+    act(() => {
+      result.current.importBoardNoteAsSticky({ id: "bn-1", kind: "note", ownerSessionId: "peer-1", ownerEpoch: "e1", revision: 1, color: "#ffd166", x: 0.3, y: 0.4, text: "배경 소실점 보정" });
+      result.current.importBoardNoteAsSticky({ id: "bn-1", kind: "note", ownerSessionId: "peer-1", ownerEpoch: "e1", revision: 1, color: "#ffd166", x: 0.3, y: 0.4, text: "배경 소실점 보정" });
+      result.current.addBulletin("마감 공지", "23시 최종 업로드");
+    });
+    expect(result.current.state.stickyNotes).toHaveLength(1);
+    expect(result.current.state.stickyNotes[0]?.id).toBe("imported-bn-1");
+    const bulId = result.current.state.bulletins[0]?.id;
+    expect(bulId).toBeTruthy();
+    act(() => { result.current.toggleBulletinPinned(bulId!); });
+    expect(result.current.state.bulletins[0]?.pinned).toBe(true);
+    act(() => { result.current.removeBulletin(bulId!); });
+    expect(result.current.state.bulletins).toEqual([]);
+  });
 });

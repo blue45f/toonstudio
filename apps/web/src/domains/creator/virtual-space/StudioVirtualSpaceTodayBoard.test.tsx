@@ -62,4 +62,24 @@ describe("가상 스튜디오 제작 동선", () => {
     expect(screen.getByText("배경 자료")).toBeTruthy();
     expect(screen.getByText("출고 준비")).toBeTruthy();
   });
+
+  it("팀 공지 게시판에서 상단 고정 토글과 공지 삭제 액션을 실행한다", () => {
+    const onTogglePin = vi.fn();
+    const onRemove = vi.fn();
+    const snapshot: StudioVirtualOperationsSnapshot = { phase: "unavailable", inbox: [], calendar: [], error: null, project: null };
+    render(
+      <MemoryRouter>
+        <StudioVirtualSpaceTodayBoard
+          snapshot={snapshot} workId="sample" onRefresh={vi.fn()} canEditBoard
+          bulletins={[{ id: "b1", title: "오늘 22시 식자 마감", body: "18~24컷 우선 전달", pinned: true, authorName: "PD", createdAt: 1_700_000_000_000 }]}
+          onToggleBulletinPinned={onTogglePin} onRemoveBulletin={onRemove}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("고정")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("bulletin-pin-b1"));
+    expect(onTogglePin).toHaveBeenCalledWith("b1");
+    fireEvent.click(screen.getByTestId("bulletin-remove-b1"));
+    expect(onRemove).toHaveBeenCalledWith("b1");
+  });
 });

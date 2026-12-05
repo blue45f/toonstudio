@@ -5,6 +5,7 @@ import {
   applySpaceChatStageTag,
   formatSpaceChatRoomJumpLabel,
   parseSpaceChatPipelineIntent,
+  promoteStickyNoteToCutHandoffDraft,
 } from "./space-chat-pipeline-bridge";
 
 describe("space-chat-pipeline-bridge", () => {
@@ -56,5 +57,14 @@ describe("space-chat-pipeline-bridge", () => {
 
     expect(parseSpaceChatPipelineIntent("안녕하세요 오늘 점심 메뉴 추천해 주세요")).toBeNull();
     expect(parseSpaceChatPipelineIntent("   ")).toBeNull();
+  });
+
+  it("포스트잇 텍스트를 정식 컷 인계 초안으로 손실 없이 승격한다", () => {
+    const explicit = promoteStickyNoteToCutHandoffDraft("[채색] EP.08 #14컷 밑색 보완 긴급");
+    expect(explicit).toMatchObject({ episodeLabel: "EP.08", cutLabel: "#14컷", fromStage: "line", toStage: "color", urgent: true });
+    const revision = promoteStickyNoteToCutHandoffDraft("[수정 요청] 5컷 손가락 실루엣 보정");
+    expect(revision).toMatchObject({ episodeLabel: "EP.01", cutLabel: "#5컷", fromStage: "review", toStage: "line", note: "5컷 손가락 실루엣 보정" });
+    const blocker = promoteStickyNoteToCutHandoffDraft("[블로커] 왕궁 복도 배경 에셋 대기");
+    expect(blocker).toMatchObject({ cutLabel: "#검토컷", urgent: true });
   });
 });

@@ -104,6 +104,7 @@ export const SPACE_CUT_HANDOFF_PRESETS: readonly SpaceCutHandoffPreset[] =
   ]);
 
 export const SPACE_CUT_BOTTLENECK_THRESHOLD = 3;
+export const SPACE_CUT_STALE_THRESHOLD_MS = 2 * 60 * 60 * 1_000;
 
 const STAGE_LABELS_KO: Readonly<Record<SpaceCutHandoffStage, string>> = {
   storyboard: "콘티",
@@ -415,16 +416,50 @@ export function filterSpaceCutHandoffsByQuery(
   });
 }
 
+
+export function formatSpaceCutElapsedBadge(
+  updatedAt: number,
+  nowMs = Date.now(),
+  lang: "ko" | "en" = "ko",
+): string {
+  const elapsedMs = Math.max(0, resolveTimestamp(nowMs) - resolveTimestamp(updatedAt));
+  const minutes = Math.floor(elapsedMs / 60_000);
+  if (minutes < 1) return lang === "en" ? "just now" : "방금";
+  if (minutes < 60) return lang === "en" ? `${minutes}m` : `${minutes}분 경과`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return lang === "en" ? `${hours}h` : `${hours}시간 경과`;
+  const days = Math.floor(hours / 24);
+  return lang === "en" ? `${days}d` : `${days}일 경과`;
+}
+
+export function countStaleSpaceCutHandoffs(
+  items: readonly SpaceCutHandoffItem[],
+  nowMs = Date.now(),
+  staleThresholdMs = SPACE_CUT_STALE_THRESHOLD_MS,
+): number {
+  const resolvedNow = resolveTimestamp(nowMs);
+  let count = 0;
+  for (const item of items) {
+    if (item.status === "done") continue;
+    if (resolvedNow - item.updatedAt >= staleThresholdMs) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
 export function formatSpaceCutEpisodeBriefMarkdown(
   items: readonly SpaceCutHandoffItem[],
   openReviewPinCount: number,
   lang: "ko" | "en" = "ko",
+  nowMs = Date.now(),
 ): string {
   const sorted = sortSpaceCutHandoffItems(items);
   const active = sorted.filter((item) => item.status !== "done");
   const doneCount = sorted.length - active.length;
   const counts = summarizeSpaceCutStageCounts(sorted);
   const bottleneck = findBottleneckCutStage(counts);
+  const staleCount = countStaleSpaceCutHandoffs(active, nowMs);
 
   if (lang === "en") {
     const lines = [
@@ -433,6 +468,9 @@ export function formatSpaceCutEpisodeBriefMarkdown(
     ];
     if (bottleneck) {
       lines.push(`- Bottleneck alert: ${spaceCutHandoffStageLabel(bottleneck, "en")} (${counts[bottleneck]} waiting)`);
+    }
+    if (staleCount > 0) {
+      lines.push(`- Stale cuts (2h+ idle): ${staleCount}`);
     }
     const stageSummary = SPACE_CUT_HANDOFF_STAGES.filter((s) => s !== "done")
       .map((s) => `${spaceCutHandoffStageLabel(s, "en")} ${counts[s]}`)
@@ -452,6 +490,9 @@ export function formatSpaceCutEpisodeBriefMarkdown(
   ];
   if (bottleneck) {
     lines.push(`- 병목 주의: ${spaceCutHandoffStageLabel(bottleneck, "ko")} 대기 ${counts[bottleneck]}건`);
+  }
+  if (staleCount > 0) {
+    lines.push(`- 장기 체류(2시간 이상): ${staleCount}건`);
   }
   const stageSummary = SPACE_CUT_HANDOFF_STAGES.filter((s) => s !== "done")
     .map((s) => `${spaceCutHandoffStageLabel(s, "ko")} ${counts[s]}`)

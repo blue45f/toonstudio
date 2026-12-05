@@ -62,6 +62,7 @@ function mount(notes: readonly StudioStickyNote[] = [note("a"), note("b", { done
     onRemove: vi.fn(),
     onRecolor: vi.fn(),
     onImportBoardNote: vi.fn(),
+    onPromoteToCutHandoff: vi.fn(),
   };
   render(<StudioVirtualSpaceStickyNotes
     notes={notes}
@@ -161,5 +162,13 @@ describe("StudioVirtualSpaceStickyNotes", () => {
         text: "[블로커] 일정 지연·의존성 이슈 공유",
       }),
     );
+  });
+
+  it("미완료 포스트잇 카드에서 원클릭으로 컷 인계 전환 콜백을 호출한다", () => {
+    const target = note("a", { text: "[검수 피드백] EP.04 #11컷 대사 줄바꿈" });
+    const { onPromoteToCutHandoff } = mount([target, note("b", { done: true })]);
+    expect(screen.queryByTestId("sticky-promote-handoff-b")).toBeNull();
+    fireEvent.click(screen.getByTestId("sticky-promote-handoff-a"));
+    expect(onPromoteToCutHandoff).toHaveBeenCalledWith(target);
   });
 });

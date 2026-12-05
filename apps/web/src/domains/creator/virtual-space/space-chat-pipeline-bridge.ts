@@ -137,3 +137,57 @@ export function parseSpaceChatPipelineIntent(rawText: string): SpaceChatPipeline
     note: cleanedNote,
   };
 }
+
+export interface PromotedStickyCutHandoffDraft {
+  readonly episodeLabel: string;
+  readonly cutLabel: string;
+  readonly fromStage: SpaceCutHandoffStage;
+  readonly toStage: SpaceCutHandoffStage;
+  readonly note: string;
+  readonly urgent: boolean;
+}
+
+export function promoteStickyNoteToCutHandoffDraft(
+  rawText: string,
+): PromotedStickyCutHandoffDraft | null {
+  const collapsed = rawText.replace(/\s+/g, " ").trim();
+  if (collapsed.length === 0) return null;
+
+  const parsed = parseSpaceChatPipelineIntent(collapsed);
+  if (parsed) {
+    return {
+      episodeLabel: parsed.episodeLabel,
+      cutLabel: parsed.cutLabel ?? "#검토컷",
+      fromStage: parsed.fromStage,
+      toStage: parsed.toStage,
+      note: parsed.note || collapsed.slice(0, 120),
+      urgent: parsed.urgent || /\[(?:블로커|Blocker)\]/iu.test(collapsed),
+    };
+  }
+
+  const epMatch = EPISODE_TOKEN_RE.exec(collapsed);
+  const epNum = epMatch?.[1] ?? epMatch?.[2];
+  const episodeLabel = epNum ? `EP.${epNum.padStart(2, "0")}` : "EP.01";
+
+  const cutMatch = CUT_TOKEN_RE.exec(collapsed);
+  const cutNum = cutMatch?.[1] ?? cutMatch?.[2] ?? cutMatch?.[3];
+  const cutLabel = cutNum ? `#${cutNum}컷` : "#검토컷";
+
+  const isRevision = /\[(?:수정\s*요청|Revision)\]/iu.test(collapsed);
+  const isBlocker = /\[(?:블로커|Blocker)\]/iu.test(collapsed) || URGENT_TOKEN_RE.test(collapsed);
+  const fromStage: SpaceCutHandoffStage = isRevision ? "review" : "lettering";
+  const toStage: SpaceCutHandoffStage = isRevision ? "line" : "review";
+  const cleanedNote = collapsed
+    .replace(/^\[(?:검수\s*피드백|수정\s*요청|블로커|Review|Revision|Blocker)\]\s*/iu, "")
+    .slice(0, 120)
+    .trim();
+
+  return {
+    episodeLabel,
+    cutLabel,
+    fromStage,
+    toStage,
+    note: cleanedNote || collapsed.slice(0, 120),
+    urgent: isBlocker,
+  };
+}
