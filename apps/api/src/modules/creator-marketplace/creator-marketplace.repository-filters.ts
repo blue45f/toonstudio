@@ -1,4 +1,8 @@
-import { and, eq, lt, ne, or, sql } from "drizzle-orm";
+import { and, eq, lt, ne, not, or, sql } from "drizzle-orm";
+import {
+  expandMarketplaceSearchToken,
+  parseMarketplaceSearchTokens,
+} from "@toonstudio/contracts/creator-marketplace-starter-catalog";
 
 import { creatorMarketplaceResources } from "../../platform/database/creator-marketplace-resource.schema";
 
@@ -116,4 +120,36 @@ export function creatorMarketplaceReleaseLockKey(
   return `${CREATOR_MARKETPLACE_RELEASE_LOCK_NAMESPACE}`
     + `${publisherId.length}:${publisherId}`
     + `${packageId.length}:${packageId}`;
+}
+
+export function buildMarketplaceSearchSqlCondition(rawSearch: string): SQL | null {
+  const trimmed = rawSearch.trim();
+  if (!trimmed) return null;
+
+  const parsed = parseMarketplaceSearchTokens(trimmed);
+  if (parsed.includeTokens.length === 0 && parsed.excludeTokens.length === 0) {
+    const fallbackPattern = `%${escapeLikePattern(trimmed)}%`;
+    return sql`${creatorMarketplaceResources.searchText} LIKE lower(${fallbackPattern}) ESCAPE '\\'`;
+  }
+
+  const clauses: SQL[] = [];
+  for (const token of parsed.includeTokens.slice(0, 6)) {
+    const variants = expandMarketplaceSearchToken(token).slice(0, 6);
+    const tokenLikes = variants.map((variant) => {
+      const pattern = `%${escapeLikePattern(variant)}%`;
+      return sql`${creatorMarketplaceResources.searchText} LIKE lower(${pattern}) ESCAPE '\\'`;
+    });
+    if (tokenLikes.length === 1) clauses.push(tokenLikes[0]!);
+    else if (tokenLikes.length > 1) clauses.push(or(...tokenLikes)!);
+  }
+
+  for (const excluded of parsed.excludeTokens.slice(0, 5)) {
+    for (const variant of expandMarketplaceSearchToken(excluded).slice(0, 4)) {
+      const pattern = `%${escapeLikePattern(variant)}%`;
+      clauses.push(not(sql`${creatorMarketplaceResources.searchText} LIKE lower(${pattern}) ESCAPE '\\'`));
+    }
+  }
+
+  if (clauses.length === 0) return null;
+  return clauses.length === 1 ? clauses[0]! : and(...clauses)!;
 }

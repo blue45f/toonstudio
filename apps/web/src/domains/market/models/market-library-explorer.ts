@@ -1,10 +1,15 @@
 import type { CreatorMarketplaceCloudLibraryItem } from "@/shared/lib/creator-marketplace-cloud-library-contract";
 import type { CreatorMarketplaceResourceKind } from "@/shared/lib/creator-marketplace-resource-contract";
 
-import { marketKindMeta } from "./market-kind";
+import { MARKET_KINDS, marketKindMeta } from "./market-kind";
+import {
+  expandMarketSearchTerm,
+  extractMarketChoseong,
+  isMarketChoseongToken,
+} from "./market-search-operators";
 
 export type MarketLibraryStatus = "all" | "available" | "updates" | "unconfirmed" | "unavailable";
-export type MarketLibrarySort = "recent" | "oldest" | "name";
+export type MarketLibrarySort = "recent" | "oldest" | "name" | "package";
 export interface MarketLibraryFilters {
   readonly search: string;
   readonly kind: "all" | CreatorMarketplaceResourceKind;
@@ -26,7 +31,6 @@ function normalize(value: string): string {
   return value.normalize("NFKC").toLocaleLowerCase("ko-KR");
 }
 
-/** 계정의 과거 설치 이력만 분류하며 현재 기기의 설치 여부를 추론하지 않는다. */
 export function matchesLibraryStatus(item: CreatorMarketplaceCloudLibraryItem, status: MarketLibraryStatus): boolean {
   if (status === "all") return true;
   if (status === "unavailable") return item.catalog.state === "unavailable";
@@ -36,25 +40,71 @@ export function matchesLibraryStatus(item: CreatorMarketplaceCloudLibraryItem, s
   return item.confirmation.state === "confirmed" && item.updateState === "account-confirmed-update-available";
 }
 
-/** 불러온 페이지에만 적용한다. 서버 전체 검색·전체 개수로 표시하지 않는다. */
 export function exploreMarketLibrary(
   items: readonly CreatorMarketplaceCloudLibraryItem[],
   filters: MarketLibraryFilters,
 ): CreatorMarketplaceCloudLibraryItem[] {
-  const terms = normalize(filters.search).trim().split(/\s+/u).filter(Boolean);
+  const rawTokens = normalize(filters.search).trim().split(/\s+/u).filter(Boolean);
+  let inlineKind: CreatorMarketplaceResourceKind | null = null;
+  let versionPrefix: string | null = null;
+  const includeTerms: string[] = [];
+  const excludeTerms: string[] = [];
+
+  for (const tok of rawTokens) {
+    if ((tok.startsWith("-") || tok.startsWith("!")) && tok.length > 1) {
+      excludeTerms.push(tok.slice(1));
+      continue;
+    }
+    if ((tok.startsWith("kind:") || tok.startsWith("type:") || tok.startsWith("종류:")) && tok.includes(":")) {
+      const val = tok.slice(tok.indexOf(":") + 1);
+      const found = MARKET_KINDS.find(
+        (entry) => entry.kind === val || normalize(entry.label) === val || normalize(entry.english) === val,
+      );
+      if (found) {
+        inlineKind = found.kind;
+        continue;
+      }
+    }
+    if ((tok.startsWith("v:") || tok.startsWith("ver:")) && tok.includes(":")) {
+      versionPrefix = tok.slice(tok.indexOf(":") + 1).replace(/^v/u, "");
+      continue;
+    }
+    includeTerms.push(tok.replace(/^#/u, ""));
+  }
+
+  const effectiveKind = inlineKind ?? filters.kind;
+
   return items.filter((item) => {
-    if (filters.kind !== "all" && item.kind !== filters.kind) return false;
+    if (effectiveKind !== "all" && item.kind !== effectiveKind) return false;
     if (!matchesLibraryStatus(item, filters.status)) return false;
+    if (versionPrefix) {
+      const addedVer = item.addedFrom.resourceVersion.toLowerCase();
+      const headVer = item.catalog.state === "available" ? item.catalog.head.resourceVersion.toLowerCase() : "";
+      if (!addedVer.startsWith(versionPrefix) && !headVer.startsWith(versionPrefix)) return false;
+    }
     const text = normalize([
       item.name, item.packageId, marketKindMeta(item.kind).label, marketKindMeta(item.kind).english,
       item.addedFrom.resourceVersion,
       item.catalog.state === "available" ? `${item.catalog.head.name} ${item.catalog.head.resourceVersion}` : "",
     ].join(" "));
-    return terms.every((term) => text.includes(term));
+    const choseongText = extractMarketChoseong(item.name).replace(/\s+/gu, "");
+
+    for (const ex of excludeTerms) {
+      if (expandMarketSearchTerm(ex).some((v) => text.includes(v))) return false;
+      if (isMarketChoseongToken(ex) && choseongText.includes(ex)) return false;
+    }
+
+    return includeTerms.every((term) => {
+      if (text.includes(term)) return true;
+      if (isMarketChoseongToken(term) && choseongText.includes(term)) return true;
+      return expandMarketSearchTerm(term).some((syn) => text.includes(syn));
+    });
   }).sort((left, right) => {
     const difference = filters.sort === "name"
       ? left.name.localeCompare(right.name, "ko", { numeric: true, sensitivity: "base" })
-      : (Date.parse(left.addedAt) - Date.parse(right.addedAt)) * (filters.sort === "recent" ? -1 : 1);
+      : filters.sort === "package"
+        ? left.packageId.localeCompare(right.packageId, "en", { numeric: true, sensitivity: "base" })
+        : (Date.parse(left.addedAt) - Date.parse(right.addedAt)) * (filters.sort === "recent" ? -1 : 1);
     return difference || left.id.localeCompare(right.id);
   });
 }

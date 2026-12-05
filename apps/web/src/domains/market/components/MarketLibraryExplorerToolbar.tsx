@@ -46,7 +46,8 @@ export function MarketLibraryExplorerToolbar({ items, resultCount, hasMore, filt
         <div className="market-library-search">
           <Search className="size-4" aria-hidden="true" />
           <input type="search" aria-label={bt("내 소재 검색", "Search my assets")} value={filters.search} maxLength={160} aria-describedby={scopeId}
-            placeholder={bt("이름, 종류, 패키지 또는 버전 검색", "Search name, type, package or version")}
+            placeholder={bt("이름·초성·동의어, -제외어, kind:brush, v:2.0 검색", "Search name, initials, -exclude, kind:brush, v:2.0")}
+            onKeyDown={(event) => { if (event.key === "Enter" && event.nativeEvent.isComposing) event.preventDefault(); }}
             onChange={(event) => patch({ search: event.target.value })} />
           {filters.search ? <button type="button" aria-label={bt("내 소재 검색어 지우기", "Clear asset search")} onClick={() => patch({ search: "" })}>
             <X className="size-4" aria-hidden="true" />
@@ -67,8 +68,8 @@ export function MarketLibraryExplorerToolbar({ items, resultCount, hasMore, filt
         }}>{MARKET_LIBRARY_STATUSES.map(({ value, label, english }) => <option key={value} value={value}>{bt(label, english)}</option>)}</select></label>
         <label>{bt("정렬", "Sort")}<select aria-label={bt("소재 정렬", "Asset order")} value={filters.sort} onChange={(event) => {
           const sort = event.target.value;
-          if (sort === "recent" || sort === "oldest" || sort === "name") patch({ sort });
-        }}><option value="recent">{bt("최근 추가순", "Recently added")}</option><option value="oldest">{bt("오래된 추가순", "Oldest added")}</option><option value="name">{bt("이름순", "Name")}</option></select></label>
+          if (sort === "recent" || sort === "oldest" || sort === "name" || sort === "package") patch({ sort });
+        }}><option value="recent">{bt("최근 추가순", "Recently added")}</option><option value="oldest">{bt("오래된 추가순", "Oldest added")}</option><option value="name">{bt("이름순", "Name")}</option><option value="package">{bt("패키지 ID순", "Package ID")}</option></select></label>
         {hasLibraryFilters(filters) ? <button type="button" className="market-library-reset" onClick={() => onChange(DEFAULT_LIBRARY_FILTERS)}>
           <RotateCcw className="size-3.5" aria-hidden="true" />{bt("필터 초기화", "Reset filters")}
         </button> : null}
