@@ -643,6 +643,10 @@ export function StudioBrushGrainControls({
             )}
           />
           <StudioBrushGrainMovementRange settings={settings} onSettingsChange={onSettingsChange} />
+          <label className="col-span-2 flex min-h-11 items-center gap-2 text-xs font-semibold text-fg-2">
+            <input type="checkbox" aria-label="부드러운 질감" checked={settings.grain.texture?.soft === true} onChange={(event) => onSettingsChange(updateStudioBrushDynamicsGrain(settings, { texture: { ...(settings.grain.texture ?? { mode: "multiply", depth: settings.grain.amount || 0.5 }), soft: event.target.checked } }))} />
+            부드러운 질감
+          </label>
         </div>
       </div>
     </details>

@@ -342,6 +342,18 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
           en: "Tilt offset X and Y shift the angle a pen reports. When a pen reports no tilt, the fallback tilt is used. Mouse input stays unchanged.",
         },
       },
+      {
+        id: "soft-texture",
+        live: true,
+        title: {
+          ko: "부드러운 질감",
+          en: "Soft texture strength",
+        },
+        detail: {
+          ko: "브러시 그레인에서 부드러운 질감을 켜면 강도가 낮을 때 패턴이 거의 보이지 않고, 강도를 올릴수록 패턴이 드러난다.",
+          en: "With soft texture on, a low grain strength keeps the pattern nearly invisible. Raising the strength reveals the pattern.",
+        },
+      },
     ],
   },
   {
