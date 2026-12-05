@@ -1,10 +1,13 @@
 import {
   AlertCircle,
   ArrowRight,
+  Check,
   CheckCircle2,
+  ClipboardCopy,
   FileDiff,
   RefreshCcw,
   ShieldAlert,
+  Sparkles,
   UserCheck,
 } from "lucide-react";
 import { useState } from "react";
@@ -12,7 +15,12 @@ import { useState } from "react";
 import type { ClarificationThread, CutPlan, Submission } from "@toonstudio/core/production";
 
 import { reviewLaneLabel } from "./production-labels";
-import type { DerivedSubmissionResubmissionSummary } from "./production-submission-resubmit-model";
+import {
+  buildResubmissionAutoNote,
+  countUnresolvedBlockingClarifications,
+  formatSubmissionResubmissionMarkdown,
+  type DerivedSubmissionResubmissionSummary,
+} from "./production-submission-resubmit-model";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -80,6 +88,28 @@ export function ProductionSubmissionResubmitComposer({
     return <p className="mt-3 text-xs text-fg-2">{bt("고정 원고는 작업물 제출에서 수정한 원고 버전을 선택해 재제출하세요.", "Select the revised manuscript in task output submission to resubmit it.")}</p>;
   }
   const nextRevNumber = submission.revisionRef.revision + 1;
+  const allCutIds = cuts.map((cut) => cut.cutId);
+  const unresolvedBlockingCount = countUnresolvedBlockingClarifications(openClarifications, resolveIds);
+  const canSubmitNow = canEdit && !pending && changedCutIds.length > 0;
+
+  const submitNow = () => {
+    if (!canSubmitNow) return;
+    onResubmit({
+      changedCutIds,
+      resolveClarificationIds: resolveIds,
+      note,
+    });
+  };
+
+  const autofillNote = () => {
+    const draft = buildResubmissionAutoNote({
+      changedCutIds,
+      resolvedCount: resolveIds.length,
+      openCount: Math.max(0, openClarifications.length - resolveIds.length),
+      bt,
+    });
+    setNote(draft);
+  };
 
   return (
     <section
@@ -95,9 +125,22 @@ export function ProductionSubmissionResubmitComposer({
             `Address rev. ${submission.revisionRef.revision} changes → resubmit rev. ${nextRevNumber}`,
           )}
         </p>
-        <span className="rounded-full border border-warn/40 bg-warn/10 px-2.5 py-0.5 text-[0.6875rem] font-bold text-warn">
-          {bt("새 리비전은 0승인부터 재검수", "New revision resets approvals to 0")}
-        </span>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {unresolvedBlockingCount > 0 ? (
+            <span
+              data-testid="resubmit-unresolved-blocker-warning"
+              className="rounded-full border border-bad/45 bg-bad/15 px-2.5 py-0.5 text-[0.6875rem] font-bold text-bad"
+            >
+              {bt(
+                `필수 차단 질문 미해결 ${unresolvedBlockingCount}건`,
+                `${unresolvedBlockingCount} blocking question(s) open`,
+              )}
+            </span>
+          ) : null}
+          <span className="rounded-full border border-warn/40 bg-warn/10 px-2.5 py-0.5 text-[0.6875rem] font-bold text-warn">
+            {bt("새 리비전은 0승인부터 재검수", "New revision resets approvals to 0")}
+          </span>
+        </div>
       </div>
 
       {priorApprovalSummary.length > 0 ? (
@@ -114,9 +157,33 @@ export function ProductionSubmissionResubmitComposer({
 
       <div className="mt-3 grid gap-3 lg:grid-cols-2">
         <div className="rounded-xl border border-line bg-card p-3">
-          <p className="font-bold text-fg">
-            {bt("① 이번에 수정·변경한 컷 선택 (필수)", "1. Select modified cuts (required)")}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="font-bold text-fg">
+              {bt("① 이번에 수정·변경한 컷 선택 (필수)", "1. Select modified cuts (required)")}
+            </p>
+            {cuts.length > 1 ? (
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  data-testid="resubmit-select-all-cuts"
+                  disabled={!canEdit || pending || changedCutIds.length === allCutIds.length}
+                  onClick={() => setChangedCutIds(allCutIds)}
+                  className="rounded-md border border-line bg-panel px-2 py-0.5 text-[0.65rem] font-bold text-fg-2 hover:text-fg disabled:opacity-45"
+                >
+                  {bt("전체 선택", "Select all")}
+                </button>
+                <button
+                  type="button"
+                  data-testid="resubmit-clear-cuts"
+                  disabled={!canEdit || pending || changedCutIds.length === 0}
+                  onClick={() => setChangedCutIds([])}
+                  className="rounded-md border border-line bg-panel px-2 py-0.5 text-[0.65rem] font-bold text-fg-2 hover:text-fg disabled:opacity-45"
+                >
+                  {bt("선택 해제", "Clear")}
+                </button>
+              </div>
+            ) : null}
+          </div>
           <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label={bt("변경된 컷 선택", "Select changed cuts")}>
             {cuts.map((cut) => {
               const checked = changedCutIds.includes(cut.cutId);
@@ -143,9 +210,22 @@ export function ProductionSubmissionResubmitComposer({
         </div>
 
         <div className="rounded-xl border border-line bg-card p-3">
-          <p className="font-bold text-fg">
-            {bt("② 열린 검수 질문·요청 해결 여부 표시", "2. Mark open questions resolved or keep open")}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="font-bold text-fg">
+              {bt("② 열린 검수 질문·요청 해결 여부 표시", "2. Mark open questions resolved or keep open")}
+            </p>
+            {openClarifications.length > 0 ? (
+              <button
+                type="button"
+                data-testid="resubmit-resolve-all-threads"
+                disabled={!canEdit || pending || resolveIds.length === openClarifications.length}
+                onClick={() => setResolveIds(openClarifications.map((item) => item.id))}
+                className="rounded-md border border-line bg-panel px-2 py-0.5 text-[0.65rem] font-bold text-fg-2 hover:text-fg disabled:opacity-45"
+              >
+                {bt("모두 해결 표시", "Mark all resolved")}
+              </button>
+            ) : null}
+          </div>
           {openClarifications.length > 0 ? (
             <ul className="mt-2 space-y-1.5">
               {openClarifications.map((thread) => {
@@ -153,6 +233,11 @@ export function ProductionSubmissionResubmitComposer({
                 return (
                   <li key={thread.id} className="flex items-start justify-between gap-2 rounded-lg border border-line bg-panel px-2.5 py-1.5">
                     <span className="min-w-0 text-[0.6875rem] leading-4 text-fg-2">
+                      {thread.blocking ? (
+                        <span className="mr-1 inline-block rounded bg-bad/15 px-1.5 py-0.5 text-[0.625rem] font-bold text-bad">
+                          {bt("차단", "Blocker")}
+                        </span>
+                      ) : null}
                       <strong className="text-fg">[{thread.scope.id}]</strong> {thread.question}
                     </span>
                     <button
@@ -189,21 +274,37 @@ export function ProductionSubmissionResubmitComposer({
           maxLength={4000}
           disabled={!canEdit || pending}
           onChange={(event) => setNote(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+            if (event.key === "Escape") {
+              event.preventDefault();
+              setNote("");
+              return;
+            }
+            if (event.key === "Enter") {
+              event.preventDefault();
+              submitNow();
+            }
+          }}
           aria-label={bt("재제출 수정 요약 메모", "Resubmission summary note")}
-          placeholder={bt("예: cut-12-001 봉투 문양 가림 처리 및 여백 재조정 완료", "e.g. Masked envelope crest on cut-12-001 and adjusted pacing")}
+          placeholder={bt("예: cut-12-001 봉투 문양 가림 처리 및 여백 재조정 완료 (Enter 재제출)", "e.g. Masked envelope crest on cut-12-001 and adjusted pacing (Enter to resubmit)")}
           className="min-h-10 flex-1 rounded-xl border border-line bg-card px-3 text-xs text-fg placeholder:text-fg-3"
         />
         <button
           type="button"
+          data-testid="resubmit-autofill-note-btn"
+          disabled={!canEdit || pending}
+          onClick={autofillNote}
+          className={buttonClass({ variant: "outline", size: "sm", className: "min-h-10 shrink-0 gap-1 text-xs" })}
+        >
+          <Sparkles className="size-3.5" aria-hidden="true" />
+          {bt("자동 요약", "Auto-fill")}
+        </button>
+        <button
+          type="button"
           data-review-resubmit-btn="true"
-          disabled={!canEdit || pending || changedCutIds.length === 0}
-          onClick={() =>
-            onResubmit({
-              changedCutIds,
-              resolveClarificationIds: resolveIds,
-              note,
-            })
-          }
+          disabled={!canSubmitNow}
+          onClick={submitNow}
           className={buttonClass({ size: "sm", className: "min-h-10 shrink-0 gap-1.5 text-xs" })}
         >
           <RefreshCcw className="size-3.5" aria-hidden="true" />
@@ -231,10 +332,25 @@ export function ProductionSubmissionResubmissionSummaryBanner({
   readonly onSelectCut: (cutId: string) => void;
 }) {
   const bt = useBilingual("ProductionSubmissionResubmissionSummaryBanner");
+  const [copied, setCopied] = useState(false);
   if (!summary.isResubmitted) return null;
 
   const pendingNextReviewers = summary.nextReviewers.filter((entry) => !entry.approvedInCurrentRevision);
   const currentApprovedReviewers = summary.nextReviewers.filter((entry) => entry.approvedInCurrentRevision);
+
+  const handleCopyBrief = async () => {
+    const markdown = formatSubmissionResubmissionMarkdown({
+      revisionNumber: submission.revisionRef.revision,
+      summary,
+      bt,
+    });
+    try {
+      await navigator.clipboard?.writeText(markdown);
+      setCopied(true);
+    } catch {
+      // 클립보드 미지원 환경에서도 화면 요약으로 동일 정보를 확인할 수 있다.
+    }
+  };
 
   return (
     <section
@@ -250,18 +366,29 @@ export function ProductionSubmissionResubmissionSummaryBanner({
             `Rev. ${submission.revisionRef.revision} resubmission brief (supersedes rev. ${summary.previousRevisionNumber ?? submission.revisionRef.revision - 1})`,
           )}
         </p>
-        <span
-          data-resubmit-prior-approval-reset="true"
-          className="inline-flex items-center gap-1 rounded-full border border-warn/40 bg-warn/10 px-2.5 py-0.5 text-[0.6875rem] font-bold text-warn"
-        >
-          <ShieldAlert className="size-3.5" aria-hidden="true" />
-          {summary.priorApprovedReviewers.length > 0
-            ? bt(
-                `이전 ${summary.previousRevisionNumber}차 승인 ${summary.priorApprovedReviewers.length}건 미승계 · 새 리비전 별도 승인 필수`,
-                `${summary.priorApprovedReviewers.length} prior rev. ${summary.previousRevisionNumber} approval(s) not carried over`,
-              )
-            : bt("이전 리비전 승인 없음 · 새 리비전 검수 진행 중", "Fresh revision approval required")}
-        </span>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            data-testid="resubmit-summary-copy-btn"
+            onClick={() => { void handleCopyBrief(); }}
+            className="inline-flex min-h-7 items-center gap-1 rounded-full border border-line bg-panel px-2.5 py-0.5 text-[0.6875rem] font-bold text-fg-2 hover:text-fg"
+          >
+            {copied ? <Check className="size-3.5 text-good" aria-hidden="true" /> : <ClipboardCopy className="size-3.5" aria-hidden="true" />}
+            {copied ? bt("브리핑 복사됨", "Brief copied") : bt("브리핑 복사", "Copy brief")}
+          </button>
+          <span
+            data-resubmit-prior-approval-reset="true"
+            className="inline-flex items-center gap-1 rounded-full border border-warn/40 bg-warn/10 px-2.5 py-0.5 text-[0.6875rem] font-bold text-warn"
+          >
+            <ShieldAlert className="size-3.5" aria-hidden="true" />
+            {summary.priorApprovedReviewers.length > 0
+              ? bt(
+                  `이전 ${summary.previousRevisionNumber}차 승인 ${summary.priorApprovedReviewers.length}건 미승계 · 새 리비전 별도 승인 필수`,
+                  `${summary.priorApprovedReviewers.length} prior rev. ${summary.previousRevisionNumber} approval(s) not carried over`,
+                )
+              : bt("이전 리비전 승인 없음 · 새 리비전 검수 진행 중", "Fresh revision approval required")}
+          </span>
+        </div>
       </div>
 
       {summary.note ? (

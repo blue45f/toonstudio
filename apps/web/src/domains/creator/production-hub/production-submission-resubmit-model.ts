@@ -200,3 +200,107 @@ export function deriveSubmissionResubmissionSummary(input: {
     note: decoded?.note ?? null,
   };
 }
+
+export function countUnresolvedBlockingClarifications(
+  clarifications: readonly { readonly id: string; readonly blocking: boolean }[],
+  resolvedIds: readonly string[],
+): number {
+  const resolvedSet = new Set(resolvedIds);
+  let count = 0;
+  for (const item of clarifications) {
+    if (item.blocking && !resolvedSet.has(item.id)) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
+export function buildResubmissionAutoNote(input: {
+  readonly changedCutIds: readonly string[];
+  readonly resolvedCount: number;
+  readonly openCount: number;
+  readonly bt?: (ko: string, en: string) => string;
+}): string {
+  const tr = input.bt ?? ((ko: string) => ko);
+  const cutsText =
+    input.changedCutIds.length > 0
+      ? `[${input.changedCutIds.join(", ")}] `
+      : "";
+  const statusText =
+    input.openCount > 0
+      ? tr(
+          `수정 반영 · 해결 ${input.resolvedCount}건 (미해결 ${input.openCount}건 유지)`,
+          `Revised · ${input.resolvedCount} resolved (${input.openCount} still open)`,
+        )
+      : tr(
+          `수정 반영 · 요청 ${input.resolvedCount}건 해결 완료`,
+          `Revised · ${input.resolvedCount} request(s) resolved`,
+        );
+  return `${cutsText}${statusText}`.trim();
+}
+
+export function formatSubmissionResubmissionMarkdown(input: {
+  readonly revisionNumber: number;
+  readonly summary: DerivedSubmissionResubmissionSummary;
+  readonly bt?: (ko: string, en: string) => string;
+}): string {
+  const { revisionNumber, summary } = input;
+  const tr = input.bt ?? ((ko: string) => ko);
+  const prevRev = summary.previousRevisionNumber ?? Math.max(1, revisionNumber - 1);
+  const lines: string[] = [
+    tr(
+      `## ${revisionNumber}차 재제출 검수 브리핑 (이전 ${prevRev}차 대체)`,
+      `## Rev. ${revisionNumber} Resubmission Brief (Supersedes Rev. ${prevRev})`,
+    ),
+    summary.priorApprovedReviewers.length > 0
+      ? tr(
+          `- 승인 초기화: 이전 ${prevRev}차 승인 ${summary.priorApprovedReviewers.length}건 미승계 · 새 리비전 별도 승인 필수`,
+          `- Approval reset: ${summary.priorApprovedReviewers.length} prior rev. ${prevRev} approval(s) not carried over`,
+        )
+      : tr(
+          "- 승인 초기화: 새 리비전 0승인부터 검수 진행",
+          "- Approval reset: Fresh revision approval required",
+        ),
+  ];
+
+  if (summary.note) {
+    lines.push(
+      tr(`- 수정 요약: ${summary.note}`, `- Revision note: ${summary.note}`),
+    );
+  }
+
+  lines.push(
+    tr(
+      `- 변경된 컷 (${summary.changedCutIds.length}): ${summary.changedCutIds.join(", ") || "없음"}`,
+      `- Changed cuts (${summary.changedCutIds.length}): ${summary.changedCutIds.join(", ") || "None"}`,
+    ),
+    tr(
+      `- 유지된 컷 (${summary.unchangedCutIds.length}): ${summary.unchangedCutIds.join(", ") || "없음"}`,
+      `- Unchanged cuts (${summary.unchangedCutIds.length}): ${summary.unchangedCutIds.join(", ") || "None"}`,
+    ),
+    tr(
+      `- 요청 처리: 해결 ${summary.resolvedRequests.length}건 · 미해결 ${summary.openRequests.length}건`,
+      `- Requests: ${summary.resolvedRequests.length} resolved · ${summary.openRequests.length} open`,
+    ),
+  );
+
+  for (const req of summary.resolvedRequests) {
+    lines.push(`  - [x] [${req.scopeLabel}] ${req.summary}`);
+  }
+  for (const req of summary.openRequests) {
+    const blockerTag = req.blocking ? tr("[차단] ", "[Blocker] ") : "";
+    lines.push(`  - [ ] ${blockerTag}[${req.scopeLabel}] ${req.summary}`);
+  }
+
+  if (summary.nextReviewers.length > 0) {
+    lines.push(tr("- 다음 검수 담당자:", "- Next reviewers:"));
+    for (const reviewer of summary.nextReviewers) {
+      const stateText = reviewer.approvedInCurrentRevision
+        ? tr("승인 완료", "Approved")
+        : tr("검수 대기", "Awaiting");
+      lines.push(`  - ${reviewer.displayName} (${reviewer.roleLabel}) · ${stateText}`);
+    }
+  }
+
+  return lines.join("\n");
+}

@@ -19,7 +19,10 @@ import { ProductionGrandAtelierCollabHub } from "./ProductionGrandAtelierCollabH
 import { ProductionReviewSurface } from "./ProductionReviewSurface";
 import { decisionsForProductionSubmission, planProductionSubmissionReview, policyForProductionSubmission } from "./production-review-submission";
 import {
+  buildResubmissionAutoNote,
+  countUnresolvedBlockingClarifications,
   deriveSubmissionResubmissionSummary,
+  formatSubmissionResubmissionMarkdown,
   planProductionSubmissionResubmission,
 } from "./production-submission-resubmit-model";
 
@@ -319,5 +322,127 @@ describe("Backlog [20] 수정요청 처리 후 재제출 · 기존 승인 미승
 
     expect(screen.getByTestId("collab-hub-resubmission-summary")).toBeTruthy();
     expect(screen.getByTestId("collab-hub-approval-tally").textContent).toContain("0/1");
+  });
+
+  it("협업 허브 초대 입력과 재제출 메모에서 한글 IME 조합 중 Enter 조기 전송을 막고 오픈 핀 해결 인계·자동 요약·브리핑 복사를 지원한다", async () => {
+    let copiedText = "";
+    Object.assign(navigator, {
+      clipboard: {
+        writeText: async (text: string) => {
+          copiedText = text;
+        },
+      },
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/production"]}>
+        <ProductionGrandAtelierCollabHub />
+      </MemoryRouter>,
+    );
+
+    // 1) 통합 초대 입력: 한글 IME(keyCode 229) 중 Enter는 초대를 발송하지 않고, 조합 완료 후 Enter만 발송
+    const inviteInput = screen.getByLabelText("초대할 협업자 이메일 또는 아이디") as HTMLInputElement;
+    fireEvent.change(inviteInput, { target: { value: "@서연" } });
+    fireEvent.keyDown(inviteInput, { key: "Enter", keyCode: 229 });
+    expect(inviteInput.value).toBe("@서연");
+    fireEvent.keyDown(inviteInput, { key: "Enter" });
+    expect(inviteInput.value).toBe("");
+    expect(screen.getByText("@서연")).toBeTruthy();
+
+    // 2) 재제출 컴포저: 전체 컷 선택, 오픈 핀 해결 토글, 자동 요약, IME 보호 Enter 및 브리핑 복사 검증
+    fireEvent.click(screen.getByTestId("collab-hub-resubmit-select-all-cuts"));
+    const resolveAllBtn = screen.queryByTestId("collab-hub-resubmit-resolve-all");
+    if (resolveAllBtn) {
+      fireEvent.click(resolveAllBtn);
+    }
+    fireEvent.click(screen.getByTestId("collab-hub-resubmit-autofill-btn"));
+    const noteInput = screen.getByLabelText("협업 허브 재제출 메모") as HTMLInputElement;
+    expect(noteInput.value).toContain("cut-01");
+    expect(noteInput.value).toContain("수정 반영");
+
+    fireEvent.keyDown(noteInput, { key: "Enter", keyCode: 229 });
+    expect(screen.getByTestId("collab-hub-resubmit-composer")).toBeTruthy();
+
+    fireEvent.keyDown(noteInput, { key: "Enter" });
+    expect(screen.getByTestId("collab-hub-resubmission-summary")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("collab-hub-resubmit-copy-brief"));
+    await waitFor(() => {
+      expect(copiedText).toContain("재제출 브리핑");
+      expect(copiedText).toContain("cut-01");
+    });
+  });
+
+  it("buildResubmissionAutoNote · countUnresolvedBlockingClarifications · formatSubmissionResubmissionMarkdown 순수 함수를 검증한다", () => {
+    expect(
+      countUnresolvedBlockingClarifications(
+        [
+          { id: "c-1", blocking: true },
+          { id: "c-2", blocking: true },
+          { id: "c-3", blocking: false },
+        ],
+        ["c-1"],
+      ),
+    ).toBe(1);
+
+    const autoNote = buildResubmissionAutoNote({
+      changedCutIds: ["cut-12-001", "cut-12-002"],
+      resolvedCount: 2,
+      openCount: 1,
+    });
+    expect(autoNote).toBe("[cut-12-001, cut-12-002] 수정 반영 · 해결 2건 (미해결 1건 유지)");
+
+    const markdown = formatSubmissionResubmissionMarkdown({
+      revisionNumber: 3,
+      summary: {
+        isResubmitted: true,
+        previousSubmission: null,
+        previousRevisionNumber: 2,
+        changedCutIds: ["cut-12-001"],
+        unchangedCutIds: ["cut-12-002"],
+        resolvedRequests: [
+          {
+            id: "r-1",
+            kind: "clarification",
+            scopeLabel: "cut-12-001",
+            summary: "봉투 문양 가림 완료",
+            blocking: true,
+            status: "resolved",
+          },
+        ],
+        openRequests: [
+          {
+            id: "o-1",
+            kind: "clarification",
+            scopeLabel: "cut-12-002",
+            summary: "엔딩 대사 간격 확인",
+            blocking: true,
+            status: "open",
+          },
+        ],
+        nextReviewers: [
+          {
+            lane: "visual-direction",
+            assignmentId: "assignment-art",
+            displayName: "윤하림",
+            roleLabel: "작화 감독",
+            approvedInCurrentRevision: false,
+          },
+        ],
+        priorApprovedReviewers: [
+          {
+            lane: "narrative",
+            assignmentId: "assignment-story",
+            displayName: "강민서",
+            previousRevision: 2,
+          },
+        ],
+        note: autoNote,
+      },
+    });
+    expect(markdown).toContain("## 3차 재제출 검수 브리핑 (이전 2차 대체)");
+    expect(markdown).toContain("이전 2차 승인 1건 미승계");
+    expect(markdown).toContain("[x] [cut-12-001] 봉투 문양 가림 완료");
+    expect(markdown).toContain("[ ] [차단] [cut-12-002] 엔딩 대사 간격 확인");
+    expect(markdown).toContain("윤하림 (작화 감독) · 검수 대기");
   });
 });

@@ -2,11 +2,13 @@ import {
   AlertCircle,
   Check,
   CheckCircle2,
+  ClipboardCopy,
   Copy,
   FileDiff,
   Link2,
   RefreshCcw,
   ShieldAlert,
+  Sparkles,
   UserCheck,
   UserPlus,
 } from "lucide-react";
@@ -23,6 +25,7 @@ import {
 } from "../studio-review-workflow";
 import { ProductionRoleTransitionBanner } from "./ProductionReviewDeepLinkBanners";
 import type { PreservedDraftEntry, RoleTransitionSummary } from "./production-role-transition-model";
+import { buildResubmissionAutoNote } from "./production-submission-resubmit-model";
 
 const REVIEWER_DISPLAY_LABELS: Readonly<Record<string, { readonly ko: string; readonly en: string }>> = {
   "demo-reviewer-pd": { ko: "현우 PD · 담당 편집 (@hyunwoo.pd)", en: "Hyunwoo PD · Editor (@hyunwoo.pd)" },
@@ -90,6 +93,12 @@ export function ProductionCollabHubInviteCard({
           value={inviteHandle}
           onChange={(event) => onChangeHandle(event.currentTarget.value)}
           onKeyDown={(event) => {
+            if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+            if (event.key === "Escape") {
+              event.preventDefault();
+              onChangeHandle("");
+              return;
+            }
             if (event.key === "Enter") {
               event.preventDefault();
               onSendInvite();
@@ -172,7 +181,10 @@ export function ProductionCollabHubStageAndResubmitBar({
 }) {
   const bt = useBilingual("ProductionCollabHubStageAndResubmitBar");
   const hubCuts = SYNTHETIC_STUDIO_REVIEW_CUTS.slice(0, 3);
+  const allHubCutIds = hubCuts.map((cut) => cut.cutId);
   const [changedCutIds, setChangedCutIds] = useState<readonly string[]>(() => [selectedCutId || "cut-01"]);
+  const [resolveThreadIds, setResolveThreadIds] = useState<readonly string[]>([]);
+  const [briefCopied, setBriefCopied] = useState(false);
   const [internalNote, setInternalNote] = useState("");
   const note = resubmitNote ?? internalNote;
   const setNote = (next: string) => {
@@ -186,12 +198,59 @@ export function ProductionCollabHubStageAndResubmitBar({
     );
   };
 
+  const toggleResolveThread = (threadId: string) => {
+    setResolveThreadIds((current) =>
+      current.includes(threadId) ? current.filter((id) => id !== threadId) : [...current, threadId],
+    );
+  };
+
   const currentApprovedCount = viewedSession.decisions.filter((d) => d.decision === "approved").length;
   const requiredCount = viewedSession.requiredReviewerIds.length || 1;
   const openThreads = viewedSession.threads.filter((t) => t.status === "open");
   const resolvedThreads = viewedSession.threads.filter((t) => t.status === "resolved");
   const canShowResubmitComposer = !isHistoricalView && viewedSession.status === "changes-requested";
   const meta = viewedSession.resubmissionMeta ?? null;
+  const validResolveThreadIds = resolveThreadIds.filter((id) => openThreads.some((t) => t.id === id));
+
+  const submitResubmission = () => {
+    if (!canEditManuscript || changedCutIds.length === 0) return;
+    onResubmitRevision({
+      changedCutIds,
+      resolveThreadIds: validResolveThreadIds,
+      note,
+    });
+    setResolveThreadIds([]);
+    setNote("");
+  };
+
+  const handleCopyHubBrief = async () => {
+    if (!meta) return;
+    const lines = [
+      bt(
+        `## ${viewedSession.versionId} 재제출 브리핑 (이전 ${meta.previousVersionId} 대체)`,
+        `## ${viewedSession.versionId} Resubmission Brief (Supersedes ${meta.previousVersionId})`,
+      ),
+      meta.note ? bt(`- 수정 요약: ${meta.note}`, `- Revision note: ${meta.note}`) : null,
+      bt(
+        `- 변경된 컷 (${meta.changedCutIds.length}): ${meta.changedCutIds.join(", ")}`,
+        `- Changed cuts (${meta.changedCutIds.length}): ${meta.changedCutIds.join(", ")}`,
+      ),
+      bt(
+        `- 요청 현황: 해결 ${resolvedThreads.length}건 · 미해결 ${openThreads.length}건`,
+        `- Threads: ${resolvedThreads.length} resolved · ${openThreads.length} open`,
+      ),
+      bt(
+        `- 승인 현황: ${currentApprovedCount}/${requiredCount} (이전 승인 ${meta.previousApprovedReviewerIds.length}건 미승계)`,
+        `- Approvals: ${currentApprovedCount}/${requiredCount} (${meta.previousApprovedReviewerIds.length} prior approval(s) reset)`,
+      ),
+    ].filter((line): line is string => Boolean(line));
+    try {
+      await navigator.clipboard?.writeText(lines.join("\n"));
+      setBriefCopied(true);
+    } catch {
+      // 클립보드 권한 제한 시 화면 요약으로 대체한다.
+    }
+  };
 
   return (
     <div className="mt-3 space-y-2.5">
@@ -321,8 +380,8 @@ export function ProductionCollabHubStageAndResubmitBar({
             </strong>
             <span className="text-[0.68rem] font-semibold text-fg-2">
               {bt(
-                `해결 ${resolvedThreads.length}건 · 미해결 ${openThreads.length}건`,
-                `${resolvedThreads.length} resolved · ${openThreads.length} open`,
+                `해결 ${resolvedThreads.length + validResolveThreadIds.length}건 · 미해결 ${Math.max(0, openThreads.length - validResolveThreadIds.length)}건`,
+                `${resolvedThreads.length + validResolveThreadIds.length} resolved · ${Math.max(0, openThreads.length - validResolveThreadIds.length)} open`,
               )}
             </span>
           </div>
@@ -347,29 +406,97 @@ export function ProductionCollabHubStageAndResubmitBar({
                 </button>
               );
             })}
+            <button
+              type="button"
+              data-testid="collab-hub-resubmit-select-all-cuts"
+              disabled={!canEditManuscript || changedCutIds.length === allHubCutIds.length}
+              onClick={() => setChangedCutIds(allHubCutIds)}
+              className="min-h-7 rounded-lg border border-line bg-panel px-2 text-[0.65rem] font-bold text-fg-2 hover:text-fg disabled:opacity-45"
+            >
+              {bt("전체 컷", "All cuts")}
+            </button>
           </div>
+          {openThreads.length > 0 ? (
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              <span className="text-[0.68rem] font-bold text-fg-2">{bt("해결 반영할 핀:", "Resolve pins:")}</span>
+              {openThreads.map((thread) => {
+                const marked = validResolveThreadIds.includes(thread.id);
+                return (
+                  <button
+                    key={thread.id}
+                    type="button"
+                    data-testid={`collab-hub-resubmit-resolve-${thread.id}`}
+                    aria-pressed={marked}
+                    disabled={!canEditManuscript}
+                    onClick={() => toggleResolveThread(thread.id)}
+                    className={cn(
+                      "min-h-7 rounded-lg border px-2 text-[0.65rem] font-bold",
+                      marked
+                        ? "border-success/45 bg-success-soft/25 text-success"
+                        : "border-line bg-card text-fg-2",
+                    )}
+                  >
+                    {thread.targetId} · {marked ? bt("해결 반영", "Resolve") : bt("열림 유지", "Keep open")}
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                data-testid="collab-hub-resubmit-resolve-all"
+                disabled={!canEditManuscript || validResolveThreadIds.length === openThreads.length}
+                onClick={() => setResolveThreadIds(openThreads.map((t) => t.id))}
+                className="min-h-7 rounded-lg border border-line bg-panel px-2 text-[0.65rem] font-bold text-fg-2 hover:text-fg disabled:opacity-45"
+              >
+                {bt("모두 해결 반영", "Resolve all")}
+              </button>
+            </div>
+          ) : null}
           <div className="mt-2 flex flex-col gap-2 sm:flex-row">
             <input
               type="text"
               value={note}
               disabled={!canEditManuscript}
               onChange={(event) => setNote(event.currentTarget.value)}
+              onKeyDown={(event) => {
+                if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+                if (event.key === "Escape") {
+                  event.preventDefault();
+                  setNote("");
+                  return;
+                }
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  submitResubmission();
+                }
+              }}
               aria-label={bt("협업 허브 재제출 메모", "Collab hub resubmission note")}
-              placeholder={bt("변경 내용 요약 (예: cut-01 가로등 역광 대비 보강 완료)", "Revision summary (e.g. boosted cut-01 rim light)")}
+              placeholder={bt("변경 내용 요약 (예: cut-01 가로등 역광 대비 보강 완료 · Enter 재제출)", "Revision summary (e.g. boosted cut-01 rim light · Enter to resubmit)")}
               className="min-h-9 flex-1 rounded-xl border border-line bg-card px-2.5 text-xs text-fg placeholder:text-fg-3 disabled:opacity-50"
             />
             <button
               type="button"
+              data-testid="collab-hub-resubmit-autofill-btn"
+              disabled={!canEditManuscript}
+              onClick={() =>
+                setNote(
+                  buildResubmissionAutoNote({
+                    changedCutIds,
+                    resolvedCount: resolvedThreads.length + validResolveThreadIds.length,
+                    openCount: Math.max(0, openThreads.length - validResolveThreadIds.length),
+                    bt,
+                  }),
+                )
+              }
+              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-9 shrink-0 gap-1 text-xs" })}
+            >
+              <Sparkles size={13} aria-hidden="true" />
+              {bt("자동 요약", "Auto-fill")}
+            </button>
+            <button
+              type="button"
               data-testid="collab-hub-resubmit-btn"
               disabled={!canEditManuscript || changedCutIds.length === 0}
-              onClick={() => {
-                onResubmitRevision({
-                  changedCutIds,
-                  resolveThreadIds: [],
-                  note,
-                });
-                setNote("");
-              }}
+              onClick={submitResubmission}
               className={buttonClass({ size: "sm", className: "min-h-9 shrink-0 gap-1.5 text-xs" })}
             >
               <RefreshCcw size={13} aria-hidden="true" />
@@ -392,22 +519,39 @@ export function ProductionCollabHubStageAndResubmitBar({
                 `${viewedSession.versionId} resubmission brief (from ${meta.previousVersionId})`,
               )}
             </strong>
-            <span
-              data-testid="collab-hub-prior-approval-reset"
-              className="inline-flex items-center gap-1 rounded-full border border-warning/40 bg-warning-soft/20 px-2 py-0.5 text-[0.65rem] font-bold text-warning"
-            >
-              <ShieldAlert size={12} aria-hidden="true" />
-              {meta.previousApprovedReviewerIds.length > 0
-                ? bt(
-                    `이전 승인 ${meta.previousApprovedReviewerIds.length}건 미승계 (현재 승인 ${currentApprovedCount}/${requiredCount})`,
-                    `${meta.previousApprovedReviewerIds.length} prior approval(s) reset (${currentApprovedCount}/${requiredCount})`,
-                  )
-                : bt(
-                    `기존 승인 없음 · 새 리비전 승인 ${currentApprovedCount}/${requiredCount}`,
-                    `Fresh revision approvals ${currentApprovedCount}/${requiredCount}`,
-                  )}
-            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                data-testid="collab-hub-resubmit-copy-brief"
+                onClick={() => { void handleCopyHubBrief(); }}
+                className="inline-flex items-center gap-1 rounded-full border border-line bg-panel px-2 py-0.5 text-[0.65rem] font-bold text-fg-2 hover:text-fg"
+              >
+                {briefCopied ? <Check size={12} className="text-success" aria-hidden="true" /> : <ClipboardCopy size={12} aria-hidden="true" />}
+                {briefCopied ? bt("복사됨", "Copied") : bt("브리핑 복사", "Copy brief")}
+              </button>
+              <span
+                data-testid="collab-hub-prior-approval-reset"
+                className="inline-flex items-center gap-1 rounded-full border border-warning/40 bg-warning-soft/20 px-2 py-0.5 text-[0.65rem] font-bold text-warning"
+              >
+                <ShieldAlert size={12} aria-hidden="true" />
+                {meta.previousApprovedReviewerIds.length > 0
+                  ? bt(
+                      `이전 승인 ${meta.previousApprovedReviewerIds.length}건 미승계 (현재 승인 ${currentApprovedCount}/${requiredCount})`,
+                      `${meta.previousApprovedReviewerIds.length} prior approval(s) reset (${currentApprovedCount}/${requiredCount})`,
+                    )
+                  : bt(
+                      `기존 승인 없음 · 새 리비전 승인 ${currentApprovedCount}/${requiredCount}`,
+                      `Fresh revision approvals ${currentApprovedCount}/${requiredCount}`,
+                    )}
+              </span>
+            </div>
           </div>
+
+          {meta.note ? (
+            <p className="rounded-lg border border-line bg-panel px-2.5 py-1.5 text-[0.68rem] text-fg-2">
+              <strong className="text-fg">{bt("수정 요약:", "Revision note:")}</strong> {meta.note}
+            </p>
+          ) : null}
 
           <div className="grid gap-2 sm:grid-cols-3">
             <div className="rounded-lg border border-line bg-panel p-2">

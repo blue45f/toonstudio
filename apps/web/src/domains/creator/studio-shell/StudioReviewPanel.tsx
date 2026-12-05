@@ -364,7 +364,11 @@ export function StudioReviewPanel({
     }
   };
 
-  const resubmitRevision = (input: { readonly changedCutIds: readonly string[]; readonly note: string }) => {
+  const resubmitRevision = (input: {
+    readonly changedCutIds: readonly string[];
+    readonly resolveThreadIds?: readonly string[];
+    readonly note: string;
+  }) => {
     if (!session || !permissions.canEditManuscript) return;
     try {
       const baseVersion = session.versionId.replace(/-r\d+$/u, "");
@@ -373,6 +377,7 @@ export function StudioReviewPanel({
         nextVersionId: `${baseVersion}-r${nextNum}`,
         actorId: activeActorId,
         changedCutIds: input.changedCutIds,
+        resolveThreadIds: input.resolveThreadIds,
         note: input.note,
         resubmittedAt: new Date().toISOString(),
       });

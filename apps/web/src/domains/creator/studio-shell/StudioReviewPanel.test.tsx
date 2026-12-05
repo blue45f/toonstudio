@@ -168,4 +168,58 @@ describe("StudioReviewPanel approval eligibility", () => {
     fireEvent.click(screen.getByTestId("review-open-next-btn"));
     expect(screen.getByTestId("review-copy-summary-btn")).toBeTruthy();
   });
+
+  it("resolves selected open change-request threads during studio resubmission and copies the resubmission brief", async () => {
+    let copiedBrief = "";
+    Object.assign(navigator, {
+      clipboard: {
+        writeText: async (text: string) => {
+          copiedBrief = text;
+        },
+      },
+    });
+
+    function ResubmitHarness() {
+      const [state, setState] = useState<StudioProjectWorkspaceState>(() => workspaceState(true));
+      workspaceHookMock.mockReturnValue({
+        state,
+        error: null,
+        update: (updater) => {
+          let nextState: StudioProjectWorkspaceState | null = null;
+          setState((prev) => {
+            nextState = updater(prev, {
+              projectId: "project-12",
+              updatedAt: "2026-11-14T10:30:00.000Z",
+            });
+            return nextState;
+          });
+          return nextState;
+        },
+        reload: vi.fn(),
+      });
+      return <StudioReviewPanel projectId="project-12" locale="ko" />;
+    }
+
+    render(<ResubmitHarness />);
+
+    expect(screen.getByTestId("studio-review-resubmit-composer")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("studio-resubmit-select-all-cuts"));
+    fireEvent.click(screen.getByTestId("studio-resubmit-resolve-thread-1"));
+    fireEvent.click(screen.getByTestId("studio-resubmit-autofill-btn"));
+
+    const noteInput = screen.getByLabelText("스튜디오 재제출 메모") as HTMLInputElement;
+    expect(noteInput.value).toContain("수정 반영");
+    fireEvent.keyDown(noteInput, { key: "Enter", keyCode: 229 });
+    expect(screen.getByTestId("studio-review-resubmit-composer")).toBeTruthy();
+
+    fireEvent.keyDown(noteInput, { key: "Enter" });
+    expect(screen.getByTestId("studio-review-resubmission-summary")).toBeTruthy();
+    expect(screen.getByTestId("studio-review-resubmission-summary").textContent).toContain("해결 1건 · 미해결 0건");
+
+    fireEvent.click(screen.getByTestId("studio-resubmit-copy-brief"));
+    await vi.waitFor(() => {
+      expect(copiedBrief).toContain("재제출 검수 요약");
+      expect(copiedBrief).toContain("해결 1건");
+    });
+  });
 });
