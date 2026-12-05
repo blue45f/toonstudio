@@ -1,18 +1,16 @@
 import {
   AlertTriangle,
   ArrowLeft,
+  Check,
   CheckCircle2,
   CreditCard,
+  FileSpreadsheet,
+  Link2,
   Loader2,
   ShieldCheck,
   WalletCards,
 } from "lucide-react";
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 import type {
@@ -45,12 +43,48 @@ import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { loadTossPaymentsSdk } from "@/platform/toss-payments-sdk";
-import {
-  useDocumentTitle,
-  useMetaDescription,
-} from "@/shared/seo/use-document-title";
+import { useDocumentTitle, useMetaDescription } from "@/shared/seo/use-document-title";
 
 type BilingualFn = (ko: string, en: string) => string;
+
+export interface CheckoutQuoteCsvInput {
+  exportedAt: string;
+  resourceId: string;
+  resourceName: string;
+  publisherName: string;
+  resourceVersion: string;
+  license: string;
+  operationMode: string;
+  amount: number;
+  currency: string;
+  orderId: string;
+  paymentStatus: "quoted" | "ready" | "completed";
+  receiptUrl: string;
+}
+
+export function escapeCheckoutCsvCell(raw: string): string {
+  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+}
+
+export function buildCheckoutQuoteCsv(input: CheckoutQuoteCsvInput): string {
+  const rows: string[][] = [
+    ["field", "value"],
+    ["exportedAt", input.exportedAt],
+    ["resourceId", input.resourceId],
+    ["resourceName", input.resourceName],
+    ["publisherName", input.publisherName],
+    ["resourceVersion", input.resourceVersion],
+    ["license", input.license],
+    ["operationMode", input.operationMode],
+    ["amount", String(input.amount)],
+    ["currency", input.currency],
+    ["orderId", input.orderId],
+    ["paymentStatus", input.paymentStatus],
+    ["receiptUrl", input.receiptUrl],
+  ];
+  return `\uFEFF${rows.map((cols) => cols.map(escapeCheckoutCsvCell).join(",")).join("\r\n")}`;
+}
 
 function paymentMethodLabel(method: CommercePaymentMethod, t: BilingualFn): string {
   switch (method) {
@@ -102,7 +136,11 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
   const [receiptUrl, setReceiptUrl] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [quoteNonce, setQuoteNonce] = useState(0);
+  const [copiedLink, setCopiedLink] = useState(false);
+  const copyTimerRef = useRef<number | undefined>(undefined);
   const callbackRef = useRef<string | null>(null);
+
+  useEffect(() => () => window.clearTimeout(copyTimerRef.current), []);
 
   useDocumentTitle(t("마켓 결제 · ToonStudio", "Market checkout · ToonStudio"));
   useMetaDescription(t("마켓 리소스의 가격과 라이선스를 확인하고 안전하게 결제해요.", "Review the price and license of a market resource and pay securely."));
@@ -132,7 +170,6 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
     return () => controller.abort();
   }, [id, authenticated, quoteNonce, t]);
 
-  /** quote 로드 실패 시 "다시 시도"용 — 캐시를 건드리지 않고 재요청만 한다. */
   const reloadQuote = useCallback(() => {
     setQuoteNonce((n) => n + 1);
   }, []);
@@ -141,6 +178,43 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
     if (working || resourceLoading || quoteLoading) return;
     reloadResource();
     if (!quote) reloadQuote();
+  };
+
+  const copyCheckoutLink = () => {
+    if (!id) return;
+    const shareUrl = `${window.location.origin}${checkoutHref(id)}`;
+    void navigator.clipboard?.writeText?.(shareUrl);
+    setCopiedLink(true);
+    window.clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = window.setTimeout(() => setCopiedLink(false), 2200);
+  };
+
+  const exportQuoteCsv = () => {
+    if (!record || !quote) return;
+    const nowIso = new Date().toISOString();
+    const csv = buildCheckoutQuoteCsv({
+      exportedAt: nowIso,
+      resourceId: record.id,
+      resourceName: record.name,
+      publisherName: record.publisher.name,
+      resourceVersion: record.resourceVersion,
+      license: record.license,
+      operationMode: quote.operationMode,
+      amount: quote.checkoutRequired ? quote.amount : 0,
+      currency: quote.currency ?? "KRW",
+      orderId: order?.orderId ?? "",
+      paymentStatus: completed ? "completed" : order ? "ready" : "quoted",
+      receiptUrl,
+    });
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `toonstudio-checkout-quote-${nowIso.slice(0, 10)}.csv`;
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const completeAcquisition = useCallback(async () => {
@@ -205,8 +279,6 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
     setError(null);
     try {
       const nextOrder = await createMarketplaceCommerceOrder(id, crypto.randomUUID());
-      // 서버가 돌려준 금액이 화면에 표시한 quote 금액과 다르면 결제를 중단한다.
-      // (서버 측 최종 승인 시 재검증은 백엔드에서 별도 확인 필요)
       if (quote && nextOrder.amount !== quote.amount) {
         setOrder(null);
         throw new Error(
@@ -307,18 +379,42 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
   return (
     <Container size="wide" className="py-7 sm:py-10">
       <MarketNavHeader />
-      <Link
-        href={id ? "/market/resource/" + encodeURIComponent(id) : "/market/browse"}
-        className="inline-flex min-h-11 items-center gap-1.5 text-sm text-fg-2 hover:text-fg"
-      >
-        <ArrowLeft className="size-4" aria-hidden="true" />
-        {t("리소스 상세로 돌아가기", "Back to resource details")}
-      </Link>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Link
+          href={id ? "/market/resource/" + encodeURIComponent(id) : "/market/browse"}
+          className="inline-flex min-h-11 items-center gap-1.5 text-sm text-fg-2 hover:text-fg"
+        >
+          <ArrowLeft className="size-4" aria-hidden="true" />
+          {t("리소스 상세로 돌아가기", "Back to resource details")}
+        </Link>
+        {record && quote ? (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              data-testid="market-checkout-copy-link"
+              onClick={copyCheckoutLink}
+              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 text-xs" })}
+            >
+              {copiedLink ? <Check className="size-3.5 text-good" aria-hidden="true" /> : <Link2 className="size-3.5" aria-hidden="true" />}
+              {copiedLink ? t("주소 복사됨", "Link copied") : t("결제 주소 복사", "Copy checkout link")}
+            </button>
+            <button
+              type="button"
+              data-testid="market-checkout-export-quote-csv"
+              onClick={exportQuoteCsv}
+              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 text-xs" })}
+            >
+              <FileSpreadsheet className="size-3.5" aria-hidden="true" />
+              {t("견적·증빙 CSV", "Export quote CSV")}
+            </button>
+          </div>
+        ) : null}
+      </div>
 
       <div className="mx-auto mt-4 max-w-3xl">
         <div className="rounded-2xl border border-line bg-card p-5 shadow-sm sm:p-7">
           <div className="flex items-start gap-3 border-b border-line pb-5">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
+            <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
               <WalletCards className="size-5" aria-hidden="true" />
             </div>
             <div>
@@ -387,7 +483,7 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
                 </p>
               </div>
               <div className="flex flex-wrap justify-center gap-2">
-                <Link href="/market/library" className={buttonClass({ variant: "solid", size: "md" })}>
+                <Link href="/market/library" className={buttonClass({ variant: "solid", size: "md", className: "min-h-11" })}>
                   {t("내 소재 보기", "View my assets")}
                 </Link>
                 {receiptUrl ? (
@@ -395,7 +491,7 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
                     href={receiptUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className={buttonClass({ variant: "outline", size: "md" })}
+                    className={buttonClass({ variant: "outline", size: "md", className: "min-h-11" })}
                   >
                     {t("영수증 보기", "View receipt")}
                   </a>
@@ -406,7 +502,6 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
             <div className="space-y-5 pt-5">
               <section className="rounded-xl border border-line bg-panel p-4">
                 <div className="flex items-start justify-between gap-4">
-                  {/* 결제 대상이 무엇인지 텍스트만이 아니라 커버 아트로도 확인하게 한다. */}
                   <div aria-hidden="true" className="relative hidden aspect-[16/10] w-28 shrink-0 overflow-hidden rounded-lg border border-line/70 sm:block">
                     <MarketResourceCover record={record} />
                   </div>
@@ -417,7 +512,7 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-fg-3">
+                    <p className="text-[0.65rem] font-semibold uppercase tracking-wide text-fg-3">
                       {t("이용 비용", "Price")}
                     </p>
                     <p className="mt-0.5 text-lg font-extrabold text-fg">
@@ -431,7 +526,7 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
                       <ShieldCheck className="size-3.5 text-good" aria-hidden="true" />
                       {license.label}
                     </p>
-                    <p className="mt-1 text-xs leading-relaxed text-fg-3">
+                    <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
                       {license.summary}
                     </p>
                   </div>
@@ -442,7 +537,7 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
                 <p className="text-xs font-semibold text-fg">
                   {t("현재 운영 정책", "Current operation policy")} · {quote.operationMode === "free" ? t("무료", "Free") : t("유료", "Paid")}
                 </p>
-                <p className="mt-1 text-xs leading-relaxed text-fg-2">
+                <p className="mt-1 text-[0.7rem] leading-relaxed text-fg-2">
                   {quote.policyNotice}
                 </p>
               </section>
@@ -455,13 +550,13 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
                       {quote.paymentMethods.map((method) => (
                         <span
                           key={method}
-                          className="rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs font-medium text-fg-2"
+                          className="rounded-lg border border-line bg-panel px-2.5 py-1.5 text-[0.68rem] font-medium text-fg-2"
                         >
                           {paymentMethodLabel(method, t)}
                         </span>
                       ))}
                     </div>
-                    <p className="mt-2 text-xs leading-relaxed text-fg-3">
+                    <p className="mt-2 text-[0.65rem] leading-relaxed text-fg-3">
                       {t("실제 표시되는 간편결제는 PG 계약, 브라우저·기기, 카드사 지원 여부에 따라 달라질 수 있어요.", "The express payment options actually shown may vary depending on the PG contract, browser/device, and card issuer support.")}
                     </p>
                   </section>
@@ -483,7 +578,7 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
                     </div>
                   ) : (
                     <>
-                      <label className="flex cursor-pointer items-start gap-2 rounded-xl border border-line bg-panel p-3 text-xs text-fg-2">
+                      <label className="flex min-h-11 cursor-pointer items-start gap-2 rounded-xl border border-line bg-panel p-3 text-xs text-fg-2">
                         <input
                           type="checkbox"
                           checked={accepted}
@@ -510,7 +605,7 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
                           className={buttonClass({
                             variant: "solid",
                             size: "md",
-                            className: "w-full gap-2 disabled:opacity-40",
+                            className: "min-h-11 w-full gap-2 disabled:opacity-40",
                           })}
                         >
                           <CreditCard className="size-4" aria-hidden="true" />
@@ -524,7 +619,7 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
                           className={buttonClass({
                             variant: "solid",
                             size: "md",
-                            className: "w-full",
+                            className: "min-h-11 w-full",
                           })}
                         >
                           {working ? t("승인 중…", "Approving…") : t("개발용 모의 결제 승인", "Approve development mock payment")}
@@ -537,7 +632,7 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
                           className={buttonClass({
                             variant: "solid",
                             size: "md",
-                            className: "w-full gap-2 disabled:opacity-40",
+                            className: "min-h-11 w-full gap-2 disabled:opacity-40",
                           })}
                         >
                           <CreditCard className="size-4" aria-hidden="true" />
@@ -566,7 +661,7 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
                   className={buttonClass({
                     variant: "solid",
                     size: "md",
-                    className: "w-full disabled:opacity-40",
+                    className: "min-h-11 w-full disabled:opacity-40",
                   })}
                 >
                   {working ? t("내 소재에 추가 중…", "Adding to your assets…") : t("무료로 내 소재에 추가", "Add to my assets for free")}
