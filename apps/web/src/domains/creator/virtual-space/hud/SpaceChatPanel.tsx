@@ -1,13 +1,21 @@
-import { Download, MessageCircle, Pin, SendHorizontal, X } from "lucide-react";
+import { ArrowRight, Download, MapPin, MessageCircle, Pin, SendHorizontal, X } from "lucide-react";
 import { memo, useEffect, useRef, useState, type FormEvent } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import {
+  SPACE_CHAT_STAGE_TAGS,
+  applySpaceChatStageTag,
+  formatSpaceChatRoomJumpLabel,
+  parseSpaceChatPipelineIntent,
+  type SpaceChatPipelineIntent,
+} from "../space-chat-pipeline-bridge";
+import {
   formatStudioChatCsv,
   type StudioVirtualSpaceChatMessage,
   type StudioVirtualSpaceChatScope,
 } from "../studio-virtual-space-chat";
+import type { SpaceCutHandoffRoomId } from "../studio-virtual-space-cut-handoff";
 import { STUDIO_PRESENCE_BUBBLE_MAX_LENGTH } from "../studio-virtual-space-presence";
 
 export interface SpaceChatPanelProps {
@@ -22,29 +30,49 @@ export interface SpaceChatPanelProps {
   readonly onReturnFocus?: () => void;
   /** 채팅 기록 CSV 내보내기 콜백(oVice Export Chat History as CSV 대응). */
   readonly onExportCsv?: (csv: string) => void;
+  /** 채팅 메시지에서 감지된 웹툰 공정 작업실로 즉시 이동한다. */
+  readonly onJumpToStageRoom?: ((roomId: SpaceCutHandoffRoomId) => void) | undefined;
+  /** 채팅 메시지에서 감지된 컷 요청을 공유 컷 인계 보드에 즉시 등록한다. */
+  readonly onCaptureCutHandoff?: ((intent: SpaceChatPipelineIntent, authorName: string) => void) | undefined;
 }
 
 const PREVIEW_COUNT = 4;
+
+function isEnglishDoc(): boolean {
+  return typeof document !== "undefined" && Boolean(document.documentElement.lang?.toLowerCase().startsWith("en"));
+}
 
 /**
  * 말풍선 채팅 오버레이(좌하단). 닫혀 있을 때는 최근 말만 흐리게 보여 주고,
  * 열면 로그와 입력창이 붙는다. Enter 열기 단축키는 페이지 단축키 훅이 맡고,
  * 모바일에서는 "말 걸기" 버튼이 같은 동선이다.
- * oVice 벤치마크의 메시지 고정(Pin), @here/@all 그룹 멘션 칩, 채팅 내역 CSV 내보내기를 지원한다.
+ * oVice 벤치마크의 메시지 고정(Pin), @here/@all 그룹 멘션 칩, 채팅 내역 CSV 내보내기 및 웹툰 공정 브리지를 지원한다.
  */
 export const SpaceChatPanel = memo(function SpaceChatPanel({
-  messages, typingNames, open, onOpenChange, onSend, onTyping, onReturnFocus, onExportCsv,
+  messages,
+  typingNames,
+  open,
+  onOpenChange,
+  onSend,
+  onTyping,
+  onReturnFocus,
+  onExportCsv,
+  onJumpToStageRoom,
+  onCaptureCutHandoff,
 }: SpaceChatPanelProps) {
   const bt = useBilingual("SpaceChatPanel");
+  const en = isEnglishDoc();
+  const lang = en ? "en" : "ko";
   const [draft, setDraft] = useState("");
   const [scope, setScope] = useState<StudioVirtualSpaceChatScope>("nearby");
   const [pinnedMessageId, setPinnedMessageId] = useState<string | null>(null);
+  const [capturedIds, setCapturedIds] = useState<Readonly<Record<string, boolean>>>({});
   const inputRef = useRef<HTMLInputElement | null>(null);
   const logRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (open) inputRef.current?.focus();
-  }, [open ]);
+  }, [open]);
 
   useEffect(() => {
     const log = logRef.current;
@@ -68,6 +96,14 @@ export const SpaceChatPanel = memo(function SpaceChatPanel({
     const sliced = next.slice(0, STUDIO_PRESENCE_BUBBLE_MAX_LENGTH);
     setDraft(sliced);
     onTyping(targetScope, sliced.trim().length > 0);
+    inputRef.current?.focus();
+  };
+
+  const insertStageTag = (tagToken: string) => {
+    setScope("all");
+    const next = applySpaceChatStageTag(draft, tagToken, STUDIO_PRESENCE_BUBBLE_MAX_LENGTH);
+    setDraft(next);
+    onTyping("all", next.trim().length > 0);
     inputRef.current?.focus();
   };
 
@@ -136,7 +172,9 @@ export const SpaceChatPanel = memo(function SpaceChatPanel({
         {bt("아직 나눈 말이 없어요. 가까이 다가가 가볍게 말을 걸어 보세요.", "No messages yet. Walk up to someone and say hello.")}
       </p> : messages.map((message) => {
         const pinned = pinnedMessage?.id === message.id;
-        return <p key={message.id} className="space-chat__message" data-self={message.self || undefined} data-pinned={pinned || undefined}>
+        const intent = (onJumpToStageRoom || onCaptureCutHandoff) ? parseSpaceChatPipelineIntent(message.text) : null;
+        const captured = Boolean(capturedIds[message.id]);
+        return <div key={message.id} className="space-chat__message" data-self={message.self || undefined} data-pinned={pinned || undefined}>
           <strong>{message.displayName}</strong>
           {message.scope === "all" ? <span className="space-chat__scope-badge">{bt("전체", "All")}</span> : null}
           <span>{message.text}</span>
@@ -147,7 +185,33 @@ export const SpaceChatPanel = memo(function SpaceChatPanel({
             onClick={() => setPinnedMessageId(pinned ? null : message.id)}>
             <Pin size={12} aria-hidden />
           </button>
-        </p>;
+          {intent ? <span className="space-chat__intent-actions">
+            {onJumpToStageRoom ? <button
+              type="button"
+              className="space-pill-button"
+              data-testid={`chat-jump-room-${message.id}`}
+              aria-label={formatSpaceChatRoomJumpLabel(intent.targetStage, lang)}
+              onClick={() => onJumpToStageRoom(intent.roomId)}
+            >
+              <MapPin size={11} aria-hidden />
+              {formatSpaceChatRoomJumpLabel(intent.targetStage, lang)}
+            </button> : null}
+            {intent.cutLabel !== null && onCaptureCutHandoff ? <button
+              type="button"
+              className="space-pill-button"
+              disabled={captured}
+              data-testid={`chat-capture-handoff-${message.id}`}
+              aria-label={en ? `Add ${intent.cutLabel} to cut handoffs` : `${intent.cutLabel} 인계 보드 등록`}
+              onClick={() => {
+                onCaptureCutHandoff(intent, message.displayName);
+                setCapturedIds((prev) => ({ ...prev, [message.id]: true }));
+              }}
+            >
+              <ArrowRight size={11} aria-hidden />
+              {captured ? (en ? "Added" : "등록됨") : (en ? `Add ${intent.cutLabel}` : `${intent.cutLabel} 인계 등록`)}
+            </button> : null}
+          </span> : null}
+        </div>;
       })}
     </div>
     {typingLine ? <p className="space-chat__typing" role="status">{typingLine}</p> : null}
@@ -156,6 +220,21 @@ export const SpaceChatPanel = memo(function SpaceChatPanel({
         aria-label={bt("@here 근처 멘션 넣기", "Insert @here mention")}>@here</button>
       <button type="button" className="space-pill-button" onClick={() => insertMention("@all", "all")}
         aria-label={bt("@all 전체 멘션 넣기", "Insert @all mention")}>@all</button>
+      {SPACE_CHAT_STAGE_TAGS.map((tag) => {
+        const token = en ? tag.tokenEn : tag.tokenKo;
+        return (
+          <button
+            key={tag.stage}
+            type="button"
+            className="space-pill-button"
+            data-testid={`chat-stage-tag-${tag.stage}`}
+            aria-label={en ? `Insert ${token} stage callout` : `${token} 공정 호출 태그 넣기`}
+            onClick={() => insertStageTag(token)}
+          >
+            {token}
+          </button>
+        );
+      })}
       {messages.length > 0 ? <button type="button" className="space-pill-button" onClick={exportCsv}
         aria-label={bt("채팅 내역 CSV 내보내기", "Export CSV · Export chat history")}>
         <Download size={12} aria-hidden />{bt("CSV 내보내기", "Export CSV")}
@@ -178,6 +257,7 @@ export const SpaceChatPanel = memo(function SpaceChatPanel({
         }}
         onBlur={() => onTyping(scope, false)}
         onKeyDown={(event) => {
+          if (event.nativeEvent.isComposing) return;
           if (event.key === "Escape") {
             event.preventDefault();
             event.stopPropagation();
