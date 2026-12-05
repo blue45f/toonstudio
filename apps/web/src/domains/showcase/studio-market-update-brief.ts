@@ -127,6 +127,18 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
         },
       },
       {
+        id: "legacy-head-scale",
+        live: true,
+        title: {
+          ko: "예전 두상 스케일도 열기",
+          en: "Open an older rescaled head",
+        },
+        detail: {
+          ko: "두상 칸에 등신 숫자나 백분율이 남아 있어도 극단 체형으로 무너지지 않고 읽힌다. 얼굴 가이드를 두상 칠과 같이 맞추는 일은 아직 제안이다.",
+          en: "A head slot that still holds a head-count or a percent opens without collapsing into an extreme body. Matching face guides to head painting stays a proposal.",
+        },
+      },
+      {
         id: "head-paint-guides",
         title: {
           ko: "3D 두상 칠하기와 얼굴 가이드",
@@ -280,17 +292,19 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
     responses: [
       {
         id: "per-brush-stabilizer",
+        live: true,
         title: {
           ko: "브러시마다 다른 안정화",
           en: "A different stabilizer per brush",
         },
         detail: {
-          ko: "일정한 보정과 빠른 획에서 보정을 줄이는 모드를 브러시 설정에 둔다. 전역 안정화는 유지한다.",
-          en: "Keep the global stabilizer, and add a per-brush choice between steady correction and less correction on fast strokes.",
+          ko: "브러시 설정에 보정 방식을 따로 둔다. 빠른 획에서 보정을 줄이는 값도 그 브러시에 남고, 전역 안정화는 그대로다.",
+          en: "Each brush keeps its own stabilizer mode, including less correction on fast strokes. The global stabilizer stays.",
         },
       },
       {
         id: "solo-layer",
+        live: true,
         title: {
           ko: "고른 레이어만 보기",
           en: "Show only the selected layer",
@@ -298,6 +312,18 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
         detail: {
           ko: "한 레이어만 캔버스에 보이게 했다가, 끄면 이전 표시 상태로 돌아간다.",
           en: "Show one layer on the canvas, then restore the previous visibility when the mode is turned off.",
+        },
+      },
+      {
+        id: "animation-soundtrack",
+        live: true,
+        title: {
+          ko: "셀 애니메이션에 소리 붙이기",
+          en: "Attach sound to a cel animation",
+        },
+        detail: {
+          ko: "프레임 애니메이션을 연 셀에 1.5MB 이하의 짧은 소리를 붙일 수 있다. 소리와 함께 재생하면 셀이 소리 위치에 맞춰 바뀌고, 소리를 끄면 클립은 남아 있다.",
+          en: "A frame-animation cel can carry a short sound file up to 1.5 MB. Playing with sound advances the cels to the sound position. Muting keeps the clip and silences it.",
         },
       },
     ],
