@@ -1,9 +1,12 @@
 import type { CommerceOrderPublicEntry, CommerceOrderStatus } from "@toonstudio/core/commerce";
 import {
   ArrowUpRight,
+  Check,
   CheckCircle2,
   Clock,
+  Copy,
   ExternalLink,
+  FileSpreadsheet,
   Library,
   LoaderCircle,
   ReceiptText,
@@ -13,6 +16,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import { getCommerceConfig, listMyCommerceOrders, type CommerceConfigResponse } from "../commerce-api";
 import { MarketNavHeader } from "../components/MarketNavHeader";
@@ -23,6 +27,7 @@ import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { useI18n } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 import {
@@ -30,7 +35,8 @@ import {
   useMetaDescription,
 } from "@/shared/seo/use-document-title";
 
-type OrderFilterGroup = "all" | "completed" | "pending" | "partially-refunded" | "canceled";
+export type OrderFilterGroup = "all" | "completed" | "pending" | "partially-refunded" | "canceled";
+export type OrderSortMode = "newest" | "amount-desc";
 
 interface MarketOrdersState {
   readonly ownerId: string | null;
@@ -60,6 +66,15 @@ const PAYMENT_METHOD_LABELS: Readonly<Record<string, readonly [string, string]>>
   mobile: ["휴대폰 결제", "Mobile"],
 };
 
+function parseOrderFilter(raw: string | null): OrderFilterGroup {
+  return raw === "completed" ||
+    raw === "pending" ||
+    raw === "partially-refunded" ||
+    raw === "canceled"
+    ? raw
+    : "all";
+}
+
 function classifyOrderGroup(status: CommerceOrderStatus): Exclude<OrderFilterGroup, "all"> {
   if (status === "DONE") return "completed";
   if (status === "PARTIAL_CANCELED") return "partially-refunded";
@@ -73,8 +88,47 @@ function formatKrw(amount: number): string {
   return `₩${new Intl.NumberFormat("ko-KR").format(amount)}`;
 }
 
+function escapeCsvCell(value: string | number): string {
+  const raw = String(value ?? "");
+  const safe = /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
+  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+}
+
+export function buildMarketOrdersCsv(
+  rows: readonly CommerceOrderPublicEntry[],
+  isKo: boolean,
+): string {
+  const header = isKo
+    ? ["주문번호", "소재 ID", "소재명", "상태", "결제수단", "결제금액(KRW)", "환불반영금액(KRW)", "승인시각", "취소시각", "영수증 URL"]
+    : ["Order ID", "Product ID", "Product Name", "Status", "Method", "Amount(KRW)", "Net Balance(KRW)", "Approved At", "Canceled At", "Receipt URL"];
+  const body = rows.map((order) =>
+    [
+      order.orderId,
+      order.productId,
+      order.productName,
+      order.status,
+      order.method,
+      order.amount,
+      order.balanceAmount ?? "",
+      order.approvedAt ?? "",
+      order.canceledAt ?? "",
+      order.receiptUrl ?? "",
+    ]
+      .map(escapeCsvCell)
+      .join(","),
+  );
+  return `\uFEFF${[header.map(escapeCsvCell).join(","), ...body].join("\r\n")}`;
+}
+
 export function MarketOrdersPage() {
   const t = useBilingual("MarketOrdersPage");
+  const lang = useI18n((state) => state.lang);
+  const isKo = lang.startsWith("ko");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const filterGroup = parseOrderFilter(searchParams.get("status"));
+  const search = searchParams.get("q") ?? "";
+  const sortMode: OrderSortMode = searchParams.get("sort") === "amount-desc" ? "amount-desc" : "newest";
+
   useDocumentTitle(t("주문·결제 내역 · 툰스튜디오 마켓", "Orders & Receipts · ToonStudio Market"));
   useMetaDescription(
     t(
@@ -87,13 +141,11 @@ export function MarketOrdersPage() {
   const userId = ready && sessionStatus === "authenticated" ? (session.user.id ?? null) : null;
 
   const [orderState, setOrderState] = useState<MarketOrdersState>(EMPTY_ORDERS_STATE);
+  const [copiedOrderId, setCopiedOrderId] = useState<string | null>(null);
   const requestGenerationRef = useRef(0);
-  // 계정 전환 렌더부터 이전 계정의 주문·영수증·오류를 가린다.
   const { orders, config, loading, error } = orderState.ownerId === userId
     ? orderState
     : { ...EMPTY_ORDERS_STATE, loading: userId !== null };
-  const [filterGroup, setFilterGroup] = useState<OrderFilterGroup>("all");
-  const [search, setSearch] = useState("");
 
   const loadOrders = useCallback(async () => {
     const generation = ++requestGenerationRef.current;
@@ -135,10 +187,27 @@ export function MarketOrdersPage() {
   useEffect(() => {
     void loadOrders();
     return () => {
-      // 이전 계정·새로고침·마운트의 늦은 응답은 현재 화면을 갱신하지 못한다.
       requestGenerationRef.current += 1;
     };
   }, [loadOrders]);
+
+  const updateOrderParams = (patch: {
+    status?: OrderFilterGroup;
+    q?: string;
+    sort?: OrderSortMode;
+  }) => {
+    const next = new URLSearchParams(searchParams);
+    const nextStatus = patch.status ?? filterGroup;
+    const nextQ = patch.q ?? search;
+    const nextSort = patch.sort ?? sortMode;
+    if (nextStatus === "all") next.delete("status");
+    else next.set("status", nextStatus);
+    if (!nextQ.trim()) next.delete("q");
+    else next.set("q", nextQ);
+    if (nextSort === "newest") next.delete("sort");
+    else next.set("sort", nextSort);
+    setSearchParams(next, { replace: true });
+  };
 
   const summary = useMemo(() => {
     let completedCount = 0;
@@ -177,21 +246,49 @@ export function MarketOrdersPage() {
   }, [orders]);
 
   const normalizedQuery = search.trim().toLowerCase();
-  const filteredOrders = useMemo(
-    () =>
-      orders.filter((order) => {
-        if (filterGroup !== "all" && classifyOrderGroup(order.status) !== filterGroup) {
-          return false;
-        }
-        if (!normalizedQuery) return true;
-        return (
-          order.productName.toLowerCase().includes(normalizedQuery) ||
-          order.orderId.toLowerCase().includes(normalizedQuery) ||
-          order.productId.toLowerCase().includes(normalizedQuery)
-        );
-      }),
-    [filterGroup, normalizedQuery, orders],
-  );
+  const filteredOrders = useMemo(() => {
+    const matched = orders.filter((order) => {
+      if (filterGroup !== "all" && classifyOrderGroup(order.status) !== filterGroup) {
+        return false;
+      }
+      if (!normalizedQuery) return true;
+      return (
+        order.productName.toLowerCase().includes(normalizedQuery) ||
+        order.orderId.toLowerCase().includes(normalizedQuery) ||
+        order.productId.toLowerCase().includes(normalizedQuery)
+      );
+    });
+    if (sortMode === "amount-desc") {
+      return [...matched].sort(
+        (left, right) => (right.balanceAmount ?? right.amount) - (left.balanceAmount ?? left.amount),
+      );
+    }
+    return matched;
+  }, [filterGroup, normalizedQuery, orders, sortMode]);
+
+  const handleCopyOrderId = async (orderId: string) => {
+    try {
+      await navigator.clipboard?.writeText(orderId);
+      setCopiedOrderId(orderId);
+      window.setTimeout(() => setCopiedOrderId((cur) => (cur === orderId ? null : cur)), 1800);
+    } catch {
+      setCopiedOrderId(null);
+    }
+  };
+
+  const handleExportCsv = () => {
+    if (filteredOrders.length === 0) return;
+    const csv = buildMarketOrdersCsv(filteredOrders, isKo);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `toonstudio-market-orders-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 500);
+  };
 
   function statusBadge(status: CommerceOrderStatus) {
     switch (status) {
@@ -261,9 +358,21 @@ export function MarketOrdersPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {userId && orders.length > 0 ? (
+            <button
+              type="button"
+              data-testid="market-orders-export-csv"
+              disabled={filteredOrders.length === 0}
+              onClick={handleExportCsv}
+              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
+            >
+              <FileSpreadsheet className="size-3.5" aria-hidden="true" />
+              {t("주문 내역 CSV 저장", "Export CSV")}
+            </button>
+          ) : null}
           <Link
             href="/market/library"
-            className={buttonClass({ variant: "outline", size: "sm", className: "gap-1.5" })}
+            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
           >
             <Library className="size-3.5" aria-hidden="true" />
             {t("내 소재", "My Assets")}
@@ -273,7 +382,7 @@ export function MarketOrdersPage() {
               type="button"
               onClick={() => void loadOrders()}
               disabled={loading}
-              className={buttonClass({ variant: "outline", size: "sm", className: "gap-1.5" })}
+              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
             >
               <RefreshCw
                 className={cn("size-3.5", loading && "animate-spin")}
@@ -348,7 +457,7 @@ export function MarketOrdersPage() {
             </div>
           </dl>
 
-          <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-line bg-panel p-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-line bg-panel p-3.5 lg:flex-row lg:items-center lg:justify-between">
             <div
               className="flex flex-wrap items-center gap-1.5"
               role="group"
@@ -368,8 +477,9 @@ export function MarketOrdersPage() {
                   <button
                     key={id}
                     type="button"
+                    data-testid={`market-orders-filter-${id}`}
                     aria-pressed={active}
-                    onClick={() => setFilterGroup(id)}
+                    onClick={() => updateOrderParams({ status: id })}
                     className={cn(
                       "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors",
                       active
@@ -384,19 +494,32 @@ export function MarketOrdersPage() {
               })}
             </div>
 
-            <div className="relative sm:w-72">
-              <Search
-                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-3"
-                aria-hidden="true"
-              />
-              <input
-                type="search"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                aria-label={t("주문번호 또는 소재명 검색", "Search by order ID or asset name")}
-                placeholder={t("주문번호·소재명 검색…", "Search order ID or asset…")}
-                className="min-h-11 w-full rounded-xl border border-line bg-card pl-9 pr-3 text-xs text-fg focus:border-accent focus:outline-none lg:min-h-9"
-              />
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                data-testid="market-orders-sort"
+                value={sortMode}
+                onChange={(event) => updateOrderParams({ sort: event.target.value as OrderSortMode })}
+                aria-label={t("주문 정렬", "Sort orders")}
+                className="min-h-11 rounded-xl border border-line bg-card px-3 text-xs text-fg focus:border-accent focus:outline-none"
+              >
+                <option value="newest">{t("최신 주문순", "Newest first")}</option>
+                <option value="amount-desc">{t("결제 금액 높은순", "Highest amount")}</option>
+              </select>
+              <div className="relative flex-1 sm:w-64">
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-3"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  data-testid="market-orders-search"
+                  value={search}
+                  onChange={(event) => updateOrderParams({ q: event.target.value })}
+                  aria-label={t("주문번호 또는 소재명 검색", "Search by order ID or asset name")}
+                  placeholder={t("주문번호·소재명 검색…", "Search order ID or asset…")}
+                  className="min-h-11 w-full rounded-xl border border-line bg-card pl-9 pr-3 text-xs text-fg focus:border-accent focus:outline-none"
+                />
+              </div>
             </div>
           </div>
 
@@ -436,15 +559,24 @@ export function MarketOrdersPage() {
                   : t("상태 필터나 검색어를 초기화해 전체 주문을 확인해 보세요.", "Reset your status filter or search query.")}
               </p>
               <div className="mt-5 flex flex-wrap justify-center gap-2">
+                {orders.length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => updateOrderParams({ status: "all", q: "", sort: "newest" })}
+                    className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}
+                  >
+                    {t("필터 초기화", "Reset filters")}
+                  </button>
+                ) : null}
                 <Link
                   href="/market/browse"
-                  className={buttonClass({ variant: "solid", size: "sm" })}
+                  className={buttonClass({ variant: "solid", size: "sm", className: "min-h-11" })}
                 >
                   {t("소재 둘러보기", "Browse market")}
                 </Link>
                 <Link
                   href="/market/library"
-                  className={buttonClass({ variant: "outline", size: "sm" })}
+                  className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}
                 >
                   {t("내 소재 확인", "Open My Assets")}
                 </Link>
@@ -462,6 +594,7 @@ export function MarketOrdersPage() {
                 const timestamp = order.canceledAt ?? order.approvedAt;
                 const partiallyRefunded = order.status === "PARTIAL_CANCELED";
                 const refundBalance = order.balanceAmount ?? null;
+                const isCopied = copiedOrderId === order.orderId;
 
                 return (
                   <li
@@ -483,6 +616,16 @@ export function MarketOrdersPage() {
                           <span className="font-mono text-xs text-fg-3">
                             #{order.orderId}
                           </span>
+                          <button
+                            type="button"
+                            data-testid={`market-order-copy-${order.orderId}`}
+                            onClick={() => void handleCopyOrderId(order.orderId)}
+                            className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 text-[11px] font-semibold text-fg-2 hover:text-fg"
+                            aria-label={t(`주문번호 ${order.orderId} 복사`, `Copy order ID ${order.orderId}`)}
+                          >
+                            {isCopied ? <Check className="size-3 text-good" aria-hidden="true" /> : <Copy className="size-3" aria-hidden="true" />}
+                            {isCopied ? t("복사됨", "Copied") : t("번호 복사", "Copy ID")}
+                          </button>
                           {order.providerMode !== "live" ? (
                             <span className="rounded bg-raised px-1.5 py-0.5 text-[0.65rem] font-semibold uppercase text-fg-3">
                               {order.providerMode}
@@ -527,7 +670,7 @@ export function MarketOrdersPage() {
                               className={buttonClass({
                                 variant: "outline",
                                 size: "sm",
-                                className: "gap-1 text-xs",
+                                className: "min-h-11 gap-1 text-xs",
                               })}
                             >
                               {t("영수증", "Receipt")}
@@ -539,7 +682,7 @@ export function MarketOrdersPage() {
                             className={buttonClass({
                               variant: "ghost",
                               size: "sm",
-                              className: "gap-1 text-xs",
+                              className: "min-h-11 gap-1 text-xs",
                             })}
                           >
                             {t("소재 상세", "Asset details")}
