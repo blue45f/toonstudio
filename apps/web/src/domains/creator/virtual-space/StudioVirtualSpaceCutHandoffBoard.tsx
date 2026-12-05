@@ -1,4 +1,4 @@
-import { AlertCircle, ArrowRight, Check, Copy, Flame, MapPin, MessageSquare, Send, Sparkles, Trash2 } from "lucide-react";
+import { AlertCircle, ArrowRight, Check, ClipboardCheck, Copy, Flame, MapPin, MessageSquare, Search, Send, Sparkles, Trash2 } from "lucide-react";
 import { useState, type FormEvent, type KeyboardEvent } from "react";
 
 import { copyText } from "@/shared/lib/copy-text";
@@ -8,7 +8,9 @@ import {
   SPACE_CUT_BOTTLENECK_THRESHOLD,
   SPACE_CUT_HANDOFF_PRESETS,
   SPACE_CUT_HANDOFF_STAGES,
+  filterSpaceCutHandoffsByQuery,
   findBottleneckCutStage,
+  formatSpaceCutEpisodeBriefMarkdown,
   formatSpaceCutHandoffSummary,
   isSpaceCutAssignedToMember,
   nextSpaceCutHandoffStage,
@@ -40,6 +42,7 @@ interface StudioVirtualSpaceCutHandoffBoardProps {
   readonly onAdvanceHandoff: (id: string) => void;
   readonly onRemoveHandoff: (id: string) => void;
   readonly onToggleReviewPin: (id: string) => void;
+  readonly onClearCompleted?: (() => void) | undefined;
   readonly onMoveToRoom?: ((roomId: SpaceCutHandoffRoomId) => void) | undefined;
   readonly onShareToChat?: ((message: string) => void) | undefined;
 }
@@ -67,6 +70,7 @@ export function StudioVirtualSpaceCutHandoffBoard(props: StudioVirtualSpaceCutHa
     onAdvanceHandoff,
     onRemoveHandoff,
     onToggleReviewPin,
+    onClearCompleted,
     onMoveToRoom,
     onShareToChat,
   } = props;
@@ -74,6 +78,7 @@ export function StudioVirtualSpaceCutHandoffBoard(props: StudioVirtualSpaceCutHa
   const lang = en ? "en" : "ko";
   const [selectedStage, setSelectedStage] = useState<SpaceCutHandoffStage | null>(null);
   const [activeTab, setActiveTab] = useState<BoardFilterTab>("all");
+  const [searchQuery, setSearchQuery] = useState("");
   const [episodeLabel, setEpisodeLabel] = useState("EP.01");
   const [cutLabel, setCutLabel] = useState("");
   const [fromStage, setFromStage] = useState<SpaceCutHandoffStage>("storyboard");
@@ -81,12 +86,14 @@ export function StudioVirtualSpaceCutHandoffBoard(props: StudioVirtualSpaceCutHa
   const [note, setNote] = useState("");
   const [urgent, setUrgent] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [briefCopied, setBriefCopied] = useState(false);
 
   const activeStages = SPACE_CUT_HANDOFF_STAGES.filter((stage) => stage !== "done");
   const stageCounts = summarizeSpaceCutStageCounts(cutHandoffs);
   const bottleneckStage = findBottleneckCutStage(stageCounts);
   const computedToStage = nextSpaceCutHandoffStage(fromStage);
   const openPinCount = reviewPins.filter((pin) => pin.status === "open").length;
+  const doneCount = cutHandoffs.filter((item) => item.status === "done").length;
   const myActiveCount = cutHandoffs.filter(
     (item) => item.status !== "done" && isSpaceCutAssignedToMember(item, selfDisplayName),
   ).length;
@@ -131,6 +138,15 @@ export function StudioVirtualSpaceCutHandoffBoard(props: StudioVirtualSpaceCutHa
     }
   };
 
+  const handleCopyBrief = (): void => {
+    const markdown = formatSpaceCutEpisodeBriefMarkdown(cutHandoffs, openPinCount, lang);
+    void copyText(markdown)
+      .then((ok) => {
+        if (ok) setBriefCopied(true);
+      })
+      .catch(() => undefined);
+  };
+
   const handleShareOrCopy = (item: SpaceCutHandoffItem): void => {
     const summary = formatSpaceCutHandoffSummary(item);
     if (onShareToChat) {
@@ -146,7 +162,8 @@ export function StudioVirtualSpaceCutHandoffBoard(props: StudioVirtualSpaceCutHa
       .catch(() => undefined);
   };
 
-  const filteredHandoffs = cutHandoffs.filter((item) => {
+  const queryFiltered = filterSpaceCutHandoffsByQuery(cutHandoffs, searchQuery);
+  const filteredHandoffs = queryFiltered.filter((item) => {
     if (selectedStage !== null && item.toStage !== selectedStage) return false;
     if (activeTab === "mine") return item.status !== "done" && isSpaceCutAssignedToMember(item, selfDisplayName);
     if (activeTab === "active") return item.status !== "done";
@@ -213,16 +230,28 @@ export function StudioVirtualSpaceCutHandoffBoard(props: StudioVirtualSpaceCutHa
             );
           })}
         </div>
-        <button
-          type="button"
-          disabled={!onMoveToRoom}
-          onClick={() => onMoveToRoom?.(spaceCutHandoffRoomId(targetRoomStage))}
-          aria-label={en ? "Move to studio room" : "작업실 이동"}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg hover:bg-raised disabled:opacity-50 [word-break:keep-all]"
-        >
-          <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>{en ? "Move to Room" : "작업실 이동"}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            data-testid="space-cut-copy-brief-btn"
+            onClick={handleCopyBrief}
+            aria-label={en ? "Copy episode handoff brief" : "전체 공정 브리핑 복사"}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg hover:bg-raised [word-break:keep-all]"
+          >
+            <ClipboardCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            <span aria-live="polite">{briefCopied ? (en ? "Brief Copied" : "브리핑 복사됨") : (en ? "Copy Brief" : "브리핑 복사")}</span>
+          </button>
+          <button
+            type="button"
+            disabled={!onMoveToRoom}
+            onClick={() => onMoveToRoom?.(spaceCutHandoffRoomId(targetRoomStage))}
+            aria-label={en ? "Move to studio room" : "작업실 이동"}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg hover:bg-raised disabled:opacity-50 [word-break:keep-all]"
+          >
+            <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{en ? "Move to Room" : "작업실 이동"}</span>
+          </button>
+        </div>
       </div>
 
       <form onSubmit={handleFormSubmit} aria-label={en ? "Quick cut handoff form" : "빠른 컷 인계 등록 폼"} className="grid grid-cols-1 gap-2 rounded-lg border border-line bg-raised p-2.5 sm:grid-cols-6">
@@ -273,16 +302,53 @@ export function StudioVirtualSpaceCutHandoffBoard(props: StudioVirtualSpaceCutHa
         </div>
       </form>
 
-      <div role="tablist" aria-label={en ? "Handoff status filter tabs" : "상태 필터 탭"} className="flex flex-wrap gap-1.5 border-b border-line pb-2">
-        {([
-          ["all", en ? "All" : "전체"],
-          ["mine", en ? `My Cuts (${myActiveCount})` : `내 작업 (${myActiveCount})`],
-          ["active", en ? "Active" : "대기·진행"],
-          ["urgent", en ? "Urgent" : "긴급"],
-          ["pins", en ? `Review Pins (${openPinCount})` : `검수 핀 (${openPinCount})`],
-        ] as const).map(([key, label]) => (
-          <button key={key} type="button" role="tab" aria-selected={activeTab === key} aria-label={label} onClick={() => setActiveTab(key)} className={`min-h-11 rounded-lg px-3 text-xs font-semibold transition tabular-nums [word-break:keep-all] ${activeTab === key ? "bg-accent text-accent-contrast" : "bg-raised text-fg-2 hover:text-fg"}`}>{label}</button>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2">
+        <div role="tablist" aria-label={en ? "Handoff status filter tabs" : "상태 필터 탭"} className="flex flex-wrap gap-1.5">
+          {([
+            ["all", en ? "All" : "전체"],
+            ["mine", en ? `My Cuts (${myActiveCount})` : `내 작업 (${myActiveCount})`],
+            ["active", en ? "Active" : "대기·진행"],
+            ["urgent", en ? "Urgent" : "긴급"],
+            ["pins", en ? `Review Pins (${openPinCount})` : `검수 핀 (${openPinCount})`],
+          ] as const).map(([key, label]) => (
+            <button key={key} type="button" role="tab" aria-selected={activeTab === key} aria-label={label} onClick={() => setActiveTab(key)} className={`min-h-11 rounded-lg px-3 text-xs font-semibold transition tabular-nums [word-break:keep-all] ${activeTab === key ? "bg-accent text-accent-contrast" : "bg-raised text-fg-2 hover:text-fg"}`}>{label}</button>
+          ))}
+        </div>
+        <div className="flex flex-1 flex-wrap items-center justify-end gap-1.5">
+          <label className="relative flex min-w-36 flex-1 items-center sm:max-w-52">
+            <Search className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-fg-3" aria-hidden="true" />
+            <input
+              type="search"
+              data-testid="space-cut-search-input"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.nativeEvent.isComposing) return;
+                if (e.key === "Escape" && searchQuery) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setSearchQuery("");
+                }
+              }}
+              placeholder={en ? "Filter cuts or notes…" : "컷·담당자·메모 검색"}
+              aria-label={en ? "Filter cut handoffs" : "컷 인계 검색"}
+              className="min-h-11 w-full rounded-lg border border-line bg-card pl-8 pr-2.5 text-xs text-fg"
+            />
+          </label>
+          {doneCount > 0 && onClearCompleted ? (
+            <button
+              type="button"
+              disabled={!canEdit}
+              data-testid="space-cut-clear-done-btn"
+              onClick={onClearCompleted}
+              aria-label={en ? `Clear ${doneCount} completed cuts` : `완료 ${doneCount}건 일괄 정리`}
+              className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-raised px-2.5 text-xs font-semibold text-fg-2 hover:text-fg disabled:opacity-50 [word-break:keep-all]"
+            >
+              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{en ? `Clear Done (${doneCount})` : `완료 정리 (${doneCount})`}</span>
+            </button>
+          ) : null}
+        </div>
       </div>
 
       {activeTab === "pins" ? (
