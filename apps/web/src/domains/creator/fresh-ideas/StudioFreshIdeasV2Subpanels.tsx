@@ -1,10 +1,10 @@
 /**
  * Subpanels for StudioFreshIdeasV2WorkbenchCard:
- * 1) Multi-Source Ingestion, Trigger Router, Cold-Start 3-Path Chooser, Custom Banned Phrases & Pre-Lens Deconstruction
- * 2) Mode C Ecosystem Chaining (40/60 Hybrid Promotion, 1-to-3 OSMU, 5-Part Series, Idea Bank Filter/Search/Delete)
+ * 1) Multi-Source Ingestion, Trigger Router, Cold-Start 3-Path Chooser & Pre-Lens Deconstruction Inspector
+ * 2) Mode C Ecosystem Chaining (40/60 Hybrid Fusion Promotion, 1-to-3 OSMU, 5-Part Series, Filterable Idea Bank & BOM CSV)
  */
 
-import { useMemo, useState, type KeyboardEvent } from "react";
+import { useMemo, useState } from "react";
 import {
   CheckCircle2,
   Clapperboard,
@@ -12,14 +12,11 @@ import {
   Database,
   Download,
   ExternalLink,
+  FileSpreadsheet,
   FileText,
   GitMerge,
   Layers,
-  Plus,
-  Search,
   SlidersHorizontal,
-  Trash2,
-  X,
 } from "lucide-react";
 
 import {
@@ -38,13 +35,13 @@ import type {
   FreshIdeaLensCardV2,
 } from "./fresh-ideas-lenses-engine";
 import {
+  buildHybridFusedLensCard,
   fuseTwoLensAngles,
-  synthesizeHybridLensCard,
   type IdeaBankSpreadsheetRow,
   type ModeCEcosystemBundle,
 } from "./fresh-ideas-quality-ecosystem";
 import {
-  filterIdeaBankRecords,
+  filterStoredIdeaBankRecords,
   type IdeaBankStatusFilter,
   type StoredIdeaBankRecord,
 } from "./fresh-ideas-workspace-export-bridge";
@@ -61,11 +58,12 @@ const ROUTE_LABELS_KO: Record<ReturnType<typeof classifyFreshIdeasTriggerIntent>
   "focus-my-energy": "focus-my-energy 라우팅 (에너지 기반 할 일 정렬)",
 };
 
-function guardImeEnter(event: KeyboardEvent<HTMLInputElement>) {
-  if (event.key === "Enter" && event.nativeEvent.isComposing) {
-    event.preventDefault();
-  }
-}
+const BANK_STATUS_FILTERS: readonly { readonly id: IdeaBankStatusFilter; readonly labelKo: string }[] = [
+  { id: "All", labelKo: "전체" },
+  { id: "Seed", labelKo: "Seed" },
+  { id: "Drafted", labelKo: "Drafted" },
+  { id: "Published", labelKo: "Published" },
+];
 
 export interface CustomSourceDraftState {
   readonly enabled: boolean;
@@ -85,11 +83,8 @@ export function FreshIdeasSourceAndDeconstructDrawer({
   deconstruction,
   blindSpotAxes,
   selectedBlindSpotAxis,
-  extraBannedPhrases = [],
   onChangeDraft,
   onSelectBlindSpotAxis,
-  onAddBannedPhrase,
-  onRemoveBannedPhrase,
 }: {
   readonly disabled?: boolean;
   readonly draft: CustomSourceDraftState;
@@ -97,25 +92,14 @@ export function FreshIdeasSourceAndDeconstructDrawer({
   readonly deconstruction: ThesisDeconstructionResult;
   readonly blindSpotAxes: readonly BlindSpotAxisFinding[];
   readonly selectedBlindSpotAxis?: BlindSpotAxisId;
-  readonly extraBannedPhrases?: readonly string[];
   readonly onChangeDraft: (next: CustomSourceDraftState) => void;
   readonly onSelectBlindSpotAxis: (axis: BlindSpotAxisId) => void;
-  readonly onAddBannedPhrase?: (phrase: string) => void;
-  readonly onRemoveBannedPhrase?: (phrase: string) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [bannedInput, setBannedInput] = useState("");
   const coldStartOptions = buildColdStartChooser();
   const routeDecision = classifyFreshIdeasTriggerIntent(
     draft.promptOrGoalKo || "이 원문을 새 각도로 리믹스해줘",
   );
-
-  const commitBannedPhrase = () => {
-    const trimmed = bannedInput.trim();
-    if (!trimmed || !onAddBannedPhrase) return;
-    onAddBannedPhrase(trimmed);
-    setBannedInput("");
-  };
 
   return (
     <div className="rounded-lg border border-line bg-panel p-2.5">
@@ -183,7 +167,6 @@ export function FreshIdeasSourceAndDeconstructDrawer({
                 data-testid="fresh-ideas-trigger-input"
                 value={draft.promptOrGoalKo}
                 placeholder="예: 이 아티클 새 각도로 리믹스해줘 / 요약만 해줘"
-                onKeyDown={guardImeEnter}
                 onChange={(e) => onChangeDraft({ ...draft, promptOrGoalKo: e.target.value })}
                 className="min-h-11 rounded-lg border border-line bg-card px-3 text-xs text-fg"
               />
@@ -226,7 +209,6 @@ export function FreshIdeasSourceAndDeconstructDrawer({
                 data-testid="fresh-ideas-source-url-input"
                 value={draft.url}
                 placeholder="https://example.com/report"
-                onKeyDown={guardImeEnter}
                 onChange={(e) => onChangeDraft({ ...draft, enabled: true, url: e.target.value })}
                 className="min-h-11 rounded-lg border border-line bg-card px-3 text-xs text-fg"
               />
@@ -242,7 +224,6 @@ export function FreshIdeasSourceAndDeconstructDrawer({
                 data-testid="fresh-ideas-source-title-input"
                 value={draft.titleKo}
                 placeholder="리믹스할 문서·회차·릴리즈 제목"
-                onKeyDown={guardImeEnter}
                 onChange={(e) => onChangeDraft({ ...draft, enabled: true, titleKo: e.target.value })}
                 className="min-h-11 rounded-lg border border-line bg-card px-3 text-xs text-fg"
               />
@@ -267,7 +248,6 @@ export function FreshIdeasSourceAndDeconstructDrawer({
                 data-testid="fresh-ideas-second-title-input"
                 value={draft.secondDocTitleKo}
                 placeholder="두 번째 문서·댓글·인터뷰 제목 (선택)"
-                onKeyDown={guardImeEnter}
                 onChange={(e) => onChangeDraft({ ...draft, enabled: true, secondDocTitleKo: e.target.value })}
                 className="min-h-11 rounded-lg border border-line bg-card px-3 text-xs text-fg"
               />
@@ -282,65 +262,6 @@ export function FreshIdeasSourceAndDeconstructDrawer({
               />
             </label>
           </div>
-
-          {onAddBannedPhrase && (
-            <div className="flex flex-col gap-2 rounded-lg border border-line bg-card p-2.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <input
-                  type="text"
-                  disabled={disabled}
-                  aria-label="사용자 지정 금지 상투어 추가"
-                  data-testid="fresh-ideas-banned-phrase-input"
-                  value={bannedInput}
-                  placeholder="팀 금지 표현 추가 (예: 초격차, 대박)"
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") {
-                      if (event.nativeEvent.isComposing) {
-                        event.preventDefault();
-                        return;
-                      }
-                      event.preventDefault();
-                      commitBannedPhrase();
-                    }
-                  }}
-                  onChange={(e) => setBannedInput(e.target.value)}
-                  className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-panel px-3 text-xs text-fg"
-                />
-                <button
-                  type="button"
-                  disabled={disabled}
-                  data-testid="fresh-ideas-add-banned-phrase-btn"
-                  onClick={commitBannedPhrase}
-                  className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-3 text-xs font-medium text-fg-2 hover:bg-raised ${MOTION_BTN}`}
-                >
-                  <Plus size={13} strokeWidth={1.5} aria-hidden />
-                  <span>금지어 등록</span>
-                </button>
-              </div>
-              {extraBannedPhrases.length > 0 && (
-                <div className="flex flex-wrap gap-1.5" data-testid="fresh-ideas-banned-phrase-list">
-                  {extraBannedPhrases.map((phrase) => (
-                    <span
-                      key={phrase}
-                      className="inline-flex items-center gap-1 rounded-lg border border-line bg-panel pl-2.5 pr-1 text-xs text-fg-2"
-                    >
-                      <span>{phrase}</span>
-                      {onRemoveBannedPhrase && (
-                        <button
-                          type="button"
-                          aria-label={`금지어 ${phrase} 삭제`}
-                          onClick={() => onRemoveBannedPhrase(phrase)}
-                          className="inline-flex min-h-9 min-w-9 items-center justify-center rounded text-fg-3 hover:text-fg"
-                        >
-                          <X size={12} strokeWidth={1.5} aria-hidden />
-                        </button>
-                      )}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
 
           <div
             data-testid="fresh-ideas-deconstruction-summary"
@@ -367,7 +288,7 @@ export function FreshIdeasSourceAndDeconstructDrawer({
                       disabled={disabled}
                       data-testid={`fresh-ideas-blindspot-${item.axis}`}
                       onClick={() => onSelectBlindSpotAxis(item.axis)}
-                      className={`min-h-11 rounded-lg border px-2.5 py-1 font-mono text-[11px] tabular-nums ${
+                      className={`min-h-11 rounded-lg border px-2.5 py-1.5 font-mono text-[11px] tabular-nums ${
                         active
                           ? "border-accent bg-raised font-medium text-fg"
                           : "border-line bg-panel text-fg-3 hover:bg-raised"
@@ -414,12 +335,11 @@ export function FreshIdeasModeCEcosystemPanel({
   onSaveToIdeaBank,
   onCopyDocsMarkdown,
   onExportSheetsCsv,
-  onExportSavedBankCsv,
+  onDownloadSheetsCsvFile,
   onExportStorySeed,
   onPromoteHybridToModeB,
   onPromoteHybridToStoryboard,
   onChangeRecordStatus,
-  onDeleteRecord,
 }: {
   readonly disabled?: boolean;
   readonly lenses: readonly FreshIdeaLensCardV2[];
@@ -432,27 +352,27 @@ export function FreshIdeasModeCEcosystemPanel({
   readonly onSaveToIdeaBank: () => void;
   readonly onCopyDocsMarkdown: () => void;
   readonly onExportSheetsCsv: () => void;
-  readonly onExportSavedBankCsv?: () => void;
+  readonly onDownloadSheetsCsvFile?: () => void;
   readonly onExportStorySeed?: () => void;
   readonly onPromoteHybridToModeB?: (hybridLens: FreshIdeaLensCardV2) => void;
   readonly onPromoteHybridToStoryboard?: (hybridLens: FreshIdeaLensCardV2) => void;
   readonly onChangeRecordStatus: (recordId: string, status: IdeaBankSpreadsheetRow["draftStatus"]) => void;
-  readonly onDeleteRecord?: (recordId: string) => void;
 }) {
   const [fusionIdxA, setFusionIdxA] = useState(0);
   const [fusionIdxB, setFusionIdxB] = useState(2);
   const [osmuTab, setOsmuTab] = useState<"newsletter" | "linkedin" | "shorts">("linkedin");
-  const [bankStatusFilter, setBankStatusFilter] = useState<IdeaBankStatusFilter>("all");
-  const [bankSearch, setBankSearch] = useState("");
+  const [bankStatusFilter, setBankStatusFilter] = useState<IdeaBankStatusFilter>("All");
+  const [bankSearchQuery, setBankSearchQuery] = useState("");
 
   const lensA = lenses[fusionIdxA] ?? lenses[0]!;
   const lensB = lenses[fusionIdxB] ?? lenses[Math.min(2, lenses.length - 1)]!;
   const customFusion = fuseTwoLensAngles(lensA, lensB);
-  const synthesizedHybrid = useMemo(() => synthesizeHybridLensCard(lensA, lensB), [lensA, lensB]);
-  const filteredBankRecords = useMemo(
-    () => filterIdeaBankRecords(savedRecords, { statusFilter: bankStatusFilter, searchQuery: bankSearch }),
-    [savedRecords, bankStatusFilter, bankSearch],
+  const hybridLensCard = useMemo(() => buildHybridFusedLensCard(lensA, lensB), [lensA, lensB]);
+  const filteredRecords = useMemo(
+    () => filterStoredIdeaBankRecords(savedRecords, { statusFilter: bankStatusFilter, query: bankSearchQuery }),
+    [savedRecords, bankStatusFilter, bankSearchQuery],
   );
+
   const activeOsmuDraft =
     osmuTab === "newsletter"
       ? modeC.osmuPackage.longFormNewsletter
@@ -512,16 +432,16 @@ export function FreshIdeasModeCEcosystemPanel({
             <Download size={14} strokeWidth={1.5} className="shrink-0" aria-hidden />
             <span>Sheets 7열 CSV 복사</span>
           </button>
-          {onExportSavedBankCsv && savedRecords.length > 0 && (
+          {onDownloadSheetsCsvFile && (
             <button
               type="button"
               disabled={disabled}
-              data-testid="fresh-ideas-export-saved-bank-csv-btn"
-              onClick={onExportSavedBankCsv}
+              data-testid="fresh-ideas-download-csv-file-btn"
+              onClick={onDownloadSheetsCsvFile}
               className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 py-1.5 text-xs text-fg-2 hover:bg-raised ${MOTION_BTN}`}
             >
-              <Download size={14} strokeWidth={1.5} className="shrink-0" aria-hidden />
-              <span>누적 뱅크 CSV ({savedRecords.length}건)</span>
+              <FileSpreadsheet size={14} strokeWidth={1.5} className="shrink-0" aria-hidden />
+              <span>UTF-8 CSV 파일 저장</span>
             </button>
           )}
         </div>
@@ -555,7 +475,7 @@ export function FreshIdeasModeCEcosystemPanel({
                 data-testid="fresh-ideas-fusion-select-a"
                 value={fusionIdxA}
                 onChange={(e) => setFusionIdxA(Number(e.target.value))}
-                className="min-h-11 rounded-lg border border-line bg-panel px-2 text-xs text-fg"
+                className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs text-fg"
               >
                 {lenses.map((l, idx) => (
                   <option key={l.id} value={idx}>
@@ -568,7 +488,7 @@ export function FreshIdeasModeCEcosystemPanel({
                 data-testid="fresh-ideas-fusion-select-b"
                 value={fusionIdxB}
                 onChange={(e) => setFusionIdxB(Number(e.target.value))}
-                className="min-h-11 rounded-lg border border-line bg-panel px-2 text-xs text-fg"
+                className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs text-fg"
               >
                 {lenses.map((l, idx) => (
                   <option key={l.id} value={idx}>
@@ -586,24 +506,23 @@ export function FreshIdeasModeCEcosystemPanel({
                 <button
                   type="button"
                   disabled={disabled}
-                  data-testid="fresh-ideas-fusion-to-mode-b-btn"
-                  onClick={() => onPromoteHybridToModeB(synthesizedHybrid)}
-                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent bg-raised px-3 py-1 text-xs font-medium text-fg ${MOTION_BTN}`}
+                  data-testid="fresh-ideas-promote-hybrid-mode-b-btn"
+                  onClick={() => onPromoteHybridToModeB(hybridLensCard)}
+                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent bg-raised px-3 py-1.5 text-xs font-medium text-fg ${MOTION_BTN}`}
                 >
-                  <FileText size={13} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
-                  <span>결합 각도로 Mode B 초안 열기</span>
+                  <span>이 결합으로 10종 채널 초안 열기</span>
                 </button>
               )}
               {onPromoteHybridToStoryboard && (
                 <button
                   type="button"
                   disabled={disabled}
-                  data-testid="fresh-ideas-fusion-to-storyboard-btn"
-                  onClick={() => onPromoteHybridToStoryboard(synthesizedHybrid)}
-                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-1 text-xs font-medium text-fg-2 hover:bg-raised ${MOTION_BTN}`}
+                  data-testid="fresh-ideas-promote-hybrid-storyboard-btn"
+                  onClick={() => onPromoteHybridToStoryboard(hybridLensCard)}
+                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-1.5 text-xs text-fg-2 hover:bg-raised ${MOTION_BTN}`}
                 >
                   <Clapperboard size={13} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
-                  <span>결합 각도로 콘티 패킷 생성</span>
+                  <span>이 결합으로 콘티 패킷 생성</span>
                 </button>
               )}
             </div>
@@ -616,7 +535,7 @@ export function FreshIdeasModeCEcosystemPanel({
               <Layers size={14} strokeWidth={1.5} className="shrink-0 text-fg-2" aria-hidden />
               <span>1-to-3 OSMU 멀티포맷 패키지</span>
             </span>
-            <div className="flex gap-1">
+            <div className="flex flex-wrap gap-1">
               {(
                 [
                   ["linkedin", "링크드인"],
@@ -629,10 +548,10 @@ export function FreshIdeasModeCEcosystemPanel({
                   type="button"
                   data-testid={`fresh-ideas-osmu-${tabId}`}
                   onClick={() => setOsmuTab(tabId)}
-                  className={`min-h-11 rounded-lg border px-2.5 py-1 text-xs ${
+                  className={`min-h-11 rounded-lg border px-2.5 py-1.5 text-xs ${
                     osmuTab === tabId
                       ? "border-accent bg-raised font-medium text-fg"
-                      : "border-line bg-panel text-fg-3"
+                      : "border-line bg-panel text-fg-3 hover:bg-raised"
                   } ${MOTION_BTN}`}
                 >
                   {label}
@@ -675,54 +594,46 @@ export function FreshIdeasModeCEcosystemPanel({
         <div className="rounded-lg border border-line bg-card p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-medium text-fg">
-              로컬 아이디어 뱅크 상태 관리 ({savedRecords.length}건 저장됨)
+              로컬 아이디어 뱅크 상태 관리 ({filteredRecords.length}/{savedRecords.length}건)
             </span>
-            <div className="flex flex-wrap gap-1" role="group" aria-label="아이디어 뱅크 상태 필터">
-              {(["all", "Seed", "Drafted", "Published"] as const).map((statusKey) => (
-                <button
-                  key={statusKey}
-                  type="button"
-                  disabled={disabled}
-                  aria-pressed={bankStatusFilter === statusKey}
-                  data-testid={`fresh-ideas-bank-filter-${statusKey}`}
-                  onClick={() => setBankStatusFilter(statusKey)}
-                  className={`min-h-9 rounded-lg border px-2 font-mono text-[11px] ${
-                    bankStatusFilter === statusKey
-                      ? "border-accent bg-raised font-medium text-fg"
-                      : "border-line bg-panel text-fg-3"
-                  } ${MOTION_BTN}`}
-                >
-                  {statusKey === "all" ? "전체" : statusKey}
-                </button>
-              ))}
-            </div>
+            {savedRecords.length > 0 && (
+              <div className="flex flex-wrap gap-1">
+                {BANK_STATUS_FILTERS.map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    disabled={disabled}
+                    data-testid={`fresh-ideas-bank-filter-${f.id}`}
+                    onClick={() => setBankStatusFilter(f.id)}
+                    className={`min-h-11 rounded-lg border px-2 py-1 font-mono text-[11px] ${
+                      bankStatusFilter === f.id
+                        ? "border-accent bg-raised font-medium text-fg"
+                        : "border-line bg-panel text-fg-3 hover:bg-raised"
+                    } ${MOTION_BTN}`}
+                  >
+                    {f.labelKo}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {savedRecords.length > 0 && (
-            <div className="relative mt-2">
-              <Search
-                size={13}
-                strokeWidth={1.5}
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3"
-                aria-hidden
-              />
-              <input
-                type="search"
-                disabled={disabled}
-                aria-label="아이디어 뱅크 검색"
-                data-testid="fresh-ideas-bank-search-input"
-                value={bankSearch}
-                placeholder="헤드라인·렌즈·출처 검색…"
-                onKeyDown={guardImeEnter}
-                onChange={(e) => setBankSearch(e.target.value)}
-                className="min-h-11 w-full rounded-lg border border-line bg-panel pl-8 pr-3 text-xs text-fg"
-              />
-            </div>
+            <input
+              type="search"
+              disabled={disabled}
+              aria-label="아이디어 뱅크 키워드 검색"
+              data-testid="fresh-ideas-bank-search-input"
+              value={bankSearchQuery}
+              placeholder="헤드라인·렌즈·소스 검색"
+              onChange={(e) => setBankSearchQuery(e.target.value)}
+              className="mt-2 min-h-11 w-full rounded-lg border border-line bg-panel px-2.5 text-xs text-fg"
+            />
           )}
 
-          {filteredBankRecords.length > 0 ? (
-            <ul className="mt-2 space-y-1.5">
-              {filteredBankRecords.slice(0, 8).map((rec) => (
+          {filteredRecords.length > 0 ? (
+            <ul className="mt-2 max-h-64 space-y-1.5 overflow-y-auto">
+              {filteredRecords.slice(0, 25).map((rec) => (
                 <li
                   key={rec.id}
                   className="flex items-center justify-between gap-2 rounded border border-line bg-panel px-2.5 py-1.5"
@@ -730,36 +641,22 @@ export function FreshIdeasModeCEcosystemPanel({
                   <span className="min-w-0 flex-1 truncate text-xs text-fg-2">
                     <strong className="font-mono text-fg">{rec.lensId}</strong> · {rec.headlineKo}
                   </span>
-                  <div className="flex items-center gap-1">
-                    <select
-                      aria-label={`${rec.lensId} 진행 상태`}
-                      data-testid={`fresh-ideas-bank-status-${rec.id}`}
-                      value={rec.draftStatus}
-                      onChange={(e) =>
-                        onChangeRecordStatus(
-                          rec.id,
-                          e.target.value as IdeaBankSpreadsheetRow["draftStatus"],
-                        )
-                      }
-                      className="min-h-11 rounded-lg border border-line bg-card px-2 font-mono text-[11px] text-fg"
-                    >
-                      <option value="Seed">Seed</option>
-                      <option value="Drafted">Drafted</option>
-                      <option value="Published">Published</option>
-                    </select>
-                    {onDeleteRecord && (
-                      <button
-                        type="button"
-                        disabled={disabled}
-                        aria-label={`${rec.lensId} 아이디어 삭제`}
-                        data-testid={`fresh-ideas-bank-delete-${rec.id}`}
-                        onClick={() => onDeleteRecord(rec.id)}
-                        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-line bg-card text-fg-3 hover:text-bad"
-                      >
-                        <Trash2 size={13} strokeWidth={1.5} aria-hidden />
-                      </button>
-                    )}
-                  </div>
+                  <select
+                    aria-label={`${rec.lensId} 진행 상태`}
+                    data-testid={`fresh-ideas-bank-status-${rec.id}`}
+                    value={rec.draftStatus}
+                    onChange={(e) =>
+                      onChangeRecordStatus(
+                        rec.id,
+                        e.target.value as IdeaBankSpreadsheetRow["draftStatus"],
+                      )
+                    }
+                    className="min-h-11 rounded-lg border border-line bg-card px-2 font-mono text-[11px] text-fg"
+                  >
+                    <option value="Seed">Seed</option>
+                    <option value="Drafted">Drafted</option>
+                    <option value="Published">Published</option>
+                  </select>
                 </li>
               ))}
             </ul>
@@ -767,7 +664,7 @@ export function FreshIdeasModeCEcosystemPanel({
             <p className="mt-2 text-xs text-fg-3">
               {savedRecords.length === 0
                 ? "상단 [아이디어 뱅크 5행 저장] 버튼을 누르면 7열 메타데이터 시드가 브라우저에 보관돼요."
-                : "현재 필터·검색어와 일치하는 저장 아이디어가 없어요."}
+                : "선택한 필터·검색어와 일치하는 아이디어 시드가 없어요."}
             </p>
           )}
         </div>

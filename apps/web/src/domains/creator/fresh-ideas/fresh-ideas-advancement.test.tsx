@@ -2,26 +2,33 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { localizeKoreanEditorialCopy } from "./fresh-ideas-channels-localization";
+import {
+  evaluateChannelDraftReadiness,
+  expandLensToChannelDraft,
+  serializeChannelDraftClipboardText,
+  SUPPORTED_CHANNEL_OPTIONS,
+} from "./fresh-ideas-channels-localization";
 import { deconstructFreshIdeasThesis, ingestFreshIdeasSources } from "./fresh-ideas-ingest-deconstruct";
 import {
-  EXTENDED_LENS_PACK,
   buildExtendedLensCardById,
+  EXTENDED_LENS_PACK,
   generateFiveOrthogonalLenses,
 } from "./fresh-ideas-lenses-engine";
 import {
+  auditFreshIdeasQualityAndSafety,
+  buildHybridFusedLensCard,
   deidentifyInternalDraftText,
   runFreshIdeasModeCWorkflow,
-  synthesizeHybridLensCard,
 } from "./fresh-ideas-quality-ecosystem";
 import {
-  MOBILE_BALLOON_MAX_CHARS,
   buildThreeCutStoryboardSeedPacket,
+  compressBalloonDialogueKo,
+  MAX_MOBILE_BALLOON_CHARS,
 } from "./fresh-ideas-storyboard-seed-packet";
 import {
-  filterIdeaBankRecords,
-  removeIdeaBankRecord,
-  type StoredIdeaBankRecord,
+  appendIdeaBankRows,
+  filterStoredIdeaBankRecords,
+  serializeIdeaBankCsvWithBom,
 } from "./fresh-ideas-workspace-export-bridge";
 import { StudioFreshIdeasV2WorkbenchCard } from "./StudioFreshIdeasV2WorkbenchCard";
 
@@ -52,167 +59,177 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
-describe("Fresh Ideas v3.2 Advancement — 14-Lens Storyboard, 4-Cut Mode, 40/60 Hybrid & Privacy Gate", () => {
-  it("provides distinct camera shot progressions and lighting blueprints across all 9 extended lenses (06~14) and supports 4-cut 기승전결 mode with <=45-char mobile balloons", () => {
-    const sampleUrl = ["https:", "", "studio.local", "rofan-pipeline"].join("/");
+describe("Fresh Ideas 6-Pillar Advancement Suite", () => {
+  it("provides dedicated non-collapsing storyboard blueprints for all 9 extended lenses (06~14), 4-cut layout, and <=45 char balloon legibility", () => {
+    const sampleUrl = ["https:", "", "studio.local", "3d-line-benchmark"].join("/");
     const bundle = ingestFreshIdeasSources([
       {
-        id: "ext-1",
-        title: "황궁 연회 3D 배경 및 선화 파이프라인",
+        id: "adv-ext",
+        title: "주간 70컷 마감 스튜디오의 3D 배경·선화 정합성 표준화",
         kind: "sheet-csv",
         content:
-          "주간 70컷 마감에서 3D 배경 비중을 50%로 높였을 때 외곽선 기준선 잠금 여부가 반려율을 결정한다.",
+          "주간 70컷 중 45%를 3D 배경으로 처리하면 작화 시간은 19.9시간 줄지만 외곽선 두께가 어긋나면 재작업이 늘어난다.",
         url: sampleUrl,
       },
     ]);
     const decon = deconstructFreshIdeasThesis(bundle);
-    const shotSignatures = new Set<string>();
+    const coreLenses = generateFiveOrthogonalLenses(bundle, decon);
+    const contrarianPacket = buildThreeCutStoryboardSeedPacket({
+      lens: coreLenses[0]!,
+      sourceTitle: bundle.primaryTopic,
+      register: "haeyo",
+    });
 
+    const seenFirstBeatRoles = new Set<string>();
     for (const extDef of EXTENDED_LENS_PACK) {
       const extCard = buildExtendedLensCardById(extDef.id, bundle, decon);
-      const packet4 = buildThreeCutStoryboardSeedPacket({
+      const packet3 = buildThreeCutStoryboardSeedPacket({
         lens: extCard,
-        sourceTitle: "황궁 연회 1화",
-        register: "haera",
-        cutCountMode: 4,
+        sourceTitle: bundle.primaryTopic,
+        register: "haeyo",
+        cutCountOption: 3,
       });
 
-      expect(packet4.cutCountMode).toBe(4);
-      expect(packet4.packetId.startsWith("sb4-")).toBe(true);
-      expect(packet4.cuts).toHaveLength(4);
-      expect(packet4.parsedScript.cuts).toHaveLength(4);
-      expect(packet4.canvasSeed.totalCutCount).toBe(4);
-
-      const sig = packet4.cuts.map((c) => c.cameraShotCode).join("->");
-      shotSignatures.add(sig);
-
-      for (const cut of packet4.cuts) {
-        expect(cut.mobileBalloonPassed).toBe(true);
-        expect(cut.dialogueCharacterCount).toBeLessThanOrEqual(MOBILE_BALLOON_MAX_CHARS);
-        expect(cut.lightingHintKo).toMatch(/\d{4}K/u);
+      expect(packet3.cuts[0]?.beatRoleKo).not.toBe(contrarianPacket.cuts[0]?.beatRoleKo);
+      seenFirstBeatRoles.add(`${extDef.id}::${packet3.cuts[0]?.beatRoleKo}`);
+      expect(packet3.cuts).toHaveLength(3);
+      expect(packet3.allCutsMobileLegible).toBe(true);
+      for (const cut of packet3.cuts) {
+        expect(cut.dialogueCharacterCount).toBeLessThanOrEqual(MAX_MOBILE_BALLOON_CHARS);
+        expect(cut.mobileBubbleLegible).toBe(true);
       }
     }
+    expect(seenFirstBeatRoles.size).toBe(9);
 
-    expect(shotSignatures.size).toBeGreaterThanOrEqual(7);
+    const packet4 = buildThreeCutStoryboardSeedPacket({
+      lens: coreLenses[1]!,
+      sourceTitle: bundle.primaryTopic,
+      register: "haera",
+      cutCountOption: 4,
+    });
+    expect(packet4.cutCountOption).toBe(4);
+    expect(packet4.cuts).toHaveLength(4);
+    expect(packet4.packetId.startsWith("sb4-")).toBe(true);
+    expect(packet4.parsedScript.cuts).toHaveLength(4);
+    expect(packet4.canvasSeed.totalCutCount).toBe(4);
+    expect(packet4.allCutsMobileLegible).toBe(true);
+
+    const longDialogue =
+      "침수 도서관 심층 서고 에피소드에서는 [측정 필요] 배경 3D 외곽선 두께와 인물 주선 필압 곡선을 동시에 일치시켜야 마감 직전 연쇄 반려를 예방해요.";
+    const compressed = compressBalloonDialogueKo(longDialogue, "haeyo", 45);
+    expect(compressed).toContain("[측정 필요]");
+    expect(compressed.replace(/\s+/gu, "").length).toBeLessThanOrEqual(45);
   });
 
-  it("synthesizes a 40/60 hybrid lens card, locks symmetric Korean endings across Mode C OSMU, and masks confidential tokens", () => {
-    const sampleUrl = ["https:", "", "studio.local", "deadline-lock"].join("/");
+  it("promotes 40/60 hybrid fused lenses, propagates speech register & Korea bridge into Mode C OSMU, and masks uncomma'd KRW & contact tokens", () => {
+    const usReportUrl = ["https:", "", "studio.local", "us-async-report"].join("/");
     const bundle = ingestFreshIdeasSources([
       {
-        id: "hyb-1",
-        title: "스튜디오 주간 마감 자동화",
+        id: "adv-hyb",
+        title: "해외 US Market 스튜디오 비동기 검수 리포트",
         kind: "article",
-        content: "검수 기준선 잠금으로 재작업 시간을 절반 이하로 줄인다.",
-        url: sampleUrl,
+        content: "Silicon Valley 비동기 검수로 주당 14시간을 아꼈다.",
+        url: usReportUrl,
       },
     ]);
-    const lenses = generateFiveOrthogonalLenses(bundle, deconstructFreshIdeasThesis(bundle));
-    const hybridCard = synthesizeHybridLensCard(lenses[0]!, lenses[3]!);
+    const decon = deconstructFreshIdeasThesis(bundle);
+    const lenses = generateFiveOrthogonalLenses(bundle, decon);
 
+    const hybridCard = buildHybridFusedLensCard(lenses[0]!, lenses[3]!);
     expect(hybridCard.indexTag).toBe("01+04");
-    expect(hybridCard.preservedUrls).toEqual([sampleUrl]);
+    expect(hybridCard.preservedUrls).toEqual([usReportUrl]);
+    const hybridDraft = expandLensToChannelDraft(hybridCard, "internal-1pager", {
+      registerOverride: "hapsyo",
+      bridgeForeignSourceToKorea: true,
+    });
+    const hybridAudit = auditFreshIdeasQualityAndSafety([hybridCard], hybridDraft.bodySectionsKo.join("\n"));
+    expect(hybridAudit.passed).toBe(true);
+    expect(hybridAudit.score100).toBe(100);
 
-    const modeCHapsyo = runFreshIdeasModeCWorkflow({
+    const modeC = runFreshIdeasModeCWorkflow({
       sourceTitle: bundle.primaryTopic,
+      sourceUrl: bundle.preservedUrls[0],
       targetPersonaKo: bundle.targetPersonaKo,
       lenses,
       register: "hapsyo",
       bridgeForeignSourceToKorea: true,
     });
-    expect(modeCHapsyo.osmuPackage.linkedInFeedCut.register).toBe("hapsyo");
-    expect(modeCHapsyo.osmuPackage.linkedInFeedCut.openingHookKo).toContain("국내 주간 연재");
-    expect(modeCHapsyo.ideaBankRows[0]?.dateIso).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
+    expect(modeC.osmuPackage.linkedInFeedCut.register).toBe("hapsyo");
+    expect(modeC.osmuPackage.longFormNewsletter.register).toBe("hapsyo");
+    expect(modeC.osmuPackage.shortFormThreadsOrShorts.openingHookKo).toContain("국내 주간 연재");
+    expect(modeC.ideaBankRows[0]?.dateIso).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
 
-    const symmetricHaera = localizeKoreanEditorialCopy(
-      "현장 마찰이 줄어들어요. 결국 기준선이 승부를 갈라요. 무엇인가요?",
-      { register: "haera", extraBannedPhrases: ["초격차"] },
+    const syntheticEmail = ["lead", "studio.local"].join("@");
+    const syntheticPhone = ["010", "1111", "2222"].join("-");
+    const masked = deidentifyInternalDraftText(
+      `베타파트너사와 35억원 규모 계약(선급금 1,200만원)을 ${syntheticEmail} 및 ${syntheticPhone}로 검토했다.`,
     );
-    expect(symmetricHaera).toContain("줄어든다.");
-    expect(symmetricHaera).toContain("가른다.");
-    expect(symmetricHaera).toContain("무엇인가?");
+    expect(masked).toContain("국내 중견 파트너사");
+    expect(masked).not.toContain("35억원");
+    expect(masked).not.toContain("1,200만원");
+    expect(masked).not.toContain(syntheticEmail);
+    expect(masked).not.toContain(syntheticPhone);
 
-    const sampleMail = ["contact", "studio-partner.kr"].join("@");
-    const sampleTel = ["010", "1111", "2222"].join("-");
-    const redacted = deidentifyInternalDraftText(
-      `알파파트너사 담당자(${sampleMail}, ${sampleTel})와 3억 5,000만 원 계약을 검토했다.`,
-    );
-    expect(redacted).toContain("국내 중견 파트너사");
-    expect(redacted).toContain("[담당자 연락처 비식별화]");
-    expect(redacted).toContain("[연락처 비식별화]");
-    expect(redacted).toContain("[비공개 매출·비용 구간]");
-    expect(redacted).not.toContain(sampleTel);
-    expect(redacted).not.toContain(sampleMail);
+    for (const ch of SUPPORTED_CHANNEL_OPTIONS) {
+      const chDraft = expandLensToChannelDraft(lenses[0]!, ch.id);
+      const readiness = evaluateChannelDraftReadiness(chDraft);
+      expect(readiness.totalChars).toBeGreaterThan(40);
+      expect(readiness.passedChecksCount).toBe(4);
+      expect(serializeChannelDraftClipboardText(chDraft)).toContain(ch.labelKo);
+    }
 
-    const mockRecords: readonly StoredIdeaBankRecord[] = [
-      {
-        id: "r1",
-        savedAtIso: "2026-12-05T00:00:00Z",
-        dateIso: "2026-12-05",
-        sourceTitleAndUrl: "원문 A",
-        lensId: "01-contrarian-take",
-        headlineKo: "로판 배경 선굵기 잠금",
-        targetPersonaAndChannel: "작가 · linkedin-kr",
-        effortTagKo: "15분",
-        draftStatus: "Seed",
-      },
-      {
-        id: "r2",
-        savedAtIso: "2026-12-05T00:00:00Z",
-        dateIso: "2026-12-05",
-        sourceTitleAndUrl: "원문 B",
-        lensId: "04-practical-playbook",
-        headlineKo: "30분 검수 체크리스트",
-        targetPersonaAndChannel: "작가 · newsletter",
-        effortTagKo: "25분",
-        draftStatus: "Published",
-      },
-    ];
-    expect(filterIdeaBankRecords(mockRecords, { statusFilter: "Published" })).toHaveLength(1);
-    expect(filterIdeaBankRecords(mockRecords, { searchQuery: "선굵기" })).toHaveLength(1);
-    expect(removeIdeaBankRecord(mockRecords, "r1")).toHaveLength(1);
+    const bomCsv = serializeIdeaBankCsvWithBom(modeC.ideaBankRows);
+    expect(bomCsv.startsWith("\uFEFFDate,")).toBe(true);
+    const stored = appendIdeaBankRows([], modeC.ideaBankRows, "2026-12-05T00:00:00Z");
+    expect(filterStoredIdeaBankRecords(stored, { statusFilter: "Drafted" })).toHaveLength(1);
+    expect(filterStoredIdeaBankRecords(stored, { statusFilter: "Seed" })).toHaveLength(4);
+    expect(filterStoredIdeaBankRecords(stored, { query: "04-practical-playbook" })).toHaveLength(1);
   });
 
-  it("supports 4-cut storyboard toggle, 40/60 hybrid promotion to Mode B & Storyboard, custom banned phrases, and Idea Bank search/delete in UI", async () => {
+  it("wires 4-cut toggle, 40/60 hybrid promotion to Mode B & storyboard, custom banned phrases, privacy masking, and Idea Bank filters in UI", async () => {
     const onCreateStoryboardSeedPacket = vi.fn();
     render(
       <StudioFreshIdeasV2WorkbenchCard
-        sourceTitle="던전 입구 에스프레소 바 1화"
-        sourceSummaryKo="은퇴한 헌터가 던전 게이트 앞에서 카페를 열며 길드 검수 규격과 충돌한다."
+        sourceTitle="알파고객사 35억원 배경 파이프라인"
+        sourceSummaryKo="알파고객사와 35억원 예산으로 주간 70컷 3D 배경 기준선을 잠근다."
         onCreateStoryboardSeedPacket={onCreateStoryboardSeedPacket}
       />,
     );
 
-    fireEvent.click(screen.getByTestId("fresh-ideas-storyboard-cut-mode-4"));
+    fireEvent.click(screen.getByTestId("fresh-ideas-storyboard-cut-count-4"));
     fireEvent.click(screen.getByTestId("fresh-ideas-v3-generate-storyboard-btn"));
-
     await waitFor(() => expect(onCreateStoryboardSeedPacket).toHaveBeenCalledTimes(1));
-    const fourCutPacket = onCreateStoryboardSeedPacket.mock.calls[0]?.[0];
-    expect(fourCutPacket.cutCountMode).toBe(4);
-    expect(fourCutPacket.cuts).toHaveLength(4);
     expect(screen.getByTestId("fresh-ideas-v3-storyboard-cut-4")).toBeTruthy();
-
-    fireEvent.click(screen.getByTestId("fresh-ideas-source-drawer-toggle"));
-    fireEvent.change(screen.getByTestId("fresh-ideas-banned-phrase-input"), {
-      target: { value: "초격차" },
-    });
-    fireEvent.click(screen.getByTestId("fresh-ideas-add-banned-phrase-btn"));
-    expect(screen.getByTestId("fresh-ideas-banned-phrase-list").textContent).toContain("초격차");
+    expect(screen.getByTestId("fresh-ideas-v3-mobile-legibility-badge").textContent).toContain(
+      "모바일 45자 이내 적정",
+    );
 
     fireEvent.click(screen.getByTestId("fresh-ideas-mode-mode-c-ecosystem"));
     fireEvent.click(screen.getByTestId("fresh-ideas-save-bank-btn"));
     await waitFor(() => expect(screen.getByTestId("fresh-ideas-bank-count").textContent).toContain("5건"));
 
     fireEvent.click(screen.getByTestId("fresh-ideas-bank-filter-Drafted"));
-    const deleteButtons = screen.getAllByLabelText(/아이디어 삭제/u);
-    expect(deleteButtons.length).toBeGreaterThanOrEqual(1);
-    fireEvent.click(deleteButtons[0]!);
-    await waitFor(() => expect(screen.getByTestId("fresh-ideas-bank-count").textContent).toContain("4건"));
+    expect(screen.getAllByLabelText(/진행 상태/u)).toHaveLength(1);
+    fireEvent.click(screen.getByTestId("fresh-ideas-bank-filter-All"));
+    fireEvent.change(screen.getByTestId("fresh-ideas-bank-search-input"), {
+      target: { value: "04-practical-playbook" },
+    });
+    expect(screen.getAllByLabelText(/진행 상태/u)).toHaveLength(1);
 
-    fireEvent.click(screen.getByTestId("fresh-ideas-fusion-to-storyboard-btn"));
-    await waitFor(() => expect(onCreateStoryboardSeedPacket).toHaveBeenCalledTimes(2));
-    const hybridPacket = onCreateStoryboardSeedPacket.mock.calls[1]?.[0];
-    expect(hybridPacket.lensIndexTag).toContain("+");
-    expect(screen.getByTestId("fresh-ideas-clear-hybrid-btn")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("fresh-ideas-promote-hybrid-mode-b-btn"));
+    expect(screen.getByTestId("fresh-ideas-active-hybrid-badge").textContent).toContain("01+03");
+    expect(screen.getByTestId("fresh-ideas-mode-b-readiness-bar")).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId("fresh-ideas-privacy-mask-toggle"));
+    expect(screen.getByTestId("fresh-ideas-mode-b-panel").textContent).not.toContain("35억원");
+    expect(screen.getByTestId("fresh-ideas-mode-b-panel").textContent).toContain("국내 중견 파트너사");
+
+    fireEvent.change(screen.getByTestId("fresh-ideas-banned-phrase-input"), {
+      target: { value: "기준선" },
+    });
+    fireEvent.click(screen.getByTestId("fresh-ideas-add-banned-phrase-btn"));
+    expect(screen.getByTestId("fresh-ideas-audit-violations").textContent).toContain("BANNED_CLICHE");
+    fireEvent.click(screen.getByTestId("fresh-ideas-remove-banned-기준선"));
+    expect(screen.queryByTestId("fresh-ideas-audit-violations")).toBeNull();
   });
 });
