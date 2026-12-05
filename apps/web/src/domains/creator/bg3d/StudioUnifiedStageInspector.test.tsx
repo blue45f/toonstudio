@@ -205,4 +205,68 @@ describe("StudioUnifiedStageInspector", () => {
     expect(appliedWidth).toBeGreaterThanOrEqual(2.2);
     expect(appliedWidth).toBeLessThanOrEqual(4.0);
   });
+
+  it("tracks camera axis crossings for the actual cast and resets the reference when the cast changes", () => {
+    const addActors = (actors: Array<{ id: string; name: string; position: [number, number, number] }>, z: number) => {
+      const h = createMockHost();
+      return {
+        ...h,
+        customModels: actors.map((actor) => ({ ...h.customModels[0]!, ...actor })),
+        sceneBaseDocument: { camera: { position: [0, 1.7, z] as const } },
+      };
+    };
+    const prop = { id: "prop", name: "테이블", position: [0, 0, 0] as [number, number, number] };
+    const actorA = { id: "actorA", name: "루미 캐릭터", position: [-1, 0, 0] as [number, number, number] };
+    const actorB = { id: "actorB", name: "에리카 캐릭터", position: [1, 0, 0] as [number, number, number] };
+    const useHost = (h: ReturnType<typeof addActors>, cutDocumentKey = "cut-a") => (
+      <StudioUnifiedStageInspector h={{ ...h, cutDocumentKey }} activeStage="shot" onSelectStage={vi.fn()} />
+    );
+    const { rerender } = render(useHost(addActors([actorA, actorB], 3)));
+    const lock = () => screen.getByRole("button", { name: "180도 시선축 비교 기준" });
+    fireEvent.click(lock());
+    expect(lock().getAttribute("aria-pressed")).toBe("true");
+    rerender(useHost(addActors([actorB, actorA], -3)));
+    expect(screen.getByText(/시선축 침범 주의/)).toBeTruthy();
+    rerender(useHost(addActors([actorA, actorB], 0)));
+    expect(screen.getByText(/방향을 판별할 수 없어요/)).toBeTruthy();
+    // Replacing an actor must clear the old reference even when the camera is unchanged.
+    rerender(useHost(addActors([actorA, { ...actorB, id: "actorC" }], -3)));
+    expect(lock().getAttribute("aria-pressed")).toBe("false");
+    expect(screen.queryByText(/시선축 침범 주의/)).toBeNull();
+    fireEvent.click(lock());
+    rerender(useHost(addActors([actorA, { ...actorB, id: "actorC" }], -3), "cut-b"));
+    expect(lock().getAttribute("aria-pressed")).toBe("false");
+    const noActors = addActors([prop, actorA], 3);
+    noActors.customModels[0]!.modelId = "prop-storage-id";
+    rerender(useHost(noActors));
+    expect(screen.queryByRole("button", { name: "180도 시선축 비교 기준" })).toBeNull();
+  });
+
+  it("changes precisely the supported grip joints and leaves incomplete presets disabled", () => {
+    const h = createMockHost();
+    render(<StudioUnifiedStageInspector
+      h={{ ...h, selectedModelJoints: [
+        ...h.selectedModelJoints,
+        { key: "j-elbow-r", name: "J_Bip_R_LowerArm" },
+        { key: "j-hand-r", name: "J_Bip_R_Hand" },
+      ] }}
+      activeStage="pose"
+      onSelectStage={vi.fn()}
+    />);
+    expect(screen.getByRole("button", { name: "왼팔 방패 전면 가드" }).getAttribute("disabled")).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "오른손 검·스태프 파지" }));
+    type Pose = { joints: ReadonlyArray<{ jointKey: string; rotationOffset: readonly [number, number, number, number] }> };
+    const poseCall = h.updateCustomModelPose.mock.calls[0] as [string, (current: Pose) => Pose];
+    expect(poseCall[0]).toBe("char-1");
+    const kept = { jointKey: "j-hips", rotationOffset: [0, 0, 0, 1] as const };
+    const pose = poseCall[1]({ joints: [kept, { ...kept, jointKey: "j-arm-r" }] });
+    expect(pose.joints.map(({ jointKey }) => jointKey).sort()).toEqual(["j-arm-r", "j-elbow-r", "j-hand-r", "j-hips"]);
+    expect(pose.joints[0]).toBe(kept);
+    // The real transform host copies rotationOffset, not the legacy "rotation" alias.
+    for (const joint of pose.joints.slice(1)) {
+      expect([...joint.rotationOffset]).toHaveLength(4);
+      expect(Math.hypot(...joint.rotationOffset)).toBeCloseTo(1);
+    }
+  });
+
 });

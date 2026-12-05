@@ -66,7 +66,10 @@ export interface StudioUnifiedStageHostLike extends StudioStageSpawnerHostLike {
     updater: () => { readonly weights: readonly { readonly key: string; readonly weight: number }[] },
   ) => void;
   readonly sceneBaseDocument?: {
-    readonly camera?: { readonly fovDegrees?: number };
+    readonly camera?: {
+      readonly fovDegrees?: number;
+      readonly position?: readonly [number, number, number];
+    };
     readonly output?: { readonly sixPassLt?: unknown };
   };
   readonly twoPointPerspectiveActive?: boolean;
@@ -98,6 +101,7 @@ export interface StudioUnifiedStageHostLike extends StudioStageSpawnerHostLike {
   readonly sixPassLtUnavailableReason?: string | null;
   readonly frozenCut?: boolean;
   readonly cutWorkId?: string | null;
+  readonly cutDocumentKey?: string | null;
   readonly sceneRecoveryError?: string | null;
   readonly hasCloneFailure?: boolean;
   readonly readinessState?: { readonly phase?: string; readonly stage?: string };

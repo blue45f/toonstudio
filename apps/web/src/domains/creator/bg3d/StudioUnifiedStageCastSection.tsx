@@ -1,6 +1,7 @@
 "use no memo";
 import { Crosshair, RotateCcw, Upload, UserPlus } from "lucide-react";
 
+import { STUDIO_STAGE_PROP_GRIP_PRESETS, buildStagePropGripJointOverrides } from "./studio-stage-continuity";
 import { StudioSafeRouterLink } from "../studio-3d-ui/StudioSafeRouterLink";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
@@ -302,6 +303,32 @@ export function StudioUnifiedStageCastSection({
                   ))}
                 </div>
               </div>
+
+              {h.updateCustomModelPose ? (
+                <div role="group" className="flex flex-wrap gap-1.5" aria-label={bt("손·팔 파지 자세", "Hand and arm grip poses")}>
+                  {STUDIO_STAGE_PROP_GRIP_PRESETS.map((preset) => {
+                    const joints = buildStagePropGripJointOverrides(selectedModelJoints, preset);
+                    const keys = new Set(joints.map((joint) => joint.jointKey));
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        disabled={busy || joints.length === 0}
+                        className="min-h-11 rounded-md border border-line bg-card px-2 text-xs text-fg-2 disabled:opacity-45"
+                        onClick={() => {
+                          if (joints.length === 0) return;
+                          h.updateCustomModelPose?.(selectedCustomModel.id, (current) => ({
+                            ...current,
+                            joints: [...(current?.joints ?? []).filter((joint) => !keys.has(joint.jointKey)), ...joints],
+                          }));
+                        }}
+                      >
+                        {bt(preset.labelKo, preset.labelEn)}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null}
 
               <div className="border-t border-line pt-3">
                 <span className="mb-1.5 block text-xs font-semibold text-fg-2">
