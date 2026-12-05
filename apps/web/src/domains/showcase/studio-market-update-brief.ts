@@ -163,6 +163,18 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
         },
       },
       {
+        id: "cross-track-copy",
+        live: true,
+        title: {
+          ko: "트랙 사이 레이어 키프레임 복사",
+          en: "Copy a layer's keys onto another track",
+        },
+        detail: {
+          ko: "타임라인을 연 뒤 고른 레이어의 키프레임을 다른 레이어 트랙에 복사한다. 원본 트랙은 그대로 두고, 같은 프레임 번호는 복사본이 이긴다.",
+          en: "With the timeline open, the focused layer's keyframes copy onto another layer track. The source track stays, and a copied key wins on the same frame.",
+        },
+      },
+      {
         id: "hands-together",
         live: true,
         title: {
