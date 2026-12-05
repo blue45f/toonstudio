@@ -19,7 +19,7 @@ import {
   type VectorPinchFixEnds,
   type VectorWidthAdjustMode,
 } from "./studio-drawel-vector-correction";
-import { polylineCutParameters } from "./studio-stroke-knife";
+import { closedShapeOutlinePoints, joinClosedCutPieces, polylineCutParameters } from "./studio-stroke-knife";
 
 import type { DrawEl } from "../studio-element-model";
 import type { NodeEditVectorSurgeryTool } from "../studio-node-edit";
@@ -546,10 +546,15 @@ function splitStrokeAtParameters(stroke: DrawEl, parameters: readonly number[]):
     const cut = { x1: anchor.x, y1: anchor.y, x2: cursor.x, y2: cursor.y };
     const affected: string[] = [];
     const previewStrokes = baseStrokes.flatMap((stroke) => {
-      if (!isEditableVectorStroke(stroke)) return [stroke];
-      const parameters = polylineCutParameters(stroke.points, cut);
-      if (parameters.length === 0) return [stroke];
-      const pieces = splitStrokeAtParameters(stroke, parameters);
+      const outline = closedShapeOutlinePoints(stroke.kind, stroke.points);
+      const source = outline
+        ? { ...stroke, kind: "freehand" as const, points: outline, pressures: undefined, fill: undefined }
+        : stroke;
+      if (!isEditableVectorStroke(source)) return [stroke];
+      const parameters = polylineCutParameters(source.points, cut);
+      if (parameters.length === 0 || (outline && parameters.length < 2)) return [stroke];
+      const split = splitStrokeAtParameters(source, parameters);
+      const pieces = outline ? joinClosedCutPieces(split) : split;
       if (pieces.length < 2) return [stroke];
       affected.push(stroke.id);
       return pieces;

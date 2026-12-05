@@ -64,3 +64,52 @@ export function polylineCutParameters(points: readonly number[], cut: StudioCutS
 export function polylineCutParameter(points: readonly number[], cut: StudioCutSegment): number | null {
   return polylineCutParameters(points, cut)[0] ?? null;
 }
+
+/** 사각형·타원의 두 꼭짓점을 닫힌 테두리 점으로 펼친다. */
+export function closedShapeOutlinePoints(kind: string | undefined, points: readonly number[]): number[] | null {
+  if (kind !== "rect" && kind !== "ellipse") return null;
+  const count = Math.floor(points.length / 2);
+  if (count < 2) return null;
+  let minX = Number.POSITIVE_INFINITY;
+  let minY = Number.POSITIVE_INFINITY;
+  let maxX = Number.NEGATIVE_INFINITY;
+  let maxY = Number.NEGATIVE_INFINITY;
+  for (let index = 0; index < count; index += 1) {
+    const x = points[index * 2] ?? 0;
+    const y = points[index * 2 + 1] ?? 0;
+    minX = Math.min(minX, x);
+    minY = Math.min(minY, y);
+    maxX = Math.max(maxX, x);
+    maxY = Math.max(maxY, y);
+  }
+  if (!(maxX > minX) || !(maxY > minY)) return null;
+  if (kind === "rect") return [minX, minY, maxX, minY, maxX, maxY, minX, maxY, minX, minY];
+  const centerX = (minX + maxX) / 2;
+  const centerY = (minY + maxY) / 2;
+  const radiusX = (maxX - minX) / 2;
+  const radiusY = (maxY - minY) / 2;
+  const steps = 24;
+  const outline: number[] = [];
+  for (let step = 0; step <= steps; step += 1) {
+    const angle = (step / steps) * Math.PI * 2;
+    outline.push(centerX + radiusX * Math.cos(angle), centerY + radiusY * Math.sin(angle));
+  }
+  return outline;
+}
+
+/** 닫힌 테두리를 자른 첫 조각과 마지막 조각을 한 획으로 잇는다. */
+export function joinClosedCutPieces<T extends { points: number[]; pressures?: number[] }>(pieces: readonly T[]): T[] {
+  if (pieces.length < 3) return [...pieces];
+  const first = pieces[0]!;
+  const last = pieces[pieces.length - 1]!;
+  return [
+    {
+      ...first,
+      points: [...last.points, ...first.points.slice(2)],
+      pressures: last.pressures && first.pressures
+        ? [...last.pressures, ...first.pressures.slice(1)]
+        : undefined,
+    },
+    ...pieces.slice(1, -1),
+  ];
+}

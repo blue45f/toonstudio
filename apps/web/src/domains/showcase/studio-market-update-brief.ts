@@ -571,6 +571,18 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
         },
       },
       {
+        id: "shape-knife",
+        live: true,
+        title: {
+          ko: "칼로 사각형과 타원 테두리를 나누기",
+          en: "Cut a rectangle or ellipse outline with the knife",
+        },
+        detail: {
+          ko: "칼로 자르기가 사각형이나 타원 테두리를 두 곳에서 지나면 그 도형은 열린 획 두 개가 된다. 한 곳만 스치면 도형은 그대로다.",
+          en: "When the knife crosses a rectangle or ellipse outline in two places, the shape becomes two open strokes. A single touch leaves the shape as it is.",
+        },
+      },
+      {
         id: "text-in-ellipse",
         live: true,
         title: {

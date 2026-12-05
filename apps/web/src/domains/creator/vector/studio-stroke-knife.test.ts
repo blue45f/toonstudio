@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { polylineCutParameter, polylineCutParameters } from "./studio-stroke-knife";
+import {
+  closedShapeOutlinePoints,
+  joinClosedCutPieces,
+  polylineCutParameter,
+  polylineCutParameters,
+} from "./studio-stroke-knife";
 
 describe("polylineCutParameter", () => {
   it("returns the fraction where a cut crosses the stroke", () => {
@@ -23,5 +28,19 @@ describe("polylineCutParameter", () => {
       x2: 8,
       y2: 4,
     })).toBeNull();
+  });
+
+  it("unfolds a rectangle into a closed outline and joins the cut ends", () => {
+    const outline = closedShapeOutlinePoints("rect", [0, 0, 40, 20]);
+    expect(outline).toEqual([0, 0, 40, 0, 40, 20, 0, 20, 0, 0]);
+    const hits = polylineCutParameters(outline ?? [], { x1: -5, y1: 10, x2: 50, y2: 10 });
+    expect(hits).toHaveLength(2);
+    const joined = joinClosedCutPieces([
+      { points: [0, 0, 10, 0] },
+      { points: [20, 0, 30, 0] },
+      { points: [40, 0, 0, 0] },
+    ]);
+    expect(joined).toHaveLength(2);
+    expect(joined[0]?.points).toEqual([40, 0, 0, 0, 10, 0]);
   });
 });

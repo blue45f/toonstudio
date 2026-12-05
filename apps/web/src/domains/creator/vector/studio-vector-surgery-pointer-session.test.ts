@@ -338,4 +338,20 @@ describe("studio-vector-surgery-pointer-session", () => {
     expect(stalePatch.changed).toBe(false);
     expect(stalePatch.nextDocumentStrokes).toBe(remotelyChanged);
   });
+
+  it("칼이 사각형 테두리를 가로지르면 열린 획 두 개로 나눈다", () => {
+    const rect = makeStroke("box", [0, 0, 40, 20], { kind: "rect" });
+    let session = beginVectorSurgeryPointerSession(
+      [rect],
+      { x: -5, y: 10, pointerId: 3 },
+      { tool: "knife", radiusPx: 8 },
+    );
+    session = updateVectorSurgeryPointerSession(session, { x: 50, y: 10, pointerId: 3 });
+    expect(session.previewStrokes).toHaveLength(2);
+    expect(session.previewStrokes.every((stroke) => stroke.kind === "freehand")).toBe(true);
+    const tops = session.previewStrokes.filter((stroke) => stroke.points.some((value, index) => index % 2 === 1 && value === 0));
+    const bottoms = session.previewStrokes.filter((stroke) => stroke.points.some((value, index) => index % 2 === 1 && value === 20));
+    expect(tops).toHaveLength(1);
+    expect(bottoms).toHaveLength(1);
+  });
 });
