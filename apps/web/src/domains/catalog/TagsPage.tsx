@@ -1,8 +1,8 @@
 import { catalogStatusText } from "./catalog-status-i18n";
 import { useLocalCatalogFallback } from "./local-catalog-fallback";
-import { Hash, Search, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { ArrowRight, Check, Hash, Layers, Link2, Search, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useSearchParams } from "react-router-dom";
 
 import {
   filterTagDirectory,
@@ -27,9 +27,11 @@ interface TagsResponse {
 
 const INITIAL_VISIBLE = 120;
 const VISIBLE_STEP = 120;
+const MAX_COMBINED_TAGS = 5;
 
 export function TagsPage() {
   const b = useBilingual("domains.catalog.TagsPage");
+  const location = useLocation();
   const apiState = useApiResource<TagsResponse>(
     "/api/tags",
     catalogStatusText("catalog.status.tags.loadFailed", "태그를 불러오지 못했어요."),
@@ -40,6 +42,11 @@ export function TagsPage() {
   const sort = tagDirectorySort(params.get("sort"));
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
   const [sectionArtFailed, setSectionArtFailed] = useState(false);
+  const [combineMode, setCombineMode] = useState(false);
+  const [selectedTags, setSelectedTags] = useState<readonly string[]>([]);
+  const [copiedLink, setCopiedLink] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+
   const filtered = useMemo(
     () => filterTagDirectory(data?.tags ?? [], query, sort),
     [data?.tags, query, sort],
@@ -47,6 +54,11 @@ export function TagsPage() {
   const visible = filtered.slice(0, visibleCount);
 
   useEffect(() => setVisibleCount(INITIAL_VISIBLE), [query, sort]);
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   const updateParam = (name: "q" | "sort", value: string, fallback: string) => {
     setParams((previous) => {
@@ -58,18 +70,69 @@ export function TagsPage() {
   };
   const setSort = (value: TagDirectorySort) => updateParam("sort", value, "popular");
 
+  const toggleSelectedTag = (tag: string) => {
+    setSelectedTags((prev) => {
+      if (prev.includes(tag)) return prev.filter((item) => item !== tag);
+      if (prev.length >= MAX_COMBINED_TAGS) return prev;
+      return [...prev, tag];
+    });
+  };
+
+  const copyTagsLink = async () => {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}${location.pathname}${location.search}${location.hash}`);
+      setCopiedLink(true);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => setCopiedLink(false), 2200);
+    } catch {
+      setCopiedLink(false);
+    }
+  };
+
+  const combinedExploreHref =
+    selectedTags.length > 0
+      ? `/explore?tags=${selectedTags.map((tag) => encodeURIComponent(tag)).join(",")}`
+      : "/explore";
+
   return (
     <Container size="wide" className="py-8 sm:py-11 lg:py-14">
       <SiteContextualSubNav pathnameOverride="/tags" className="mb-5" />
-      <header className="mb-3">
-        <h1 className="text-2xl font-bold tracking-tight text-fg sm:text-3xl">태그로 작품 찾기</h1>
+      <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-2xl font-bold tracking-tight text-fg sm:text-3xl">
+          {b("태그로 작품 찾기", "Find stories by tag")}
+        </h1>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            data-testid="tags-combine-mode-toggle"
+            aria-pressed={combineMode}
+            onClick={() => setCombineMode((prev) => !prev)}
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-bold transition-colors ${
+              combineMode
+                ? "border-accent bg-accent-soft text-accent"
+                : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg"
+            }`}
+          >
+            <Layers size={14} aria-hidden="true" />
+            {b("다중 태그 조합", "Combine multiple tags")}
+          </button>
+          <button
+            type="button"
+            data-testid="tags-copy-url-btn"
+            onClick={() => void copyTagsLink()}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-line-strong hover:text-fg"
+          >
+            {copiedLink ? <Check size={14} aria-hidden="true" className="text-good" /> : <Link2 size={14} aria-hidden="true" />}
+            {copiedLink ? b("태그 주소 복사됨", "Tag link copied") : b("태그 주소 복사", "Copy tag link")}
+          </button>
+        </div>
       </header>
 
       <section className="mb-3" aria-labelledby="tag-filter-title">
-        <h2 id="tag-filter-title" className="sr-only">태그 검색과 정렬</h2>
+        <h2 id="tag-filter-title" className="sr-only">{b("태그 검색과 정렬", "Search and sort tags")}</h2>
         <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
           <label className="block">
-            <span className="sr-only">태그 검색</span>
+            <span className="sr-only">{b("태그 검색", "Search tags")}</span>
             <span className="flex min-h-12 items-center gap-3 rounded-xl border border-line-strong bg-card px-3 text-fg-3 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent">
               <Search size={18} aria-hidden="true" />
               <input
@@ -77,7 +140,7 @@ export function TagsPage() {
                 value={query}
                 maxLength={80}
                 onChange={(event) => updateParam("q", event.target.value, "")}
-                placeholder="예: 힐링, 회귀, 학원물"
+                placeholder={b("예: 힐링, 회귀, 학원물", "e.g. healing, regression, school")}
                 className="min-h-11 min-w-0 flex-1 bg-transparent text-base text-fg outline-none"
               />
               {query ? (
@@ -85,14 +148,14 @@ export function TagsPage() {
                   type="button"
                   onClick={() => updateParam("q", "", "")}
                   className="grid size-11 shrink-0 place-items-center rounded-lg hover:bg-panel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
-                  aria-label="태그 검색 지우기"
+                  aria-label={b("태그 검색 지우기", "Clear tag search")}
                 >
                   <X size={17} aria-hidden="true" />
                 </button>
               ) : null}
             </span>
           </label>
-          <fieldset className="flex min-h-12 gap-2" aria-label="태그 정렬">
+          <fieldset className="flex min-h-12 gap-2" aria-label={b("태그 정렬", "Sort tags")}>
             {(["popular", "name"] as const).map((value) => (
               <button
                 key={value}
@@ -101,17 +164,66 @@ export function TagsPage() {
                 onClick={() => setSort(value)}
                 className="min-h-11 rounded-xl border border-line bg-card px-4 text-sm font-bold text-fg-3 aria-pressed:border-accent/40 aria-pressed:bg-accent-soft aria-pressed:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
               >
-                {value === "popular" ? "인기순" : "이름순"}
+                {value === "popular" ? b("인기순", "Popular") : b("이름순", "A–Z")}
               </button>
             ))}
           </fieldset>
         </div>
       </section>
 
+      {(combineMode || selectedTags.length > 0) ? (
+        <div
+          data-testid="tags-multi-select-bar"
+          className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-panel/65 p-3 text-xs"
+        >
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-bold text-fg-2">
+              {selectedTags.length === 0
+                ? b("아래 태그를 최대 5개까지 눌러 조합해 보세요.", "Pick up to 5 tags below to combine them.")
+                : b(`조합 태그 (${selectedTags.length}/${MAX_COMBINED_TAGS})`, `Selected tags (${selectedTags.length}/${MAX_COMBINED_TAGS})`)}
+            </span>
+            {selectedTags.map((tag) => (
+              <button
+                key={tag}
+                type="button"
+                data-testid={`tags-remove-selected-${tag}`}
+                onClick={() => toggleSelectedTag(tag)}
+                className="inline-flex min-h-11 items-center gap-1 rounded-full border border-accent/45 bg-accent-soft px-3 text-xs font-bold text-accent hover:border-accent"
+              >
+                <span>#{tag}</span>
+                <X size={13} aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+          {selectedTags.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setSelectedTags([])}
+                className="inline-flex min-h-11 items-center rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2 hover:text-fg"
+              >
+                {b("선택 비우기", "Clear selection")}
+              </button>
+              <Link
+                href={combinedExploreHref}
+                data-testid="tags-combine-explore-link"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-3.5 text-xs font-bold text-on-accent hover:bg-accent/90"
+              >
+                {b(`${selectedTags.length}개 태그로 탐색`, `Explore ${selectedTags.length} tags`)}
+                <ArrowRight size={13} aria-hidden="true" />
+              </Link>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
       <p className="mt-5 text-xs text-fg-3" role="status" aria-live="polite">
         {loading
           ? catalogStatusText("catalog.status.tags.loading", "태그를 불러오는 중이에요.")
-          : `${filtered.length.toLocaleString("ko-KR")}개 태그 중 ${visible.length.toLocaleString("ko-KR")}개 표시`}
+          : b(
+              `${filtered.length.toLocaleString("ko-KR")}개 태그 중 ${visible.length.toLocaleString("ko-KR")}개 표시`,
+              `Showing ${visible.length.toLocaleString("en-US")} of ${filtered.length.toLocaleString("en-US")} tags`,
+            )}
       </p>
 
       {error ? (
@@ -125,29 +237,59 @@ export function TagsPage() {
           ))}
         </div>
       ) : visible.length ? (
-        <ul className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-label="태그 목록">
-          {visible.map(({ tag, count }) => (
-            <li key={tag} className="min-w-0">
-              <Link
-                href={`/explore?tags=${encodeURIComponent(tag)}`}
-                aria-label={`${tag}, 작품 ${count.toLocaleString("ko-KR")}편`}
-                className="flex min-h-12 items-center gap-2 rounded-xl border border-[var(--tag-border)] bg-[var(--tag-bg)] px-3 text-sm font-bold text-[var(--tag-fg)] transition-transform duration-150 ease-out-expo hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
-                style={
-                  {
-                    "--tag-fg": genreTextColor(tag, 0.9),
-                    "--tag-bg": genreTint(tag, 0.1),
-                    "--tag-border": genreBorder(tag, 0.28),
-                  } as React.CSSProperties
-                }
-              >
-                <span aria-hidden="true" className="shrink-0 opacity-50">#</span>
-                <span className="min-w-0 flex-1 truncate">{tag}</span>
-                <span className="shrink-0 rounded-full bg-canvas/60 px-2 py-1 text-xs font-semibold text-fg-3">
-                  {count.toLocaleString("ko-KR")}
-                </span>
-              </Link>
-            </li>
-          ))}
+        <ul className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-label={b("태그 목록", "Tag list")}>
+          {visible.map(({ tag, count }) => {
+            const isSelected = selectedTags.includes(tag);
+            return (
+              <li key={tag} className="min-w-0">
+                {combineMode ? (
+                  <button
+                    type="button"
+                    aria-pressed={isSelected}
+                    data-testid={`tags-select-btn-${tag}`}
+                    onClick={() => toggleSelectedTag(tag)}
+                    className={`flex min-h-12 w-full items-center gap-2 rounded-xl border px-3 text-left text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 ${
+                      isSelected
+                        ? "border-accent bg-accent-soft text-accent"
+                        : "border-[var(--tag-border)] bg-[var(--tag-bg)] text-[var(--tag-fg)]"
+                    }`}
+                    style={
+                      {
+                        "--tag-fg": genreTextColor(tag, 0.9),
+                        "--tag-bg": genreTint(tag, 0.1),
+                        "--tag-border": genreBorder(tag, 0.28),
+                      } as React.CSSProperties
+                    }
+                  >
+                    <span aria-hidden="true" className="shrink-0 opacity-50">#</span>
+                    <span className="min-w-0 flex-1 truncate">{tag}</span>
+                    <span className="shrink-0 rounded-full bg-canvas/60 px-2 py-1 text-xs font-semibold text-fg-3">
+                      {count.toLocaleString("ko-KR")}
+                    </span>
+                  </button>
+                ) : (
+                  <Link
+                    href={`/explore?tags=${encodeURIComponent(tag)}`}
+                    aria-label={`${tag}, 작품 ${count.toLocaleString("ko-KR")}편`}
+                    className="flex min-h-12 items-center gap-2 rounded-xl border border-[var(--tag-border)] bg-[var(--tag-bg)] px-3 text-sm font-bold text-[var(--tag-fg)] transition-transform duration-150 ease-out-expo hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+                    style={
+                      {
+                        "--tag-fg": genreTextColor(tag, 0.9),
+                        "--tag-bg": genreTint(tag, 0.1),
+                        "--tag-border": genreBorder(tag, 0.28),
+                      } as React.CSSProperties
+                    }
+                  >
+                    <span aria-hidden="true" className="shrink-0 opacity-50">#</span>
+                    <span className="min-w-0 flex-1 truncate">{tag}</span>
+                    <span className="shrink-0 rounded-full bg-canvas/60 px-2 py-1 text-xs font-semibold text-fg-3">
+                      {count.toLocaleString("ko-KR")}
+                    </span>
+                  </Link>
+                )}
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <div className="mt-5 rounded-2xl border border-dashed border-line-strong bg-panel/50 p-8 text-center">
@@ -159,8 +301,8 @@ export function TagsPage() {
           </h2>
           <p className="mt-2 text-sm leading-6 text-fg-3">
             {query
-              ? "검색어를 줄이거나 다른 표현으로 찾아보세요."
-              : "카탈로그 태그 정보를 다시 불러오거나 조건별 탐색을 이용해 보세요."}
+              ? b("검색어를 줄이거나 다른 표현으로 찾아보세요.", "Try shortening your query or using another term.")
+              : b("카탈로그 태그 정보를 다시 불러오거나 조건별 탐색을 이용해 보세요.", "Reload catalog tags or try filtering in Explore.")}
           </p>
           <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
             {query ? (
@@ -169,7 +311,7 @@ export function TagsPage() {
                 onClick={() => updateParam("q", "", "")}
                 className="min-h-11 rounded-xl px-4 text-sm font-bold text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
               >
-                검색 초기화
+                {b("검색 초기화", "Reset search")}
               </button>
             ) : (
               <>
@@ -178,13 +320,13 @@ export function TagsPage() {
                   onClick={reload}
                   className="min-h-11 rounded-xl border border-line bg-card px-4 text-sm font-bold text-fg-2 hover:border-accent/40 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
                 >
-                  다시 시도
+                  {b("다시 시도", "Retry")}
                 </button>
                 <Link
                   href="/explore"
                   className="inline-flex min-h-11 items-center rounded-xl border border-accent/40 bg-accent-soft/60 px-4 text-sm font-bold text-accent hover:border-accent"
                 >
-                  조건으로 작품 찾기
+                  {b("조건으로 작품 찾기", "Find stories by filter")}
                 </Link>
               </>
             )}
@@ -199,7 +341,10 @@ export function TagsPage() {
             onClick={() => setVisibleCount((count) => count + VISIBLE_STEP)}
             className="min-h-12 rounded-xl border border-line-strong bg-card px-5 text-sm font-bold text-fg-2 hover:border-accent/40 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
           >
-            다음 {Math.min(VISIBLE_STEP, filtered.length - visible.length).toLocaleString("ko-KR")}개 태그 보기
+            {b(
+              `다음 ${Math.min(VISIBLE_STEP, filtered.length - visible.length).toLocaleString("ko-KR")}개 태그 보기`,
+              `Show next ${Math.min(VISIBLE_STEP, filtered.length - visible.length).toLocaleString("en-US")} tags`,
+            )}
           </button>
         </div>
       ) : null}

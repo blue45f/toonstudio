@@ -1,4 +1,5 @@
-import { ChevronDown, ChevronRight, Library } from "lucide-react";
+import { BookOpenText, Check, ChevronDown, ChevronRight, Library, Link2, ListChecks } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { LibraryDiaryTab } from "@/domains/engagement/public/LibraryDiaryTab";
@@ -14,7 +15,6 @@ import { useApp } from "@/shared/lib/store";
 
 const TABS = ["shelf", "rated", "diary", "alerts", "taste", "collections"] as const;
 
-/** "서재 → 취향 분석 → 추천" 3단계 미니 다이어그램 — 서재가 추천으로 이어지는 흐름을 한눈에. */
 const JOURNEY_STEPS = [
   { label: ["서재에 모으기", "Save to library"], desc: ["관심 작품 저장·평가", "Save and rate stories"], href: "/library" },
   { label: ["취향 분석", "Taste analysis"], desc: ["내 취향 분포 보기", "See what you tend to like"], href: "/library?tab=taste" },
@@ -29,14 +29,68 @@ export function LibraryPage() {
   const loggedIn = useApp((s) => Boolean(s.userId));
   const diaryEntries = useEngagement((state) => state.diaryEntries);
   const currentStep = tab === "taste" ? 1 : 0;
+  const [copiedLink, setCopiedLink] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
+  const copyCurrentTabLink = async () => {
+    const suffix = tab === "shelf" ? "" : `?tab=${tab}`;
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/library${suffix}`);
+      setCopiedLink(true);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => setCopiedLink(false), 2200);
+    } catch {
+      setCopiedLink(false);
+    }
+  };
 
   return (
     <Container size="wide" className="py-6 sm:py-10">
-      <header className="mb-5 flex flex-col gap-2">
-        <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight text-fg sm:text-3xl">
-          <Library size={22} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden="true" />
-          {bt("내 서재", "My library")}
-        </h1>
+      <header className="mb-5 flex flex-col gap-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight text-fg sm:text-3xl">
+            <Library size={22} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden="true" />
+            {bt("내 서재", "My library")}
+          </h1>
+          <div data-testid="library-quick-actions" className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/lists"
+              data-testid="library-public-lists-link"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg"
+            >
+              <ListChecks size={14} strokeWidth={1.6} aria-hidden="true" />
+              {bt("공개 추천 리스트", "Public lists")}
+            </Link>
+            <Link
+              href="/library?tab=diary"
+              data-testid="library-quick-diary-link"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg"
+            >
+              <BookOpenText size={14} strokeWidth={1.6} aria-hidden="true" />
+              <span>{bt("감상 일기", "Reading diary")}</span>
+              {diaryEntries.length > 0 ? (
+                <span className="rounded-full bg-accent-soft px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-accent">
+                  {diaryEntries.length}
+                </span>
+              ) : null}
+            </Link>
+            <button
+              type="button"
+              data-testid="library-copy-tab-link"
+              onClick={() => void copyCurrentTabLink()}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg"
+            >
+              {copiedLink ? <Check size={14} strokeWidth={1.7} aria-hidden="true" className="text-good" /> : <Link2 size={14} strokeWidth={1.6} aria-hidden="true" />}
+              {copiedLink ? bt("서재 주소 복사됨", "Library link copied") : bt("서재 주소 복사", "Copy library link")}
+            </button>
+          </div>
+        </div>
         <p className="max-w-3xl text-sm leading-relaxed text-fg-3">
           {loggedIn
             ? bt("서재·평가·컬렉션은 계정에 동기화돼요. 감상 일기와 이 기기 관찰 이력은 현재 브라우저에 저장돼요.", "Your shelf, ratings and collections sync to your account. Reading diary and on-device history stay in this browser.")
