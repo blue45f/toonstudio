@@ -10,14 +10,15 @@ import {
   planDialogueVerticalRubyOverlayPlacements,
   readDialogueRubySpans,
 } from "./lettering/studio-dialogue-ruby-layout";
+import { studioTextBaselineShiftPx } from "./lettering/studio-text-baseline-shift";
+import { wrapTextInBox } from "./lettering/studio-text-box-wrap";
+import { wrapTextInCircle } from "./lettering/studio-text-ellipse-flow";
 import {
   buildTextPathData,
   isFlatTextPath,
   normalizeTextPath,
   textPathAdvanceWidth,
 } from "./lettering/studio-text-path";
-import { wrapTextInBox } from "./lettering/studio-text-box-wrap";
-import { wrapTextInCircle } from "./lettering/studio-text-ellipse-flow";
 import {
   estimateTextGradientBBox,
   konvaGradientProps,
@@ -99,7 +100,7 @@ export function StudioKonvaTextNode({
         ref={innerRef}
         text={el.text}
         x={el.x}
-        y={el.y}
+        y={el.y - studioTextBaselineShiftPx(el.baselineShift)}
         data={buildTextPathData(normalizeTextPath(el.textPath), el.width, el.fontSize, pathAdvance)}
         fontSize={el.fontSize}
         fill={el.fillType === "gradient" ? undefined : el.fill}
@@ -192,7 +193,7 @@ export function StudioKonvaTextNode({
         key={el.id}
         ref={innerRef}
         x={el.x}
-        y={el.y}
+        y={el.y - studioTextBaselineShiftPx(el.baselineShift)}
         width={el.width}
         rotation={el.rotation}
         opacity={el.opacity ?? 1}
@@ -255,7 +256,7 @@ export function StudioKonvaTextNode({
       ref={innerRef}
       text={text}
       x={el.x}
-      y={el.y}
+      y={el.y - studioTextBaselineShiftPx(el.baselineShift)}
       width={el.width}
       fontSize={el.fontSize}
       fill={fill}
@@ -341,7 +342,7 @@ function StudioKonvaVerticalTextNode({
       key={el.id}
       ref={innerRef}
       x={el.x}
-      y={el.y}
+      y={el.y - studioTextBaselineShiftPx(el.baselineShift)}
       // Group의 width/height는 렌더에 쓰이지 않지만 StudioPage commitTextTransformEnd가
       // node.width()로 새 el.width를 계산하므로 가로쓰기와 같은 의미(inline size)를 유지한다.
       width={el.width}
@@ -445,7 +446,7 @@ export function StudioKonvaStickerNode({
       ref={innerRef}
       text={el.text}
       x={el.x}
-      y={el.y}
+      y={el.y - studioTextBaselineShiftPx(el.baselineShift)}
       fontSize={el.fontSize}
       rotation={el.rotation}
       opacity={el.opacity ?? 1}

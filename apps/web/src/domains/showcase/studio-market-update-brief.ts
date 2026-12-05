@@ -295,6 +295,18 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
         },
       },
       {
+        id: "text-baseline-shift",
+        live: true,
+        title: {
+          ko: "글자 기준선 이동",
+          en: "Shift the text baseline",
+        },
+        detail: {
+          ko: "조판의 기준선 이동이 양수면 글자가 위로 올라가고, 음수면 아래로 내려간다. 글자 상자의 위치는 그대로다.",
+          en: "A positive baseline shift in typesetting raises the letters, and a negative shift lowers them. The text box stays where it was.",
+        },
+      },
+      {
         id: "glyph-palette",
         live: true,
         title: {

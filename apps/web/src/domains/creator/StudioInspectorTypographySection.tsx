@@ -21,6 +21,7 @@ import { Suspense, useEffect, useRef } from "react";
 
 import { toggleDynamicText } from "./lettering/studio-dynamic-text";
 import { cycleLastGlyph, glyphChoicesFor } from "./lettering/studio-glyph-palette";
+import { studioTextBaselineShiftPx } from "./lettering/studio-text-baseline-shift";
 import {
   STUDIO_TEXT_SCALE_RATIO_RANGE,
   readStudioTextBoxStyleFromElement,
@@ -532,6 +533,26 @@ export function StudioInspectorTypographySection({
             </button>
           </div>
 
+          <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
+            <span>기준선 이동</span>
+            <span className="flex items-center gap-2">
+              <input
+                type="range"
+                min={-80}
+                max={80}
+                step={1}
+                value={studioTextBaselineShiftPx(text.baselineShift)}
+                aria-label="기준선 이동"
+                data-testid="text-baseline-shift"
+                onChange={(event) => {
+                  const next = studioTextBaselineShiftPx(Number(event.target.value));
+                  patchEl(text.id, { baselineShift: next === 0 ? undefined : next } as Partial<El>);
+                }}
+                className="h-11 w-28 accent-accent"
+              />
+              <span className="w-12 text-right tabular-nums text-fg-3">{studioTextBaselineShiftPx(text.baselineShift)}px</span>
+            </span>
+          </label>
           <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
             <span>동적 글자</span>
             <input

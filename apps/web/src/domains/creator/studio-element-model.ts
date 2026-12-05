@@ -300,6 +300,8 @@ export interface TextEl {
   wrapInBox?: boolean;
   /** 가로쓰기 글자를 너비와 같은 지름의 원 안에 흘린다. */
   flowInsideCircle?: boolean;
+  /** 기준선 이동(px). 양수는 글자를 위로, 음수는 아래로. 0이면 생략한다. */
+  baselineShift?: number;
   /** 동적 글자. 켜고 꺼도 글꼴·크기·색은 지워지지 않는다. */
   dynamicText?: boolean;
   /** Lossless dialogue ruby annotations. Rendering/exporters must report unsupported spans. */
