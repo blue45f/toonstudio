@@ -19,7 +19,7 @@ import {
   type VectorPinchFixEnds,
   type VectorWidthAdjustMode,
 } from "./studio-drawel-vector-correction";
-import { polylineCutParameter } from "./studio-stroke-knife";
+import { polylineCutParameters } from "./studio-stroke-knife";
 
 import type { DrawEl } from "../studio-element-model";
 import type { NodeEditVectorSurgeryTool } from "../studio-node-edit";
@@ -516,6 +516,28 @@ function evaluateSessionPreview(
     return { previewStrokes, targetStrokeId: affected[0] ?? null, overlay: mkOverlay(radiusPx, affected, { removedVerticesCount: totalRemoved }) };
   }
 
+function splitStrokeAtParameters(stroke: DrawEl, parameters: readonly number[]): DrawEl[] {
+  const pieces: DrawEl[] = [];
+  let rest = stroke;
+  let covered = 0;
+  for (let index = 0; index < parameters.length; index += 1) {
+    const parameter = parameters[index] ?? covered;
+    const span = 1 - covered;
+    if (span <= 1e-6) break;
+    const local = (parameter - covered) / span;
+    const parts = splitVectorStrokeAtParameter(rest, local, [
+      `${stroke.id}:knife-${index}`,
+      `${stroke.id}:knife-rest-${index}`,
+    ]);
+    if (!parts) break;
+    pieces.push(parts[0]);
+    rest = parts[1];
+    covered = parameter;
+  }
+  pieces.push(rest);
+  return pieces;
+}
+
   if (options.tool === "knife") {
     const cutLength = Math.hypot(cursor.x - anchor.x, cursor.y - anchor.y);
     if (cutLength < 2) {
@@ -525,12 +547,12 @@ function evaluateSessionPreview(
     const affected: string[] = [];
     const previewStrokes = baseStrokes.flatMap((stroke) => {
       if (!isEditableVectorStroke(stroke)) return [stroke];
-      const parameter = polylineCutParameter(stroke.points, cut);
-      if (parameter == null) return [stroke];
-      const parts = splitVectorStrokeAtParameter(stroke, parameter, options.createSplitIds?.(stroke.id));
-      if (!parts) return [stroke];
+      const parameters = polylineCutParameters(stroke.points, cut);
+      if (parameters.length === 0) return [stroke];
+      const pieces = splitStrokeAtParameters(stroke, parameters);
+      if (pieces.length < 2) return [stroke];
       affected.push(stroke.id);
-      return [parts[0], parts[1]];
+      return pieces;
     });
     return {
       previewStrokes,

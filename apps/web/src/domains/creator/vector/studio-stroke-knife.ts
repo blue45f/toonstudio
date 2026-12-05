@@ -30,10 +30,11 @@ function segmentHit(
   return t;
 }
 
-/** 자르는 선이 꺾은선을 처음 가로지르는 위치. 0은 시작, 1은 끝이다. */
-export function polylineCutParameter(points: readonly number[], cut: StudioCutSegment): number | null {
+/** 자르는 선이 꺾은선을 가로지르는 위치들. 시작에서 끝으로 정렬한다. */
+export function polylineCutParameters(points: readonly number[], cut: StudioCutSegment): number[] {
   const count = Math.floor(points.length / 2);
-  if (count < 2) return null;
+  if (count < 2) return [];
+  const parameters: number[] = [];
   const lengths: number[] = [0];
   for (let index = 0; index < count - 1; index += 1) {
     const ax = points[index * 2] ?? 0;
@@ -43,7 +44,7 @@ export function polylineCutParameter(points: readonly number[], cut: StudioCutSe
     lengths.push(lengths[index]! + Math.hypot(bx - ax, by - ay));
   }
   const total = lengths[count - 1] ?? 0;
-  if (total <= 1e-6) return null;
+  if (total <= 1e-6) return [];
   for (let index = 0; index < count - 1; index += 1) {
     const ax = points[index * 2] ?? 0;
     const ay = points[index * 2 + 1] ?? 0;
@@ -53,7 +54,13 @@ export function polylineCutParameter(points: readonly number[], cut: StudioCutSe
     if (hit == null) continue;
     const distance = (lengths[index] ?? 0) + hit * Math.hypot(bx - ax, by - ay);
     const parameter = distance / total;
-    if (parameter > 0.005 && parameter < 0.995) return parameter;
+    if (parameter > 0.005 && parameter < 0.995) parameters.push(parameter);
   }
-  return null;
+  parameters.sort((left, right) => left - right);
+  return parameters.filter((parameter, index) => index === 0 || parameter - parameters[index - 1]! > 0.01);
+}
+
+/** 자르는 선이 꺾은선을 처음 가로지르는 위치. 없으면 null이다. */
+export function polylineCutParameter(points: readonly number[], cut: StudioCutSegment): number | null {
+  return polylineCutParameters(points, cut)[0] ?? null;
 }

@@ -350,8 +350,8 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
           en: "Cut a vector stroke with a drawn line",
         },
         detail: {
-          ko: "벡터 수술의 칼로 자르기는 드래그한 선이 가로지르는 획을 그 자리에서 둘로 나눈다. 선이 획을 지나지 않으면 그대로다.",
-          en: "Knife in vector surgery splits a stroke where the dragged line crosses it. A line that misses the stroke leaves it unchanged.",
+          ko: "벡터 수술의 칼로 자르기는 드래그한 선이 획을 지나는 곳마다 나눈다. 두 번 지나면 조각은 셋이다. 선이 획을 지나지 않으면 그대로다.",
+          en: "Knife in vector surgery splits a stroke at every crossing of the dragged line. Two crossings make three pieces. A line that misses the stroke leaves it unchanged.",
         },
       },
       {
