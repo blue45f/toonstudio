@@ -6,6 +6,7 @@ import { Check, Copy, Link2, LoaderCircle } from "lucide-react";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 
+import { ProductionReviewAdvisorVoiceCard } from "./ProductionReviewAdvisorVoiceCard";
 import { InlineHelp, ProductionWizard } from "./ProductionUxKit";
 
 export type ExternalReviewPermissionPreset = "viewer" | "commenter" | "approver";
@@ -248,6 +249,17 @@ export function ProductionExternalReviewWizard({
             <p className="text-xs leading-6 text-fg-3">
               이 링크를 아는 사람은 로그인 없이 검수에 참여할 수 있어요. 필요하면 언제든 링크를 회수할 수 있어요.
             </p>
+            {link ? (
+              <ProductionReviewAdvisorVoiceCard
+                mode="external-share"
+                episodeOrSubmissionLabel={submissions.find((s) => s.id === submissionId)?.label ?? label}
+                reviewerLabel={label}
+                laneOrPermissionLabel={PERMISSION_OPTIONS.find((p) => p.id === permission)?.label ?? permission}
+                dueOrExpiryDays={expiresInDays}
+                allowDownload={allowDownload}
+                shareUrl={link}
+              />
+            ) : null}
             {error ? (
               <p role="alert" className="text-sm text-bad">
                 {error}

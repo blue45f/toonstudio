@@ -8,6 +8,7 @@ import type { ProductionClientCommand } from "./production-api";
 import { reviewLaneLabel, taskStatusLabel } from "./production-labels";
 import { getAuthSession, getAuthSessionRevision } from "@/domains/auth/public/session/auth-session-state";
 import { taskOutputRejectionDisposition } from "./production-task-output-rejection";
+import { ProductionReviewAdvisorVoiceCard } from "./ProductionReviewAdvisorVoiceCard";
 import { useProductionReviewClock } from "./use-production-review-clock";
 import { ProductionEmptyState, ProductionPill, ProductionSectionCard } from "./production-ui";
 import {
@@ -298,6 +299,17 @@ export function ProductionReviewRequestForm({
               placeholder={bt("예: 이번 회차는 봉투 문양 노출 순서만 집중해서 봐 주세요.", "e.g. Please focus on the envelope motif reveal order in this episode.")}
             />
           </label>
+          <ProductionReviewAdvisorVoiceCard
+            mode="internal-request"
+            episodeOrSubmissionLabel={selectedTask?.title ?? draft.episodeId}
+            reviewerLabel={reviewer?.displayName ?? ""}
+            laneOrPermissionLabel={draft.lane ? reviewLaneLabel(draft.lane, bt) : ""}
+            checkpointLabels={REVIEW_REQUEST_CHECKPOINTS.filter((cp) => draft.checkpointIds.includes(cp.id)).map((cp) => bt(cp.label.ko, cp.label.en))}
+            dueOrExpiryDays={Math.max(1, Math.ceil((Date.parse(draft.dueDate) - Date.parse(at)) / 86_400_000) || 1)}
+            rawMemo={draft.note}
+            disabled={!canEdit || pending || sealed}
+            onApplyMemo={(calibrated) => patch({ note: calibrated.slice(0, 500) })}
+          />
           {selectedTask ? <p className="text-sm text-fg-2">{bt(`고정 입력 ${selectedTask.inputRevisionRefs.length}개 · 현재 산출물 ${selectedTask.outputDeliverableIds.length}개를 그대로 사용해요.`, `${selectedTask.inputRevisionRefs.length} pinned inputs and ${selectedTask.outputDeliverableIds.length} outputs are preserved.`)}</p> : null}
           {selectedTask && !taskCanRequest ? <p role="status" className="text-sm text-warn">{bt("작업 보드에서 입력을 준비하고 작업을 시작한 뒤 요청하세요. 상태를 자동으로 건너뛰지 않아요.", "Prepare inputs and start work on the task board before requesting review. No workflow states are skipped.")} <Link to={`/production/projects/${encodeURIComponent(aggregate.projectId)}/production?task=${encodeURIComponent(selectedTask.id)}`}>{bt("선택한 작업 열기", "Open selected task")}</Link></p> : null}
           </fieldset>

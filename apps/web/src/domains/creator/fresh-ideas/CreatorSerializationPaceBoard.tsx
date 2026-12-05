@@ -33,6 +33,7 @@ import {
   type FreshIdeasToPaceStoryboardSyncPacket,
   type PaceToFreshIdeasHandoffPacket,
 } from "./fresh-ideas-spark-pace-bridge";
+import { CreatorPacePerspectivesVoiceCard } from "./CreatorPacePerspectivesVoiceCard";
 
 import "./serialization-pace.css";
 
@@ -361,6 +362,15 @@ export function CreatorSerializationPaceBoard({
           </span>
         </button>
       </div>
+
+      <CreatorPacePerspectivesVoiceCard
+        state={state}
+        summary={summary}
+        onApplyAdjustment={({ targetCuts, daysRemaining }) =>
+          persist({ ...state, targetCuts, daysRemaining })
+        }
+        onSendToFreshIdeas={onSendToFreshIdeas}
+      />
 
       {/* 2단계: 5단계 공정 컷 수·남은 일수 조절은 1탭 접힘 영역으로 수납 */}
       <details

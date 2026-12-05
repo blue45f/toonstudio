@@ -125,3 +125,12 @@ export {
   type VirtualSpaceEnergyAndBriefReport,
   type VirtualSpaceTriagedAction,
 } from "../fresh-ideas/studio-handoff-compare-energy-brief";
+export {
+  evaluatePaceBoardAdvisoryAndVoice,
+  evaluateReviewHandoffAdvisoryAndVoice,
+  type PaceAdvisoryAndVoiceReport,
+  type PaceRecommendedAdjustment,
+  type ReviewHandoffAdvisoryAndVoiceReport,
+  type SurfaceAdvisorVerdict,
+  type SurfaceVoiceCardSummary,
+} from "../fresh-ideas/studio-pace-review-perspectives-voice";
