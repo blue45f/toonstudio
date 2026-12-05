@@ -122,16 +122,30 @@ export function filterStoredIdeaBankRecords(
 
 export function buildStructuredGoogleDocMarkdown(
   bundle: ModeCEcosystemBundle,
-  options?: { readonly deidentify?: boolean },
+  options?: {
+    readonly deidentify?: boolean;
+    readonly customFusion?: {
+      readonly combinedLabelKo: string;
+      readonly top40HookFrameKo: string;
+      readonly bottom60ProofResolutionKo: string;
+    };
+  },
 ): string {
   const fmt = (text: string) => (options?.deidentify ? deidentifyInternalDraftText(text) : text);
   const { googleDocExportPayload, serializedSeries } = bundle;
+  const activeFusion = options?.customFusion ?? bundle.hybridFusion;
   const lines = [
     `# ${fmt(googleDocExportPayload.titleKo)}`,
     "",
     "## 본문 초안 (Mode B)",
     "",
     fmt(googleDocExportPayload.mainDraftKo),
+    "",
+    `## 40/60 하이브리드 결합 (${fmt(activeFusion.combinedLabelKo)})`,
+    "",
+    fmt(activeFusion.top40HookFrameKo),
+    "",
+    fmt(activeFusion.bottom60ProofResolutionKo),
     "",
     "## 부록 1 · 잔여 4개 아이디어 씨앗 (후속 연재용)",
     "",
@@ -275,4 +289,27 @@ export function rehydrateIdeaBankRecordForModeB(
     matchedLensIndex: null,
     channelId,
   });
+}
+
+export function resolveRovingKeyIndex(
+  key: string,
+  currentIndex: number,
+  total: number,
+): number | null {
+  if (total <= 0) return null;
+  if (key === "ArrowRight" || key === "ArrowDown") return (currentIndex + 1) % total;
+  if (key === "ArrowLeft" || key === "ArrowUp") return (currentIndex - 1 + total) % total;
+  if (key === "Home") return 0;
+  if (key === "End") return total - 1;
+  return null;
+}
+
+export function sanitizeUnslopText(raw: string): string {
+  return raw
+    .replace(/[🔥📖📊✅🎯💡✨🚀🎉]+/gu, "")
+    .replace(/!+/gu, ".")
+    .replace(/\[\s*(?:X|XX|X%|XX%|TBD|\.\.\.|수치|수치\s*입력|데이터\s*입력)\s*\]/giu, "[대상·기간·지표·단위]")
+    .replace(/게임\s*체인저|혁신적인|놀랍게도|새로운\s*패러다임|오늘날\s*급변하는\s*환경에서/gu, "")
+    .replace(/\s{2,}/gu, " ")
+    .trim();
 }

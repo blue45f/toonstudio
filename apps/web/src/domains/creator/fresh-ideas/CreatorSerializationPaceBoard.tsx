@@ -6,7 +6,7 @@
  */
 
 import { CalendarClock, Check, ChevronDown, Clapperboard, Flame, Layers, Minus, Plus, RotateCcw, X } from "lucide-react";
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -59,6 +59,7 @@ export function CreatorSerializationPaceBoard({
   const isKorean = useI18n((s) => s.lang.startsWith("ko"));
   const [state, setState] = useState<SerializationPaceState>(() => loadSerializationPaceState());
   const [burstNonce, setBurstNonce] = useState(0);
+  const presetRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const [noticeEvent, setNoticeEvent] = useState<
     | { readonly kind: "preset" }
     | { readonly kind: "reset" }
@@ -134,6 +135,21 @@ export function CreatorSerializationPaceBoard({
       lastCheckInDate: state.lastCheckInDate,
     });
     setNoticeEvent({ kind: "preset" });
+  };
+
+  const handlePresetKeyDown = (event: KeyboardEvent<HTMLButtonElement>, idx: number) => {
+    const total = PACE_CADENCE_PRESETS.length;
+    let nextIdx: number | null = null;
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") nextIdx = (idx + 1) % total;
+    else if (event.key === "ArrowLeft" || event.key === "ArrowUp") nextIdx = (idx - 1 + total) % total;
+    else if (event.key === "Home") nextIdx = 0;
+    else if (event.key === "End") nextIdx = total - 1;
+    if (nextIdx === null) return;
+    event.preventDefault();
+    const target = PACE_CADENCE_PRESETS[nextIdx];
+    if (!target) return;
+    handleSelectPreset(target.id);
+    presetRefs.current[nextIdx]?.focus();
   };
 
   const handleCheckIn = () => {
@@ -238,15 +254,19 @@ export function CreatorSerializationPaceBoard({
         aria-label={bt("연재 주기 프리셋", "Serialization cadence presets")}
         className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3"
       >
-        {PACE_CADENCE_PRESETS.map((preset) => {
+        {PACE_CADENCE_PRESETS.map((preset, idx) => {
           const active = state.presetId === preset.id;
           return (
             <button
               key={preset.id}
+              ref={(el) => {
+                presetRefs.current[idx] = el;
+              }}
               type="button"
               data-testid={`pace-preset-${preset.id}`}
               aria-pressed={active}
               onClick={() => handleSelectPreset(preset.id)}
+              onKeyDown={(event) => handlePresetKeyDown(event, idx)}
               className="pace-preset-btn flex min-h-11 flex-col items-start rounded-xl px-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               <span className="text-xs font-semibold text-fg">{bt(preset.labelKo, preset.labelEn)}</span>

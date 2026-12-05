@@ -3,12 +3,12 @@
  * Displays real cut count, average dialogue length, 3D background ratio, and silent action cut ratio.
  */
 
-import type { ExtractedEpisodeTelemetry } from "./fresh-ideas-episode-telemetry-adapter";
+import type { FreshIdeasEpisodeTelemetrySnapshot } from "./fresh-ideas-episode-telemetry-adapter";
 
 export function StudioFreshIdeasTelemetryBar({
   telemetry,
 }: {
-  readonly telemetry: ExtractedEpisodeTelemetry;
+  readonly telemetry: FreshIdeasEpisodeTelemetrySnapshot;
 }) {
   return (
     <div

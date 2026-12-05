@@ -1,4 +1,4 @@
-import { useMemo, useState, type KeyboardEvent } from "react";
+import { useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Captions, Copy, Download, Play, Plus, Shield, Square, X } from "lucide-react";
 
 import {
@@ -21,7 +21,7 @@ import {
 import { deidentifyInternalDraftText } from "./fresh-ideas-quality-ecosystem";
 
 const MOTION_BTN =
-  "transition-[background-color,border-color,color,opacity,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none";
+  "transition-[background-color,border-color,color,opacity,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 function downloadTextFileSafe(filename: string, content: string, mimeType: string): void {
   try {
@@ -85,8 +85,42 @@ export function FreshIdeasModeBChannelPanel({
 }) {
   const [bannedDraft, setBannedDraft] = useState("");
   const [selectedHeadlineKey, setSelectedHeadlineKey] = useState<HeadlineVariantKey>("directThesisKo");
+  const channelBtnRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const headlineBtnRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const readiness = evaluateChannelDraftReadiness(modeBDraft);
   const applyMask = (text: string) => (privacyMaskEnabled ? deidentifyInternalDraftText(text) : text);
+
+  const handleChannelKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const total = SUPPORTED_CHANNEL_OPTIONS.length;
+    if (total === 0) return;
+    let nextIndex: number | null = null;
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") nextIndex = (index + 1) % total;
+    else if (event.key === "ArrowLeft" || event.key === "ArrowUp") nextIndex = (index - 1 + total) % total;
+    else if (event.key === "Home") nextIndex = 0;
+    else if (event.key === "End") nextIndex = total - 1;
+    if (nextIndex === null) return;
+    event.preventDefault();
+    const nextChannel = SUPPORTED_CHANNEL_OPTIONS[nextIndex];
+    if (!nextChannel) return;
+    onSelectChannelId(nextChannel.id);
+    channelBtnRefs.current[nextIndex]?.focus();
+  };
+
+  const handleHeadlineKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const total = HEADLINE_VARIANT_OPTIONS.length;
+    if (total === 0) return;
+    let nextIndex: number | null = null;
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") nextIndex = (index + 1) % total;
+    else if (event.key === "ArrowLeft" || event.key === "ArrowUp") nextIndex = (index - 1 + total) % total;
+    else if (event.key === "Home") nextIndex = 0;
+    else if (event.key === "End") nextIndex = total - 1;
+    if (nextIndex === null) return;
+    event.preventDefault();
+    const nextOpt = HEADLINE_VARIANT_OPTIONS[nextIndex];
+    if (!nextOpt) return;
+    setSelectedHeadlineKey(nextOpt.key);
+    headlineBtnRefs.current[nextIndex]?.focus();
+  };
 
   const standaloneCards = useMemo(
     () => extractStandaloneChannelCards(modeBDraft, { maskConfidential: privacyMaskEnabled }),
@@ -145,23 +179,35 @@ export function FreshIdeasModeBChannelPanel({
       className="flex flex-col gap-2.5 rounded-lg border border-line bg-panel p-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {SUPPORTED_CHANNEL_OPTIONS.map((ch) => (
-            <button
-              key={ch.id}
-              type="button"
-              disabled={disabled}
-              data-testid={`fresh-ideas-channel-${ch.id}`}
-              onClick={() => onSelectChannelId(ch.id)}
-              className={`min-h-11 rounded-lg border px-2.5 py-1.5 text-xs ${
-                selectedChannelId === ch.id
-                  ? "border-accent bg-raised font-medium text-fg"
-                  : "border-line bg-card text-fg-3 hover:bg-raised"
-              } ${MOTION_BTN}`}
-            >
-              {ch.labelKo}
-            </button>
-          ))}
+        <div
+          role="group"
+          aria-label="배포 채널 10종 선택"
+          className="flex flex-wrap items-center gap-1.5"
+        >
+          {SUPPORTED_CHANNEL_OPTIONS.map((ch, index) => {
+            const active = selectedChannelId === ch.id;
+            return (
+              <button
+                key={ch.id}
+                ref={(el) => {
+                  channelBtnRefs.current[index] = el;
+                }}
+                type="button"
+                disabled={disabled}
+                aria-pressed={active}
+                data-testid={`fresh-ideas-channel-${ch.id}`}
+                onClick={() => onSelectChannelId(ch.id)}
+                onKeyDown={(event) => handleChannelKeyDown(event, index)}
+                className={`min-h-11 rounded-lg border px-2.5 py-1.5 text-xs ${
+                  active
+                    ? "border-accent bg-raised font-medium text-fg"
+                    : "border-line bg-card text-fg-3 hover:bg-raised"
+                } ${MOTION_BTN}`}
+              >
+                {ch.labelKo}
+              </button>
+            );
+          })}
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
@@ -183,6 +229,7 @@ export function FreshIdeasModeBChannelPanel({
           <button
             type="button"
             disabled={disabled}
+            aria-pressed={bridgeForeignToKorea}
             data-testid="fresh-ideas-korea-bridge-btn"
             onClick={onToggleKoreaBridge}
             className={`min-h-11 rounded-lg border px-2.5 py-1.5 text-xs ${
@@ -379,17 +426,21 @@ export function FreshIdeasModeBChannelPanel({
         <span className="block font-mono text-xs text-fg-3">
           대표 제목 선택 (복사·저장 시 선택한 제목이 1순위 대표 헤드라인으로 배치돼요)
         </span>
-        <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
-          {HEADLINE_VARIANT_OPTIONS.map((opt) => {
+        <div role="group" aria-label="대표 제목 3종 선택" className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
+          {HEADLINE_VARIANT_OPTIONS.map((opt, idx) => {
             const active = selectedHeadlineKey === opt.key;
             return (
               <button
                 key={opt.key}
+                ref={(el) => {
+                  headlineBtnRefs.current[idx] = el;
+                }}
                 type="button"
                 disabled={disabled}
                 aria-pressed={active}
                 data-testid={`fresh-ideas-headline-variant-${opt.key}`}
                 onClick={() => setSelectedHeadlineKey(opt.key)}
+                onKeyDown={(event) => handleHeadlineKeyDown(event, idx)}
                 className={`flex min-h-11 flex-col items-start justify-between gap-1 rounded-lg border p-2 text-left ${
                   active
                     ? "border-accent bg-raised font-medium text-fg"
