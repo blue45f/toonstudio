@@ -1,5 +1,6 @@
-import { BookMarked, LibraryBig, Plus, Search, Trash2 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { BookMarked, Check, Download, LibraryBig, Plus, Search, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import { CreatorEcosystemLayout } from "./CreatorEcosystemLayout";
 
@@ -19,6 +20,8 @@ import type {
 const SCOPE = "domains.creator-ecosystem.ComicLibraryPage";
 
 type BookProvider = "kakao" | "openlibrary" | "googlebooks" | "openbd";
+type ShelfReadFilter = "all" | CollectionReadStatus;
+type ShelfOwnershipFilter = "all" | "owned" | "wanted" | "lent";
 
 interface CollectionItem {
   id: string;
@@ -101,9 +104,45 @@ const EDITION_EN: Record<CollectionEditionType, string> = {
   digital: "E-book",
 };
 
+function parseProviderParam(raw: string | null): BookProvider {
+  return raw === "openlibrary" || raw === "googlebooks" || raw === "openbd" ? raw : "kakao";
+}
+
+function parseShelfReadParam(raw: string | null): ShelfReadFilter {
+  return raw === "unread" || raw === "reading" || raw === "read" ? raw : "all";
+}
+
+function parseShelfOwnParam(raw: string | null): ShelfOwnershipFilter {
+  return raw === "owned" || raw === "wanted" || raw === "lent" ? raw : "all";
+}
+
+function escapeCsvVal(raw: string): string {
+  const safe = raw.replace(/\r?\n/g, " ");
+  return /[",]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+}
+
+function serializeBookshelfBomCsv(items: readonly CollectionItem[]): string {
+  const header = ["ISBN13", "Title", "Creator", "Publisher", "Volume", "Ownership", "ReadStatus", "Edition", "Notes"].join(",");
+  const rows = items.map((item) =>
+    [
+      item.isbn13,
+      item.title,
+      item.creator,
+      item.publisher,
+      item.volumeLabel,
+      item.ownershipStatus,
+      item.readStatus,
+      item.editionType,
+      item.notes,
+    ]
+      .map(escapeCsvVal)
+      .join(","),
+  );
+  return `\uFEFF${[header, ...rows].join("\n")}`;
+}
+
 function SearchCover({ resource }: { resource: CreatorResource }) {
   const [failed, setFailed] = useState(false);
-  // 표지가 없거나 불러오지 못하면 타이포 커버로 통일한다(판본 카드와 같은 폴백 규칙).
   if (resource.imageUrl && !failed) {
     return (
       <img
@@ -152,8 +191,13 @@ function isbn13Of(value: string | undefined): string {
 export function ComicLibraryPage() {
   const bt = useBilingual(SCOPE);
   const userId = useApp((state) => state.userId);
-  const [query, setQuery] = useState("");
-  const [provider, setProvider] = useState<BookProvider>("kakao");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
+  const [provider, setProvider] = useState<BookProvider>(() => parseProviderParam(searchParams.get("provider")));
+  const [shelfReadFilter, setShelfReadFilter] = useState<ShelfReadFilter>(() => parseShelfReadParam(searchParams.get("shelfRead")));
+  const [shelfOwnFilter, setShelfOwnFilter] = useState<ShelfOwnershipFilter>(() => parseShelfOwnParam(searchParams.get("shelfOwn")));
+  const [exportedCsv, setExportedCsv] = useState(false);
+
   const [searchResult, setSearchResult] = useState<ResourceSearchResult | null>(null);
   const [items, setItems] = useState<CollectionItem[]>([]);
   const [region, setRegion] = useState("");
@@ -162,6 +206,36 @@ export function ComicLibraryPage() {
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+
+  const syncShelfParams = (patch: {
+    readonly provider?: BookProvider;
+    readonly shelfRead?: ShelfReadFilter;
+    readonly shelfOwn?: ShelfOwnershipFilter;
+  }) => {
+    if (patch.provider !== undefined) setProvider(patch.provider);
+    if (patch.shelfRead !== undefined) setShelfReadFilter(patch.shelfRead);
+    if (patch.shelfOwn !== undefined) setShelfOwnFilter(patch.shelfOwn);
+    setExportedCsv(false);
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (patch.provider !== undefined) {
+          if (patch.provider !== "kakao") next.set("provider", patch.provider);
+          else next.delete("provider");
+        }
+        if (patch.shelfRead !== undefined) {
+          if (patch.shelfRead !== "all") next.set("shelfRead", patch.shelfRead);
+          else next.delete("shelfRead");
+        }
+        if (patch.shelfOwn !== undefined) {
+          if (patch.shelfOwn !== "all") next.set("shelfOwn", patch.shelfOwn);
+          else next.delete("shelfOwn");
+        }
+        return next;
+      },
+      { replace: true, preventScrollReset: true },
+    );
+  };
 
   const loadCollection = useCallback(async () => {
     if (!userId) return;
@@ -176,6 +250,42 @@ export function ComicLibraryPage() {
   useEffect(() => {
     void loadCollection();
   }, [loadCollection]);
+
+  const filteredShelfItems = useMemo(
+    () =>
+      items.filter((item) => {
+        if (shelfReadFilter !== "all" && item.readStatus !== shelfReadFilter) return false;
+        if (shelfOwnFilter !== "all" && item.ownershipStatus !== shelfOwnFilter) return false;
+        return true;
+      }),
+    [items, shelfReadFilter, shelfOwnFilter],
+  );
+
+  const shelfStats = useMemo(() => {
+    let ownedCount = 0;
+    let readCount = 0;
+    for (const item of items) {
+      if (item.ownershipStatus === "owned") ownedCount += 1;
+      if (item.readStatus === "read") readCount += 1;
+    }
+    return { totalCount: items.length, ownedCount, readCount };
+  }, [items]);
+
+  const handleExportShelfCsv = () => {
+    const csv = serializeBookshelfBomCsv(filteredShelfItems);
+    try {
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "toonstudio-comic-bookshelf.csv";
+      anchor.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      // JSDOM 미지원 환경 폴백
+    }
+    setExportedCsv(true);
+  };
 
   async function searchBooks() {
     const q = query.trim();
@@ -316,7 +426,12 @@ export function ComicLibraryPage() {
           <h2 className="text-xl font-black">{bt("만화 · 단행본 검색", "Search comics & books")}</h2>
         </div>
         <div className="mt-4 grid gap-3 md:grid-cols-[180px_1fr_auto]">
-          <select className={INPUT} value={provider} aria-label={bt("도서 검색 제공자", "Book search provider")} onChange={(event) => setProvider(event.target.value as BookProvider)}>
+          <select
+            className={INPUT}
+            value={provider}
+            aria-label={bt("도서 검색 제공자", "Book search provider")}
+            onChange={(event) => syncShelfParams({ provider: event.target.value as BookProvider })}
+          >
             <option value="kakao">{bt("카카오 도서 · 국내", "Kakao Books · Korea")}</option>
             <option value="openlibrary">{bt("Open Library · 글로벌", "Open Library · global")}</option>
             <option value="googlebooks">Google Books</option>
@@ -365,19 +480,97 @@ export function ComicLibraryPage() {
             <div className="flex items-center gap-2">
               <LibraryBig size={20} className="text-accent" aria-hidden="true" />
               <h2 className="text-xl font-black">{bt("내 책장", "My bookshelf")}</h2>
+              {items.length > 0 ? (
+                <span data-testid="comic-shelf-summary" className="ml-1 rounded-full border border-line bg-card px-2.5 py-0.5 font-mono text-xs tabular-nums text-fg-2">
+                  {bt(
+                    `총 ${shelfStats.totalCount}권 · 소장 ${shelfStats.ownedCount} · 완독 ${shelfStats.readCount}`,
+                    `${shelfStats.totalCount} total · ${shelfStats.ownedCount} owned · ${shelfStats.readCount} read`,
+                  )}
+                </span>
+              ) : null}
             </div>
             <p className="mt-2 text-sm text-fg-2">{bt("소장·읽음·대여·판본 상태를 계정에 저장해요.", "Ownership, reading, lending, and edition status saved to your account.")}</p>
           </div>
-          <label className="w-full max-w-xs text-xs font-bold text-fg-3">
-            {bt("도서관 지역코드 (선택)", "Library region code (optional)")}
-            <input className={`${INPUT} mt-1`} value={region} onChange={(event) => setRegion(event.target.value)} placeholder={bt("예: 11 (서울), 비우면 전체", "E.g. 11 (Seoul); blank = all")} />
-          </label>
+          <div className="flex flex-wrap items-end gap-2">
+            {items.length > 0 ? (
+              <button
+                type="button"
+                data-testid="comic-library-export-csv-btn"
+                onClick={handleExportShelfCsv}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 hover:bg-raised"
+              >
+                {exportedCsv ? <Check size={14} className="text-good" aria-hidden="true" /> : <Download size={14} aria-hidden="true" />}
+                <span>{exportedCsv ? bt("CSV 준비됨", "CSV ready") : bt("책장 CSV 내보내기", "Export shelf CSV")}</span>
+              </button>
+            ) : null}
+            <label className="w-full max-w-xs text-xs font-bold text-fg-3">
+              {bt("도서관 지역코드 (선택)", "Library region code (optional)")}
+              <input className={`${INPUT} mt-1`} value={region} onChange={(event) => setRegion(event.target.value)} placeholder={bt("예: 11 (서울), 비우면 전체", "E.g. 11 (Seoul); blank = all")} />
+            </label>
+          </div>
         </div>
+
+        {items.length > 0 ? (
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label={bt("읽음 상태 필터", "Filter by reading status")}>
+              {(
+                [
+                  ["all", bt("전체 읽음", "All reading")],
+                  ["unread", bt("미독", "Unread")],
+                  ["reading", bt("읽는 중", "Reading")],
+                  ["read", bt("읽음", "Read")],
+                ] as const
+              ).map(([val, label]) => (
+                <button
+                  key={val}
+                  type="button"
+                  aria-pressed={shelfReadFilter === val}
+                  data-testid={`comic-shelf-read-${val}`}
+                  onClick={() => syncShelfParams({ shelfRead: val })}
+                  className={
+                    shelfReadFilter === val
+                      ? "min-h-11 rounded-full border border-accent/55 bg-accent-soft px-3 text-xs font-semibold text-accent"
+                      : "min-h-11 rounded-full border border-line bg-card px-3 text-xs font-medium text-fg-2 hover:bg-raised"
+                  }
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label={bt("소장 구분 필터", "Filter by ownership")}>
+              {(
+                [
+                  ["all", bt("전체 소장", "All ownership")],
+                  ["owned", bt("소장", "Owned")],
+                  ["wanted", bt("구매 예정", "Want to buy")],
+                  ["lent", bt("빌려줌", "Lent out")],
+                ] as const
+              ).map(([val, label]) => (
+                <button
+                  key={val}
+                  type="button"
+                  aria-pressed={shelfOwnFilter === val}
+                  data-testid={`comic-shelf-own-${val}`}
+                  onClick={() => syncShelfParams({ shelfOwn: val })}
+                  className={
+                    shelfOwnFilter === val
+                      ? "min-h-11 rounded-full border border-accent/55 bg-accent-soft px-3 text-xs font-semibold text-accent"
+                      : "min-h-11 rounded-full border border-line bg-card px-3 text-xs font-medium text-fg-2 hover:bg-raised"
+                  }
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
         {!userId ? (
           <p className="mt-5 rounded-xl bg-raised p-4 text-sm text-fg-2">{bt("내 책장 저장은 로그인 후 사용할 수 있어요.", "Saving to your bookshelf needs sign-in.")}</p>
         ) : null}
         <div className="mt-5 space-y-4">
-          {items.map((item) => (
+          {filteredShelfItems.map((item) => (
             <article key={item.id} className="grid gap-4 rounded-2xl border border-line p-4 lg:grid-cols-[120px_1fr]">
               <div className="relative w-24 shrink-0 lg:w-full">
                 {item.coverUrl ? (

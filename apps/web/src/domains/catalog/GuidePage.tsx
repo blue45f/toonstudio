@@ -1,5 +1,5 @@
-import { Scale, Sigma, Gauge, ShieldCheck, ArrowRight, type LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { Scale, Sigma, Gauge, ShieldCheck, ArrowRight, Calculator, Check, Link2, type LucideIcon } from "lucide-react";
+import { useState, type ReactNode } from "react";
 
 import type { PlatformId } from "@/shared/lib/types";
 
@@ -8,21 +8,13 @@ import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav
 import { VisualStepGuide, type VisualStepGuideStep } from "@/shared/components/VisualStepGuide";
 import { PLATFORMS } from "@/shared/lib/platforms";
 import { RANK_AXES, PLATFORM_REACH_WEIGHT } from "@/shared/lib/ranking";
-import { useT } from "@/shared/lib/i18n";
+import { useI18n, useT } from "@/shared/lib/i18n";
 import Link from "@/shared/navigation/router-link";
 
-// guide.* 사전은 셸 번들에서 분리돼 이 모듈 평가 시점에 동기 등록된다.
 import "./guide-i18n";
 
 type TranslationResolver = ReturnType<typeof useT>;
 
-
-
-// 랭킹 산정 방식 공개 페이지(/guide) — 투명 산식을 사람이 읽을 수 있게 풀어 설명한다.
-// 산식·도달가중·축 목록은 lib/ranking.ts 의 단일 출처를 그대로 읽어와 코드와 어긋나지 않게 한다.
-// 표시 문구는 public/i18n/app/guide/{ko,en}.json 사전(guide.*)이 단일 출처다.
-
-/** 도식 다이어그램용 SVG 공통 값 */
 const INK = "var(--color-fg-2)";
 const ACCENT = "var(--color-accent)";
 
@@ -34,10 +26,8 @@ function BayesDiagram({ t }: { t: TranslationResolver }) {
           <path d="M 0 1 L 9 5 L 0 9 z" fill={ACCENT} />
         </marker>
       </defs>
-      {/* 사전 평균 */}
       <line x1="160" y1="18" x2="160" y2="122" stroke={ACCENT} strokeDasharray="5 4" strokeWidth="1.5" opacity="0.7" />
       <text x="160" y="14" textAnchor="middle" fontSize="11" fill={ACCENT}>{t("guide.diagram.bayes.prior")}</text>
-      {/* 축 */}
       <line x1="24" y1="122" x2="296" y2="122" stroke={INK} strokeWidth="1.5" />
       {[3, 4, 5].map((v) => {
         const x = 24 + ((v - 3) / 2) * 272;
@@ -48,13 +38,11 @@ function BayesDiagram({ t }: { t: TranslationResolver }) {
           </g>
         );
       })}
-      {/* 평가 3개 · 5.0 → 사전 평균 쪽으로 강하게 보정 (기본 사전값 C=4.0, m=800 기준 (4.0×800+5.0×3)/(800+3)≈4.00) */}
       <circle cx="296" cy="88" r="6" fill={ACCENT} />
       <text x="296" y="76" textAnchor="end" fontSize="11" fill={INK}>{t("guide.diagram.bayes.few")}</text>
       <path d="M 288 84 Q 230 40 170 78" fill="none" stroke={ACCENT} strokeWidth="1.8" strokeDasharray="4 3" markerEnd="url(#bayes-arrow)" />
       <circle cx="161" cy="88" r="5" fill="none" stroke={ACCENT} strokeWidth="2" />
       <text x="161" y="110" textAnchor="middle" fontSize="11" fill={INK}>{t("guide.diagram.bayes.fewResult")}</text>
-      {/* 평가 1만 개 · 4.6 → (4.0×800+4.6×10000)/(800+10000)≈4.56 */}
       <circle cx="242" cy="52" r="6" fill={INK} opacity="0.75" />
       <text x="242" y="40" textAnchor="middle" fontSize="11" fill={INK}>{t("guide.diagram.bayes.many")}</text>
       <text x="242" y="70" textAnchor="middle" fontSize="11" fill={ACCENT}>{t("guide.diagram.bayes.manyResult")}</text>
@@ -121,7 +109,6 @@ function TrustDiagram({ t }: { t: TranslationResolver }) {
   );
 }
 
-/** 단계 도식 + 산식 펼치기 — 다이어그램을 먼저 보여주고 산식은 details 로 접어둔다. */
 function PillarFigure({
   icon: Icon,
   sub,
@@ -209,23 +196,60 @@ function reachTierKey(w: number): string {
   return "guide.tier.small";
 }
 
+const VOTE_PRESETS = [10, 800, 10_000] as const;
+
 export function GuidePage() {
   const t = useT();
+  const lang = useI18n((state) => state.lang);
+  const isKo = lang.startsWith("ko");
+  const pickLang = (ko: string, en: string) => (isKo ? ko : en);
+
   const pillars = buildPillars(t);
-  // 도달 가중 표 — lib/ranking.ts 의 값을 그대로 읽어 내림차순 정렬.
   const reachRows = (Object.entries(PLATFORM_REACH_WEIGHT) as [PlatformId, number][])
     .map(([id, w]) => ({ id, w, p: PLATFORMS[id] }))
     .filter((r) => r.p)
     .sort((a, b) => b.w - a.w);
 
+  const [simPlatformId, setSimPlatformId] = useState<PlatformId>(
+    () => reachRows[0]?.id ?? ("naver-webtoon" as PlatformId),
+  );
+  const [simVotes, setSimVotes] = useState<number>(800);
+  const [simRawRating, setSimRawRating] = useState<number>(4.8);
+  const [simProvenance, setSimProvenance] = useState<"real" | "estimated">("real");
+  const [copiedUrl, setCopiedUrl] = useState(false);
+
+  const activeReachWeight = PLATFORM_REACH_WEIGHT[simPlatformId] ?? 1.0;
+  const trustFactor = simProvenance === "real" ? 1.05 : 0.79;
+  const bayesianRating = (4.0 * 800 + simRawRating * simVotes) / (800 + simVotes);
+  const calibratedIndex = Math.round(100 * (bayesianRating / 5.0) * activeReachWeight * trustFactor);
+
+  const handleCopyGuideUrl = async () => {
+    try {
+      await navigator.clipboard?.writeText(`${window.location.origin}/guide`);
+    } catch {
+      // 클립보드 미지원 환경 무시
+    }
+    setCopiedUrl(true);
+  };
+
   return (
     <Container size="prose" className="py-10 sm:py-14">
       <SiteContextualSubNav pathnameOverride="/guide" className="mb-5" />
-      {/* 헤더 — 첫 화면에서 이 페이지가 답하는 것과 규모, 다음 행동(랭킹 검산)을 먼저 세운다 */}
       <header>
-        <h1 className="text-pretty font-display text-3xl font-bold tracking-tight text-fg sm:text-4xl">
-          {t("guide.title")}
-        </h1>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <h1 className="text-pretty font-display text-3xl font-bold tracking-tight text-fg sm:text-4xl">
+            {t("guide.title")}
+          </h1>
+          <button
+            type="button"
+            data-testid="guide-copy-url-btn"
+            onClick={() => void handleCopyGuideUrl()}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-medium text-fg-2 hover:bg-raised"
+          >
+            {copiedUrl ? <Check size={13} className="text-good" aria-hidden="true" /> : <Link2 size={13} aria-hidden="true" />}
+            <span>{copiedUrl ? pickLang("안내 링크 복사됨", "Guide link copied") : pickLang("안내 링크 복사", "Copy guide link")}</span>
+          </button>
+        </div>
         <p className="mt-3 text-base leading-relaxed text-fg-2">
           {t("guide.lede")}
         </p>
@@ -273,7 +297,6 @@ export function GuidePage() {
         </div>
       </header>
 
-      {/* 정직성 원칙 */}
       <section id="guide-honesty" className="mt-8 scroll-mt-24 rounded-2xl border border-line bg-panel/40 p-5 sm:p-6">
         <h2 className="text-lg font-bold text-fg">
           {t("guide.honesty.title")}
@@ -286,7 +309,6 @@ export function GuidePage() {
         </p>
       </section>
 
-      {/* 4가지 핵심 장치 — VisualStepGuide 도식 다이어그램으로 전환 */}
       <div id="guide-how" className="scroll-mt-24">
         <VisualStepGuide
           className="mt-10"
@@ -308,7 +330,6 @@ export function GuidePage() {
         </p>
       </div>
 
-      {/* 도달 가중 표 */}
       <section id="guide-reach" className="mt-10 scroll-mt-24">
         <h2 className="text-xl font-bold tracking-tight text-fg">{t("guide.reach.title")}</h2>
         <p className="mt-1.5 text-sm leading-relaxed text-fg-2">
@@ -334,7 +355,6 @@ export function GuidePage() {
         </div>
       </section>
 
-      {/* 8개 랭킹 축 */}
       <section id="guide-axes" className="mt-10 scroll-mt-24">
         <h2 className="text-xl font-bold tracking-tight text-fg">{t("guide.axes.title")}</h2>
         <p className="mt-1.5 text-sm leading-relaxed text-fg-2">
@@ -343,9 +363,19 @@ export function GuidePage() {
         <ol className="mt-4 flex flex-col gap-2.5">
           {RANK_AXES.map((a) => (
             <li key={a.key} className="rounded-2xl border border-line bg-card/30 p-4">
-              <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-                <h3 className="font-bold text-fg">{t(`guide.axis.${a.key}.label`, a.label)}</h3>
-                <span className="text-[0.78rem] text-fg-3">{t(`guide.axis.${a.key}.desc`, a.desc)}</span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                  <h3 className="font-bold text-fg">{t(`guide.axis.${a.key}.label`, a.label)}</h3>
+                  <span className="text-[0.78rem] text-fg-3">{t(`guide.axis.${a.key}.desc`, a.desc)}</span>
+                </div>
+                <Link
+                  href={`/ranking?axis=${encodeURIComponent(a.key)}`}
+                  data-testid={`guide-axis-link-${a.key}`}
+                  className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-3 text-xs font-medium text-accent hover:border-accent/55"
+                >
+                  <span>{pickLang("이 축 랭킹 보기", "Open axis")}</span>
+                  <ArrowRight size={12} aria-hidden="true" />
+                </Link>
               </div>
               <code className="mt-2 block rounded-lg border border-line/70 bg-raised px-3 py-2 text-xs leading-relaxed text-fg-2">
                 {t(`guide.axis.${a.key}.formula`, a.formula)}
@@ -355,7 +385,6 @@ export function GuidePage() {
         </ol>
       </section>
 
-      {/* 워크드 예시 — 막대 비교 일러스트 */}
       <section id="guide-example" className="mt-10 scroll-mt-24 rounded-2xl border border-line bg-panel/40 p-5 sm:p-6">
         <h2 className="text-lg font-bold text-fg">{t("guide.example.title")}</h2>
         <p className="mt-2.5 text-sm leading-relaxed text-fg-2">
@@ -405,9 +434,107 @@ export function GuidePage() {
         <p className="mt-3 text-sm leading-relaxed text-fg-3">
           {t("guide.example.note")}
         </p>
+
+        <div
+          data-testid="guide-score-simulator"
+          className="mt-5 rounded-2xl border border-line bg-card p-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-sm font-bold text-fg">
+              <Calculator size={15} className="text-accent" aria-hidden="true" />
+              <span>{pickLang("대화형 보정 점수 검산기", "Interactive score simulator")}</span>
+            </span>
+            <span data-testid="guide-sim-output" className="font-mono text-xs font-semibold tabular-nums text-accent">
+              {pickLang(
+                `베이지안 ${bayesianRating.toFixed(2)}점 · 보정 지수 ${calibratedIndex}`,
+                `Bayesian ${bayesianRating.toFixed(2)} · Calibrated index ${calibratedIndex}`,
+              )}
+            </span>
+          </div>
+
+          <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
+            <label className="flex flex-col gap-1 text-xs text-fg-3">
+              <span>{pickLang("플랫폼 도달 가중", "Platform reach")}</span>
+              <select
+                data-testid="guide-sim-platform-select"
+                value={simPlatformId}
+                onChange={(e) => setSimPlatformId(e.target.value as PlatformId)}
+                className="min-h-11 rounded-xl border border-line bg-panel px-2.5 text-xs font-medium text-fg"
+              >
+                {reachRows.map((row) => (
+                  <option key={row.id} value={row.id}>
+                    {(isKo ? row.p.name : row.id)} (×{row.w.toFixed(2)})
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="flex flex-col gap-1 text-xs text-fg-3">
+              <span>{pickLang("원 별점 선택", "Raw rating")}</span>
+              <select
+                data-testid="guide-sim-rating-select"
+                value={String(simRawRating)}
+                onChange={(e) => setSimRawRating(Number(e.target.value))}
+                className="min-h-11 rounded-xl border border-line bg-panel px-2.5 text-xs font-medium text-fg"
+              >
+                {[3.6, 4.2, 4.6, 4.8, 5.0].map((val) => (
+                  <option key={val} value={String(val)}>
+                    ★ {val.toFixed(1)}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <div className="flex flex-col gap-1 text-xs text-fg-3">
+              <span>{pickLang("데이터 출처 신뢰", "Data provenance")}</span>
+              <div className="flex gap-1.5">
+                {(
+                  [
+                    ["real", pickLang("실측 (×1.05)", "Measured (×1.05)")],
+                    ["estimated", pickLang("추정 (×0.79)", "Estimated (×0.79)")],
+                  ] as const
+                ).map(([provId, label]) => (
+                  <button
+                    key={provId}
+                    type="button"
+                    aria-pressed={simProvenance === provId}
+                    data-testid={`guide-sim-prov-${provId}`}
+                    onClick={() => setSimProvenance(provId)}
+                    className={
+                      simProvenance === provId
+                        ? "min-h-11 flex-1 rounded-xl border border-accent/55 bg-accent-soft px-2 text-xs font-semibold text-accent"
+                        : "min-h-11 flex-1 rounded-xl border border-line bg-panel px-2 text-xs font-medium text-fg-2 hover:bg-raised"
+                    }
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+            <span className="text-xs text-fg-3">{pickLang("참여 평가 수:", "Vote count:")}</span>
+            {VOTE_PRESETS.map((v) => (
+              <button
+                key={v}
+                type="button"
+                aria-pressed={simVotes === v}
+                data-testid={`guide-sim-votes-${v}`}
+                onClick={() => setSimVotes(v)}
+                className={
+                  simVotes === v
+                    ? "min-h-11 rounded-full border border-accent/55 bg-accent-soft px-3 font-mono text-xs font-semibold tabular-nums text-accent"
+                    : "min-h-11 rounded-full border border-line bg-panel px-3 font-mono text-xs tabular-nums text-fg-2 hover:bg-raised"
+                }
+              >
+                {v.toLocaleString(isKo ? "ko-KR" : "en-US")}
+              </button>
+            ))}
+          </div>
+        </div>
       </section>
 
-      {/* CTA */}
       <div className="mt-10 flex flex-wrap gap-3">
         <Link
           href="/ranking"
@@ -419,7 +546,7 @@ export function GuidePage() {
           href="/studio/manual"
           className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-4 py-2.5 text-sm font-semibold text-fg transition-colors hover:border-accent/50 hover:bg-raised"
         >
-          창작 스튜디오 제작 매뉴얼 <ArrowRight size={15} />
+          {pickLang("창작 스튜디오 제작 매뉴얼", "Creator Studio Manual")} <ArrowRight size={15} />
         </Link>
         <Link
           href="/about"
