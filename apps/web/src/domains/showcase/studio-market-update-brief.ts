@@ -1,0 +1,370 @@
+/**
+ * 공개 릴리스 노트 스냅샷. 페이지를 열 때 외부 사이트를 다시 받지 않는다.
+ * 설계 문장은 모두 제안이며, 이 모듈은 그리기 기능을 추가하지 않는다.
+ * 확인일: 2026-12-05.
+ */
+
+export interface MarketBriefText {
+  readonly ko: string;
+  readonly en: string;
+}
+
+export interface MarketUpdateNote {
+  readonly id: string;
+  readonly version: string;
+  readonly releasedOn: string;
+  readonly sourceUrl: string;
+  readonly sourceLabel: MarketBriefText;
+  readonly highlights: readonly MarketBriefText[];
+}
+
+export interface MarketDesignResponse {
+  readonly id: string;
+  readonly title: MarketBriefText;
+  readonly detail: MarketBriefText;
+}
+
+export interface MarketUpdateProduct {
+  readonly id: string;
+  readonly name: string;
+  readonly notes: readonly MarketUpdateNote[];
+  readonly responses: readonly MarketDesignResponse[];
+}
+
+export const MARKET_UPDATE_REVIEWED_ON = "2026-12-05";
+
+export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
+  {
+    id: "clip-studio-paint",
+    name: "Clip Studio Paint",
+    notes: [
+      {
+        id: "csp-5-2-1",
+        version: "5.2.1",
+        releasedOn: "2026-12-04",
+        sourceUrl: "https://www.clipstudio.net/en/dl/release_note/latest/",
+        sourceLabel: {
+          ko: "Clip Studio Paint 릴리스 노트",
+          en: "Clip Studio Paint release notes",
+        },
+        highlights: [
+          {
+            ko: "Windows, macOS, iPad, iPhone, Android에 같은 날 나왔다. 연간·월간 플랜과 Update Pass 사용자가 받는 패치다.",
+            en: "Shipped the same day for Windows, macOS, iPad, iPhone, and Android. It is a patch for annual, monthly, and Update Pass plans.",
+          },
+          {
+            ko: "3D 두상의 크기를 바꾼 뒤 5.1.7 이전에 저장한 캔버스를 다시 열 수 있다.",
+            en: "Canvases saved in 5.1.7 or earlier, after a 3D head model was rescaled, now open.",
+          },
+        ],
+      },
+      {
+        id: "csp-5-2-0",
+        version: "5.2.0",
+        releasedOn: "2026-12-01",
+        sourceUrl: "https://www.clipstudio.net/en/dl/release_note/latest/",
+        sourceLabel: {
+          ko: "2026년 12월 패치 노트 (5.2.0)",
+          en: "December 2026 patch notes (5.2.0)",
+        },
+        highlights: [
+          {
+            ko: "3D 두상에 직접 칠할 수 있고, 얼굴 부위 가이드를 켤 수 있다.",
+            en: "You can paint on 3D head models and turn on guides for areas of the face.",
+          },
+          {
+            ko: "3D 손 모델을 여러 개 고르면 형태와 포즈를 같이 바꿀 수 있다. 손 모델을 드로잉 피규어에 놓으면 손이 교체된다.",
+            en: "Selected 3D hand models can change shape and pose together. Dropping a hand model onto a drawing figure replaces the hands.",
+          },
+          {
+            ko: "3D 소재의 표면 색과 텍스처를 고치고, 조합을 저장해 전환할 수 있다.",
+            en: "Surface color and texture of 3D materials can be edited, saved, and switched.",
+          },
+          {
+            ko: "합성 모드 목록 위에 포인터를 올리면 캔버스에서 결과가 바로 보인다.",
+            en: "Hovering a blend mode previews that mode on the canvas.",
+          },
+          {
+            ko: "태블릿·휴대폰 단순 모드에 텍스트, 레이어 복사/붙여넣기, 애니메이션 프레임 속도 변경이 들어갔다. 애니메이션 셀 복제와 트랙 간 레이어 복사도 추가됐다.",
+            en: "Simple Mode on tablet and phone gained text, layer copy and paste, and animation frame rate. Cel duplicate and cross-track layer copy were added.",
+          },
+          {
+            ko: "테두리 효과나 키프레임이 없는 레이어 폴더의 표시, 확대, 이동, 단일 레이어 보내기가 빨라졌다. Android는 운영체제 클립보드의 이미지를 캔버스에 붙일 수 있다.",
+            en: "Layer folders without a border effect or keyframes render faster for show, hide, zoom, move, and single-layer export. Android can paste an image from the OS clipboard.",
+          },
+        ],
+      },
+    ],
+    responses: [
+      {
+        id: "head-paint-guides",
+        title: {
+          ko: "3D 두상 칠하기와 얼굴 가이드",
+          en: "Paint on a 3D head, with face guides",
+        },
+        detail: {
+          ko: "두상 표면에 칠하고 눈·코·입 영역을 가이드로 보여주는 방향이다. 5.2.1이 고친 것은 예전 파일의 두상 스케일이므로, 저장 호환을 같이 설계해야 한다.",
+          en: "Paint on the head surface and show eye, nose, and mouth regions as guides. The 5.2.1 fix is about older files with a rescaled head, so file compatibility belongs in the same design.",
+        },
+      },
+      {
+        id: "blend-hover-preview",
+        title: {
+          ko: "합성 모드를 고르는 동안 미리보기",
+          en: "Preview a blend mode while choosing it",
+        },
+        detail: {
+          ko: "목록 항목 위에 포인터가 있는 동안만 캔버스 합성을 바꾸고, 떠나면 원래 모드로 돌아간다.",
+          en: "While the pointer is on a list item, show that blend on the canvas. Leaving the item restores the previous mode.",
+        },
+      },
+      {
+        id: "hands-together",
+        title: {
+          ko: "여러 손 포즈를 한 번에",
+          en: "Pose several hands at once",
+        },
+        detail: {
+          ko: "선택된 손 모델의 형태를 같이 맞추는 방향이다. 한 손만 고치는 현재 흐름과 나란히 두고, 선택 범위가 분명할 때만 적용한다.",
+          en: "Match the shape of every selected hand model together. Keep the one-hand flow, and apply the group edit only when the selection is explicit.",
+        },
+      },
+    ],
+  },
+  {
+    id: "krita",
+    name: "Krita",
+    notes: [
+      {
+        id: "krita-5-3-5",
+        version: "5.3.5",
+        releasedOn: "2026-11-25",
+        sourceUrl: "https://krita.org/en/posts/2026/krita-5.3.5-released/",
+        sourceLabel: {
+          ko: "Krita 5.3.5 발표",
+          en: "Krita 5.3.5 announcement",
+        },
+        highlights: [
+          {
+            ko: "버그 수정 릴리스다. 앱이 두 번 떠서 브러시와 메뉴가 빠지던 문제, Qt 6와 Wayland의 창·툴팁 문제를 고쳤다.",
+            en: "A bugfix release. It fixes a double launch that dropped brushes and menu items, plus Qt 6 and Wayland window and tooltip issues.",
+          },
+          {
+            ko: "발표문은 5.3.5를 작업용으로 보고, Qt 6로 옮긴 6.0.5는 더 실험적이라고 적는다.",
+            en: "The announcement calls 5.3.5 suitable for production work and describes the Qt 6 line, 6.0.5, as more experimental.",
+          },
+        ],
+      },
+      {
+        id: "krita-5-3-0",
+        version: "5.3.0",
+        releasedOn: "2026-03-24",
+        sourceUrl: "https://krita.org/en/release-notes/krita-5-3-release-notes/",
+        sourceLabel: {
+          ko: "Krita 5.3 릴리스 노트",
+          en: "Krita 5.3 release notes",
+        },
+        highlights: [
+          {
+            ko: "글자를 캔버스 위에서 고친다. 영역 안 줄바꿈, 경로를 따라가는 글, 글리프 팔레트가 있다.",
+            en: "Text is edited on the canvas, with wrapped text, text on a path, and a glyph palette.",
+          },
+          {
+            ko: "벡터 오브젝트를 나누고 합치는 만화 칸 편집 도구, 채우기 틈 메우기, 획 속도에 따라 보정을 줄이는 설정이 추가됐다.",
+            en: "A comic panel tool splits and merges vector objects. Fill-tool gap closing and smoothing that eases off with stroke speed were added.",
+          },
+        ],
+      },
+    ],
+    responses: [
+      {
+        id: "on-canvas-text",
+        title: {
+          ko: "캔버스 위 글자와 글리프",
+          en: "On-canvas text and glyphs",
+        },
+        detail: {
+          ko: "말풍선 밖 본문도 캔버스에서 고치고, 한글·한자 대체 글리프를 고르는 방향을 기존 텍스트 도구와 대조한다.",
+          en: "Compare an on-canvas text edit, including alternate glyphs for Hangul and Han, with the text tool we already have.",
+        },
+      },
+      {
+        id: "panel-split",
+        title: {
+          ko: "칸 나누기·합치기 대조",
+          en: "Compare panel split and merge",
+        },
+        detail: {
+          ko: "벡터 칸을 나누고 합치는 공개 도구를 우리 칸 편집 옆에 두고, 없는 동작만 설계 후보로 남긴다.",
+          en: "Place their vector panel split and merge next to our panel editing, and keep only the missing actions as design candidates.",
+        },
+      },
+    ],
+  },
+  {
+    id: "ibis-paint",
+    name: "ibisPaint",
+    notes: [
+      {
+        id: "ibis-14-1-0",
+        version: "14.1.0",
+        releasedOn: "2026-09-07",
+        sourceUrl: "https://ibispaint.com/information.jsp?newsID=303340270",
+        sourceLabel: {
+          ko: "ibisPaint 14.1.0 안내",
+          en: "ibisPaint 14.1.0 notice",
+        },
+        highlights: [
+          {
+            ko: "브러시마다 안정화와 페이드를 따로 둔다. 실시간 안정화는 Constant와 Fast Strokes 두 가지다.",
+            en: "Stabilizer and fade can be set per brush. Real-time stabilization has Constant and Fast Strokes modes.",
+          },
+          {
+            ko: "3D 소재를 놓는 3D 레이어, 자유 곡선을 직선·베지어로 고치는 Smart Shapes, 고른 레이어만 보이는 Solo Mode가 추가됐다.",
+            en: "A 3D layer places 3D materials. Smart Shapes corrects freehand marks into lines and Bezier curves. Solo Mode shows only the chosen layer.",
+          },
+          {
+            ko: "애니메이션에 소리를 넣을 수 있다. Smart Credits라는 포인트 과금은 이 브리프의 설계 대상이 아니다.",
+            en: "Animation can include audio. Their Smart Credits point charge is outside this brief.",
+          },
+        ],
+      },
+      {
+        id: "ibis-14-1-7",
+        version: "14.1.7",
+        releasedOn: "2026-11-24",
+        sourceUrl: "https://ibispaint.com/historyAndRights.jsp?newsID=318295142",
+        sourceLabel: {
+          ko: "ibisPaint 14.1.7 이력",
+          en: "ibisPaint 14.1.7 history",
+        },
+        highlights: [
+          {
+            ko: "iPhone·iPad용 14.1.7은 구매 화면의 약관 링크, 자동 갱신 문구, 추적 권한 요청 시점만 바꿨다. 그리기 기능 추가는 없다.",
+            en: "The iPhone and iPad 14.1.7 build only changes purchase-screen legal links, auto-renewal wording, and when tracking permission is requested. It adds no drawing feature.",
+          },
+        ],
+      },
+    ],
+    responses: [
+      {
+        id: "per-brush-stabilizer",
+        title: {
+          ko: "브러시마다 다른 안정화",
+          en: "A different stabilizer per brush",
+        },
+        detail: {
+          ko: "일정한 보정과 빠른 획에서 보정을 줄이는 모드를 브러시 설정에 둔다. 전역 안정화는 유지한다.",
+          en: "Keep the global stabilizer, and add a per-brush choice between steady correction and less correction on fast strokes.",
+        },
+      },
+      {
+        id: "solo-layer",
+        title: {
+          ko: "고른 레이어만 보기",
+          en: "Show only the selected layer",
+        },
+        detail: {
+          ko: "한 레이어만 캔버스에 보이게 했다가, 끄면 이전 표시 상태로 돌아간다.",
+          en: "Show one layer on the canvas, then restore the previous visibility when the mode is turned off.",
+        },
+      },
+    ],
+  },
+  {
+    id: "photoshop",
+    name: "Photoshop",
+    notes: [
+      {
+        id: "photoshop-28",
+        version: "28.0",
+        releasedOn: "2026-11-10",
+        sourceUrl: "https://helpx.adobe.com/photoshop/desktop/whats-new/photoshop-on-desktop-release-notes.html",
+        sourceLabel: {
+          ko: "Photoshop 데스크톱 릴리스 노트",
+          en: "Photoshop desktop release notes",
+        },
+        highlights: [
+          {
+            ko: "2026년 11월 데스크톱 28.0이다. 문서의 마지막 수정일은 2026-11-10이다.",
+            en: "Desktop version 28.0, November 2026. The notes were last updated on 2026-11-10.",
+          },
+          {
+            ko: "Relight로 사진의 빛을 더하고, Quick Compare로 원본과 편집을 나란히 본다. 생성형 재스타일, 제거, 업스케일, 재구성도 같은 노트에 있다.",
+            en: "Relight adds light to a photo. Quick Compare shows the original and the edit together. The same notes also list generative restyle, remove, upscale, and recompose.",
+          },
+          {
+            ko: "글자 스타일을 다른 글 블록에 복사하고, 동적 텍스트를 켜고 꺼도 글자 속성이 남는다.",
+            en: "Character styles can be copied onto another text block, and character attributes survive toggling dynamic text.",
+          },
+        ],
+      },
+    ],
+    responses: [
+      {
+        id: "quick-compare",
+        title: {
+          ko: "보정 전과 후를 한 화면에서",
+          en: "Before and after on one screen",
+        },
+        detail: {
+          ko: "로컬 보정 레이어의 적용 전과 후를 가르거나 바꿔 보는 방향만 제안한다. 클라우드 생성형 편집은 이 브리프의 설계 대상이 아니다.",
+          en: "The proposal is only a local before-and-after split for adjustment layers. Cloud generative editing is outside this brief.",
+        },
+      },
+    ],
+  },
+  {
+    id: "procreate",
+    name: "Procreate",
+    notes: [
+      {
+        id: "procreate-5-4",
+        version: "5.4",
+        releasedOn: "2025-09-11",
+        sourceUrl: "https://help.procreate.com/articles/Ls9oMu-procreate-5-4-update-at-a-glance",
+        sourceLabel: {
+          ko: "Procreate 5.4 핸드북",
+          en: "Procreate 5.4 handbook",
+        },
+        highlights: [
+          {
+            ko: "기능 단위의 최신 공개 설명은 5.4 핸드북이다. App Store 버전 이력은 5.4를 2025-09-11로 적는다.",
+            en: "The latest public feature write-up is the 5.4 handbook. The App Store version history lists 5.4 on 2025-09-11.",
+          },
+          {
+            ko: "브러시 라이브러리, 검색, 180개 새 브러시, 획 간격·둥글기 흔들림, 브러시별 필압 곡선, 알파 한계값이 추가됐다.",
+            en: "Brush libraries, search, 180 new brushes, spacing and roundness jitter, a per-brush pressure graph, and an alpha threshold were added.",
+          },
+          {
+            ko: "2026-12-05에 본 App Store 목록은 빌드 5.4.15를 Nov 9로만 적고 연도는 없다. 그래서 기능 설명은 5.4에 둔다.",
+            en: "The App Store listing checked on 2026-12-05 shows build 5.4.15 as Nov 9 with no year. Feature notes stay on 5.4.",
+          },
+        ],
+      },
+    ],
+    responses: [
+      {
+        id: "brush-library-search",
+        title: {
+          ko: "브러시 검색과 획 흔들림",
+          en: "Brush search and stroke jitter",
+        },
+        detail: {
+          ko: "라이브러리 검색, 획을 따라 찍히는 간격의 흔들림, 브러시마다 다른 필압 곡선을 기존 브러시 스튜디오와 대조한다.",
+          en: "Compare library search, spacing jitter along the stroke, and a per-brush pressure curve with the brush studio we already have.",
+        },
+      },
+    ],
+  },
+];
+
+export function getMarketUpdateProduct(productId: string): MarketUpdateProduct {
+  const found = MARKET_UPDATE_PRODUCTS.find((product) => product.id === productId);
+  if (found) return found;
+  const fallback = MARKET_UPDATE_PRODUCTS[0];
+  if (!fallback) {
+    throw new Error("공개 업데이트 브리프에 제품이 없습니다.");
+  }
+  return fallback;
+}
