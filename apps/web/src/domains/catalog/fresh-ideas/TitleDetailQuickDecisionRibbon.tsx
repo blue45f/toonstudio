@@ -6,7 +6,7 @@
  */
 
 import { ArrowRight, ArrowUpRight, BookOpen, Clapperboard, Clock, Layers } from "lucide-react";
-import { useMemo, useState, type CSSProperties } from "react";
+import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type { ThreeCutRemixBlueprint } from "@/shared/lib/title-to-three-cut-remix-bridge";
@@ -36,6 +36,7 @@ export function TitleDetailQuickDecisionRibbon({
   remixBlueprint,
 }: TitleDetailQuickDecisionRibbonProps) {
   const bt = useBilingual("TitleDetailQuickDecisionRibbon");
+  const paceBtnRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const model = useMemo(
     () =>
       buildTitleQuickDecision({
@@ -57,6 +58,22 @@ export function TitleDetailQuickDecisionRibbon({
     paceOverride?.slug === title.slug ? paceOverride.paceId : model.recommendedPaceId;
   const activePlan =
     model.pacePlans.find((plan) => plan.id === activePaceId) ?? model.pacePlans[0];
+
+  const handlePaceKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const total: number = model.pacePlans.length;
+    if (total === 0) return;
+    let nextIdx: number | null = null;
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") nextIdx = (index + 1) % total;
+    else if (event.key === "ArrowLeft" || event.key === "ArrowUp") nextIdx = (index - 1 + total) % total;
+    else if (event.key === "Home") nextIdx = 0;
+    else if (event.key === "End") nextIdx = total - 1;
+    if (nextIdx === null) return;
+    event.preventDefault();
+    const nextPlan = model.pacePlans[nextIdx];
+    if (!nextPlan) return;
+    setPaceOverride({ slug: title.slug, paceId: nextPlan.id });
+    paceBtnRefs.current[nextIdx]?.focus();
+  };
 
   const freeBadgeTone =
     model.freeEntryKind === "free" || model.freeEntryKind === "wait-free"
@@ -112,15 +129,19 @@ export function TitleDetailQuickDecisionRibbon({
               aria-label={bt("추천 읽기 페이스 선택", "Choose reading pace")}
               className="flex flex-wrap items-center gap-2"
             >
-              {model.pacePlans.map((plan) => {
+              {model.pacePlans.map((plan, idx) => {
                 const pressed = plan.id === activePaceId;
                 return (
                   <button
                     key={plan.id}
+                    ref={(el) => {
+                      paceBtnRefs.current[idx] = el;
+                    }}
                     type="button"
                     data-testid={`title-pace-option-${plan.id}`}
                     aria-pressed={pressed}
                     onClick={() => setPaceOverride({ slug: title.slug, paceId: plan.id })}
+                    onKeyDown={(event) => handlePaceKeyDown(event, idx)}
                     style={{
                       "--w4-tone": plan.id === "commute-10m" ? "var(--color-cool)" : "var(--color-accent)",
                     } as CSSProperties}

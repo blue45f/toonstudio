@@ -44,6 +44,8 @@ export interface RevenueSourceSummary {
   readonly count: number;
 }
 
+export type RevenueSourceBucket = Pick<RevenueSourceSummary, "sourceId" | "amount" | "count">;
+
 export interface RevenuePeriod {
   readonly from: string;
   readonly to: string;
