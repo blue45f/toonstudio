@@ -340,8 +340,8 @@ describe("studio-vello-viewport-runtime-bridge", () => {
 
   it("omits vertical grid guides when the rectangular grid keeps only horizontal lines", () => {
     const guides = adaptViewportToolLayersToPhase1State(makeToolLayersSlice({ gridAxis: "horizontal" })).guides ?? [];
-    expect(guides.some((guide) => guide.id.startsWith("grid-v-"))).toBe(false);
-    expect(guides.some((guide) => guide.id.startsWith("grid-h-"))).toBe(true);
+    expect(guides.some((guide) => guide.id?.startsWith("grid-v-"))).toBe(false);
+    expect(guides.some((guide) => guide.id?.startsWith("grid-h-"))).toBe(true);
     expect(guides.some((guide) => guide.id === "user-guide-ug-1")).toBe(true);
   });
 });

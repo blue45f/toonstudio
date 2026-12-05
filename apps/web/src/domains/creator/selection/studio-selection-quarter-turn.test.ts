@@ -9,12 +9,10 @@ describe("planStudioSelectionQuarterTurn", () => {
       id: "stroke",
       type: "draw",
       points: [0, 0, 10, 0],
-      x: 0,
-      y: 0,
+      stroke: "#111111",
       strokeWidth: 2,
-      brushId: "pen",
-      color: "#111111",
-    } as DrawEl;
+      brush: "pen",
+    };
     const image: ImageEl = {
       id: "image",
       type: "image",
@@ -24,7 +22,7 @@ describe("planStudioSelectionQuarterTurn", () => {
       height: 10,
       rotation: 0,
       src: "",
-    } as ImageEl;
+    };
     const idle: ImageEl = { ...image, id: "idle", x: 100, y: 100 };
     const next = planStudioSelectionQuarterTurn([stroke, image, idle], ["stroke", "image"]);
     const turnedStroke = next?.find((element) => element.id === "stroke");
@@ -46,12 +44,10 @@ describe("planStudioSelectionQuarterTurn", () => {
       id: "stroke",
       type: "draw",
       points: [0, 0, 0, 10],
-      x: 0,
-      y: 0,
+      stroke: "#111111",
       strokeWidth: 2,
-      brushId: "pen",
-      color: "#111111",
-    } as DrawEl;
+      brush: "pen",
+    };
     const next = planStudioSelectionShear([stroke], ["stroke"], 15);
     const turned = next?.[0];
     expect(turned?.type).toBe("draw");

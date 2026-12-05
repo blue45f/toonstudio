@@ -19,6 +19,7 @@ import {
 import { readStudioGuideColor, studioGuideColorStroke, subscribeStudioGuideColor } from "./studio-guide-color";
 import { drawStudioRectGridCadence, readStudioRectGridAxis, subscribeStudioRectGridAxis } from "./studio-rect-grid-axis";
 
+import type { StudioBrushSymmetrySpec } from "../brush/studio-brush-symmetry";
 import type { StudioAdvancedRuler, StudioAdvancedRulerDocument } from "../studio-advanced-ruler-document";
 import type { SharedGutterSegment } from "../studio-frame-folder";
 import type { IsometricGridConfig } from "../studio-isometric-grid";
@@ -131,13 +132,7 @@ export interface StudioUserGuide {
   pos: number;
 }
 
-export type StudioCanvasSymmetryType =
-  | "none"
-  | "vertical"
-  | "horizontal"
-  | "radial"
-  | "kaleidoscope"
-  | "silk";
+export type StudioCanvasSymmetryType = StudioBrushSymmetrySpec["type"];
 
 export interface StudioCanvasGuideOverlayLayersProps {
   isExporting: boolean;
@@ -544,7 +539,8 @@ export function StudioCanvasGuideOverlayLayers({
         </Layer>
       )}
 
-      {drawingMode && symmetryType !== "none" && (
+      {/* Interval repeats by a fixed horizontal offset; it has no draggable symmetry axis. */}
+      {drawingMode && symmetryType !== "none" && symmetryType !== "interval" && (
         <Layer>
           {symmetryType === "vertical" && (
             <>

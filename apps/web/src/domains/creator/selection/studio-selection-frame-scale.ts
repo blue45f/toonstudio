@@ -58,7 +58,7 @@ export function scaleSelectionAlongFrame(
   angleDeg: number,
   opts?: { aspect?: number },
 ): PixelSelection | null {
-  if (!isSelectionUsable(sel)) return null;
+  if (!sel || !isSelectionUsable(sel)) return null;
   const sx = Number.isFinite(scaleX) ? Math.min(8, Math.max(0.05, scaleX)) : 1;
   const sy = Number.isFinite(scaleY) ? Math.min(8, Math.max(0.05, scaleY)) : 1;
   if (sx === 1 && sy === 1) return sel;

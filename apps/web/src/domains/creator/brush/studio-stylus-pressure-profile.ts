@@ -125,7 +125,7 @@ function normalizePressurePoints(value: unknown): readonly StudioStylusPressureP
     .filter((point): point is { input: number; output: number; corner: boolean } => point !== null)
     .sort((left, right) => left.input - right.input);
 
-  const deduplicated: Array<{ input: number; output: number }> = [];
+  const deduplicated: typeof interior = [];
   for (const point of interior) {
     const previous = deduplicated.at(-1);
     if (previous && point.input - previous.input < MIN_POINT_DISTANCE) {

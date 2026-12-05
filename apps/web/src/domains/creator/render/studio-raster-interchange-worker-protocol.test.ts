@@ -104,6 +104,18 @@ describe("studio raster interchange Worker response protocol", () => {
     ).toBeNull();
   });
 
+  it("accepts encoded Radiance bytes only with Radiance metadata", () => {
+    const encoded = encodeStudioRasterInterchange("hdr", BITMAP);
+    expect(parseStudioRasterInterchangeWorkerResponse(encodeSuccess({ result: encoded })))
+      .toMatchObject({
+        type: "studio-raster-interchange/encode-success",
+        result: { extension: ".hdr", mimeType: "image/vnd.radiance" },
+      });
+    expect(parseStudioRasterInterchangeWorkerResponse(encodeSuccess({
+      result: { ...encoded, mimeType: "image/tiff" },
+    }))).toBeNull();
+  });
+
   it("rejects malformed dimensions, pixel counts and RGBA byte lengths", () => {
     expect(
       parseStudioRasterInterchangeWorkerResponse(decodeSuccess()),

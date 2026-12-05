@@ -304,16 +304,19 @@ export async function createStudioFirstPartyRasterConformanceEvidence(
   providers: readonly StudioCodecProvider[] =
     STUDIO_FIRST_PARTY_RASTER_CODEC_PROVIDERS,
 ): Promise<StudioFirstPartyRasterConformanceBundle> {
-  if (!STUDIO_FIRST_PARTY_RASTER_CODEC_FORMATS.includes(format)) {
+  const certifiedFormat = STUDIO_FIRST_PARTY_RASTER_CODEC_FORMATS.find(
+    (candidate) => candidate === format,
+  );
+  if (certifiedFormat === undefined) {
     throw new StudioFirstPartyRasterConformanceError(
       "PROVIDER_NOT_FOUND",
       "Raster format is outside the first-party conformance profile.",
     );
   }
-  const provider = providerFor(format, providers);
+  const provider = providerFor(certifiedFormat, providers);
   const cases = await Promise.all(
     CONFORMANCE_VECTORS.map((vector) =>
-      runCase(provider, format, vector),
+      runCase(provider, certifiedFormat, vector),
     ),
   );
   const evidence: StudioFirstPartyRasterConformanceEvidence = Object.freeze({

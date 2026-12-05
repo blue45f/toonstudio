@@ -40,7 +40,7 @@ export function StudioRadianceExportButton({ src }: { readonly src: string }) {
           setError(null);
           void radianceBytesForImage(src)
             .then((bytes) => {
-              const blob = new Blob([bytes], { type: "image/vnd.radiance" });
+              const blob = new Blob([new Uint8Array(bytes)], { type: "image/vnd.radiance" });
               const url = URL.createObjectURL(blob);
               const link = document.createElement("a");
               link.href = url;

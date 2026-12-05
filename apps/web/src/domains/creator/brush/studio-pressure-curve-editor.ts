@@ -108,7 +108,7 @@ export function normalizeStudioPressureCurvePoints(
     }))
     .sort((left, right) => left.input - right.input);
 
-  const spaced: Array<{ input: number; output: number }> = [];
+  const spaced: Array<{ input: number; output: number; corner?: boolean }> = [];
   for (const point of interior) {
     const previous = spaced.at(-1);
     if (previous && point.input - previous.input < STUDIO_PRESSURE_CURVE_MIN_POINT_DISTANCE) {

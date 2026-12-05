@@ -14529,8 +14529,6 @@ const puppetWarpArmed =
         finishPolyLassoSession,
         fitCanvasToWidth,
         flipSelected,
-        rotateSelectedQuarter,
-        shearSelected,
         groupResizeRef,
         groupSelectedElements,
         groups,
@@ -21532,7 +21530,7 @@ function clearSelectionForEdit() {
     ...buildStudioCanvasViewportRestHandlers({
       appSettingsRef, persistAppSettings, reanchorStudioCommentPin,
       forwarded: {
-        acknowledgeAiNotice, alignSelected, zoomToSelection, flipSelected, rotateSelectedQuarter, shearSelected,
+        acknowledgeAiNotice, alignSelected, zoomToSelection, flipSelected,
         applyAdvancedFillPreview, applyBuiltInBrushPreset, applyDialogueReplacePlan,
         importDialogueInterchange, applyTranslationDraft, cancelAdvancedFillPreview,
         cancelAiNotice, cancelEditText, captureAnimFrame, captureTimelineKeyframe,

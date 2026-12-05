@@ -92,6 +92,7 @@ const FORMAT_METADATA = Object.freeze({
   }),
   qoi: Object.freeze({ extension: ".qoi", mimeType: "image/qoi" }),
   tiff: Object.freeze({ extension: ".tiff", mimeType: "image/tiff" }),
+  hdr: Object.freeze({ extension: ".hdr", mimeType: "image/vnd.radiance" }),
 } satisfies Readonly<
   Record<
     StudioRasterInterchangeFormat,

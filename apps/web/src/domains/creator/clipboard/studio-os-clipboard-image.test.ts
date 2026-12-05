@@ -9,10 +9,11 @@ function clipboardWith(items: ClipboardItem[]): Pick<Clipboard, "read"> {
 describe("readOsClipboardImageFile", () => {
   it("운영체제 클립보드의 PNG를 캔버스에 붙일 파일로 돌려준다", async () => {
     const blob = new Blob([Uint8Array.from([1, 2, 3])], { type: "image/png" });
-    const item = {
+    const item: ClipboardItem = {
+      presentationStyle: "unspecified",
       types: ["image/png"],
       getType: async () => blob,
-    } as ClipboardItem;
+    };
     const result = await readOsClipboardImageFile(clipboardWith([item]));
     expect(result.ok).toBe(true);
     if (!result.ok) return;

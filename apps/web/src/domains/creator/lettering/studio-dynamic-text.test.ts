@@ -11,6 +11,7 @@ describe("toggleDynamicText", () => {
       fill: "#222222",
       fontStyle: "bold" as const,
       letterSpacing: 0.5,
+      dynamicText: false,
     };
     const enabled = toggleDynamicText(source);
     expect(enabled.dynamicText).toBe(true);
