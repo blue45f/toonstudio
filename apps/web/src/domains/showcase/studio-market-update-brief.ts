@@ -248,13 +248,14 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
       },
       {
         id: "on-canvas-text",
+        live: true,
         title: {
           ko: "캔버스 위에서 글자 고치기",
           en: "Edit text directly on the canvas",
         },
         detail: {
-          ko: "글자를 캔버스 위에서 바로 고치는 일은 아직 제안이다. 상자 줄바꿈과 글자 모양 순환은 조판 패널에 있다.",
-          en: "Editing the words directly on the canvas is still a proposal. Box wrapping and the glyph cycle live in the type panel.",
+          ko: "글자·말풍선·스티커를 고르면 입력 칸이 그 글자 위에 붙는다. 확대해도 캐럿은 글자 위치에 남는다.",
+          en: "Choosing text, a bubble, or a sticker puts the editor on those glyphs. The caret stays on the letters when the canvas is zoomed.",
         },
       },
       {
