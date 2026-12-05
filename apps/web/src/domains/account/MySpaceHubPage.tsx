@@ -7,14 +7,17 @@ import {
   BellRing,
   BookOpen,
   ChartColumn,
+  Check,
   Clock3,
   Coins,
   Crown,
+  FileSpreadsheet,
   Film,
   Images,
   KeyRound,
   Layers,
   Library,
+  Link2,
   Mail,
   PlayCircle,
   Search,
@@ -23,7 +26,7 @@ import {
   UserRound,
   Users,
 } from "lucide-react";
-import { useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
@@ -60,6 +63,43 @@ function isMySpaceCategory(value: string): value is MySpaceCategory {
   return (VALID_CATEGORIES as readonly string[]).includes(value);
 }
 
+export interface MySpaceSummaryCsvInput {
+  exportedAt: string;
+  roleFilter: string;
+  searchQuery: string;
+  readsCount: number;
+  ratingsCount: number;
+  collectionsCount: number;
+  recentEntries: ReadonlyArray<{ id: string; href: string; visitedAt: number }>;
+  destinations: ReadonlyArray<readonly [string, string, string, string]>;
+}
+
+export function escapeMySpaceCsvCell(raw: string): string {
+  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+}
+
+export function buildMySpaceSummaryCsv(input: MySpaceSummaryCsvInput): string {
+  const rows: string[][] = [
+    ["section", "key", "value", "detail"],
+    ["meta", "exportedAt", input.exportedAt, "ISO-8601"],
+    ["filter", "role", input.roleFilter, input.searchQuery],
+    ["activity", "readsCount", String(input.readsCount), ""],
+    ["activity", "ratingsCount", String(input.ratingsCount), ""],
+    ["activity", "collectionsCount", String(input.collectionsCount), ""],
+  ];
+  for (const entry of input.recentEntries) {
+    const visitedIso = Number.isFinite(entry.visitedAt) && entry.visitedAt > 0
+      ? new Date(entry.visitedAt).toISOString()
+      : "";
+    rows.push(["recent", entry.id, entry.href, visitedIso]);
+  }
+  for (const [title, body, href, category] of input.destinations) {
+    rows.push(["destination", title, href, `${category} | ${body}`]);
+  }
+  return `\uFEFF${rows.map((cols) => cols.map(escapeMySpaceCsvCell).join(",")).join("\r\n")}`;
+}
+
 const COPY = {
   ko: {
     eyebrow: "내 공간",
@@ -78,6 +118,9 @@ const COPY = {
     searchToggleShort: "검색",
     searchToggleOpen: "바로가기 검색 열기",
     searchToggleClose: "바로가기 검색 닫기",
+    copyLinkLabel: "주소 복사",
+    copiedLinkLabel: "복사됨",
+    exportCsvLabel: "활동·목록 CSV",
     moreGuideSummary: "내 공간 안내와 동기화 상태 더 보기",
     filterEmptyTitle: "선택한 조건에 맞는 바로가기가 없어요 (0건)",
     filterEmptyBody: "검색어나 역할 필터를 초기화하면 전체 바로가기 14개를 다시 볼 수 있어요.",
@@ -151,6 +194,9 @@ const COPY = {
     searchToggleShort: "Search",
     searchToggleOpen: "Open destination search",
     searchToggleClose: "Close destination search",
+    copyLinkLabel: "Copy link",
+    copiedLinkLabel: "Copied",
+    exportCsvLabel: "Summary CSV",
     moreGuideSummary: "More My Space guide, sync status & sub-navigation",
     filterEmptyTitle: "No destinations match the selected filter (0 results)",
     filterEmptyBody: "Reset the search or role filter to view all 14 destinations again.",
@@ -213,26 +259,14 @@ const ICONS = [Layers, Images, Library, Store, BookOpen, UserRound, Mail, Settin
 const QUICK_ICONS = [BellRing, Users, BookOpen, Store] as const;
 
 function visitTimeLabel(value: number, locale: "ko" | "en"): string {
-  if (!Number.isFinite(value) || value <= 0) {
-    return locale === "ko" ? COPY.ko.justNow : COPY.en.justNow;
-  }
+  if (!Number.isFinite(value) || value <= 0) return locale === "ko" ? COPY.ko.justNow : COPY.en.justNow;
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return locale === "ko" ? COPY.ko.justNow : COPY.en.justNow;
-  }
+  if (Number.isNaN(date.getTime())) return locale === "ko" ? COPY.ko.justNow : COPY.en.justNow;
   return new Intl.DateTimeFormat(locale === "ko" ? "ko-KR" : "en-US", {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
+    month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
   }).format(date);
 }
 
-/**
- * 개인 정본 허브 (BLUEPRINT §1.2). "내 것"의 유일한 시작점이며 조망 전용이다 —
- * 실제 작업은 각 모듈 표면(/library·/market/library·/me)에서 하고, 모듈 상단의
- * 공통 크롬(MySpaceModuleChrome)이 여기로 돌아온다. /home은 개인 공간이 아닌 작업 홈이다.
- */
 export function MySpaceHubPage() {
   useBilingualI18nRevision();
 
@@ -249,12 +283,11 @@ export function MySpaceHubPage() {
   const roleFilter = searchParams.get("role")?.trim().toLowerCase() || "all";
   const filterQuery = searchParams.get("q") ?? "";
   const [searchOpen, setSearchOpen] = useState<boolean>(() => Boolean(filterQuery));
+  const [copiedLink, setCopiedLink] = useState(false);
+  const copyTimerRef = useRef<number | undefined>(undefined);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const chipRefs = useRef<Record<MySpaceCategory, HTMLButtonElement | null>>({
-    all: null,
-    reader: null,
-    creator: null,
-    account: null,
+    all: null, reader: null, creator: null, account: null,
   });
   const continuity = useSyncExternalStore(
     subscribeCreatorContinuity,
@@ -262,6 +295,7 @@ export function MySpaceHubPage() {
     getCreatorContinuityServerSnapshot,
   );
 
+  useEffect(() => () => window.clearTimeout(copyTimerRef.current), []);
   useDocumentTitle(bi("내 공간", "My Space"));
 
   const stats = hydrated
@@ -278,17 +312,11 @@ export function MySpaceHubPage() {
         (entry) => Boolean(entry && typeof entry.href === "string" && entry.href.trim().startsWith("/")),
       )
     : [];
-  const recent = validRecentEntries.find((entry) => entry.id === "studio")
-    ?? validRecentEntries[0]
-    ?? null;
+  const recent = validRecentEntries.find((entry) => entry.id === "studio") ?? validRecentEntries[0] ?? null;
 
   const studioRecent = recent?.id === "studio";
-  const recentTitle = recent
-    ? (creatorDestinationLabel(recent.id, locale)?.trim() || copy.recentFallbackTitle)
-    : "";
-  const recentDescription = recent
-    ? (creatorRecentDestinationDescription(recent, locale)?.trim() || copy.recentFallbackBody)
-    : "";
+  const recentTitle = recent ? (creatorDestinationLabel(recent.id, locale)?.trim() || copy.recentFallbackTitle) : "";
+  const recentDescription = recent ? (creatorRecentDestinationDescription(recent, locale)?.trim() || copy.recentFallbackBody) : "";
 
   const normalizedQuery = filterQuery.trim().toLowerCase();
   const visibleDestinations = copy.destinations
@@ -323,15 +351,44 @@ export function MySpaceHubPage() {
 
   function selectRoleFilter(nextRole: MySpaceCategory, focusChip = false) {
     writeFilterParams({ role: nextRole });
-    if (focusChip) {
-      chipRefs.current[nextRole]?.focus();
-    }
+    if (focusChip) chipRefs.current[nextRole]?.focus();
   }
 
   function resetAllFilters() {
     setSearchOpen(false);
     writeFilterParams({ role: "all", q: null });
     chipRefs.current.all?.focus();
+  }
+
+  function copyViewLink() {
+    const shareUrl = `${window.location.origin}${location.pathname}${location.search}${location.hash}`;
+    void navigator.clipboard?.writeText?.(shareUrl);
+    setCopiedLink(true);
+    window.clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = window.setTimeout(() => setCopiedLink(false), 2200);
+  }
+
+  function exportSummaryCsv() {
+    const nowIso = new Date().toISOString();
+    const csv = buildMySpaceSummaryCsv({
+      exportedAt: nowIso,
+      roleFilter,
+      searchQuery: filterQuery,
+      readsCount: stats[0] ?? 0,
+      ratingsCount: stats[1] ?? 0,
+      collectionsCount: stats[2] ?? 0,
+      recentEntries: validRecentEntries,
+      destinations: visibleDestinations.map((item) => item.entry),
+    });
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `toonstudio-my-space-${nowIso.slice(0, 10)}.csv`;
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   function onFilterChipKeyDown(event: ReactKeyboardEvent<HTMLButtonElement>) {
@@ -351,28 +408,22 @@ export function MySpaceHubPage() {
     const currentIndex = isMySpaceCategory(roleFilter) ? order.indexOf(roleFilter) : 0;
     if (event.key === "ArrowRight" || event.key === "ArrowDown") {
       event.preventDefault();
-      const next = order[(currentIndex + 1) % order.length] ?? "all";
-      selectRoleFilter(next, true);
+      selectRoleFilter(order[(currentIndex + 1) % order.length] ?? "all", true);
     } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
       event.preventDefault();
-      const prev = order[(currentIndex - 1 + order.length) % order.length] ?? "all";
-      selectRoleFilter(prev, true);
+      selectRoleFilter(order[(currentIndex - 1 + order.length) % order.length] ?? "all", true);
     } else if (event.key === "Home") {
       event.preventDefault();
       selectRoleFilter("all", true);
     } else if (event.key === "End") {
       event.preventDefault();
-      const last = order[order.length - 1] ?? "account";
-      selectRoleFilter(last, true);
+      selectRoleFilter(order[order.length - 1] ?? "account", true);
     }
   }
 
   return (
     <Container size="wide" className="py-2 sm:py-6 lg:py-8">
-      <div
-        data-testid="my-space-hub-root"
-        className="min-w-0 [overflow-wrap:anywhere]"
-      >
+      <div data-testid="my-space-hub-root" className="min-w-0 [overflow-wrap:anywhere]">
         <SitePageHeader
           size="default"
           surface="panel"
@@ -419,7 +470,7 @@ export function MySpaceHubPage() {
                   </Link>
                 </div>
                 <div className="flex min-w-0 items-start gap-2 rounded-xl border border-line bg-card/70 p-2.5">
-                  <span className="grid size-8 shrink-0 place-items-center rounded-xl border border-line text-fg-2">
+                  <span className="grid size-11 shrink-0 place-items-center rounded-xl border border-line text-fg-2">
                     <PlayCircle size={16} aria-hidden="true" />
                   </span>
                   <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
@@ -469,11 +520,7 @@ export function MySpaceHubPage() {
             <div className="flex min-w-0 flex-wrap items-baseline gap-2">
               <h2 id="my-space-destinations" className="text-base font-bold tracking-tight text-fg sm:text-xl">{copy.section}</h2>
               {isFilterActive ? (
-                <p
-                  data-testid="my-space-filter-status"
-                  aria-live="polite"
-                  className="text-xs text-fg-2"
-                >
+                <p data-testid="my-space-filter-status" aria-live="polite" className="text-xs text-fg-2">
                   {`${activeFilterLabel} · ${visibleDestinations.length} / ${copy.destinations.length}`}
                 </p>
               ) : null}
@@ -506,9 +553,7 @@ export function MySpaceHubPage() {
                 {orderedFilters.map(([id, label]) => (
                   <button
                     key={id}
-                    ref={(node) => {
-                      chipRefs.current[id] = node;
-                    }}
+                    ref={(node) => { chipRefs.current[id] = node; }}
                     type="button"
                     data-testid={`my-space-role-filter-${id}`}
                     aria-pressed={roleFilter === id}
@@ -545,12 +590,37 @@ export function MySpaceHubPage() {
                 className={buttonClass({
                   variant: showDestinationSearch ? undefined : "outline",
                   size: "sm",
-                  className:
-                    "h-auto min-h-11 min-w-11 [min-block-size:2.75rem]! [min-inline-size:2.75rem]! inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs leading-snug",
+                  className: "h-auto min-h-11 min-w-11 [min-block-size:2.75rem]! [min-inline-size:2.75rem]! inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs leading-snug",
                 })}
               >
                 <Search size={13} aria-hidden="true" />
                 <span>{copy.searchToggleShort}</span>
+              </button>
+              <button
+                type="button"
+                data-testid="my-space-copy-view-link"
+                onClick={copyViewLink}
+                className={buttonClass({
+                  variant: "outline",
+                  size: "sm",
+                  className: "h-auto min-h-11 min-w-11 inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs leading-snug break-keep",
+                })}
+              >
+                {copiedLink ? <Check size={13} className="text-good" aria-hidden="true" /> : <Link2 size={13} aria-hidden="true" />}
+                <span>{copiedLink ? copy.copiedLinkLabel : copy.copyLinkLabel}</span>
+              </button>
+              <button
+                type="button"
+                data-testid="my-space-export-csv"
+                onClick={exportSummaryCsv}
+                className={buttonClass({
+                  variant: "outline",
+                  size: "sm",
+                  className: "h-auto min-h-11 min-w-11 inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs leading-snug break-keep",
+                })}
+              >
+                <FileSpreadsheet size={13} aria-hidden="true" />
+                <span>{copy.exportCsvLabel}</span>
               </button>
             </div>
           </div>
@@ -578,8 +648,7 @@ export function MySpaceHubPage() {
                 className={buttonClass({
                   variant: "outline",
                   size: "sm",
-                  className:
-                    "h-auto min-h-11 min-w-11 [min-block-size:2.75rem]! [min-inline-size:2.75rem]! shrink-0 rounded-full px-4 py-2 text-xs font-semibold",
+                  className: "h-auto min-h-11 min-w-11 [min-block-size:2.75rem]! [min-inline-size:2.75rem]! shrink-0 rounded-full px-4 py-2 text-xs font-semibold",
                 })}
               >
                 {copy.filterResetAction}
@@ -632,10 +701,7 @@ export function MySpaceHubPage() {
           </summary>
           <div className="border-t border-line/70 px-4 py-3.5">
             <p className="max-w-2xl text-xs leading-5 text-fg-2">{copy.body}</p>
-            <p
-              className="mt-2 max-w-2xl rounded-xl border border-line bg-card/60 px-3 py-2 text-xs leading-5 text-fg-2"
-              aria-live="polite"
-            >
+            <p className="mt-2 max-w-2xl rounded-xl border border-line bg-card/60 px-3 py-2 text-xs leading-5 text-fg-2" aria-live="polite">
               {syncCopy}
             </p>
             <SiteContextualSubNav pathnameOverride="/my" className="mt-3" />

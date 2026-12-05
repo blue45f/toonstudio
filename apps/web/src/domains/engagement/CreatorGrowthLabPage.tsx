@@ -4,9 +4,11 @@ import {
   CheckCircle2,
   CirclePause,
   Eye,
+  FileSpreadsheet,
   FlaskConical,
   Play,
   Plus,
+  Search,
   Trash2,
   UserPlus,
   UsersRound,
@@ -52,6 +54,67 @@ const GROWTH_LINKS: readonly (readonly [string, string])[] = [
   ["/showcase/promo", "홍보 영상 만들기"],
   ["/studio/growth-ip", "작가 성장·IP 확장"],
 ];
+
+export type GrowthStatusFilter = "all" | GrowthExperiment["status"];
+
+const STATUS_FILTER_OPTIONS: readonly { id: GrowthStatusFilter; label: string }[] = [
+  { id: "all", label: "전체" },
+  { id: "running", label: "진행 중" },
+  { id: "draft", label: "초안" },
+  { id: "paused", label: "일시 정지" },
+  { id: "completed", label: "종료" },
+];
+
+function parseGrowthStatusFilter(raw: string | null): GrowthStatusFilter {
+  return raw === "running" || raw === "draft" || raw === "paused" || raw === "completed" ? raw : "all";
+}
+
+export function escapeGrowthCsvCell(raw: string): string {
+  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+}
+
+export function buildGrowthExperimentsCsv(experiments: readonly GrowthExperiment[]): string {
+  const rows: string[][] = [
+    [
+      "experimentId",
+      "projectId",
+      "experimentName",
+      "status",
+      "primaryMetric",
+      "assessmentState",
+      "variantLabel",
+      "impressions",
+      "opens",
+      "starts",
+      "completes",
+      "subscribes",
+    ],
+  ];
+
+  for (const experiment of experiments) {
+    const assessment = assessGrowthExperiment(experiment);
+    for (const variant of experiment.variants) {
+      const m = normalizedGrowthMetrics(variant.metrics);
+      rows.push([
+        experiment.id,
+        experiment.projectId,
+        experiment.name,
+        experiment.status,
+        experiment.primaryMetric,
+        assessment.state,
+        variant.label,
+        String(m.impressions),
+        String(m.opens),
+        String(m.starts),
+        String(m.completes),
+        String(m.subscribes),
+      ]);
+    }
+  }
+
+  return `\uFEFF${rows.map((cols) => cols.map(escapeGrowthCsvCell).join(",")).join("\r\n")}`;
+}
 
 function percent(value: number): string {
   return new Intl.NumberFormat("ko-KR", { style: "percent", maximumFractionDigits: 1 }).format(value);
@@ -172,12 +235,12 @@ function ExperimentCard({ experiment }: { readonly experiment: GrowthExperiment 
         </div>
         <div className="flex flex-wrap gap-2">
           {experiment.status !== "running" ? (
-            <button type="button" onClick={() => updateStatus(experiment.id, "running")} className={buttonClass({ size: "sm", className: "gap-1.5" })}><Play size={13} aria-hidden="true" /> 시작</button>
+            <button type="button" onClick={() => updateStatus(experiment.id, "running")} className={buttonClass({ size: "sm", className: "min-h-11 gap-1.5" })}><Play size={13} aria-hidden="true" /> 시작</button>
           ) : (
-            <button type="button" onClick={() => updateStatus(experiment.id, "paused")} className={buttonClass({ variant: "outline", size: "sm", className: "gap-1.5" })}><CirclePause size={13} aria-hidden="true" /> 정지</button>
+            <button type="button" onClick={() => updateStatus(experiment.id, "paused")} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}><CirclePause size={13} aria-hidden="true" /> 정지</button>
           )}
-          <button type="button" onClick={() => updateStatus(experiment.id, "completed")} className={buttonClass({ variant: "outline", size: "sm", className: "gap-1.5" })}><CheckCircle2 size={13} aria-hidden="true" /> 종료</button>
-          <button type="button" onClick={() => deleteExperiment(experiment.id)} aria-label="실험 삭제" className="grid size-9 place-items-center rounded-lg border border-line text-fg-3 transition-colors hover:border-bad/40 hover:text-bad focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent pointer-coarse:size-11"><Trash2 size={14} aria-hidden="true" /></button>
+          <button type="button" onClick={() => updateStatus(experiment.id, "completed")} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}><CheckCircle2 size={13} aria-hidden="true" /> 종료</button>
+          <button type="button" onClick={() => deleteExperiment(experiment.id)} aria-label="실험 삭제" className="grid size-11 min-h-11 min-w-11 place-items-center rounded-lg border border-line text-fg-3 transition-colors hover:border-bad/40 hover:text-bad focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"><Trash2 size={14} aria-hidden="true" /></button>
         </div>
       </div>
 
@@ -224,7 +287,7 @@ function ExperimentCard({ experiment }: { readonly experiment: GrowthExperiment 
                     type="button"
                     disabled={experiment.status !== "running"}
                     onClick={() => recordMetric(experiment.id, variant.id, item.event)}
-                    className={buttonClass({ variant: "outline", size: "sm" })}
+                    className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}
                   >
                     + {item.label}
                   </button>
@@ -246,12 +309,17 @@ function ExperimentCard({ experiment }: { readonly experiment: GrowthExperiment 
 export function CreatorGrowthLabPage() {
   useDocumentTitle("Creator Growth Lab");
   useMetaRobots(NOINDEX_PRIVATE_ROBOTS);
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const linkedProjectId = searchParams.get("projectId")?.trim() || null;
   const projectId = linkedProjectId ?? "local-project";
+  const statusFilter = parseGrowthStatusFilter(searchParams.get("status"));
+  const searchQuery = searchParams.get("q") ?? "";
   const hydrated = useEngagementHydrated();
-  const experiments = useEngagement((state) => state.growthExperiments)
-    .filter((experiment) => experiment.projectId === projectId);
+  const allExperiments = useEngagement((state) => state.growthExperiments);
+  const experiments = useMemo(
+    () => allExperiments.filter((experiment) => experiment.projectId === projectId),
+    [allExperiments, projectId],
+  );
   const createExperiment = useEngagement((state) => state.createGrowthExperiment);
   const [name, setName] = useState("");
   const [hypothesis, setHypothesis] = useState("");
@@ -259,6 +327,42 @@ export function CreatorGrowthLabPage() {
   const [primaryMetric, setPrimaryMetric] = useState<GrowthExperiment["primaryMetric"]>("open-rate");
   const [variantA, setVariantA] = useState("A안");
   const [variantB, setVariantB] = useState("B안");
+
+  const visibleExperiments = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return experiments.filter((experiment) => {
+      if (statusFilter !== "all" && experiment.status !== statusFilter) return false;
+      if (!q) return true;
+      return `${experiment.name} ${experiment.hypothesis ?? ""}`.toLowerCase().includes(q);
+    });
+  }, [experiments, searchQuery, statusFilter]);
+
+  const syncFilterParams = (patch: { status?: GrowthStatusFilter; q?: string }) => {
+    const next = new URLSearchParams(searchParams);
+    const nextStatus = patch.status ?? statusFilter;
+    const nextQ = patch.q ?? searchQuery;
+    if (nextStatus === "all") next.delete("status");
+    else next.set("status", nextStatus);
+    if (!nextQ.trim()) next.delete("q");
+    else next.set("q", nextQ);
+    setSearchParams(next, { replace: true });
+  };
+
+  const handleExportCsv = () => {
+    const target = visibleExperiments.length > 0 ? visibleExperiments : experiments;
+    if (target.length === 0) return;
+    const nowIso = new Date().toISOString();
+    const csv = buildGrowthExperimentsCsv(target);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `toonstudio-growth-experiments-${nowIso.slice(0, 10)}.csv`;
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -277,12 +381,27 @@ export function CreatorGrowthLabPage() {
   return (
     <Container size="wide" className="py-8 sm:py-12">
       <header>
-        <h1 className="text-3xl font-black tracking-tight sm:text-4xl">성장 실험과 독자 퍼널</h1>
-        <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
-          썸네일·제목·소개문 변형을 비교하되, 충분한 표본과 통계적 차이가 있기 전에는 승자를 선언하지 않아요.
-          실험 기록은 이 브라우저에 저장돼요.
-          {linkedProjectId ? <> 연결된 작품: <strong className="font-semibold text-fg">{linkedProjectId}</strong></> : null}
-        </p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h1 className="text-3xl font-black tracking-tight sm:text-4xl">성장 실험과 독자 퍼널</h1>
+            <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
+              썸네일·제목·소개문 변형을 비교하되, 충분한 표본과 통계적 차이가 있기 전에는 승자를 선언하지 않아요.
+              실험 기록은 이 브라우저에 저장돼요.
+              {linkedProjectId ? <> 연결된 작품: <strong className="font-semibold text-fg">{linkedProjectId}</strong></> : null}
+            </p>
+          </div>
+          {experiments.length > 0 ? (
+            <button
+              type="button"
+              data-testid="growth-export-csv"
+              onClick={handleExportCsv}
+              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 break-keep" })}
+            >
+              <FileSpreadsheet size={15} aria-hidden="true" />
+              실험 리포트 CSV
+            </button>
+          ) : null}
+        </div>
         <nav aria-label="창작자 성장·수익 바로가기" className="mt-3 flex flex-wrap gap-x-5 text-sm">
           {GROWTH_LINKS.map(([href, label]) => (
             <Link key={href} to={href} className="inline-flex min-h-11 items-center text-fg-2 underline-offset-4 hover:text-fg hover:underline">{label}</Link>
@@ -294,10 +413,49 @@ export function CreatorGrowthLabPage() {
         <ProjectGrowthDashboard experiments={experiments} />
       </div>
 
+      {experiments.length > 0 ? (
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-panel p-3">
+          <div role="group" aria-label="실험 상태 필터" className="flex flex-wrap gap-1.5">
+            {STATUS_FILTER_OPTIONS.map((opt) => {
+              const active = statusFilter === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  data-testid={`growth-status-filter-${opt.id}`}
+                  aria-pressed={active}
+                  onClick={() => syncFilterParams({ status: opt.id })}
+                  className={cn(
+                    "inline-flex min-h-11 items-center rounded-xl border px-3 text-xs font-bold transition-colors break-keep",
+                    active
+                      ? "border-accent bg-accent-soft text-accent"
+                      : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
+                  )}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+          <div className="relative w-full sm:w-64">
+            <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" aria-hidden="true" />
+            <input
+              type="search"
+              data-testid="growth-experiment-search"
+              aria-label="실험 이름·가설 검색"
+              value={searchQuery}
+              onChange={(event) => syncFilterParams({ q: event.target.value })}
+              placeholder="실험 이름·가설 검색"
+              className="min-h-11 w-full rounded-xl border border-line bg-card pl-8 pr-3 text-xs text-fg placeholder:text-fg-3 focus:border-accent focus:outline-none"
+            />
+          </div>
+        </div>
+      ) : null}
+
       <div className="mt-6 grid gap-6 xl:grid-cols-[22rem_minmax(0,1fr)]">
         <form onSubmit={submit} className="rounded-3xl border border-line bg-card p-5 xl:sticky xl:top-[var(--site-header-sticky-offset,5rem)] xl:self-start">
           <div className="flex items-center gap-2">
-            <span className="grid size-9 place-items-center rounded-xl bg-accent-soft text-accent"><FlaskConical size={17} aria-hidden="true" /></span>
+            <span className="grid size-11 place-items-center rounded-xl bg-accent-soft text-accent"><FlaskConical size={17} aria-hidden="true" /></span>
             <div><h2 className="font-black text-fg">새 실험</h2><p className="text-[0.68rem] text-fg-3">두 변형의 같은 지표를 비교해요.</p></div>
           </div>
           <label className="mt-5 block text-xs font-bold text-fg-2">실험 이름<input required value={name} onChange={(event) => setName(event.target.value)} maxLength={120} placeholder="예: 1화 썸네일" className="mt-1.5 min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm text-fg" /></label>
@@ -308,7 +466,7 @@ export function CreatorGrowthLabPage() {
           </div>
           <label className="mt-3 block text-xs font-bold text-fg-2">주요 지표<select value={primaryMetric} onChange={(event) => setPrimaryMetric(event.target.value as GrowthExperiment["primaryMetric"])} className="mt-1.5 min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm text-fg">{Object.entries(METRIC_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
           <label className="mt-3 block text-xs font-bold text-fg-2">변형별 최소 노출<input type="number" min="20" max="1000000" value={minimumSample} onChange={(event) => setMinimumSample(event.target.value)} className="mt-1.5 min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm text-fg" /></label>
-          <button type="submit" className={buttonClass({ className: "mt-5 w-full gap-1.5" })}><Plus size={15} aria-hidden="true" /> 실험 만들기</button>
+          <button type="submit" className={buttonClass({ className: "mt-5 min-h-11 w-full gap-1.5" })}><Plus size={15} aria-hidden="true" /> 실험 만들기</button>
           <div className="mt-4 rounded-xl border border-line bg-panel p-3 text-[0.67rem] leading-5 text-fg-3"><BarChart3 className="mb-2 size-4 text-accent" aria-hidden="true" />클릭률만 높고 완독·구독이 낮은 변형을 자동 채택하지 않아요. 최종 선택은 작품의 품질과 브랜드 맥락을 함께 검토해요.</div>
         </form>
 
@@ -321,7 +479,19 @@ export function CreatorGrowthLabPage() {
               <h2 className="mt-4 text-lg font-black text-fg">{engagementStatusText("engagement.status.growthLab.emptyTitle", "아직 성장 실험이 없어요")}</h2>
               <p className="mt-2 text-sm text-fg-3">왼쪽에서 비교할 두 변형과 최소 표본을 정해 시작하세요.</p>
             </div>
-          ) : experiments.map((experiment) => <ExperimentCard key={experiment.id} experiment={experiment} />)}
+          ) : visibleExperiments.length === 0 ? (
+            <div className="rounded-3xl border border-dashed border-line bg-card/50 p-10 text-center">
+              <p className="text-base font-bold text-fg">선택한 상태·검색어와 일치하는 실험이 없어요</p>
+              <button
+                type="button"
+                data-testid="growth-filter-reset"
+                onClick={() => syncFilterParams({ status: "all", q: "" })}
+                className={buttonClass({ variant: "outline", size: "sm", className: "mt-4 min-h-11" })}
+              >
+                필터 초기화
+              </button>
+            </div>
+          ) : visibleExperiments.map((experiment) => <ExperimentCard key={experiment.id} experiment={experiment} />)}
         </div>
       </div>
     </Container>
