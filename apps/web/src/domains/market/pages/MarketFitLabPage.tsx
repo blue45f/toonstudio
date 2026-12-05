@@ -1,6 +1,7 @@
 import {
   CheckCircle2,
   CircleAlert,
+  FileSpreadsheet,
   Layers,
   RefreshCw,
   Search,
@@ -23,9 +24,9 @@ import {
   evaluateAndSortMarketProductionRecords,
   marketProductionFitReasonLine,
   marketProductionFitSearchText,
+  type EvaluatedMarketProductionRecord,
+  type MarketProductionFitStatus,
 } from "../models/market-production-fit";
-
-import type { MarketProductionFitStatus } from "../models/market-production-fit";
 
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -33,7 +34,7 @@ import {
   CREATOR_MARKETPLACE_RESOURCE_QUERY_SEARCH_MAX_CHARACTERS,
   CreatorMarketplaceResourcePublisherQuerySchema,
 } from "@/shared/lib/creator-marketplace-resource-contract";
-import { useT } from "@/shared/lib/i18n";
+import { useI18n, useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import {
@@ -44,11 +45,46 @@ import {
 
 const PAGE_SIZE = 20;
 
-type FitFilter = "all" | MarketProductionFitStatus;
+export type FitFilter = "all" | MarketProductionFitStatus;
+
+function parseFitFilter(raw: string | null): FitFilter {
+  return raw === "ready" || raw === "review" || raw === "blocked" ? raw : "all";
+}
+
+function escapeCsvCell(value: string | number | boolean): string {
+  const raw = String(value ?? "");
+  const safe = /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
+  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+}
+
+export function buildMarketFitReportCsv(
+  rows: readonly EvaluatedMarketProductionRecord[],
+  isKo: boolean,
+): string {
+  const header = isKo
+    ? ["소재 ID", "패키지 ID", "소재명", "종류", "최소 Studio 버전", "라이선스", "AI 포함", "적합성 상태", "판정 사유"]
+    : ["Resource ID", "Package ID", "Name", "Kind", "Min Studio Version", "License", "Contains AI", "Fit Status", "Reason"];
+  const body = rows.map(({ record, evaluation }) =>
+    [
+      record.id,
+      record.packageId,
+      record.name,
+      record.kind,
+      record.minimumStudioVersion,
+      record.license,
+      record.containsAi,
+      evaluation.status,
+      marketProductionFitReasonLine(evaluation).text,
+    ]
+      .map(escapeCsvCell)
+      .join(","),
+  );
+  return `\uFEFF${[header.map(escapeCsvCell).join(","), ...body].join("\r\n")}`;
+}
 
 function filterClass(active: boolean): string {
   return cn(
-    "inline-flex min-h-9 items-center gap-1.5 rounded-[8px] border px-3 text-xs font-medium transition-colors duration-150 pointer-coarse:min-h-11",
+    "inline-flex min-h-11 items-center gap-1.5 rounded-[8px] border px-3 text-xs font-medium transition-colors duration-150",
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70",
     active
       ? "border-accent/60 bg-accent-soft text-fg"
@@ -58,6 +94,8 @@ function filterClass(active: boolean): string {
 
 export function MarketFitLabPage() {
   const t = useBilingual("MarketFitLabPage");
+  const lang = useI18n((state) => state.lang);
+  const isKo = lang.startsWith("ko");
   const i18nT = useT();
   const fitTranslate = useMemo(
     () => (key: string, fallback: string, values?: Readonly<Record<string, string | number>>) =>
@@ -78,10 +116,10 @@ export function MarketFitLabPage() {
     { id: "review", label: t("확인 필요", "Needs review"), icon: CircleAlert },
     { id: "blocked", label: t("차단", "Blocked"), icon: ShieldX },
   ];
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const initialSlug = searchParams.get("slug");
-  const [search, setSearch] = useState("");
-  const [fitFilter, setFitFilter] = useState<FitFilter>("all");
+  const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
+  const [fitFilter, setFitFilter] = useState<FitFilter>(() => parseFitFilter(searchParams.get("status")));
   const [previewId, setPreviewId] = useState<string | null>(initialSlug);
   const [rigPreset, setRigPreset] = useState<
     "ipad-m2-webgpu" | "wacom-cintiq-desktop" | "vrm-humanoid-rig" | "c2pa-commercial-audit"
@@ -90,6 +128,18 @@ export function MarketFitLabPage() {
   const { profile, updateProfile, resetProfile, persistenceAvailable } =
     useMarketProductionProfile();
   const page = useMarketResources({ limit: PAGE_SIZE, sort: "newest" });
+
+  const syncUrlParams = (patch: { status?: FitFilter; q?: string }) => {
+    const next = new URLSearchParams(searchParams);
+    const nextStatus = patch.status ?? fitFilter;
+    const nextQ = patch.q ?? search;
+    if (nextStatus === "all") next.delete("status");
+    else next.set("status", nextStatus);
+    if (!nextQ.trim()) next.delete("q");
+    else next.set("q", nextQ);
+    setSearchParams(next, { replace: true });
+  };
+
   const missingPreviewSlug = useMemo(() => {
     if (!previewId) return undefined;
     if (
@@ -153,6 +203,20 @@ export function MarketFitLabPage() {
     visible[0] ??
     evaluated[0];
 
+  const handleExportCsv = () => {
+    if (visible.length === 0) return;
+    const csv = buildMarketFitReportCsv(visible, isKo);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `toonstudio-fit-lab-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 500);
+  };
+
   const focusPreview = () => {
     const node = previewSectionRef.current;
     if (!node || typeof node.scrollIntoView !== "function") return;
@@ -193,7 +257,7 @@ export function MarketFitLabPage() {
           className="mb-5 grid gap-3 rounded-[14px] border border-line bg-panel p-4 sm:grid-cols-3"
         >
           <div className="rounded-[10px] border border-line bg-card p-3.5">
-            <span className="text-xs font-medium text-accent tabular-nums">
+            <span className="text-xs font-medium tabular-nums text-accent">
               {t("1단계 · 조건 지정", "Step 1 · Set rules")}
             </span>
             <strong className="mt-1 block text-xs font-semibold text-fg [word-break:keep-all]">
@@ -207,7 +271,7 @@ export function MarketFitLabPage() {
             </p>
           </div>
           <div className="rounded-[10px] border border-line bg-card p-3.5">
-            <span className="text-xs font-medium text-accent tabular-nums">
+            <span className="text-xs font-medium tabular-nums text-accent">
               {t("2단계 · 장면 합성", "Step 2 · Scene layer")}
             </span>
             <strong className="mt-1 block text-xs font-semibold text-fg [word-break:keep-all]">
@@ -221,7 +285,7 @@ export function MarketFitLabPage() {
             </p>
           </div>
           <div className="rounded-[10px] border border-line bg-card p-3.5">
-            <span className="text-xs font-medium text-accent tabular-nums">
+            <span className="text-xs font-medium tabular-nums text-accent">
               {t("3단계 · 안심 도입", "Step 3 · Apply safely")}
             </span>
             <strong className="mt-1 block text-xs font-semibold text-fg [word-break:keep-all]">
@@ -260,7 +324,7 @@ export function MarketFitLabPage() {
             </span>
             <span
               data-testid="market-fit-rea-benchmark-status"
-              className="rounded-[6px] border border-accent/35 bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent tabular-nums"
+              className="rounded-[6px] border border-accent/35 bg-accent-soft px-2.5 py-0.5 text-xs font-medium tabular-nums text-accent"
             >
               {rigPreset === "ipad-m2-webgpu"
                 ? t("iPad Pro M2 8GB · WebGPU 60fps · 6-Pass LT 0.38s 통과", "iPad Pro M2 8GB · WebGPU 60fps · 6-Pass LT 0.38s Pass")
@@ -327,12 +391,26 @@ export function MarketFitLabPage() {
                 )}
               </p>
             </div>
-            <p className="text-xs text-fg-3 tabular-nums" aria-live="polite">
-              {t(
-                `${visible.length}개 표시 · 서버 결과 ${counts.all}개`,
-                `Showing ${visible.length} · ${counts.all} server results`,
-              )}
-            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-xs tabular-nums text-fg-3" aria-live="polite">
+                {t(
+                  `${visible.length}개 표시 · 서버 결과 ${counts.all}개`,
+                  `Showing ${visible.length} · ${counts.all} server results`,
+                )}
+              </p>
+              {evaluated.length > 0 ? (
+                <button
+                  type="button"
+                  data-testid="market-fit-export-csv"
+                  disabled={visible.length === 0}
+                  onClick={handleExportCsv}
+                  className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 text-xs" })}
+                >
+                  <FileSpreadsheet className="size-3.5" aria-hidden="true" />
+                  {t("적합성 리포트 CSV", "Export fit CSV")}
+                </button>
+              ) : null}
+            </div>
           </div>
 
           <div className="mt-4 grid gap-3 rounded-[14px] border border-line bg-panel p-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
@@ -348,7 +426,11 @@ export function MarketFitLabPage() {
                 id="market-fit-search"
                 type="search"
                 value={search}
-                onChange={(event) => setSearch(event.target.value)}
+                onChange={(event) => {
+                  const next = event.target.value;
+                  setSearch(next);
+                  syncUrlParams({ q: next });
+                }}
                 maxLength={CREATOR_MARKETPLACE_RESOURCE_QUERY_SEARCH_MAX_CHARACTERS}
                 placeholder={t(
                   "이름·태그·배급자·렌더러·전달 방식 검색",
@@ -359,7 +441,10 @@ export function MarketFitLabPage() {
               {search ? (
                 <button
                   type="button"
-                  onClick={() => setSearch("")}
+                  onClick={() => {
+                    setSearch("");
+                    syncUrlParams({ q: "" });
+                  }}
                   aria-label={t("검색어 지우기", "Clear search")}
                   className="absolute right-0.5 top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-[8px] text-fg-3 transition-colors duration-150 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
                 >
@@ -383,12 +468,15 @@ export function MarketFitLabPage() {
                     type="button"
                     aria-label={`${filter.label} ${count}`}
                     aria-pressed={active}
-                    onClick={() => setFitFilter(filter.id)}
+                    onClick={() => {
+                      setFitFilter(filter.id);
+                      syncUrlParams({ status: filter.id });
+                    }}
                     className={filterClass(active)}
                   >
                     <Icon className="size-3.5" aria-hidden="true" />
                     <span>{filter.label}</span>
-                    <span className="numeral tnum opacity-80 tabular-nums" aria-hidden="true">
+                    <span className="numeral tnum tabular-nums opacity-80" aria-hidden="true">
                       {count}
                     </span>
                   </button>
@@ -444,7 +532,7 @@ export function MarketFitLabPage() {
                 className={buttonClass({
                   variant: "outline",
                   size: "sm",
-                  className: "mt-4 gap-1.5 rounded-[8px]",
+                  className: "mt-4 min-h-11 gap-1.5 rounded-[8px]",
                 })}
               >
                 <RefreshCw className="size-3.5" aria-hidden="true" />
@@ -453,7 +541,7 @@ export function MarketFitLabPage() {
             </div>
           ) : visible.length === 0 ? (
             <div className="mt-5 rounded-[16px] border border-dashed border-line bg-panel p-8 text-center">
-              <ShieldCheck className="mx-auto size-7 text-fg-3" aria-hidden="true" />
+              <ShieldCheck size={28} className="mx-auto text-fg-3" aria-hidden="true" />
               <p className="mt-3 text-sm font-semibold text-fg">
                 {t("선택한 조건의 결과가 없어요", "No results for the selected conditions")}
               </p>
@@ -468,11 +556,12 @@ export function MarketFitLabPage() {
                 onClick={() => {
                   setSearch("");
                   setFitFilter("all");
+                  syncUrlParams({ status: "all", q: "" });
                 }}
                 className={buttonClass({
                   variant: "outline",
                   size: "sm",
-                  className: "mt-4 rounded-[8px]",
+                  className: "mt-4 min-h-11 rounded-[8px]",
                 })}
               >
                 {t("로컬 필터 초기화", "Reset local filters")}
@@ -522,7 +611,7 @@ export function MarketFitLabPage() {
                           focusPreview();
                         }}
                         className={cn(
-                          "inline-flex min-h-9 shrink-0 items-center gap-1 rounded-[8px] border px-2.5 text-xs font-medium transition-colors duration-150 pointer-coarse:min-h-11",
+                          "inline-flex min-h-11 shrink-0 items-center gap-1 rounded-[8px] border px-2.5 text-xs font-medium transition-colors duration-150",
                           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70",
                           selected
                             ? "border-accent/60 bg-accent-soft text-accent"
@@ -548,7 +637,7 @@ export function MarketFitLabPage() {
               <button
                 type="button"
                 onClick={page.loadMore}
-                className="min-h-9 rounded-[8px] border border-warn/35 bg-warn/10 px-3 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warn/50 pointer-coarse:min-h-11"
+                className="min-h-11 rounded-[8px] border border-warn/35 bg-warn/10 px-3 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warn/50"
               >
                 {t("다시 불러오기", "Reload")}
               </button>
@@ -564,7 +653,7 @@ export function MarketFitLabPage() {
                 className={buttonClass({
                   variant: "outline",
                   size: "md",
-                  className: "min-w-36 gap-1.5 rounded-[9px]",
+                  className: "min-h-11 min-w-36 gap-1.5 rounded-[9px]",
                 })}
               >
                 {page.loadingMore ? (
