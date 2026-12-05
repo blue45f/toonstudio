@@ -36,7 +36,7 @@ function expectExpansionLimit(api) {
 describe("수정 버전 minimatch의 구형 소비자 호환", () => {
   it("jsx-a11y의 callable API와 기존 정규식 API를 유지한다", () => {
     expect(typeof minimatch).toBe("function");
-    expect(importXRequire("minimatch/package.json").version).toBe("11.0.9");
+    expect(importXRequire("minimatch/package.json").version).toBe("11.0.10");
     expect(minimatch("Dialog.Close", "{Button,Dialog.*}")).toBe(true);
     expect(minimatch("Image", "{Button,Dialog.*}")).toBe(false);
     expect(minimatch(".hidden", "*")).toBe(false);
@@ -70,10 +70,10 @@ describe("수정 버전 minimatch의 구형 소비자 호환", () => {
       const legacyRequire = installedRequire("glob", "7.2.3");
       const legacy = legacyRequire("glob");
       expect(legacyRequire("minimatch/package.json").version).toBe("3.1.5");
-      const currentRequire = installedRequire("glob", "14.0.6");
+      const currentRequire = installedRequire("glob", "14.0.7");
       const current = currentRequire("glob");
-      // glob 14.0.6이 의존하는 minimatch는 lockfile 기준 11.0.9(11.x 수정 버전)이다.
-      expect(currentRequire("minimatch/package.json").version).toBe("11.0.9");
+      // glob 14.0.7이 의존하는 minimatch는 lockfile 기준 11.0.10(11.x 수정 버전)이다.
+      expect(currentRequire("minimatch/package.json").version).toBe("11.0.10");
       expect(legacy.sync("*.tsx", { cwd: directory })).toEqual(["Button.tsx"]);
       expect(await new Promise((resolve, reject) => legacy("*.tsx", { cwd: directory },
         (error, matches) => error ? reject(error) : resolve(matches)))).toEqual(["Button.tsx"]);
