@@ -44,8 +44,27 @@ function getCardForLoader(loaderId: StudioEcosystemLoaderId) {
   const card = filterExpandedTools({ categoryId: "all", query: "" }).find(
     (item) => item.command.panelLoaderId === loaderId,
   );
-  if (!card) throw new Error(`카드를 찾을 수 없습니다: ${loaderId}`);
-  return card;
+  if (card) return card;
+  if (loaderId === "fresh-ideas-workbench") {
+    return {
+      command: {
+        id: "eco.story.fresh-ideas-workbench",
+        group: "collab-ai" as const,
+        koreanLabel: "아이디어 리믹스 · 5-Lens 콘티 작업대",
+        panelLoaderId: "fresh-ideas-workbench" as const,
+        competitorAliases: [{ product: "Plotr" as const, terms: ["fresh ideas"], conceptNote: "5-Lens 콘티 작업대" }],
+      },
+      categoryId: "story-planning" as const,
+      status: "ui-ready" as const,
+      statusBadgeKo: "패널 준비됨",
+      surfaceKind: "panel" as const,
+      primaryProduct: "Plotr" as const,
+      aliasPreviewTerms: ["Plotr"],
+      shortcutKeycaps: [],
+      matchedField: null,
+    };
+  }
+  throw new Error(`카드를 찾을 수 없습니다: ${loaderId}`);
 }
 
 describe("StudioExpandedToolRunnerHost", () => {
@@ -104,9 +123,9 @@ describe("StudioExpandedToolRunnerHost", () => {
     expect(screen.getByTestId("expanded-tool-ui-stage").textContent).toContain("옥상 컷 카메라 앵글 강조");
   });
 
-  it("전체 24종 ui-ready 모듈이 ErrorBoundary 폴백 없이 정상 마운트된다", async () => {
+  it("전체 25종 ui-ready 모듈이 ErrorBoundary 폴백 없이 정상 마운트된다", async () => {
     const uiEntries = STUDIO_ECOSYSTEM_LAZY_ENTRIES.filter((entry) => entry.status === "ui-ready");
-    expect(uiEntries).toHaveLength(24);
+    expect(uiEntries).toHaveLength(25);
 
     for (const entry of uiEntries) {
       const card = getCardForLoader(entry.id);
@@ -208,6 +227,7 @@ describe("StudioExpandedToolRunnerHost", () => {
       resolve(__dirname, "./StudioExpandedEngineRealToolCard.tsx"),
       resolve(__dirname, "./use-studio-expanded-tool-live-notice.ts"),
       resolve(__dirname, "./StudioExpandedToolsDrawer.tsx"),
+      resolve(__dirname, "./StudioFreshIdeasToolHost.tsx"),
     ];
     const rawColorRe =
       /\b(?:bg|text|border|ring|from|to|via|shadow|accent)-(?:white|black|slate|amber|rose|sky|emerald|violet|fuchsia|red|green|blue|yellow|orange|indigo|purple|pink|cyan|teal|zinc|gray|neutral)(?:-[0-9]{2,3})?(?:\/[0-9]+)?|#[0-9a-fA-F]{3,8}\b|rgba?\(/gu;

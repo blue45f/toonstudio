@@ -52,7 +52,8 @@ import { STUDIO_WORLD_LORE_UPDATED_EVENT, ensureStudioWorldLore, readStudioWorld
 import { useStudioEpisodeDocumentTargets } from "./useStudioEpisodeDocumentTargets";
 import type { FreshIdeasStorySeedPayload } from "../fresh-ideas/fresh-ideas-story-seed-bridge";
 import type { FreshIdeasThreeCutStoryboardPacket } from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
-import { applyFreshIdeasSeedToProjectPlanning, applyThreeCutPacketToProjectBeats, buildPlanningEpisodeTelemetrySource, freshIdeasEditorHandoffHref, handoffFreshIdeasScriptToEditor, undoFreshIdeasPlanningApply, type FreshIdeasPlanningUndoToken } from "./fresh-ideas-planning-apply-bridge";
+import { buildStoryPlanningEpisodeTelemetrySource } from "../fresh-ideas/fresh-ideas-studio-host-telemetry";
+import { applyFreshIdeasSeedToProjectPlanning, applyThreeCutPacketToProjectBeats, freshIdeasEditorHandoffHref, handoffFreshIdeasScriptToEditor, undoFreshIdeasPlanningApply, type FreshIdeasPlanningUndoToken } from "./fresh-ideas-planning-apply-bridge";
 
 export { STUDIO_STORY_PLANNING_VIEWS };
 export type { StudioProjectStoryPlanningView };
@@ -300,7 +301,7 @@ function EpisodeSynopsisSurface({
       sourceTitle,
       sourceSummaryKo: summaryParts.join(" ") || "현재 회차의 로그라인과 전환점을 바탕으로 5대 각도 장면 아이디어를 탐색해요.",
       sourceMetricsSummaryKo: metricParts.join(" · "),
-      telemetrySource: buildPlanningEpisodeTelemetrySource(activePlan, sourceTitle),
+      telemetrySource: buildStoryPlanningEpisodeTelemetrySource({ plan: activePlan, worldLoreCount: lore?.entries.length ?? 0 }),
     };
   }, [planning, pickedEpisodeId, bibleCharacters.length, lore]);
 
@@ -419,7 +420,7 @@ function EpisodeSynopsisSurface({
             }} className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-accent bg-card px-3 text-xs font-semibold text-fg hover:bg-panel">
               {t("회차 기획·컷 목록·리빙 스펙에 사본 반영", "Apply seed copy to episode, beats & living spec")}
             </button>
-            <a data-testid="story-planning-open-editor-handoff-link" href={freshIdeasEditorHandoffHref(projectId)} onClick={() => handoffFreshIdeasScriptToEditor(window.sessionStorage, projectId, storySeedNotice.cutSeed.scriptText)} className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 hover:bg-panel hover:text-fg">
+            <a data-testid="story-planning-open-editor-handoff-link" href={freshIdeasEditorHandoffHref(projectId)} onClick={() => handoffFreshIdeasScriptToEditor(window.sessionStorage, projectId, storySeedNotice.cutSeed.scriptText, { sourceLabelKo: `${storySeedNotice.sourceTitle} (${storySeedNotice.lensLabelKo})` })} className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 hover:bg-panel hover:text-fg">
               {t("편집기 콘티로 열기", "Open in comic storyboard editor")}
             </a>
             {planningApplyUndo ? (
@@ -443,18 +444,15 @@ function EpisodeSynopsisSurface({
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" data-testid="story-planning-apply-storyboard-packet-btn" onClick={() => {
-              const token = applyThreeCutPacketToProjectBeats({ storage: window.localStorage, projectId, packet: storyboardPacketNotice, eventTarget: window });
-              if (targetPlan) {
-                const cutTurningPoints = storyboardPacketNotice.cuts.map((c) => `${c.cutNumber}컷(${c.cameraShotCode}·${c.beatRoleKo}): ${c.dialogueDraftKo}`);
-                const nextSynopsis = targetPlan.synopsis?.trim() ? `${targetPlan.synopsis.trim()}\n\n${storyboardPacketNotice.scriptText}` : storyboardPacketNotice.scriptText;
-                handleSavePlan({ ...targetPlan, turningPoints: [...targetPlan.turningPoints, ...cutTurningPoints].slice(0, 8), synopsis: nextSynopsis });
-              }
+              const token = applyThreeCutPacketToProjectBeats({ storage: window.localStorage, projectId, episodeId: targetPlan?.episodeId, packet: storyboardPacketNotice, eventTarget: window });
+              const refreshed = readStudioProjectPlanning(window.localStorage, projectId);
+              if (refreshed) setPlanning(refreshed);
               setPlanningApplyUndo(token);
               setSeedAppliedBannerKo(token.summaryKo);
             }} className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-accent bg-card px-3 text-xs font-semibold text-fg hover:bg-raised">
               {t("콘티 전환점·컷 목록에 사본 반영", "Apply storyboard beats to episode & beats")}
             </button>
-            <a data-testid="story-planning-open-packet-editor-link" href={freshIdeasEditorHandoffHref(projectId)} onClick={() => handoffFreshIdeasScriptToEditor(window.sessionStorage, projectId, storyboardPacketNotice.scriptText)} className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 hover:bg-raised hover:text-fg">
+            <a data-testid="story-planning-open-packet-editor-link" href={freshIdeasEditorHandoffHref(projectId)} onClick={() => handoffFreshIdeasScriptToEditor(window.sessionStorage, projectId, storyboardPacketNotice.scriptText, { packetId: storyboardPacketNotice.packetId, sourceLabelKo: `${storyboardPacketNotice.sourceTitleKo} (${storyboardPacketNotice.lensIndexTag})`, cutCountOption: storyboardPacketNotice.cutCountOption })} className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 hover:bg-raised hover:text-fg">
               {t("편집기 콘티로 열기", "Open in comic storyboard editor")}
             </a>
             {planningApplyUndo && !storySeedNotice ? (
@@ -462,6 +460,7 @@ function EpisodeSynopsisSurface({
                 const restored = undoFreshIdeasPlanningApply(window.localStorage, planningApplyUndo, window);
                 if (restored) setPlanning(restored);
                 setPlanningApplyUndo(null);
+                setSeedAppliedBannerKo("방금 반영한 콘티 전환점·시놉시스·컷 사본을 이전 상태로 되돌렸어요.");
               }} className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 hover:bg-raised">
                 {t("방금 반영 되돌리기", "Undo last remix apply")}
               </button>

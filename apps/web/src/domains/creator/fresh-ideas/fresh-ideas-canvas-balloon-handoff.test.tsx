@@ -12,7 +12,15 @@ import {
 } from "../lettering/studio-pending-script-seed";
 import type { SeededScriptCanvasResult } from "../lettering/studio-script-to-panels-seed";
 import { StudioStoryEditorFindReplace } from "../lettering/StudioStoryEditorFindReplace";
+import { loadFreshIdeasBridgeEnvelope, resetFreshIdeasBridgeEnvelope } from "./fresh-ideas-spark-pace-bridge";
+import {
+  clearPendingMotionTimelineSeed,
+  peekPendingMotionTimelineSeed,
+} from "./fresh-ideas-timeline-audio-bridge";
 import { StudioFreshIdeasV2WorkbenchCard } from "./StudioFreshIdeasV2WorkbenchCard";
+import { countPendingProposals, createStoryLivingSpecState } from "../planning/studio-story-living-spec-store";
+import { StudioExpandedToolUiStage } from "../studio-cuttoon-editor/StudioExpandedToolUiStage";
+import type { PageState } from "../studio-page-state";
 
 const { database } = vi.hoisted(() => {
   let value: string | null = null;
@@ -37,6 +45,8 @@ beforeEach(() => {
   window.localStorage.clear();
   window.sessionStorage.clear();
   clearPendingStudioScriptSeed();
+  clearPendingMotionTimelineSeed();
+  resetFreshIdeasBridgeEnvelope();
   database.reset();
   database.kvSet.mockClear();
 });
@@ -296,5 +306,80 @@ describe("Fresh Ideas 720px Konva Balloon Multi-Tail & Multilingual Reflow Previ
     fireEvent.click(screen.getByLabelText("대기 중인 콘티 시드 닫기"));
     expect(screen.queryByTestId("story-editor-pending-script-seed-banner")).toBeNull();
     expect(consumePendingStudioScriptSeed(throwingStorage)).toBeNull();
+  });
+
+  it("preserves Japanese vertical reflow locale & cutCountOption through pending seed, commits live Konva pages via StudioExpandedToolUiStage, reverse-syncs to Pace Board + Living Spec Diff, and stages Motion Timeline seed", async () => {
+    const projectId = "proj-closed-loop";
+    const livingSpecKey = `toonstudio:story-living-spec:v1:${encodeURIComponent(projectId)}`;
+    window.localStorage.setItem(
+      livingSpecKey,
+      JSON.stringify({
+        schemaVersion: 1,
+        projectId,
+        state: createStoryLivingSpecState({ projectId }),
+        cutApprovals: {},
+        updatedAt: "2026-12-05T00:00:00.000Z",
+      }),
+    );
+
+    render(
+      <StudioFreshIdeasV2WorkbenchCard
+        sourceTitle="황궁 서고 1화 · 세로쓰기 리플로우"
+        sourceSummaryKo="주간 70컷 마감 현장에서 일본어 세로쓰기 말풍선과 모션웹툰 타임라인을 한 번에 연동한다."
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("fresh-ideas-storyboard-cut-count-4"));
+    fireEvent.click(screen.getByTestId("fresh-ideas-v3-generate-storyboard-btn"));
+    fireEvent.click(screen.getByTestId("fresh-ideas-view-mode-canvas-layers"));
+    fireEvent.click(screen.getByTestId("fresh-ideas-cut-2-anchor-chorus-dual"));
+    fireEvent.click(screen.getByTestId("fresh-ideas-canvas-locale-ja"));
+    fireEvent.click(screen.getByTestId("fresh-ideas-stage-canvas-seed-btn"));
+
+    const stagedSeed = peekPendingStudioScriptSeed();
+    expect(stagedSeed?.locale).toBe("ja");
+    expect(stagedSeed?.jaTategaki).toBe(true);
+    expect(stagedSeed?.cutCountOption).toBe(4);
+
+    // Stage Motion Webtoon & Soundtrack timeline seed
+    fireEvent.click(screen.getByTestId("fresh-ideas-stage-motion-timeline-btn"));
+    const stagedMotion = peekPendingMotionTimelineSeed();
+    expect(stagedMotion?.episode.cuts).toHaveLength(4);
+    expect(stagedMotion?.srtCaptionsKo).toContain("-->");
+
+    cleanup();
+
+    // Inject through StudioExpandedToolUiStage with real onCommitSeededCanvasPages callback
+    const committedBatches: readonly (readonly PageState[])[] = [];
+    const onCommitSeededCanvasPages = vi.fn((pages: readonly PageState[]) => {
+      (committedBatches as (readonly PageState[])[]).push(pages);
+    });
+    const onActivity = vi.fn();
+
+    render(
+      <StudioExpandedToolUiStage
+        loaderId="story-find-replace-panel"
+        primaryExportName="StudioStoryEditorFindReplace"
+        loadedModule={{ StudioStoryEditorFindReplace }}
+        projectId={projectId}
+        onBack={vi.fn()}
+        onActivity={onActivity}
+        onCommitSeededCanvasPages={onCommitSeededCanvasPages}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("story-editor-apply-pending-seed-btn"));
+    expect(onCommitSeededCanvasPages).toHaveBeenCalledTimes(1);
+    const liveInjectedPages = committedBatches[0]!;
+    const verticalBubbles = liveInjectedPages[0]!.elements.filter(
+      (el) => el.type === "bubble" && el.vertical === true,
+    );
+    expect(verticalBubbles.length).toBeGreaterThanOrEqual(1);
+
+    // Trigger canvas-to-script reverse sync -> publishes to Pace Board + enqueues Living Spec Diff proposal
+    fireEvent.click(screen.getByTestId("story-editor-sync-canvas-to-script-btn"));
+    expect(loadFreshIdeasBridgeEnvelope().storyboardToPace?.lensIndexTag).toBe("SYNC");
+    const persistedLiving = JSON.parse(window.localStorage.getItem(livingSpecKey)!);
+    expect(countPendingProposals(persistedLiving.state)).toBe(1);
   });
 });

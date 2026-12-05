@@ -25,6 +25,7 @@ import {
   type ReadingDiaryEntry,
   type TastePreferences,
 } from "./engagement-model";
+import { mergeGrowthHypothesisWithFiveLens } from "./creator-growth-5lens-remix";
 
 import type { Title } from "@/shared/lib/types";
 
@@ -163,6 +164,14 @@ export interface EngagementState {
 
   readonly createGrowthExperiment: (input: GrowthExperimentInput) => string;
   readonly updateGrowthExperimentStatus: (id: string, status: GrowthExperimentStatus) => void;
+  readonly applyGrowthExperimentHypothesisRemix: (
+    experimentId: string,
+    input: {
+      readonly hypothesis: string;
+      readonly variantId?: string;
+      readonly variantNote?: string;
+    },
+  ) => void;
   readonly recordGrowthMetric: (experimentId: string, variantId: string, metric: GrowthMetricEvent) => void;
   readonly deleteGrowthExperiment: (id: string) => void;
   readonly resetEngagementData: () => void;
@@ -440,6 +449,29 @@ export const useEngagement = create<EngagementState>()(
         growthExperiments: state.growthExperiments.map((experiment) => experiment.id === id
           ? { ...experiment, status, updatedAt: nowIso() }
           : experiment),
+      })),
+      applyGrowthExperimentHypothesisRemix: (experimentId, input) => set((state) => ({
+        growthExperiments: state.growthExperiments.map((experiment) => {
+          if (experiment.id !== experimentId) return experiment;
+          const nextHypothesis = mergeGrowthHypothesisWithFiveLens(
+            experiment.hypothesis,
+            input.hypothesis,
+          );
+          const nextVariantNote = input.variantNote?.trim().slice(0, 240);
+          const targetVariantId =
+            input.variantId ?? experiment.variants[experiment.variants.length - 1]?.id;
+          return {
+            ...experiment,
+            hypothesis: nextHypothesis,
+            updatedAt: nowIso(),
+            variants: nextVariantNote && targetVariantId
+              ? experiment.variants.map((variant) =>
+                  variant.id === targetVariantId
+                    ? { ...variant, note: nextVariantNote }
+                    : variant)
+              : experiment.variants,
+          };
+        }),
       })),
       recordGrowthMetric: (experimentId, variantId, metric) => set((state) => ({
         growthExperiments: state.growthExperiments.map((experiment) => {

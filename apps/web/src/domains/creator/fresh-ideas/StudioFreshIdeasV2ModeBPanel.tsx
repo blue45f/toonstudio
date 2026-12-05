@@ -19,6 +19,7 @@ import {
   type HeadlineVariantKey,
 } from "./fresh-ideas-channel-export-pack";
 import { deidentifyInternalDraftText } from "./fresh-ideas-quality-ecosystem";
+import { isTechnicalSpecChannelId } from "./fresh-ideas-spec-expansion";
 
 const MOTION_BTN =
   "transition-[background-color,border-color,color,opacity,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none";
@@ -80,7 +81,7 @@ export function FreshIdeasModeBChannelPanel({
   readonly onCopyChannelDraft?: (serializedText: string) => void;
   readonly onAddBannedPhrase?: (phrase: string) => void;
   readonly onRemoveBannedPhrase?: (phrase: string) => void;
-  readonly onRunStream: () => void;
+  readonly onRunStream: (selectedHeadlineKey?: HeadlineVariantKey) => void;
   readonly onStopStream: () => void;
 }) {
   const [bannedDraft, setBannedDraft] = useState("");
@@ -146,22 +147,30 @@ export function FreshIdeasModeBChannelPanel({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
-          {SUPPORTED_CHANNEL_OPTIONS.map((ch) => (
-            <button
-              key={ch.id}
-              type="button"
-              disabled={disabled}
-              data-testid={`fresh-ideas-channel-${ch.id}`}
-              onClick={() => onSelectChannelId(ch.id)}
-              className={`min-h-11 rounded-lg border px-2.5 py-1.5 text-xs ${
-                selectedChannelId === ch.id
-                  ? "border-accent bg-raised font-medium text-fg"
-                  : "border-line bg-card text-fg-3 hover:bg-raised"
-              } ${MOTION_BTN}`}
-            >
-              {ch.labelKo}
-            </button>
-          ))}
+          {SUPPORTED_CHANNEL_OPTIONS.map((ch) => {
+            const isTechSpec = isTechnicalSpecChannelId(ch.id);
+            return (
+              <button
+                key={ch.id}
+                type="button"
+                disabled={disabled}
+                data-testid={`fresh-ideas-channel-${ch.id}`}
+                onClick={() => onSelectChannelId(ch.id)}
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs ${
+                  selectedChannelId === ch.id
+                    ? "border-accent bg-raised font-medium text-fg"
+                    : "border-line bg-card text-fg-3 hover:bg-raised"
+                } ${MOTION_BTN}`}
+              >
+                <span>{ch.labelKo}</span>
+                {isTechSpec && (
+                  <span className="rounded border border-line bg-panel px-1.5 py-0.5 font-mono text-xs text-fg-3">
+                    스펙
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
@@ -266,7 +275,7 @@ export function FreshIdeasModeBChannelPanel({
             type="button"
             disabled={disabled || isStreaming}
             data-testid="fresh-ideas-stream-btn"
-            onClick={onRunStream}
+            onClick={() => onRunStream(selectedHeadlineKey)}
             className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent bg-raised px-3 py-1.5 text-xs font-medium text-fg ${MOTION_BTN}`}
           >
             <Play size={12} strokeWidth={1.5} className="shrink-0" aria-hidden />

@@ -5,12 +5,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StudioFreshIdeasV2WorkbenchCard } from "./StudioFreshIdeasV2WorkbenchCard";
 
 const { database } = vi.hoisted(() => {
-  let value: string | null = null;
+  const store = new Map<string, string>();
   return {
     database: {
-      kvGet: vi.fn(async () => value),
-      kvSet: vi.fn(async (_namespace: string, _key: string, raw: string) => { value = raw; }),
-      reset: () => { value = null; },
+      kvGet: vi.fn(async (namespace: string, key: string) => store.get(`${namespace}/${key}`) ?? null),
+      kvSet: vi.fn(async (namespace: string, key: string, raw: string) => {
+        store.set(`${namespace}/${key}`, raw);
+      }),
+      reset: () => {
+        store.clear();
+      },
     },
   };
 });

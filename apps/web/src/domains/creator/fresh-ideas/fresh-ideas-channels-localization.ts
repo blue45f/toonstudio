@@ -4,6 +4,10 @@
 
 import type { KoreanSpeechRegister, TargetChannelId } from "./fresh-ideas-contracts";
 import type { FreshIdeaLensCardV2 } from "./fresh-ideas-lenses-engine";
+import {
+  buildFrontendProductSpecSections,
+  buildWeb3dBlenderChoreographySections,
+} from "./fresh-ideas-spec-expansion";
 
 export interface ChannelDraftHeadlineVariants {
   readonly directThesisKo: string;
@@ -68,6 +72,8 @@ const CHANNEL_METADATA: Record<
   "podcast-sheet": { labelKo: "팟캐스트 토킹 포인트", defaultRegister: "haeyo", ctaStyle: "debate", maxFoldOrLeadChars: 150, targetMaxTotalChars: 1400, charsPerSecond: 5.5 },
   "community-debate": { labelKo: "커뮤니티 토론 발제문", defaultRegister: "haeyo", ctaStyle: "debate", maxFoldOrLeadChars: 140, targetMaxTotalChars: 1100, charsPerSecond: 8.0 },
   "default-dual-preview": { labelKo: "기본 에디토리얼 + SNS 3줄", defaultRegister: "haeyo", ctaStyle: "diagnostic", maxFoldOrLeadChars: 150, targetMaxTotalChars: 1400, charsPerSecond: 8.0 },
+  "frontend-product-spec": { labelKo: "프론트엔드 UI/UX 스펙", defaultRegister: "haeyo", ctaStyle: "diagnostic", maxFoldOrLeadChars: 240, targetMaxTotalChars: 2400, charsPerSecond: 8.5 },
+  "web3d-blender-choreography": { labelKo: "Web3D·Blender 3D 연출 스펙", defaultRegister: "haeyo", ctaStyle: "diagnostic", maxFoldOrLeadChars: 240, targetMaxTotalChars: 2400, charsPerSecond: 8.5 },
 };
 
 const TRANSLATIONESE_REPLACEMENTS: ReadonlyArray<readonly [RegExp, string]> = [
@@ -471,6 +477,18 @@ export function expandLensToChannelDraft(
       fmt(
         "[균형 선택지]\n선택지 A: 초반 속도를 위해 자율 파라미터를 열어 두고 마감 직전에 일괄 보정한다.\n선택지 B: 초기 세팅 시간이 들더라도 핵심 기준선 2개를 먼저 잠그고 시작한다.",
       ),
+    );
+  } else if (channelId === "frontend-product-spec") {
+    bodySectionsKo.push(
+      ...buildFrontendProductSpecSections(lens, fmt, {
+        bridgeForeignSourceToKorea: options?.bridgeForeignSourceToKorea,
+      }),
+    );
+  } else if (channelId === "web3d-blender-choreography") {
+    bodySectionsKo.push(
+      ...buildWeb3dBlenderChoreographySections(lens, fmt, {
+        bridgeForeignSourceToKorea: options?.bridgeForeignSourceToKorea,
+      }),
     );
   } else {
     bodySectionsKo.push(openingHookKo, coreAngle);

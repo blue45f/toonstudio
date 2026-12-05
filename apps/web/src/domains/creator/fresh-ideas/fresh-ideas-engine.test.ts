@@ -219,8 +219,8 @@ describe("Fresh Ideas v2.0 — 100-Capability Engine & Unslop Gate", () => {
     );
   });
 
-  it("expands Mode B across all 10 distinct channel blueprints and locks Korean speech registers", () => {
-    expect(SUPPORTED_CHANNEL_OPTIONS).toHaveLength(10);
+  it("expands Mode B across all 12 distinct channel blueprints and locks Korean speech registers", () => {
+    expect(SUPPORTED_CHANNEL_OPTIONS).toHaveLength(12);
     const bundle = ingestFreshIdeasSources([
       {
         id: "s1",
@@ -244,7 +244,7 @@ describe("Fresh Ideas v2.0 — 100-Capability Engine & Unslop Gate", () => {
         expect(draft.socialThreeLineCutKo).toHaveLength(3);
       }
     }
-    expect(seenFirstSections.size).toBe(10);
+    expect(seenFirstSections.size).toBe(12);
 
     const localized = localizeKoreanEditorialCopy(
       "혁신적인 게임 체인저! 팀원 이(가) 하루의 끝에 watercooler chat을 합니다!",

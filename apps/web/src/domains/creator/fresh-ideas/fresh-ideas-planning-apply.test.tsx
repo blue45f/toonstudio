@@ -4,6 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { consumeStudioAiProjectHandoff } from "../ai/studio-ai-project-handoff";
 import {
+  clearPendingStudioScriptSeed,
+  peekPendingStudioScriptSeed,
+} from "../lettering/studio-pending-script-seed";
+import {
   applyFreshIdeasSeedToProjectPlanning,
   applyThreeCutPacketToProjectBeats,
   buildPlanningEpisodeTelemetrySource,
@@ -58,6 +62,7 @@ vi.mock("@/platform/use-api-resource", () => ({
 beforeEach(() => {
   window.localStorage.clear();
   window.sessionStorage.clear();
+  clearPendingStudioScriptSeed();
   database.reset();
   database.kvSet.mockClear();
 });
@@ -184,6 +189,7 @@ describe("Fresh Ideas quality inspector, hybrid seed export, and non-destructive
     );
     expect(href).toBe(`/studio/work/${projectId}/comic`);
     expect(consumeStudioAiProjectHandoff(window.sessionStorage, projectId)?.tool).toBe("composition");
+    expect(peekPendingStudioScriptSeed(window.sessionStorage)?.scriptText).toContain("[컷 1");
 
     const undonePlanning = undoFreshIdeasPlanningApply(window.localStorage, applied.undoToken);
     expect(undonePlanning?.plans[0]?.goal).toBe("서고 봉인 해제 조건 확인");
@@ -191,14 +197,23 @@ describe("Fresh Ideas quality inspector, hybrid seed export, and non-destructive
     const persistedLivingUndone = JSON.parse(window.localStorage.getItem(livingSpecKey)!);
     expect(countPendingProposals(persistedLivingUndone.state)).toBe(0);
 
+    const beforePacketPlan = readStudioProjectPlanning(window.localStorage, projectId)!.plans[0]!;
     const packetUndo = applyThreeCutPacketToProjectBeats({
       storage: window.localStorage,
       projectId,
+      episodeId: beforePacketPlan.episodeId,
       packet: packet4,
     });
     expect(packetUndo.summaryKo).toContain("4컷 콘티 초안 패킷");
+    expect(packetUndo.previousPlan?.turningPoints).toEqual(beforePacketPlan.turningPoints);
+    const afterPacketPlan = readStudioProjectPlanning(window.localStorage, projectId)!.plans[0]!;
+    expect(afterPacketPlan.turningPoints.length).toBeGreaterThan(beforePacketPlan.turningPoints.length);
+    expect(afterPacketPlan.synopsis).toContain("[컷 1");
     expect(readStudioProjectFeatureSuite(window.localStorage, projectId)!.storyBeats).toHaveLength(baselineBeatCount + 4);
     undoFreshIdeasPlanningApply(window.localStorage, packetUndo);
+    const restoredAfterPacketUndo = readStudioProjectPlanning(window.localStorage, projectId)!.plans[0]!;
+    expect(restoredAfterPacketUndo.turningPoints).toEqual(beforePacketPlan.turningPoints);
+    expect(restoredAfterPacketUndo.synopsis).toBe(beforePacketPlan.synopsis);
     expect(readStudioProjectFeatureSuite(window.localStorage, projectId)!.storyBeats).toHaveLength(baselineBeatCount);
   });
 

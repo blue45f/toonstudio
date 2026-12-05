@@ -29,6 +29,10 @@ import { StudioVrmPoserViewport } from "../vrm/StudioVrmPoserViewport";
 import { StudioVrmPoserDialog } from "../vrm/StudioVrmPoserDialog";
 import { useStudioVrmPoserController } from "../vrm/useStudioVrmPoserController";
 
+import {
+  buildCharacterLabTelemetryFromVrmSync,
+  recordCharacterLabTelemetry,
+} from "./character-lab-fresh-ideas-telemetry";
 import { CharacterFaceRenderSourceBridge } from "./character-face-render-source";
 import { syncCustomAttachmentQuality } from "./character-shaper-custom-quality";
 import { applyToonMaterialUniformsToVrm } from "./character-toon-material-uniforms";
@@ -117,6 +121,19 @@ function CharacterShaperMaterialSyncBridge({ h, interactive = true }: { readonly
     };
   }, [vrm, captureRef, invalidateViewport, shaperMaterial, h.captureSceneGeneration, h.avatarForgeState,
     h.avatarForgeReferencePreviewActive, h.wardrobeState, h.wardrobeSurfaceReceipts, h.vrmPropItems, h.costumeState]);
+
+  useEffect(() => {
+    recordCharacterLabTelemetry(
+      buildCharacterLabTelemetryFromVrmSync({
+        material: shaperMaterial,
+        vrmLoaded: Boolean(vrm),
+        hasHumanoid: Boolean(vrm?.humanoid),
+        hasExpressions: Boolean(vrm?.expressionManager),
+        hasLookAt: Boolean(vrm?.lookAt),
+        posePresetId: typeof h.activePoseId === "string" ? h.activePoseId : null,
+      }),
+    );
+  }, [shaperMaterial, vrm, h.activePoseId]);
 
   // Space 단축키: 웹툰 툰 ↔ 모델링 입체 셰이더 즉시 전환
   useEffect(() => {

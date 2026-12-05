@@ -1,0 +1,239 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { SessionContext, type SessionContextValue } from "@/domains/auth/public/session/auth-session-store";
+import { useI18n } from "@/shared/lib/i18n";
+
+import {
+  loadCrossLabsMeasuredTelemetry,
+  resetCrossLabsMeasuredTelemetry,
+} from "../character-shaper/character-lab-fresh-ideas-telemetry";
+import {
+  deconstructFreshIdeasThesis,
+  ingestFreshIdeasSources,
+} from "../fresh-ideas/fresh-ideas-ingest-deconstruct";
+import { generateFiveOrthogonalLenses } from "../fresh-ideas/fresh-ideas-lenses-engine";
+import {
+  buildFreshIdeasToPaceStoryboardSync,
+  publishStoryboardToPaceBoard,
+  resetFreshIdeasBridgeEnvelope,
+} from "../fresh-ideas/fresh-ideas-spark-pace-bridge";
+import {
+  buildThreeCutStoryboardSeedPacket,
+  type FreshIdeasThreeCutStoryboardPacket,
+} from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
+import {
+  loadInboundStoryboardPacketForPoser,
+  mapStoryboardCutToPoserStaging,
+  publishStoryboardPacketForPoser,
+  resetPoserStoryboardPacketBridge,
+} from "./studio-poser-5lens-staging-bridge";
+import { StudioPoserPage } from "./StudioPoserPage";
+
+const { applyBody, receivedCameraRequests, receivedSolverRequests } = vi.hoisted(() => ({
+  applyBody: vi.fn(async () => true),
+  receivedCameraRequests: [] as { readonly fovDeg: number; readonly nonce: number }[],
+  receivedSolverRequests: [] as { readonly solverId: string; readonly nonce: number }[],
+}));
+
+vi.mock("./StudioMannequinPoserPanel", () => ({
+  StudioMannequinPoserPanel: ({
+    applyBodyRef,
+    externalCameraRequest,
+    externalSolverRequest,
+  }: {
+    applyBodyRef: { current: typeof applyBody };
+    externalCameraRequest?: { readonly fovDeg: number; readonly nonce: number };
+    externalSolverRequest?: { readonly solverId: string; readonly nonce: number };
+  }) => {
+    applyBodyRef.current = applyBody;
+    if (externalCameraRequest && externalCameraRequest.nonce > 0) {
+      receivedCameraRequests.push(externalCameraRequest);
+    }
+    if (externalSolverRequest && externalSolverRequest.nonce > 0) {
+      receivedSolverRequests.push(externalSolverRequest);
+    }
+    return (
+      <div
+        data-testid="poser-panel"
+        data-camera-fov={String(externalCameraRequest?.fovDeg ?? "")}
+        data-solver-id={externalSolverRequest?.solverId ?? ""}
+      >
+        <span data-testid="studio-poser-engine-status" data-engine-state="ready" />
+      </div>
+    );
+  },
+}));
+
+const readyGuest: SessionContextValue = {
+  data: null,
+  ready: true,
+  status: "unauthenticated",
+  update: async () => null,
+};
+
+function createSamplePacket(
+  preferredLensId: "contrarian-take" | "personal-story-hook" | "practical-playbook" = "contrarian-take",
+): FreshIdeasThreeCutStoryboardPacket {
+  const bundle = ingestFreshIdeasSources([
+    {
+      id: "sample-src",
+      title: "성채 결투 1화 오프닝",
+      kind: "article",
+      content:
+        "기존 액션 콘티는 배경과 인물이 따로 놀아 몰입이 깨진다. 하지만 첫 컷부터 광각과 클로즈업 시선을 엮으면 몰입이 살아난다.",
+    },
+  ]);
+  const deconstruction = deconstructFreshIdeasThesis(bundle);
+  const lenses = generateFiveOrthogonalLenses(bundle, deconstruction, {
+    preferredLensId,
+  });
+  const lens = lenses.find((item) => item.id === preferredLensId) ?? lenses[0]!;
+  return buildThreeCutStoryboardSeedPacket({
+    lens,
+    sourceTitle: "성채 결투 1화 오프닝",
+    cutCountOption: 3,
+  });
+}
+
+function renderPoserPage() {
+  return render(
+    <MemoryRouter initialEntries={["/studio/poser"]}>
+      <Routes>
+        <Route
+          path="/studio/poser"
+          element={
+            <SessionContext value={readyGuest}>
+              <StudioPoserPage />
+            </SessionContext>
+          }
+        />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+describe("studio-poser-5lens-staging-bridge & StudioPoserPage integration", () => {
+  afterEach(() => {
+    cleanup();
+    sessionStorage.clear();
+    resetFreshIdeasBridgeEnvelope();
+    resetPoserStoryboardPacketBridge();
+    resetCrossLabsMeasuredTelemetry();
+    applyBody.mockClear();
+    receivedCameraRequests.length = 0;
+    receivedSolverRequests.length = 0;
+    useI18n.setState({ lang: "ko" });
+  });
+
+  it("maps WS/CU/LOW/ECU/MCU cuts deterministically to 18/35/85mm lens, solver, pose preset, and head ratio", () => {
+    const contrarianPacket = createSamplePacket("contrarian-take");
+    // contrarian-take 3-cut blueprints: 1=WS, 2=CU, 3=LOW
+    const cut1 = mapStoryboardCutToPoserStaging(contrarianPacket, 0);
+    expect(cut1?.cameraLensMm).toBe(18);
+    expect(cut1?.cameraFovDeg).toBe(64);
+    expect(cut1?.solverId).toBe("com-gravity-balance");
+    expect(cut1?.posePresetId).toBe("standing");
+
+    const cut2 = mapStoryboardCutToPoserStaging(contrarianPacket, 1);
+    expect(cut2?.cameraLensMm).toBe(85);
+    expect(cut2?.cameraFovDeg).toBe(22);
+    expect(cut2?.solverId).toBe("clavicle-auto-twist");
+    expect(cut2?.posePresetId).toBe("dramatic");
+    expect(cut2?.headCountRatio).toBe(7.7);
+
+    const cut3 = mapStoryboardCutToPoserStaging(contrarianPacket, 2);
+    expect(cut3?.cameraLensMm).toBe(18);
+    expect(cut3?.posePresetId).toBe("action");
+    expect(cut3?.headCountRatio).toBe(7.8);
+
+    const personalPacket = createSamplePacket("personal-story-hook");
+    // personal-story-hook cut 1 = MCU, cut 2 = ECU
+    const mcuCut = mapStoryboardCutToPoserStaging(personalPacket, 0);
+    expect(mcuCut?.cameraLensMm).toBe(35);
+    expect(mcuCut?.cameraFovDeg).toBe(42);
+    const ecuCut = mapStoryboardCutToPoserStaging(personalPacket, 1);
+    expect(ecuCut?.cameraLensMm).toBe(85);
+    expect(ecuCut?.cameraFovDeg).toBe(22);
+  });
+
+  it("reconstructs an inbound storyboard packet from loadFreshIdeasBridgeEnvelope() storyboardToPace sync", () => {
+    const packet = createSamplePacket("practical-playbook");
+    const bundle = ingestFreshIdeasSources([
+      { id: "p", title: packet.sourceTitleKo, kind: "article", content: packet.summaryKo },
+    ]);
+    const lenses = generateFiveOrthogonalLenses(bundle, deconstructFreshIdeasThesis(bundle));
+    const lens = lenses.find((l) => l.id === "practical-playbook") ?? lenses[0]!;
+    publishStoryboardToPaceBoard(buildFreshIdeasToPaceStoryboardSync(packet, lens));
+
+    const loaded = loadInboundStoryboardPacketForPoser();
+    expect(loaded).not.toBeNull();
+    expect(loaded?.cuts).toHaveLength(3);
+    expect(loaded?.sourceTitleKo).toBe("성채 결투 1화 오프닝");
+  });
+
+  it("subscribes to live inbound packets inside StudioPoserPage, applies selected cut to camera/solver/body, supports 1-click Undo, and records Poser telemetry", async () => {
+    renderPoserPage();
+
+    const details = screen.getByTestId("studio-poser-5lens-staging-details");
+    expect(screen.getByTestId("studio-poser-5lens-staging-summary").textContent).toContain(
+      "5-Lens 콘티 컷 포즈·카메라 연동",
+    );
+    expect(screen.getByTestId("studio-poser-5lens-empty")).toBeTruthy();
+
+    const packet = createSamplePacket("contrarian-take");
+    act(() => {
+      publishStoryboardPacketForPoser(packet);
+    });
+
+    expect(screen.getByTestId("studio-poser-5lens-packet-title").textContent).toBe(
+      "성채 결투 1화 오프닝",
+    );
+
+    // Select cut 2 (CU -> 85mm, fov 22, clavicle-auto-twist, dramatic)
+    fireEvent.click(screen.getByTestId("studio-poser-5lens-cut-2"));
+    expect(screen.getByTestId("studio-poser-5lens-plan-readout").textContent).toContain(
+      "85mm 인물 압축",
+    );
+
+    fireEvent.click(screen.getByTestId("studio-poser-5lens-apply-btn"));
+    await waitFor(() => {
+      expect(applyBody).toHaveBeenCalledWith(
+        expect.objectContaining({ headCount: 7.7, heightCm: 174 }),
+        "dramatic",
+      );
+    });
+
+    const panel = screen.getByTestId("poser-panel");
+    expect(panel.getAttribute("data-camera-fov")).toBe("22");
+    expect(panel.getAttribute("data-solver-id")).toBe("clavicle-auto-twist");
+
+    const telemetry = loadCrossLabsMeasuredTelemetry();
+    expect(telemetry.characterLab?.source).toBe("poser-studio");
+    expect(telemetry.characterLab?.cameraLensMm).toBe(85);
+    expect(telemetry.characterLab?.posePresetId).toBe("dramatic");
+
+    // 1-click Undo restores previous 18mm (fov 64) + com-gravity-balance
+    const undoBtn = screen.getByTestId("studio-poser-5lens-undo-btn");
+    expect(undoBtn).toHaveProperty("disabled", false);
+    fireEvent.click(undoBtn);
+    await waitFor(() => {
+      expect(panel.getAttribute("data-camera-fov")).toBe("64");
+    });
+    expect(panel.getAttribute("data-solver-id")).toBe("com-gravity-balance");
+
+    // English locale check: zero Hangul in summary/buttons
+    act(() => {
+      useI18n.setState({ lang: "en" });
+    });
+    expect(
+      screen.getByTestId("studio-poser-5lens-staging-summary").textContent,
+    ).not.toMatch(/[가-힣]/u);
+    expect(
+      screen.getByTestId("studio-poser-5lens-apply-btn").textContent,
+    ).not.toMatch(/[가-힣]/u);
+    expect(details).toBeTruthy();
+  });
+});

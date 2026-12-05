@@ -1,9 +1,17 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { deconstructFreshIdeasThesis, ingestFreshIdeasSources } from "../fresh-ideas/fresh-ideas-ingest-deconstruct";
+import { generateFiveOrthogonalLenses } from "../fresh-ideas/fresh-ideas-lenses-engine";
+import { buildThreeCutStoryboardSeedPacket } from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
+import {
+  clearPendingMotionTimelineSeed,
+  peekPendingMotionTimelineSeed,
+  stagePendingMotionTimelineSeed,
+} from "../fresh-ideas/fresh-ideas-timeline-audio-bridge";
 import { MotionWebtoonEditor } from "./MotionWebtoonEditor";
-import type { MotionEpisode } from "./motion-webtoon-model";
+import { validateMotionEpisode, type MotionEpisode } from "./motion-webtoon-model";
 
 function makeEmptyEpisode(): MotionEpisode {
   return {
@@ -14,6 +22,11 @@ function makeEmptyEpisode(): MotionEpisode {
     cuts: [],
   };
 }
+
+beforeEach(() => {
+  window.sessionStorage.clear();
+  clearPendingMotionTimelineSeed();
+});
 
 afterEach(() => {
   cleanup();
@@ -122,5 +135,38 @@ describe("MotionWebtoonEditor", () => {
     render(<MotionWebtoonEditor initialEpisode={episode} />);
     expect(screen.queryByText("대사가 없어요")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "첫 대사 추가하기" })).toBeTruthy();
+  });
+
+  it("예약된 5-Lens 콘티 패킷을 JSON 붙여넣기 없이 1클릭으로 바로 불러온다", () => {
+    const bundle = ingestFreshIdeasSources([
+      {
+        id: "mw-seed-src",
+        title: "봉인된 옥상 1화",
+        kind: "article",
+        content: "조심해! 마감 직전 70컷 리듬을 4컷 모션웹툰 타임라인으로 즉시 전환한다.",
+      },
+    ]);
+    const lenses = generateFiveOrthogonalLenses(bundle, deconstructFreshIdeasThesis(bundle));
+    const packet4 = buildThreeCutStoryboardSeedPacket({
+      lens: lenses[0]!,
+      sourceTitle: "봉인된 옥상 1화",
+      cutCountOption: 4,
+    });
+    stagePendingMotionTimelineSeed(packet4);
+
+    const onChange = vi.fn();
+    render(<MotionWebtoonEditor initialEpisode={makeEmptyEpisode()} onChange={onChange} />);
+
+    expect(screen.getByTestId("motion-webtoon-storyboard-seed-banner").textContent).toContain(
+      "봉인된 옥상 1화",
+    );
+    fireEvent.click(screen.getByTestId("motion-webtoon-import-5lens-seed-btn"));
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    const imported = onChange.mock.calls[0]![0] as MotionEpisode;
+    expect(imported.cuts).toHaveLength(4);
+    expect(validateMotionEpisode(imported)).toEqual([]);
+    expect(peekPendingMotionTimelineSeed()).toBeNull();
+    expect(screen.queryByTestId("motion-webtoon-storyboard-seed-banner")).toBeNull();
   });
 });

@@ -1,46 +1,36 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
-  ArrowLeftRight, CheckCircle2, Cpu, FileCheck2, Gem, Layers, Link2, Lock,
-  MessageSquare, ShieldCheck, SlidersHorizontal, Swords, Timer, Unlock, Wand2, Wrench,
+  ArrowLeftRight, Gem, Lock, ShieldCheck, SlidersHorizontal, Swords, Timer, Unlock,
 } from "lucide-react";
 
-import { evaluateCrossLabsUnifiedProductionBridge } from "./studio-cross-labs-production-bridge";
-import { StudioFreshIdeasV2WorkbenchCard } from "../fresh-ideas/StudioFreshIdeasV2WorkbenchCard";
-import type { FreshIdeasThreeCutStoryboardPacket } from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
+import {
+  BRUSH_LAB_MEASUREMENT_PENDING_TAG,
+  CHARACTER_LAB_MEASUREMENT_PENDING_TAG,
+  useCrossLabsMeasuredTelemetry,
+} from "../character-shaper/character-lab-fresh-ideas-telemetry";
 import { buildCrossLabsEnvelopeFromBg3dInputs } from "../fresh-ideas/fresh-ideas-cross-labs-adapter";
+import type { FreshIdeasThreeCutStoryboardPacket } from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
 import { buildBg3dEpisodeTelemetrySource } from "../fresh-ideas/fresh-ideas-studio-host-telemetry";
+import { StudioFreshIdeasV2WorkbenchCard } from "../fresh-ideas/StudioFreshIdeasV2WorkbenchCard";
+import { publishStoryboardPacketForPoser } from "../scene-3d/studio-poser-5lens-staging-bridge";
+import { StudioBg3dCrossLabsDraftsDisclosure } from "./StudioBg3dCrossLabsDraftsDisclosure";
+import { StudioBg3dDirectorLiveApplyBar } from "./StudioBg3dDirectorLiveApplyBar";
+import { StudioBg3dSharedDatumProofingCard } from "./StudioBg3dSharedDatumProofingCard";
 import { StudioBg3dStoryboardArchetypeBridgeBar } from "./StudioBg3dStoryboardArchetypeBridgeBar";
+import { StudioBg3dVerifyAiPreflightCards } from "./StudioBg3dVerifyAiPreflightCards";
 import type { BlenderSceneVerifyAiReport, FreshIdeaLensId, FreshIdeaLensRemix } from "./studio-bg3d-fresh-ideas-verify-ai";
 import type { MultiPassToonPsdExportPlan, RightsBomCommercialAuditResult, ToonRenderQualityTier, VerifyAiAutoRemediationPlan } from "./studio-bg3d-multipass-rights-remediation";
+import type { StudioBg3dProSuiteRuntimeValue } from "./studio-bg3d-pro-suite-runtime-context";
+import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document-types";
 import type { BlenderLiveSceneSyncBridge, BlenderSceneIsolationGuardReport, VerticalScrollCutPacingPlan } from "./studio-bg3d-scroll-pacing-live-sync";
-import { StudioBg3dSharedDatumProofingCard } from "./StudioBg3dSharedDatumProofingCard";
 import type { CrossGenreDatumGenreId, DarkroomProofingState, GenreCutDensityRejectionRoiResult } from "./studio-bg3d-shared-datum-proofing";
 import type { GenreLockGuardrailEvaluation, GenreLockModeId, VerifyAiPreflightGateReport, WebtoonCutArchetypeId } from "./studio-bg3d-shot-continuity-linked-ink";
+import { evaluateCrossLabsUnifiedProductionBridge } from "./studio-cross-labs-production-bridge";
 
 export type BlenderGenrePlaybookBundleId = "rofan-salon" | "action-fantasy";
 
 const MOTION_PRESS =
   "transition-[background-color,border-color,color,opacity,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none";
-
-const CUT_ARCHETYPE_OPTIONS: readonly {
-  readonly id: WebtoonCutArchetypeId;
-  readonly labelKo: string;
-}[] = Object.freeze([
-  { id: "dialogue-medium", labelKo: "일상 대화·미디엄" },
-  { id: "emotion-closeup", labelKo: "감정 클로즈업·회상" },
-  { id: "rofan-salon-closeup", labelKo: "로판 연회·1.35px 세공" },
-  { id: "action-impact", labelKo: "액션 타격·클라이맥스" },
-  { id: "horror-pressure", labelKo: "호러·심리적 압박" },
-]);
-
-const QUALITY_TIER_OPTIONS: readonly {
-  readonly id: ToonRenderQualityTier;
-  readonly labelKo: string;
-}[] = Object.freeze([
-  { id: "draft", labelKo: "Draft (콘티용)" },
-  { id: "interactive", labelKo: "Interactive (편집용)" },
-  { id: "final", labelKo: "Final (출판 원고용)" },
-]);
 
 const GENRE_LOCK_OPTIONS: readonly {
   readonly id: GenreLockModeId;
@@ -60,6 +50,8 @@ export interface StudioBg3dCrossLabsLiveTelemetry {
   readonly characterOutlineWidthMm?: number;
   readonly brushOverallScore100?: number;
   readonly brushTaperSharpness100?: number;
+  readonly brushAverageStrokePx?: number;
+  readonly brushPresetNameKo?: string;
 }
 
 export interface StudioBg3dFreshIdeasVerifyAiSectionProps {
@@ -79,6 +71,7 @@ export interface StudioBg3dFreshIdeasVerifyAiSectionProps {
   readonly genreLockReport: GenreLockGuardrailEvaluation;
   readonly sceneIsolationReport: BlenderSceneIsolationGuardReport;
   readonly crossLabsLiveTelemetry?: StudioBg3dCrossLabsLiveTelemetry;
+  readonly proSuiteRuntime?: StudioBg3dProSuiteRuntimeValue | null;
   readonly bg3dAdoptionRatioPct: number;
   readonly avgRevisionsPerEpisode: number;
   readonly lookDevGateConfirmed: boolean;
@@ -99,6 +92,8 @@ export interface StudioBg3dFreshIdeasVerifyAiSectionProps {
   readonly onRunGenrePlaybook?: (bundleId: BlenderGenrePlaybookBundleId) => void;
   readonly onSelectFreshIdeaLens?: (lensId: FreshIdeaLensId, pitchKo: string) => void;
   readonly onVerifyAiGate?: (overallScore: number, passed: boolean) => void;
+  readonly onApplySceneCamera?: (camera: StudioBg3dCameraSettings, labelKo: string) => void;
+  readonly onSyncSceneLineArt?: (enabled: boolean, summaryKo: string) => void;
   readonly onStatusChange?: (summaryKo: string) => void;
 }
 
@@ -119,6 +114,7 @@ export function StudioBg3dFreshIdeasVerifyAiSection({
   genreLockReport,
   sceneIsolationReport,
   crossLabsLiveTelemetry,
+  proSuiteRuntime,
   bg3dAdoptionRatioPct,
   avgRevisionsPerEpisode,
   lookDevGateConfirmed,
@@ -139,31 +135,157 @@ export function StudioBg3dFreshIdeasVerifyAiSection({
   onRunGenrePlaybook,
   onSelectFreshIdeaLens,
   onVerifyAiGate,
+  onApplySceneCamera,
+  onSyncSceneLineArt,
   onStatusChange,
 }: StudioBg3dFreshIdeasVerifyAiSectionProps) {
   const [latestStoryboardPacket, setLatestStoryboardPacket] =
     useState<FreshIdeasThreeCutStoryboardPacket | null>(null);
-  const v06Score = preflightReport.metrics.find((m) => m.id === "V06_FACIAL_SHADOW")?.score ?? 99.5;
-  const crossLabsReport = evaluateCrossLabsUnifiedProductionBridge({
-    bg3dOverallScore100: verifyAiReport.evaluation.overallScore,
-    bg3dPreflightScore100: preflightReport.totalGateScore,
-    bg3dContrastRatio: crossLabsLiveTelemetry?.lightingContrastRatio ?? 3.2,
-    bg3dSafeZoneScore100: scrollPacingPlan.speechBubbleSafeZoneScore,
-    characterOverallScore100:
-      crossLabsLiveTelemetry?.characterOverallScore100 ?? verifyAiReport.evaluation.dimensionScores.characterIdentity,
-    characterTurnaroundScore100:
-      crossLabsLiveTelemetry?.characterTurnaroundScore100 ?? verifyAiReport.evaluation.dimensionScores.characterIdentity,
-    characterFaceSdfScore100: crossLabsLiveTelemetry?.characterFaceSdfScore100 ?? v06Score,
-    characterOutlineWidthMm: crossLabsLiveTelemetry?.characterOutlineWidthMm ?? 4.0,
-    brushOverallScore100:
-      crossLabsLiveTelemetry?.brushOverallScore100 ?? verifyAiReport.evaluation.dimensionScores.editability,
-    brushTaperSharpness100:
-      crossLabsLiveTelemetry?.brushTaperSharpness100 ?? verifyAiReport.evaluation.dimensionScores.editability,
-    brushLinkedInkStability100: preflightReport.linkedInkBridge.bridgeReliabilityIndex,
-    brushAverageStrokePx: crossLabsLiveTelemetry?.freestyleAverageThicknessPx ?? 4.48,
-    rightsBomScore100: rightsBomAudit.commercialPublishAllowed ? 100 : 0,
-    autoCalibrateStrokeRatio: true,
-  });
+  const measuredTelemetry = useCrossLabsMeasuredTelemetry();
+
+  const resolvedCharacterMetrics = useMemo(() => {
+    const overall =
+      crossLabsLiveTelemetry?.characterOverallScore100 ??
+      measuredTelemetry.characterLab?.overallScore100 ??
+      null;
+    const turnaround =
+      crossLabsLiveTelemetry?.characterTurnaroundScore100 ??
+      measuredTelemetry.characterLab?.turnaroundScore100 ??
+      null;
+    const faceSdf =
+      crossLabsLiveTelemetry?.characterFaceSdfScore100 ??
+      measuredTelemetry.characterLab?.faceSdfScore100 ??
+      null;
+    const outlineWidthMm =
+      crossLabsLiveTelemetry?.characterOutlineWidthMm ??
+      measuredTelemetry.characterLab?.outlineWidthMm ??
+      null;
+    if (
+      overall === null ||
+      turnaround === null ||
+      faceSdf === null ||
+      outlineWidthMm === null
+    ) {
+      return null;
+    }
+    return Object.freeze({
+      overallScore100: overall,
+      turnaroundScore100: turnaround,
+      faceSdfScore100: faceSdf,
+      outlineWidthMm,
+      shaderMode: measuredTelemetry.characterLab?.shaderMode ?? "toon",
+    });
+  }, [crossLabsLiveTelemetry, measuredTelemetry.characterLab]);
+
+  const resolvedBrushMetrics = useMemo(() => {
+    const overall =
+      crossLabsLiveTelemetry?.brushOverallScore100 ??
+      measuredTelemetry.brushLab?.overallScore100 ??
+      null;
+    const taper =
+      crossLabsLiveTelemetry?.brushTaperSharpness100 ??
+      measuredTelemetry.brushLab?.taperSharpness100 ??
+      null;
+    const averageStrokePx =
+      crossLabsLiveTelemetry?.brushAverageStrokePx ??
+      measuredTelemetry.brushLab?.averageStrokePx ??
+      null;
+    const linkedInkStability100 =
+      measuredTelemetry.brushLab?.linkedInkStability100 ??
+      preflightReport.linkedInkBridge.bridgeReliabilityIndex;
+    const presetNameKo =
+      crossLabsLiveTelemetry?.brushPresetNameKo ??
+      measuredTelemetry.brushLab?.presetNameKo ??
+      (genreLockReport.lockMode === "action-impact-lock"
+        ? "2.8px G펜 락인"
+        : "1.35px 세공 펜");
+
+    if (overall === null || taper === null || averageStrokePx === null) {
+      return null;
+    }
+    return Object.freeze({
+      overallScore100: overall,
+      taperSharpness100: taper,
+      averageStrokePx,
+      linkedInkStability100,
+      presetNameKo,
+    });
+  }, [
+    crossLabsLiveTelemetry,
+    measuredTelemetry.brushLab,
+    preflightReport.linkedInkBridge.bridgeReliabilityIndex,
+    genreLockReport.lockMode,
+  ]);
+
+  const episodeTitleKo =
+    verifyAiReport.remixHeaderKo.replace(/^[^:]+:\s*/, "").split(" · ")[0] ??
+    "웹툰 3D 연출";
+
+  const crossLabsReport = useMemo(() => {
+    if (!resolvedCharacterMetrics || !resolvedBrushMetrics) return null;
+    if (!crossLabsLiveTelemetry) return null;
+    return evaluateCrossLabsUnifiedProductionBridge({
+      bg3dOverallScore100: verifyAiReport.evaluation.overallScore,
+      bg3dPreflightScore100: preflightReport.totalGateScore,
+      bg3dContrastRatio: crossLabsLiveTelemetry.lightingContrastRatio,
+      bg3dSafeZoneScore100: scrollPacingPlan.speechBubbleSafeZoneScore,
+      characterOverallScore100: resolvedCharacterMetrics.overallScore100,
+      characterTurnaroundScore100: resolvedCharacterMetrics.turnaroundScore100,
+      characterFaceSdfScore100: resolvedCharacterMetrics.faceSdfScore100,
+      characterOutlineWidthMm: resolvedCharacterMetrics.outlineWidthMm,
+      brushOverallScore100: resolvedBrushMetrics.overallScore100,
+      brushTaperSharpness100: resolvedBrushMetrics.taperSharpness100,
+      brushLinkedInkStability100: resolvedBrushMetrics.linkedInkStability100,
+      brushAverageStrokePx: resolvedBrushMetrics.averageStrokePx,
+      rightsBomScore100: rightsBomAudit.commercialPublishAllowed ? 100 : 0,
+      autoCalibrateStrokeRatio: true,
+    });
+  }, [
+    resolvedCharacterMetrics,
+    resolvedBrushMetrics,
+    crossLabsLiveTelemetry,
+    verifyAiReport.evaluation.overallScore,
+    preflightReport.totalGateScore,
+    scrollPacingPlan.speechBubbleSafeZoneScore,
+    rightsBomAudit.commercialPublishAllowed,
+  ]);
+
+  const crossLabsEnvelope = useMemo(() => {
+    if (!resolvedCharacterMetrics || !resolvedBrushMetrics || !crossLabsLiveTelemetry) {
+      return undefined;
+    }
+    return buildCrossLabsEnvelopeFromBg3dInputs({
+      episodeTitleKo,
+      bg3dOverallScore100: verifyAiReport.evaluation.overallScore,
+      weeklyHoursSaved: verifyAiReport.weeklyEpisodeRoi.totalWeeklyHoursSaved,
+      contrastRatio: crossLabsLiveTelemetry.lightingContrastRatio,
+      lineThicknessPx: crossLabsLiveTelemetry.freestyleAverageThicknessPx,
+      brushOverallScore100: resolvedBrushMetrics.overallScore100,
+      taperSharpness100: resolvedBrushMetrics.taperSharpness100,
+      averageStrokePx: resolvedBrushMetrics.averageStrokePx,
+      presetNameKo: resolvedBrushMetrics.presetNameKo,
+      characterOverallScore100: resolvedCharacterMetrics.overallScore100,
+      turnaroundScore100: resolvedCharacterMetrics.turnaroundScore100,
+      faceSdfScore100: resolvedCharacterMetrics.faceSdfScore100,
+      outlineWidthMm: resolvedCharacterMetrics.outlineWidthMm,
+    });
+  }, [
+    resolvedCharacterMetrics,
+    resolvedBrushMetrics,
+    crossLabsLiveTelemetry,
+    episodeTitleKo,
+    verifyAiReport.evaluation.overallScore,
+    verifyAiReport.weeklyEpisodeRoi.totalWeeklyHoursSaved,
+  ]);
+
+  const characterStatusSummaryKo = resolvedCharacterMetrics
+    ? `캐릭터 작업실 실측(${resolvedCharacterMetrics.shaderMode} · ${resolvedCharacterMetrics.outlineWidthMm}mm · ${resolvedCharacterMetrics.overallScore100}점)`
+    : measuredTelemetry.characterLab
+      ? `캐릭터 작업실 부분 연결(${measuredTelemetry.characterLab.shaderMode} · ${measuredTelemetry.characterLab.outlineWidthMm}mm) · ${CHARACTER_LAB_MEASUREMENT_PENDING_TAG}`
+      : CHARACTER_LAB_MEASUREMENT_PENDING_TAG;
+  const brushStatusSummaryKo = resolvedBrushMetrics
+    ? `브러시 랩 실측(${resolvedBrushMetrics.presetNameKo} · ${resolvedBrushMetrics.averageStrokePx}px · ${resolvedBrushMetrics.overallScore100}점)`
+    : BRUSH_LAB_MEASUREMENT_PENDING_TAG;
 
   const lookDevSteps: readonly {
     readonly id: string;
@@ -197,10 +319,15 @@ export function StudioBg3dFreshIdeasVerifyAiSection({
     },
   ];
 
+  const handleStoryboardPacketCreated = (packet: FreshIdeasThreeCutStoryboardPacket) => {
+    setLatestStoryboardPacket(packet);
+    publishStoryboardPacketForPoser(packet);
+  };
+
   return (
     <section
       data-testid="bg3d-blender-fresh-ideas-verify-ai-section"
-      className="flex flex-col gap-3 rounded-2xl border border-line bg-panel p-3 text-xs text-fg"
+      className="flex flex-col gap-3 rounded-2xl border border-line bg-panel p-3 text-xs text-fg [word-break:keep-all]"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center gap-2 text-sm font-semibold text-fg">
@@ -216,7 +343,6 @@ export function StudioBg3dFreshIdeasVerifyAiSection({
         </span>
       </div>
 
-      {/* Unslop Pass 7: 4 compact number-focused stat cards with tabular-nums */}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <div className="rounded-xl border border-line bg-card p-3">
           <span className="block text-xs text-fg-3">Verify AI 종합 점수</span>
@@ -224,7 +350,7 @@ export function StudioBg3dFreshIdeasVerifyAiSection({
             {verifyAiReport.evaluation.overallScore}
           </span>
           <span className="mt-1 block font-mono text-xs tabular-nums text-fg-3">
-            기준 82.0점 이상 · 통과
+            기준 82.0점 이상 · {verifyAiReport.evaluation.passed ? "통과" : "점검"}
           </span>
         </div>
 
@@ -264,7 +390,6 @@ export function StudioBg3dFreshIdeasVerifyAiSection({
         </div>
       </div>
 
-      {/* Unslop Pass 8 + 제안 2 & 제안 4: 스튜디오 조명 V18 듀얼 장르 브리지 프리뷰 & 원클릭 장르 전환 */}
       <div
         data-testid="bg3d-blender-genre-playbook-bar"
         className="grid grid-cols-1 gap-3 rounded-xl border border-line bg-card p-3 lg:grid-cols-12"
@@ -306,7 +431,7 @@ export function StudioBg3dFreshIdeasVerifyAiSection({
             disabled={disabled}
             data-testid="bg3d-blender-playbook-rofan-salon-btn"
             onClick={() => onRunGenrePlaybook?.("rofan-salon")}
-            className={`inline-flex min-h-10 items-center gap-2 rounded-lg border border-accent bg-raised px-3 py-1.5 text-xs font-medium text-fg hover:bg-panel ${MOTION_PRESS}`}
+            className={`inline-flex min-h-11 items-center gap-2 rounded-lg border border-accent bg-raised px-3 py-1.5 text-xs font-medium text-fg hover:bg-panel ${MOTION_PRESS}`}
           >
             <Gem size={16} strokeWidth={1.5} className="shrink-0 text-fg-2" aria-hidden />
             <span>로판 살롱 4단계 원클릭 (3200K, 프리즘, 1.35px)</span>
@@ -316,7 +441,7 @@ export function StudioBg3dFreshIdeasVerifyAiSection({
             disabled={disabled}
             data-testid="bg3d-blender-playbook-action-gpen-btn"
             onClick={() => onRunGenrePlaybook?.("action-fantasy")}
-            className={`inline-flex min-h-10 items-center gap-2 rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-medium text-fg-2 hover:bg-raised ${MOTION_PRESS}`}
+            className={`inline-flex min-h-11 items-center gap-2 rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-medium text-fg-2 hover:bg-raised ${MOTION_PRESS}`}
           >
             <Swords size={16} strokeWidth={1.5} className="shrink-0 text-fg-3" aria-hidden />
             <span>액션 전투 세트 (심연 역광, 판금, 2.8px G펜)</span>
@@ -324,7 +449,6 @@ export function StudioBg3dFreshIdeasVerifyAiSection({
         </div>
       </div>
 
-      {/* 제안 1(장르 락인 가드) + 제안 3(주간 70컷 팀 ROI 시뮬레이터) + 제안 4(룩데브 4단계 표준화) */}
       <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
         <div
           data-testid="bg3d-blender-genre-lock-bar"
@@ -347,7 +471,7 @@ export function StudioBg3dFreshIdeasVerifyAiSection({
                   disabled={disabled}
                   data-testid={`bg3d-blender-genre-lock-${opt.id}`}
                   onClick={() => onChangeGenreLockMode(opt.id)}
-                  className={`min-h-9 rounded-lg border px-2.5 py-1 text-xs font-medium ${
+                  className={`min-h-11 rounded-lg border px-2.5 py-1 text-xs font-medium ${
                     genreLockReport.lockMode === opt.id
                       ? "border-accent bg-raised text-fg"
                       : "border-line bg-panel text-fg-3 hover:bg-raised"
@@ -389,7 +513,7 @@ export function StudioBg3dFreshIdeasVerifyAiSection({
             </span>
           </div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <label className="flex items-center justify-between gap-2 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs">
+            <label className="flex min-h-11 items-center justify-between gap-2 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs">
               <span className="tabular-nums text-fg-2">3D 활용 비중: {bg3dAdoptionRatioPct}%</span>
               <input
                 type="range"
@@ -404,7 +528,7 @@ export function StudioBg3dFreshIdeasVerifyAiSection({
                 className="w-24 accent-accent"
               />
             </label>
-            <label className="flex items-center justify-between gap-2 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs">
+            <label className="flex min-h-11 items-center justify-between gap-2 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs">
               <span className="tabular-nums text-fg-2">회차당 수정: {avgRevisionsPerEpisode}회</span>
               <input
                 type="range"
@@ -423,7 +547,6 @@ export function StudioBg3dFreshIdeasVerifyAiSection({
         </div>
       </div>
 
-      {/* 제안 4: 에피소드 룩데브 표준화 4단계 상태 스트립 */}
       <div
         data-testid="bg3d-blender-lookdev-checklist"
         className="grid grid-cols-2 gap-2 sm:grid-cols-4"
@@ -447,290 +570,87 @@ export function StudioBg3dFreshIdeasVerifyAiSection({
         ))}
       </div>
 
-      <StudioBg3dSharedDatumProofingCard disabled={disabled} selectedDatumGenreId={selectedDatumGenreId} rejectionRoiReport={rejectionRoiReport} darkroomProofingState={darkroomProofingState} onSelectDatumGenreId={onSelectDatumGenreId} onToggleDarkroomProofing={onToggleDarkroomProofing} />
+      <StudioBg3dSharedDatumProofingCard
+        disabled={disabled}
+        selectedDatumGenreId={selectedDatumGenreId}
+        rejectionRoiReport={rejectionRoiReport}
+        darkroomProofingState={darkroomProofingState}
+        onSelectDatumGenreId={onSelectDatumGenreId}
+        onToggleDarkroomProofing={onToggleDarkroomProofing}
+      />
+
       <StudioFreshIdeasV2WorkbenchCard
-        sourceTitle={verifyAiReport.remixHeaderKo.replace(/^[^:]+:\s*/, "").split(" · ")[0] ?? "웹툰 3D 연출"}
+        sourceTitle={episodeTitleKo}
         sourceSummaryKo={activeLensRemix.angleKo}
         sourceMetricsSummaryKo={`${verifyAiReport.cycleTimeBenchmark.summaryKo} · ${verifyAiReport.weeklyEpisodeRoi.summaryKo}`}
         episodeTelemetrySource={buildBg3dEpisodeTelemetrySource({
-          episodeTitleKo: verifyAiReport.remixHeaderKo.replace(/^[^:]+:\s*/, "").split(" · ")[0] ?? "웹툰 3D 연출",
-          activeRemixAngleKo: activeLensRemix.angleKo, actionableStepsKo: activeLensRemix.actionableStepsKo,
-          bg3dAdoptionRatioPct, safeZoneScore100: scrollPacingPlan.speechBubbleSafeZoneScore,
+          episodeTitleKo,
+          activeRemixAngleKo: activeLensRemix.angleKo,
+          actionableStepsKo: activeLensRemix.actionableStepsKo,
+          bg3dAdoptionRatioPct,
+          safeZoneScore100: scrollPacingPlan.speechBubbleSafeZoneScore,
         })}
-        crossLabsEnvelope={buildCrossLabsEnvelopeFromBg3dInputs({
-          episodeTitleKo: verifyAiReport.remixHeaderKo.replace(/^[^:]+:\s*/, "").split(" · ")[0] ?? "웹툰 3D 연출",
-          bg3dOverallScore100: verifyAiReport.evaluation.overallScore, weeklyHoursSaved: verifyAiReport.weeklyEpisodeRoi.totalWeeklyHoursSaved,
-          contrastRatio: crossLabsLiveTelemetry?.lightingContrastRatio ?? 3.2, lineThicknessPx: crossLabsLiveTelemetry?.freestyleAverageThicknessPx ?? 1.35,
-          brushOverallScore100: crossLabsLiveTelemetry?.brushOverallScore100 ?? verifyAiReport.evaluation.dimensionScores.editability,
-          taperSharpness100: crossLabsLiveTelemetry?.brushTaperSharpness100 ?? verifyAiReport.evaluation.dimensionScores.editability,
-          averageStrokePx: crossLabsLiveTelemetry?.freestyleAverageThicknessPx ?? 4.48,
-          presetNameKo: genreLockReport.lockMode === "action-impact-lock" ? "2.8px G펜 락인" : "1.35px 세공 펜",
-          characterOverallScore100: crossLabsLiveTelemetry?.characterOverallScore100 ?? verifyAiReport.evaluation.dimensionScores.characterIdentity,
-          turnaroundScore100: crossLabsLiveTelemetry?.characterTurnaroundScore100 ?? verifyAiReport.evaluation.dimensionScores.characterIdentity,
-          faceSdfScore100: crossLabsLiveTelemetry?.characterFaceSdfScore100 ?? v06Score, outlineWidthMm: crossLabsLiveTelemetry?.characterOutlineWidthMm ?? 4.0,
-        })}
-        disabled={disabled} onCreateStoryboardSeedPacket={setLatestStoryboardPacket} onStatusChange={onStatusChange}
+        crossLabsEnvelope={crossLabsEnvelope}
+        disabled={disabled}
+        onCreateStoryboardSeedPacket={handleStoryboardPacketCreated}
+        onStatusChange={onStatusChange}
       />
-      <StudioBg3dStoryboardArchetypeBridgeBar disabled={disabled} packet={latestStoryboardPacket} lockMode={genreLockReport.lockMode} onSelectArchetypeId={onSelectArchetypeId} onApplyArchetypePreset={onApplyArchetypePreset} onStatusChange={onStatusChange} />
-      <p data-testid="bg3d-blender-remix-header" className="font-mono text-xs text-fg-3">{verifyAiReport.remixHeaderKo}</p>
 
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-5">
-        {verifyAiReport.remixes.map((remix) => {
-          const active = remix.id === activeLensRemix.id;
-          return (
-            <button
-              key={remix.id}
-              type="button"
-              disabled={disabled}
-              data-testid={`bg3d-blender-fresh-lens-${remix.id}`}
-              onClick={() => {
-                onSelectLensId(remix.id);
-                onSelectFreshIdeaLens?.(remix.id, remix.pitchKo);
-                onStatusChange?.(`${remix.badgeKo}: ${remix.pitchKo}`);
-              }}
-              className={`flex min-h-11 flex-col items-start justify-center rounded-lg border px-3 py-2 text-left ${
-                active
-                  ? "border-accent bg-raised font-medium text-fg"
-                  : "border-line bg-card text-fg-2 hover:bg-raised"
-              } ${MOTION_PRESS}`}
-            >
-              <span className="font-mono text-xs text-fg-3">{remix.badgeKo}</span>
-              <span className="mt-0.5 line-clamp-1 text-xs">{remix.pitchKo}</span>
-            </button>
-          );
-        })}
-      </div>
+      <StudioBg3dStoryboardArchetypeBridgeBar
+        disabled={disabled}
+        packet={latestStoryboardPacket}
+        lockMode={genreLockReport.lockMode}
+        proSuiteRuntime={proSuiteRuntime}
+        onSelectArchetypeId={onSelectArchetypeId}
+        onApplyArchetypePreset={onApplyArchetypePreset}
+        onStatusChange={onStatusChange}
+      />
 
-      <div
-        data-testid="bg3d-blender-fresh-lens-detail"
-        className="flex flex-col gap-2 rounded-xl border border-line bg-card p-3 text-xs"
-      >
-        <div className="font-semibold text-fg">
-          {activeLensRemix.badgeKo}: {activeLensRemix.lensTitle}
-        </div>
-        <p className="leading-5 text-fg-2">
-          → <span className="font-medium text-fg">Angle:</span> {activeLensRemix.angleKo}
-        </p>
-        {activeLensRemix.actionableStepsKo && (
-          <ol className="list-inside list-decimal space-y-1 text-xs leading-5 text-fg-2">
-            {activeLensRemix.actionableStepsKo.map((step, idx) => (
-              <li key={idx}>{step}</li>
-            ))}
-          </ol>
-        )}
-      </div>
+      <StudioBg3dDirectorLiveApplyBar
+        disabled={disabled}
+        lensId={activeLensRemix.id}
+        archetypeId={selectedArchetypeId}
+        cameraShotCode={latestStoryboardPacket?.cuts[0]?.cameraShotCode ?? null}
+        proSuiteRuntime={proSuiteRuntime}
+        onApplySceneCamera={onApplySceneCamera}
+        onSyncSceneLineArt={onSyncSceneLineArt}
+        onStatusChange={onStatusChange}
+      />
 
-      {/* Phase 2: 3D Shot 연속성(S_CD) · Live 2D↔3D Linked Ink(BRI) · 컷 아키타입 추천(PRS) */}
-      <div
-        data-testid="bg3d-blender-phase2-preflight-panel"
-        className="flex flex-col gap-2 rounded-xl border border-line bg-card p-3 text-xs"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-2 font-semibold text-fg">
-            <Layers size={16} strokeWidth={1.5} className="shrink-0 text-fg-2" aria-hidden />
-            <span>샷 오버라이드 연속성(S_CD) · Linked Ink 브리지(BRI) · 컷 아키타입 추천(PRS)</span>
-          </span>
-          <span
-            data-testid="bg3d-blender-preflight-summary-badge"
-            className="rounded-md border border-line bg-raised px-2 py-0.5 font-mono text-xs tabular-nums text-fg-2"
-          >
-            {preflightReport.summaryBadgeKo}
-          </span>
-        </div>
+      <StudioBg3dCrossLabsDraftsDisclosure
+        disabled={disabled}
+        verifyAiReport={verifyAiReport}
+        activeLensRemix={activeLensRemix}
+        crossLabsReport={crossLabsReport}
+        characterLabMeasured={Boolean(resolvedCharacterMetrics)}
+        brushLabMeasured={Boolean(resolvedBrushMetrics)}
+        onSelectLensId={onSelectLensId}
+        onSelectFreshIdeaLens={onSelectFreshIdeaLens}
+        onStatusChange={onStatusChange}
+      />
 
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="font-medium text-fg-2">콘티 아키타입:</span>
-            {CUT_ARCHETYPE_OPTIONS.map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                disabled={disabled}
-                data-testid={`bg3d-blender-archetype-${opt.id}`}
-                onClick={() => {
-                  onSelectArchetypeId(opt.id);
-                  onApplyArchetypePreset?.(opt.id);
-                }}
-                className={`min-h-10 rounded-lg border px-2.5 py-1 text-xs ${
-                  selectedArchetypeId === opt.id
-                    ? "border-accent bg-raised font-medium text-fg"
-                    : "border-line bg-panel text-fg-2 hover:bg-raised"
-                } ${MOTION_PRESS}`}
-              >
-                {opt.labelKo}
-              </button>
-            ))}
-          </div>
-
-          <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-line bg-panel px-3 py-1 text-xs">
-            <input
-              type="checkbox"
-              disabled={disabled}
-              data-testid="bg3d-blender-artistic-override-checkbox"
-              checked={artisticOverride}
-              onChange={(e) => onToggleArtisticOverride(e.target.checked)}
-              className="accent-accent"
-            />
-            <Wand2 size={16} strokeWidth={1.5} className="shrink-0 text-fg-3" aria-hidden />
-            <span>예술적 허용(과장 구도) 오버라이드</span>
-          </label>
-        </div>
-
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-          <div
-            data-testid="bg3d-blender-scd-readout"
-            className="rounded-lg border border-line bg-panel/60 p-2.5"
-          >
-            <div className="font-medium tabular-nums text-fg">
-              1. Shot 연속성 (S_CD = {preflightReport.shotContinuity.continuityDriftScore})
-            </div>
-            <p className="mt-1 text-xs leading-5 text-fg-2">
-              {preflightReport.shotContinuity.remediationKo}
-            </p>
-          </div>
-
-          <div
-            data-testid="bg3d-blender-bri-readout"
-            className="rounded-lg border border-line bg-panel/60 p-2.5"
-          >
-            <div className="inline-flex items-center gap-1.5 font-medium tabular-nums text-fg">
-              <Link2 size={16} strokeWidth={1.5} className="shrink-0 text-fg-3" aria-hidden />
-              <span>
-                2. Linked Ink (BRI = {preflightReport.linkedInkBridge.bridgeReliabilityIndex})
-              </span>
-            </div>
-            <p className="mt-1 text-xs leading-5 text-fg-2">
-              {preflightReport.linkedInkBridge.remediationKo}
-            </p>
-          </div>
-
-          <div
-            data-testid="bg3d-blender-prs-readout"
-            className="rounded-lg border border-line bg-panel/60 p-2.5"
-          >
-            <div className="inline-flex items-center gap-1.5 font-medium tabular-nums text-fg">
-              <CheckCircle2 size={16} strokeWidth={1.5} className="shrink-0 text-fg-3" aria-hidden />
-              <span>
-                3. 추천 매칭 (PRS = {preflightReport.archetypeRecommendation.presetRecommendationScore}점)
-              </span>
-            </div>
-            <p className="mt-1 text-xs leading-5 text-fg-2">
-              {preflightReport.archetypeRecommendation.rationaleKo}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Phase 3·4·Wave 2: 8-Pass Toon PSD · Rights BOM · 원클릭 Auto-Remediation · 세로 스크롤(B_SZ) · Cross-Labs 통합 */}
-      <div
-        data-testid="bg3d-blender-phase3-multipass-rights-panel"
-        className="flex flex-col gap-2 rounded-xl border border-line bg-card p-3 text-xs"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-2 font-semibold text-fg">
-            <FileCheck2 size={16} strokeWidth={1.5} className="shrink-0 text-fg-2" aria-hidden />
-            <span>8-Pass PSD · Rights BOM · 세로 스크롤(B_SZ) · 3대 랩스 정합성(X_LABS)</span>
-          </span>
-          <span
-            data-testid="bg3d-blender-rights-bom-badge"
-            className="rounded-md border border-line bg-raised px-2 py-0.5 font-mono text-xs tabular-nums text-fg-2"
-          >
-            {rightsBomAudit.summaryKo}
-          </span>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="font-medium text-fg-2">PSD 렌더 품질:</span>
-            {QUALITY_TIER_OPTIONS.map((tier) => (
-              <button
-                key={tier.id}
-                type="button"
-                disabled={disabled}
-                data-testid={`bg3d-blender-psd-tier-${tier.id}`}
-                onClick={() => {
-                  onSelectRenderQualityTier(tier.id);
-                  onStatusChange?.(`PSD 렌더 품질 전환: ${tier.labelKo}`);
-                }}
-                className={`min-h-10 rounded-lg border px-2.5 py-1 text-xs ${
-                  renderQualityTier === tier.id
-                    ? "border-accent bg-raised font-medium text-fg"
-                    : "border-line bg-panel text-fg-2 hover:bg-raised"
-                } ${MOTION_PRESS}`}
-              >
-                {tier.labelKo}
-              </button>
-            ))}
-          </div>
-
-          <span
-            data-testid="bg3d-blender-multipass-readout"
-            className="font-mono text-xs tabular-nums text-fg-2"
-          >
-            {multiPassPlan.summaryKo}
-          </span>
-        </div>
-
-        <div
-          data-testid="bg3d-blender-phase4-scroll-pacing-readout"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-panel/50 px-3 py-2 text-xs"
-        >
-          <span className="inline-flex items-center gap-2 font-medium tabular-nums text-fg">
-            <MessageSquare size={16} strokeWidth={1.5} className="shrink-0 text-fg-3" aria-hidden />
-            {scrollPacingPlan.summaryKo}
-          </span>
-          <span
-            data-testid="bg3d-blender-live-sync-readout"
-            className="font-mono tabular-nums text-fg-2"
-          >
-            {liveSyncBridge.summaryKo}
-          </span>
-        </div>
-
-        <div
-          data-testid="bg3d-blender-cross-labs-bridge-readout"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-raised/60 px-3 py-2 text-xs"
-        >
-          <span className="inline-flex items-center gap-2 font-medium text-fg">
-            <Cpu size={16} strokeWidth={1.5} className="shrink-0 text-fg-2" aria-hidden />
-            {crossLabsReport.summaryBadgeKo}
-          </span>
-          <span className="font-mono tabular-nums text-fg-2">
-            {crossLabsReport.productionReadySummaryKo}
-          </span>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-panel/60 px-3 py-2">
-          <div className="flex flex-col gap-0.5">
-            <span
-              data-testid="bg3d-blender-remediation-readout"
-              className="font-medium tabular-nums text-fg"
-            >
-              {autoRemediationPlan.summaryKo}
-              {remediationAppliedCount > 0
-                ? ` · 보정 적용 ${remediationAppliedCount}회 완료`
-                : ""}
-            </span>
-            <span className="text-xs text-fg-3">
-              자동 크레딧: {rightsBomAudit.autoAttributionCreditsKo.join(" · ")}
-            </span>
-          </div>
-
-          <button
-            type="button"
-            disabled={disabled}
-            data-testid="bg3d-blender-auto-remediation-btn"
-            onClick={() => {
-              onApplyAutoRemediation();
-              onStatusChange?.(autoRemediationPlan.summaryKo);
-            }}
-            className={`inline-flex min-h-10 items-center gap-2 rounded-lg border border-line bg-raised px-3 py-1.5 text-xs font-medium text-fg hover:border-accent ${MOTION_PRESS}`}
-          >
-            <Wrench size={16} strokeWidth={1.5} className="shrink-0 text-fg-2" aria-hidden />
-            <span>원클릭 자동 보정(Auto-Remediation) 적용</span>
-          </button>
-        </div>
-      </div>
+      <StudioBg3dVerifyAiPreflightCards
+        disabled={disabled}
+        preflightReport={preflightReport}
+        selectedArchetypeId={selectedArchetypeId}
+        artisticOverride={artisticOverride}
+        renderQualityTier={renderQualityTier}
+        multiPassPlan={multiPassPlan}
+        rightsBomAudit={rightsBomAudit}
+        autoRemediationPlan={autoRemediationPlan}
+        remediationAppliedCount={remediationAppliedCount}
+        scrollPacingPlan={scrollPacingPlan}
+        liveSyncBridge={liveSyncBridge}
+        crossLabsReport={crossLabsReport}
+        characterStatusSummaryKo={characterStatusSummaryKo}
+        brushStatusSummaryKo={brushStatusSummaryKo}
+        onSelectArchetypeId={onSelectArchetypeId}
+        onToggleArtisticOverride={onToggleArtisticOverride}
+        onSelectRenderQualityTier={onSelectRenderQualityTier}
+        onApplyAutoRemediation={onApplyAutoRemediation}
+        onApplyArchetypePreset={onApplyArchetypePreset}
+        onStatusChange={onStatusChange}
+      />
 
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-card px-3 py-2 text-xs">
         <span
@@ -748,18 +668,23 @@ export function StudioBg3dFreshIdeasVerifyAiSection({
           disabled={disabled}
           data-testid="bg3d-blender-verify-ai-run-btn"
           onClick={() => {
+            const crossLabsGateOk = crossLabsReport
+              ? crossLabsReport.coherence.releaseGatePassed
+              : true;
             onVerifyAiGate?.(
               verifyAiReport.evaluation.overallScore,
               verifyAiReport.evaluation.passed &&
                 preflightReport.hardGatePassed &&
                 rightsBomAudit.commercialPublishAllowed &&
-                crossLabsReport.coherence.releaseGatePassed,
+                crossLabsGateOk,
             );
             onStatusChange?.(
-              `${verifyAiReport.summaryBadgeKo} · ${crossLabsReport.summaryBadgeKo}`,
+              crossLabsReport
+                ? `${verifyAiReport.summaryBadgeKo} · ${crossLabsReport.summaryBadgeKo}`
+                : `${verifyAiReport.summaryBadgeKo} · Cross-Labs 실측 대기`,
             );
           }}
-          className={`inline-flex min-h-10 items-center gap-2 rounded-lg bg-fg px-3.5 py-1.5 text-xs font-medium text-canvas hover:opacity-90 ${MOTION_PRESS}`}
+          className={`inline-flex min-h-11 items-center gap-2 rounded-lg bg-fg px-3.5 py-1.5 text-xs font-medium text-canvas hover:opacity-90 ${MOTION_PRESS}`}
         >
           <SlidersHorizontal size={16} strokeWidth={1.5} className="shrink-0" aria-hidden />
           <span>Verify AI 품질 게이트 검증 확정</span>

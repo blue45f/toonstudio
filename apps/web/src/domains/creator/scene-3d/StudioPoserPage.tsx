@@ -13,9 +13,10 @@
  */
 
 import { ArrowLeft, Download, Layers, SlidersHorizontal } from "lucide-react";
-import { lazy, Suspense, useCallback, useRef, useState, type ReactElement } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactElement } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
+import { recordCharacterLabTelemetry } from "../character-shaper/character-lab-fresh-ideas-telemetry";
 import { StudioPageIntro } from "../page-intro/StudioPageIntro";
 import { Studio3dModeSwitcher } from "../studio-shell/StudioSpecialistSuiteBar";
 
@@ -24,7 +25,9 @@ import {
   type StudioMannequinCaptureResult, type StudioMannequinApplyBody,
 } from "./StudioMannequinPoserPanel";
 import { StudioPoserBootNotice } from "./StudioPoserBootNotice";
+import { StudioPoserStoryboardStagingBar } from "./StudioPoserStoryboardStagingBar";
 import { StudioAsset3dInspectorWorkbench } from "./StudioAsset3dInspectorWorkbench";
+import type { StudioAsset3dMannequinPosePresetId } from "./studio-asset3d-character-lab-diorama-catalog";
 
 import { getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
@@ -68,9 +71,9 @@ const LazyEmotionStagingBridge = lazy(async () => {
 });
 
 const CAMERA_LENSES = [
-  { id: "manga-18mm-foreshorten", shortKo: "18mm", shortEn: "18mm", ko: "만화 18mm 과장 투시", en: "Manga 18mm foreshortening", fovDeg: 64 },
-  { id: "standard-35mm-dialogue", shortKo: "35mm", shortEn: "35mm", ko: "표준 35mm 대화 샷", en: "Standard 35mm dialogue shot", fovDeg: 42 },
-  { id: "tele-85mm-portrait", shortKo: "85mm", shortEn: "85mm", ko: "망원 85mm 인물 압축", en: "Telephoto 85mm portrait", fovDeg: 22 },
+  { id: "manga-18mm-foreshorten", lensMm: 18, shortKo: "18mm", shortEn: "18mm", ko: "만화 18mm 과장 투시", en: "Manga 18mm foreshortening", fovDeg: 64 },
+  { id: "standard-35mm-dialogue", lensMm: 35, shortKo: "35mm", shortEn: "35mm", ko: "표준 35mm 대화 샷", en: "Standard 35mm dialogue shot", fovDeg: 42 },
+  { id: "tele-85mm-portrait", lensMm: 85, shortKo: "85mm", shortEn: "85mm", ko: "망원 85mm 인물 압축", en: "Telephoto 85mm portrait", fovDeg: 22 },
 ] as const;
 
 const JOINT_SOLVERS = [
@@ -104,12 +107,23 @@ export function StudioPoserPage(): ReactElement {
   const activeLens = CAMERA_LENSES.find((item) => item.id === cameraLens) ?? CAMERA_LENSES[0];
   const activeSolver = JOINT_SOLVERS.find((item) => item.id === jointSolver) ?? JOINT_SOLVERS[0];
   const starterPresetId = searchParams.get("starter")?.trim() || undefined;
+  const [activePosePresetId, setActivePosePresetId] = useState<string | null>(
+    starterPresetId ?? null,
+  );
   const [workbenchOpen, setWorkbenchOpen] = useState<boolean>(false);
   const [perspectiveBarOpen, setPerspectiveBarOpen] = useState<boolean>(false);
   const [emotionStagingOpen, setEmotionStagingOpen] = useState<boolean>(false);
   const applyBodyRef = useRef<StudioMannequinApplyBody>(null);
   const panelWrapRef = useRef<HTMLDivElement | null>(null);
   const [panelNonce, setPanelNonce] = useState(0);
+
+  useEffect(() => {
+    recordCharacterLabTelemetry({
+      source: "poser-studio",
+      cameraLensMm: activeLens.lensMm,
+      posePresetId: activePosePresetId,
+    });
+  }, [activeLens.lensMm, activePosePresetId]);
   // 부팅이 10초 넘게 멈추면 패널을 다시 마운트해 엔진 초기화를 처음부터 돌린다.
   const handleRetryBoot = useCallback(() => {
     setPanelNonce((prev) => prev + 1);
@@ -273,6 +287,7 @@ export function StudioPoserPage(): ReactElement {
                   toast(pickLang("체형을 저장하지 못했어요. 포저의 저장 상태를 확인해 주세요.", "Could not save the body. Check the poser’s storage status."), { tone: "error" });
                   return;
                 }
+                if (options?.posePresetId) setActivePosePresetId(options.posePresetId);
                 const detailSuffix = options?.archetypeLabelKo
                   ? ` · ${options.archetypeLabelKo}${options.motionLabelKo ? ` (${options.motionLabelKo})` : ""}`
                   : "";
@@ -369,6 +384,43 @@ export function StudioPoserPage(): ReactElement {
             </p>
           </section>
 
+          <StudioPoserStoryboardStagingBar
+            isKo={isKo}
+            currentCameraLensId={cameraLens}
+            currentCameraFovDeg={activeLens.fovDeg}
+            currentSolverId={jointSolver}
+            currentPosePresetId={
+              activePosePresetId as StudioAsset3dMannequinPosePresetId | undefined
+            }
+            onApplyStaging={async (plan) => {
+              setCameraLens(plan.cameraLensId);
+              setCameraRequest((prev) => ({ fovDeg: plan.cameraFovDeg, nonce: prev.nonce + 1 }));
+              setJointSolver(plan.solverId);
+              setSolverRequest((prev) => ({ solverId: plan.solverId, nonce: prev.nonce + 1 }));
+              const saved = (await applyBodyRef.current?.(plan.bodyPatch, plan.posePresetId)) ?? true;
+              if (saved) {
+                setActivePosePresetId(plan.posePresetId);
+                recordCharacterLabTelemetry({
+                  source: "poser-studio",
+                  cameraLensMm: plan.cameraLensMm,
+                  posePresetId: plan.posePresetId,
+                });
+              }
+              return saved;
+            }}
+            onRestoreSnapshot={async (snapshot) => {
+              setCameraLens(snapshot.cameraLensId);
+              setCameraRequest((prev) => ({ fovDeg: snapshot.cameraFovDeg, nonce: prev.nonce + 1 }));
+              setJointSolver(snapshot.solverId);
+              setSolverRequest((prev) => ({ solverId: snapshot.solverId, nonce: prev.nonce + 1 }));
+              const restored = (await applyBodyRef.current?.(snapshot.bodyPatch, snapshot.posePresetId)) ?? true;
+              if (restored) {
+                setActivePosePresetId(snapshot.posePresetId ?? null);
+              }
+              return restored;
+            }}
+          />
+
           <details
             onToggle={(event) => setEmotionStagingOpen(event.currentTarget.open)}
             className="rounded-xl border border-line bg-card"
@@ -387,6 +439,7 @@ export function StudioPoserPage(): ReactElement {
                       });
                     }}
                     onApplyPose={(poseId) => {
+                      setActivePosePresetId(poseId);
                       void applyBodyRef.current?.({}, poseId as Parameters<StudioMannequinApplyBody>[1]);
                       toast(pickLang(`추천 포즈를 선택했어요: ${poseId}`, `Selected suggested pose: ${poseId}`), {
                         tone: "success",
