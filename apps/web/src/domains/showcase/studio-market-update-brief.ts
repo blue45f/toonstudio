@@ -390,6 +390,18 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
           en: "Spread Color in the filter gallery copies opaque color into touching transparent pixels. Alpha stays as it was.",
         },
       },
+      {
+        id: "transform-frame-angle",
+        live: true,
+        title: {
+          ko: "변형 상자를 기울여 늘리기",
+          en: "Scale along a rotated transform box",
+        },
+        detail: {
+          ko: "선택 도구에서 상자 각도를 정하면 그 가로·세로로만 선택 경계가 늘어난다. 그림 픽셀은 그대로다.",
+          en: "In the selection tools, a box angle scales the selection along that width and height. The picture pixels stay put.",
+        },
+      },
     ],
   },
   {
