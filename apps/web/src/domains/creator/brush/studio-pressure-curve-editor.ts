@@ -20,6 +20,7 @@ import {
 export interface StudioPressureCurvePoint {
   readonly input: number;
   readonly output: number;
+  readonly corner?: boolean;
 }
 
 export const STUDIO_PRESSURE_CURVE_MIN_POINT_DISTANCE = 0.015 as const;
@@ -100,7 +101,11 @@ export function normalizeStudioPressureCurvePoints(
         && input > STUDIO_PRESSURE_CURVE_MIN_POINT_DISTANCE
         && input < 1 - STUDIO_PRESSURE_CURVE_MIN_POINT_DISTANCE;
     })
-    .map((point) => ({ input: clamp01(point.input), output: clamp01(point.output) }))
+    .map((point) => ({
+      input: clamp01(point.input),
+      output: clamp01(point.output),
+      ...(point.corner ? { corner: true as const } : {}),
+    }))
     .sort((left, right) => left.input - right.input);
 
   const spaced: Array<{ input: number; output: number }> = [];
@@ -117,7 +122,11 @@ export function normalizeStudioPressureCurvePoints(
   let floor = 0;
   const monotone = bounded.map((point) => {
     floor = Math.max(floor, point.output);
-    return Object.freeze({ input: point.input, output: floor });
+    return Object.freeze({
+      input: point.input,
+      output: floor,
+      ...(point.corner ? { corner: true as const } : {}),
+    });
   });
   return Object.freeze([
     Object.freeze({ input: 0, output: 0 }),
@@ -205,6 +214,24 @@ export function removeStudioPressureCurvePoint(
   };
 }
 
+/** 내부 점을 각진 꼭짓점으로 켜거나 끈다. 끝점은 그대로 둔다. */
+export function toggleStudioPressureCurveCorner(
+  points: readonly StudioPressureCurvePoint[],
+  index: number,
+): StudioPressureCurveEditResult {
+  const normalized = normalizeStudioPressureCurvePoints(points);
+  if (index <= 0 || index >= normalized.length - 1) {
+    return { points: normalized, applied: false };
+  }
+  const next = normalized.map((point, pointIndex) => {
+    if (pointIndex !== index) return point;
+    return point.corner
+      ? Object.freeze({ input: point.input, output: point.output })
+      : Object.freeze({ input: point.input, output: point.output, corner: true as const });
+  });
+  return { points: normalizeStudioPressureCurvePoints(next), applied: true };
+}
+
 /** 편집된 곡선을 기존 스타일러스 프로파일로 변환한다 (deadZone/saturation 기본값). */
 export function studioPressureCurveToProfile(
   points: readonly StudioPressureCurvePoint[],
@@ -215,7 +242,11 @@ export function studioPressureCurveToProfile(
     enabled: true,
     deadZone: options?.deadZone ?? 0,
     saturation: options?.saturation ?? 1,
-    points: normalized.map((point) => ({ input: point.input, output: point.output })),
+    points: normalized.map((point) => (
+      point.corner
+        ? { input: point.input, output: point.output, corner: true as const }
+        : { input: point.input, output: point.output }
+    )),
   });
 }
 

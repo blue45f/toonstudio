@@ -29,6 +29,7 @@ import {
   writeClipboardFallback,
   type StudioClipboardPayload,
 } from "./studio-page-meta";
+import { readOsClipboardImageFile } from "./clipboard/studio-os-clipboard-image";
 import { withShotTag } from "./studio-panel-shot-tags";
 
 import type { AnimationTimelineDoc } from "./studio-anim-tracks";
@@ -547,8 +548,8 @@ export function useStudioPageClipboard({
         e.preventDefault();
         return;
       }
-      if (allClipboardImages.length === 0) return;
-      e.preventDefault();
+      const beginImagePaste = (files: readonly File[]) => {
+      if (files.length === 0) return;
       if (activeSurfaceReviewLockedRef.current) {
         setError(
           collaborationDocumentLocked
@@ -557,8 +558,8 @@ export function useStudioPageClipboard({
         );
         return;
       }
-      const clipboardImages = allClipboardImages.slice(0, STUDIO_INSERT_BATCH_MAX_ITEMS);
-      const omittedCount = allClipboardImages.length - clipboardImages.length;
+      const clipboardImages = files.slice(0, STUDIO_INSERT_BATCH_MAX_ITEMS);
+      const omittedCount = files.length - clipboardImages.length;
       const mutationTicket = captureStudioMutationTicket();
       const targetPageId = activePage.id;
       const targetMasterEditMode = masterEditMode;
@@ -673,6 +674,17 @@ export function useStudioPageClipboard({
           setError(null);
         }
       })();
+      };
+      if (allClipboardImages.length > 0) {
+        e.preventDefault();
+        beginImagePaste(allClipboardImages);
+        return;
+      }
+      if (!clipboardText.trim()) {
+        void readOsClipboardImageFile().then((result) => {
+          if (result.ok) beginImagePaste([result.file]);
+        });
+      }
     };
   });
 

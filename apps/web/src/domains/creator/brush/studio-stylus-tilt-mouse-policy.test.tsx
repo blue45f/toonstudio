@@ -12,6 +12,7 @@ import {
 import { studioStylusPressurePreset } from "./studio-stylus-pressure-profile";
 import {
   DEFAULT_STUDIO_STYLUS_TILT_MOUSE_POLICY,
+  applyStudioStylusTiltHandedness,
   applyStudioStylusTiltPreset,
   evaluateStudioLiveStylusOrMouseSample,
   evaluateStudioMousePressureFallback,
@@ -35,6 +36,30 @@ afterEach(() => {
 });
 
 describe("P1-07 필압·기울기 곡선 및 마우스 대체 동작", () => {
+  it("펜 기울기에 손 보정을 더하고, 기울기가 없으면 기본값을 쓴다", () => {
+    const pen = { pointerType: "pen", tiltX: 10, tiltY: 4, twist: 12, hasTilt: true };
+    const policy = {
+      ...DEFAULT_STUDIO_STYLUS_TILT_MOUSE_POLICY,
+      tiltOffsetXDeg: 15,
+      tiltOffsetYDeg: -5,
+      defaultTiltXDeg: 20,
+      defaultTiltYDeg: 8,
+    };
+    expect(applyStudioStylusTiltHandedness(pen, policy)).toMatchObject({
+      tiltX: 25,
+      tiltY: -1,
+      hasTilt: true,
+    });
+    expect(applyStudioStylusTiltHandedness({ ...pen, tiltX: 0, tiltY: 0, hasTilt: false }, policy)).toMatchObject({
+      tiltX: 20,
+      tiltY: 8,
+      hasTilt: true,
+    });
+    const mouse = { ...pen, pointerType: "mouse" };
+    expect(applyStudioStylusTiltHandedness(mouse, policy)).toBe(mouse);
+    expect(applyStudioStylusTiltHandedness(pen)).toBe(pen);
+  });
+
   it("기울기 각도에 따라 번짐 배율과 잉크 흐름을 단조 곡선으로 계산하고 프리셋을 적용한다", () => {
     const upright = evaluateStudioStylusTiltCurve(5);
     const angled = evaluateStudioStylusTiltCurve(48);

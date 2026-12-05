@@ -16,6 +16,7 @@ import {
   normalizeTextPath,
   textPathAdvanceWidth,
 } from "./lettering/studio-text-path";
+import { wrapTextInBox } from "./lettering/studio-text-box-wrap";
 import {
   estimateTextGradientBBox,
   konvaGradientProps,
@@ -144,7 +145,12 @@ export function StudioKonvaTextNode({
     );
   }
 
-  const text = el.text;
+  const letterSpacingForWrap = el.letterSpacing ?? 0;
+  const rubySpans = readDialogueRubySpans(el.rubySpans);
+  const text =
+    el.wrapInBox && !rubySpans
+      ? wrapTextInBox(el.text, el.width, el.fontSize, letterSpacingForWrap)
+      : el.text;
   const fontFamily = el.font ?? "Pretendard, sans-serif";
   const fontStyle = el.fontStyle ?? "bold";
   const letterSpacing = el.letterSpacing ?? 0;
@@ -167,7 +173,6 @@ export function StudioKonvaTextNode({
 
   // rubySpans is a stable element-model field; base stays one KText and each horizontal reading is
   // a smaller overlay Text centered on its annotated segment.
-  const rubySpans = readDialogueRubySpans(el.rubySpans);
   const rubyOverlays = rubySpans
     ? planDialogueRubyOverlayPlacements(text, rubySpans, {
         fontSize: el.fontSize,

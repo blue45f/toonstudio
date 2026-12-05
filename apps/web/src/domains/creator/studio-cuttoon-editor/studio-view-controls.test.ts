@@ -1,5 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
+import {
+  applyStudioKeyboardZoom,
+  studioViewportCenterClientPoint,
+} from "../canvas/studio-keyboard-zoom";
 import {
   STUDIO_VIEW_ZOOM_MAX,
   STUDIO_VIEW_ZOOM_MIN,
@@ -130,6 +134,24 @@ describe("studio view zoom", () => {
       originX: 175,
       originY: 250,
     });
+  });
+
+  it("keeps keyboard zoom on the center of the view", () => {
+    expect(studioViewportCenterClientPoint({
+      left: 100,
+      top: 40,
+      width: 800,
+      height: 600,
+    })).toEqual({ clientX: 500, clientY: 340 });
+    const zoomFromKeyboard = vi.fn();
+    const setZoom = vi.fn();
+    applyStudioKeyboardZoom(1, setZoom, zoomFromKeyboard);
+    expect(zoomFromKeyboard).toHaveBeenCalledWith(1);
+    expect(setZoom).not.toHaveBeenCalled();
+    applyStudioKeyboardZoom(-1, setZoom);
+    expect(setZoom).toHaveBeenCalledTimes(1);
+    const update = setZoom.mock.calls[0]?.[0] as (current: number) => number;
+    expect(update(1)).toBeCloseTo(stepStudioViewZoom(1, -1));
   });
 
   it("scales wheel zoom by physical delta instead of jumping on every trackpad tick", () => {

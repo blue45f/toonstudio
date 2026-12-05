@@ -176,7 +176,7 @@ const StudioLiveGesturePreviewSketchSchema = z
 
 const StudioLiveGesturePreviewSymmetrySchema = z
   .object({
-    type: z.enum(["none", "vertical", "horizontal", "radial", "kaleidoscope", "silk"]),
+    type: z.enum(["none", "vertical", "horizontal", "radial", "kaleidoscope", "silk", "interval"]),
     centerX: finiteRange(
       -STUDIO_LIVE_GESTURE_PREVIEW_LIMITS.coordinateMagnitude,
       STUDIO_LIVE_GESTURE_PREVIEW_LIMITS.coordinateMagnitude,

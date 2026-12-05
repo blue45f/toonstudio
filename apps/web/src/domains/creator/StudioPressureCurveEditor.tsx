@@ -16,6 +16,7 @@ import {
   moveStudioPressureCurvePoint,
   normalizeStudioPressureCurvePoints,
   removeStudioPressureCurvePoint,
+  toggleStudioPressureCurveCorner,
   studioPressureCurvePreset,
   studioPressureCurveToProfile,
   type StudioPressureCurvePoint as SplineControlPoint,
@@ -313,6 +314,12 @@ export function StudioPressureCurveEditor({
     commitAttributePoints(activeAttr, result.points);
     const inserted = result.points.findIndex((pt) => Math.abs(pt.input - bestInput) < 0.002);
     setSelectedSplineIndex(inserted > 0 && inserted < result.points.length - 1 ? inserted : 1);
+  };
+
+  const handleToggleSelectedCorner = (): void => {
+    if (selectedSplineIndex === null) return;
+    const result = toggleStudioPressureCurveCorner(activePoints, selectedSplineIndex);
+    if (result.applied) commitAttributePoints(activeAttr, result.points);
   };
 
   const handleRemoveSelectedPoint = (): void => {
@@ -642,6 +649,20 @@ export function StudioPressureCurveEditor({
         >
           <Trash2 size={13} aria-hidden />
           점 삭제
+        </button>
+        <button
+          type="button"
+          data-testid="studio-pressure-corner-point"
+          aria-label="선택한 점을 각지게"
+          aria-pressed={selectedSplineIndex !== null && activePoints[selectedSplineIndex]?.corner === true}
+          disabled={selectedSplineIndex === null}
+          onClick={handleToggleSelectedCorner}
+          className={cn(
+            "inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-45",
+            STUDIO_FOCUS_RING,
+          )}
+        >
+          각진 점
         </button>
         <button
           type="button"

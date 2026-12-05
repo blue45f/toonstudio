@@ -140,13 +140,14 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
       },
       {
         id: "head-paint-guides",
+        live: true,
         title: {
           ko: "3D 두상 칠하기와 얼굴 가이드",
           en: "Paint on a 3D head, with face guides",
         },
         detail: {
-          ko: "두상 표면에 칠하고 눈·코·입 영역을 가이드로 보여주는 방향이다. 5.2.1이 고친 것은 예전 파일의 두상 스케일이므로, 저장 호환을 같이 설계해야 한다.",
-          en: "Paint on the head surface and show eye, nose, and mouth regions as guides. The 5.2.1 fix is about older files with a rescaled head, so file compatibility belongs in the same design.",
+          ko: "두상 텍스처에 직접 칠하고, 눈·코·입 가이드를 켜고 끌 수 있다. 가이드는 화면에만 보이고 칠한 텍스처는 바꾸지 않는다.",
+          en: "Paint directly on a head texture, and show or hide eye, nose, and mouth guides. The guides stay on screen and do not change the painted texture.",
         },
       },
       {
@@ -162,14 +163,63 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
         },
       },
       {
+        id: "os-clipboard-image",
+        live: true,
+        title: {
+          ko: "운영체제 클립보드 이미지를 캔버스에 붙이기",
+          en: "Paste an OS clipboard image onto the canvas",
+        },
+        detail: {
+          ko: "붙여넣기에 파일이 없어도 운영체제 클립보드의 PNG·JPEG·WebP·GIF를 읽어 캔버스 레이어로 넣는다. 글자를 입력 중인 칸에서는 붙이지 않는다.",
+          en: "When a paste carries no file, a PNG, JPEG, WebP, or GIF on the OS clipboard still becomes a canvas layer. It does not paste while typing in a field.",
+        },
+      },
+      {
+        id: "cross-track-copy",
+        live: true,
+        title: {
+          ko: "트랙 사이 레이어 키프레임 복사",
+          en: "Copy a layer's keys onto another track",
+        },
+        detail: {
+          ko: "타임라인을 연 뒤 고른 레이어의 키프레임을 다른 레이어 트랙에 복사한다. 원본 트랙은 그대로 두고, 같은 프레임 번호는 복사본이 이긴다.",
+          en: "With the timeline open, the focused layer's keyframes copy onto another layer track. The source track stays, and a copied key wins on the same frame.",
+        },
+      },
+      {
         id: "hands-together",
+        live: true,
         title: {
           ko: "여러 손 포즈를 한 번에",
           en: "Pose several hands at once",
         },
         detail: {
-          ko: "선택된 손 모델의 형태를 같이 맞추는 방향이다. 한 손만 고치는 현재 흐름과 나란히 두고, 선택 범위가 분명할 때만 적용한다.",
-          en: "Match the shape of every selected hand model together. Keep the one-hand flow, and apply the group edit only when the selection is explicit.",
+          ko: "양손을 같이 고르면 같은 손 프리셋이 양쪽에 적용된다. 상대 인형의 손도 선택된 쪽만 한 번에 바뀐다.",
+          en: "Choosing both hands applies one hand preset to each side. A partner figure's hands change together only for the sides that are selected.",
+        },
+      },
+      {
+        id: "hand-model-drop",
+        live: true,
+        title: {
+          ko: "손 모델을 놓으면 양손이 바뀐다",
+          en: "Drop a hand model to replace both hands",
+        },
+        detail: {
+          ko: "마법 포즈 탭에서 손 모델을 고르거나 놓으면 주인공 인형의 왼손과 오른손이 그 모델로 바뀐다.",
+          en: "On the magic pose tab, choosing or dropping a hand model replaces the lead figure's left and right hands with that model.",
+        },
+      },
+      {
+        id: "surface-look-switch",
+        live: true,
+        title: {
+          ko: "표면 색과 재질을 저장해 전환",
+          en: "Save a surface color and texture, then switch",
+        },
+        detail: {
+          ko: "도형이나 모델에서 지금 색과 재질을 이름으로 저장한다. 저장한 조합을 고르면 그 색과 재질로 돌아간다. 목록은 이 편집 화면에 남는다.",
+          en: "On a shape or a model, name the current color and material. Choosing that saved look restores both. The list stays on this editing screen.",
         },
       },
     ],
@@ -221,25 +271,183 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
     ],
     responses: [
       {
-        id: "on-canvas-text",
+        id: "text-box-wrap",
+        live: true,
         title: {
-          ko: "캔버스 위 글자와 글리프",
-          en: "On-canvas text and glyphs",
+          ko: "상자 안에서 글자 줄바꿈",
+          en: "Wrap text inside its box",
         },
         detail: {
-          ko: "말풍선 밖 본문도 캔버스에서 고치고, 한글·한자 대체 글리프를 고르는 방향을 기존 텍스트 도구와 대조한다.",
-          en: "Compare an on-canvas text edit, including alternate glyphs for Hangul and Han, with the text tool we already have.",
+          ko: "가로쓰기 글자는 상자 너비 안에서 나뉜다. 한글과 한자는 글자 단위, 라틴 문자는 낱말 단위다. 경로를 따라가는 글과 세로쓰기는 기존 조판을 유지한다.",
+          en: "Horizontal text wraps inside its box. Hangul and Han break by character, and Latin text breaks by word. Text on a path and vertical text keep their existing layout.",
+        },
+      },
+      {
+        id: "glyph-palette",
+        live: true,
+        title: {
+          ko: "한글·한자 글자 모양 순환",
+          en: "Cycle Hangul and Han glyph choices",
+        },
+        detail: {
+          ko: "조판에서 마지막 글자가 소리 효과 한글이나 정한 한자 쌍이면 다음 모양으로 바꾼다. 글꼴 파일이 들고 있는 대체 글리프는 읽지 않는다.",
+          en: "In typesetting, the last character cycles when it is a Hangul sound-effect letter or one of the chosen Han pairs. Alternates stored inside a font file are not read.",
+        },
+      },
+      {
+        id: "on-canvas-text",
+        live: true,
+        title: {
+          ko: "캔버스 위에서 글자 고치기",
+          en: "Edit text directly on the canvas",
+        },
+        detail: {
+          ko: "글자·말풍선·스티커를 고르면 입력 칸이 그 글자 위에 붙는다. 확대해도 캐럿은 글자 위치에 남는다.",
+          en: "Choosing text, a bubble, or a sticker puts the editor on those glyphs. The caret stays on the letters when the canvas is zoomed.",
         },
       },
       {
         id: "panel-split",
+        live: true,
         title: {
-          ko: "칸 나누기·합치기 대조",
-          en: "Compare panel split and merge",
+          ko: "칸 나누기·합치기",
+          en: "Split and merge panels",
         },
         detail: {
-          ko: "벡터 칸을 나누고 합치는 공개 도구를 우리 칸 편집 옆에 두고, 없는 동작만 설계 후보로 남긴다.",
-          en: "Place their vector panel split and merge next to our panel editing, and keep only the missing actions as design candidates.",
+          ko: "칸 검수에서 한 칸을 가로 또는 세로로 나누고, 둘 이상을 포함하는 사각형 하나로 합친다.",
+          en: "In panel review, one panel can be split horizontally or vertically, and two or more panels can merge into their bounding rectangle.",
+        },
+      },
+      {
+        id: "interval-brush-copies",
+        live: true,
+        title: {
+          ko: "일정한 간격으로 붓 복사",
+          en: "Copy a brush stroke at a fixed interval",
+        },
+        detail: {
+          ko: "대칭 자에서 간격을 고르면 같은 획이 32px씩 오른쪽으로 나란히 복사된다. 복사 수는 2에서 8까지다.",
+          en: "Choosing Interval in the symmetry ruler copies the same stroke to the right in 32 px steps. The copy count runs from 2 to 8.",
+        },
+      },
+      {
+        id: "stylus-tilt-handedness",
+        live: true,
+        title: {
+          ko: "펜 기울기 보정과 기본 기울기",
+          en: "Pen tilt offset and a fallback tilt",
+        },
+        detail: {
+          ko: "기울기 곡선에서 보정 X·Y를 더하면 펜이 보고한 기울기가 그 각도만큼 움직인다. 펜이 기울기를 보고하지 않으면 기본 기울기를 쓴다. 마우스 입력은 그대로다.",
+          en: "Tilt offset X and Y shift the angle a pen reports. When a pen reports no tilt, the fallback tilt is used. Mouse input stays unchanged.",
+        },
+      },
+      {
+        id: "soft-texture",
+        live: true,
+        title: {
+          ko: "부드러운 질감",
+          en: "Soft texture strength",
+        },
+        detail: {
+          ko: "브러시 그레인에서 부드러운 질감을 켜면 강도가 낮을 때 패턴이 거의 보이지 않고, 강도를 올릴수록 패턴이 드러난다.",
+          en: "With soft texture on, a low grain strength keeps the pattern nearly invisible. Raising the strength reveals the pattern.",
+        },
+      },
+      {
+        id: "texture-invert-eraser",
+        live: true,
+        title: {
+          ko: "지우개에서 질감 반전",
+          en: "Invert texture while erasing",
+        },
+        detail: {
+          ko: "그레인에서 지우개 질감 반전을 켜면 지우는 획만 패턴이 뒤집힌다. 칠하는 획은 같은 패턴을 유지한다.",
+          en: "With texture invert on, only an eraser stroke flips the pattern. A paint stroke keeps the same pattern.",
+        },
+      },
+      {
+        id: "marker-blend",
+        live: true,
+        title: {
+          ko: "마커는 색만 섞고 불투명도는 쌓지 않음",
+          en: "A marker mixes color without stacking opacity",
+        },
+        detail: {
+          ko: "치즐 마커로 같은 자리를 다시 칠하면 색은 섞이지만 불투명도는 더 진한 쪽을 넘지 않는다.",
+          en: "Painting again with the chisel marker mixes the color, and the opacity stays at the stronger of the two strokes.",
+        },
+      },
+      {
+        id: "propagate-colors",
+        live: true,
+        title: {
+          ko: "투명 칸으로 색 퍼뜨리기",
+          en: "Spread color into transparent pixels",
+        },
+        detail: {
+          ko: "필터 갤러리의 색 퍼뜨리기는 불투명한 색을 맞닿은 투명 칸으로 옮긴다. 알파는 그대로 둔다.",
+          en: "Spread Color in the filter gallery copies opaque color into touching transparent pixels. Alpha stays as it was.",
+        },
+      },
+      {
+        id: "transform-frame-angle",
+        live: true,
+        title: {
+          ko: "변형 상자를 기울여 늘리기",
+          en: "Scale along a rotated transform box",
+        },
+        detail: {
+          ko: "선택 도구에서 상자 각도를 정하면 그 가로·세로로 선택 경계와 그 안의 그림이 함께 늘어난다.",
+          en: "In the selection tools, a box angle scales the selection and the picture inside it along that width and height.",
+        },
+      },
+      {
+        id: "reset-transparent",
+        live: true,
+        title: {
+          ko: "투명 칸에 남은 색 지우기",
+          en: "Clear color left in transparent pixels",
+        },
+        detail: {
+          ko: "필터 갤러리의 투명 칸 색 지우기는 알파가 0인 칸의 남은 색만 검정으로 만든다. 보이는 픽셀은 그대로다.",
+          en: "Clear Transparent Color in the filter gallery sets leftover color to black only where alpha is 0. Visible pixels stay as they are.",
+        },
+      },
+      {
+        id: "flat-color-overlay",
+        live: true,
+        title: {
+          ko: "스케치를 한 색으로 덮기",
+          en: "Cover a sketch with one color",
+        },
+        detail: {
+          ko: "필터 갤러리의 스케치 단색은 알파가 있는 칸을 고른 색으로 덮는다. 선의 농도는 알파에 남는다.",
+          en: "Sketch Color in the filter gallery paints pixels that have alpha with one chosen color. The line's density stays in the alpha.",
+        },
+      },
+      {
+        id: "zoom-center-keyboard",
+        live: true,
+        title: {
+          ko: "키보드는 화면 중앙, 휠은 포인터",
+          en: "Keyboard zoom holds the center, the wheel holds the pointer",
+        },
+        detail: {
+          ko: "확대·축소 키는 보기 영역의 중앙을 고정한다. 휠 확대는 포인터 아래의 점을 고정한다.",
+          en: "The zoom keys keep the center of the view still. Wheel zoom keeps the point under the pointer still.",
+        },
+      },
+      {
+        id: "pressure-curve-corner",
+        live: true,
+        title: {
+          ko: "필압 곡선의 각진 점",
+          en: "A sharp corner on the pressure curve",
+        },
+        detail: {
+          ko: "필압 곡선에서 고른 점을 각지게 하면 그 점 좌우 구간이 직선으로 잇는다. 끄면 다시 매끄러운 곡선이 된다.",
+          en: "Marking a pressure-curve point as a corner joins the segments on either side with straight lines. Turning it off restores the smooth curve.",
         },
       },
     ],
@@ -360,13 +568,38 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
     responses: [
       {
         id: "quick-compare",
+        live: true,
         title: {
           ko: "보정 전과 후를 한 화면에서",
           en: "Before and after on one screen",
         },
         detail: {
-          ko: "로컬 보정 레이어의 적용 전과 후를 가르거나 바꿔 보는 방향만 제안한다. 클라우드 생성형 편집은 이 브리프의 설계 대상이 아니다.",
-          en: "The proposal is only a local before-and-after split for adjustment layers. Cloud generative editing is outside this brief.",
+          ko: "필터 대화상자에서 원본과 적용 결과를 한 화면에서 가른다. 클라우드 생성형 편집은 이 브리프의 대상이 아니다.",
+          en: "The filter dialog splits the original and the filtered result on one screen. Cloud generative editing is outside this brief.",
+        },
+      },
+      {
+        id: "text-style-copy",
+        live: true,
+        title: {
+          ko: "글자 모양을 다른 글에 붙이기",
+          en: "Copy a character style onto another text block",
+        },
+        detail: {
+          ko: "조판에서 글꼴·크기·색·자간·행간을 복사해 다른 글 블록에 붙인다. 문장과 위치는 따라가지 않는다.",
+          en: "Typesetting can copy font, size, color, tracking, and leading onto another text block. The words and position stay put.",
+        },
+      },
+      {
+        id: "dynamic-text-style",
+        live: true,
+        title: {
+          ko: "동적 글자를 켜고 꺼도 속성이 남음",
+          en: "Character attributes survive the dynamic text switch",
+        },
+        detail: {
+          ko: "동적 글자를 켜거나 꺼도 문장·글꼴·크기·색은 지워지지 않는다.",
+          en: "Turning dynamic text on or off keeps the words, font, size, and color.",
         },
       },
     ],
@@ -403,13 +636,14 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
     responses: [
       {
         id: "brush-library-search",
+        live: true,
         title: {
           ko: "브러시 검색과 획 흔들림",
           en: "Brush search and stroke jitter",
         },
         detail: {
-          ko: "라이브러리 검색, 획을 따라 찍히는 간격의 흔들림, 브러시마다 다른 필압 곡선을 기존 브러시 스튜디오와 대조한다.",
-          en: "Compare library search, spacing jitter along the stroke, and a per-brush pressure curve with the brush studio we already have.",
+          ko: "내 브러시를 이름으로 찾고, 브러시마다 필압 곡선과 간격 흔들림을 둔다.",
+          en: "Search saved brushes by name. Each brush keeps its own pressure curve and spacing jitter.",
         },
       },
     ],

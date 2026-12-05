@@ -236,7 +236,7 @@ describe("StudioCompetitorBenchmarkPage (/compare/studio)", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("ToonStudio와 그림 도구 6종 비교");
     const updateBrief = screen.getByTestId("market-update-detail");
     expect(updateBrief.textContent).toContain("5.2.1");
-    expect(updateBrief.textContent).toContain("제안");
+    expect(updateBrief.textContent).toContain("적용됨");
     fireEvent.click(screen.getByTestId("market-update-product-krita"));
     expect(screen.getByTestId("market-update-detail").textContent).toContain("5.3.5");
     expect(screen.getByTestId("market-update-detail").textContent).not.toContain("5.2.1");

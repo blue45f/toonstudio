@@ -98,7 +98,7 @@ const TIP_DEFAULTS: Record<RealMediaTipId, TipRuntimeDefaults> = {
   "sable-watercolor": { spacingRatio: 0.14, flow: 0.34, paperGrain: 0.22, rotateMode: "apex-tangent", defaultCompositeMode: "kubelka-munk", wetMixStrength: 0.9 },
   "hog-bristle-oil": { spacingRatio: 0.14, flow: 0.62, paperGrain: 0.18, rotateMode: "perpendicular", defaultCompositeMode: "kubelka-munk", wetMixStrength: 0.85 },
   "gpen-nib-elastic": { spacingRatio: 0.09, flow: 0.96, paperGrain: 0.02, rotateMode: "apex-tangent", defaultCompositeMode: "source-over", wetMixStrength: 0 },
-  "marker-chisel-felt": { spacingRatio: 0.13, flow: 0.72, paperGrain: 0.05, rotateMode: "fixed", defaultCompositeMode: "source-over", wetMixStrength: 0 },
+  "marker-chisel-felt": { spacingRatio: 0.13, flow: 0.72, paperGrain: 0.05, rotateMode: "fixed", defaultCompositeMode: "marker", wetMixStrength: 0 },
 };
 
 interface LiveTileEntry {

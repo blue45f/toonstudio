@@ -51,7 +51,7 @@ export interface StudioCanvasStageHudContext {
   readonly stabilizer: number;
   readonly stabilizerMode: "standard" | "adaptive" | "precision" | "weighted";
   readonly strokeWidth: number;
-  readonly symmetryType: "none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk";
+  readonly symmetryType: "none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk" | "interval";
   readonly t: (key: string) => string;
   readonly toggleWheelCanvasMode: () => void;
   readonly tool: Tool;

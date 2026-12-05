@@ -40,6 +40,7 @@ import {
   STUDIO_AUTO_COLOR_STROKE_MIN_DISTANCE_DOC_DEFAULT,
 } from "../studio-auto-color-hints-canvas-seed";
 import { normalizeCalligraphyStylusInput, strokeSampleDistanceForScale } from "../studio-brush";
+import { applyStudioStylusTiltHandedness } from "../brush/studio-stylus-tilt-mouse-policy";
 import {
   hasStudioCanonicalVNextQualityShadowRuntime,
   submitStudioCanonicalVNextQualityShadowFinalParity,
@@ -363,7 +364,7 @@ export function bindStudioCuttoonStagePointersFreehand(
       drawingImmediateCausalInputRef.current
       || drawingFixedRateFilterRef.current !== null
     ) {
-      const stylus = normalizeCalligraphyStylusInput(pointerSample);
+      const stylus = applyStudioStylusTiltHandedness(normalizeCalligraphyStylusInput(pointerSample));
       const quantized = quantizeFixedRateStrokeSample({
         x: targetX,
         y: targetY,
@@ -402,7 +403,7 @@ export function bindStudioCuttoonStagePointersFreehand(
         },
       );
       const shiftStylus = shiftPersistsExtendedChannels
-        ? normalizeCalligraphyStylusInput(pointerSample)
+        ? applyStudioStylusTiltHandedness(normalizeCalligraphyStylusInput(pointerSample))
         : null;
       const shiftTangentialPressure =
         Number.isFinite(pointerSample.tangentialPressure)
@@ -578,7 +579,7 @@ export function bindStudioCuttoonStagePointersFreehand(
     }
     const fixedRateState = drawingFixedRateFilterRef.current;
     if (fixedRateState) {
-      const stylus = normalizeCalligraphyStylusInput(pointerSample);
+      const stylus = applyStudioStylusTiltHandedness(normalizeCalligraphyStylusInput(pointerSample));
       const transition = transitionFixedRateStrokeFilter(fixedRateState, {
         type: "append",
         samples: [{
@@ -752,7 +753,7 @@ export function bindStudioCuttoonStagePointersFreehand(
     const captureMotionChannels =
       capturePointerDynamics || captureInkSensorChannels;
     const previousPointCount = Math.floor(current.points.length / 2);
-    const stylus = captureStylus ? normalizeCalligraphyStylusInput(pointerSample) : null;
+    const stylus = captureStylus ? applyStudioStylusTiltHandedness(normalizeCalligraphyStylusInput(pointerSample)) : null;
     const tangentialPressure = Number.isFinite(pointerSample.tangentialPressure)
       ? Math.min(1, Math.max(-1, pointerSample.tangentialPressure))
       : 0;

@@ -123,6 +123,8 @@ export interface StudioBrushR8TipPaperCompositionInput {
   readonly strokeSeed: number;
   /** Dab ordinal for texture depth jitter. Ignored without a grain texture section. */
   readonly dabIndex?: number;
+  /** 지우개 획이면 질감 반전 설정이 패턴을 뒤집는다. */
+  readonly erasing?: boolean;
 }
 
 const UINT32_RANGE = 0x1_0000_0000;
@@ -318,6 +320,7 @@ function compositionRevision(input: StudioBrushR8TipPaperCompositionInput): stri
     strokeSeed: input.strokeSeed,
     // Texture key only when a section is authored — texture-less revisions stay identical.
     ...(input.grain.texture ? { texture: input.grain.texture } : {}),
+    ...(input.erasing ? { erasing: true } : {}),
   });
   return `r8-tip-paper-v1:sha256:${sha256HexPortable(new TextEncoder().encode(canonical))}`;
 }
@@ -384,6 +387,8 @@ export function composeStudioBrushR8TipPaperAlphaMap(
             input.sampler.samplePatternValueAt!(sampleInput),
             input.strokeSeed,
             input.dabIndex ?? 0,
+            null,
+            input.erasing === true,
           )
         : tipAlpha * input.sampler.sampleAlphaMultiplierAt(sampleInput);
     }

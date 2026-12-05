@@ -19,12 +19,15 @@
 import { Bold, Italic } from "lucide-react";
 import { Suspense, useEffect, useRef } from "react";
 
+import { toggleDynamicText } from "./lettering/studio-dynamic-text";
+import { cycleLastGlyph, glyphChoicesFor } from "./lettering/studio-glyph-palette";
 import {
   STUDIO_TEXT_SCALE_RATIO_RANGE,
   readStudioTextBoxStyleFromElement,
   toStudioTextBoxStyleElementPatch,
 } from "./lettering/studio-text-box-style";
 import { normalizeTextPath } from "./lettering/studio-text-path";
+import { copyTextCharacterStyle, peekTextCharacterStyle } from "./lettering/studio-text-style-clipboard";
 import { BRAND_KIT_FONTS, DEFAULT_BRAND_KIT_FONT } from "./studio-brand-kit";
 import {
   StudioCustomFontsPanel,
@@ -499,6 +502,56 @@ export function StudioInspectorTypographySection({
               </>
             )}
           </div>
+
+          <button
+            type="button"
+            className="mt-2 min-h-11 w-full rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg disabled:opacity-50"
+            disabled={glyphChoicesFor(Array.from(text.text).at(-1) ?? "").length < 2}
+            onClick={() => patchEl(text.id, { text: cycleLastGlyph(text.text) } as Partial<El>)}
+          >
+            마지막 글자 다음 모양
+          </button>
+          <div className="mt-1 grid grid-cols-2 gap-1">
+            <button
+              type="button"
+              className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg"
+              onClick={() => copyTextCharacterStyle(text)}
+            >
+              글자 모양 복사
+            </button>
+            <button
+              type="button"
+              className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg disabled:opacity-50"
+              disabled={!peekTextCharacterStyle()}
+              onClick={() => {
+                const style = peekTextCharacterStyle();
+                if (style) patchEl(text.id, style as Partial<El>);
+              }}
+            >
+              글자 모양 붙이기
+            </button>
+          </div>
+
+          <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
+            <span>동적 글자</span>
+            <input
+              type="checkbox"
+              checked={text.dynamicText === true}
+              aria-label="동적 글자"
+              data-testid="text-dynamic-toggle"
+              onChange={() => patchEl(text.id, toggleDynamicText(text) as Partial<El>)}
+            />
+          </label>
+          <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
+            <span>상자 안에서 줄바꿈</span>
+            <input
+              type="checkbox"
+              checked={text.wrapInBox === true}
+              aria-label="상자 안에서 줄바꿈"
+              data-testid="text-wrap-in-box"
+              onChange={(event) => patchEl(text.id, { wrapInBox: event.target.checked } as Partial<El>)}
+            />
+          </label>
 
           <details className="mt-2.5 rounded-lg border border-line/60 bg-card/45 p-2 [word-break:keep-all]">
             <summary className="flex min-h-11 cursor-pointer items-center justify-between text-xs font-semibold text-fg-2 transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none hover:text-fg">

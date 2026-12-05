@@ -139,6 +139,7 @@ import {
   studioLiveBrushPressure,
 } from "./brush/studio-draw-rendering";
 import { isStudioCanvasInteractionBlocked } from "./canvas/studio-canvas-cursor";
+import { studioViewportCenterClientPoint } from "./canvas/studio-keyboard-zoom";
 import { studioCreationLinkParams } from "./creator-studio-links";
 import type { StudioAppSettings } from "./studio-app-settings";
 import { bindStudioSavedBg3dInsertion } from "./studio-cuttoon-editor/studio-saved-bg3d-insertion";
@@ -953,6 +954,10 @@ import {
   type SelectionToolKind,
   type SelPoint,
 } from "./studio-selection-tools";
+import {
+  applySelectionFrameScaleToCanvas,
+  scaleSelectionAlongFrame,
+} from "./selection/studio-selection-frame-scale";
 import { studioMagneticLassoFieldKey, type StudioMagneticLassoFieldState } from "./studio-magnetic-lasso-authority";
 import type {
   StudioServerAiProviderPreference,
@@ -4842,7 +4847,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   }
   const drawingShortcutStateRef = useRef({ tool, drawMode, strokeWidth, brushOpacity, brushEnginePrograms });
   drawingShortcutStateRef.current = { tool, drawMode, strokeWidth, brushOpacity, brushEnginePrograms };
-  const [symmetryType, setSymmetryType] = useState<"none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk">("none");
+  const [symmetryType, setSymmetryType] = useState<"none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk" | "interval">("none");
   const [symmetryCenterX, setSymmetryCenterX] = useState<number>(() => CANVAS_W / 2);
   const [symmetryCenterY, setSymmetryCenterY] = useState<number>(540);
   const [symmetryRadialCount, setSymmetryRadialCount] = useState<number>(6);
@@ -4859,7 +4864,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     // can finally reproduce it.
   }
   function changeStudioSymmetryType(
-    next: "none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk",
+    next: "none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk" | "interval",
   ) {
     if (
       next !== "none"
@@ -5868,6 +5873,19 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     stepZoomGestureRef,
   });
   zoomLockedRef.current = zoomLocked;
+  const zoomFromKeyboard = useCallback((direction: 1 | -1) => {
+    const rect = wrapRef.current?.getBoundingClientRect();
+    if (!rect) {
+      setZoom((current) => stepStudioViewZoom(current, direction));
+      return;
+    }
+    const center = studioViewportCenterClientPoint(rect);
+    stepZoomGestureRef.current(
+      (current) => stepStudioViewZoom(current, direction),
+      center.clientX,
+      center.clientY,
+    );
+  }, [setZoom]);
   // 핀치 줌 제스처가 최신 zoom을 stale 없이 읽도록 ref로 동기화.
   useEffect(() => {
     zoomRef.current = zoom;
@@ -14531,6 +14549,7 @@ const puppetWarpArmed =
         setViewTool,
         setWetMixActive,
         setZoom,
+        zoomFromKeyboard,
         shortcutsOpen,
         smudgeActive,
         smudgeDragRef,
@@ -16006,6 +16025,57 @@ const puppetWarpArmed =
       setError(null);
     } catch (err) {
       console.error("Failed to apply selection content transform:", err);
+      setError(err instanceof Error ? err.message : t("studio.hostStatus.selectionTransformFailed", "선택 내용 변형에 실패했어요."));
+    } finally {
+      setPixelBusy(false);
+    }
+  }
+
+  async function applySelectionFrameScale(scaleX: number, scaleY: number, angleDeg: number) {
+    if (pixelBusy || (scaleX === 1 && scaleY === 1)) return;
+    if (selected?.type !== "image" || !pixelSel || !isSelectionUsable(pixelSel)) return;
+    const target = selected;
+    const mutationTicket = captureStudioMutationTicket();
+    if (activeSurfaceReviewLocked || isEffectivelyLocked(target, groups)) return;
+    const sel = pixelSel;
+    setPixelBusy(true);
+    try {
+      const { runStudioPixelEditBakePipeline } = await import("./studio-pixel-edit-async");
+      const img = await loadStudioPixelEditImage(target.src);
+      const w = img.naturalWidth || img.width;
+      const h = img.naturalHeight || img.height;
+      const featherScale = target.width > 0 ? w / target.width : 1;
+      const maskPlan = buildSelectionMaskPlan(sel, w, h, {
+        featherScale,
+        flipX: target.flipped,
+        flipY: target.flippedY,
+      });
+      if (!maskPlan) return;
+      const boundsN = selectionBoundsNorm(sel);
+      const boundsPx = boundsN
+        ? { x: boundsN.x * w, y: boundsN.y * h, w: boundsN.w * w, h: boundsN.h * h }
+        : undefined;
+      const src = await runStudioPixelEditBakePipeline({
+        rasterize: () => rasterizeSelectionMask(maskPlan, createStudioPixelEditCanvas),
+        apply: (mask) => applySelectionFrameScaleToCanvas(
+          img, w, h, mask, scaleX, scaleY, angleDeg, createStudioPixelEditCanvas, boundsPx,
+        ),
+        encode: (out) => encodeStudioPixelEditResultPng(out as HTMLCanvasElement),
+        yieldControl: yieldStudioPixelEditMainThread,
+      });
+      if (!src) return;
+      if (!canApplyStudioMutation(mutationTicket)) return;
+      if (isLatestLayerContentMutationLocked(target.id)) return;
+      if (!patchEl(target.id, { src } as Partial<El>)) return;
+      const aspect = target.width > 0 ? target.height / target.width : 1;
+      const nextSel = scaleSelectionAlongFrame(sel, scaleX, scaleY, angleDeg, { aspect });
+      if (nextSel) {
+        resetPixelSelectionHistoryState(target.id, nextSel);
+        pixelSelectionDocumentHistoryOwnsLatestEditRef.current = true;
+      }
+      setError(null);
+    } catch (err) {
+      console.error("Failed to scale selection along frame:", err);
       setError(err instanceof Error ? err.message : t("studio.hostStatus.selectionTransformFailed", "선택 내용 변형에 실패했어요."));
     } finally {
       setPixelBusy(false);
@@ -20631,7 +20701,7 @@ function clearSelectionForEdit() {
         onBrushEngineProgramsChange: setBrushEnginePrograms, applyContentAwareFill,
         extractPixelSelectionToLayer, applyCropToSelectedImage, applyDynamicsPreset,
         applyMagicResizePreset, applyPageGrade, applyPixelSelectionAdjust,
-        applyPixelSelectionContentTransform, applyPuppetWarpToSelectedImage, applySavedBrush,
+        applyPixelSelectionContentTransform, applySelectionFrameScale, applyPuppetWarpToSelectedImage, applySavedBrush,
         assignElementToGroup, changeInspectorLayout, clearHealCloneSource, clearPolyLassoDraft,
         commit, commitCoalesced, createEditableRasterCopyForInspector, deleteFilterMask,
         deleteLayerMask, detachBubbleAnchor, disarmAllPixelTools, duplicateSelected,

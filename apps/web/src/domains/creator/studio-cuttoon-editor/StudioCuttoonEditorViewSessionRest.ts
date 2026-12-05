@@ -324,7 +324,7 @@ export type StudioCuttoonEditorViewSessionRest = {
   setSymmetryCenterX: (value: import("react").SetStateAction<number>) => void;
   setSymmetryCenterY: (value: import("react").SetStateAction<number>) => void;
   setSymmetryRadialCount: (value: import("react").SetStateAction<number>) => void;
-  setSymmetryType: (value: import("react").SetStateAction<"none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk">) => void;
+  setSymmetryType: (value: import("react").SetStateAction<"none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk" | "interval">) => void;
   setTeamPanelOpen: (value: import("react").SetStateAction<boolean>) => void;
   setTiltEnabled: import("react").Dispatch<import("react").SetStateAction<boolean>>;
   setTimelapseOpen: (value: import("react").SetStateAction<boolean>) => void;
@@ -494,7 +494,7 @@ export type StudioCuttoonEditorViewSessionRest = {
   symmetryCenterX: number;
   symmetryCenterY: number;
   symmetryRadialCount: number;
-  symmetryType: "none" | "horizontal" | "vertical" | "radial" | "kaleidoscope" | "silk";
+  symmetryType: "none" | "horizontal" | "vertical" | "radial" | "kaleidoscope" | "silk" | "interval";
   tagsText: string;
   teamPanelOpen: boolean;
   textAiConfigured: boolean;

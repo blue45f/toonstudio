@@ -120,6 +120,18 @@ export interface StudioMannequinMultiHandPresetApplication {
   readonly splayDeg: StudioMannequinHandPreset["splayDeg"];
 }
 
+/** 손 모델을 데생 인형에 놓으면 그 인형의 양손이 그 모델로 바뀐다. */
+export function replaceFigureHandsPlan(
+  preset: StudioMannequinHandPreset,
+  figure: "lead" | "partner",
+  mirrored: boolean,
+): readonly StudioMannequinMultiHandPresetApplication[] {
+  const targets = figure === "partner"
+    ? (["partner-left", "partner-right"] as const)
+    : (["lead-left", "lead-right"] as const);
+  return applyStudioMannequinHandPresetToTargets(preset, targets, mirrored);
+}
+
 /**
  * 프리셋을 고른 손 모델마다 적용한 계획을 돌린다. 기존 프리셋·미러 메커니즘을
  * 그대로 재사용한다. 미러를 켜면 오른손 대상에만 왼손 프리셋을 반사해 싣는다.

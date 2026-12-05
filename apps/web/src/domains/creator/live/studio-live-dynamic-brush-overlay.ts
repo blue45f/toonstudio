@@ -208,6 +208,7 @@ interface DetachedDynamicStrokeStyle {
   readonly color: string;
   readonly width: number;
   readonly opacity: number;
+  readonly erasing: boolean;
   readonly seed: number;
   readonly dynamics: NormalizedStudioBrushDynamicsSettings;
   readonly sourceDynamics: DrawEl["brushDynamics"];
@@ -820,6 +821,7 @@ function styleIdentityMatches(element: DrawEl, style: DetachedDynamicStrokeStyle
     && clamp01(finiteNumber(element.opacity, 1)) === style.opacity
     && dynamicsMatches
     && JSON.stringify(detachedSymmetry(element.symmetry)) === style.symmetrySignature
+    && (element.mode === "eraser") === style.erasing
     && element.paintModel === "bounded-flow-v2";
 }
 
@@ -906,6 +908,7 @@ function styleFromElement(element: DrawEl): DetachedDynamicStrokeStyle | null {
     color: element.stroke,
     width,
     opacity: clamp01(finiteNumber(element.opacity, 1)),
+    erasing: element.mode === "eraser",
     seed,
     dynamics,
     sourceDynamics,
@@ -1629,6 +1632,7 @@ export class StudioLiveDynamicBrushOverlayRenderer {
       dabVariations: variations,
       strokeOrigins: active.style.strokeOrigins,
       dynamics: active.style.dynamics,
+      erasing: active.style.erasing,
       materialIdentity: active.style.materialIdentity,
       ...(active.style.paper ? { paper: active.style.paper } : {}),
       dynamicSeed: active.style.seed,
@@ -2071,6 +2075,7 @@ export class StudioLiveDynamicBrushOverlayRenderer {
         strokeOrigins: style.strokeOrigins,
         dynamics: style.dynamics,
         materialIdentity: style.materialIdentity,
+        erasing: style.erasing,
         dynamicSeed: style.seed,
         stroke: style.color,
         stampGrid,
@@ -2186,6 +2191,7 @@ export class StudioLiveDynamicBrushOverlayRenderer {
       strokeOrigins: style.strokeOrigins,
       dynamics: style.dynamics,
       materialIdentity: style.materialIdentity,
+      erasing: style.erasing,
       ...(style.paper ? { paper: style.paper } : {}),
       dynamicSeed: style.seed,
       stroke: style.color,

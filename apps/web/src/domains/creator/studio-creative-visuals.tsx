@@ -533,7 +533,7 @@ export function StudioPostCorrectGlyph({ className }: { className?: string }): R
   );
 }
 
-export type StudioSymmetryVisual = "none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk";
+export type StudioSymmetryVisual = "none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk" | "interval";
 
 /** Symmetry mode glyphs for the options strip (CSP mirror tools). */
 export function StudioSymmetryGlyph({
@@ -639,6 +639,13 @@ export function StudioSymmetryGlyph({
             opacity={0.88}
           />
           <circle cx={7} cy={7} r={0.85} fill="currentColor" opacity={0.95} />
+        </>
+      )}
+      {mode === "interval" && (
+        <>
+          <path d="M2.2 7 H5.2" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" />
+          <path d="M6.2 7 H9.2" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" />
+          <path d="M10.2 7 H11.8" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" />
         </>
       )}
     </svg>
