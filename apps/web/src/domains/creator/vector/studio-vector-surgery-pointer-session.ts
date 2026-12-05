@@ -19,6 +19,7 @@ import {
   type VectorPinchFixEnds,
   type VectorWidthAdjustMode,
 } from "./studio-drawel-vector-correction";
+import { polylineCutParameter } from "./studio-stroke-knife";
 
 import type { DrawEl } from "../studio-element-model";
 import type { NodeEditVectorSurgeryTool } from "../studio-node-edit";
@@ -41,6 +42,7 @@ export const STUDIO_VECTOR_SURGERY_TOOL_SPECS: readonly VectorSurgeryToolSpec[] 
   { id: "redraw-segment", label: "구간 다시 그리기", undoLabel: "벡터선 구간 다시 그리기", interactionKind: "guide-stroke" },
   { id: "simplify", label: "부분 단순화", undoLabel: "벡터선 부분 단순화", interactionKind: "brush-sweep" },
   { id: "split", label: "제어점 분할", undoLabel: "벡터선 분할", interactionKind: "point-click" },
+  { id: "knife", label: "칼로 자르기", undoLabel: "벡터선 자르기", interactionKind: "drag-deform" },
   { id: "corner-toggle", label: "모서리 전환", undoLabel: "모서리 곡률 전환", interactionKind: "point-click" },
 ]);
 
@@ -512,6 +514,29 @@ function evaluateSessionPreview(
       previewStrokes.push(res.stroke);
     }
     return { previewStrokes, targetStrokeId: affected[0] ?? null, overlay: mkOverlay(radiusPx, affected, { removedVerticesCount: totalRemoved }) };
+  }
+
+  if (options.tool === "knife") {
+    const cutLength = Math.hypot(cursor.x - anchor.x, cursor.y - anchor.y);
+    if (cutLength < 2) {
+      return { previewStrokes: baseStrokes, targetStrokeId: null, overlay: mkOverlay(hitRadiusPx, []) };
+    }
+    const cut = { x1: anchor.x, y1: anchor.y, x2: cursor.x, y2: cursor.y };
+    const affected: string[] = [];
+    const previewStrokes = baseStrokes.flatMap((stroke) => {
+      if (!isEditableVectorStroke(stroke)) return [stroke];
+      const parameter = polylineCutParameter(stroke.points, cut);
+      if (parameter == null) return [stroke];
+      const parts = splitVectorStrokeAtParameter(stroke, parameter, options.createSplitIds?.(stroke.id));
+      if (!parts) return [stroke];
+      affected.push(stroke.id);
+      return [parts[0], parts[1]];
+    });
+    return {
+      previewStrokes,
+      targetStrokeId: affected[0] ?? null,
+      overlay: mkOverlay(hitRadiusPx, affected, { pinchVector: { from: anchor, to: cursor } }),
+    };
   }
 
   if (options.tool === "split") {

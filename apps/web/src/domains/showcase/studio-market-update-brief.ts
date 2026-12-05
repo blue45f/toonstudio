@@ -343,6 +343,18 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
         },
       },
       {
+        id: "stroke-knife",
+        live: true,
+        title: {
+          ko: "긋는 선으로 벡터 획 자르기",
+          en: "Cut a vector stroke with a drawn line",
+        },
+        detail: {
+          ko: "벡터 수술의 칼로 자르기는 드래그한 선이 가로지르는 획을 그 자리에서 둘로 나눈다. 선이 획을 지나지 않으면 그대로다.",
+          en: "Knife in vector surgery splits a stroke where the dragged line crosses it. A line that misses the stroke leaves it unchanged.",
+        },
+      },
+      {
         id: "panel-split",
         live: true,
         title: {

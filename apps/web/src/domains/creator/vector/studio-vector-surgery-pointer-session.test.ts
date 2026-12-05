@@ -42,7 +42,7 @@ function makeStroke(
 }
 
 describe("studio-vector-surgery-pointer-session", () => {
-  it("7종 수술 + 부분 단순화(총 8종) 도구 메타데이터를 빠짐없이 제공한다", () => {
+  it("수술 도구와 부분 단순화 메타데이터를 빠짐없이 제공한다", () => {
     const ids = STUDIO_VECTOR_SURGERY_TOOL_SPECS.map((s) => s.id);
     expect(ids).toEqual([
       "pinch",
@@ -52,6 +52,7 @@ describe("studio-vector-surgery-pointer-session", () => {
       "redraw-segment",
       "simplify",
       "split",
+      "knife",
       "corner-toggle",
     ]);
   });

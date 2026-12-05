@@ -340,6 +340,7 @@ export type NodeEditVectorSurgeryTool =
   | "redraw-width"
   | "adjust-width"
   | "split"
+  | "knife"
   | "corner-toggle";
 
 export const NODE_EDIT_VECTOR_SURGERY_TOOLS: readonly {
@@ -353,6 +354,7 @@ export const NODE_EDIT_VECTOR_SURGERY_TOOLS: readonly {
   { id: "redraw-width", label: "선폭 다시 그리기", tip: "기존 선의 경로는 그대로 두고 필압 프로파일만 덧그려 바꿔요." },
   { id: "adjust-width", label: "선폭 수정", tip: "지정 배율로 굵게·가늘게 조정하며 1픽셀 이상 남기기를 지원해요." },
   { id: "split", label: "선 분할", tip: "지정한 지점에서 벡터 획을 둘로 나눠요." },
+  { id: "knife", label: "칼로 자르기", tip: "긋는 선이 가로지르는 벡터 획을 둘로 나눠요." },
   { id: "corner-toggle", label: "모서리 전환", tip: "정점을 뾰족한 각과 부드러운 곡선 사이에서 전환해요." },
 ];
 
