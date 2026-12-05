@@ -51,12 +51,13 @@ export function FreshIdeasModeALensAndStoryboardPanel({
   readonly onSelectContrarianMode: (mode: ContrarianIntensityMode) => void;
 }) {
   const [experienceDraft, setExperienceDraft] = useState(personalExperienceNoteKo);
+  const applyMask = (text: string) => (privacyMaskEnabled ? deidentifyInternalDraftText(text) : text);
+
   const submitExperienceSlot = () => {
     const trimmed = experienceDraft.trim();
     if (!trimmed) return;
     onApplyPersonalExperience?.(trimmed);
   };
-  const applyMask = (text: string) => (privacyMaskEnabled ? deidentifyInternalDraftText(text) : text);
 
   return (
     <div
@@ -140,9 +141,9 @@ export function FreshIdeasModeALensAndStoryboardPanel({
       {activeLens.falsifiableBoundaryKo && (
         <p
           data-testid="fresh-ideas-falsifiable-boundary"
-          className="rounded border border-line bg-card px-2.5 py-1.5 font-mono text-[11px] text-fg-2"
+          className="rounded border border-line bg-card px-2.5 py-1.5 font-mono text-[11px] text-fg-3"
         >
-          반증 경계: {applyMask(activeLens.falsifiableBoundaryKo)}
+          적용 경계 · {applyMask(activeLens.falsifiableBoundaryKo)}
         </p>
       )}
 
@@ -197,10 +198,10 @@ export function FreshIdeasModeALensAndStoryboardPanel({
                     setExperienceDraft("");
                     onClearPersonalExperience();
                   }}
-                  className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs text-fg-2 hover:bg-raised ${MOTION_BTN}`}
+                  className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs text-fg-3 hover:bg-raised ${MOTION_BTN}`}
                 >
                   <X size={12} strokeWidth={1.5} aria-hidden />
-                  <span>해제</span>
+                  <span>초기화</span>
                 </button>
               )}
             </div>
@@ -213,6 +214,17 @@ export function FreshIdeasModeALensAndStoryboardPanel({
             </ol>
           )}
         </div>
+      )}
+
+      {!activeLens.experienceSlotPromptKo && activeLens.fourBeatArcKo && (
+        <ol
+          data-testid="fresh-ideas-four-beat-arc"
+          className="list-inside list-decimal space-y-0.5 rounded border border-line bg-card p-2.5 text-[11px] text-fg-3"
+        >
+          {activeLens.fourBeatArcKo.map((beat, i) => (
+            <li key={i}>{applyMask(beat)}</li>
+          ))}
+        </ol>
       )}
 
       {activeLens.retrievalPlaceholdersKo && activeLens.retrievalPlaceholdersKo.length > 0 && (
@@ -238,7 +250,7 @@ export function FreshIdeasModeALensAndStoryboardPanel({
           className="mt-1 flex flex-col gap-2 rounded-lg border border-accent/50 bg-card p-3"
         >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-medium text-fg">
                 {activeStoryboardPacket.cutCountOption}컷 콘티 초안 패킷 · {activeStoryboardPacket.lensIndexTag}{" "}
                 {activeStoryboardPacket.v3LensAngleKo} ({activeStoryboardPacket.generationModeLabelKo})
@@ -269,7 +281,7 @@ export function FreshIdeasModeALensAndStoryboardPanel({
                   className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 py-1 text-xs text-fg-2 hover:bg-raised ${MOTION_BTN}`}
                 >
                   <Copy size={12} strokeWidth={1.5} className="shrink-0" aria-hidden />
-                  <span>대본 복사</span>
+                  <span>콘티 대본 복사</span>
                 </button>
               )}
             </div>

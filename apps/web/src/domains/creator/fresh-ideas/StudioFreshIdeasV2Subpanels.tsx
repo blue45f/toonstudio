@@ -1,54 +1,20 @@
 /**
  * Subpanels for StudioFreshIdeasV2WorkbenchCard:
  * 1) Multi-Source Ingestion, Trigger Router, Cold-Start 3-Path Chooser & Pre-Lens Deconstruction Inspector
- * 2) Mode C Ecosystem Chaining (40/60 Hybrid Fusion Promotion, 1-to-3 OSMU, 5-Part Series, Filterable Idea Bank & BOM CSV)
+ * 2) Mode C Ecosystem Chaining (40/60 Hybrid Fusion Promotion, 1-to-3 OSMU, 5-Part Series, Closed-Loop Idea Bank & BOM CSV)
  */
 
 import { useMemo, useState } from "react";
 import {
-  CheckCircle2,
-  Clapperboard,
-  Copy,
-  Database,
-  Download,
-  ExternalLink,
-  FileSpreadsheet,
-  Trash2,
-  FileText,
-  GitMerge,
-  Layers,
-  RotateCcw,
-  Shield,
-  SlidersHorizontal,
+  ArrowUpRight, CheckCircle2, Clapperboard, Copy, Database, Download, ExternalLink,
+  FileSpreadsheet, FileText, GitMerge, Layers, RotateCcw, Shield, SlidersHorizontal, Trash2,
 } from "lucide-react";
 
-import {
-  buildColdStartChooser,
-  classifyFreshIdeasTriggerIntent,
-  SOURCE_KIND_OPTIONS,
-  type FreshIdeasSourceKind,
-} from "./fresh-ideas-contracts";
-import type {
-  MultiSourceIngestionBundle,
-  ThesisDeconstructionResult,
-} from "./fresh-ideas-ingest-deconstruct";
-import type {
-  BlindSpotAxisFinding,
-  BlindSpotAxisId,
-  FreshIdeaLensCardV2,
-} from "./fresh-ideas-lenses-engine";
-import {
-  buildHybridFusedLensCard,
-  deidentifyInternalDraftText,
-  fuseTwoLensAngles,
-  type IdeaBankSpreadsheetRow,
-  type ModeCEcosystemBundle,
-} from "./fresh-ideas-quality-ecosystem";
-import {
-  filterStoredIdeaBankRecords,
-  type IdeaBankStatusFilter,
-  type StoredIdeaBankRecord,
-} from "./fresh-ideas-workspace-export-bridge";
+import { buildColdStartChooser, classifyFreshIdeasTriggerIntent, SOURCE_KIND_OPTIONS, type FreshIdeasSourceKind } from "./fresh-ideas-contracts";
+import type { MultiSourceIngestionBundle, ThesisDeconstructionResult } from "./fresh-ideas-ingest-deconstruct";
+import type { BlindSpotAxisFinding, BlindSpotAxisId, FreshIdeaLensCardV2 } from "./fresh-ideas-lenses-engine";
+import { buildHybridFusedLensCard, deidentifyInternalDraftText, fuseTwoLensAngles, type IdeaBankSpreadsheetRow, type ModeCEcosystemBundle } from "./fresh-ideas-quality-ecosystem";
+import { filterStoredIdeaBankRecords, type IdeaBankStatusFilter, type StoredIdeaBankRecord } from "./fresh-ideas-workspace-export-bridge";
 
 const MOTION_BTN =
   "transition-[background-color,border-color,color,opacity,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none";
@@ -387,8 +353,8 @@ export function FreshIdeasModeCEcosystemPanel({
   onPromoteHybridToStoryboard,
   onSelectSeriesEpisodeToModeB,
   onChangeRecordStatus,
+  onReopenRecordToModeB,
   onDeleteRecord,
-  onOpenRecordInModeB,
 }: {
   readonly disabled?: boolean;
   readonly lenses: readonly FreshIdeaLensCardV2[];
@@ -410,8 +376,8 @@ export function FreshIdeasModeCEcosystemPanel({
   readonly onPromoteHybridToStoryboard?: (hybridLens: FreshIdeaLensCardV2) => void;
   readonly onSelectSeriesEpisodeToModeB?: (lensIndex: number) => void;
   readonly onChangeRecordStatus: (recordId: string, status: IdeaBankSpreadsheetRow["draftStatus"]) => void;
+  readonly onReopenRecordToModeB?: (record: StoredIdeaBankRecord) => void;
   readonly onDeleteRecord?: (recordId: string) => void;
-  readonly onOpenRecordInModeB?: (record: StoredIdeaBankRecord) => void;
 }) {
   const applyMask = (text: string) => (privacyMaskEnabled ? deidentifyInternalDraftText(text) : text);
   const [fusionIdxA, setFusionIdxA] = useState(0);
@@ -528,8 +494,12 @@ export function FreshIdeasModeCEcosystemPanel({
       {bankError && (
         <div className="flex flex-wrap items-center gap-2 text-xs text-fg-2">
           <p role="alert">{bankError}</p>
-          <button type="button" disabled={disabled} onClick={onReopenBank}
-            className="min-h-11 rounded-lg border border-line bg-card px-3 hover:bg-raised">
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={onReopenBank}
+            className="min-h-11 rounded-lg border border-line bg-card px-3 hover:bg-raised"
+          >
             아이디어 뱅크 다시 열기
           </button>
         </div>
@@ -571,12 +541,18 @@ export function FreshIdeasModeCEcosystemPanel({
               </select>
             </div>
           </div>
-          <p className="mt-2 leading-5 text-fg-2">{customFusion.top40HookFrameKo}</p>
-          <p className="mt-1 leading-5 text-fg-3">{customFusion.bottom60ProofResolutionKo}</p>
+          <p className="mt-2 leading-5 text-fg-2">{applyMask(customFusion.top40HookFrameKo)}</p>
+          <p className="mt-1 leading-5 text-fg-3">{applyMask(customFusion.bottom60ProofResolutionKo)}</p>
           {(onPromoteHybridToModeB || onPromoteHybridToStoryboard || onExportHybridStorySeed) && (
             <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-line pt-2.5">
               {onExportHybridStorySeed && (
-                <button type="button" disabled={disabled} data-testid="fresh-ideas-export-hybrid-seed-btn" onClick={() => onExportHybridStorySeed(hybridLensCard)} className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent bg-card px-3 py-1.5 text-xs font-medium text-fg hover:bg-raised ${MOTION_BTN}`}>
+                <button
+                  type="button"
+                  disabled={disabled}
+                  data-testid="fresh-ideas-export-hybrid-seed-btn"
+                  onClick={() => onExportHybridStorySeed(hybridLensCard)}
+                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent bg-card px-3 py-1.5 text-xs font-medium text-fg hover:bg-raised ${MOTION_BTN}`}
+                >
                   <FileText size={13} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
                   <span>이 결합으로 스토리 시드 보내기</span>
                 </button>
@@ -673,11 +649,11 @@ export function FreshIdeasModeCEcosystemPanel({
           <div className="mt-2 space-y-1 border-t border-line pt-2 font-mono text-[11px] text-fg-3">
             <p className="inline-flex items-center gap-1">
               <CheckCircle2 size={12} strokeWidth={1.5} className="shrink-0 text-good" aria-hidden />
-              {modeC.voiceChainingHintKo}
+              {applyMask(modeC.voiceChainingHintKo)}
             </p>
-            <p>{modeC.stressTestAdvisorPromptKo}</p>
-            <p>{modeC.meetingAgendaBriefKo}</p>
-            <p>{modeC.energyTaggingSummaryKo}</p>
+            <p>{applyMask(modeC.stressTestAdvisorPromptKo)}</p>
+            <p>{applyMask(modeC.meetingAgendaBriefKo)}</p>
+            <p>{applyMask(modeC.energyTaggingSummaryKo)}</p>
           </div>
         </div>
 
@@ -726,25 +702,51 @@ export function FreshIdeasModeCEcosystemPanel({
               {filteredRecords.slice(0, 25).map((rec) => (
                 <li
                   key={rec.id}
-                  className="flex items-center justify-between gap-2 rounded border border-line bg-panel px-2.5 py-1.5"
+                  className="flex flex-wrap items-center justify-between gap-1.5 rounded border border-line bg-panel px-2.5 py-1.5"
                 >
                   <span className="min-w-0 flex-1 truncate text-xs text-fg-2">
                     <strong className="font-mono text-fg">{rec.lensId}</strong> · {applyMask(rec.headlineKo)}
                   </span>
-                  <div className="flex shrink-0 items-center gap-1">
-                    {onOpenRecordInModeB && (
-                      <button type="button" disabled={disabled} aria-label={`${rec.lensId} 초안 열기`} data-testid={`fresh-ideas-bank-open-${rec.id}`} onClick={() => onOpenRecordInModeB(rec)} className={`min-h-11 rounded-lg border border-line bg-card px-2 font-mono text-[11px] text-fg-2 hover:bg-raised ${MOTION_BTN}`}>
-                        초안 열기
+                  <div className="flex flex-wrap items-center gap-1">
+                    {onReopenRecordToModeB && (
+                      <button
+                        type="button"
+                        disabled={disabled}
+                        aria-label={`${rec.lensId} 초안 열기`}
+                        data-testid={`fresh-ideas-bank-open-${rec.id}`}
+                        onClick={() => onReopenRecordToModeB(rec)}
+                        className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-2 py-1 text-[11px] text-fg-2 hover:bg-raised ${MOTION_BTN}`}
+                      >
+                        <span>초안 열기</span>
+                        <ArrowUpRight size={11} strokeWidth={1.5} aria-hidden />
                       </button>
                     )}
-                    <select aria-label={`${rec.lensId} 진행 상태`} data-testid={`fresh-ideas-bank-status-${rec.id}`} value={rec.draftStatus} onChange={(e) => onChangeRecordStatus(rec.id, e.target.value as IdeaBankSpreadsheetRow["draftStatus"])} className="min-h-11 rounded-lg border border-line bg-card px-2 font-mono text-[11px] text-fg">
+                    <select
+                      aria-label={`${rec.lensId} 진행 상태`}
+                      data-testid={`fresh-ideas-bank-status-${rec.id}`}
+                      value={rec.draftStatus}
+                      onChange={(e) =>
+                        onChangeRecordStatus(
+                          rec.id,
+                          e.target.value as IdeaBankSpreadsheetRow["draftStatus"],
+                        )
+                      }
+                      className="min-h-11 rounded-lg border border-line bg-card px-2 font-mono text-[11px] text-fg"
+                    >
                       <option value="Seed">Seed</option>
                       <option value="Drafted">Drafted</option>
                       <option value="Published">Published</option>
                     </select>
                     {onDeleteRecord && (
-                      <button type="button" disabled={disabled} aria-label={`${rec.lensId} 시드 삭제`} data-testid={`fresh-ideas-bank-delete-${rec.id}`} onClick={() => onDeleteRecord(rec.id)} className={`inline-flex min-h-11 items-center justify-center rounded-lg border border-line bg-card px-2.5 text-fg-3 hover:bg-raised hover:text-bad ${MOTION_BTN}`}>
-                        <Trash2 size={13} strokeWidth={1.5} aria-hidden />
+                      <button
+                        type="button"
+                        disabled={disabled}
+                        aria-label={`${rec.lensId} 시드 삭제`}
+                        data-testid={`fresh-ideas-bank-delete-${rec.id}`}
+                        onClick={() => onDeleteRecord(rec.id)}
+                        className={`inline-flex min-h-11 items-center justify-center rounded-lg border border-line bg-card px-2 text-fg-3 hover:border-bad/50 hover:text-bad ${MOTION_BTN}`}
+                      >
+                        <Trash2 size={12} strokeWidth={1.5} aria-hidden />
                       </button>
                     )}
                   </div>

@@ -72,7 +72,8 @@ export function FreshIdeasModeBChannelPanel({
   };
 
   const handleBannedInputKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+    if (e.key === "Enter") {
       e.preventDefault();
       handleSubmitBannedPhrase();
     }
@@ -198,7 +199,6 @@ export function FreshIdeasModeBChannelPanel({
       >
         <div className="flex flex-wrap items-center gap-2">
           <span
-            data-testid="fresh-ideas-mode-b-pacing-badge"
             className={
               readiness.budgetStatus === "optimal"
                 ? "text-good"
@@ -209,8 +209,11 @@ export function FreshIdeasModeBChannelPanel({
           >
             {readiness.budgetLabelKo}
           </span>
+          <span data-testid="fresh-ideas-mode-b-pacing-badge" className="text-fg-2">
+            {modeBDraft.pacingTelemetry.budgetStatusKo}
+          </span>
           <span className="text-fg-3">
-            검수 {readiness.passedChecksCount}/{readiness.totalChecksCount} 통과 · 첫 단락 {readiness.hookFoldChars}자
+            검수 {readiness.passedChecksCount}/{readiness.totalChecksCount} 통과 · 종결 {modeBDraft.register}
           </span>
         </div>
         {copyNoticeKo && (

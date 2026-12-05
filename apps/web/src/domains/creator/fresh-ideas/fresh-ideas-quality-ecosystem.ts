@@ -26,7 +26,6 @@ export interface QualitySafetyViolation {
     | "GENERIC_SUBJECT_SWAP"
     | "UNVERIFIED_QUOTE"
     | "MECHANICAL_PARTICLE"
-    | "REGISTER_MIXING"
     | "REGISTER_DRIFT";
   readonly detailKo: string;
 }
@@ -113,8 +112,7 @@ const BANNED_CLICHES = [
 ];
 const VAGUE_PLACEHOLDER_RE = /\[\s*(?:X|XX|X%|XX%|TBD|\.\.\.|수치|수치\s*입력|데이터\s*입력)\s*\]/i;
 const REGULATED_UNSAFE_RE = /(?:처방약\s*임의\s*중단|탈세\s*방법|무조건\s*레버리지\s*올인)/;
-const MECHANICAL_PARTICLE_RE =
-  /(?:이\(가\)|가\(이\)|을\(를\)|를\(을\)|은\(는\)|는\(은\)|과\(와\)|와\(과\)|로\(으로\)|으로\(로\)|\(으\)로)/u;
+const MECHANICAL_PARTICLE_RE = /(?:이\(가\)|을\(를\)|은\(는\)|과\(와\)|로\(으로\)|\(으\)로)/;
 
 const GENERIC_STOP_WORDS = new Set([
   "우리가",
@@ -177,71 +175,101 @@ export function verifyVerbatimQuotesAgainstSource(
 
 /**
  * 사내 기밀·개인정보 자동 비식별화 필터 (REQ-088).
- * 고객사/파트너사 실명, 쉼표·무쉼표 원화 매출·비용 수치, 이메일, 국내 전화번호를 안전하게 마스킹한다.
+ * 법인((주)·㈜·주식회사), 고객사·파트너사·거래처, 내부 Project 코드명, 조·억·만 복합 원화 및 ₩ 금액,
+ * 이메일, 하이픈·점·공백 국내 전화번호를 멱등성(idempotent) 있게 마스킹한다.
  */
 export function deidentifyInternalDraftText(rawText: string): string {
-  const CORP_SENTINEL = "\uE000CORP_ENTITY\uE001";
-  const MID_SENTINEL = "\uE000MID_PARTNER\uE001";
+  const CORP_SENTINEL = "\uE000CORP\uE001";
+  const PARTNER_SENTINEL = "\uE000PARTNER\uE001";
+  const PROJECT_SENTINEL = "\uE000PROJECT\uE001";
+  const KRW_SENTINEL = "\uE000KRW\uE001";
+  const CONTACT_SENTINEL = "\uE000CONTACT\uE001";
 
-  return rawText
-    .replace(/국내 기업 파트너사/gu, CORP_SENTINEL)
-    .replace(/국내 중견 파트너사/gu, MID_SENTINEL)
-    .replace(/(?:\(주\)|㈜|주식회사\s*)[가-힣A-Za-z0-9]{2,24}/gu, CORP_SENTINEL)
-    .replace(/[가-힣A-Za-z0-9]{2,24}(?:\(주\)|㈜)/gu, CORP_SENTINEL)
-    .replace(/[가-힣A-Za-z0-9]{1,20}\s*(?:고객사|파트너사|거래처)/gu, MID_SENTINEL)
-    .replaceAll(CORP_SENTINEL, "국내 기업 파트너사")
-    .replaceAll(MID_SENTINEL, "국내 중견 파트너사")
-    .replace(/\bProject\s+[A-Z][A-Za-z0-9_-]*/g, "[내부 프로젝트 비식별화]")
-    .replace(/₩\s*\d{1,3}(?:,\d{3})*(?:\.\d+)?/gu, "[비공개 매출·비용 구간]")
+  const masked = rawText
+    .replace(/국내 기업 파트너사/g, CORP_SENTINEL)
+    .replace(/국내 중견 파트너사/g, PARTNER_SENTINEL)
+    .replace(/\[내부 프로젝트 비식별화\]/g, PROJECT_SENTINEL)
+    .replace(/\[비공개 매출·비용 구간\]/g, KRW_SENTINEL)
+    .replace(/\[담당자 연락처 비식별화\]/g, CONTACT_SENTINEL)
+    .replace(/\bProject\s+[A-Z][A-Za-z0-9_-]*/g, PROJECT_SENTINEL)
     .replace(
-      /(?:\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?\s*(?:조|억|천만|백만|만))\s*(?:\d{1,4}(?:,\d{3})*\s*(?:천만|백만|만)?\s*)?원/gu,
-      "[비공개 매출·비용 구간]",
+      /(?:(?:\(주\)|㈜|주식회사)\s*)?[가-힣A-Za-z0-9]{1,20}\s*(?:고객사|파트너사|거래처)/g,
+      PARTNER_SENTINEL,
     )
-    .replace(/\d{1,3}(?:,\d{3})+\s*원/gu, "[비공개 매출·비용 구간]")
-    .replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, "[담당자 연락처 비식별화]")
-    .replace(/(?<!\d)0\d{1,2}[-.\s]\d{3,4}[-.\s]\d{4}(?!\d)/g, "[담당자 연락처 비식별화]");
+    .replace(/(?:\(주\)|㈜|주식회사)\s*[가-힣A-Za-z0-9]{1,20}/g, CORP_SENTINEL)
+    .replace(/[가-힣A-Za-z0-9]{2,20}\s*(?:\(주\)|㈜)/g, CORP_SENTINEL)
+    .replace(
+      /₩\s*\d[\d,.]*(?:\s*(?:조|억|천만|백만|만))?(?:\s*\d[\d,.]*\s*(?:억|천만|백만|만))?\s*원?/g,
+      KRW_SENTINEL,
+    )
+    .replace(
+      /\d[\d,.]*\s*(?:조|억|천만|백만|만)(?:\s*\d[\d,.]*\s*(?:억|천만|백만|만))*\s*(?:\d{1,3}(?:,\d{3})+\s*)?원/g,
+      KRW_SENTINEL,
+    )
+    .replace(/\d{1,3}(?:,\d{3})+\s*원/g, KRW_SENTINEL)
+    .replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, CONTACT_SENTINEL)
+    .replace(/(?<!\d)01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}(?!\d)/g, CONTACT_SENTINEL)
+    .replace(/(?<!\d)0\d{1,2}[-.\s]\d{3,4}[-.\s]\d{4}(?!\d)/g, CONTACT_SENTINEL);
+
+  return masked
+    .split(CORP_SENTINEL)
+    .join("국내 기업 파트너사")
+    .split(PARTNER_SENTINEL)
+    .join("국내 중견 파트너사")
+    .split(PROJECT_SENTINEL)
+    .join("[내부 프로젝트 비식별화]")
+    .split(KRW_SENTINEL)
+    .join("[비공개 매출·비용 구간]")
+    .split(CONTACT_SENTINEL)
+    .join("[담당자 연락처 비식별화]");
 }
 
-function containsHapsyoEnding(text: string): boolean {
-  if (/(?:습니다|습니까|십시오|합니다|됩니다|입니다|있습니다|없습니다|하겠습니다)[.?](?=\s|$)/u.test(text)) {
+function hasHapsyoEndingInLine(text: string): boolean {
+  if (/(?:합니다|됩니다|입니다|있습니다|없습니다|십니까|입니까|십시오)(?:[.?!]|$|\s)/u.test(text)) {
     return true;
   }
-  for (const match of text.matchAll(/([가-힣])니(?:다|까)[.?](?=\s|$)/gu)) {
+  const matches = text.matchAll(/([가-힣])니다(?:[.?!]|$|\s)/gu);
+  for (const match of matches) {
     const ch = match[1];
     if (!ch) continue;
-    const code = ch.charCodeAt(0) - 0xac00;
-    if (code >= 0 && code % 28 === 17) return true;
+    const code = ch.charCodeAt(0);
+    if (code >= 0xac00 && code <= 0xd7a3 && (code - 0xac00) % 28 === 17) {
+      return true;
+    }
   }
   return false;
 }
 
 /**
- * 잠긴 한국어 종결어미(`haera`/`haeyo`/`hapsyo`)와 충돌하는 본문 종결 혼용 여부를 판별한다.
+ * 잠긴 한국어 종결어미(`haera`/`haeyo`/`hapsyo`)와 충돌하는 본문 종결 혼용 여부를 판별한다 (REQ-066).
  */
 export function detectKoreanRegisterDrift(
   draftText: string,
   expectedRegister: KoreanSpeechRegister,
 ): boolean {
-  const stripped = draftText
+  const lines = draftText
+    .replace(/\[실제 경험 슬롯:[^\]]*\]/g, "")
+    .replace(/실제 경험 바인딩됨:[^\n]*/g, "")
+    .replace(/완료 기준 \(Done\):[^\n)]*/g, "")
     .replace(/"[^"\n]*"/g, "")
     .split("\n")
+    .map((line) => line.trim())
     .filter(
       (line) =>
-        !/^(\[이메일 제목줄\]|\[프리뷰 텍스트\]|슬라이드\s*1\s*\(표지\)|참고 원문 출처:)/u.test(
-          line.trim(),
-        ),
-    )
-    .join("\n");
+        line.length > 0 &&
+        !/^(\[이메일 제목줄\]|\[프리뷰 텍스트\]|슬라이드\s*1\s*\(표지\)|참고 원문 출처:)/u.test(line),
+    );
 
-  const hasHapsyo = containsHapsyoEnding(stripped);
-  const hasHaeyo =
-    /(?:해요|돼요|이에요|예요|있어요|없어요|많아요|같아요|보세요|주세요|두세요|할게요|있나요|인가요|나와요|갈라요|짚어요|줄여요|불러요|이어져요|사라져요|길어져요|달라져요|잠가요|늘어나요|줄어들어요|생각해요|작동해요|검증해요|적용해요|분리해요)[.?](?=\s|$)/u.test(
-      stripped,
-    );
+  const joined = lines.join("\n");
   const hasHaera =
-    /(?:한다|된다|이다|있다|없다|많다|보라|두라|줄었다|시작됐다|길어진다|사라진다|달라진다|잠근다|나온다|가른다|멈춘다|지킨다|늘어난다|줄어든다|바꾼다|바뀐다|남는다|낮춘다|높인다)[.](?=\s|$)/u.test(
-      stripped,
-    );
+    /(?:한다|된다|이다|있다|없다|않다|보라|두라|줄었다|시작됐다|나온다|잠근다|멈춘다|가른다|갈린다|바뀐다|바꾼다)\.(?:\s|$)/u.test(
+      joined,
+    ) || /(?:있는가|무엇인가)\?(?:\s|$)/u.test(joined);
+  const hasHaeyo =
+    /(?:해요|돼요|이에요|예요|있어요|없어요|않아요|보세요|두세요|줄었어요|시작됐어요|나와요|잠가요|멈춰요|갈라요|바뀌어요|바꿔요|할게요|봐요)\.(?:\s|$)/u.test(
+      joined,
+    ) || /(?:있나요|무엇인가요)\?(?:\s|$)/u.test(joined);
+  const hasHapsyo = hasHapsyoEndingInLine(joined);
 
   if (expectedRegister === "haera") return hasHaeyo || hasHapsyo;
   if (expectedRegister === "haeyo") return hasHaera || hasHapsyo;
@@ -288,19 +316,16 @@ export function auditFreshIdeasQualityAndSafety(
       detailKo: "기계적 병기 조사(이(가)·을(를)·은(는)·과(와))가 감지됐어요.",
     });
   }
-  const registerDrifted = Boolean(
-    options?.expectedRegister && detectKoreanRegisterDrift(draftText, options.expectedRegister),
-  );
-  if (registerDrifted && options?.expectedRegister) {
-    violations.push({
-      code: "REGISTER_MIXING",
-      detailKo: `잠긴 종결어미(${options.expectedRegister})와 다른 문장 어미 혼용이 감지됐어요.`,
-    });
+
+  let registerConsistent = true;
+  if (options?.expectedRegister && detectKoreanRegisterDrift(draftText, options.expectedRegister)) {
+    registerConsistent = false;
     violations.push({
       code: "REGISTER_DRIFT",
       detailKo: `잠긴 종결어미(${options.expectedRegister})와 다른 문장 어미 혼용이 감지됐어요.`,
     });
   }
+
   const vagueMatch = VAGUE_PLACEHOLDER_RE.exec(corpus);
   if (vagueMatch) {
     violations.push({
@@ -378,7 +403,7 @@ export function auditFreshIdeasQualityAndSafety(
     maxPairwiseOverlap,
     subjectSwapPassed,
     verbatimQuotesVerified,
-    registerConsistent: !registerDrifted,
+    registerConsistent,
     violations: Object.freeze(violations),
     deidentifiedPreviewKo: deidentifyInternalDraftText(draftText),
     unconnectedFallbackGuideKo:
@@ -402,7 +427,7 @@ export function fuseTwoLensAngles(
 }
 
 /**
- * Mode C `40/60` 하이브리드 결합 결과를 Mode B 10종 채널 초안·스트리밍·3/4컷 스토리보드로
+ * Mode C `40/60` 하이브리드 결합 결과를 Mode B 10종 채널 초안·스트리밍·3/4컷 실제 접합 콘티로
  * 즉시 승격 가능한 1급 `FreshIdeaLensCardV2` 객체로 변환한다 (REQ-096).
  */
 export function buildHybridFusedLensCard(
@@ -416,25 +441,23 @@ export function buildHybridFusedLensCard(
     new Set([...(lensA.retrievalPlaceholdersKo ?? []), ...(lensB.retrievalPlaceholdersKo ?? [])]),
   );
 
-  const isDistinct = lensA.id !== lensB.id;
   return Object.freeze({
     id: lensA.id,
-    secondaryLensId: isDistinct ? lensB.id : undefined,
-    secondaryLabelKo: isDistinct ? lensB.labelKo : undefined,
-    secondaryHeadlineKo: isDistinct ? lensB.headlineKo : undefined,
-    secondaryAngleKo: isDistinct ? lensB.angleKo : undefined,
-    indexTag: isDistinct ? `${lensA.indexTag}+${lensB.indexTag}` : lensA.indexTag,
-    labelKo: isDistinct ? `${lensA.labelKo}×${lensB.labelKo} 결합` : lensA.labelKo,
-    labelEn: isDistinct ? `${lensA.labelEn} × ${lensB.labelEn}` : lensA.labelEn,
-    headlineKo: isDistinct
-      ? `${lensA.headlineKo} — ${lensB.labelKo} 기준선 결합`
-      : lensA.headlineKo,
-    angleKo: isDistinct ? `${lensA.angleKo} 이어서 ${lensB.angleKo}` : lensA.angleKo,
+    secondaryLensId: lensB.id,
+    secondaryLabelKo: lensB.labelKo,
+    secondaryHeadlineKo: lensB.headlineKo,
+    secondaryAngleKo: lensB.angleKo,
+    indexTag: `${lensA.indexTag}+${lensB.indexTag}`,
+    labelKo: `${lensA.labelKo}×${lensB.labelKo} 결합`,
+    labelEn: `${lensA.labelEn} × ${lensB.labelEn}`,
+    headlineKo: `${lensA.headlineKo} — ${lensB.labelKo} 기준선 결합`,
+    angleKo: `${lensA.angleKo} 이어서 ${lensB.angleKo}`,
     effortTagKo: "35분 40/60 하이브리드",
     contrarianMode: lensA.contrarianMode ?? lensB.contrarianMode,
     falsifiableBoundaryKo: lensB.falsifiableBoundaryKo ?? lensA.falsifiableBoundaryKo,
     regulatedSafetyNoteKo: lensA.regulatedSafetyNoteKo ?? lensB.regulatedSafetyNoteKo,
     experienceSlotPromptKo: lensA.experienceSlotPromptKo ?? lensB.experienceSlotPromptKo,
+    boundExperienceKo: lensA.boundExperienceKo ?? lensB.boundExperienceKo,
     fourBeatArcKo: Object.freeze([
       `상단 40% 도입 (${lensA.labelKo}): ${lensA.headlineKo}`,
       `마찰·전환 (${lensA.labelKo}): ${lensA.angleKo}`,

@@ -23,6 +23,7 @@ export interface FreshIdeasSourceItem {
 
 export interface MultiSourceIngestionBundle {
   readonly primaryTopic: string;
+  readonly primaryTitle: string;
   readonly targetPersonaKo: string;
   readonly densityTier: SourceDensityTier;
   readonly sourceCount: number;
@@ -96,8 +97,8 @@ function extractTopSoundbites(text: string): readonly string[] {
 function detectRegulatedDomain(text: string): RegulatedDomainCategory {
   const lower = text.toLocaleLowerCase("ko-KR");
   if (/처방|진단|투약|임상|환자|수술|의료법|증상\s*치료/.test(lower)) return "medical";
-  if (/소송|판례|세무\s*조사|탈세|위법|법률\s*자문|공정거래/.test(lower)) return "legal";
-  if (/레버리지|종목\s*추천|원금\s*보장|수익률\s*보장|공매도|파생상품/.test(lower)) return "financial";
+  if (/소송|판례|세무\s*조사|탈세|위법|법률\s*자문|공정거래|저작권\s*계약|라이선스\s*계약|계약\s*조항/.test(lower)) return "legal";
+  if (/레버리지|종목\s*추천|원금\s*보장|수익률\s*보장|공매도|파생상품|정산\s*수익률|수익\s*배분/.test(lower)) return "financial";
   return "none";
 }
 
@@ -191,6 +192,7 @@ export function ingestFreshIdeasSources(
 
   return Object.freeze({
     primaryTopic,
+    primaryTitle: primaryTopic,
     targetPersonaKo: inferDefaultTargetPersona(combinedText),
     densityTier,
     sourceCount: safeSources.length,
