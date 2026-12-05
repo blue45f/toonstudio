@@ -1,6 +1,6 @@
 import "./catalog-page-controls.css";
-import { BookmarkCheck, CalendarDays, CalendarPlus, RotateCcw } from "lucide-react";
-import { Suspense, useCallback, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { BookmarkCheck, CalendarDays, CalendarPlus, Check, Link2, RotateCcw } from "lucide-react";
+import { Suspense, useCallback, useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import type { PlatformId, Title, TitleCard } from "@/shared/lib/types";
@@ -25,6 +25,7 @@ import {
   EMPTY_TITLE_FILTERS,
   applyTitleFilters,
   countActiveTitleFilters,
+  type TitleFilterState,
 } from "@/shared/lib/title-filters";
 import { useRememberedFilters } from "@/shared/lib/use-remembered-filters";
 import {
@@ -36,6 +37,7 @@ import {
 import { cn, kstTodayIdx } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 import {
+  CALENDAR_BM_FILTERS,
   runSameDocumentViewTransition,
   type CalendarBmFilterId,
 } from "@/shared/navigation/webtoon-platform-router-ux-model";
@@ -72,6 +74,20 @@ const WEEK_DAY_LABEL: Readonly<Record<string, readonly [string, string]>> = {
   "일": ["일요일", "Sunday"],
 };
 const CALENDAR_DAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
+
+function parseCalendarBmQuery(raw: string | null): CalendarBmFilterId | null {
+  if (!raw) return null;
+  const found = CALENDAR_BM_FILTERS.find((item) => item.id === raw);
+  return found ? found.id : null;
+}
+
+function buildBmFilterNextState(current: TitleFilterState, bmId: CalendarBmFilterId): TitleFilterState {
+  if (bmId === "all") return { ...current, pricing: [], status: [], yearRange: null };
+  if (bmId === "wait-free") return { ...current, pricing: ["wait-free"], status: [], yearRange: null };
+  if (bmId === "free") return { ...current, pricing: ["free"], status: [], yearRange: null };
+  if (bmId === "new") return { ...current, pricing: [], status: ["ongoing"], yearRange: [2025, 2026] };
+  return { ...current, pricing: [], status: ["completed"], yearRange: null };
+}
 
 const asTitle = (card: TitleCard) => card as unknown as Title;
 const asTitleList = (cards: TitleCard[]) => cards as unknown as Title[];
@@ -273,12 +289,34 @@ export function CalendarPage() {
   const countsReady = !loading && !error && !!data;
   const { filters, setFilters, remember, toggleRemember } = useRememberedFilters("calendar");
   const [todayPulseOpen, setTodayPulseOpen] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
   const platformFilterActive = filters.platforms.length > 0;
 
   const dayTabsId = useId();
   const dayTabListRef = useRef<HTMLDivElement>(null);
-  const requestedDay = new URLSearchParams(search).get("day");
+  const searchParams = new URLSearchParams(search);
+  const requestedDay = searchParams.get("day");
+  const requestedBm = parseCalendarBmQuery(searchParams.get("bm"));
+  const syncedBmRef = useRef<CalendarBmFilterId | null>(null);
   const selectedDayIdx = CALENDAR_DAY_KEYS.findIndex((day) => day === requestedDay);
+
+  useEffect(() => {
+    if (!requestedBm) {
+      syncedBmRef.current = null;
+      return;
+    }
+    if (syncedBmRef.current === requestedBm) return;
+    syncedBmRef.current = requestedBm;
+    setFilters(buildBmFilterNextState(filters, requestedBm));
+  }, [requestedBm, filters, setFilters]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
   const selectDay = (index: number | null) => {
     const day = index === null ? null : CALENDAR_DAY_KEYS[index];
     if (index !== null && !day) return;
@@ -289,19 +327,36 @@ export function CalendarPage() {
     navigate({ pathname, search: nextSearch ? `?${nextSearch}` : "", hash }, { replace: true, preventScrollReset: true });
   };
   const applyBmPreset = (nextBmId: CalendarBmFilterId) => {
+    syncedBmRef.current = nextBmId === "all" ? null : nextBmId;
+    const next = new URLSearchParams(search);
+    if (nextBmId === "all") next.delete("bm");
+    else next.set("bm", nextBmId);
+    const nextSearch = next.toString();
+    navigate({ pathname, search: nextSearch ? `?${nextSearch}` : "", hash }, { replace: true, preventScrollReset: true });
     runSameDocumentViewTransition(() => {
-      if (nextBmId === "all") {
-        setFilters({ ...filters, pricing: [], status: [], yearRange: null });
-      } else if (nextBmId === "wait-free") {
-        setFilters({ ...filters, pricing: ["wait-free"], status: [], yearRange: null });
-      } else if (nextBmId === "free") {
-        setFilters({ ...filters, pricing: ["free"], status: [], yearRange: null });
-      } else if (nextBmId === "new") {
-        setFilters({ ...filters, pricing: [], status: ["ongoing"], yearRange: [2025, 2026] });
-      } else if (nextBmId === "completed") {
-        setFilters({ ...filters, pricing: [], status: ["completed"], yearRange: null });
-      }
+      setFilters(buildBmFilterNextState(filters, nextBmId));
     });
+  };
+  const resetAllFilters = () => {
+    syncedBmRef.current = null;
+    const next = new URLSearchParams(search);
+    if (next.has("bm")) {
+      next.delete("bm");
+      const nextSearch = next.toString();
+      navigate({ pathname, search: nextSearch ? `?${nextSearch}` : "", hash }, { replace: true, preventScrollReset: true });
+    }
+    setFilters(EMPTY_TITLE_FILTERS);
+  };
+  const copyShareLink = async () => {
+    const url = `${window.location.origin}${pathname}${search}${hash}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedLink(true);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => setCopiedLink(false), 2200);
+    } catch {
+      setCopiedLink(false);
+    }
   };
   const savedIds = useSavedTitleIds();
   const titleFilterCount = countActiveTitleFilters(filters) - filters.platforms.length;
@@ -416,6 +471,19 @@ export function CalendarPage() {
               className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-panel px-3 text-xs font-medium text-accent transition-colors duration-150 hover:border-accent/50 hover:bg-accent-soft [word-break:keep-all] motion-reduce:transition-none"
             >
               {bt("오늘 보기", "View today")}
+            </button>
+            <button
+              type="button"
+              data-testid="calendar-copy-share-link"
+              onClick={() => void copyShareLink()}
+              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors duration-150 hover:border-line-strong hover:text-fg [word-break:keep-all] motion-reduce:transition-none"
+            >
+              {copiedLink ? <Check size={14} strokeWidth={1.7} aria-hidden="true" className="text-good" /> : <Link2 size={14} strokeWidth={1.6} aria-hidden="true" />}
+              <span>
+                {copiedLink
+                  ? bt("일정 링크 복사됨", "Schedule link copied")
+                  : bt("일정 링크 복사", "Copy schedule link")}
+              </span>
             </button>
           </div>
         )}
@@ -638,7 +706,7 @@ export function CalendarPage() {
               </div>
               <button
                 type="button"
-                onClick={() => setFilters(EMPTY_TITLE_FILTERS)}
+                onClick={resetAllFilters}
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3.5 py-1.5 text-xs font-medium text-fg-2 transition-colors hover:bg-raised"
               >
                 <RotateCcw size={14} strokeWidth={1.5} aria-hidden="true" />

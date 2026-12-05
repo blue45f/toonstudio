@@ -1,20 +1,23 @@
-import { Images, KeyRound, Layers, Mail, ShieldCheck, Sparkles } from "lucide-react";
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { Images, KeyRound, Layers, Mail, ShieldCheck, Sparkles, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useLocation } from "react-router-dom";
 
 import {
   isStudioStockImageConfigured,
   loadStudioStockImageAccessKey,
+  saveStudioStockImageAccessKey,
 } from "@/domains/creator/public/studio-stock-image-key";
 import {
   browserStudioFalSessionStorage,
   isStudioFalConfigured,
   loadStudioFalApiKey,
+  saveStudioFalApiKey,
 } from "@/domains/creator/public/studio-lora-fal-key";
 import {
   browserNewsletterSessionStorage,
   isNewsletterResendConfigured,
   loadNewsletterResendApiKey,
+  saveNewsletterResendApiKey,
 } from "@/domains/newsletter/public/newsletter-mail-key";
 import { useUserAi } from "@/shared/ai/user-ai-store";
 import { useI18n } from "@/shared/lib/i18n";
@@ -27,6 +30,8 @@ import { ResendKeyConnectCard } from "./ResendKeyConnectCard";
 import { UnsplashKeyConnectCard } from "./UnsplashKeyConnectCard";
 import { summarizeAiKeyStatus, summarizeHubConnections } from "./api-key-hub-model";
 
+type ConnectionFilterId = "all" | "connected" | "unconnected";
+
 function browserSessionStorage(): Storage | null {
   try {
     return globalThis.sessionStorage ?? null;
@@ -35,12 +40,6 @@ function browserSessionStorage(): Storage | null {
   }
 }
 
-/**
- * 세션 키 3종(Unsplash·Resend·fal)의 구성 여부를 "010" 형태 스냅샷으로 읽는다.
- * 카드 안에서 키를 연결·해제하면 세션 저장소가 바뀌므로, 포커스·가시성·클릭
- * 시점에 다시 읽어 첫 화면 요약이 카드 상태와 어긋나지 않게 한다.
- * 키 원문은 이 훅을 통과하지 않는다 — 구성 여부만 읽는다.
- */
 function readSessionKeyPresenceSnapshot(): string {
   const unsplash = isStudioStockImageConfigured(
     loadStudioStockImageAccessKey(browserSessionStorage()),
@@ -117,18 +116,6 @@ const KEY_GUIDE = [
   },
 ] as const;
 
-/**
- * API 키 허브 — 모든 외부 연동 키를 한 화면에서 관리한다.
- *
- * - AI API 키: 상태만 표시, 편집은 `/settings/ai` 소유 (기존 소유권 유지)
- * - Unsplash Access Key: 인라인 원클릭 연결 플로우
- * - Resend 키: 뉴스레터 실발송 BYOK (연결 테스트 없음 — 실발송으로만 확인)
- * - fal.ai 키: 캐릭터·화풍 LoRA 학습/생성 BYOK (연결 테스트 없음 — 과금 호출이라 부르지 않음)
- * - 키 원문은 절대 렌더·로그하지 않고 마스킹 + 복사만 제공한다
- *
- * 첫 화면은 "고급 도구"임을 밝히고, 내 연결 상태 요약과 키별 용도 안내를 먼저
- * 보여 준다 — 카드마다 들어가 보지 않아도 왜·무엇이 필요한지 읽히게 한다.
- */
 export function ApiKeyHubPage() {
   const location = useLocation();
   const keyParams = new URLSearchParams(location.search);
@@ -152,9 +139,13 @@ export function ApiKeyHubPage() {
   const ko = lang.startsWith("ko");
   useDocumentTitle(ko ? "API 키 허브 · ToonStudio" : "API key hub · ToonStudio");
 
+  const [statusFilter, setStatusFilter] = useState<ConnectionFilterId>("all");
+  const [sessionClearedNotice, setSessionClearedNotice] = useState(false);
+
   const { configuration } = useUserAi();
   const aiSummary = summarizeAiKeyStatus(configuration);
   const sessionPresence = useSessionKeyPresence();
+  const hasAnySessionKey = sessionPresence.unsplash || sessionPresence.resend || sessionPresence.fal;
   const connectionStates = {
     ai: aiSummary.configuredConnections > 0,
     unsplash: sessionPresence.unsplash,
@@ -169,6 +160,21 @@ export function ApiKeyHubPage() {
     "api-key-fal": connectionStates.fal,
   };
 
+  const filteredGuideItems = KEY_GUIDE.filter((item) => {
+    const connected = Boolean(stateByGuideId[item.id]);
+    if (statusFilter === "connected") return connected;
+    if (statusFilter === "unconnected") return !connected;
+    return true;
+  });
+
+  const clearAllSessionKeys = () => {
+    saveStudioStockImageAccessKey(browserSessionStorage(), "");
+    saveNewsletterResendApiKey(browserNewsletterSessionStorage(), "");
+    saveStudioFalApiKey(browserStudioFalSessionStorage(), "");
+    window.dispatchEvent(new Event("storage"));
+    setSessionClearedNotice(true);
+  };
+
   return (
     <Container size="wide" className="py-8 sm:py-12">
       <Link
@@ -179,7 +185,6 @@ export function ApiKeyHubPage() {
       </Link>
 
       <header className="mb-7 mt-3" data-site-page-header-size="default">
-
         <div className="max-w-3xl">
             <p className="eyebrow flex items-center gap-1.5 text-accent">
               <KeyRound size={14} aria-hidden /> API KEY HUB
@@ -188,7 +193,7 @@ export function ApiKeyHubPage() {
               <h1 className="text-[length:var(--site-task-heading-size)] font-bold leading-[1.2] tracking-[-0.025em] text-fg">
                 {ko ? "API 키 허브" : "API key hub"}
               </h1>
-              <span className="inline-flex min-h-7 items-center rounded-full border border-line bg-panel px-2.5 text-xs font-bold text-fg-2">
+              <span className="inline-flex items-center rounded-full border border-line bg-panel px-2.5 py-1 text-xs font-bold text-fg-2">
                 {ko ? "고급 도구" : "Advanced tool"}
               </span>
             </div>
@@ -213,28 +218,92 @@ export function ApiKeyHubPage() {
               : `${hubSummary.configuredCount} of ${hubSummary.totalCount} connected`}
           </p>
         </div>
-        <ul className="mt-3 flex flex-wrap gap-2">
-          {KEY_GUIDE.map((item) => {
-            const connected = stateByGuideId[item.id];
-            return (
-              <li key={item.id}>
-                <Link
-                  to={keyHref(item.id)} state={location.state}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-card px-3.5 text-sm font-semibold text-fg-2 transition-colors hover:border-accent/50 hover:text-fg"
+
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+          <div
+            role="group"
+            aria-label={ko ? "연결 상태 필터" : "Connection status filter"}
+            className="flex flex-wrap gap-1.5"
+          >
+            {([
+              { id: "all", koLabel: "전체", enLabel: "All" },
+              { id: "connected", koLabel: "연결됨만", enLabel: "Connected" },
+              { id: "unconnected", koLabel: "미연결만", enLabel: "Not connected" },
+            ] as const).map((filterItem) => {
+              const active = statusFilter === filterItem.id;
+              return (
+                <button
+                  key={filterItem.id}
+                  type="button"
+                  data-testid={`api-key-hub-filter-${filterItem.id}`}
+                  aria-pressed={active}
+                  onClick={() => setStatusFilter(filterItem.id)}
+                  className={`inline-flex min-h-11 items-center rounded-xl border px-3 text-xs font-semibold transition-colors ${
+                    active
+                      ? "border-accent bg-accent-soft text-accent"
+                      : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg"
+                  }`}
                 >
-                  <span
-                    aria-hidden
-                    className={`size-2 shrink-0 rounded-full ${connected ? "bg-good" : "bg-fg-3/40"}`}
-                  />
-                  {ko ? item.name.ko : item.name.en}
-                  <span className={connected ? "text-good" : "text-fg-3"}>
-                    {connected ? (ko ? "연결됨" : "Connected") : ko ? "미연결" : "Not connected"}
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+                  {ko ? filterItem.koLabel : filterItem.enLabel}
+                </button>
+              );
+            })}
+          </div>
+          {hasAnySessionKey ? (
+            <button
+              type="button"
+              data-testid="api-key-hub-clear-session-keys"
+              onClick={clearAllSessionKeys}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-bad/50 hover:text-bad"
+            >
+              <Trash2 size={13} aria-hidden />
+              {ko ? "현재 탭 세션 키 모두 비우기" : "Clear tab session keys"}
+            </button>
+          ) : null}
+        </div>
+
+        {sessionClearedNotice ? (
+          <p role="status" className="mt-2 text-xs font-medium text-accent">
+            {ko
+              ? "현재 탭에 저장된 세션 키를 모두 비웠어요."
+              : "Cleared all session keys stored in this tab."}
+          </p>
+        ) : null}
+
+        {filteredGuideItems.length === 0 ? (
+          <p className="mt-3 rounded-xl border border-dashed border-line bg-card/40 px-3.5 py-3 text-xs text-fg-3">
+            {statusFilter === "connected"
+              ? ko
+                ? "현재 연결된 서비스 키가 없어요."
+                : "No service keys are currently connected."
+              : ko
+                ? "모든 서비스 키가 연결돼 있어요."
+                : "All service keys are connected."}
+          </p>
+        ) : (
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {filteredGuideItems.map((item) => {
+              const connected = stateByGuideId[item.id];
+              return (
+                <li key={item.id}>
+                  <Link
+                    to={keyHref(item.id)} state={location.state}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-card px-3.5 text-sm font-semibold text-fg-2 transition-colors hover:border-accent/50 hover:text-fg"
+                  >
+                    <span
+                      aria-hidden
+                      className={`size-2 shrink-0 rounded-full ${connected ? "bg-good" : "bg-fg-3/40"}`}
+                    />
+                    {ko ? item.name.ko : item.name.en}
+                    <span className={connected ? "text-good" : "text-fg-3"}>
+                      {connected ? (ko ? "연결됨" : "Connected") : ko ? "미연결" : "Not connected"}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
         <p className="mt-3 text-xs leading-5 text-fg-3">
           {hubSummary.noneConfigured
             ? ko
