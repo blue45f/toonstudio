@@ -366,4 +366,25 @@ describe("studio-vector-surgery-pointer-session", () => {
     expect(session.previewStrokes).toHaveLength(2);
     expect(session.previewStrokes.every((stroke) => stroke.kind === "freehand")).toBe(true);
   });
+
+  it("칼이 직선과 화살표를 나누고 화살촉은 끝 조각에 남긴다", () => {
+    const line = makeStroke("shaft", [0, 0, 40, 0], { kind: "line" });
+    let lineSession = beginVectorSurgeryPointerSession(
+      [line],
+      { x: 20, y: -8, pointerId: 5 },
+      { tool: "knife", radiusPx: 8 },
+    );
+    lineSession = updateVectorSurgeryPointerSession(lineSession, { x: 20, y: 8, pointerId: 5 });
+    expect(lineSession.previewStrokes).toHaveLength(2);
+    expect(lineSession.previewStrokes.every((stroke) => stroke.kind === "line")).toBe(true);
+
+    const arrow = makeStroke("arrow", [0, 0, 40, 0], { kind: "arrow" });
+    let arrowSession = beginVectorSurgeryPointerSession(
+      [arrow],
+      { x: 20, y: -8, pointerId: 6 },
+      { tool: "knife", radiusPx: 8 },
+    );
+    arrowSession = updateVectorSurgeryPointerSession(arrowSession, { x: 20, y: 8, pointerId: 6 });
+    expect(arrowSession.previewStrokes.map((stroke) => stroke.kind)).toEqual(["line", "arrow"]);
+  });
 });

@@ -162,6 +162,13 @@ const isEditableVectorStroke = (stroke: DrawEl): boolean =>
   && stroke.hidden !== true
   && pointCountOf(stroke.points) >= 2;
 
+const canKnifeOpenStroke = (stroke: DrawEl): boolean =>
+  stroke.type === "draw"
+  && (stroke.kind === "line" || stroke.kind === "arrow")
+  && stroke.locked !== true
+  && stroke.hidden !== true
+  && pointCountOf(stroke.points) >= 2;
+
 function strokeArcLength(points: readonly number[]): number {
   const n = pointCountOf(points);
   let total = 0;
@@ -547,16 +554,25 @@ function splitStrokeAtParameters(stroke: DrawEl, parameters: readonly number[]):
     const affected: string[] = [];
     const previewStrokes = baseStrokes.flatMap((stroke) => {
       const outline = closedShapeOutlinePoints(stroke.kind, stroke.points, stroke.shapeParams);
+      const openStroke = !outline && canKnifeOpenStroke(stroke);
       const source = outline
         ? { ...stroke, kind: "freehand" as const, points: outline, pressures: undefined, fill: undefined }
         : stroke;
-      if (!isEditableVectorStroke(source)) return [stroke];
+      if (!outline && !openStroke && !isEditableVectorStroke(source)) return [stroke];
+      if (outline && !isEditableVectorStroke(source)) return [stroke];
       const parameters = polylineCutParameters(source.points, cut);
       if (parameters.length === 0 || (outline && parameters.length < 2)) return [stroke];
       const split = splitStrokeAtParameters(source, parameters);
       const pieces = outline ? joinClosedCutPieces(split) : split;
       if (pieces.length < 2) return [stroke];
       affected.push(stroke.id);
+      if (stroke.kind === "line") return pieces.map((piece) => ({ ...piece, kind: "line" as const }));
+      if (stroke.kind === "arrow") {
+        return pieces.map((piece, index) => ({
+          ...piece,
+          kind: index === pieces.length - 1 ? "arrow" as const : "line" as const,
+        }));
+      }
       return pieces;
     });
     return {

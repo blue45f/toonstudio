@@ -571,6 +571,18 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
         },
       },
       {
+        id: "line-arrow-knife",
+        live: true,
+        title: {
+          ko: "칼로 직선과 화살표를 나누기",
+          en: "Cut a straight line or an arrow with the knife",
+        },
+        detail: {
+          ko: "칼로 자르기가 직선이나 화살표를 지나면 그 자리에서 나눈다. 화살촉은 끝 조각에만 남고, 앞 조각은 직선이 된다.",
+          en: "Knife splits a straight line or an arrow where the cut crosses it. The arrowhead stays on the last piece, and the earlier piece becomes a straight line.",
+        },
+      },
+      {
         id: "shape-knife",
         live: true,
         title: {
