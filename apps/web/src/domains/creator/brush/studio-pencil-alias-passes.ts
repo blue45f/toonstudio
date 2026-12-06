@@ -64,6 +64,42 @@ export function studioPencilAliasPassPoints(
   });
 }
 
+function pencilJitterHash(n: number): number {
+  const x = Math.sin(n) * 10000;
+  return x - Math.floor(x);
+}
+
+/**
+ * Appends deterministic jittered coordinates onto `target` starting at `startCoordinateIndex`,
+ * keeping prior coordinates intact and remaining bit-identical to `studioPencilAliasPassPoints`.
+ */
+export function appendStudioPencilAliasPassPointsSuffix(
+  source: readonly number[],
+  jitterRadius: number,
+  target: number[],
+  startCoordinateIndex: number,
+): number[] {
+  const pairEnd = source.length - (source.length % 2);
+  const clampedStart = Math.max(0, startCoordinateIndex - (startCoordinateIndex % 2));
+  if (target.length > clampedStart) target.length = clampedStart;
+  const defaultScale = jitterRadius === STUDIO_PENCIL_DEFAULT_JITTER_RADIUS;
+  const scale = defaultScale ? 1 : jitterRadius / STUDIO_PENCIL_DEFAULT_JITTER_RADIUS;
+  for (let i = clampedStart; i < pairEnd; i += 2) {
+    const x = source[i]!;
+    const y = source[i + 1]!;
+    const dx = (pencilJitterHash(i * 17 + 5) - 0.5) * 1.5;
+    const dy = (pencilJitterHash(i * 31 + 13) - 0.5) * 1.5;
+    if (defaultScale) {
+      target.push(x + dx, y + dy);
+    } else {
+      const jx = x + dx;
+      const jy = y + dy;
+      target.push(x + (jx - x) * scale, y + (jy - y) * scale);
+    }
+  }
+  return target;
+}
+
 /** The alpha one pass paints a ribbon cell at, given that cell's own pressure response. */
 export function studioPencilAliasPassAlpha(
   pass: StudioBrushAliasPencilPass,

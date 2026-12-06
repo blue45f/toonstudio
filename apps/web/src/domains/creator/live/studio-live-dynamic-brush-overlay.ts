@@ -106,7 +106,11 @@ import type { StudioPaperMediumV1 } from "../brush/studio-paper-media-profile-v1
 import type { DrawEl } from "../studio-element-model";
 import type { StudioLiveInkSurface } from "./studio-live-ink-overlay";
 import type { StudioPaperSubstrateModel } from "../brush/studio-paper-substrate-model";
-import { drawCanvasRectWithStudioTactileRelief } from "../brush/studio-tactile-physical-relief-runtime";
+import {
+  drawCanvasRectWithStudioTactileRelief,
+  getStudioTactileReliefMode,
+  resolveStudioTactileReliefProfileForBrush,
+} from "../brush/studio-tactile-physical-relief-runtime";
 import {
   cancelStudioLiveOverlayFrame,
   clearStudioLiveOverlayCanvas,
@@ -241,6 +245,12 @@ interface DynamicStrokeSource {
   readonly twists: number[];
 }
 
+interface PaintTubeIncrementalCache {
+  readonly roles: readonly [(readonly number[])[], (readonly number[])[], (readonly number[])[]];
+  readonly colors: readonly [string, string, string];
+  readonly alphas: readonly [number, number, number];
+}
+
 interface ActiveDynamicStroke {
   readonly style: DetachedDynamicStrokeStyle;
   readonly source: DynamicStrokeSource;
@@ -266,6 +276,10 @@ interface ActiveDynamicStroke {
   lastAcceptedCausalDab?: StudioDynamicBrushDab;
   /** Prefix-stable union geometry; suffix planning appends without rebuilding causal history. */
   dryMediaUnionAccumulator?: DryMediaUnionAccumulator;
+  /** Translucent ribbon coverage alpha moved to presentation/settle composite so active canvas stays opaque. */
+  ribbonCoverageAlpha?: number;
+  /** Incremental multi-layer contour cache for paint-tube dirty-rect redraw. */
+  paintTubeCache?: PaintTubeIncrementalCache;
 }
 
 interface SettledDynamicStroke {
@@ -316,20 +330,6 @@ interface PresentationPixelRect {
   readonly y: number;
   readonly width: number;
   readonly height: number;
-}
-
-function exactPlanUsesWholePrefixRibbonUnion(
-  plan: ExactDynamicPlan,
-): boolean {
-  return plan.marks.length > 0
-    && plan.marks.every(
-      (mark) => mark.ribbon?.role === "stroke-union"
-        && (
-          mark.ribbon.kind === "dry-media-union-ribbon-polygon"
-          || mark.ribbon.kind === "professional-shelf-ribbon-polygon"
-          || mark.ribbon.kind === "competitor-specialty-ribbon-polygon"
-        ),
-    );
 }
 
 function dryMediaUnionPolygonBounds(
@@ -764,159 +764,75 @@ function lastSegmentedDab(
   return undefined;
 }
 
-function segmentedDabPrefix(
-  segments: readonly (readonly StudioDynamicBrushDab[])[],
-  maximumDabs: number,
-): readonly (readonly StudioDynamicBrushDab[])[] {
+function segmentedDabPrefix(segments: readonly (readonly StudioDynamicBrushDab[])[], maximumDabs: number): readonly (readonly StudioDynamicBrushDab[])[] {
   const accepted: Array<readonly StudioDynamicBrushDab[]> = [];
   let remaining = Math.max(0, Math.floor(maximumDabs));
   for (const segment of segments) {
     if (remaining <= 0) break;
-    if (segment.length <= remaining) {
-      accepted.push(segment);
-      remaining -= segment.length;
-      continue;
-    }
+    if (segment.length <= remaining) { accepted.push(segment); remaining -= segment.length; continue; }
     accepted.push(segment.slice(0, remaining));
     remaining = 0;
   }
   return accepted;
 }
 
-function segmentedDabVariations(
-  segments: readonly (readonly StudioDynamicBrushDab[])[],
-  transforms: readonly StudioBrushSymmetryTransform[],
-): readonly StudioDynamicBrushSegmentedDabVariation[] {
-  const variationSegments = transforms.map(
-    () => [] as Array<readonly StudioDynamicBrushDab[]>,
-  );
+function segmentedDabVariations(segments: readonly (readonly StudioDynamicBrushDab[])[], transforms: readonly StudioBrushSymmetryTransform[]): readonly StudioDynamicBrushSegmentedDabVariation[] {
+  const variationSegments = transforms.map(() => [] as Array<readonly StudioDynamicBrushDab[]>);
   for (const segment of segments) {
-    const transformed = studioDynamicBrushDabVariationsFromTransforms(
-      segment,
-      transforms,
-    );
-    for (
-      let variationIndex = 0;
-      variationIndex < transformed.length;
-      variationIndex += 1
-    ) {
-      variationSegments[variationIndex]!.push(transformed[variationIndex]!);
-    }
+    const transformed = studioDynamicBrushDabVariationsFromTransforms(segment, transforms);
+    for (let i = 0; i < transformed.length; i += 1) variationSegments[i]!.push(transformed[i]!);
   }
-  return variationSegments.map((segmentsForVariation) => ({
-    kind: "studio-dynamic-brush-segmented-dab-variation",
-    segments: segmentsForVariation,
-  }));
+  return variationSegments.map((segmentsForVariation) => ({ kind: "studio-dynamic-brush-segmented-dab-variation", segments: segmentsForVariation }));
 }
 
 function styleIdentityMatches(element: DrawEl, style: DetachedDynamicStrokeStyle): boolean {
   const dynamicsMatches = element.brushDynamics === style.sourceDynamics
-    || serializeStudioBrushDynamicsSettingsCanonical(element.brushDynamics)
-      === style.dynamicsSignature;
-  return element.id === style.strokeId
-    && element.brush === style.brushId
-    && element.brushCatalogId === style.materialIdentity.brushCatalogId
-    && element.stroke === style.color
+    || serializeStudioBrushDynamicsSettingsCanonical(element.brushDynamics) === style.dynamicsSignature;
+  return element.id === style.strokeId && element.brush === style.brushId
+    && element.brushCatalogId === style.materialIdentity.brushCatalogId && element.stroke === style.color
     && Math.max(1, finiteNumber(element.strokeWidth, 1)) === style.width
     && clamp01(finiteNumber(element.opacity, 1)) === style.opacity
-    && dynamicsMatches
-    && JSON.stringify(detachedSymmetry(element.symmetry)) === style.symmetrySignature
-    && (element.mode === "eraser") === style.erasing
-    && element.paintModel === "bounded-flow-v2";
+    && dynamicsMatches && JSON.stringify(detachedSymmetry(element.symmetry)) === style.symmetrySignature
+    && (element.mode === "eraser") === style.erasing && element.paintModel === "bounded-flow-v2";
 }
 
-/**
- * Exact live support gate. Unsupported/legacy combinations stay on the retained Konva renderer
- * before this module mutates a pixel.
- */
-export function studioLiveDynamicBrushOverlaySupportsElement(
-  element: DrawEl
-): boolean {
-  return isStudioBoundedFlowPaintModelCompatible(element)
-    && typeof element.brushDynamics === "object"
-    && element.brushDynamics !== null
-    && typeof element.stroke === "string"
-    && element.stroke.length > 0
-    && Number.isFinite(element.strokeWidth)
-    && element.strokeWidth > 0
-    && Number.isFinite(element.opacity ?? 1)
-    && (element.opacity ?? 1) > 0
+export function studioLiveDynamicBrushOverlaySupportsElement(element: DrawEl): boolean {
+  return isStudioBoundedFlowPaintModelCompatible(element) && typeof element.brushDynamics === "object"
+    && element.brushDynamics !== null && typeof element.stroke === "string" && element.stroke.length > 0
+    && Number.isFinite(element.strokeWidth) && element.strokeWidth > 0
+    && Number.isFinite(element.opacity ?? 1) && (element.opacity ?? 1) > 0
     && resolveStudioDynamicBrushMaterialIdentity(element.brush, element.brushCatalogId) !== null;
 }
 
 function styleFromElement(element: DrawEl): DetachedDynamicStrokeStyle | null {
   if (!studioLiveDynamicBrushOverlaySupportsElement(element)) return null;
-  // 시작 시점에 아직 점이 없어도(begin 이 첫 point 이전에 오는 경로) 획을 거절하지 않는다.
-  // 원점을 (0,0) 으로 고정하면 대칭 변환의 기준이 캔버스 좌상단으로 끌려가므로, 알 수 없을 때는
-  // 비워 두고 커버리지 렌더러가 첫 dab 을 원점으로 쓰게 한다. 실제 좌표는 소스가 채워지는 즉시
-  // dynamicStyleForSourceOrigin 이 다시 계산한다.
-  const firstX = finiteCoordinate(element.points[0]);
-  const firstY = finiteCoordinate(element.points[1]);
+  const firstX = finiteCoordinate(element.points[0]), firstY = finiteCoordinate(element.points[1]);
   const sourceDynamics = element.brushDynamics;
-  const materialIdentity = resolveStudioDynamicBrushMaterialIdentity(
-    element.brush,
-    element.brushCatalogId,
-  );
+  const materialIdentity = resolveStudioDynamicBrushMaterialIdentity(element.brush, element.brushCatalogId);
   if (!materialIdentity) return null;
   const normalized = normalizeStudioBrushDynamicsSettings(sourceDynamics);
   const width = Math.max(1, finiteNumber(element.strokeWidth, 1));
   const seed = studioBrushDynamicsSeedFromKey(`${element.id}:${normalized.seed}`);
-  const dynamics = normalizeStudioBrushDynamicsSettings({
-    ...normalized,
-    seed,
-    width: { ...normalized.width, base: width },
-  });
-  const symmetry = detachedSymmetry(element.symmetry);
-  const symmetrySignature = JSON.stringify(symmetry);
+  const dynamics = normalizeStudioBrushDynamicsSettings({ ...normalized, seed, width: { ...normalized.width, base: width } });
+  const symmetry = detachedSymmetry(element.symmetry), symmetrySignature = JSON.stringify(symmetry);
   const transforms = studioBrushSymmetryTransforms(symmetry);
-  const strokeOrigins = firstX === null || firstY === null
-    ? []
-    : transforms.map((transform) => {
-        const [x, y] = transformStudioBrushSymmetryPoint(firstX, firstY, transform);
-        return Object.freeze({ x, y });
-      });
-  const paperBrushId = typeof element.brush === "string" && element.brush
-    ? element.brush
-    : "dry-media";
+  const strokeOrigins = firstX === null || firstY === null ? [] : transforms.map((transform) => {
+    const [x, y] = transformStudioBrushSymmetryPoint(firstX, firstY, transform);
+    return Object.freeze({ x, y });
+  });
+  const paperBrushId = typeof element.brush === "string" && element.brush ? element.brush : "dry-media";
   const livePaperModel = normalizeStudioPaperSubstrateModel(element.paperModel);
-  const livePaperMedium = studioPaperUsesContactTooth(livePaperModel)
-    ? resolveStudioPaperBrushMedium(paperBrushId)
-    : null;
+  const livePaperMedium = studioPaperUsesContactTooth(livePaperModel) ? resolveStudioPaperBrushMedium(paperBrushId) : null;
   const paperResponse = resolveStudioPaperBrushResponse(
-    paperBrushId,
-    undefined,
-    livePaperModel === undefined
-      ? undefined
-      : { model: livePaperModel, medium: livePaperMedium },
+    paperBrushId, undefined, livePaperModel === undefined ? undefined : { model: livePaperModel, medium: livePaperMedium },
   );
-  // model/medium 을 함께 옮겨야 커버리지 렌더러의 contact-tooth-v2 분기가 라이브에서도 켜진다.
-  // 빠뜨리면 라이브는 평균 보존 레거시 granulation, 커밋은 tooth 침착으로 그려져 같은 마크가
-  // 화면에서 갈라진다(장경로 실측: charcoal--compressed-edge 라이브/커밋 평균 알파 126/92,
-  // 문서 고정 tooth 필드의 공간 변조가 무게중심을 7~12px 흔드는 centroid-drift 로 나타남).
   const paper = studioPaperGranulationIsActive(paperResponse)
-    ? Object.freeze({
-        response: paperResponse,
-        surface: resolveStudioDocumentPaperSurface(),
-        ...(livePaperModel !== undefined ? { model: livePaperModel } : {}),
-        ...(livePaperMedium !== null ? { medium: livePaperMedium } : {}),
-      })
+    ? Object.freeze({ response: paperResponse, surface: resolveStudioDocumentPaperSurface(), ...(livePaperModel !== undefined ? { model: livePaperModel } : {}), ...(livePaperMedium !== null ? { medium: livePaperMedium } : {}) })
     : undefined;
   return {
-    strokeId: element.id,
-    brushId: element.brush!,
-    materialIdentity,
-    color: element.stroke,
-    width,
-    opacity: clamp01(finiteNumber(element.opacity, 1)),
-    erasing: element.mode === "eraser",
-    seed,
-    dynamics,
-    sourceDynamics,
-    dynamicsSignature: serializeStudioBrushDynamicsSettingsCanonical(sourceDynamics),
-    symmetry,
-    symmetrySignature,
-    transforms,
-    strokeOrigins,
+    strokeId: element.id, brushId: element.brush!, materialIdentity, color: element.stroke, width,
+    opacity: clamp01(finiteNumber(element.opacity, 1)), erasing: element.mode === "eraser", seed, dynamics, sourceDynamics,
+    dynamicsSignature: serializeStudioBrushDynamicsSettingsCanonical(sourceDynamics), symmetry, symmetrySignature, transforms, strokeOrigins,
     ...(paper ? { paper } : {}),
   };
 }
@@ -1016,22 +932,9 @@ export class StudioLiveDynamicBrushOverlayRenderer {
   private pendingFirstDabRaf = 0;
   private pendingBeginElement: DrawEl | null = null;
   private pendingBeginRaf = 0;
-  /**
-   * Whole-stroke union of every per-frame active paint rect (physical pixels, same rect authority
-   * as {@link presentActiveRect}). The active surface is transparent outside this union, so the
-   * settle flatten crops its drawImage to it with byte-identical retained output. Reset whenever
-   * the active surface is cleared.
-   */
+  private pendingReliefTimer: ReturnType<typeof setTimeout> | null = null;
+  private pendingReliefTiles = new Map<string, PresentationPixelRect>();
   private settleFlattenUnionRect: PresentationPixelRect | null = null;
-  /**
-   * 시작 접촉 자리표시 원({@link paintImmediateContact})의 프레젠테이션 픽셀 rect.
-   *
-   * 자리표시 원은 브러시 계획과 무관한 단색 원이라, 실제 계획 마크가 그 원을 완전히 덮지
-   * 않는 레인(테이퍼 시작·치즐 엣지·그리드 스냅)에서는 획 내내 시작점에 라이브 전용 잉크로
-   * 남는다(장경로 실측: live-only-start-circle 79px / 1307px, centroid drift 7~11px). 첫
-   * 실제 프레젠테이션에서 이 rect 를 더티 영역에 합집합해 누적 캔버스 내용으로 재구성하면
-   * 탭 즉시 피드백 계약은 그대로 두고 자리표시 원만 계획된 잉크로 교체된다.
-   */
   private contactPlaceholderRect: PresentationPixelRect | null = null;
 
   attach(canvases: StudioLiveDynamicBrushOverlayCanvases | null): void {
@@ -1041,6 +944,7 @@ export class StudioLiveDynamicBrushOverlayRenderer {
     if (canvases === null) {
       this.pendingFirstDabRaf = cancelStudioLiveOverlayFrame(this.pendingFirstDabRaf);
       this.pendingBeginRaf = cancelStudioLiveOverlayFrame(this.pendingBeginRaf);
+      this.cancelReliefDebounce();
       this.pendingFirstDab = null;
       this.pendingBeginElement = null;
     }
@@ -1398,7 +1302,8 @@ export class StudioLiveDynamicBrushOverlayRenderer {
     );
     if (sourceMatches && (active.causalState || active.markCount > 0)) {
       recordSealDebug("seal-direct");
-      if (!this.flattenActiveToSettled(active.style.opacity)) {
+      const flattenOpacity = active.style.opacity * (active.ribbonCoverageAlpha ?? 1);
+      if (!this.flattenActiveToSettled(flattenOpacity)) {
         return this.failActive("surface-render");
       }
       // 진단 모드에서만 유의미한 두 번째 기록: settled 검열이 flatten 결과를 반영한다.
@@ -1820,76 +1725,16 @@ export class StudioLiveDynamicBrushOverlayRenderer {
     active.transitionedFromTap = planned.state.transitionedFromTap;
 
     const requiresWholePrefixRibbonReplay =
-      studioProfessionalShelfRibbonCarrierOwnsMaterial(
-        active.style.materialIdentity,
-        active.style.dynamics,
-      )
-      || studioCompetitorSpecialtyRibbonCarrierOwnsMaterial(
-        active.style.materialIdentity,
-        active.style.dynamics,
-      );
+      studioProfessionalShelfRibbonCarrierOwnsMaterial(active.style.materialIdentity, active.style.dynamics)
+      || studioCompetitorSpecialtyRibbonCarrierOwnsMaterial(active.style.materialIdentity, active.style.dynamics);
     if (requiresWholePrefixRibbonReplay) {
-      // Slow sub-spacing movement consumes samples without emitting dabs. The whole-prefix replay
-      // would replan the ENTIRE stroke from scratch and repaint identical pixels for that frame;
-      // the causal append above already proved no geometry changed, so skip the replan entirely.
-      // (Slow detailed knife/bristle work is exactly the many-moves-few-dabs regime.)
       if (planned.dabs.length === 0 && !planned.replaceInitialTap) {
         return {
-          status: "noop",
-          consumedSourcePoints: active.consumedSourcePoints,
-          appendedDabs: 0,
-          appendedMarks: 0,
-          ...(active.acceptedPrefixReceipt
-            ? { acceptedPrefixReceipt: active.acceptedPrefixReceipt }
-            : {}),
+          status: "noop", consumedSourcePoints: active.consumedSourcePoints, appendedDabs: 0, appendedMarks: 0,
+          ...(active.acceptedPrefixReceipt ? { acceptedPrefixReceipt: active.acceptedPrefixReceipt } : {}),
         };
       }
-      const previousAcceptedDabCount = active.acceptedCausalDabCount;
-      const exact = this.exactPlan(active.style, active.source);
-      if (!exact || !exactPlanUsesWholePrefixRibbonUnion(exact)) {
-        return this.failActive("material-plan");
-      }
-      const acceptedDabs = planned.replaceInitialTap
-        ? exact.dabCount
-        : Math.max(0, exact.dabCount - previousAcceptedDabCount);
-      if (acceptedDabs === 0) {
-        active.acceptedPrefixReceipt = exact.acceptedPrefixReceipt;
-        return {
-          status: "noop",
-          consumedSourcePoints: active.consumedSourcePoints,
-          appendedDabs: 0,
-          appendedMarks: 0,
-          ...(active.acceptedPrefixReceipt
-            ? { acceptedPrefixReceipt: active.acceptedPrefixReceipt }
-            : {}),
-        };
-      }
-      // Whole-stroke ribbon unions are not appendable dab batches. Appending a suffix union would
-      // overlap the already-present prefix and make crossings darker live than after pointer-up.
-      // Replace both transient surfaces from the canonical accepted prefix so every pointer frame,
-      // retained replay and final commit consume identical same-winding geometry.
-      this.clearActiveRect();
-      active.markCount = 0;
-      active.r8AlphaMapBytes = 0;
-      active.acceptedCausalDabCount = 0;
-      active.acceptedPrefixReceipt = undefined;
-      active.stampGrid = exact.stampGrid;
-      if (!this.drawMarksToActive(exact.marks, active.style.opacity)) {
-        return this.failActive("surface-render");
-      }
-      active.markCount = exact.marks.length;
-      active.r8AlphaMapBytes = exact.r8AlphaMapBytes;
-      active.acceptedCausalDabCount = exact.dabCount;
-      active.acceptedPrefixReceipt = exact.acceptedPrefixReceipt;
-      return {
-        status: "appended",
-        consumedSourcePoints: active.consumedSourcePoints,
-        appendedDabs: acceptedDabs,
-        appendedMarks: exact.marks.length,
-        ...(active.acceptedPrefixReceipt
-          ? { acceptedPrefixReceipt: active.acceptedPrefixReceipt }
-          : {}),
-      };
+      return this.appendRibbonSuffix(active, planned);
     }
 
     if (
@@ -1957,55 +1802,158 @@ export class StudioLiveDynamicBrushOverlayRenderer {
    * the unseen source suffix, then redraw the accepted prefix through the exact same planner used
    * by pointer-up and retained replay.
    */
-  private appendCanonicalFrom(
-    element: DrawEl,
+  private appendRibbonSuffix(
     active: ActiveDynamicStroke,
-    total: number,
+    planned: { readonly dabs: readonly StudioDynamicBrushDab[]; readonly replaceInitialTap: boolean },
   ): StudioLiveDynamicBrushAppendResult {
-    const previousDabCount = active.nextDabIndex;
-    for (
-      let sourceIndex = active.consumedSourcePoints;
-      sourceIndex < total;
-      sourceIndex += 1
+    if (planned.replaceInitialTap) {
+      this.clearActiveRect();
+      active.markCount = 0; active.r8AlphaMapBytes = 0; active.acceptedCausalDabCount = 0;
+      active.acceptedPrefixReceipt = undefined; active.ribbonCoverageAlpha = undefined; active.paintTubeCache = undefined;
+    }
+    const coverageBudget = resolveStudioDynamicBrushCoverageBudgetContract(active.style.materialIdentity, active.style.dynamics);
+    const markBudget = causalMarkBudget(active.style.dynamics);
+    const causalBudget = planStudioDynamicBrushRenderBudget({
+      settings: coverageBudget.settings, dabCount: active.plannedCausalDabCount, symmetryCount: active.style.transforms.length,
+      fixedMarksPerVariation: studioSplatterOriginAnchorMarkCount(active.style.materialIdentity, active.plannedCausalDabCount > 0),
+      materialMarkMultiplier: coverageBudget.materialMarkMultiplier, markBudget,
+    });
+    if (causalBudget.acceptedPrefixReceipt) active.acceptedPrefixReceipt = causalBudget.acceptedPrefixReceipt;
+    const remainingStations = Math.max(0, Math.min(2048, causalBudget.maxDabsPerVariation) - active.acceptedCausalDabCount);
+    const suffixDabs = remainingStations < planned.dabs.length ? planned.dabs.slice(0, remainingStations) : planned.dabs;
+    if (suffixDabs.length === 0) {
+      return {
+        status: "noop", consumedSourcePoints: active.consumedSourcePoints, appendedDabs: 0, appendedMarks: 0,
+        ...(active.acceptedPrefixReceipt ? { acceptedPrefixReceipt: active.acceptedPrefixReceipt } : {}),
+      };
+    }
+    const plan = planStudioDynamicBrushCoverageMarks({
+      dabVariations: studioDynamicBrushDabVariationsFromTransforms(suffixDabs, active.style.transforms),
+      strokeOrigins: active.style.strokeOrigins, dynamics: active.style.dynamics, erasing: active.style.erasing,
+      materialIdentity: active.style.materialIdentity, ...(active.style.paper ? { paper: active.style.paper } : {}),
+      dynamicSeed: active.style.seed, stroke: active.style.color, stampGrid: active.stampGrid, markBudget,
+      r8AlphaMapByteBudget: Math.max(0, STUDIO_DYNAMIC_COVERAGE_R8_ALPHA_MAP_BYTE_BUDGET - active.r8AlphaMapBytes),
+    });
+    if (!plan.ok || plan.marks.length === 0) return this.failActive("material-plan");
+    const suffixMark = plan.marks[0]!;
+    if (
+      active.style.materialIdentity?.brushCatalogId === "paint-tube"
+      && suffixMark.ribbon?.kind === "competitor-specialty-ribbon-polygon"
+      && suffixMark.ribbon.contourStyles
     ) {
-      const next = sourceSampleAt(
-        element,
-        sourceIndex,
-        active.style.dynamics.fallbackPressure,
-      );
+      if (!this.drawPaintTubeDirtySuffix(active, suffixMark)) return this.failActive("surface-render");
+      active.markCount = 1; active.acceptedCausalDabCount += suffixDabs.length;
+      active.r8AlphaMapBytes += plan.r8TextureAlphaMapReceipt?.alphaMapBytes ?? 0;
+      return {
+        status: "appended", consumedSourcePoints: active.consumedSourcePoints, appendedDabs: suffixDabs.length, appendedMarks: 1,
+        ...(active.acceptedPrefixReceipt ? { acceptedPrefixReceipt: active.acceptedPrefixReceipt } : {}),
+      };
+    }
+    const hasContourStyles = suffixMark.ribbon?.kind === "competitor-specialty-ribbon-polygon" && Boolean(suffixMark.ribbon.contourStyles);
+    const isTranslucentUniform = suffixMark.ribbon?.role === "stroke-union" && !hasContourStyles && suffixMark.alpha < 1;
+    const renderMarks = isTranslucentUniform ? plan.marks.map((m) => ({ ...m, alpha: 1 })) : plan.marks;
+    if (isTranslucentUniform) active.ribbonCoverageAlpha = suffixMark.alpha;
+    const effectiveOpacity = active.style.opacity * (active.ribbonCoverageAlpha ?? 1);
+    if (!this.drawMarksToActive(renderMarks, effectiveOpacity, plan.marks)) return this.failActive("surface-render");
+    active.markCount += renderMarks.length; active.acceptedCausalDabCount += suffixDabs.length;
+    active.r8AlphaMapBytes += plan.r8TextureAlphaMapReceipt?.alphaMapBytes ?? 0;
+    return {
+      status: "appended", consumedSourcePoints: active.consumedSourcePoints, appendedDabs: suffixDabs.length, appendedMarks: renderMarks.length,
+      ...(active.acceptedPrefixReceipt ? { acceptedPrefixReceipt: active.acceptedPrefixReceipt } : {}),
+    };
+  }
+
+  private drawPaintTubeDirtySuffix(active: ActiveDynamicStroke, suffixMark: StudioDynamicBrushCoverageMark): boolean {
+    const ribbon = suffixMark.ribbon;
+    if (!ribbon || ribbon.kind !== "competitor-specialty-ribbon-polygon" || !ribbon.contourStyles) return false;
+    const roles = ribbon.contourStyles;
+    if (!active.paintTubeCache) {
+      const perRole = Math.max(1, Math.floor(ribbon.polygons.length / 3));
+      const c0 = roles[0], c1 = roles[perRole] ?? c0, c2 = roles[perRole * 2] ?? c0;
+      active.paintTubeCache = {
+        roles: [[], [], []],
+        colors: [c0?.color ?? suffixMark.color, c1?.color ?? suffixMark.color, c2?.color ?? suffixMark.color],
+        alphas: [
+          clamp01(suffixMark.alpha * (c0?.alphaMultiplier ?? 1)),
+          clamp01(suffixMark.alpha * (c1?.alphaMultiplier ?? 1)),
+          clamp01(suffixMark.alpha * (c2?.alphaMultiplier ?? 1)),
+        ],
+      };
+    }
+    const cache = active.paintTubeCache;
+    for (let i = 0; i < ribbon.polygons.length; i += 1) {
+      const st = roles[i];
+      const roleIdx = st?.role === "highlight" ? 1 : st?.role === "shadow" ? 2 : 0;
+      cache.roles[roleIdx].push(ribbon.polygons[i]!);
+    }
+    this.clearActiveRect();
+    const context = this.preparedActive();
+    if (!context) return false;
+    this.accumulateSettleFlattenUnion([suffixMark]);
+    try {
+      for (let r = 0; r < 3; r += 1) {
+        const list = cache.roles[r]!;
+        if (list.length === 0) continue;
+        context.globalAlpha = cache.alphas[r]!;
+        if (context.fillStyle !== cache.colors[r]!) context.fillStyle = cache.colors[r]!;
+        context.beginPath();
+        for (const pts of list) {
+          if (pts.length < 6) continue;
+          context.moveTo(pts[0]!, pts[1]!);
+          for (let k = 2; k < pts.length; k += 2) context.lineTo(pts[k]!, pts[k + 1]!);
+          context.closePath();
+        }
+        context.fill();
+      }
+    } catch { return false; } finally { context.restore(); }
+    return this.presentActiveRect([suffixMark], active.style.opacity);
+  }
+
+  private appendCanonicalFrom(element: DrawEl, active: ActiveDynamicStroke, total: number): StudioLiveDynamicBrushAppendResult {
+    const previousDabCount = active.nextDabIndex, prevConsumed = active.consumedSourcePoints, prevTotalDistance = active.totalDistance;
+    for (let sourceIndex = prevConsumed; sourceIndex < total; sourceIndex += 1) {
+      const next = sourceSampleAt(element, sourceIndex, active.style.dynamics.fallbackPressure);
       if (!next) return this.failActive("invalid-sample");
-      const segmentLength = Math.hypot(
-        next.x - active.previousSample.x,
-        next.y - active.previousSample.y,
-      );
+      const segmentLength = Math.hypot(next.x - active.previousSample.x, next.y - active.previousSample.y);
       if (!Number.isFinite(segmentLength)) return this.failActive("invalid-sample");
       appendSourceSample(active.source, next);
-      active.consumedSourcePoints = sourceIndex + 1;
-      active.totalDistance += segmentLength;
-      active.previousSample = next;
+      active.consumedSourcePoints = sourceIndex + 1; active.totalDistance += segmentLength; active.previousSample = next;
     }
-
+    if (studioWebDrawingKitOwnsStrokeGeometry(active.style.brushId)) {
+      const remainingMarkBudget = STUDIO_DYNAMIC_BRUSH_LIVE_MARK_BUDGET - active.markCount;
+      if (remainingMarkBudget <= 0) return { status: "noop", consumedSourcePoints: active.consumedSourcePoints, appendedDabs: 0, appendedMarks: 0 };
+      const startPtIdx = prevConsumed <= 1 ? 0 : prevConsumed - 1;
+      const suffixRaw = planStudioWebDrawingKitOwnedDabs({
+        brushId: active.style.brushId, points: active.source.points.slice(startPtIdx * 2), pressures: active.source.pressures.slice(startPtIdx),
+        baseWidth: active.style.width, baseOpacity: active.style.dynamics.opacity.base, seed: active.style.seed,
+        maxDabs: Math.min(MAX_LEGACY_LIVE_DABS, remainingMarkBudget), centerX: active.style.symmetry.centerX, centerY: active.style.symmetry.centerY,
+      }, active.style.dynamics);
+      if (!suffixRaw) return this.failActive("material-plan");
+      const tailRaw = prevConsumed > 1 && suffixRaw.length > 1 ? suffixRaw.slice(1) : suffixRaw;
+      if (tailRaw.length === 0) return { status: "noop", consumedSourcePoints: active.consumedSourcePoints, appendedDabs: 0, appendedMarks: 0 };
+      const reindexed = tailRaw.map((dab, offset) => ({ ...dab, index: active.nextDabIndex + offset, distanceFromStrokeStart: prevTotalDistance + (dab.distanceFromStrokeStart ?? 0) }));
+      const marks = planStudioDynamicBrushCoverageMarks({
+        dabVariations: studioDynamicBrushDabVariationsFromTransforms(reindexed, active.style.transforms),
+        strokeOrigins: active.style.strokeOrigins, dynamics: active.style.dynamics, materialIdentity: active.style.materialIdentity,
+        erasing: active.style.erasing, ...(active.style.paper ? { paper: active.style.paper } : {}),
+        dynamicSeed: active.style.seed, stroke: active.style.color, stampGrid: active.stampGrid, markBudget: remainingMarkBudget,
+      });
+      if (!marks.ok) return this.failActive(marks.reason === "mark-budget" ? "mark-budget" : "material-plan");
+      if (marks.marks.length > 0 && !this.drawMarksToActive(marks.marks, active.style.opacity)) return this.failActive("surface-render");
+      active.markCount += marks.marks.length; active.r8AlphaMapBytes += marks.r8TextureAlphaMapReceipt?.alphaMapBytes ?? 0;
+      active.nextDabIndex += reindexed.length; active.lastSpacing = Math.max(0.25, reindexed.at(-1)?.spacing ?? active.lastSpacing);
+      active.transitionedFromTap = active.totalDistance > POINT_EPSILON;
+      return { status: "appended", consumedSourcePoints: active.consumedSourcePoints, appendedDabs: reindexed.length, appendedMarks: active.markCount };
+    }
     const exact = this.exactPlan(active.style, active.source);
     if (!exact) return this.failActive("material-plan");
     const suffixMarks = exact.marks.slice(active.markCount);
     active.stampGrid = exact.stampGrid;
-    if (suffixMarks.length > 0) {
-      if (!this.drawMarksToActive(suffixMarks, active.style.opacity)) {
-        return this.failActive("surface-render");
-      }
-    }
-    active.markCount = Math.max(active.markCount, exact.marks.length);
-    active.r8AlphaMapBytes = exact.r8AlphaMapBytes;
-    active.nextDabIndex = exact.dabCount;
-    active.lastSpacing = Math.max(0.25, exact.lastSpacing);
-    active.distanceSinceLastDab = 0;
-    active.transitionedFromTap = active.totalDistance > POINT_EPSILON;
-    return {
-      status: "appended",
-      consumedSourcePoints: active.consumedSourcePoints,
-      appendedDabs: Math.max(0, exact.dabCount - previousDabCount),
-      appendedMarks: exact.marks.length,
-    };
+    if (suffixMarks.length > 0 && !this.drawMarksToActive(suffixMarks, active.style.opacity)) return this.failActive("surface-render");
+    active.markCount = Math.max(active.markCount, exact.marks.length); active.r8AlphaMapBytes = exact.r8AlphaMapBytes;
+    active.nextDabIndex = exact.dabCount; active.lastSpacing = Math.max(0.25, exact.lastSpacing);
+    active.distanceSinceLastDab = 0; active.transitionedFromTap = active.totalDistance > POINT_EPSILON;
+    return { status: "appended", consumedSourcePoints: active.consumedSourcePoints, appendedDabs: Math.max(0, exact.dabCount - previousDabCount), appendedMarks: exact.marks.length };
   }
 
   private exactPlan(
@@ -2242,32 +2190,14 @@ export class StudioLiveDynamicBrushOverlayRenderer {
     marks: readonly StudioDynamicBrushCoverageMark[],
     opacity: number,
   ): boolean {
-    const context = this.presentationContext;
-    const source = this.activeCanvas;
-    const destination = this.presentationCanvas;
-    const surface = this.surface;
+    const context = this.presentationContext, source = this.activeCanvas, destination = this.presentationCanvas, surface = this.surface;
     if (!context || !source || !destination || !surface) return false;
     const markRect = presentationRectForMarks(marks, surface, this.dpr, destination);
-    // A valid suffix may be fully outside the clipped live viewport. Its coverage is still kept
-    // in the source surface and will be presented after a viewport replay; there is simply no
-    // visible destination crop to update in this frame.
     if (!markRect) return true;
-    // 첫 실제 마크 프레젠테이션이 시작 접촉 자리표시 원을 함께 지우고 누적 캔버스 내용으로
-    // 재구성한다. 순수 탭(마크 없음)은 여기 오지 않으므로 즉시 피드백 원은 그대로 남는다.
-    const rect = this.contactPlaceholderRect
-      ? unionPresentationPixelRects(this.contactPlaceholderRect, markRect)
-      : markRect;
+    const rect = this.contactPlaceholderRect ? unionPresentationPixelRects(this.contactPlaceholderRect, markRect) : markRect;
     this.contactPlaceholderRect = null;
+    this.cancelReliefDebounce();
     try {
-      const reliefPresented = drawCanvasRectWithStudioTactileRelief(context, source, rect, {
-        brushIdOrFamily: this.active?.style.brushId,
-        opacity,
-        worldOriginX: surface.left / Math.max(1e-4, surface.documentScale),
-        worldOriginY: surface.top / Math.max(1e-4, surface.documentScale),
-        worldScale: this.dpr * surface.documentScale,
-        clearDestinationRect: true,
-      });
-      if (reliefPresented) return true;
       context.save();
       context.setTransform(1, 0, 0, 1, 0, 0);
       context.clearRect(rect.x, rect.y, rect.width, rect.height);
@@ -2275,56 +2205,90 @@ export class StudioLiveDynamicBrushOverlayRenderer {
       context.globalAlpha = clamp01(opacity);
       context.drawImage(source, rect.x, rect.y, rect.width, rect.height, rect.x, rect.y, rect.width, rect.height);
       context.restore();
+      const brushId = this.active?.style.brushId;
+      if (brushId && getStudioTactileReliefMode() !== "off" && resolveStudioTactileReliefProfileForBrush(brushId) !== "none") {
+        this.recordPendingReliefTiles(rect, destination.width, destination.height);
+        this.scheduleReliefDebounce(opacity);
+      }
       return true;
     } catch {
-      try {
-        context.restore();
-      } catch {
-        // The fail-closed caller removes the transient authority.
-      }
+      try { context.restore(); } catch { /* noop */ }
       return false;
     }
   }
 
-  /**
-   * Accumulates the whole-stroke union of per-frame active paint rects — the identical rect
-   * authority {@link presentActiveRect} already relies on for the visible dirty presentation copy.
-   */
-  private accumulateSettleFlattenUnion(
-    marks: readonly StudioDynamicBrushCoverageMark[],
-  ): void {
-    const surface = this.surface;
-    const canvas = this.activeCanvas;
+  private recordPendingReliefTiles(rect: PresentationPixelRect, maxW: number, maxH: number): void {
+    const T = 256, tx0 = Math.floor(rect.x / T), ty0 = Math.floor(rect.y / T);
+    const tx1 = Math.floor(Math.max(rect.x, rect.x + rect.width - 1) / T), ty1 = Math.floor(Math.max(rect.y, rect.y + rect.height - 1) / T);
+    for (let ty = ty0; ty <= ty1; ty += 1) {
+      for (let tx = tx0; tx <= tx1; tx += 1) {
+        const x = Math.max(0, tx * T), y = Math.max(0, ty * T);
+        const w = Math.min(maxW - x, (tx + 1) * T - x), h = Math.min(maxH - y, (ty + 1) * T - y);
+        if (w > 0 && h > 0) this.pendingReliefTiles.set(`${tx}:${ty}`, { x, y, width: w, height: h });
+      }
+    }
+  }
+
+  private scheduleReliefDebounce(opacity: number): void {
+    this.pendingReliefTimer = setTimeout(() => {
+      this.pendingReliefTimer = null;
+      const context = this.presentationContext, source = this.activeCanvas, surface = this.surface, brushId = this.active?.style.brushId;
+      if (!context || !source || !surface || !brushId || this.pendingReliefTiles.size === 0) return;
+      const worldOriginX = surface.left / Math.max(1e-4, surface.documentScale);
+      const worldOriginY = surface.top / Math.max(1e-4, surface.documentScale);
+      const worldScale = this.dpr * surface.documentScale;
+      for (const tile of this.pendingReliefTiles.values()) {
+        drawCanvasRectWithStudioTactileRelief(context, source, tile, {
+          brushIdOrFamily: brushId, opacity, worldOriginX, worldOriginY, worldScale, clearDestinationRect: true,
+        });
+      }
+      this.pendingReliefTiles.clear();
+    }, 48);
+  }
+
+  private cancelReliefDebounce(): void {
+    if (this.pendingReliefTimer !== null) { clearTimeout(this.pendingReliefTimer); this.pendingReliefTimer = null; }
+  }
+
+  private accumulateSettleFlattenUnion(marks: readonly StudioDynamicBrushCoverageMark[]): void {
+    const surface = this.surface, canvas = this.activeCanvas;
     if (!surface || !canvas) return;
     const rect = presentationRectForMarks(marks, surface, this.dpr, canvas);
-    if (!rect) return;
-    this.settleFlattenUnionRect = unionPresentationPixelRects(
-      this.settleFlattenUnionRect,
-      rect,
-    );
+    if (rect) this.settleFlattenUnionRect = unionPresentationPixelRects(this.settleFlattenUnionRect, rect);
   }
 
   private flattenActiveToSettled(opacity: number): boolean {
-    const context = this.settledContext;
-    const canvas = this.activeCanvas;
+    const context = this.settledContext, canvas = this.activeCanvas;
     if (!context || !canvas) return false;
-    // Crop the settle copy to the whole-stroke dirty union. Every pixel outside the union is
-    // transparent on the active surface (no drawMarksToActive frame ever touched it), so the
-    // cropped copy is pixel-identical while short strokes stop paying a full-surface drawImage on
-    // pointer-up. A degenerate/absent union keeps the fail-safe legacy full-surface copy.
+    this.cancelReliefDebounce();
+    this.pendingReliefTiles.clear();
     const union = this.settleFlattenUnionRect;
     const crop = union
       ? { x: union.x, y: union.y, width: Math.min(union.width, canvas.width - union.x), height: Math.min(union.height, canvas.height - union.y) }
       : null;
     try {
       const targetRect = crop ?? { x: 0, y: 0, width: canvas.width, height: canvas.height };
-      const surface = this.surface;
-      if (surface && targetRect.width > 0 && targetRect.height > 0 && drawCanvasRectWithStudioTactileRelief(context, canvas, targetRect, {
-        brushIdOrFamily: this.active?.style.brushId, opacity,
-        worldOriginX: surface.left / Math.max(1e-4, surface.documentScale),
-        worldOriginY: surface.top / Math.max(1e-4, surface.documentScale),
-        worldScale: this.dpr * surface.documentScale,
-      })) return true;
+      const surface = this.surface, brushId = this.active?.style.brushId;
+      if (surface && targetRect.width > 0 && targetRect.height > 0 && getStudioTactileReliefMode() !== "off" && resolveStudioTactileReliefProfileForBrush(brushId) !== "none") {
+        const T = 256, tx0 = Math.floor(targetRect.x / T), ty0 = Math.floor(targetRect.y / T);
+        const tx1 = Math.floor((targetRect.x + targetRect.width - 1) / T), ty1 = Math.floor((targetRect.y + targetRect.height - 1) / T);
+        const worldOriginX = surface.left / Math.max(1e-4, surface.documentScale);
+        const worldOriginY = surface.top / Math.max(1e-4, surface.documentScale);
+        const worldScale = this.dpr * surface.documentScale;
+        let allOk = true;
+        for (let ty = ty0; ty <= ty1; ty += 1) {
+          for (let tx = tx0; tx <= tx1; tx += 1) {
+            const x = Math.max(targetRect.x, tx * T), y = Math.max(targetRect.y, ty * T);
+            const w = Math.min(targetRect.x + targetRect.width, (tx + 1) * T) - x;
+            const h = Math.min(targetRect.y + targetRect.height, (ty + 1) * T) - y;
+            if (w > 0 && h > 0 && !drawCanvasRectWithStudioTactileRelief(context, canvas, { x, y, width: w, height: h }, {
+              brushIdOrFamily: brushId, opacity, worldOriginX, worldOriginY, worldScale,
+            })) { allOk = false; break; }
+          }
+          if (!allOk) break;
+        }
+        if (allOk) return true;
+      }
       context.save();
       context.setTransform(1, 0, 0, 1, 0, 0);
       context.globalCompositeOperation = "source-over";
@@ -2334,11 +2298,7 @@ export class StudioLiveDynamicBrushOverlayRenderer {
       context.restore();
       return true;
     } catch {
-      try {
-        context.restore();
-      } catch {
-        // The fail-closed caller clears active authority and exposes the retained renderer.
-      }
+      try { context.restore(); } catch { /* noop */ }
       return false;
     }
   }
@@ -2410,6 +2370,8 @@ export class StudioLiveDynamicBrushOverlayRenderer {
   private resetActiveState(): void {
     this.pendingFirstDabRaf = cancelStudioLiveOverlayFrame(this.pendingFirstDabRaf);
     this.pendingBeginRaf = cancelStudioLiveOverlayFrame(this.pendingBeginRaf);
+    this.cancelReliefDebounce();
+    this.pendingReliefTiles.clear();
     this.pendingFirstDab = null;
     this.pendingBeginElement = null;
     this.active = null;

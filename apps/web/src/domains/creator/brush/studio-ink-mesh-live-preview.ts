@@ -916,23 +916,13 @@ function finiteChannel(
  * keeps the admission validation.
  */
 function strokeInputPoints(
-  stroke: StudioInkMeshStrokeLike,
-  pressures: readonly number[] | undefined,
-  startIndex: number,
-  endIndex: number,
+  stroke: StudioInkMeshStrokeLike, pressures: readonly number[] | undefined,
+  startIndex: number, endIndex: number, timeIndexOffset = 0,
 ): InkMeshInputPoint[] {
   const count = pointCount(stroke);
-  if (
-    !Number.isSafeInteger(startIndex)
-    || !Number.isSafeInteger(endIndex)
-    || startIndex < 0
-    || endIndex < startIndex
-    || endIndex > count
-  ) {
-    throw new StudioInkMeshPreviewError(
-      "invalid-input",
-      "Studio live stroke suffix range is invalid.",
-    );
+  if (!Number.isSafeInteger(startIndex) || !Number.isSafeInteger(endIndex)
+    || startIndex < 0 || endIndex < startIndex || endIndex > count) {
+    throw new StudioInkMeshPreviewError("invalid-input", "Studio live stroke suffix range is invalid.");
   }
   const result: InkMeshInputPoint[] = [];
   for (let index = startIndex; index < endIndex; index += 1) {
@@ -946,26 +936,13 @@ function strokeInputPoints(
       tiltYDeg: finiteChannel(stroke.tiltYs, index, 0),
       twistDeg: finiteChannel(stroke.twists, index, 0),
     };
-    const tMs = Math.max(0, finiteChannel(stroke.sampleTimeOffsets, index, index * 4));
-    if (
-      x === undefined
-      || y === undefined
-      || !Number.isFinite(x)
-      || !Number.isFinite(y)
-      || !Number.isFinite(pressure)
-      || pressure < 0
-      || pressure > 1
-    ) {
-      throw new StudioInkMeshPreviewError(
-        "invalid-input",
-        `Studio live stroke sample ${index} has invalid position or pressure.`,
-      );
+    const tMs = Math.max(0, finiteChannel(stroke.sampleTimeOffsets, index, (index + timeIndexOffset) * 4));
+    if (x === undefined || y === undefined || !Number.isFinite(x) || !Number.isFinite(y)
+      || !Number.isFinite(pressure) || pressure < 0 || pressure > 1) {
+      throw new StudioInkMeshPreviewError("invalid-input", `Studio live stroke sample ${index} has invalid position or pressure.`);
     }
     result.push({
-      x,
-      y,
-      tMs,
-      pressure,
+      x, y, tMs, pressure,
       tiltRad: inkMeshTiltRadFromStudioLivePose(pose),
       orientationRad: inkMeshOrientationRadFromStudioLivePose(pose),
     });
@@ -1061,6 +1038,7 @@ export class StudioInkMeshLivePreviewRuntime {
   private authoritativeSession: InProgressInkStroke | null = null;
   private authoritativeReplica = createEmptyInkStrokeMeshReplica();
   private authoritativeInputs: InkMeshInputPoint[] = [];
+  private readonly predictedInputsScratch: InkMeshInputPoint[] = [];
   private activeStrokeId: string | null = null;
   private activeParams: InkMeshBrushParams | null = null;
   private consumedAuthoritativePoints = 0;
@@ -1244,62 +1222,59 @@ export class StudioInkMeshLivePreviewRuntime {
   }
 
   previewPredicted(
-    stroke: StudioInkMeshStrokeLike,
-    authoritativePointCount: number,
-    pressures?: readonly number[],
+    stroke: StudioInkMeshStrokeLike, authoritativePointCount: number,
+    pressures?: readonly number[], compactPredictionStartSampleIndex?: number,
   ): StudioInkMeshLiveReceipt {
     const prepared = this.prepared;
-    if (
-      !prepared
-      || !this.authoritativeSession
-      || this.activeStrokeId !== stroke.id
-    ) return { status: "inactive" };
+    if (!prepared || !this.authoritativeSession || this.activeStrokeId !== stroke.id) return { status: "inactive" };
     try {
       const count = pointCount(stroke);
-      if (
-        authoritativePointCount !== this.consumedAuthoritativePoints
-        || count <= authoritativePointCount
-      ) {
-        throw new StudioInkMeshPreviewError(
-          "predicted-prefix-mismatch",
-          "Predicted Google Ink tail does not start at the current authoritative sample count.",
-        );
+      if (authoritativePointCount !== this.consumedAuthoritativePoints) {
+        throw new StudioInkMeshPreviewError("predicted-prefix-mismatch", "Predicted Google Ink tail does not start at the current authoritative sample count.");
       }
-      const inputs = strokeInputPoints(stroke, pressures, 0, count);
-      for (let index = 0; index < authoritativePointCount; index += 1) {
-        const expected = this.authoritativeInputs[index];
-        const actual = inputs[index];
-        if (!expected || !actual || !inputPointEqual(expected, actual)) {
-          throw new StudioInkMeshPreviewError(
-            "predicted-prefix-mismatch",
-            `Predicted Google Ink tail modified authoritative sample ${index}.`,
-          );
+      let inputs: InkMeshInputPoint[];
+      let predictedTailCount = 0;
+      if (compactPredictionStartSampleIndex !== undefined) {
+        if (!Number.isSafeInteger(compactPredictionStartSampleIndex) || compactPredictionStartSampleIndex < 1 || compactPredictionStartSampleIndex >= count) {
+          throw new StudioInkMeshPreviewError("predicted-prefix-mismatch", "Predicted Google Ink tail does not start at the current authoritative sample count.");
         }
+        const anchorIndex = compactPredictionStartSampleIndex - 1;
+        const expectedAnchor = this.authoritativeInputs[authoritativePointCount - 1];
+        const expectedOrigin = this.authoritativeInputs[0];
+        if (!expectedOrigin || !expectedAnchor || stroke.points[0] !== expectedOrigin.x || stroke.points[1] !== expectedOrigin.y
+          || stroke.points[anchorIndex * 2] !== expectedAnchor.x || stroke.points[anchorIndex * 2 + 1] !== expectedAnchor.y) {
+          throw new StudioInkMeshPreviewError("predicted-prefix-mismatch", "Predicted Google Ink tail modified authoritative sample anchor.");
+        }
+        const tailInputs = strokeInputPoints(stroke, pressures, compactPredictionStartSampleIndex, count, authoritativePointCount - compactPredictionStartSampleIndex);
+        predictedTailCount = tailInputs.length;
+        const scratch = this.predictedInputsScratch;
+        scratch.length = 0;
+        for (let i = 0; i < authoritativePointCount; i += 1) scratch.push(this.authoritativeInputs[i]!);
+        for (let i = 0; i < tailInputs.length; i += 1) scratch.push(tailInputs[i]!);
+        inputs = scratch;
+      } else {
+        if (count <= authoritativePointCount) {
+          throw new StudioInkMeshPreviewError("predicted-prefix-mismatch", "Predicted Google Ink tail does not start at the current authoritative sample count.");
+        }
+        inputs = strokeInputPoints(stroke, pressures, 0, count);
+        for (let index = 0; index < authoritativePointCount; index += 1) {
+          const expected = this.authoritativeInputs[index];
+          const actual = inputs[index];
+          if (!expected || !actual || !inputPointEqual(expected, actual)) {
+            throw new StudioInkMeshPreviewError("predicted-prefix-mismatch", `Predicted Google Ink tail modified authoritative sample ${index}.`);
+          }
+        }
+        predictedTailCount = count - authoritativePointCount;
       }
-      const predictedMesh = prepared.generator.generateInkStrokeMesh(
-        inputs,
-        this.activeParams ?? undefined,
-      );
+      const predictedMesh = prepared.generator.generateInkStrokeMesh(inputs, this.activeParams ?? undefined);
       validateMeshAdmission(predictedMesh);
-      const retainedTriangleCount = firstChangedTriangle(
-        this.authoritativeReplica,
-        predictedMesh,
-      );
-      const delta = createStudioInkMeshReplacementDelta(
-        prepared.sink.replica,
-        predictedMesh,
-        this.consumedAuthoritativePoints,
-      );
+      const retainedTriangleCount = firstChangedTriangle(this.authoritativeReplica, predictedMesh);
+      const delta = createStudioInkMeshReplacementDelta(prepared.sink.replica, predictedMesh, this.consumedAuthoritativePoints);
       const gpu = prepared.sink.apply(delta, retainedTriangleCount);
-      this.predictedPointCount = count - authoritativePointCount;
+      this.predictedPointCount = predictedTailCount;
       return {
-        status: "rendered",
-        strokeId: stroke.id,
-        authoritativePointCount,
-        predictedPointCount: this.predictedPointCount,
-        retainedTriangleCount,
-        revision: gpu.revision,
-        gpu,
+        status: "rendered", strokeId: stroke.id, authoritativePointCount,
+        predictedPointCount: this.predictedPointCount, retainedTriangleCount, revision: gpu.revision, gpu,
       };
     } catch (error) {
       return this.fail(errorCode(error), error instanceof Error ? error.message : String(error));
@@ -1370,24 +1345,16 @@ export class StudioInkMeshLivePreviewRuntime {
   }
 
   private appendAuthoritative(
-    stroke: StudioInkMeshStrokeLike,
-    pressures: readonly number[] | undefined,
-    startIndex: number,
-    endIndex: number,
+    stroke: StudioInkMeshStrokeLike, pressures: readonly number[] | undefined,
+    startIndex: number, endIndex: number,
   ): void {
     const session = this.authoritativeSession;
-    if (!session) {
-      throw new StudioInkMeshPreviewError(
-        "runtime-error",
-        "Google Ink authoritative session is missing.",
-      );
-    }
+    if (!session) throw new StudioInkMeshPreviewError("runtime-error", "Google Ink authoritative session is missing.");
     const suffix = strokeInputPoints(stroke, pressures, startIndex, endIndex);
     const batchSize = 512;
     for (let offset = 0; offset < suffix.length; offset += batchSize) {
       const batch = suffix.slice(offset, offset + batchSize);
-      const delta = session.append(batch);
-      this.authoritativeReplica = applyInkStrokeMeshDelta(this.authoritativeReplica, delta);
+      this.authoritativeReplica = applyInkStrokeMeshDelta(this.authoritativeReplica, session.append(batch));
       validateMeshAdmission(this.authoritativeReplica);
       this.authoritativeInputs.push(...batch);
     }

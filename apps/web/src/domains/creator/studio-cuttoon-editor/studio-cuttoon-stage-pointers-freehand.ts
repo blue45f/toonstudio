@@ -247,6 +247,7 @@ export function bindStudioCuttoonStagePointersFreehand(
   const {
     drawMode,
     drawingFixedRateFilterRef,
+    drawingFixedRateOwnedPointsRef,
     drawingImmediateBatchMutationRef,
     drawingImmediateCausalInputRef,
     drawingInkTimeOriginRef,
@@ -291,6 +292,8 @@ export function bindStudioCuttoonStagePointersFreehand(
     scheduleLiveDrawPressure,
     vanishingPoints,
   } = h;
+  const localOwnedDraftPointsRef: { current: number[] | null } = { current: null };
+  const ownedDraftPointsRef = drawingFixedRateOwnedPointsRef ?? localOwnedDraftPointsRef;
   const appendFixedRateStrokeSamples: StudioCuttoonStagePointersApi["appendFixedRateStrokeSamples"] = (...args) => api.appendFixedRateStrokeSamples(...args);
   const applyStrokeObjectSnapToPoint: StudioCuttoonStagePointersApi["applyStrokeObjectSnapToPoint"] = (x, y, options) => api.applyStrokeObjectSnapToPoint(x, y, options);
   const snapPointToAdvancedRuler: StudioCuttoonStagePointersApi["snapPointToAdvancedRuler"] = (...args) => api.snapPointToAdvancedRuler(...args);
@@ -766,24 +769,14 @@ export function bindStudioCuttoonStagePointersFreehand(
         sourceTimeMilliseconds: pointerSample.timeStamp,
       },
     );
-    // 정렬 복사와 꼬리 추가를 한 번의 순회로 합친다. Array.from + spread 는 같은 값을 두 번
-    // 훑어 포인트당 ~2n 이었다. 값·순서·길이는 정의상 동일하고(index 0..previousPointCount-1 을
-    // 같은 `values?.[index] ?? 0` 로 채운 뒤 value 하나를 붙임) 새 배열을 만드는 불변 규약도 그대로다.
-    const appendStylusValue = (values: number[] | undefined, value: number): number[] => {
-      const aligned: number[] = [];
-      for (let index = 0; index < previousPointCount; index += 1) {
-        aligned.push(values?.[index] ?? 0);
-      }
-      aligned.push(value);
-      return aligned;
-    };
     const appendMutableStylusValue = (
       values: number[] | undefined,
-      value: number
+      value: number,
+      fallback = 0,
     ): number[] => {
       const aligned = values ?? [];
       if (aligned.length > previousPointCount) aligned.length = previousPointCount;
-      while (aligned.length < previousPointCount) aligned.push(0);
+      while (aligned.length < previousPointCount) aligned.push(fallback);
       aligned.push(value);
       return aligned;
     };
@@ -877,50 +870,53 @@ export function bindStudioCuttoonStagePointersFreehand(
       ) scheduleDraft(current);
       return;
     }
+    const ownsDraftArrays = !drawingPredictionPreviewRef.current
+      && current.points === ownedDraftPointsRef.current;
+    const appendDraftChannel = (
+      values: number[] | undefined,
+      value: number,
+      fallback = 0,
+    ): number[] => {
+      if (ownsDraftArrays && values) return appendMutableStylusValue(values, value, fallback);
+      const aligned: number[] = [];
+      for (let index = 0; index < previousPointCount; index += 1) aligned.push(values?.[index] ?? fallback);
+      aligned.push(value);
+      return aligned;
+    };
+    const nextPoints = ownsDraftArrays
+      ? (current.points.push(targetX, targetY), current.points)
+      : [...current.points, targetX, targetY];
+    const nextPressures = current.pressures
+      ? appendDraftChannel(current.pressures, pressure, studioInkFallbackPressure(current.pressureModel))
+      : [pressure];
     const next: DrawEl = {
       ...current,
-      points: [...current.points, targetX, targetY],
-      pressures: current.pressures ? [...current.pressures, pressure] : [pressure],
-      tiltXs: stylus ? appendStylusValue(current.tiltXs, stylus.tiltX) : current.tiltXs,
-      tiltYs: stylus ? appendStylusValue(current.tiltYs, stylus.tiltY) : current.tiltYs,
-      twists: stylus ? appendStylusValue(current.twists, stylus.twist) : current.twists,
-      speeds: captureMotionChannels
-        ? appendStylusValue(current.speeds, velocitySample.speed)
-        : current.speeds,
+      points: nextPoints,
+      pressures: nextPressures,
+      tiltXs: stylus ? appendDraftChannel(current.tiltXs, stylus.tiltX) : current.tiltXs,
+      tiltYs: stylus ? appendDraftChannel(current.tiltYs, stylus.tiltY) : current.tiltYs,
+      twists: stylus ? appendDraftChannel(current.twists, stylus.twist) : current.twists,
+      speeds: captureMotionChannels ? appendDraftChannel(current.speeds, velocitySample.speed) : current.speeds,
       tangentialPressures: captureMotionChannels
-        ? appendStylusValue(current.tangentialPressures, tangentialPressure)
+        ? appendDraftChannel(current.tangentialPressures, tangentialPressure)
         : current.tangentialPressures,
       altitudeAngles: captureExtendedInkSensorChannels
-        ? appendStylusValue(
-            current.altitudeAngles,
-            persistedPointerChannels.altitudeAngle,
-          )
+        ? appendDraftChannel(current.altitudeAngles, persistedPointerChannels.altitudeAngle)
         : current.altitudeAngles,
       azimuthAngles: captureExtendedInkSensorChannels
-        ? appendStylusValue(
-            current.azimuthAngles,
-            persistedPointerChannels.azimuthAngle,
-          )
+        ? appendDraftChannel(current.azimuthAngles, persistedPointerChannels.azimuthAngle)
         : current.azimuthAngles,
       contactWidths: captureExtendedInkSensorChannels
-        ? appendStylusValue(
-            current.contactWidths,
-            persistedPointerChannels.contactWidth,
-          )
+        ? appendDraftChannel(current.contactWidths, persistedPointerChannels.contactWidth)
         : current.contactWidths,
       contactHeights: captureExtendedInkSensorChannels
-        ? appendStylusValue(
-            current.contactHeights,
-            persistedPointerChannels.contactHeight,
-          )
+        ? appendDraftChannel(current.contactHeights, persistedPointerChannels.contactHeight)
         : current.contactHeights,
       sampleTimeOffsets: captureExtendedInkSensorChannels
-        ? appendStylusValue(
-            current.sampleTimeOffsets,
-            persistedPointerChannels.timeOffsetMilliseconds,
-          )
+        ? appendDraftChannel(current.sampleTimeOffsets, persistedPointerChannels.timeOffsetMilliseconds)
         : current.sampleTimeOffsets,
     };
+    if (!drawingPredictionPreviewRef.current) ownedDraftPointsRef.current = nextPoints;
     drawingRef.current = next;
     if (!drawingPredictionPreviewRef.current) scheduleDraft(next);
   }

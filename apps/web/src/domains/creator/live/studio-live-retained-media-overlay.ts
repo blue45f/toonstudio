@@ -13,10 +13,17 @@ import {
   studioBrushAliasEffectiveDiameter,
 } from "../brush/studio-brush-alias-profile";
 import {
-  resolveStudioRetainedCalligraphyRenderInput,
-  resolveStudioRetainedEraserRenderInput,
+  advanceStudioRetainedFinitePoints,
+  createStudioRetainedPointStreamCursor,
+  expandStudioDocBounds,
+  resolveStudioRetainedCalligraphyRenderInputIncremental,
+  resolveStudioRetainedEraserRenderInputIncremental,
   resolveStudioRetainedHighlighterTapInput,
-  resolveStudioRetainedPencilRenderInput,
+  resolveStudioRetainedPencilRenderInputIncremental,
+  sameStudioNumberPrefix,
+  sameStudioNumberSeries,
+  syncCopiedNumberSeries,
+  type StudioRetainedPointStreamCursor,
 } from "../brush/studio-brush-antigrid-parity";
 import { resolveStudioBrushRuntimeProgramSet } from "../brush/studio-brush-composition-runtime";
 import { resolveStudioCalligraphyRenderTip } from "../brush/studio-calligraphy-nib-profile";
@@ -32,8 +39,8 @@ import {
 } from "../brush/studio-oil-ribbon-carrier";
 import {
   STUDIO_PENCIL_RIBBON_ALPHA_BUCKET_COUNT,
+  appendStudioPencilAliasPassPointsSuffix,
   studioPencilAliasPasses,
-  studioPencilAliasPassPoints,
   studioPencilRibbonAlphaBucket,
 } from "../brush/studio-pencil-alias-passes";
 import { isStudioBoundedFlowPaintModelCompatible } from "../brush/studio-stroke-paint-model";
@@ -169,93 +176,21 @@ function finiteCoordinate(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
-function pairsFromElement(element: DrawEl): { x: number; y: number }[] {
-  const pairs: { x: number; y: number }[] = [];
-  const count = Math.floor(element.points.length / 2);
-  for (let index = 0; index < count; index += 1) {
-    const x = finiteCoordinate(element.points[index * 2]);
-    const y = finiteCoordinate(element.points[index * 2 + 1]);
-    if (x === null || y === null) break;
-    pairs.push({ x, y });
-  }
-  return pairs;
-}
-
-/**
- * Exact equality for the numeric series an oil bed is planned from.
- *
- * Length is checked first, so the growth case — the common one — costs a single comparison; the
- * full scan only runs when a same-length draft has to be told apart from the one already painted.
- */
-function sameNumberSeries(
-  next: readonly number[] | undefined,
-  previous: readonly number[] | null | undefined,
-): boolean {
-  // A stroke carrying no pressures at all (mouse input) has to be able to match a previous paint
-  // that also carried none; only an unpainted bed — a real series against `null` — differs.
-  if (next === undefined) return previous === undefined || previous === null;
-  if (previous === undefined || previous === null) return false;
-  if (next.length !== previous.length) return false;
-  for (let index = 0; index < next.length; index += 1) {
-    if (!Object.is(next[index], previous[index])) return false;
-  }
-  return true;
-}
-
-function flatPairs(pairs: readonly { x: number; y: number }[]): number[] {
-  const points: number[] = [];
-  for (const pair of pairs) points.push(pair.x, pair.y);
-  return points;
-}
-
-/**
- * `pairsFromElement` + `flatPairs` without the intermediate object array: the oil hot path ran
- * both on every pointer frame, allocating O(N) `{x,y}` objects per frame over one drag. Same
- * finite-validation semantics — stop at the first non-finite coordinate.
- */
-function flatFinitePoints(element: DrawEl): number[] {
-  const points: number[] = [];
-  const count = Math.floor(element.points.length / 2);
-  for (let index = 0; index < count; index += 1) {
-    const x = element.points[index * 2];
-    const y = element.points[index * 2 + 1];
-    if (!Number.isFinite(x) || !Number.isFinite(y)) break;
-    points.push(x, y);
-  }
-  return points;
-}
-
-/** 플래너가 접두를 바꿀 수도 있으므로 실제 대브의 좌표·반경으로 혼색한다. */
 function oilRadiusMean(dabs: readonly { radiusY: number }[]): number {
-  return Math.max(1, dabs.reduce((sum, dab) => sum + dab.radiusY, 0) / Math.max(1, dabs.length));
+  let sum = 0;
+  for (const dab of dabs) sum += dab.radiusY;
+  return Math.max(1, sum / Math.max(1, dabs.length));
 }
 
-function oilDabPoints( dabs: readonly { x: number; y: number }[]): readonly { x: number; y: number }[] {
-  return dabs.map(({ x, y }) => ({ x, y }));
+function oilMaxPaddingRadius(dabs: readonly { radiusX: number; radiusY: number }[], minRadius: number): number {
+  let max = minRadius;
+  for (const dab of dabs) {
+    if (dab.radiusX > max) max = dab.radiusX;
+    if (dab.radiusY > max) max = dab.radiusY;
+  }
+  return max;
 }
 
-/**
- * How much of the pointer's own time an oil bed may spend rebuilding itself.
- *
- * A long oil stroke's replan costs tens of milliseconds, and the overlay used to stop repainting
- * altogether once the bed saturated — which froze the stroke's tip on screen, because the lattice
- * pins its last station to the last source point. A fixed sample stride cannot bound that either:
- * how far the tip falls behind depends on how fast the cursor is moving and how long the rebuild
- * takes on this machine, neither of which a constant knows.
- *
- * The bound is the rebuild's OWN measured cost — after a repaint that took `t`, the next one waits
- * `t * (DIVISOR - 1)`, so the bed never occupies more than `1 / DIVISOR` of the pointer's time no
- * matter what it costs here. A fast machine repaints often and stays glued to the cursor; a slow
- * one repaints less but still follows it, and neither can be starved.
- *
- * This is measured on every oil repaint rather than only on a saturated bed. Keying it to the dab
- * count made the count a stand-in for "expensive", and that stand-in does not survive contact with
- * the capped spacing ladder: a capped bed now lands inside a band below `FX_OIL_DAB_CAP` instead of
- * exactly on it, so the budget silently stopped engaging on precisely the strokes it was written
- * for. The cost is the thing the budget cares about and the overlay already times it, so it reads
- * that instead of guessing from a proxy. A cheap repaint yields a cooldown of its own small size,
- * which is no deferral in practice.
- */
 const OIL_REPAINT_DUTY_DIVISOR = 3;
 
 interface ActiveRetainedStroke {
@@ -264,64 +199,27 @@ interface ActiveRetainedStroke {
   readonly kind: StudioLiveRetainedMediaKind;
   element: DrawEl;
   paintedDabs: number;
-  /**
-   * Oil paints actually issued for this stroke.
-   *
-   * `paintedDabs` cannot answer "did this append change the canvas?" once the bed saturates
-   * `FX_OIL_DAB_CAP` — the count is pinned at 4096 while every station keeps moving — so the
-   * append result was reporting `noop` for repaints that really happened. This advances on every
-   * oil paint and is what the append result reads. Non-oil kinds leave it at 0.
-   */
   paintedOilPasses: number;
-  /**
-   * The exact inputs the painted oil bed was planned from, or null before the first paint.
-   *
-   * A cheaper fingerprint does not work here. Counting samples cannot see an authoritative draft
-   * that REPLACES a predicted one of the same length, and adding the endpoint still misses a
-   * correction to the interior — both leave retracted predicted pixels on screen. Comparing the
-   * inputs themselves is exact, and it is a numeric scan that only runs to completion when the
-   * lengths match, against a plan that costs tens of milliseconds.
-   */
-  paintedOilPoints: readonly number[] | null;
-  paintedOilPressures: readonly number[] | null;
-  /** Wall clock and duration of the last oil repaint, for the duty budget above. */
+  paintedOilCoordCount: number;
+  paintedOilPressures: number[] | null;
   lastOilRepaintAt: number;
   lastOilRepaintMs: number;
   paintedPencilMarks: number;
   paintedSourceSegments: number;
-  /**
-   * Per-stroke oil dab cache. Present only for the live in-progress stroke: settled replays build
-   * a throwaway `ActiveRetainedStroke` and pass `null`, which routes them through the plain
-   * `planOilBrushDabs` exactly as before.
-   */
   oilPlanner: FxOilDabPlanner | null;
-  /**
-   * Per-stroke carrier planner, paired with `oilPlanner`. Present only for the live in-progress
-   * stroke; settled replays pass `null` and route through the batch `planStudioOilRibbonCarrier`
-   * exactly as before. The plan is byte-identical either way — see
-   * `StudioOilRibbonCarrierPlanner`.
-   */
   oilCarrierPlanner: StudioOilRibbonCarrierPlanner | null;
-  /**
-   * Per-stroke incremental highlighter planners (fx pressure path + wash ribbon), created lazily
-   * on first paint. A live append then pays only for new samples; settled replays build throwaway
-   * actives whose fresh builder pair reproduces the batch plan in one cold append, so replay
-   * output stays batch-identical.
-   */
+  oilSourceCursor?: StudioRetainedPointStreamCursor;
+  sourceCursor?: StudioRetainedPointStreamCursor;
+  pencilJitterPoints?: number[][];
   fxPressurePathBuilder?: StudioIncrementalFxPressurePathBuilder;
   highlighterWashBuilder?: StudioIncrementalHighlighterWashRibbonBuilder;
-  /**
-   * Per-stroke incremental calligraphy segment state. Created lazily on the first multi-point
-   * paint; settled replays build a throwaway `ActiveRetainedStroke`, so each replay starts its
-   * own builder and pays one full O(n) build instead of per-move ones.
-   */
+  highlighterCoverageCanvas?: HTMLCanvasElement | null;
+  highlighterCoverageContext?: CanvasRenderingContext2D | null;
+  highlighterPaintedRunRefs?: WeakSet<object>;
+  highlighterDocBounds?: [number, number, number, number] | null;
+  highlighterLastAlpha?: number;
   calligraphySegments?: StudioIncrementalCalligraphySegmentBuilder;
-  /**
-   * One incremental pressure-curve builder per pencil alias pass — same lifecycle as
-   * `calligraphySegments`. A pass owns its own jittered polyline, so it needs its own builder.
-   */
   pencilCurves?: StudioIncrementalRetainedMediaCurveBuilder[];
-  /** Own the already-issued geometry once; no growing DrawEl snapshots or bitmap per stroke. */
   pencilProgram?: StudioLivePencilPaintCommand[];
 }
 
@@ -388,6 +286,11 @@ export class StudioLiveRetainedMediaOverlayRenderer {
   } | null): void {
     this.clearCapRepaintWake();
     this.oilUnderlay.reset();
+    releaseStudioLiveOverlayCanvas(this.active?.highlighterCoverageCanvas ?? null);
+    if (this.active) {
+      this.active.highlighterCoverageCanvas = null;
+      this.active.highlighterCoverageContext = null;
+    }
     this.invalidateRetainedRedoPixelSnapshot();
     const nextActiveCanvas = canvases?.activeCanvas ?? null;
     const nextSettledCanvas = canvases?.settledCanvas ?? null;
@@ -472,7 +375,7 @@ export class StudioLiveRetainedMediaOverlayRenderer {
       element,
       paintedDabs: 0,
       paintedOilPasses: 0,
-      paintedOilPoints: null,
+      paintedOilCoordCount: 0,
       paintedOilPressures: null,
       lastOilRepaintAt: 0,
       lastOilRepaintMs: 0,
@@ -546,7 +449,7 @@ export class StudioLiveRetainedMediaOverlayRenderer {
         element,
         paintedDabs: 0,
         paintedOilPasses: 0,
-        paintedOilPoints: null,
+        paintedOilCoordCount: 0,
         paintedOilPressures: null,
         lastOilRepaintAt: 0,
         lastOilRepaintMs: 0,
@@ -718,23 +621,11 @@ export class StudioLiveRetainedMediaOverlayRenderer {
     const context = this.prepared(target);
     if (!context) return false;
     try {
-      // Past the cap every append rebuilds all 4096 dabs, so the bed is held to a share of the
-      // pointer's time (see `OIL_CAP_REPAINT_DUTY_DIVISOR`). `finalizeOil` is pointer-up, which
-      // seals the active canvas into settled and so must never be deferred.
-      //
-      // This runs before the point copy below on purpose. A deferred event is decided from state
-      // alone — a counter and two timestamps — while `flatFinitePoints` walks and copies the whole
-      // accumulated history. Copying it for events that are about to be dropped would put an O(N)
-      // allocation on every pointer frame past the cap, quadratic over the drag, and it would sit
-      // outside the very budget this guard exists to enforce.
       const now = this.now();
       const cooldownRemaining = active.lastOilRepaintAt
         + active.lastOilRepaintMs * (OIL_REPAINT_DUTY_DIVISOR - 1)
         - now;
       if (target === this.activeContext && !finalizeOil && cooldownRemaining > 0) {
-        // Deferring the newest pointer event drops the only carrier of the new endpoint, so if the
-        // user then holds still nothing would ever ask again and the preview would sit detached
-        // from a stationary cursor. Wake ourselves when the budget is paid off instead.
         this.clearCapRepaintWake();
         this.capRepaintWake = this.scheduleWake(() => {
           this.capRepaintWake = null;
@@ -744,14 +635,13 @@ export class StudioLiveRetainedMediaOverlayRenderer {
       }
       this.clearCapRepaintWake();
 
-      const flatPoints = flatFinitePoints(element);
+      const oilCursor = active.oilSourceCursor ??= createStudioRetainedPointStreamCursor();
+      const prefixKept = advanceStudioRetainedFinitePoints(oilCursor, element.points, true);
+      const flatPoints = oilCursor.finitePoints;
       if (flatPoints.length === 0) return true;
-      // Nothing new arrived, so there is nothing to plan. Compared against the inputs themselves
-      // rather than the dab count — that count saturates at the cap and stops being evidence
-      // there — and checked here rather than after planning, because a plan whose result is
-      // discarded is pure cost.
-      const unchanged = sameNumberSeries(flatPoints, active.paintedOilPoints)
-        && sameNumberSeries(element.pressures, active.paintedOilPressures);
+      const unchanged = active.paintedOilPasses > 0 && prefixKept
+        && flatPoints.length === active.paintedOilCoordCount
+        && sameStudioNumberSeries(element.pressures, active.paintedOilPressures);
       if (target === this.activeContext && unchanged) return true;
 
       const brush = element.brush ?? "oil";
@@ -770,47 +660,50 @@ export class StudioLiveRetainedMediaOverlayRenderer {
         maxDabs: FX_OIL_DAB_CAP,
         ...studioOilFamilyPlanFields(brush),
       };
-      // Same values either way: the planner re-derives the station lattice and reuses only the
-      // prefix it has verified byte-equal, so a growing stroke stops rebuilding 4096 stations x
-      // 7-44 bristles per pointer move.
       const dabs = active.oilPlanner
         ? active.oilPlanner.plan(planInput)
         : planOilBrushDabs(planInput);
       if (dabs.length === 0) return true;
-      // There is no second "nothing changed" test here, and there must not be. This used to
-      // return early when the new plan had the same dab count as the painted one, which is not
-      // evidence of anything: the count saturates at `FX_OIL_DAB_CAP` while `sampleStations`
-      // keeps refitting the lattice across the whole arc (that is what froze a long stroke's tip
-      // on screen), and below the cap it is equally blind — a draft that corrects only pressures
-      // keeps every station, so the count is unchanged while the dabs are not, and the retracted
-      // pixels stayed on the canvas. The exact input comparison above already answers the
-      // question, before the plan rather than after it, so anything that reaches this line has
-      // inputs the canvas has not been painted from and is repainted.
       const radiusPx = oilRadiusMean(dabs);
-      if (target === this.activeContext) {
-        // 활성 픽셀을 다시 샘플링하지 않는다. 고정한 바닥에서 혼색을 재생한다.
-        clearStudioLiveOverlayCanvas(this.activeContext, this.activeCanvas);
-      }
-      const programs = studioOilRibbonProgramsForBrush(
+      const basePrograms = studioOilRibbonProgramsForBrush(
         brush,
         fxBrushSeedFromKey(element.id),
         runtimeEnginePrograms?.oil,
       );
-      // The dab bed is already prefix-stable across a pointer move (`FxOilDabPlanner`); the
-      // carrier was rebuilding its smoothed geometry, its stations and every bristle run on top
-      // of it regardless — measured 14.6 ms per move at a 2906-dab bed, against 9.2 ms once the
-      // settled prefix is kept. Same plan, so the painted pixels do not move.
+      // Use fixed-anchor banding and frozen rest-radius anchor during live draft appends so prior runs remain stable.
+      const programs = target === this.activeContext
+        ? {
+            ...basePrograms,
+            ...(basePrograms?.bristlePhysics?.enabled
+              ? {
+                  bristlePhysics: {
+                    ...basePrograms.bristlePhysics,
+                    restRadiusAnchor: "settled-prefix-v2" as const,
+                  },
+                }
+              : {}),
+            bristleBanding: "fixed-anchor-v2" as const,
+          }
+        : basePrograms;
+      const reusedDabs = active.oilPlanner?.reusedDabs ?? 0;
+      const canPatchDirtyTiles = target === this.activeContext && !finalizeOil && this.oilUnderlay.hasProvider()
+        && active.paintedOilPasses > 0 && prefixKept && reusedDabs > 16 && dabs.length >= reusedDabs
+        && sameStudioNumberPrefix(element.pressures, active.paintedOilPressures);
+      if (target === this.activeContext && !canPatchDirtyTiles) {
+        clearStudioLiveOverlayCanvas(this.activeContext, this.activeCanvas);
+      }
       const carrier = active.oilCarrierPlanner
         ? active.oilCarrierPlanner.plan(dabs, programs)
         : planStudioOilRibbonCarrier(dabs, programs);
       const paintInput = {
         carrier, stroke: element.stroke, opacity: element.opacity ?? 1,
-        points: oilDabPoints(dabs), radiusPx,
-        paddingRadiusPx: dabs.reduce((max, dab) => Math.max(max, dab.radiusX, dab.radiusY), radiusPx),
+        points: dabs, radiusPx,
+        paddingRadiusPx: oilMaxPaddingRadius(dabs, radiusPx),
       };
+      const dirtyPoints = canPatchDirtyTiles ? dabs.slice(Math.max(0, reusedDabs - 16)) : undefined;
       try {
         if (!this.surface || !this.oilUnderlay.paint(context, paintInput, element.id,
-          this.surface, this.settledCanvas, target === this.activeContext)) {
+          this.surface, this.settledCanvas, target === this.activeContext, dirtyPoints)) {
           paintStudioOilRibbonCarrier(context as unknown as StudioOilRibbonPaintContext,
             { ...paintInput, skipDestinationReadback: true });
         }
@@ -818,11 +711,8 @@ export class StudioLiveRetainedMediaOverlayRenderer {
       active.paintedDabs = dabs.length;
       if (target === this.activeContext) {
         active.paintedOilPasses += 1;
-        active.paintedOilPoints = flatPoints;
-        active.paintedOilPressures = element.pressures ? [...element.pressures] : null;
-        // Measured from the start, but the cooldown runs from the END of the paint: charging it
-        // from the start would hand back the paint's own duration and leave the bed taking half
-        // the interval instead of the documented share.
+        active.paintedOilCoordCount = flatPoints.length;
+        active.paintedOilPressures = syncCopiedNumberSeries(element.pressures, active.paintedOilPressures);
         const finishedAt = this.now();
         active.lastOilRepaintMs = finishedAt - now;
         active.lastOilRepaintAt = finishedAt;
@@ -838,7 +728,6 @@ export class StudioLiveRetainedMediaOverlayRenderer {
     active: ActiveRetainedStroke,
     element: DrawEl,
     target: CanvasRenderingContext2D | null,
-    /** Pointer-up. Only then is the tip's round cap final and safe to lay down once. */
     finalize = false,
   ): boolean {
     const context = this.prepared(target);
@@ -853,11 +742,10 @@ export class StudioLiveRetainedMediaOverlayRenderer {
         paintStudioLivePencilProgram(context, [command]);
         if (target === this.activeContext) (active.pencilProgram ??= []).push(command);
       };
-      const pencilInput = resolveStudioRetainedPencilRenderInput(element);
-      const { brush, width, points: pencilPoints, tension, canonicalPressures } = pencilInput;
+      const sourceCursor = active.sourceCursor ??= createStudioRetainedPointStreamCursor();
+      const pencilInput = resolveStudioRetainedPencilRenderInputIncremental(element, sourceCursor);
+      const { brush, width, points: pencilPoints, tension, canonicalPressures, changedFromCoord } = pencilInput;
       const profile = resolveStudioRetainedMediaPressureProfileId(brush) ?? "pencil";
-      // 이동한 획은 다시 탭이 될 수 없으므로(점은 append 전용), 선분을 이미 칠했다면 탭
-      // 판정의 전점 스캔 O(n)을 건너뛴다 — 판정 결과는 그 경우 항상 null이다.
       const tap = active.paintedSourceSegments === 0
         ? planStudioRetainedMediaTapDab(
             pencilPoints,
@@ -879,10 +767,6 @@ export class StudioLiveRetainedMediaOverlayRenderer {
           const radius = liveDraft
             ? studioLiveVisibleTapDocumentRadius(documentRadius, scale)
             : documentRadius;
-          // The committed tap is a <Group opacity={element}> over a <KCircle opacity={material}>
-          // and Konva multiplies the two, so the clamp sees the material term alone. Clamping
-          // the product instead let a heavy-pressure tap (response above 1) paint darker live
-          // than it commits whenever the element is translucent.
           issue({
             kind: "circle", x: tap.x, y: tap.y, radius, color: element.stroke,
             alpha: (element.opacity ?? 1)
@@ -895,22 +779,14 @@ export class StudioLiveRetainedMediaOverlayRenderer {
       if (tap) return true;
       if (target === this.activeContext
         && active.paintedSourceSegments === 0 && active.paintedPencilMarks > 0) {
-        // Pointerdown's visibility hint is not pigment. Retire it once travel begins,
-        // otherwise it survives every append and disappears only on document replay.
         clearStudioLiveOverlayCanvas(this.activeContext, this.activeCanvas);
         active.pencilProgram = [];
         active.paintedPencilMarks = 0;
       }
 
-      // 증분 곡선 빌더 + suffix 리본: 매 이동 전체 곡선·리본을 다시 세우던 O(n)/이동을 새 점
-      // 수에만 비례하게 만든다. 리본은 이미 칠한 선분 경계부터의 suffix만 계획한다 — 아래
-      // 셀 필터·start 캡 스킵과 같은 경계 규약이라 칠해지는 픽셀은 종전과 같다.
-      // 커밋 렌더러와 같은 별칭 패스를 돈다. 예전에는 여기서 패스를 무시하고 기본 폭 리본
-      // 하나만 칠했고, 그래서 화가가 그리는 동안 본 것과 손을 뗀 결과가 달랐다 — 측면 음영은
-      // 라이브에서 평범한 연필이었다가 릴리스에서 넓고 옅은 치마가 생겼다(실측 14px→24px,
-      // 농도 95→32). 패스 목록과 지터는 studio-pencil-alias-passes 가 두 렌더러에 공급한다.
       const passes = studioPencilAliasPasses(brush);
       const curves = active.pencilCurves ??= [];
+      const passJitter = active.pencilJitterPoints ??= [];
       const startSegment = active.paintedSourceSegments === 0
         ? 0
         : Math.max(0, active.paintedSourceSegments - 1);
@@ -920,10 +796,13 @@ export class StudioLiveRetainedMediaOverlayRenderer {
             profile,
             { tension, minimumDiameterRatio: element.materialMinimumDiameterRatio },
           );
-        const passCurve = builder.append(
-          studioPencilAliasPassPoints(pencilPoints, pass.jitterRadius),
-          canonicalPressures,
+        const jittered = appendStudioPencilAliasPassPointsSuffix(
+          pencilPoints,
+          pass.jitterRadius,
+          passJitter[passIndex] ??= [],
+          changedFromCoord,
         );
+        const passCurve = builder.append(jittered, canonicalPressures);
         return {
           pass,
           curve: passCurve,
@@ -936,9 +815,6 @@ export class StudioLiveRetainedMediaOverlayRenderer {
         };
       });
       const curve = passPlans[0]!.curve;
-      // 커밋 렌더러와 같은 알파 사다리로 묶어 **버킷당 한 번** 칠한다. 셀을 하나씩 칠하면
-      // 겹치는 셀끼리 다시 합성돼 라이브가 커밋보다 진해졌다(실측: 같은 커버리지에서 농도
-      // 88.1 vs 71.7). 한 번의 fill 안에서 겹침은 합집합이다.
       const buckets = new Map<number, number[]>();
       const collectMark = (
         points: readonly number[],
@@ -947,10 +823,6 @@ export class StudioLiveRetainedMediaOverlayRenderer {
         passOpacityScale: number,
       ) => {
         if (points.length < 6) return;
-        // Bucket the material term alone. The committed renderer (StudioDrawNode) quantizes
-        // pass × pressure response and lets Konva apply the element opacity through the Shape's
-        // globalAlpha afterwards. Folding the opacity in first moved every cell to a different
-        // rung and, at low opacity, rounded a translucent skirt's cells into the empty bucket.
         const alpha = Math.min(1, passOpacityScale * Math.sqrt(opacityScale * flowScale));
         const rung = studioPencilRibbonAlphaBucket(alpha);
         if (rung === 0) return;
@@ -977,10 +849,6 @@ export class StudioLiveRetainedMediaOverlayRenderer {
       context.fillStyle = element.stroke;
       context.strokeStyle = element.stroke;
       const inherited = context.globalAlpha;
-      // 계획은 startSegment(이미 칠한 마지막 구간)부터 세워 조인 연속성을 얻지만, 칠하기는
-      // **아직 칠하지 않은 구간만** 한다. 예전에는 경계 구간을 매 프레임 다시 칠해서 그 구간의
-      // 알파가 1-(1-a)^2 로 쌓였고, 그래서 라이브가 커밋보다 진하고 두꺼웠다(실측: 연필 라이브
-      // 2911px/86.3 vs 커밋 2298px/70.0). 한 셀은 정확히 한 번만 칠한다.
       const paintFromSegment = active.paintedSourceSegments;
       let paintedCells = 0;
       for (const { pass, ribbon } of passPlans) {
@@ -993,25 +861,13 @@ export class StudioLiveRetainedMediaOverlayRenderer {
           }
           for (const cap of run.caps) {
             if (cap.role === "start" && active.paintedSourceSegments > 0) continue;
-            // 끝 캡은 손을 뗄 때 한 번만. 그리는 동안 매 프레임 찍으면 자라나는 팁마다 캡이
-            // 하나씩 남아 경로 전체에 알파가 겹겹이 쌓였다 — 라이브가 커밋보다 진해 보이던
-            // 나머지 절반이다. 움직이는 팁의 뭉툭한 끝은 다음 프레임이 곧 덮는다.
             if (cap.role === "end" && !finalize) continue;
             collectMark(cap.points, cap.opacityScale, cap.flowScale, pass.opacityScale);
           }
         }
-        // Soft-edge shells share alpha rungs but are distinct pigment layers: the committed
-        // renderer opens a fresh ladder per pass, so union only WITHIN a pass. Unioning the
-        // shells together erased the graded shading a skirt exists to add.
         flushBuckets(inherited);
         paintedCells = Math.max(paintedCells, passCells);
       }
-      // 원시 꼬리 폴리라인: 검증된 점 개수는 곡선 빌더가 이미 알고 있으므로(sourcePointCount)
-      // 점 배열을 다시 스캔하지 않고 suffix 인덱스만 직접 읽는다.
-      // 꼬리 폴리라인은 **곡선이 아직 세그먼트로 만들지 못한 원시 점들만** 잇는다. 예전에는
-      // 이미 칠한 구간 번호부터 이었는데, 그 구간들은 방금 리본이 칠한 자리와 같아서 매
-      // 프레임 같은 자리에 전체 알파의 선을 한 번 더 그었다 — 라이브가 커밋보다 진하고
-      // 두꺼워 보인 주된 이유다(실측: 연필 라이브 2911px/86.2 vs 커밋 2370px/71.0).
       const validPointCount = curve.sourcePointCount;
       if (validPointCount >= 2) {
         const from = Math.min(
@@ -1047,7 +903,8 @@ export class StudioLiveRetainedMediaOverlayRenderer {
     const context = this.prepared(target);
     if (!context) return false;
     try {
-      const calInput = resolveStudioRetainedCalligraphyRenderInput(element);
+      const sourceCursor = active.sourceCursor ??= createStudioRetainedPointStreamCursor();
+      const calInput = resolveStudioRetainedCalligraphyRenderInputIncremental(element, sourceCursor);
       const rawPointCount = Math.floor(calInput.points.length / 2);
       if (rawPointCount === 0) return true;
       const firstX = calInput.points[0]!;
@@ -1123,23 +980,26 @@ export class StudioLiveRetainedMediaOverlayRenderer {
     const context = this.prepared(ontoSettled ? this.settledContext : target);
     if (!context) return false;
     try {
-      const pairs = pairsFromElement(element);
-      if (pairs.length === 0) return true;
+      const hCursor = active.sourceCursor ??= createStudioRetainedPointStreamCursor();
+      advanceStudioRetainedFinitePoints(hCursor, element.points, true);
+      const hPoints = hCursor.finitePoints;
+      const pairCount = hPoints.length / 2;
+      if (pairCount === 0) return true;
       const brush = element.brush ?? "highlighter";
       const width = studioBrushAliasEffectiveDiameter(brush, Math.max(1, element.strokeWidth));
       const brushId = resolveStudioHighlighterWashBrushId(brush);
-      if (target === this.activeContext) {
-        clearStudioLiveOverlayCanvas(this.activeContext, this.activeCanvas);
-      }
       const composite = ontoSettled ? "multiply" : "source-over";
       context.globalCompositeOperation = composite;
       context.fillStyle = element.stroke;
-      if (pairs.length === 1) {
+      if (pairCount === 1) {
+        if (target === this.activeContext) {
+          clearStudioLiveOverlayCanvas(this.activeContext, this.activeCanvas);
+        }
         const tapInput = resolveStudioRetainedHighlighterTapInput(element, width);
         const tap = planStudioHighlighterWashTap({
           brushId,
-          x: pairs[0]!.x,
-          y: pairs[0]!.y,
+          x: hPoints[0]!,
+          y: hPoints[1]!,
           width: tapInput.tapWidth,
           opacityScale: tapInput.opacityScale,
         });
@@ -1152,15 +1012,15 @@ export class StudioLiveRetainedMediaOverlayRenderer {
         this.markSettledPaint(active, context);
         return true;
       }
-      const renderPath = resolveStudioFreehandRenderPath(flatPairs(pairs), {
-        sampleSpacing: element.sampleSpacing,
-        acceptedTension: 0.35,
-        legacyMinDistance: strokeRenderDistance(element.sampleSpacing),
-        legacyTension: 0.35,
-      });
-      // 획별 증분 빌더 쌍: 압력 경로와 워시 리본이 안정 prefix 를 유지해 append 가 새 표본
-      // 수에만 비례한다(장획 게이트 family:highlighter). 콜드 1회 append 는 배치 플랜과 바이트
-      // 동일하므로 settled 리플레이의 일회용 active 도 같은 경로를 그대로 쓴다.
+      const accepted = typeof element.sampleSpacing === "number" && Number.isFinite(element.sampleSpacing);
+      const renderPath = accepted
+        ? { points: hPoints, tension: 0.35 }
+        : resolveStudioFreehandRenderPath(hPoints, {
+            sampleSpacing: element.sampleSpacing,
+            acceptedTension: 0.35,
+            legacyMinDistance: strokeRenderDistance(element.sampleSpacing),
+            legacyTension: 0.35,
+          });
       const fxBuilder = active.fxPressurePathBuilder
         ??= createStudioIncrementalFxPressurePathBuilder();
       const washBuilder = active.highlighterWashBuilder
@@ -1179,17 +1039,110 @@ export class StudioLiveRetainedMediaOverlayRenderer {
         fxBuilder.generation(),
       );
       const washAlpha = Math.min(1, (element.opacity ?? 1) * wash.opacityScale);
-      context.globalAlpha = washAlpha;
-      context.beginPath();
-      traceStudioHighlighterWashPlan(context, wash);
-      context.fill();
-      if (wash.detailRuns.length > 0) {
-        context.globalAlpha = washAlpha * wash.detailOpacityScale;
+      const canUseCoverage = target === this.activeContext
+        && this.activeCanvas !== null
+        && typeof document !== "undefined"
+        && typeof HTMLCanvasElement !== "undefined"
+        && this.activeCanvas instanceof HTMLCanvasElement;
+      if (canUseCoverage && this.surface && this.activeCanvas) {
+        const { width: cw, height: ch } = this.activeCanvas;
+        let covCanvas = active.highlighterCoverageCanvas;
+        let covCtx = active.highlighterCoverageContext;
+        if (!covCanvas || !covCtx || covCanvas.width !== cw || covCanvas.height !== ch) {
+          releaseStudioLiveOverlayCanvas(covCanvas ?? null);
+          covCanvas = document.createElement("canvas");
+          covCanvas.width = cw;
+          covCanvas.height = ch;
+          covCtx = acquireStudioLowLatencyCanvas2dContext(covCanvas);
+          active.highlighterCoverageCanvas = covCanvas;
+          active.highlighterCoverageContext = covCtx;
+          active.highlighterPaintedRunRefs = new WeakSet();
+          active.highlighterDocBounds = null;
+          active.highlighterLastAlpha = -1;
+        }
+        const paintedRuns = active.highlighterPaintedRunRefs ??= new WeakSet();
+        let dirtyDocBounds: [number, number, number, number] | null = null;
+        if (covCtx && this.prepared(covCtx)) {
+          try {
+            covCtx.globalCompositeOperation = "source-over";
+            covCtx.globalAlpha = 1;
+            covCtx.fillStyle = element.stroke;
+            covCtx.beginPath();
+            let drewNewRun = false;
+            for (const run of wash.runs) {
+              if (paintedRuns.has(run)) continue;
+              paintedRuns.add(run);
+              const pts = run.outlinePoints;
+              if (pts.length < 4) continue;
+              covCtx.moveTo(pts[0]!, pts[1]!);
+              for (let idx = 2; idx + 1 < pts.length; idx += 2) covCtx.lineTo(pts[idx]!, pts[idx + 1]!);
+              covCtx.closePath();
+              drewNewRun = true;
+              dirtyDocBounds = expandStudioDocBounds(pts, dirtyDocBounds);
+              active.highlighterDocBounds = expandStudioDocBounds(pts, active.highlighterDocBounds ?? null);
+            }
+            if (drewNewRun) covCtx.fill();
+          } finally { covCtx.restore(); }
+          const alphaChanged = Math.abs(washAlpha - (active.highlighterLastAlpha ?? -1)) > 1 / 512;
+          const docRect = alphaChanged ? active.highlighterDocBounds : dirtyDocBounds;
+          if (docRect) {
+            const surf = this.surface;
+            const k = this.dpr * surf.documentScale;
+            const edge = surf.flipX ? (surf.documentWidth * surf.documentScale - surf.left) * this.dpr : -surf.left * this.dpr;
+            const x0 = surf.flipX ? edge - docRect[2] * k : edge + docRect[0] * k;
+            const x1 = surf.flipX ? edge - docRect[0] * k : edge + docRect[2] * k;
+            const dx = Math.max(0, Math.floor(Math.min(x0, x1) - 2));
+            const dy = Math.max(0, Math.floor(docRect[1] * k - surf.top * this.dpr - 2));
+            const dw = Math.min(cw, Math.ceil(Math.max(x0, x1) + 2)) - dx;
+            const dh = Math.min(ch, Math.ceil(docRect[3] * k - surf.top * this.dpr + 2)) - dy;
+            if (dw > 0 && dh > 0) {
+              context.save();
+              context.setTransform(1, 0, 0, 1, 0, 0);
+              context.clearRect(dx, dy, dw, dh);
+              context.globalCompositeOperation = composite;
+              context.globalAlpha = washAlpha;
+              context.drawImage(covCanvas, dx, dy, dw, dh, dx, dy, dw, dh);
+              context.restore();
+              if (wash.detailRuns.length > 0) {
+                context.save();
+                if (typeof context.rect === "function" && typeof context.clip === "function") {
+                  context.setTransform(1, 0, 0, 1, 0, 0);
+                  context.beginPath();
+                  context.rect(dx, dy, dw, dh);
+                  context.clip();
+                }
+                if (this.prepared(context)) {
+                  try {
+                    context.globalCompositeOperation = composite;
+                    context.globalAlpha = washAlpha * wash.detailOpacityScale;
+                    context.fillStyle = element.stroke;
+                    context.beginPath();
+                    traceStudioHighlighterWashDetail(context, wash);
+                    context.fill();
+                  } finally { context.restore(); }
+                }
+                context.restore();
+              }
+              active.highlighterLastAlpha = washAlpha;
+            }
+          }
+        }
+      } else {
+        if (target === this.activeContext) {
+          clearStudioLiveOverlayCanvas(this.activeContext, this.activeCanvas);
+        }
+        context.globalAlpha = washAlpha;
         context.beginPath();
-        traceStudioHighlighterWashDetail(context, wash);
+        traceStudioHighlighterWashPlan(context, wash);
         context.fill();
+        if (wash.detailRuns.length > 0) {
+          context.globalAlpha = washAlpha * wash.detailOpacityScale;
+          context.beginPath();
+          traceStudioHighlighterWashDetail(context, wash);
+          context.fill();
+        }
       }
-      active.paintedSourceSegments = pairs.length;
+      active.paintedSourceSegments = pairCount;
       active.paintedPencilMarks = Math.max(active.paintedPencilMarks, 1);
       this.markSettledPaint(active, context);
       return true;
@@ -1207,7 +1160,8 @@ export class StudioLiveRetainedMediaOverlayRenderer {
     const context = this.prepared(target);
     if (!context) return false;
     try {
-      const eraserInput = resolveStudioRetainedEraserRenderInput(element);
+      const sourceCursor = active.sourceCursor ??= createStudioRetainedPointStreamCursor();
+      const eraserInput = resolveStudioRetainedEraserRenderInputIncremental(element, sourceCursor);
       const { pairs, width: docWidth, opacity } = eraserInput;
       if (pairs.length === 0 || active.paintedSourceSegments >= pairs.length) return true;
       const start = active.paintedSourceSegments === 0
@@ -1345,7 +1299,7 @@ export class StudioLiveRetainedMediaOverlayRenderer {
         element: stroke,
         paintedDabs: 0,
         paintedOilPasses: 0,
-        paintedOilPoints: null,
+        paintedOilCoordCount: 0,
         paintedOilPressures: null,
         lastOilRepaintAt: 0,
         lastOilRepaintMs: 0,
@@ -1372,7 +1326,7 @@ export class StudioLiveRetainedMediaOverlayRenderer {
       materialPlanner: undefined,
       paintedDabs: 0,
       paintedOilPasses: 0,
-      paintedOilPoints: null,
+      paintedOilCoordCount: 0,
       paintedOilPressures: null,
       lastOilRepaintAt: 0,
       lastOilRepaintMs: 0,
@@ -1386,7 +1340,7 @@ export class StudioLiveRetainedMediaOverlayRenderer {
     this.active.materialPlanner = replayActive.materialPlanner;
     this.active.paintedDabs = replayActive.paintedDabs;
     this.active.paintedOilPasses = replayActive.paintedOilPasses;
-    this.active.paintedOilPoints = replayActive.paintedOilPoints;
+    this.active.paintedOilCoordCount = replayActive.paintedOilCoordCount;
     this.active.paintedOilPressures = replayActive.paintedOilPressures;
     // The replay just performed a full capped repaint; its cost is what the next append must
     // budget against, or a resize mid-stroke hands out a free rebuild.
@@ -1474,6 +1428,7 @@ export class StudioLiveRetainedMediaOverlayRenderer {
   private resetActiveState(): void {
     this.oilUnderlay.reset();
     this.clearCapRepaintWake();
+    releaseStudioLiveOverlayCanvas(this.active?.highlighterCoverageCanvas ?? null);
     this.active = null;
     this.activePaintedOntoSettled = false;
   }

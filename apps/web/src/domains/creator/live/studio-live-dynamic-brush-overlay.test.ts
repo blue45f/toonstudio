@@ -848,14 +848,6 @@ describe("StudioLiveDynamicBrushOverlayRenderer", () => {
       },
       (_, index) => firstReadableCoordinate + index,
     );
-    const wholePrefixRibbonIds = new Set([
-      "oil-filbert",
-      "bristle-round-loaded",
-      "bristle-fan-dry",
-      "bristle-flat-streak",
-      "palette-knife-edge",
-    ]);
-
     for (const descriptor of STUDIO_BRUSH_PACK_DESCRIPTORS) {
       if (descriptor.runtimeBrushId === "dry-media") dryMediaCount += 1;
       const selection = materializeStudioBrushPackSelection(descriptor.catalogId);
@@ -909,17 +901,10 @@ describe("StudioLiveDynamicBrushOverlayRenderer", () => {
         .not.toBe("unavailable");
       expect(result.status, `${descriptor.catalogId}: suffix rejected`)
         .not.toBe("rejected");
-      if (wholePrefixRibbonIds.has(descriptor.catalogId)) {
-        expect(
-          activeCanvas.clearCount(),
-          `${descriptor.catalogId}: whole-prefix rebuild surface`,
-        ).toBeGreaterThan(clearsAfterPrefix);
-      } else {
-        expect(
-          activeCanvas.clearCount(),
-          `${descriptor.catalogId}: append-only surface`,
-        ).toBe(clearsAfterPrefix);
-      }
+      expect(
+        activeCanvas.clearCount(),
+        `${descriptor.catalogId}: O(1) append-only surface`,
+      ).toBe(clearsAfterPrefix);
       expect(
         numericReads,
         `${descriptor.catalogId}: O(suffix) point reads`,
@@ -935,6 +920,47 @@ describe("StudioLiveDynamicBrushOverlayRenderer", () => {
     }
 
     expect(dryMediaCount).toBe(74);
+  });
+
+  it("keeps self-crossing translucent ribbon strokes opaque-stenciled without darkening overlaps", () => {
+    for (const catalogId of [
+      "oil-filbert",
+      "bristle-round-loaded",
+      "bristle-fan-dry",
+      "bristle-flat-streak",
+      "palette-knife-edge",
+    ] as const) {
+      const selection = materializeStudioBrushPackSelection(catalogId)!;
+      const { activeCanvas, presentationCanvas, renderer, settledCanvas } = attachedRenderer();
+      const crossingPoints = [24, 48, 84, 48, 130, 88, 70, 92, 48, 32, 92, 68];
+      const prefix = drawElement(`cross-${catalogId}`, crossingPoints.slice(0, 6), {
+        brush: selection.runtimeBrushId,
+        brushCatalogId: selection.catalogId,
+        brushDynamics: selection.brushDynamics,
+        strokeWidth: selection.defaultWidth,
+        opacity: selection.defaultOpacity,
+      });
+      expect(renderer.begin(prefix).status).toBe("started");
+      expect(renderer.appendFrom(prefix).status).toBe("appended");
+      const clearsBeforeSuffix = activeCanvas.clearCount();
+      const extended = drawElement(`cross-${catalogId}`, crossingPoints, {
+        brush: selection.runtimeBrushId,
+        brushCatalogId: selection.catalogId,
+        brushDynamics: selection.brushDynamics,
+        strokeWidth: selection.defaultWidth,
+        opacity: selection.defaultOpacity,
+      });
+      expect(renderer.appendFrom(extended).status).toBe("appended");
+      expect(activeCanvas.clearCount()).toBe(clearsBeforeSuffix);
+      for (const mark of activeCanvas.recordedMarks) {
+        expect(mark.alpha, `${catalogId}: full-opacity stencil prevents crossing darkening`).toBe(1);
+      }
+      const presCopy = presentationCanvas.recordedCopies.at(-1);
+      expect(presCopy).toBeDefined();
+      expect(presCopy!.opacity).toBeLessThanOrEqual(selection.defaultOpacity);
+      expect(renderer.end(extended).status).toBe("settled");
+      expect(settledCanvas.recordedComposites[0]?.opacity).toBe(presCopy!.opacity);
+    }
   });
 
   it("uses the same one-mark analytic soft tip during live drawing, seal and replay", () => {
