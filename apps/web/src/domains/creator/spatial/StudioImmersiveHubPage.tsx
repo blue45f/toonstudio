@@ -26,7 +26,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ComponentType } from "react";
-import { useLocation, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import { StudioImmersiveTaskNavigation } from "./StudioImmersiveTaskNavigation";
 import { STUDIO_IMMERSIVE_TASKS } from "./studio-immersive-tasks";
@@ -160,11 +160,14 @@ function ImmersiveHeroVisual() {
 export function StudioImmersiveHubPage() {
   const bt = useBilingual("StudioImmersiveHubPage");
   const location = useLocation();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const stageFilter = parseImmersiveStageParam(searchParams.get("stage"));
   const [copiedLink, setCopiedLink] = useState(false);
-  const task = STUDIO_IMMERSIVE_TASKS.find(item => item.hash === location.hash);
-  const activeTask = task?.id ?? "overview";
+  const task = STUDIO_IMMERSIVE_TASKS.find(
+    (item) => item.hash === location.hash || (item.id === "kits" && location.hash === "#kits"),
+  );
+  const activeTask = task?.id ?? (stageFilter !== "all" ? "kits" : "overview");
   const previousTask = useRef(activeTask);
   useEffect(() => { if (previousTask.current === activeTask) return; previousTask.current = activeTask; const heading = document.getElementById(task?.heading ?? "immersive-hub-title"); if (heading) { heading.tabIndex = -1; heading.focus(); } }, [activeTask, task]);
   const taskVisibility = (id: string) => activeTask === id ? undefined : { display: "none" };
@@ -185,14 +188,14 @@ export function StudioImmersiveHubPage() {
   }, []);
 
   const selectStageFilter = (nextStage: ImmersiveStageFilter) => {
+    if (nextStage === stageFilter) return;
     setCopiedLink(false);
-    setSearchParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        if (nextStage === "all") next.delete("stage");
-        else next.set("stage", nextStage);
-        return next;
-      },
+    const next = new URLSearchParams(searchParams);
+    if (nextStage === "all") next.delete("stage");
+    else next.set("stage", nextStage);
+    const qs = next.toString();
+    void navigate(
+      { pathname: location.pathname, search: qs ? `?${qs}` : "", hash: location.hash },
       { replace: true },
     );
   };

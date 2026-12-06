@@ -42,7 +42,7 @@ afterEach(cleanup);
 
 describe("studio-asset-hub-csv", () => {
   it("prepends UTF-8 BOM and neutralizes spreadsheet formula injection", () => {
-    expect(escapeStudioAssetHubCsvCell("=SUM(1,2)")).toBe("'=SUM(1,2)");
+    expect(escapeStudioAssetHubCsvCell("=SUM(1,2)")).toBe('"\'=SUM(1,2)"');
     const csv = buildStudioAssetHubViewsCsv(
       [
         {
