@@ -92,7 +92,7 @@ describe("StudioImmersiveHubPage stage URL sync & CSV export", () => {
         `${window.location.origin}/studio/immersive?stage=scene#kits`,
       );
     });
-    expect(screen.getByRole("button", { name: "공간 동선 링크 복사됨" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "공간 동선 링크 복사됨" })).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "공간 제작·진단 CSV" }));
     expect(createObjectUrlSpy).toHaveBeenCalledOnce();

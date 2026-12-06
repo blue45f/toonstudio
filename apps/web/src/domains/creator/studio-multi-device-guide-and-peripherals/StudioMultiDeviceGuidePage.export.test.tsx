@@ -32,7 +32,7 @@ afterEach(() => {
 
 describe("multi-device-guide-csv", () => {
   it("prepends UTF-8 BOM, guards formula cells, and parses preset/focus query params", () => {
-    expect(escapeMultiDeviceCsvCell("=SUM(1,2)")).toBe("'=SUM(1,2)");
+    expect(escapeMultiDeviceCsvCell("=SUM(1,2)")).toBe('"\'=SUM(1,2)"');
     expect(readMultiDeviceUrlState("?preset=coloring-background&focus=vrm")).toEqual({
       preset: "coloring-background",
       focus: "vrm",

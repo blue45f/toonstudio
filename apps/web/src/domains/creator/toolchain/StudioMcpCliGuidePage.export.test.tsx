@@ -97,4 +97,29 @@ describe("StudioMcpCliGuidePage URL sync, search & CSV export", () => {
     revokeObjectUrlSpy.mockRestore();
     clickSpy.mockRestore();
   });
+
+  it("offers manual selection on setup copy failure and confirms only an actual copy", async () => {
+    copyTextMock.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    render(
+      <MemoryRouter initialEntries={["/studio/mcp?client=cli"]}>
+        <StudioMcpCliGuidePage />
+      </MemoryRouter>,
+    );
+
+    const region = screen.getByRole("region", { name: "클라이언트별 설정 스니펫" });
+    const snippet = region.querySelector("pre code");
+    const snippetText = snippet?.textContent;
+    expect(snippetText).toBeTruthy();
+    expect(snippet?.closest("pre")?.classList.contains("select-text")).toBe(true);
+
+    fireEvent.click(within(region).getByRole("button", { name: "설정 복사" }));
+    expect(await within(region).findByText("복사하지 못했어요. 아래 설정을 선택해 직접 복사해 주세요.")).toBeTruthy();
+    expect(within(region).queryByRole("button", { name: "복사됨" })).toBeNull();
+    expect(copyTextMock).toHaveBeenNthCalledWith(1, snippetText);
+
+    fireEvent.click(within(region).getByRole("button", { name: "설정 복사" }));
+    expect(await within(region).findByRole("button", { name: "복사됨" })).toBeTruthy();
+    expect(within(region).queryByText("복사하지 못했어요. 아래 설정을 선택해 직접 복사해 주세요.")).toBeNull();
+    expect(copyTextMock).toHaveBeenNthCalledWith(2, snippetText);
+  });
 });

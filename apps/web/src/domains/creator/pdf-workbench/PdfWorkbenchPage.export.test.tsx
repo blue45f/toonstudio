@@ -33,7 +33,7 @@ afterEach(() => {
 
 describe("pdf-workbench-csv", () => {
   it("prepends UTF-8 BOM, neutralizes formula injection, and parses URL specs", () => {
-    expect(escapePdfWorkbenchCsvCell("=SUM(1,2)")).toBe("'=SUM(1,2)");
+    expect(escapePdfWorkbenchCsvCell("=SUM(1,2)")).toBe('"\'=SUM(1,2)"');
     const parsed = readPdfWorkbenchUrlState("?trim=a5-tankobon-spread&ink=pdfx4-font-outline");
     expect(parsed).toEqual({
       trim: "a5-tankobon-spread",
