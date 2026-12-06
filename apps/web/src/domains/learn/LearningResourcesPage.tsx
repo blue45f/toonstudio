@@ -1,7 +1,9 @@
+import { Download, Link2 } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { MotionIllustration, type MotionIllustrationName } from "@/shared/motion-assets";
+import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { searchYouTubeLearningResources, type YouTubeLearningSearchResponse } from "./learning-resource-client";
 import {
@@ -22,6 +24,12 @@ import {
   type LearningRole,
   type ProductionStep,
 } from "./learning-resources";
+import {
+  buildLearningResourcesCsv,
+  downloadLearningResourcesCsv,
+  parseResourceSkillTrackParam,
+  type ResourceSkillTrackId,
+} from "./learning-resources-csv";
 import { LEARNING_LEVELS, type LearningLevel } from "./learning-paths";
 import { learnStatusText } from "./learn-status-i18n";
 
@@ -31,7 +39,6 @@ const LEVEL_LABELS: Readonly<Record<LearningLevel, string>> = {
   advanced: "완성·연재 단계",
 };
 
-/** 자료 형식별 큐레이션 카드 썸네일 일러스트. */
 const RESOURCE_FORMAT_ILLUSTRATIONS: Readonly<Record<LearningResourceFormat, MotionIllustrationName>> = {
   course: "lightbulb",
   video: "camera",
@@ -108,7 +115,10 @@ export function LearningResourcesPage() {
   const [youtubeQuery, setYoutubeQuery] = useState("");
   const [youtubeState, setYoutubeState] = useState<"idle" | "loading" | "done" | "error">("idle");
   const [youtubeResult, setYoutubeResult] = useState<YouTubeLearningSearchResponse | null>(null);
-  const [skillTrack, setSkillTrack] = useState<"storyboard-pacing" | "anatomy-croquis" | "bg3d-perspective" | "color-lighting">("storyboard-pacing");
+  const [skillTrack, setSkillTrack] = useState<ResourceSkillTrackId>(() =>
+    parseResourceSkillTrackParam(params.get("track")),
+  );
+  const [copiedResourcesUrl, setCopiedResourcesUrl] = useState(false);
 
   useEffect(() => { document.title = "강좌·자료 라이브러리 · 툰스튜디오"; }, []);
 
@@ -125,11 +135,23 @@ export function LearningResourcesPage() {
   }, [format, level, query, role, source, step]);
 
   function setFilter(key: string, value: string, replace = false) {
+    setCopiedResourcesUrl(false);
     const next = new URLSearchParams(params);
     if (!value || value === "all") next.delete(key);
     else next.set(key, value);
     setParams(next, { replace });
   }
+
+  const handleCopyResourcesUrl = async () => {
+    const suffix = params.toString();
+    const ok = await copyText(`${window.location.origin}/learn/resources${suffix ? `?${suffix}` : ""}`);
+    setCopiedResourcesUrl(ok);
+  };
+
+  const handleExportResourcesCsv = () => {
+    const csv = buildLearningResourcesCsv(visibleResources);
+    downloadLearningResourcesCsv("toonstudio-learning-resources.csv", csv);
+  };
 
   async function searchYouTube(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -194,7 +216,10 @@ export function LearningResourcesPage() {
                 data-testid={`learn-resources-rea-track-${track.id}`}
                 onClick={() => {
                   setSkillTrack(track.id);
+                  setCopiedResourcesUrl(false);
                   const next = new URLSearchParams(params);
+                  if (track.id === "storyboard-pacing") next.delete("track");
+                  else next.set("track", track.id);
                   next.set("role", track.roleValue);
                   next.set("step", track.stepValue);
                   setParams(next);
@@ -221,50 +246,68 @@ export function LearningResourcesPage() {
         </div>
         <div className="academy-resource-filters" role="group" aria-label="자료 검색 및 필터">
           <label className="academy-wide-filter" htmlFor="academy-resource-search">자료 검색
-            <input id="academy-resource-search" type="search" maxLength={200} value={query} placeholder="예: 액션 콘티, 투시, 채색, 포트폴리오" onChange={(event) => setFilter("q", event.currentTarget.value, true)} />
+            <input id="academy-resource-search" className="min-h-11" type="search" maxLength={200} value={query} placeholder="예: 액션 콘티, 투시, 채색, 포트폴리오" onChange={(event) => setFilter("q", event.currentTarget.value, true)} />
           </label>
           <label htmlFor="academy-role-filter">직군
-            <select id="academy-role-filter" value={role} onChange={(event) => setFilter("role", event.currentTarget.value)}>
+            <select id="academy-role-filter" className="min-h-11" value={role} onChange={(event) => setFilter("role", event.currentTarget.value)}>
               <option value="all">모든 직군</option>
               {LEARNING_ROLES.map((item) => <option key={item} value={item}>{ROLE_LABELS[item]}</option>)}
             </select>
           </label>
           <label htmlFor="academy-step-filter">제작 단계
-            <select id="academy-step-filter" value={step} onChange={(event) => setFilter("step", event.currentTarget.value)}>
+            <select id="academy-step-filter" className="min-h-11" value={step} onChange={(event) => setFilter("step", event.currentTarget.value)}>
               <option value="all">모든 단계</option>
               {PRODUCTION_STEPS.map((item) => <option key={item} value={item}>{PRODUCTION_STEP_LABELS[item]}</option>)}
             </select>
           </label>
           <label htmlFor="academy-source-filter">출처
-            <select id="academy-source-filter" value={source} onChange={(event) => setFilter("source", event.currentTarget.value)}>
+            <select id="academy-source-filter" className="min-h-11" value={source} onChange={(event) => setFilter("source", event.currentTarget.value)}>
               <option value="all">모든 출처</option>
               {LEARNING_RESOURCE_SOURCES.filter((item) => item !== "youtube").map((item) => <option key={item} value={item}>{RESOURCE_SOURCE_LABELS[item]}</option>)}
             </select>
           </label>
           <label htmlFor="academy-format-filter">형식
-            <select id="academy-format-filter" value={format} onChange={(event) => setFilter("format", event.currentTarget.value)}>
+            <select id="academy-format-filter" className="min-h-11" value={format} onChange={(event) => setFilter("format", event.currentTarget.value)}>
               <option value="all">모든 형식</option>
               {LEARNING_RESOURCE_FORMATS.map((item) => <option key={item} value={item}>{RESOURCE_FORMAT_LABELS[item]}</option>)}
             </select>
           </label>
           <label htmlFor="academy-level-filter">난이도
-            <select id="academy-level-filter" value={level} onChange={(event) => setFilter("level", event.currentTarget.value)}>
+            <select id="academy-level-filter" className="min-h-11" value={level} onChange={(event) => setFilter("level", event.currentTarget.value)}>
               <option value="all">모든 난이도</option>
               {LEARNING_LEVELS.map((item) => <option key={item} value={item}>{LEVEL_LABELS[item]}</option>)}
             </select>
           </label>
         </div>
-        <div className="academy-resource-result-row">
+        <div className="academy-resource-result-row flex flex-wrap items-center justify-between gap-2">
           <p role="status">검색 결과 <strong>{visibleResources.length}</strong>개</p>
-          {params.size > 0 && (
+          <div className="flex flex-wrap items-center gap-2">
+            {params.size > 0 && (
+              <button
+                type="button"
+                className="min-h-11 px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                onClick={() => setParams({})}
+              >
+                필터 초기화
+              </button>
+            )}
             <button
               type="button"
-              className="min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              onClick={() => setParams({})}
+              onClick={() => void handleCopyResourcesUrl()}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
-              필터 초기화
+              <Link2 className="size-4" aria-hidden="true" />
+              {copiedResourcesUrl ? bt("자료 필터 링크 복사됨", "Copied link") : bt("자료 필터 링크 복사", "Copy filter link")}
             </button>
-          )}
+            <button
+              type="button"
+              onClick={handleExportResourcesCsv}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              <Download className="size-4" aria-hidden="true" />
+              {bt("자료 목록 CSV", "Export resources CSV")}
+            </button>
+          </div>
         </div>
         {visibleResources.length > 0
           ? <div className="academy-resource-grid">{visibleResources.map((resource) => <ResourceCard key={resource.id} resource={resource} />)}</div>
@@ -289,7 +332,7 @@ export function LearningResourcesPage() {
           <p>서버에 YouTube Data API 키가 연결되어 있으면 공개 메타데이터 검색 결과를 가져와요. 영상이나 자막을 복제하지 않으며, 검색 결과는 외부 콘텐츠이므로 공식 커리큘럼과 구분해 표시해요.</p>
           <form onSubmit={(event) => void searchYouTube(event)}>
             <label htmlFor="academy-youtube-query">찾고 싶은 기술
-              <input id="academy-youtube-query" value={youtubeQuery} maxLength={120} placeholder="예: 손 그리기, 액션 연출, 배경 투시" onChange={(event) => setYoutubeQuery(event.currentTarget.value)} />
+              <input id="academy-youtube-query" className="min-h-11" value={youtubeQuery} maxLength={120} placeholder="예: 손 그리기, 액션 연출, 배경 투시" onChange={(event) => setYoutubeQuery(event.currentTarget.value)} />
             </label>
             <button
               type="submit"

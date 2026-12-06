@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Download } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import {
@@ -12,22 +13,23 @@ import {
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
+import {
+  buildLtiAssignmentsCsv,
+  downloadLtiAssignmentsCsv,
+  parseLtiAssignmentQueryParam,
+} from "./lti-deep-linking-csv";
+
 function errorMessage(cause: unknown, fallback: string): string {
   return cause instanceof Error && cause.message ? cause.message : fallback;
 }
 
-/**
- * LTI 딥 링킹 선택 화면.
- *
- * LMS에서 딥 링킹으로 들어온 강사가 반·과제를 고르면, 선택한 과제를
- * 가리키는 로그인 URL을 content item으로 담은 응답 JWT를 만들어 LMS
- * 반환 주소로 보낸다. 학생이 LMS에서 그 링크를 누르면 같은 과제로
- * 런치가 들어온다.
- */
 export function LtiDeepLinkingPage() {
   const bt = useBilingual("LtiDeepLinkingPage");
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const launchId = params.get("launch") ?? "";
+  const [assignmentQuery, setAssignmentQuery] = useState<string>(() =>
+    parseLtiAssignmentQueryParam(params.get("q")),
+  );
   const [launch, setLaunch] = useState<EducationLtiDeepLinkingLaunch | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -39,6 +41,20 @@ export function LtiDeepLinkingPage() {
   const [submitting, setSubmitting] = useState(false);
   const [response, setResponse] = useState<{ returnUrl: string; jwt: string } | null>(null);
   const formRef = useRef<HTMLFormElement | null>(null);
+
+  const updateAssignmentQuery = (nextQuery: string) => {
+    const trimmed = nextQuery.slice(0, 100);
+    setAssignmentQuery(trimmed);
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (!trimmed.trim()) next.delete("q");
+        else next.set("q", trimmed);
+        return next;
+      },
+      { replace: true },
+    );
+  };
 
   useEffect(() => {
     if (!launchId) {
@@ -85,6 +101,19 @@ export function LtiDeepLinkingPage() {
       formRef.current.submit();
     }
   }, [response]);
+
+  const visibleAssignments = useMemo(() => {
+    const q = assignmentQuery.trim().toLowerCase();
+    if (!q) return assignments;
+    return assignments.filter((item) => item.title.toLowerCase().includes(q));
+  }, [assignmentQuery, assignments]);
+
+  const handleExportAssignmentsCsv = () => {
+    if (!launch) return;
+    const className = launch.classes.find((c) => c.id === selectedClassId)?.name ?? selectedClassId;
+    const csv = buildLtiAssignmentsCsv(launch.launch.platformName, className, visibleAssignments);
+    downloadLtiAssignmentsCsv("toonstudio-lti-assignments.csv", csv);
+  };
 
   async function handleCreateAssignment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -160,7 +189,7 @@ export function LtiDeepLinkingPage() {
           <p className="learn-small" role="status">
             {bt("LMS로 돌아가는 중…", "Returning to the LMS…")}
           </p>
-          <button type="submit" className={buttonClass({ variant: "solid" })}>
+          <button type="submit" className={buttonClass({ variant: "solid", className: "min-h-11" })}>
             {bt("LMS로 돌아가기", "Return to the LMS")}
           </button>
         </form>
@@ -168,14 +197,25 @@ export function LtiDeepLinkingPage() {
 
       {launch && !response && (
         <>
-          <p className="learn-small">
-            {bt("플랫폼: ", "Platform: ")}
-            <strong>{launch.launch.platformName}</strong>
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="learn-small">
+              {bt("플랫폼: ", "Platform: ")}
+              <strong>{launch.launch.platformName}</strong>
+            </p>
+            <button
+              type="button"
+              onClick={handleExportAssignmentsCsv}
+              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
+            >
+              <Download className="size-4" aria-hidden="true" />
+              {bt("반·과제 목록 CSV", "Export assignments CSV")}
+            </button>
+          </div>
           <label htmlFor="lti-deep-linking-class">
             {bt("반", "Class")}
             <select
               id="lti-deep-linking-class"
+              className="min-h-11"
               value={selectedClassId}
               onChange={(event) => {
                 setSelectedClassId(event.currentTarget.value);
@@ -196,15 +236,28 @@ export function LtiDeepLinkingPage() {
           )}
           {selectedClassId && (
             <>
+              <label htmlFor="lti-deep-linking-filter">
+                {bt("과제 검색", "Filter assignments")}
+                <input
+                  id="lti-deep-linking-filter"
+                  type="search"
+                  className="min-h-11"
+                  maxLength={100}
+                  value={assignmentQuery}
+                  placeholder={bt("과제 제목으로 좁히기", "Filter by assignment title")}
+                  onChange={(event) => updateAssignmentQuery(event.currentTarget.value)}
+                />
+              </label>
               <label htmlFor="lti-deep-linking-assignment">
                 {bt("과제", "Assignment")}
                 <select
                   id="lti-deep-linking-assignment"
+                  className="min-h-11"
                   value={selectedAssignmentId}
                   disabled={assignmentsLoading}
                   onChange={(event) => setSelectedAssignmentId(event.currentTarget.value)}
                 >
-                  {assignments.map((assignment) => (
+                  {visibleAssignments.map((assignment) => (
                     <option key={assignment.id} value={assignment.id}>
                       {assignment.title}
                     </option>
@@ -220,19 +273,20 @@ export function LtiDeepLinkingPage() {
                   {bt("과제 제목", "Assignment title")}
                   <input
                     id="lti-deep-linking-new-assignment"
+                    className="min-h-11"
                     maxLength={200}
                     required
                     value={newAssignmentTitle}
                     onChange={(event) => setNewAssignmentTitle(event.currentTarget.value)}
                   />
                 </label>
-                <button type="submit" className={buttonClass({ variant: "outline" })}>
+                <button type="submit" className={buttonClass({ variant: "outline", className: "min-h-11" })}>
                   {bt("과제 만들기", "Create assignment")}
                 </button>
               </form>
               <button
                 type="button"
-                className={buttonClass({ variant: "solid" })}
+                className={buttonClass({ variant: "solid", className: "min-h-11" })}
                 disabled={!selectedAssignmentId || submitting}
                 onClick={() => void handleConfirm()}
               >
