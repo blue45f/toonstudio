@@ -531,11 +531,13 @@ export function FreshIdeasSkillChainingWorkbench({
           lenses={lenses}
           selectedLensIndex={effectiveLensIdx}
           relayedAdvisory={relayAdvisoryToMeeting ? panelReview : null}
+          relayedChannelDraft={relayedChannelDraft}
           preservedUrls={preservedUrls}
           privacyMaskEnabled={privacyMaskEnabled}
           copied={Boolean(copiedTag?.startsWith("meeting"))}
           onChangeLensIndex={setAdvisorLensIndex}
           onClearAdvisoryRelay={() => setRelayAdvisoryToMeeting(false)}
+          onClearRelayedChannelDraft={onClearRelayedChannelDraft}
           onCopyBrief={(text) => void copyText("meeting", text)}
           onRelayToVoiceMemo={(memo) => setRelayedMeetingMemo(memo)}
           onJumpToTab={(targetTab, urgentWalkIn) => {

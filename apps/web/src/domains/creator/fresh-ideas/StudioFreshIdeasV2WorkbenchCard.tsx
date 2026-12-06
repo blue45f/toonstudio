@@ -456,6 +456,12 @@ export function StudioFreshIdeasV2WorkbenchCard({
     setStoryboardPacketState({ key: currentPacketKey, packet: updatedPacket });
     onCreateStoryboardSeedPacket?.(updatedPacket);
   };
+  const handleReplaceStoryboardPacket = (nextPacket: FreshIdeasThreeCutStoryboardPacket, noticeKo?: string) => {
+    setStoryboardPacketState({ key: currentPacketKey, packet: nextPacket });
+    publishStoryboardToPaceBoard(buildFreshIdeasToPaceStoryboardSync(nextPacket, pipeline.activeLens));
+    onCreateStoryboardSeedPacket?.(nextPacket);
+    if (noticeKo) onStatusChange?.(noticeKo);
+  };
   const handleImportSparkHandoff = (spark: SparkToFreshIdeasHandoffPacket) => {
     setPromotedHybridLens(null);
     setCustomDraft((prev) => ({
@@ -621,6 +627,7 @@ export function StudioFreshIdeasV2WorkbenchCard({
           onSelectCutCount={setStoryboardCutCount}
           onGenerateStoryboard={() => void generateStoryboardForLens(pipeline.activeLens, storyboardCutCount)}
           onUpdateStoryboardCutDialogue={handleUpdateStoryboardCutDialogue}
+          onReplaceStoryboardPacket={handleReplaceStoryboardPacket}
           onCopyStoryboardScript={(script) =>
             void publishWithClipboard(script, (copied) => `콘티 대본 복사 준비 (${script.length}자${copied ? " · 클립보드 복사됨" : ""})`)
           }
@@ -662,7 +669,7 @@ export function StudioFreshIdeasV2WorkbenchCard({
       )}
       <div className={activeMode === "mode-c-ecosystem" ? "" : "hidden"} aria-hidden={activeMode !== "mode-c-ecosystem"}>
         <FreshIdeasModeCEcosystemPanel
-          disabled={disabled} sourceTitle={pipeline.effectiveTitle} preservedUrls={pipeline.bundle.preservedUrls}
+          disabled={disabled} sourceTitle={pipeline.effectiveTitle} register={selectedRegister} storyboardCutCount={storyboardCutCount} preservedUrls={pipeline.bundle.preservedUrls}
           extraBannedPhrases={userConfig.extraBannedPhrases} requestedChainTab={chainTabRequest}
           relayedChannelDraft={relayedChannelDraft}
           onClearRelayedChannelDraft={() => setRelayedChannelDraft(null)}

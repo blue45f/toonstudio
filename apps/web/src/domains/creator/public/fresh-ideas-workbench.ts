@@ -81,6 +81,14 @@ export {
   type ReviewCommentLensConversionResult,
 } from "../fresh-ideas/fresh-ideas-review-comment-converter";
 export {
+  buildMeetingMessengerPreReadKo,
+  buildSerializedArcBiblePack,
+  sharpenStoryboardPacingAndCliffhanger,
+  type SerializedArcBiblePack,
+  type SerializedArcEpisodeEntry,
+  type StoryboardSharpenResult,
+} from "../fresh-ideas/fresh-ideas-series-arc-and-sharpen";
+export {
   buildHybridFusedLensCard,
   synthesizeHybridLensCard,
   deidentifyInternalDraftText,

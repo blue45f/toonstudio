@@ -35,6 +35,7 @@ export function FreshIdeasModeALensAndStoryboardPanel({
   onSelectCutCount,
   onGenerateStoryboard,
   onUpdateStoryboardCutDialogue,
+  onReplaceStoryboardPacket,
   onCopyStoryboardScript,
   onApplyPersonalExperience,
   onClearPersonalExperience,
@@ -56,6 +57,10 @@ export function FreshIdeasModeALensAndStoryboardPanel({
   readonly onSelectCutCount: (count: StoryboardCutCountOption) => void;
   readonly onGenerateStoryboard: () => void;
   readonly onUpdateStoryboardCutDialogue?: (cutNumber: number, nextDialogueKo: string) => void;
+  readonly onReplaceStoryboardPacket?: (
+    nextPacket: FreshIdeasThreeCutStoryboardPacket,
+    noticeKo?: string,
+  ) => void;
   readonly onCopyStoryboardScript?: (scriptText: string) => void;
   readonly onApplyPersonalExperience?: (experienceKo: string) => void;
   readonly onClearPersonalExperience?: () => void;
@@ -269,6 +274,7 @@ export function FreshIdeasModeALensAndStoryboardPanel({
           packet={activeStoryboardPacket}
           privacyMaskEnabled={privacyMaskEnabled}
           onUpdateStoryboardCutDialogue={onUpdateStoryboardCutDialogue}
+          onReplaceStoryboardPacket={onReplaceStoryboardPacket}
           onCopyStoryboardScript={onCopyStoryboardScript}
         />
       )}
