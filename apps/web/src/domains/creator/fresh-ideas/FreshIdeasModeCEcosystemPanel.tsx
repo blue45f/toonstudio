@@ -1,7 +1,7 @@
 /**
  * Mode C Ecosystem Chaining Panel:
  * 40/60 Hybrid Promotion, 1-to-3 OSMU, 4-Skill Live Chaining Workbench,
- * 3/4/5-Part Series Curriculum, and Bidirectional Idea Bank + Filtered CSV.
+ * 3/4/5-Part Series Curriculum, and Bidirectional Idea Bank + Storyboard Restore + Filtered CSV.
  */
 
 import { useMemo, useRef, useState, type KeyboardEvent } from "react";
@@ -19,6 +19,7 @@ import {
   Trash2,
 } from "lucide-react";
 
+import type { RelayedModeBChannelDraft } from "./fresh-ideas-channel-preflight-relay";
 import type { FreshIdeaLensCardV2 } from "./fresh-ideas-lenses-engine";
 import { mapSkillIdToChainingTab, type ChainingTabId } from "./fresh-ideas-meeting-prep-engine";
 import {
@@ -62,6 +63,8 @@ export function FreshIdeasModeCEcosystemPanel({
   preservedUrls = [],
   extraBannedPhrases = [],
   requestedChainTab = null,
+  relayedChannelDraft = null,
+  onClearRelayedChannelDraft,
   onRequestChainTab,
   lenses,
   modeC,
@@ -89,6 +92,7 @@ export function FreshIdeasModeCEcosystemPanel({
   onPromoteSeriesEpisodeToStoryboard,
   onChangeRecordStatus,
   onReopenRecordToModeB,
+  onReopenRecordToStoryboard,
   onRecallBankSource,
   onDeleteRecord,
 }: {
@@ -97,6 +101,8 @@ export function FreshIdeasModeCEcosystemPanel({
   readonly preservedUrls?: readonly string[];
   readonly extraBannedPhrases?: readonly string[];
   readonly requestedChainTab?: { readonly tab: ChainingTabId; readonly seq: number } | null;
+  readonly relayedChannelDraft?: RelayedModeBChannelDraft | null;
+  readonly onClearRelayedChannelDraft?: () => void;
   readonly onRequestChainTab?: (tab: ChainingTabId) => void;
   readonly lenses: readonly FreshIdeaLensCardV2[];
   readonly modeC: ModeCEcosystemBundle;
@@ -124,6 +130,7 @@ export function FreshIdeasModeCEcosystemPanel({
   readonly onPromoteSeriesEpisodeToStoryboard?: (lensIndex: number) => void;
   readonly onChangeRecordStatus: (recordId: string, status: IdeaBankSpreadsheetRow["draftStatus"]) => void;
   readonly onReopenRecordToModeB?: (record: StoredIdeaBankRecord) => void;
+  readonly onReopenRecordToStoryboard?: (record: StoredIdeaBankRecord) => void;
   readonly onRecallBankSource?: (record: StoredIdeaBankRecord) => void;
   readonly onDeleteRecord?: (recordId: string) => void;
 }) {
@@ -433,6 +440,8 @@ export function FreshIdeasModeCEcosystemPanel({
         modeC={modeC}
         privacyMaskEnabled={privacyMaskEnabled}
         requestedTab={effectiveRequestedTab}
+        relayedChannelDraft={relayedChannelDraft}
+        onClearRelayedChannelDraft={onClearRelayedChannelDraft}
         onSelectLensToModeB={onSelectSeriesEpisodeToModeB}
       />
 
@@ -530,6 +539,19 @@ export function FreshIdeasModeCEcosystemPanel({
                       >
                         <span>초안 열기</span>
                         <ArrowUpRight size={11} strokeWidth={1.5} aria-hidden />
+                      </button>
+                    )}
+                    {onReopenRecordToStoryboard && (
+                      <button
+                        type="button"
+                        disabled={disabled}
+                        aria-label={`${rec.lensId} 콘티 생성`}
+                        data-testid={`fresh-ideas-bank-storyboard-${rec.id}`}
+                        onClick={() => onReopenRecordToStoryboard(rec)}
+                        className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-2 py-1 text-xs text-fg-2 hover:bg-raised ${MOTION_BTN}`}
+                      >
+                        <Clapperboard size={11} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
+                        <span>콘티 생성</span>
                       </button>
                     )}
                     {onRecallBankSource && (

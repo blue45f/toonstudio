@@ -1,6 +1,6 @@
 /**
  * `@unslop` 9-Pass Studio Fresh Ideas v3 Workbench Card
- * (100-Capability + Multimodal Structural Anchors + 14-Lens Storyboard Inline Edit + 40/60 Splicing + 3/5-Part Series + @skill Handoffs + Bidirectional Idea Bank + SQLite/OPFS Prefs Durability).
+ * (100-Capability + Multimodal Structural Anchors + 14-Lens Storyboard Inline Edit + 40/60 Splicing + 3/5-Part Series + Mode B/C Skill Relay + Bidirectional Idea Bank + SQLite/OPFS Prefs Durability).
  */
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
@@ -12,6 +12,7 @@ import {
   type CoreLensId, type ExtendedLensId, type FreshIdeasMode, type FreshIdeasUserConfig, type KoreanSpeechRegister, type TargetChannelId,
 } from "./fresh-ideas-contracts";
 import type { HeadlineVariantKey } from "./fresh-ideas-channel-export-pack";
+import type { ModeBSkillChainRelayRequest, RelayedModeBChannelDraft } from "./fresh-ideas-channel-preflight-relay";
 import type { CrossLabFreshIdeasEnvelopeV2 } from "./fresh-ideas-cross-labs-adapter";
 import { extractEpisodeTelemetryForFreshIdeas, type EpisodeTelemetrySourceInput } from "./fresh-ideas-episode-telemetry-adapter";
 import { freshIdeasIdeaBank } from "./fresh-ideas-idea-bank-repository";
@@ -106,6 +107,7 @@ export function StudioFreshIdeasV2WorkbenchCard({
   const [selectedExtendedLensId, setSelectedExtendedLensId] = useState<ExtendedLensId | null>(null);
   const [crossLabsUnified, setCrossLabsUnified] = useState<boolean>(false);
   const [chainTabRequest, setChainTabRequest] = useState<{ readonly tab: ChainingTabId; readonly seq: number } | null>(null);
+  const [relayedChannelDraft, setRelayedChannelDraft] = useState<RelayedModeBChannelDraft | null>(null);
   const [customDraft, setCustomDraft] = useState<CustomSourceDraftState>(() => ({
     enabled: false, promptOrGoalKo: "", kind: sourceMetricsSummaryKo ? "sheet-csv" : "article",
     titleKo: sourceTitle, contentKo: [sourceSummaryKo, sourceMetricsSummaryKo].filter(Boolean).join("\n"),
@@ -341,6 +343,17 @@ export function StudioFreshIdeasV2WorkbenchCard({
     setActiveMode("mode-b-channel-draft");
     onStatusChange?.(`아이디어 뱅크 시드 복원 완료: ${record.lensId}`);
   };
+  const handleReopenBankRecordToStoryboard = async (record: StoredIdeaBankRecord) => {
+    const resolved = rehydrateIdeaBankRecordForModeB(record, pipeline.activeLenses);
+    if (resolved.matchedLensIndex !== null) {
+      setPromotedHybridLens(null);
+      setSelectedLensIndex(resolved.matchedLensIndex);
+    } else {
+      setPromotedHybridLens(resolved.lens);
+    }
+    setActiveMode("mode-a-5-lens");
+    await generateStoryboardForLens(resolved.lens, storyboardCutCount);
+  };
   const handleImportLegacyBank = () =>
     runIdeaBankTask(async () => {
       const { records, imported } = await freshIdeasIdeaBank.importLegacy();
@@ -478,6 +491,12 @@ export function StudioFreshIdeasV2WorkbenchCard({
     setPromotedHybridLens(hybridLens);
     setActiveMode("mode-a-5-lens");
     await generateStoryboardForLens(hybridLens, storyboardCutCount);
+  };
+  const handleRelayModeBToSkillChain = (req: ModeBSkillChainRelayRequest) => {
+    setRelayedChannelDraft(req.relayedDraft);
+    requestChainTab(req.targetTab);
+    setActiveMode("mode-c-ecosystem");
+    onStatusChange?.(`${req.relayedDraft.channelLabelKo} 초안을 스킬 체이닝 실행실(${req.targetTab})로 인계했어요.`);
   };
 
   return (
@@ -619,7 +638,8 @@ export function StudioFreshIdeasV2WorkbenchCard({
       )}
       {activeMode === "mode-b-channel-draft" && (
         <FreshIdeasModeBChannelPanel
-          disabled={disabled} selectedChannelId={selectedChannelId} selectedRegister={selectedRegister}
+          disabled={disabled} selectedLensIndex={selectedLensIndex}
+          selectedChannelId={selectedChannelId} selectedRegister={selectedRegister}
           bridgeForeignToKorea={bridgeForeignToKorea} privacyMaskEnabled={privacyMaskEnabled}
           extraBannedPhrases={userConfig.extraBannedPhrases} copyNoticeKo={modeBCopyNoticeKo}
           isStreaming={isStreaming} streamedText={streamedText} streamProgressPct={streamProgressPct}
@@ -631,6 +651,11 @@ export function StudioFreshIdeasV2WorkbenchCard({
               text, (copied) => `${pipeline.modeBDraft.channelLabelKo} 초안 준비 완료 (${text.length}자${copied ? " · 복사됨" : ""})`, "mode-b",
             )
           }
+          onRelayToSkillChain={handleRelayModeBToSkillChain}
+          onGenerateStoryboardFromModeB={() => {
+            setActiveMode("mode-a-5-lens");
+            void generateStoryboardForLens(pipeline.activeLens, storyboardCutCount);
+          }}
           onAddBannedPhrase={handleAddBannedPhrase} onRemoveBannedPhrase={handleRemoveBannedPhrase}
           onRunStream={(headlineKey) => void handleRunStream(headlineKey)} onStopStream={handleStopStream}
         />
@@ -639,6 +664,8 @@ export function StudioFreshIdeasV2WorkbenchCard({
         <FreshIdeasModeCEcosystemPanel
           disabled={disabled} sourceTitle={pipeline.effectiveTitle} preservedUrls={pipeline.bundle.preservedUrls}
           extraBannedPhrases={userConfig.extraBannedPhrases} requestedChainTab={chainTabRequest}
+          relayedChannelDraft={relayedChannelDraft}
+          onClearRelayedChannelDraft={() => setRelayedChannelDraft(null)}
           onRequestChainTab={requestChainTab} privacyMaskEnabled={privacyMaskEnabled}
           onTogglePrivacyMask={handleTogglePrivacyMask} seriesPartCount={seriesPartCount}
           onChangeSeriesPartCount={(cnt) => { setSeriesPartCount(cnt); onStatusChange?.(`연재 커리큘럼 ${cnt}부작 전환`); }}
@@ -674,6 +701,7 @@ export function StudioFreshIdeasV2WorkbenchCard({
           }}
           onChangeRecordStatus={(id, status) => void handleChangeBankStatus(id, status)}
           onReopenRecordToModeB={handleReopenBankRecordToModeB}
+          onReopenRecordToStoryboard={(rec) => void handleReopenBankRecordToStoryboard(rec)}
           onRecallBankSource={handleRecallBankSource}
           onDeleteRecord={(id) => void handleDeleteBankRecord(id)}
         />

@@ -36,6 +36,51 @@ export {
   type StandaloneChannelSliceCard,
 } from "../fresh-ideas/fresh-ideas-channel-export-pack";
 export {
+  auditAndNormalizeChannelDraft,
+  buildModeBToSkillChainRelayPayload,
+  buildPodcastCueSheetPack,
+  mergeGlossaryNormalizationRules,
+  parseCustomGlossaryRules,
+  type ChannelContinuityPreflightResult,
+  type ModeBSkillChainRelayRequest,
+  type PodcastCueSheetPack,
+  type PodcastCueSheetSegment,
+  type RelayedModeBChannelDraft,
+} from "../fresh-ideas/fresh-ideas-channel-preflight-relay";
+export {
+  auditAndNormalizeContinuityTerms,
+  DEFAULT_STUDIO_TERM_RULES,
+  type ContinuityTermGuardReport,
+  type ContinuityTermIssue,
+  type TermNormalizationRule,
+} from "../fresh-ideas/fresh-ideas-continuity-term-guard";
+export {
+  auditStoryboardCliffhangerPull,
+  type CliffhangerPullAuditReport,
+  type CliffhangerPullGradeId,
+} from "../fresh-ideas/fresh-ideas-cliffhanger-pull-audit";
+export {
+  computePunctuationPauseSeconds,
+  countSpokenUnits,
+  evaluateStoryboardVoiceRehearsal,
+  inferRehearsalVoiceTone,
+  MAX_SINGLE_BREATH_SECONDS,
+  SHORT_FORM_BUDGET_SECONDS,
+  type CutVoiceRehearsalInput,
+  type CutVoiceRehearsalMetric,
+  type RehearsalVoiceToneId,
+  type StoryboardVoiceRehearsalReport,
+} from "../fresh-ideas/fresh-ideas-voice-rehearsal-meter";
+export {
+  classifyReviewCommentCategory,
+  convertEpisodeReviewCommentsToLensSeed,
+  hasEpisodeReviewComments,
+  type ParsedReviewCommentItem,
+  type RecommendedContrarianMode,
+  type ReviewCommentCategoryId,
+  type ReviewCommentLensConversionResult,
+} from "../fresh-ideas/fresh-ideas-review-comment-converter";
+export {
   buildHybridFusedLensCard,
   synthesizeHybridLensCard,
   deidentifyInternalDraftText,

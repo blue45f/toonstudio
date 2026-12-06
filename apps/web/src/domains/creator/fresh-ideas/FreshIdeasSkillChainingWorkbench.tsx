@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { ArrowRight, ArrowUpRight, Check, Copy, Flame, PenTool, Scale, Users } from "lucide-react";
 
+import type { RelayedModeBChannelDraft } from "./fresh-ideas-channel-preflight-relay";
 import type { FreshIdeaLensCardV2 } from "./fresh-ideas-lenses-engine";
 import type { ModeCEcosystemBundle } from "./fresh-ideas-quality-ecosystem";
 import type { ChainingTabId } from "./fresh-ideas-meeting-prep-engine";
@@ -18,8 +19,6 @@ import {
 const MOTION_BTN =
   "transition-[background-color,border-color,color,opacity,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none";
 
-
-
 export function FreshIdeasSkillChainingWorkbench({
   disabled = false,
   lenses,
@@ -29,6 +28,8 @@ export function FreshIdeasSkillChainingWorkbench({
   extraBannedPhrases = [],
   privacyMaskEnabled = false,
   requestedTab = null,
+  relayedChannelDraft = null,
+  onClearRelayedChannelDraft,
   onSelectLensToModeB,
 }: {
   readonly disabled?: boolean;
@@ -39,12 +40,17 @@ export function FreshIdeasSkillChainingWorkbench({
   readonly modeC: ModeCEcosystemBundle;
   readonly privacyMaskEnabled?: boolean;
   readonly requestedTab?: { readonly tab: ChainingTabId; readonly seq: number } | null;
+  readonly relayedChannelDraft?: RelayedModeBChannelDraft | null;
+  readonly onClearRelayedChannelDraft?: () => void;
   readonly onSelectLensToModeB?: (lensIndex: number) => void;
 }) {
   const defaultLensIndex = useMemo(() => {
+    if (relayedChannelDraft && lenses[relayedChannelDraft.lensIndex]) {
+      return relayedChannelDraft.lensIndex;
+    }
     const idx = lenses.findIndex((l) => l.id === modeC.recommendedLensId);
     return idx >= 0 ? idx : 0;
-  }, [lenses, modeC.recommendedLensId]);
+  }, [lenses, modeC.recommendedLensId, relayedChannelDraft]);
 
   const [localTabState, setLocalTabState] = useState<{ readonly tab: ChainingTabId; readonly basedOnSeq: number }>({
     tab: "perspectives",
@@ -96,8 +102,14 @@ export function FreshIdeasSkillChainingWorkbench({
       calibratePersonalVoiceDraft({
         presetId: committedVoiceSample ? "custom-sample" : voicePreset,
         customSampleKo: committedVoiceSample,
-        baseHeadlineKo: relayedMeetingMemo?.headlineKo ?? modeC.osmuPackage.linkedInFeedCut.headlineVariants.directThesisKo,
-        baseBodyKo: relayedMeetingMemo?.bodyKo ?? (modeC.osmuPackage.linkedInFeedCut.bodySectionsKo[0] ?? primaryLens.angleKo),
+        baseHeadlineKo:
+          relayedMeetingMemo?.headlineKo ??
+          relayedChannelDraft?.headlineKo ??
+          modeC.osmuPackage.linkedInFeedCut.headlineVariants.directThesisKo,
+        baseBodyKo:
+          relayedMeetingMemo?.bodyKo ??
+          relayedChannelDraft?.bodyKo ??
+          (modeC.osmuPackage.linkedInFeedCut.bodySectionsKo[0] ?? primaryLens.angleKo),
         extraBannedWords: extraBannedPhrases,
         privacyMaskEnabled,
       }),
@@ -105,6 +117,7 @@ export function FreshIdeasSkillChainingWorkbench({
       voicePreset,
       committedVoiceSample,
       relayedMeetingMemo,
+      relayedChannelDraft,
       modeC.osmuPackage.linkedInFeedCut,
       primaryLens.angleKo,
       extraBannedPhrases,
@@ -435,6 +448,17 @@ export function FreshIdeasSkillChainingWorkbench({
                   className={`min-h-11 rounded-lg border border-accent bg-raised px-2.5 py-1 font-mono text-xs text-fg ${MOTION_BTN}`}
                 >
                   회의 사전 메모 연동됨 (해제)
+                </button>
+              )}
+              {!relayedMeetingMemo && relayedChannelDraft && (
+                <button
+                  type="button"
+                  disabled={disabled}
+                  data-testid="fresh-ideas-voice-relayed-channel-badge"
+                  onClick={onClearRelayedChannelDraft}
+                  className={`min-h-11 rounded-lg border border-accent bg-raised px-2.5 py-1 font-mono text-xs text-fg ${MOTION_BTN}`}
+                >
+                  채널 초안 연동됨: {relayedChannelDraft.channelLabelKo} (해제)
                 </button>
               )}
             </div>

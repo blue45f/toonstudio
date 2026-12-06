@@ -131,6 +131,8 @@ export function extractStandaloneChannelCards(
     draft.channelId !== "ig-carousel" &&
     draft.channelId !== "x-threads" &&
     draft.channelId !== "shorts-reels-60s" &&
+    draft.channelId !== "podcast-sheet" &&
+    draft.channelId !== "internal-1pager" &&
     draft.channelId !== "frontend-product-spec" &&
     draft.channelId !== "web3d-blender-choreography"
   ) {
@@ -144,7 +146,7 @@ export function extractStandaloneChannelCards(
       .map((sec, index) => {
         const masked = apply(sec);
         const labelMatch =
-          /^(슬라이드\s*[\d-]+\s*\([^)]+\)|[1-9]\/|\[\d{2}:\d{2}-\d{2}:\d{2}[^\]]*\]|\[[^\]]{2,44}\])/u.exec(
+          /^(슬라이드\s*[\d-]+\s*\([^)]+\)|[1-9]\/|\[\d{2}:\d{2}-\d{2}:\d{2}[^\]]*\]|\[[^\]]{2,44}\]|(?:콜드\s*오픈\s*티저\s*\([^)]+\)|진행자\s*A\/B\s*핑퐁\s*질문\s*\d+|청취자\s*테이크어웨이)|[1-3]\.\s*[^:]{2,24})/u.exec(
             masked.trim(),
           );
         const rawBadge = labelMatch ? labelMatch[1]!.replace(/\/$/u, "번 카드") : `섹션 ${index + 1}`;

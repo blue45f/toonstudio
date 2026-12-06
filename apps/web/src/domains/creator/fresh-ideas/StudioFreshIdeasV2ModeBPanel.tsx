@@ -18,8 +18,16 @@ import {
   serializeChannelDraftWithHeadline,
   type HeadlineVariantKey,
 } from "./fresh-ideas-channel-export-pack";
+import {
+  auditAndNormalizeChannelDraft,
+  buildModeBToSkillChainRelayPayload,
+  buildPodcastCueSheetPack,
+  type ModeBSkillChainRelayRequest,
+} from "./fresh-ideas-channel-preflight-relay";
+import type { ChainingTabId } from "./fresh-ideas-meeting-prep-engine";
 import { deidentifyInternalDraftText } from "./fresh-ideas-quality-ecosystem";
 import { isTechnicalSpecChannelId } from "./fresh-ideas-spec-expansion";
+import { FreshIdeasModeBRelayToolbar } from "./FreshIdeasModeBRelayToolbar";
 
 const MOTION_BTN =
   "transition-[background-color,border-color,color,opacity,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
@@ -43,6 +51,7 @@ function downloadTextFileSafe(filename: string, content: string, mimeType: strin
 
 export function FreshIdeasModeBChannelPanel({
   disabled = false,
+  selectedLensIndex = 0,
   selectedChannelId,
   selectedRegister,
   bridgeForeignToKorea,
@@ -58,12 +67,15 @@ export function FreshIdeasModeBChannelPanel({
   onToggleKoreaBridge,
   onTogglePrivacyMask,
   onCopyChannelDraft,
+  onRelayToSkillChain,
+  onGenerateStoryboardFromModeB,
   onAddBannedPhrase,
   onRemoveBannedPhrase,
   onRunStream,
   onStopStream,
 }: {
   readonly disabled?: boolean;
+  readonly selectedLensIndex?: number;
   readonly selectedChannelId: TargetChannelId;
   readonly selectedRegister: KoreanSpeechRegister;
   readonly bridgeForeignToKorea: boolean;
@@ -79,17 +91,42 @@ export function FreshIdeasModeBChannelPanel({
   readonly onToggleKoreaBridge: () => void;
   readonly onTogglePrivacyMask?: () => void;
   readonly onCopyChannelDraft?: (serializedText: string) => void;
+  readonly onRelayToSkillChain?: (request: ModeBSkillChainRelayRequest) => void;
+  readonly onGenerateStoryboardFromModeB?: () => void;
   readonly onAddBannedPhrase?: (phrase: string) => void;
   readonly onRemoveBannedPhrase?: (phrase: string) => void;
   readonly onRunStream: (selectedHeadlineKey?: HeadlineVariantKey) => void;
   readonly onStopStream: () => void;
 }) {
   const [bannedDraft, setBannedDraft] = useState("");
+  const [customGlossarySpec, setCustomGlossarySpec] = useState("");
   const [selectedHeadlineKey, setSelectedHeadlineKey] = useState<HeadlineVariantKey>("directThesisKo");
   const channelBtnRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const headlineBtnRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const readiness = evaluateChannelDraftReadiness(modeBDraft);
   const applyMask = (text: string) => (privacyMaskEnabled ? deidentifyInternalDraftText(text) : text);
+
+  const continuityPreflight = useMemo(
+    () =>
+      auditAndNormalizeChannelDraft(modeBDraft, {
+        selectedHeadlineKey,
+        maskConfidential: privacyMaskEnabled,
+        customGlossarySpec,
+      }),
+    [modeBDraft, selectedHeadlineKey, privacyMaskEnabled, customGlossarySpec],
+  );
+
+  const podcastPack = useMemo(
+    () =>
+      selectedChannelId === "podcast-sheet"
+        ? buildPodcastCueSheetPack(modeBDraft, {
+            selectedHeadlineKey,
+            maskConfidential: privacyMaskEnabled,
+            customGlossarySpec,
+          })
+        : null,
+    [selectedChannelId, modeBDraft, selectedHeadlineKey, privacyMaskEnabled, customGlossarySpec],
+  );
 
   const handleChannelKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const total = SUPPORTED_CHANNEL_OPTIONS.length;
@@ -153,7 +190,7 @@ export function FreshIdeasModeBChannelPanel({
   };
 
   const handleDownloadDraftMd = () => {
-    const md = buildCurrentDraftMarkdown();
+    const md = continuityPreflight.normalizedMarkdown;
     downloadTextFileSafe(
       `fresh-ideas-${modeBDraft.channelId}-${modeBDraft.indexTag}.md`,
       md,
@@ -172,6 +209,18 @@ export function FreshIdeasModeBChannelPanel({
       );
     }
     onCopyChannelDraft?.(srt);
+  };
+
+  const handleRelayTab = (targetTab: ChainingTabId) => {
+    if (!onRelayToSkillChain) return;
+    const relayedDraft = buildModeBToSkillChainRelayPayload({
+      draft: modeBDraft,
+      selectedHeadlineKey,
+      lensIndex: selectedLensIndex,
+      maskConfidential: privacyMaskEnabled,
+      customGlossarySpec,
+    });
+    onRelayToSkillChain({ targetTab, relayedDraft });
   };
 
   return (
@@ -520,6 +569,30 @@ export function FreshIdeasModeBChannelPanel({
           </div>
         )}
       </div>
+
+      <FreshIdeasModeBRelayToolbar
+        disabled={disabled}
+        selectedChannelId={selectedChannelId}
+        continuityPreflight={continuityPreflight}
+        customGlossarySpec={customGlossarySpec}
+        podcastPack={podcastPack}
+        onChangeCustomGlossarySpec={setCustomGlossarySpec}
+        onCopyNormalizedDraft={() => onCopyChannelDraft?.(continuityPreflight.normalizedMarkdown)}
+        onCopyPodcastCueSheet={() => {
+          if (podcastPack) onCopyChannelDraft?.(podcastPack.cueSheetMarkdownKo);
+        }}
+        onDownloadPodcastSrt={() => {
+          if (!podcastPack) return;
+          downloadTextFileSafe(
+            `fresh-ideas-podcast-${modeBDraft.indexTag}.srt`,
+            podcastPack.srtSubtitlesKo,
+            "application/x-subrip;charset=utf-8",
+          );
+          onCopyChannelDraft?.(podcastPack.srtSubtitlesKo);
+        }}
+        onRelayToSkillChain={onRelayToSkillChain ? handleRelayTab : undefined}
+        onGenerateStoryboardFromModeB={onGenerateStoryboardFromModeB}
+      />
     </div>
   );
 }
