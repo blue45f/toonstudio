@@ -1,10 +1,23 @@
-import { ArrowRight, CalendarDays, Gift, Megaphone, MessagesSquare, ShieldCheck } from "lucide-react";
+import {
+  ArrowRight,
+  CalendarDays,
+  Check,
+  Download,
+  Gift,
+  Link2,
+  Megaphone,
+  MessagesSquare,
+  ShieldCheck,
+} from "lucide-react";
+import { useMemo, useState } from "react";
+import { useLocation, useSearchParams } from "react-router-dom";
 
 import Link from "@/shared/navigation/router-link";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { FanCafePanel } from "@/domains/community/public/fan-cafe-panel";
 import { CampusObjectSource } from "@/shared/components/spatial-campus/CampusObjectSource";
-import { useI18n, useT } from "@/shared/lib/i18n";
+import { normalizeLocaleCode, useI18n, useT } from "@/shared/lib/i18n";
+import { cn } from "@/shared/lib/utils";
 import {
   useDocumentTitle,
   useMetaDescription,
@@ -16,6 +29,13 @@ import { IntroTabs, type IntroTab } from "../public/intro-tabs";
 import { EVENT_STATUS_I18N_KEY, MARKETING_EVENTS, resolveMarketingEventStatus } from "./event-catalog";
 import { EventArtwork } from "./EventArtwork";
 import { EventCard } from "./EventCard";
+import {
+  buildEventsHubCsv,
+  downloadEventsHubCsv,
+  filterMarketingEvents,
+  parseEventsStatusFilterParam,
+  type EventStatusFilter,
+} from "./events-hub-csv";
 import { useMarketingEventText } from "./marketing-event-copy";
 
 import "../marketing-page.css";
@@ -50,7 +70,13 @@ const OFFICIAL_EMPTY = {
 export function EventsHubPage() {
   const text = useMarketingEventText();
   const t = useT();
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const statusFilter = parseEventsStatusFilterParam(searchParams.get("status"));
+  const searchQuery = (searchParams.get("q") ?? "").trim();
+  const [copiedLink, setCopiedLink] = useState(false);
   const language = useI18n((state) => state.lang);
+  const isKo = normalizeLocaleCode(language) === "ko";
   const title = t("page.events.hero.title");
   const description = t("page.events.hero.lede");
 
@@ -65,6 +91,53 @@ export function EventsHubPage() {
   ];
   const featured = MARKETING_EVENTS[0];
   const featuredHref = featured ? `/events/${encodeURIComponent(featured.slug)}` : "/community/events";
+  const visibleEvents = useMemo(
+    () => filterMarketingEvents(MARKETING_EVENTS, statusFilter, searchQuery),
+    [searchQuery, statusFilter],
+  );
+
+  const statusOptions: readonly { id: EventStatusFilter; label: string }[] = [
+    { id: "all", label: text({ ko: "전체", en: "All" }) },
+    { id: "active", label: text({ ko: "진행 중", en: "Active" }) },
+    { id: "upcoming", label: text({ ko: "예정", en: "Upcoming" }) },
+    { id: "ended", label: text({ ko: "종료", en: "Ended" }) },
+  ];
+
+  function updateStatusFilter(nextStatus: EventStatusFilter) {
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous);
+      if (nextStatus === "all") next.delete("status");
+      else next.set("status", nextStatus);
+      return next;
+    }, { replace: true });
+  }
+
+  function updateSearchQuery(value: string) {
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous);
+      const trimmed = value.trim();
+      if (trimmed) next.set("q", trimmed);
+      else next.delete("q");
+      return next;
+    }, { replace: true });
+  }
+
+  async function handleCopyEventsLink() {
+    try {
+      await navigator.clipboard?.writeText(
+        `${window.location.origin}${location.pathname}${location.search}${location.hash}`,
+      );
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 1800);
+    } catch {
+      setCopiedLink(false);
+    }
+  }
+
+  function handleExportEventsCsv() {
+    const csv = buildEventsHubCsv(visibleEvents, isKo);
+    downloadEventsHubCsv("toonstudio-events-schedule.csv", csv);
+  }
 
   return (
     <div className="mk-page events-hub" lang={language}>
@@ -74,10 +147,10 @@ export function EventsHubPage() {
           <h1 className="mk-title">{title}</h1>
           <p className="mk-lead">{description}</p>
           <div className="mk-actions">
-            <Link className="mk-button mk-button--primary" href={featuredHref}>
+            <Link className="mk-button mk-button--primary min-h-11" href={featuredHref}>
               {t("page.events.hero.primary")}<ArrowRight size={17} aria-hidden="true" />
             </Link>
-            <Link className="mk-button" href="/community/events">{t("page.events.hero.secondary")}</Link>
+            <Link className="mk-button min-h-11" href="/community/events">{t("page.events.hero.secondary")}</Link>
           </div>
         </div>
         {featured ? (
@@ -102,9 +175,34 @@ export function EventsHubPage() {
       }))} />
 
       <section className="mk-shell events-hub__section" aria-labelledby="events-board-title">
-        <div className="events-hub__board-head">
-          <p className="mk-eyebrow">EVENTS</p>
-          <h2 id="events-board-title" className="mk-h2">{t("page.events.board.title")}</h2>
+        <div className="events-hub__board-head flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="mk-eyebrow">EVENTS</p>
+            <h2 id="events-board-title" className="mk-h2">{t("page.events.board.title")}</h2>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="events-hub-copy-link"
+              onClick={() => void handleCopyEventsLink()}
+              className="mk-button min-h-11"
+            >
+              {copiedLink ? <Check size={15} aria-hidden="true" /> : <Link2 size={15} aria-hidden="true" />}
+              {copiedLink
+                ? text({ ko: "주소 복사됨", en: "Link copied" })
+                : text({ ko: "이벤트 주소 복사", en: "Copy events link" })}
+            </button>
+            <button
+              type="button"
+              data-testid="events-hub-export-csv"
+              disabled={visibleEvents.length === 0}
+              onClick={handleExportEventsCsv}
+              className="mk-button min-h-11"
+            >
+              <Download size={15} aria-hidden="true" />
+              {text({ ko: "공식 일정 CSV", en: "Export schedule CSV" })}
+            </button>
+          </div>
         </div>
         <IntroTabs
           tabs={tabs}
@@ -118,18 +216,65 @@ export function EventsHubPage() {
           panelClassName="mt-4"
         >
           {(id) => id === "official" ? (
-            MARKETING_EVENTS.length > 0 ? (
-              <div id="board" className="events-hub__cards">
-                {MARKETING_EVENTS.map((event) => <EventCard key={event.id} event={event} />)}
+            <>
+              <div
+                data-testid="events-hub-filter-bar"
+                className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-card p-3"
+              >
+                <div
+                  role="group"
+                  aria-label={text({ ko: "이벤트 상태 필터", en: "Event status filter" })}
+                  className="flex flex-wrap items-center gap-1.5"
+                >
+                  {statusOptions.map((option) => {
+                    const active = statusFilter === option.id;
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        aria-pressed={active}
+                        data-testid={`events-hub-status-${option.id}`}
+                        onClick={() => updateStatusFilter(option.id)}
+                        className={cn(
+                          "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70",
+                          active
+                            ? "border-accent bg-accent text-on-accent"
+                            : "border-line bg-panel text-fg-2 hover:border-line-strong hover:text-fg",
+                        )}
+                      >
+                        {option.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="flex items-center gap-2">
+                  <label className="sr-only" htmlFor="events-hub-search">
+                    {text({ ko: "공식 이벤트 검색", en: "Search official events" })}
+                  </label>
+                  <input
+                    id="events-hub-search"
+                    type="search"
+                    data-testid="events-hub-search-input"
+                    value={searchQuery}
+                    onChange={(event) => updateSearchQuery(event.target.value)}
+                    placeholder={text({ ko: "이벤트 제목·혜택 검색", en: "Search events" })}
+                    className="min-h-11 rounded-lg border border-line bg-panel px-3 text-xs text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+                  />
+                </div>
               </div>
-            ) : (
-              <ActionableEmptyState
-                icon={CalendarDays}
-                title={text(OFFICIAL_EMPTY.title)}
-                description={text(OFFICIAL_EMPTY.description)}
-                primary={{ href: "/community/events", label: text(OFFICIAL_EMPTY.primary) }}
-              />
-            )
+              {visibleEvents.length > 0 ? (
+                <div id="board" className="events-hub__cards">
+                  {visibleEvents.map((event) => <EventCard key={event.id} event={event} />)}
+                </div>
+              ) : (
+                <ActionableEmptyState
+                  icon={CalendarDays}
+                  title={text(OFFICIAL_EMPTY.title)}
+                  description={text(OFFICIAL_EMPTY.description)}
+                  primary={{ href: "/community/events", label: text(OFFICIAL_EMPTY.primary) }}
+                />
+              )}
+            </>
           ) : id === "guide" ? (
             <ol id="guide" className="events-hub__guide mk-rail">
               {GUIDE_CARDS.map(({ icon: Icon, titleKey, bodyKey }, index) => (
