@@ -2,6 +2,7 @@ import "../studio-shell/creator-workflow-surfaces.css";
 import {
   CheckCircle2,
   Clock3,
+  Download,
   ExternalLink,
   FileCheck2,
   LoaderCircle,
@@ -14,7 +15,6 @@ import {
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 
-// extreview.* 사전은 셸 번들에서 분리돼 이 모듈 평가 시점에 동기 등록된다.
 import "./extreview-i18n";
 import {
   getProductionExternalReview,
@@ -34,6 +34,12 @@ import {
   type ConnectionInfoLike,
   type ReviewConnectionKind,
 } from "./external-review-entry";
+import {
+  buildExternalReviewSummaryCsv,
+  downloadExternalReviewCsv,
+  parseExternalReviewDecisionFilterParam,
+  type ExternalReviewDecisionFilter,
+} from "./production-external-review-csv";
 import { useProductionReviewClock } from "./use-production-review-clock";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -42,6 +48,7 @@ import { LoadingState } from "@/shared/components/LoadingState";
 import { EmptyTeach } from "@/shared/components/library-view-empty";
 import { getApiErrorMessage, httpStatus } from "@/platform/api";
 import { cn } from "@/shared/lib/utils";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { getLang, useT } from "@/shared/lib/i18n";
 import { NOINDEX_PRIVATE_ROBOTS } from "@/shared/lib/seo-route-policy";
 import { useMetaRobots } from "@/shared/seo/use-document-title";
@@ -82,7 +89,6 @@ function decisionTone(decision: Decision): string {
   return "border-accent/35 bg-accent-soft text-accent";
 }
 
-/** 제출본 상태 — 서버 코드를 그대로 노출하지 않고 라벨과 톤을 상태에 맞춘다. */
 function submissionStatusLabel(t: T, status: string): string {
   return {
     approved: t("extreview.status.approved"),
@@ -116,7 +122,6 @@ function isImageUrl(value: string): boolean {
   return isWebUrl(value) && /\.(png|jpe?g|gif|webp|avif|svg)(\?[^#]*)?(#.*)?$/iu.test(value);
 }
 
-/** 검수 자료 이미지 — 로드 실패하면 빈 상자로 위장하지 않고 실패를 그 자리에 표시한다. */
 function EvidenceImage({ reference, index }: { reference: string; index: number }) {
   const t = useT();
   const [failed, setFailed] = useState(false);
@@ -153,7 +158,6 @@ function permissionRowLabel(t: T, permission: "view" | "comment" | "approve" | "
   }[permission];
 }
 
-/** 연결 상태(온라인/저속/오프라인)를 구독한다 — 폴백 안내와 초안 보존의 기준. */
 function useReviewConnection(): ReviewConnectionKind {
   const read = () =>
     classifyReviewConnection({
@@ -177,7 +181,6 @@ function useReviewConnection(): ReviewConnectionKind {
 }
 
 export function ProductionExternalReviewPage() {
-  // 토큰 공유 검수 링크: 미공개 창작물·검수 의견이 검색에 노출되지 않도록 noindex.
   useMetaRobots(NOINDEX_PRIVATE_ROBOTS);
   const { projectId = "", reviewId = "" } = useParams<{ projectId: string; reviewId: string }>();
   const [searchParams] = useSearchParams();
@@ -200,10 +203,14 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
   readonly token: string;
 }) {
   const t = useT();
+  const bt = useBilingual("ProductionExternalReviewPage");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [decisionFilter, setDecisionFilter] = useState<ExternalReviewDecisionFilter>(() =>
+    parseExternalReviewDecisionFilterParam(searchParams.get("decision")),
+  );
   const [view, setView] = useState<ProductionExternalReviewView | null>(null);
   const [loading, setLoading] = useState(true);
   const [reloadTick, setReloadTick] = useState(0);
-  // 링크 자체가 잘못된 경우는 재시도해도 결과가 같다 — 오류 화면에서 재시도를 빼는 기준.
   const linkInvalid = !projectId || !reviewId || !token;
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -219,13 +226,24 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
   const mounted = useRef(false);
   const readGeneration = useRef(0);
 
+  const selectDecisionFilter = (nextFilter: ExternalReviewDecisionFilter) => {
+    setDecisionFilter(nextFilter);
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (nextFilter === "all") next.delete("decision");
+        else next.set("decision", nextFilter);
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
   useLayoutEffect(() => {
     mounted.current = true;
     return () => { mounted.current = false; };
   }, []);
 
-  // 오프라인·저속에서도 작성 중인 의견이 사라지지 않게 이 기기에 임시 저장하고, 다시 열면 복원한다.
-  // 저장소 접근이 막힌 환경(사생활 모드 등)에서는 초안만 포기하고 진입 자체는 계속한다.
   useEffect(() => {
     if (!reviewId || !mayEditDraft || draftLoaded.current) return;
     draftLoaded.current = true;
@@ -244,7 +262,6 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
       }
       setDraftRestored(true);
     }
-    // 검수 건이 바뀔 때만 복원한다 — 입력 중 재실행으로 값을 되돌리지 않는다.
   }, [reviewId, mayEditDraft]);
 
   useEffect(() => {
@@ -321,28 +338,35 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
   const expired = Number.isFinite(expiresAtMs) && expiresAtMs <= nowMs;
   useEffect(() => {
     if (!expired) return;
-    // 만료한 응답을 화면 상태에서 제거한다. 새 서버 확인을 거쳐야 다시 표시한다.
     readGeneration.current += 1;
     setView(null);
     setLoading(false);
     setError(t("extreview.error.linkGone"));
     setSuccess(null);
     setResponseQuery("");
+    setDecisionFilter("all");
   }, [expired, t]);
-  // 이전 응답은 검색 자산이다 — 이름·본문·결정·#태그로 다시 찾을 수 있게 한다.
+
   const responseTags = useMemo(
     () => extractReviewTags((view?.review.responses ?? []).map((response) => response.note)),
     [view],
   );
-  const visibleResponses = useMemo(
-    () =>
-      view
-        ? filterReviewResponses(view.review.responses, responseQuery, (decision) => decisionLabel(t, decision))
-        : [],
-    [view, responseQuery, t],
-  );
+  const visibleResponses = useMemo(() => {
+    if (!view) return [];
+    const byDecision =
+      decisionFilter === "all"
+        ? view.review.responses
+        : view.review.responses.filter((response) => response.decision === decisionFilter);
+    return filterReviewResponses(byDecision, responseQuery, (itemDecision) => decisionLabel(t, itemDecision));
+  }, [view, decisionFilter, responseQuery, t]);
 
   const expiringSoon = Number.isFinite(expiresAtMs) && expiresAtMs - nowMs <= EXPIRY_WARNING_MS;
+
+  const handleExportReviewCsv = () => {
+    if (!view) return;
+    const csv = buildExternalReviewSummaryCsv(view, visibleResponses);
+    downloadExternalReviewCsv("toonstudio-external-review-report.csv", csv);
+  };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -376,7 +400,6 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
       setView(result);
       setNote("");
       setReviewerName("");
-      // 기록이 끝난 초안은 지운다 — 다음 방문에서 이미 보낸 의견이 다시 복원되지 않게.
       try {
         window.localStorage.removeItem(externalReviewDraftKey(reviewId));
       } catch {
@@ -446,6 +469,16 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
               </div>
               <h1 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">{view.review.label}</h1>
               <p className="mt-2 text-sm text-fg-2">{view.projectTitle}</p>
+              <div className="mt-3">
+                <button
+                  type="button"
+                  onClick={handleExportReviewCsv}
+                  className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
+                >
+                  <Download className="size-4" aria-hidden="true" />
+                  {bt("검수 결과·응답 CSV", "Export review CSV")}
+                </button>
+              </div>
             </div>
             <div className="rounded-xl border border-line bg-panel px-4 py-3 text-xs text-fg-2">
               <div className="flex items-center gap-2"><Clock3 className={expiringSoon ? "size-4 text-bad" : "size-4 text-warn"} aria-hidden="true" />{t("extreview.meta.expires")} {view ? formatDate(view.review.expiresAt) : ""}{expiringSoon ? t("extreview.meta.expiringSoon") : ""}</div>
@@ -519,7 +552,6 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
                 {submission.evidenceRefs.length ? (
                   <div className="mt-4"><p className="text-xs font-semibold">{t("extreview.submission.evidence")}</p>
                     {submission.evidenceRefs.some(isImageUrl) ? <div className="mt-2">
-                      {/* 미리보기와 원본을 분리한다 — 격자 안은 검수용 미리보기, 원본은 명시 동작으로만 연다. */}
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-xs font-semibold text-fg-2">{t("extreview.evidence.previewLabel")}</span>
                         <span className="text-xs text-fg-3">{t("extreview.evidence.previewNote")}</span>
@@ -529,12 +561,12 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
                         <a key={`${reference}-${imageIndex}`} href={reference} target="_blank" rel="noopener noreferrer"
                           className="group overflow-hidden rounded-xl border border-line bg-panel" aria-label={t("extreview.evidence.openOriginal", { n: imageIndex + 1 })}>
                           <EvidenceImage reference={reference} index={imageIndex} />
-                          <span className="flex items-center justify-center gap-1 px-2 py-1.5 text-xs font-bold text-accent">{t("extreview.evidence.originalLabel")} <ExternalLink className="size-3" aria-hidden="true" /></span>
+                          <span className="flex min-h-11 items-center justify-center gap-1 px-2 py-1.5 text-xs font-bold text-accent">{t("extreview.evidence.originalLabel")} <ExternalLink className="size-3" aria-hidden="true" /></span>
                         </a>
                       ))}
                       </div>
                     </div> : null}
-                    {submission.evidenceRefs.some((reference) => !isImageUrl(reference)) ? <div className="mt-2 flex flex-wrap gap-2">{submission.evidenceRefs.filter((reference) => !isImageUrl(reference)).map((reference, refIndex) => isWebUrl(reference) ? <a key={`${reference}-${refIndex}`} href={reference} target="_blank" rel="noopener noreferrer" className={buttonClass({ variant: "outline", size: "sm" })}>{t("extreview.evidence.open")} <ExternalLink className="size-3.5" aria-hidden="true" /></a> : <span key={`${reference}-${refIndex}`} className="rounded-lg border border-line bg-panel px-3 py-2 font-mono text-xs text-fg-2">{reference}</span>)}</div> : null}
+                    {submission.evidenceRefs.some((reference) => !isImageUrl(reference)) ? <div className="mt-2 flex flex-wrap gap-2">{submission.evidenceRefs.filter((reference) => !isImageUrl(reference)).map((reference, refIndex) => isWebUrl(reference) ? <a key={`${reference}-${refIndex}`} href={reference} target="_blank" rel="noopener noreferrer" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}>{t("extreview.evidence.open")} <ExternalLink className="size-3.5" aria-hidden="true" /></a> : <span key={`${reference}-${refIndex}`} className="rounded-lg border border-line bg-panel px-3 py-2 font-mono text-xs text-fg-2">{reference}</span>)}</div> : null}
                   </div>
                 ) : null}
                 {submission.protectedEvidenceCount > 0 ? (
@@ -560,7 +592,32 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
             <h2 className="text-base font-semibold">{t("extreview.responses.title")}</h2>
             {view.review.responses.length > 0 ? (
               <div className="mt-3">
-                <label className="flex min-h-10 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-fg-3">
+                <div role="group" aria-label={bt("결정 유형 필터", "Decision filter")} className="mb-2.5 flex flex-wrap gap-1.5">
+                  {(
+                    [
+                      { id: "all" as const, label: bt("전체 의견", "All responses") },
+                      { id: "approve" as const, label: decisionLabel(t, "approve") },
+                      { id: "comment" as const, label: decisionLabel(t, "comment") },
+                      { id: "request-changes" as const, label: decisionLabel(t, "request-changes") },
+                    ]
+                  ).map((option) => (
+                    <button
+                      key={option.id}
+                      type="button"
+                      aria-pressed={decisionFilter === option.id}
+                      onClick={() => selectDecisionFilter(option.id)}
+                      className={cn(
+                        "min-h-11 rounded-full border px-3 text-xs font-semibold transition-colors",
+                        decisionFilter === option.id
+                          ? "border-accent bg-accent text-on-accent"
+                          : "border-line bg-panel text-fg-2 hover:text-fg",
+                      )}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+                <label className="flex min-h-11 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-fg-3">
                   <Search className="size-4 shrink-0" aria-hidden="true" />
                   <span className="sr-only">{t("extreview.search.label")}</span>
                   <input
@@ -577,7 +634,7 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
                         key={tag}
                         type="button"
                         onClick={() => setResponseQuery(`#${tag}`)}
-                        className={cn("rounded-full border px-2 py-0.5 text-xs font-bold", responseQuery === `#${tag}` ? "border-accent/40 bg-accent-soft text-accent" : "border-line bg-panel text-fg-2")}
+                        className={cn("min-h-11 rounded-full border px-3 text-xs font-bold transition-colors", responseQuery === `#${tag}` ? "border-accent/40 bg-accent-soft text-accent" : "border-line bg-panel text-fg-2")}
                       >
                         #{tag}
                       </button>
@@ -609,16 +666,15 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
             </div>
           ) : (
           <form onSubmit={(event) => void submit(event)} className="rounded-3xl border border-accent/30 bg-card p-5">
-            {/* 제출 중에는 입력 전체를 잠근다 — 성공 처리의 입력 초기화가 제출 중 새로 쓴 의견을 지우지 않게. */}
             <fieldset disabled={submitting || expired} className="contents">
             <div className="flex items-center gap-2"><MessageSquareText className="size-5 text-accent" aria-hidden="true" /><h2 className="text-base font-semibold">{t("extreview.form.title")}</h2></div>
             {expired ? <div role="alert" className="mt-3 rounded-lg border border-bad/35 bg-bad/10 p-3 text-xs text-fg">{t("extreview.form.expired")}</div> : null}
-            <label className="mt-4 block text-xs font-semibold text-fg-2">{t("extreview.form.name")}<input className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={reviewerName} onChange={(event) => setReviewerName(event.target.value)} autoComplete="name" /></label>
-            <fieldset className="mt-4"><legend className="text-xs font-semibold text-fg-2">{t("extreview.form.decision")}</legend><div className="mt-2 grid gap-2">{allowedDecisions.map((value) => <label key={value} className={cn("flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border px-3 text-xs font-bold", decision === value ? decisionTone(value) : "border-line bg-panel text-fg-2")}><input type="radio" name="decision" value={value} checked={decision === value} onChange={() => setDecision(value)} />{decisionLabel(t, value)}</label>)}</div></fieldset>
+            <label className="mt-4 block text-xs font-semibold text-fg-2">{t("extreview.form.name")}<input className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={reviewerName} onChange={(event) => setReviewerName(event.target.value)} autoComplete="name" /></label>
+            <fieldset className="mt-4"><legend className="text-xs font-semibold text-fg-2">{t("extreview.form.decision")}</legend><div className="mt-2 grid gap-2">{allowedDecisions.map((value) => <label key={value} className={cn("flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 text-xs font-bold", decision === value ? decisionTone(value) : "border-line bg-panel text-fg-2")}><input type="radio" name="decision" value={value} checked={decision === value} onChange={() => setDecision(value)} />{decisionLabel(t, value)}</label>)}</div></fieldset>
             <label className="mt-4 block text-xs font-semibold text-fg-2">{t("extreview.form.note")}<textarea className="mt-1.5 min-h-32 w-full rounded-lg border border-line bg-panel px-3 py-2 text-sm text-fg" value={note} onChange={(event) => setNote(event.target.value)} onKeyDown={(event) => { if (event.nativeEvent.isComposing || event.keyCode === 229) return; if ((event.metaKey || event.ctrlKey) && event.key === "Enter") { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} placeholder={decision === "approve" ? t("extreview.form.notePlaceholderApprove") : t("extreview.form.notePlaceholderOther")} /></label>
             {success ? <div role="status" className="mt-3 rounded-lg border border-good/35 bg-good/10 p-3 text-xs text-fg">{success}</div> : null}
             {error ? <div role="alert" className="mt-3 rounded-lg border border-bad/35 bg-bad/10 p-3 text-xs text-fg">{error}</div> : null}
-            <button type="submit" className={cn(buttonClass(), "mt-4 w-full")} disabled={submitting}>{submitting ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <FileCheck2 className="size-4" aria-hidden="true" />}{submitting ? t("extreview.form.submitting") : t("extreview.form.record", { decision: decisionLabel(t, decision) })}</button>
+            <button type="submit" className={cn(buttonClass({ className: "min-h-11" }), "mt-4 w-full")} disabled={submitting}>{submitting ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <FileCheck2 className="size-4" aria-hidden="true" />}{submitting ? t("extreview.form.submitting") : t("extreview.form.record", { decision: decisionLabel(t, decision) })}</button>
             <p className="mt-3 text-xs leading-5 text-fg-3">{t("extreview.form.auditNote")}</p>
             </fieldset>
           </form>
