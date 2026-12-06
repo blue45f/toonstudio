@@ -64,6 +64,12 @@ export type TargetChannelId =
   | "frontend-product-spec"
   | "web3d-blender-choreography";
 
+export type FreshIdeasVoicePresetPref =
+  | "concise-lead"
+  | "warm-creator-note"
+  | "formal-partner"
+  | "custom-sample";
+
 export interface FreshIdeasUserConfig {
   readonly schemaVersion: "2.0.0";
   readonly preferredChannels: readonly TargetChannelId[];
@@ -71,6 +77,9 @@ export interface FreshIdeasUserConfig {
   readonly extraBannedPhrases: readonly string[];
   readonly enableUnslopRedlines: boolean;
   readonly personalExperienceNoteKo?: string;
+  readonly customGlossarySpec?: string;
+  readonly voicePresetId?: FreshIdeasVoicePresetPref;
+  readonly customVoiceSampleKo?: string;
 }
 
 export interface FreshIdeasCapabilitySpec {
@@ -118,6 +127,9 @@ export const DEFAULT_FRESH_IDEAS_USER_CONFIG: FreshIdeasUserConfig = Object.free
   extraBannedPhrases: Object.freeze([] as readonly string[]),
   enableUnslopRedlines: true,
   personalExperienceNoteKo: "",
+  customGlossarySpec: "",
+  voicePresetId: "concise-lead",
+  customVoiceSampleKo: "",
 });
 
 export const SOURCE_KIND_OPTIONS: readonly {
@@ -467,6 +479,15 @@ function resolveConfigStorage(custom?: ConfigStorageLike): ConfigStorageLike | n
   return null;
 }
 
+function normalizeVoicePresetPref(raw: unknown): FreshIdeasVoicePresetPref {
+  return raw === "concise-lead" ||
+    raw === "warm-creator-note" ||
+    raw === "formal-partner" ||
+    raw === "custom-sample"
+    ? raw
+    : "concise-lead";
+}
+
 export function loadFreshIdeasUserConfig(customStorage?: ConfigStorageLike): FreshIdeasUserConfig {
   const storage = resolveConfigStorage(customStorage);
   if (!storage) return DEFAULT_FRESH_IDEAS_USER_CONFIG;
@@ -499,6 +520,15 @@ export function loadFreshIdeasUserConfig(customStorage?: ConfigStorageLike): Fre
         typeof parsed.personalExperienceNoteKo === "string"
           ? parsed.personalExperienceNoteKo.trim()
           : "",
+      customGlossarySpec:
+        typeof parsed.customGlossarySpec === "string"
+          ? parsed.customGlossarySpec
+          : "",
+      voicePresetId: normalizeVoicePresetPref(parsed.voicePresetId),
+      customVoiceSampleKo:
+        typeof parsed.customVoiceSampleKo === "string"
+          ? parsed.customVoiceSampleKo.trim()
+          : "",
     });
   } catch {
     return DEFAULT_FRESH_IDEAS_USER_CONFIG;
@@ -519,6 +549,9 @@ export function saveFreshIdeasUserConfig(
     ),
     enableUnslopRedlines: config.enableUnslopRedlines,
     personalExperienceNoteKo: (config.personalExperienceNoteKo ?? "").trim(),
+    customGlossarySpec: config.customGlossarySpec ?? "",
+    voicePresetId: normalizeVoicePresetPref(config.voicePresetId),
+    customVoiceSampleKo: (config.customVoiceSampleKo ?? "").trim(),
   });
   if (storage) {
     try {

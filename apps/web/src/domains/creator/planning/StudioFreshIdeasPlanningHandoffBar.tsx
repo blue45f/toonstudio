@@ -4,10 +4,12 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type { FreshIdeasReviewFeedbackSignal } from "../fresh-ideas/fresh-ideas-lenses-engine";
+import type { SerializedArcBiblePack } from "../fresh-ideas/fresh-ideas-series-arc-and-sharpen";
 import type { FreshIdeasStorySeedPayload } from "../fresh-ideas/fresh-ideas-story-seed-bridge";
 import type { FreshIdeasThreeCutStoryboardPacket } from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
 import {
   applyFreshIdeasSeedToProjectPlanning,
+  applySerializedArcBibleToProjectPlanning,
   applyThreeCutPacketToProjectBeats,
   freshIdeasEditorHandoffHref,
   handoffFreshIdeasScriptToEditor,
@@ -32,6 +34,7 @@ export interface StudioFreshIdeasPlanningHandoffBarProps {
   readonly bibleLocations: readonly { readonly id: string; readonly name: string }[];
   readonly storySeedNotice: FreshIdeasStorySeedPayload | null;
   readonly storyboardPacketNotice: FreshIdeasThreeCutStoryboardPacket | null;
+  readonly seriesArcNotice?: SerializedArcBiblePack | null;
   readonly seedAppliedBannerKo: string | null;
   readonly activeBindingSource: "plotr-atelier" | "living-spec" | "empty";
   readonly activeCutCount: number;
@@ -55,6 +58,7 @@ export function StudioFreshIdeasPlanningHandoffBar({
   bibleLocations,
   storySeedNotice,
   storyboardPacketNotice,
+  seriesArcNotice = null,
   seedAppliedBannerKo,
   activeBindingSource,
   activeCutCount,
@@ -102,7 +106,7 @@ export function StudioFreshIdeasPlanningHandoffBar({
         onSetBannerMessage(t("아틀리에에 저장하지 못했어요. 원본은 그대로예요.", "Could not save to the atelier. The original is unchanged."));
       }
     } finally {
-      if (atelierSaveRef.current === attempt) {
+        if (atelierSaveRef.current === attempt) {
         atelierSaveRef.current = null;
         setAtelierSavingProjectId(null);
       }
@@ -112,6 +116,7 @@ export function StudioFreshIdeasPlanningHandoffBar({
   const hasAnyBanner =
     Boolean(storySeedNotice) ||
     Boolean(storyboardPacketNotice) ||
+    Boolean(seriesArcNotice) ||
     activeBindingSource !== "empty" ||
     Boolean(reviewFeedback);
 
@@ -331,6 +336,69 @@ export function StudioFreshIdeasPlanningHandoffBar({
               {t("편집기 콘티로 열기", "Open in comic storyboard editor")}
             </a>
             {planningApplyUndo && !storySeedNotice ? (
+              <button type="button" data-testid="story-planning-undo-fresh-seed-btn" onClick={handleUndoApply} className={ACTION_BTN_SECONDARY}>
+                {t("방금 반영 되돌리기", "Undo last remix apply")}
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
+      {seriesArcNotice ? (
+        <div
+          role="status"
+          aria-live="polite"
+          data-testid="story-planning-series-arc-banner"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent bg-raised px-4 py-3 text-xs text-fg [word-break:keep-all]"
+        >
+          <div className="min-w-0 flex-1">
+            <strong className="text-fg">{seriesArcNotice.summaryBadgeKo}</strong> ·{" "}
+            <span>{seriesArcNotice.episodes.map((ep) => ep.episodeTitleKo).join(" → ")}</span>
+            {seedAppliedBannerKo ? (
+              <p data-testid="story-planning-series-arc-apply-notice" className="mt-1 font-mono text-xs text-good">
+                {seedAppliedBannerKo}
+              </p>
+            ) : null}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="story-planning-apply-series-arc-btn"
+              onClick={() => {
+                const applied = applySerializedArcBibleToProjectPlanning({
+                  storage: window.localStorage,
+                  projectId,
+                  arcPack: seriesArcNotice,
+                  eventTarget: window,
+                });
+                onReplacePlanningState(applied.nextPlanning);
+                setPlanningApplyUndo(applied.undoToken);
+                onSetBannerMessage(applied.undoToken.summaryKo);
+              }}
+              className={ACTION_BTN_PRIMARY}
+            >
+              {t("시즌 전 회차 기획·컷 목록에 사본 반영", "Apply full-season arc to episodes & beats")}
+            </button>
+            <a
+              data-testid="story-planning-open-arc-editor-link"
+              href={freshIdeasEditorHandoffHref(projectId)}
+              onClick={() =>
+                handoffFreshIdeasScriptToEditor(
+                  window.sessionStorage,
+                  projectId,
+                  seriesArcNotice.combinedScriptTextKo,
+                  {
+                    packetId: `series-arc-${projectId}-${seriesArcNotice.partCount}ep`,
+                    sourceLabelKo: `${seriesArcNotice.partCount}부작 연재 아크 통합 콘티`,
+                    cutCountOption: seriesArcNotice.cutCountPerEpisode,
+                  },
+                )
+              }
+              className={ACTION_BTN_SECONDARY}
+            >
+              {t("통합 대본 편집기 콘티로 열기", "Open combined arc script in editor")}
+            </a>
+            {planningApplyUndo && !storySeedNotice && !storyboardPacketNotice ? (
               <button type="button" data-testid="story-planning-undo-fresh-seed-btn" onClick={handleUndoApply} className={ACTION_BTN_SECONDARY}>
                 {t("방금 반영 되돌리기", "Undo last remix apply")}
               </button>

@@ -3,11 +3,13 @@ import { BookOpen, Clapperboard, Copy, ExternalLink, GraduationCap, MonitorCheck
 import { StudioCreativeHoursCard } from "../../StudioCreativeHoursCard";
 import { createCreativeWorkTimeTracker } from "../../studio-creative-work-time-tracker";
 import { StudioFreshIdeasV2WorkbenchCard } from "../../fresh-ideas/StudioFreshIdeasV2WorkbenchCard";
+import type { SerializedArcBiblePack } from "../../fresh-ideas/fresh-ideas-series-arc-and-sharpen";
 import type { FreshIdeasStorySeedPayload } from "../../fresh-ideas/fresh-ideas-story-seed-bridge";
 import type { FreshIdeasThreeCutStoryboardPacket } from "../../fresh-ideas/fresh-ideas-storyboard-seed-packet";
 import { buildGrowthIpEpisodeTelemetrySource } from "../../fresh-ideas/fresh-ideas-studio-host-telemetry";
 import {
   applyFreshIdeasSeedToGrowthIpState,
+  applySerializedArcBibleToGrowthIpState,
   applyStoryboardPacketToGrowthIpState,
   type GrowthFreshIdeasUndoSnapshot,
 } from "../growth-fresh-ideas-bridge";
@@ -211,6 +213,7 @@ export function SocialShareSection({
 }) {
   const [pendingSeed, setPendingSeed] = useState<FreshIdeasStorySeedPayload | null>(null);
   const [pendingPacket, setPendingPacket] = useState<FreshIdeasThreeCutStoryboardPacket | null>(null);
+  const [pendingArc, setPendingArc] = useState<SerializedArcBiblePack | null>(null);
   const [growthUndo, setGrowthUndo] = useState<GrowthFreshIdeasUndoSnapshot | null>(null);
   const shareTo = async (platform: ManualSharePlatform) => {
     const url = new URL(GROWTH_IP_PATH, window.location.origin).toString();
@@ -286,7 +289,7 @@ export function SocialShareSection({
         </div>
         <p className="mt-3 text-xs leading-5 text-fg-2">{bi("공유 링크에는 공통 공유 모듈의 유입 추적이 그대로 적용돼요. Instagram·TikTok에는 브라우저가 확인할 수 없는 ‘게시 완료’ 상태를 표시하지 않아요.", "Share attribution stays intact. Instagram/TikTok never report a post success the browser cannot verify.")}</p>
       </div>
-      {(pendingSeed || pendingPacket || growthUndo) && state && update ? (
+      {(pendingSeed || pendingPacket || pendingArc || growthUndo) && state && update ? (
         <div
           role="status"
           aria-live="polite"
@@ -295,7 +298,7 @@ export function SocialShareSection({
         >
           <div className="min-w-0 flex-1 space-y-0.5">
             <p className="font-semibold text-fg">
-              {pendingSeed?.summaryKo ?? pendingPacket?.summaryKo ?? growthUndo?.summaryKo}
+              {pendingArc?.summaryBadgeKo ?? pendingSeed?.summaryKo ?? pendingPacket?.summaryKo ?? growthUndo?.summaryKo}
             </p>
             {growthUndo ? (
               <p data-testid="growth-share-apply-status" className="font-mono text-xs text-good">
@@ -334,6 +337,21 @@ export function SocialShareSection({
                 {bi("콘티 패킷 대사를 보이스 리허설에 추가", "Append packet lines to voice rehearsal")}
               </button>
             ) : null}
+            {pendingArc ? (
+              <button
+                type="button"
+                data-testid="growth-share-apply-arc-btn"
+                onClick={() => {
+                  const applied = applySerializedArcBibleToGrowthIpState(state, pendingArc);
+                  update(() => applied.nextState);
+                  setGrowthUndo(applied.undoSnapshot);
+                  notify(applied.undoSnapshot.summaryKo);
+                }}
+                className="inline-flex min-h-11 items-center rounded-lg border border-accent bg-card px-3 text-xs font-semibold text-fg hover:bg-panel"
+              >
+                {bi("전 회차 각색·보이스 대사에 사본 반영", "Apply full arc to adaptation & voice lines")}
+              </button>
+            ) : null}
             {growthUndo ? (
               <button
                 type="button"
@@ -363,6 +381,7 @@ export function SocialShareSection({
           episodeTelemetrySource={growthEpisodeTelemetrySource}
           onExportStorySeed={setPendingSeed}
           onCreateStoryboardSeedPacket={setPendingPacket}
+          onExportSeriesArcBible={setPendingArc}
           onStatusChange={notify}
         />
       </div>

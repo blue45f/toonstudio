@@ -13,6 +13,7 @@ import {
   writeStudioAiProjectHandoff,
 } from "../ai/studio-ai-project-handoff";
 import type { EpisodeTelemetrySourceInput } from "../fresh-ideas/fresh-ideas-episode-telemetry-adapter";
+import type { SerializedArcBiblePack } from "../fresh-ideas/fresh-ideas-series-arc-and-sharpen";
 import type { FreshIdeasStorySeedPayload } from "../fresh-ideas/fresh-ideas-story-seed-bridge";
 import type { FreshIdeasThreeCutStoryboardPacket } from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
 import { buildStoryPlanningEpisodeTelemetrySource } from "../fresh-ideas/fresh-ideas-studio-host-telemetry";
@@ -24,8 +25,10 @@ import { updateStudioStoryPlan } from "../studio-shell/studio-story-plan-update"
 
 import type { EpisodePlanWithSynopsis } from "./studio-episode-synopsis";
 import {
+  ensureStudioProjectPlanning,
   readStudioProjectPlanning,
   saveStudioEpisodePlan,
+  writeStudioProjectPlanning,
   type StudioProjectPlanningState,
 } from "./studio-planning-store";
 import { enqueuePendingAiProposal } from "./studio-story-living-spec-store";
@@ -40,6 +43,7 @@ function storyLivingSpecStorageKey(projectId: string): string {
 export interface FreshIdeasPlanningUndoToken {
   readonly projectId: string;
   readonly previousPlan: EpisodePlanWithSynopsis | null;
+  readonly previousPlanningState?: StudioProjectPlanningState | null;
   readonly addedBeatIds: readonly string[];
   readonly livingSpecKey: string;
   readonly previousLivingSpecRaw: string | null;
@@ -255,13 +259,173 @@ export function applyThreeCutPacketToProjectBeats(options: {
   };
 }
 
+export function applySerializedArcBibleToProjectPlanning(options: {
+  readonly storage: Storage;
+  readonly projectId: string;
+  readonly arcPack: SerializedArcBiblePack;
+  readonly eventTarget?: Window;
+}): {
+  readonly nextPlanning: StudioProjectPlanningState;
+  readonly undoToken: FreshIdeasPlanningUndoToken;
+} {
+  const { storage, projectId, arcPack, eventTarget } = options;
+  const currentPlanning = ensureStudioProjectPlanning(storage, projectId);
+  const now = new Date().toISOString();
+  const mutablePlans: EpisodePlanWithSynopsis[] = [...currentPlanning.plans];
+  const addedEpisodeIds: string[] = [];
+
+  arcPack.episodes.forEach((ep, epIdx) => {
+    const firstCutDialogue = ep.packet.cuts[0]?.dialogueDraftKo ?? "";
+    const finalCutDialogue = ep.packet.cuts[ep.packet.cuts.length - 1]?.dialogueDraftKo ?? "";
+    const nextOpeningDialogue = arcPack.episodes[epIdx + 1]?.packet.cuts[0]?.dialogueDraftKo ?? "";
+    const cutTurningPoints = ep.packet.cuts.map(
+      (cut) => `${cut.cutNumber}컷(${cut.cameraShotCode}·${cut.beatRoleKo}): ${cut.dialogueDraftKo}`,
+    );
+
+    const existingIdx = mutablePlans.findIndex((plan) => plan.episodeNumber === ep.partNumber);
+    if (existingIdx >= 0) {
+      const existing = mutablePlans[existingIdx]!;
+      const defaultTitle = `${ep.partNumber}화`;
+      mutablePlans[existingIdx] = {
+        ...existing,
+        revision: existing.revision + 1,
+        title:
+          existing.title.trim() && existing.title.trim() !== defaultTitle
+            ? existing.title
+            : ep.episodeTitleKo,
+        logline: existing.logline.trim() || ep.packet.v3LensAngleKo,
+        goal: existing.goal?.trim()
+          ? `${existing.goal.trim()} / [연재 아크] ${ep.episodeTitleKo}`.slice(0, 500)
+          : `[${ep.lensIndexTag} · ${ep.lensLabelKo}] ${ep.episodeTitleKo}`,
+        openingHook: existing.openingHook.trim() || firstCutDialogue,
+        coreConflict: existing.coreConflict.trim()
+          ? `${existing.coreConflict.trim()} / ${ep.continuityBridgeKo}`.slice(0, 500)
+          : ep.continuityBridgeKo,
+        turningPoints: Array.from(new Set([...existing.turningPoints, ...cutTurningPoints])).slice(0, 12),
+        cliffhanger: existing.cliffhanger.trim() || finalCutDialogue,
+        hookDesign: existing.hookDesign?.lastSceneQuestion.trim()
+          ? existing.hookDesign
+          : { lastSceneQuestion: finalCutDialogue, nextOpening: nextOpeningDialogue },
+        synopsis: existing.synopsis?.trim()
+          ? `${existing.synopsis.trim()}\n\n${ep.packet.scriptText}`
+          : ep.packet.scriptText,
+        targetCutCount: Math.max(existing.targetCutCount, ep.packet.cuts.length),
+      };
+      return;
+    }
+
+    const episodeId = `${projectId}:episode-${ep.partNumber}`;
+    addedEpisodeIds.push(episodeId);
+    mutablePlans.push({
+      id: `${projectId}:episode-plan-${ep.partNumber}`,
+      projectId,
+      seasonId: currentPlanning.season.seasonId,
+      episodeId,
+      episodeNumber: ep.partNumber,
+      revision: 1,
+      status: "draft",
+      title: ep.episodeTitleKo,
+      logline: ep.packet.v3LensAngleKo,
+      goal: `[${ep.lensIndexTag} · ${ep.lensLabelKo}] ${ep.episodeTitleKo}`,
+      openingHook: firstCutDialogue,
+      coreConflict: ep.continuityBridgeKo,
+      turningPoints: cutTurningPoints,
+      cliffhanger: finalCutDialogue,
+      hookDesign: {
+        lastSceneQuestion: finalCutDialogue,
+        nextOpening: nextOpeningDialogue,
+      },
+      synopsis: ep.packet.scriptText,
+      characterRefs: [],
+      locationRefs: [],
+      targetCutCount: ep.packet.cuts.length,
+      targetScrollHeightPx: ep.packet.cuts.length * 1600,
+      dialogueDensity: "medium",
+      difficulty: 2,
+      riskIds: [],
+      narrativeRevisionRef: null,
+      approvedByAssignmentIds: [],
+      createdAt: now,
+    });
+  });
+
+  const nextEpisodeOrder = Array.from(
+    new Set([...currentPlanning.season.episodeOrder, ...addedEpisodeIds]),
+  );
+  const mergedPlotArc = Array.from(
+    new Set([
+      ...currentPlanning.season.plotArc,
+      ...arcPack.episodes.map((ep) => ep.episodeTitleKo),
+    ]),
+  ).slice(0, 12);
+
+  const nextPlanning = writeStudioProjectPlanning(
+    storage,
+    {
+      schemaVersion: 1,
+      projectId,
+      season: {
+        ...currentPlanning.season,
+        revision: currentPlanning.season.revision + 1,
+        goal: currentPlanning.season.goal.trim() || arcPack.summaryBadgeKo,
+        plotArc: mergedPlotArc,
+        episodeOrder: nextEpisodeOrder,
+        targetEpisodeCount: Math.max(currentPlanning.season.targetEpisodeCount, mutablePlans.length),
+      },
+      plans: mutablePlans,
+    },
+    eventTarget,
+  );
+
+  const beatsToAppend: readonly StudioStoryBeat[] = arcPack.episodes.flatMap((ep, epIdx) =>
+    ep.packet.cuts.map((cut, cutIdx) => ({
+      id: `fi-arc-ep${ep.partNumber}-c${cut.cutNumber}`,
+      sceneId: `scene:arc-ep${ep.partNumber}`,
+      order: epIdx * ep.packet.cuts.length + cutIdx,
+      kind: mapBeatKind(cut.beatRoleKo, cutIdx),
+      summary: `[${ep.partNumber}화 컷${cut.cutNumber} · ${cut.cameraShotCode}] ${cut.compositionKo}`,
+      dialogue: cut.dialogueDraftKo,
+      characterIds: [],
+      locationId: null,
+    })),
+  );
+
+  let addedBeatIds: string[] = [];
+  const stamp = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  updateStudioProjectFeatureSuite(
+    storage,
+    projectId,
+    (current) => {
+      const nextBeats = updateStudioStoryPlan(current.storyBeats, beatsToAppend, "append", stamp);
+      addedBeatIds = nextBeats.slice(current.storyBeats.length).map((b) => b.id);
+      return { ...current, storyBeats: nextBeats };
+    },
+    eventTarget,
+  );
+
+  return {
+    nextPlanning,
+    undoToken: {
+      projectId,
+      previousPlan: null,
+      previousPlanningState: currentPlanning,
+      addedBeatIds,
+      livingSpecKey: storyLivingSpecStorageKey(projectId),
+      previousLivingSpecRaw: null,
+      summaryKo: `${arcPack.partCount}부작 연재 아크(${addedBeatIds.length}컷)를 시즌 회차 기획(${nextPlanning.plans.length}화)과 기획 컷 목록에 사본으로 반영했어요.`,
+    },
+  };
+}
+
 export function undoFreshIdeasPlanningApply(
   storage: Storage,
   token: FreshIdeasPlanningUndoToken,
   eventTarget?: Window,
 ): StudioProjectPlanningState | null {
   let nextPlanning = readStudioProjectPlanning(storage, token.projectId);
-  if (token.previousPlan) {
+  if (token.previousPlanningState) {
+    nextPlanning = writeStudioProjectPlanning(storage, token.previousPlanningState, eventTarget);
+  } else if (token.previousPlan) {
     nextPlanning = saveStudioEpisodePlan(storage, token.projectId, token.previousPlan, eventTarget);
   }
   if (token.addedBeatIds.length > 0) {
@@ -288,6 +452,36 @@ export function freshIdeasEditorHandoffHref(projectId: string): string {
   return `/studio/work/${encodeURIComponent(projectId)}/comic`;
 }
 
+function normalizeEditorScriptCuts(rawScript: string): string {
+  const lines = rawScript.replace(/\r\n?/gu, "\n").split("\n");
+  const hasDividers = lines.some((line) => /^\s*===.+===\s*$/u.test(line));
+  const hasCutMarkers = lines.some((line) => /^\s*\[(?:컷|cut)\s*\d+/iu.test(line));
+  if (!hasDividers || !hasCutMarkers) return rawScript;
+
+  let currentEpisodeTag = "";
+  let globalCutNumber = 0;
+  const normalized: string[] = [];
+
+  for (const line of lines) {
+    const dividerMatch = line.trim().match(/^===\s*(.+?)\s*===$/u);
+    if (dividerMatch) {
+      currentEpisodeTag = (dividerMatch[1] ?? "").split("(")[0]?.trim() ?? "";
+      continue;
+    }
+    const cutMatch = line.match(/^(\s*)\[(?:컷|cut)\s*\d+\s*(?:[-–—:|]\s*(.+?))?\](\s*.*)$/iu);
+    if (cutMatch) {
+      globalCutNumber += 1;
+      const note = [currentEpisodeTag, cutMatch[2]?.trim()].filter(Boolean).join(" · ");
+      normalized.push(
+        `${cutMatch[1] ?? ""}[컷 ${globalCutNumber}${note ? ` - ${note}` : ""}]${cutMatch[3] ?? ""}`,
+      );
+      continue;
+    }
+    normalized.push(line);
+  }
+  return normalized.join("\n").trim();
+}
+
 export function handoffFreshIdeasScriptToEditor(
   sessionStorage: Storage,
   projectId: string,
@@ -298,7 +492,7 @@ export function handoffFreshIdeasScriptToEditor(
     readonly cutCountOption?: 3 | 4;
   },
 ): string {
-  const trimmedScript = scriptText.slice(0, 6_000);
+  const trimmedScript = normalizeEditorScriptCuts(scriptText).slice(0, 6_000);
   const handoff = createStudioAiProjectHandoff({
     projectId,
     tool: "composition",

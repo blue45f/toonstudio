@@ -1,44 +1,26 @@
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
 import "./ir-present-page.css";
 import "./ir-interactive-moat.css";
 
+import {
+  buildIrPresentCueSheetCsv,
+  downloadIrPresentCsv,
+  filterIrPresentScenes,
+  parseInitialIrSceneIndex,
+} from "./ir-present-csv";
 import { SCENE_META, TOTAL } from "./ir-present-scene-data";
 import { getIrNarrationSource, isIrNarrationCurrent } from "./ir-present-narration";
 import { SCENE_NODES_A } from "./ir-present-scenes-a";
 import { SCENE_NODES_B } from "./ir-present-scenes-b";
-
-/**
- * IR 발표 플레이어 (/ir/present).
- *
- * 발표용 웹 아티팩트로 먼저 만든 24씬 풀스크린 슬라이드 플레이어를 실제 사이트에 이식한 페이지다.
- * 제품 화면 이미지는 제품 투어의 /brand/product-tour/ 자산을 재사용한다.
- * 화면 문안과의 일치가 확인되지 않은 내레이션은 로드하지 않고 화면과 체류 시간으로 진행한다.
- * 내레이션 오디오(n01–n24)는 아티팩트 제작 때 생성한 AI 음성 파일로,
- * /brand/ir-present/audio/ 아래에 둔다. 배경음은 제품 투어 배경음 원본
- * (/brand/product-tour/toonstudio-product-tour-bgm.m4a)을 직접 공유한다.
- *
- * 조작은 아티팩트와 같다: ←/→ 이동, Space 자동 발표 재생·정지, F 전체화면, M 소리, B 배경음,
- * C 목차, 터치 스와이프. 자동재생 정책 때문에 소리는 첫 상호작용 뒤에 시작한다.
- *
- * 2026-11-04 고도화 반영: 대상은 작가 지망생 이상 전문가·제작팀 전용, 팀은 1인 창업자
- * 김희준 + 채용 예정 역할(이름·시기 미확정), 가격은 기본 무료 + AI 크레딧 중심이며 팀 가격은
- * 미결정, 해외는 번역된 언어 기준 동시 오픈(걸림돌은 8번 씬 참조), 확정 투자 제안은 없고
- * 시드 시나리오 틀만 23번 씬에 둔다. 라이브 IR의 슬라이드 번호와 로컬 씬 순서가 다르므로,
- * 초안 슬라이드 번호가 아니라 내용 기준으로 대응했다.
- * 배경음만 켜고 끄는 토글(B)도 따로 있고, 선택은 localStorage에 기억한다.
- * 자동 발표 중에는 씬 내레이션이 끝나면 다음 씬으로 넘어가고, 내레이션이 없으면
- * 씬별 체류 시간(dwell)을 쓴다.
- */
 
 const SHARED_PRODUCT_TOUR_BGM_SRC = "/brand/product-tour/toonstudio-product-tour-bgm.m4a";
 const BGM_BASE_VOLUME = 0.14;
 const BGM_DUCK_VOLUME = 0.045;
 const BGM_PREF_KEY = "ir-present-bgm-on";
 
-/* 배경음 토글의 저장된 선택을 읽는다. 저장값이 없거나 읽을 수 없으면 켜짐(기존 동작)이 기본값. */
 const readBgmPref = (): boolean => {
   try {
     return window.localStorage.getItem(BGM_PREF_KEY) !== "off";
@@ -54,16 +36,20 @@ export function IrPresentPage() {
   const narrationAvailable = isIrNarrationCurrent()
     && SCENE_META.every((scene) => getIrNarrationSource(scene.audio) !== null);
 
-  const [idx, setIdx] = useState(() => {
-    const match = (window.location.hash || "").match(/s=(\d+)/);
-    if (match) return Math.max(0, Math.min(TOTAL - 1, parseInt(match[1], 10) - 1));
-    return 0;
-  });
+  const [idx, setIdx] = useState(() =>
+    parseInitialIrSceneIndex(
+      window.location.search || "",
+      window.location.hash || "",
+      TOTAL,
+    ),
+  );
   const [playing, setPlaying] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
   const [bgmOn, setBgmOn] = useState<boolean>(readBgmPref);
   const [soundMode, setSoundMode] = useState<"on" | "narr" | "off">("on");
   const [chaptersOpen, setChaptersOpen] = useState(false);
+  const [chapterQuery, setChapterQuery] = useState("");
+  const [copiedSceneLink, setCopiedSceneLink] = useState(false);
   const [toastState, setToastState] = useState<{ id: number; msg: string } | null>(null);
   const [backward, setBackward] = useState(false);
 
@@ -81,6 +67,22 @@ export function IrPresentPage() {
   const narrSrcRef = useRef("");
   const countedRef = useRef(new WeakSet<Element>());
   const touchRef = useRef<{ x: number; y: number } | null>(null);
+
+  const indexedScenes = useMemo(
+    () =>
+      SCENE_META.map((scene, index) => ({
+        index,
+        title: scene.title,
+        kicker: scene.kicker,
+        audio: scene.audio,
+        dwell: scene.dwell,
+      })),
+    [],
+  );
+  const visibleChapters = useMemo(
+    () => filterIrPresentScenes(indexedScenes, chapterQuery),
+    [chapterQuery, indexedScenes],
+  );
 
   const dwellMs = (i: number) => (SCENE_META[i]?.dwell ?? 15) * 1000;
 
@@ -196,7 +198,6 @@ export function IrPresentPage() {
     }
   };
 
-  /* 배경음만 켜고 끈다. 내레이션·씬 진행·전체 소리(M) 상태에는 영향을 주지 않는다. */
   const applyBgm = (on: boolean) => {
     bgmOnRef.current = on;
     setBgmOn(on);
@@ -211,7 +212,6 @@ export function IrPresentPage() {
       bgm.pause();
       return;
     }
-    /* 다시 켤 때는 지금 내레이션이 재생 중인지에 맞춰 덕킹 볼륨으로 복귀한다. */
     const narr = narrRef.current;
     bgm.volume = narr && !narr.paused && !narr.ended ? BGM_DUCK_VOLUME : BGM_BASE_VOLUME;
     if (soundOnRef.current && unlockedRef.current) {
@@ -232,7 +232,22 @@ export function IrPresentPage() {
     }
   };
 
-  /* 씬이 바뀔 때마다: 해시 동기화, 등장 애니메이션·카운터 실행, 오디오 후속 처리(아티팩트 goTo와 동일). */
+  async function handleCopySceneLink() {
+    const url = `${window.location.origin}${window.location.pathname}?scene=${idx + 1}#s=${idx + 1}`;
+    try {
+      await navigator.clipboard?.writeText(url);
+      setCopiedSceneLink(true);
+      window.setTimeout(() => setCopiedSceneLink(false), 1800);
+    } catch {
+      setCopiedSceneLink(false);
+    }
+  }
+
+  function handleExportCueSheetCsv() {
+    const csv = buildIrPresentCueSheetCsv(visibleChapters);
+    downloadIrPresentCsv("toonstudio-ir-present-cuesheet.csv", csv);
+  }
+
   useEffect(() => {
     idxRef.current = idx;
     try {
@@ -277,16 +292,12 @@ export function IrPresentPage() {
       });
       return () => {
         timers.forEach((t) => window.clearTimeout(t));
-        // 씬을 떠나는 시점에 아직 등장하지 않은 요소는 등장 완료 상태로 확정한다.
-        // 타이머가 정리(cleanup)되면서 스태거 후반부 요소만 희미하게 남는 상태를 막고,
-        // 다시 돌아온 씬은 완성된 상태로 보이게 한다(이미 등장한 요소는 다시 애니메이션하지 않는 기존 원칙과 같다).
         active.querySelectorAll(".rv:not(.in)").forEach((el) => el.classList.add("in"));
       };
     }
     return undefined;
   }, [idx]);
 
-  /* 재생 중 씬 이동이면 새 씬 내레이션을 걸고, 아니면 내레이션을 멈춘다. */
   const onScenePlaybackEffect = useEffectEvent(() => {
     if (playingRef.current) playSceneAudio();
     else {
@@ -299,7 +310,6 @@ export function IrPresentPage() {
     onScenePlaybackEffect();
   }, [idx]);
 
-  /* 배경음 초기 볼륨, 본문 스크롤 잠금, 오디오 잠금 해제(첫 상호작용), 시작 안내 토스트. */
   const setupPresentationEffect = useEffectEvent(() => {
     if (bgmRef.current) bgmRef.current.volume = BGM_BASE_VOLUME;
     const previousOverflow = document.body.style.overflow;
@@ -323,7 +333,6 @@ export function IrPresentPage() {
 
   useEffect(() => setupPresentationEffect(), []);
 
-  /* 단축키 — 아티팩트와 같은 키 배치. 슬라이드 내부 슬라이더·아코디언 조작 중에는 키를 가로채지 않는다. */
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     const target = event.target instanceof HTMLElement ? event.target : null;
     if (
@@ -434,7 +443,6 @@ export function IrPresentPage() {
           </div>
         </div>
 
-        {/* 주 영역(main)은 AppShell 이 하나만 소유한다(app-shell-main-ownership). 장면 묶음은 일반 컨테이너다. */}
         <div className="scenes">
           {SCENE_NODES.map((node, i) => (
             <section key={SCENE_META[i].title} aria-hidden={i !== idx} className={i === idx ? `scene active${backward ? " from-left" : ""}` : "scene"}>
@@ -454,38 +462,38 @@ export function IrPresentPage() {
 
         <footer className="hud">
           <span className="brand">Toon<b>Studio</b></span>
-          <button className="hud-btn" type="button" aria-haspopup="dialog" onClick={(event) => { setChaptersOpen((open) => !open); event.currentTarget.blur(); }}>
+          <button className="hud-btn min-h-11" type="button" aria-haspopup="dialog" onClick={(event) => { setChaptersOpen((open) => !open); event.currentTarget.blur(); }}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h10" /></svg>
             목차
           </button>
           <span className="hud-counter"><b>{idx + 1}</b> / <span>{TOTAL}</span></span>
           <span className="hud-scene">{meta.title}</span>
           <div className="hud-center">
-            <button className="hud-btn" type="button" aria-label="이전 씬" disabled={idx === 0} onClick={(event) => { unlockAudio(); step(-1); event.currentTarget.blur(); }}>
+            <button className="hud-btn min-h-11" type="button" aria-label="이전 씬" disabled={idx === 0} onClick={(event) => { unlockAudio(); step(-1); event.currentTarget.blur(); }}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
               이전
             </button>
-            <button className="hud-btn primary" type="button" aria-pressed={playing} onClick={(event) => { applyPlaying(!playingRef.current); event.currentTarget.blur(); }}>
+            <button className="hud-btn primary min-h-11" type="button" aria-pressed={playing} onClick={(event) => { applyPlaying(!playingRef.current); event.currentTarget.blur(); }}>
               <svg viewBox="0 0 24 24" fill="currentColor">
                 {playing ? <path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z" /> : <path d="M7 4.5v15l13-7.5z" />}
               </svg>
               <span>{playing ? "정지" : "재생"}</span>
             </button>
-            <button className="hud-btn" type="button" aria-label="다음 씬" disabled={idx === TOTAL - 1} onClick={(event) => { unlockAudio(); step(1); event.currentTarget.blur(); }}>
+            <button className="hud-btn min-h-11" type="button" aria-label="다음 씬" disabled={idx === TOTAL - 1} onClick={(event) => { unlockAudio(); step(1); event.currentTarget.blur(); }}>
               다음
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>
             </button>
           </div>
           <span className={`sound-state ${soundMode}`} title={narrationAvailable ? undefined : "내레이션은 화면 문안과의 일치 확인 후 제공됩니다."}><span className="led" /><span className="txt">{soundMode === "off" ? "소리 꺼짐" : !narrationAvailable ? "화면 문안으로 진행" : soundMode === "narr" ? "내레이션 재생 중" : "소리 켜짐"}</span></span>
-          <button className="hud-btn" type="button" aria-pressed={soundOn} aria-label="소리 켜기/끄기 (M)" onClick={(event) => { unlockAudio(); const next = !soundOnRef.current; applySound(next); showToast(next ? "소리를 켰습니다" : "소리를 껐습니다 (M)"); event.currentTarget.blur(); }}>
+          <button className="hud-btn min-h-11" type="button" aria-pressed={soundOn} aria-label="소리 켜기/끄기 (M)" onClick={(event) => { unlockAudio(); const next = !soundOnRef.current; applySound(next); showToast(next ? "소리를 켰습니다" : "소리를 껐습니다 (M)"); event.currentTarget.blur(); }}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none" /><path className="sw" style={{ display: soundOn ? undefined : "none" }} d="M15.5 8.5a5 5 0 0 1 0 7" /><path className="sw" style={{ display: soundOn ? undefined : "none" }} d="M18 6a8.5 8.5 0 0 1 0 12" /></svg>
             소리
           </button>
-          <button className="hud-btn" type="button" aria-pressed={bgmOn} aria-label="배경음 켜기/끄기 (B)" onClick={(event) => { unlockAudio(); const next = !bgmOnRef.current; applyBgm(next); showToast(next ? "배경음을 켰습니다" : "배경음을 껐습니다 (B)"); event.currentTarget.blur(); }}>
+          <button className="hud-btn min-h-11" type="button" aria-pressed={bgmOn} aria-label="배경음 켜기/끄기 (B)" onClick={(event) => { unlockAudio(); const next = !bgmOnRef.current; applyBgm(next); showToast(next ? "배경음을 켰습니다" : "배경음을 껐습니다 (B)"); event.currentTarget.blur(); }}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18.5v-13L19 3.5v13" /><circle cx="6.5" cy="18.5" r="2.5" /><circle cx="16.5" cy="16.5" r="2.5" /><path style={{ display: bgmOn ? "none" : undefined }} d="M4 4l16 16" /></svg>
             배경음
           </button>
-          <button className="hud-btn" type="button" aria-label="전체화면 (F)" onClick={(event) => { toggleFullscreen(); event.currentTarget.blur(); }}>
+          <button className="hud-btn min-h-11" type="button" aria-label="전체화면 (F)" onClick={(event) => { toggleFullscreen(); event.currentTarget.blur(); }}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
             전체화면
           </button>
@@ -501,22 +509,53 @@ export function IrPresentPage() {
           <div className="chapters-panel">
             <h2>발표 목차</h2>
             <p className="sub">씬을 누르면 바로 그 장면으로 이동합니다. (단축키 C 또는 Esc로 닫기)</p>
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              <label className="sr-only" htmlFor="ir-present-chapter-search">
+                발표 씬 검색
+              </label>
+              <input
+                id="ir-present-chapter-search"
+                type="search"
+                data-testid="ir-present-chapter-search"
+                value={chapterQuery}
+                onChange={(event) => setChapterQuery(event.target.value)}
+                placeholder="씬 번호·제목 검색"
+                className="min-h-11 flex-1 rounded-xl border border-line bg-panel px-3 text-sm text-fg"
+              />
+              <button
+                type="button"
+                data-testid="ir-present-copy-link"
+                onClick={() => void handleCopySceneLink()}
+                className="btn btn-ghost min-h-11"
+              >
+                {copiedSceneLink ? "씬 주소 복사됨" : "현재 씬 주소 복사"}
+              </button>
+              <button
+                type="button"
+                data-testid="ir-present-export-csv"
+                disabled={visibleChapters.length === 0}
+                onClick={handleExportCueSheetCsv}
+                className="btn btn-ghost min-h-11"
+              >
+                큐시트 CSV 저장
+              </button>
+            </div>
             <div className="chapter-grid">
-              {SCENE_META.map((sceneMeta, i) => (
+              {visibleChapters.map((sceneRow) => (
                 <button
-                  key={sceneMeta.title}
+                  key={sceneRow.title}
                   type="button"
-                  className={i === idx ? "chapter-item now" : "chapter-item"}
-                  onClick={(event) => { unlockAudio(); setChaptersOpen(false); goTo(i); event.currentTarget.blur(); }}
+                  className={sceneRow.index === idx ? "chapter-item now min-h-11" : "chapter-item min-h-11"}
+                  onClick={(event) => { unlockAudio(); setChaptersOpen(false); goTo(sceneRow.index); event.currentTarget.blur(); }}
                 >
-                  <span className="n">{String(i + 1).padStart(2, "0")}</span>
-                  <span className="t">{sceneMeta.title}{sceneMeta.kicker ? <small>{sceneMeta.kicker}</small> : null}</span>
-                  <span className="dur">약 {sceneMeta.dwell}초</span>
+                  <span className="n">{String(sceneRow.index + 1).padStart(2, "0")}</span>
+                  <span className="t">{sceneRow.title}{sceneRow.kicker ? <small>{sceneRow.kicker}</small> : null}</span>
+                  <span className="dur">약 {sceneRow.dwell}초</span>
                 </button>
               ))}
             </div>
             <div className="chapters-close">
-              <button className="btn btn-ghost" type="button" onClick={() => setChaptersOpen(false)}>닫기</button>
+              <button className="btn btn-ghost min-h-11" type="button" onClick={() => setChaptersOpen(false)}>닫기</button>
             </div>
           </div>
         </div>

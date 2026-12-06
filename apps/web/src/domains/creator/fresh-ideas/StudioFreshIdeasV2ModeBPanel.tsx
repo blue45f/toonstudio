@@ -57,6 +57,7 @@ export function FreshIdeasModeBChannelPanel({
   bridgeForeignToKorea,
   privacyMaskEnabled = false,
   extraBannedPhrases = [],
+  persistedGlossarySpec,
   copyNoticeKo = "",
   isStreaming,
   streamedText,
@@ -69,6 +70,7 @@ export function FreshIdeasModeBChannelPanel({
   onCopyChannelDraft,
   onRelayToSkillChain,
   onGenerateStoryboardFromModeB,
+  onChangePersistedGlossarySpec,
   onAddBannedPhrase,
   onRemoveBannedPhrase,
   onRunStream,
@@ -81,6 +83,7 @@ export function FreshIdeasModeBChannelPanel({
   readonly bridgeForeignToKorea: boolean;
   readonly privacyMaskEnabled?: boolean;
   readonly extraBannedPhrases?: readonly string[];
+  readonly persistedGlossarySpec?: string;
   readonly copyNoticeKo?: string;
   readonly isStreaming: boolean;
   readonly streamedText: string;
@@ -93,13 +96,19 @@ export function FreshIdeasModeBChannelPanel({
   readonly onCopyChannelDraft?: (serializedText: string) => void;
   readonly onRelayToSkillChain?: (request: ModeBSkillChainRelayRequest) => void;
   readonly onGenerateStoryboardFromModeB?: () => void;
+  readonly onChangePersistedGlossarySpec?: (nextSpec: string) => void;
   readonly onAddBannedPhrase?: (phrase: string) => void;
   readonly onRemoveBannedPhrase?: (phrase: string) => void;
   readonly onRunStream: (selectedHeadlineKey?: HeadlineVariantKey) => void;
   readonly onStopStream: () => void;
 }) {
   const [bannedDraft, setBannedDraft] = useState("");
-  const [customGlossarySpec, setCustomGlossarySpec] = useState("");
+  const [localGlossarySpec, setLocalGlossarySpec] = useState("");
+  const customGlossarySpec = persistedGlossarySpec !== undefined ? persistedGlossarySpec : localGlossarySpec;
+  const handleChangeGlossarySpec = (nextSpec: string) => {
+    setLocalGlossarySpec(nextSpec);
+    onChangePersistedGlossarySpec?.(nextSpec);
+  };
   const [selectedHeadlineKey, setSelectedHeadlineKey] = useState<HeadlineVariantKey>("directThesisKo");
   const channelBtnRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const headlineBtnRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -576,7 +585,7 @@ export function FreshIdeasModeBChannelPanel({
         continuityPreflight={continuityPreflight}
         customGlossarySpec={customGlossarySpec}
         podcastPack={podcastPack}
-        onChangeCustomGlossarySpec={setCustomGlossarySpec}
+        onChangeCustomGlossarySpec={handleChangeGlossarySpec}
         onCopyNormalizedDraft={() => onCopyChannelDraft?.(continuityPreflight.normalizedMarkdown)}
         onCopyPodcastCueSheet={() => {
           if (podcastPack) onCopyChannelDraft?.(podcastPack.cueSheetMarkdownKo);

@@ -4,7 +4,7 @@
  */
 
 import { useMemo } from "react";
-import { BookOpen, CheckCircle2, Clapperboard, Copy, Download, FileSpreadsheet, FileText } from "lucide-react";
+import { BookOpen, CheckCircle2, Clapperboard, Copy, Download, FileSpreadsheet, FileText, Layers } from "lucide-react";
 
 import type { KoreanSpeechRegister } from "./fresh-ideas-contracts";
 import type { FreshIdeaLensCardV2 } from "./fresh-ideas-lenses-engine";
@@ -13,7 +13,7 @@ import type {
   ModeCEcosystemBundle,
   SeriesPartCountOption,
 } from "./fresh-ideas-quality-ecosystem";
-import { buildSerializedArcBiblePack } from "./fresh-ideas-series-arc-and-sharpen";
+import { buildSerializedArcBiblePack, type SerializedArcBiblePack } from "./fresh-ideas-series-arc-and-sharpen";
 import type { StoryboardCutCountOption } from "./fresh-ideas-storyboard-seed-packet";
 import { downloadTextFileSafe } from "./storyboard-preview-helpers";
 
@@ -33,6 +33,7 @@ export interface StudioFreshIdeasSeriesCardProps {
   readonly onChangeSeriesPartCount?: (count: SeriesPartCountOption) => void;
   readonly onSelectSeriesEpisodeToModeB?: (lensIndex: number) => void;
   readonly onPromoteSeriesEpisodeToStoryboard?: (lensIndex: number) => void;
+  readonly onExportSeriesArcBible?: (arcPack: SerializedArcBiblePack) => void;
   readonly onCopySkillHandoff?: (packet: ChainedSkillHandoffPacket) => void;
   readonly onCopySnippet?: (text: string, labelKo: string) => void;
 }
@@ -50,6 +51,7 @@ export function StudioFreshIdeasSeriesCard({
   onChangeSeriesPartCount,
   onSelectSeriesEpisodeToModeB,
   onPromoteSeriesEpisodeToStoryboard,
+  onExportSeriesArcBible,
   onCopySkillHandoff,
   onCopySnippet,
 }: StudioFreshIdeasSeriesCardProps) {
@@ -179,6 +181,18 @@ export function StudioFreshIdeasSeriesCard({
             <FileText size={12} strokeWidth={1.5} className="shrink-0" aria-hidden />
             <span>전 회차 통합 대본 복사</span>
           </button>
+          {onExportSeriesArcBible && (
+            <button
+              type="button"
+              disabled={disabled}
+              data-testid="fresh-ideas-export-series-arc-btn"
+              onClick={() => onExportSeriesArcBible(arcPack)}
+              className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-accent bg-raised px-2.5 py-1 text-xs font-medium text-fg ${MOTION_BTN}`}
+            >
+              <Layers size={12} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
+              <span>스토리·성장 작업대에 전 회차 반영</span>
+            </button>
+          )}
         </div>
       )}
 

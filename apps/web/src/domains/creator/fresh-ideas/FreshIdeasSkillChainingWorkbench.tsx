@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowRight, ArrowUpRight, Check, Copy, Flame, PenTool, Scale, Users } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, Copy, Download, Flame, PenTool, Scale, Users } from "lucide-react";
 
 import type { RelayedModeBChannelDraft } from "./fresh-ideas-channel-preflight-relay";
 import type { FreshIdeaLensCardV2 } from "./fresh-ideas-lenses-engine";
@@ -15,6 +15,7 @@ import {
   type EnergyBandwidthState,
   type VoicePresetId,
 } from "./fresh-ideas-skill-chaining-engine";
+import { downloadTextFileSafe } from "./storyboard-preview-helpers";
 
 const MOTION_BTN =
   "transition-[background-color,border-color,color,opacity,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none";
@@ -29,7 +30,10 @@ export function FreshIdeasSkillChainingWorkbench({
   privacyMaskEnabled = false,
   requestedTab = null,
   relayedChannelDraft = null,
+  persistedVoicePresetId,
+  persistedVoiceSampleKo,
   onClearRelayedChannelDraft,
+  onPersistVoicePrefs,
   onSelectLensToModeB,
 }: {
   readonly disabled?: boolean;
@@ -41,7 +45,10 @@ export function FreshIdeasSkillChainingWorkbench({
   readonly privacyMaskEnabled?: boolean;
   readonly requestedTab?: { readonly tab: ChainingTabId; readonly seq: number } | null;
   readonly relayedChannelDraft?: RelayedModeBChannelDraft | null;
+  readonly persistedVoicePresetId?: VoicePresetId;
+  readonly persistedVoiceSampleKo?: string;
   readonly onClearRelayedChannelDraft?: () => void;
+  readonly onPersistVoicePrefs?: (presetId: VoicePresetId, customSampleKo: string) => void;
   readonly onSelectLensToModeB?: (lensIndex: number) => void;
 }) {
   const defaultLensIndex = useMemo(() => {
@@ -67,10 +74,14 @@ export function FreshIdeasSkillChainingWorkbench({
   const [bandwidth, setBandwidth] = useState<EnergyBandwidthState>("steady");
   const [chronotype, setChronotype] = useState<CreatorChronotypeId>("morning");
   const [hardDeadlineToday, setHardDeadlineToday] = useState(false);
-  const [voicePreset, setVoicePreset] = useState<VoicePresetId>("concise-lead");
+  const [localVoicePreset, setLocalVoicePreset] = useState<VoicePresetId | null>(null);
   const [voiceSampleDraft, setVoiceSampleDraft] = useState("");
-  const [committedVoiceSample, setCommittedVoiceSample] = useState("");
+  const [localCommittedVoiceSample, setLocalCommittedVoiceSample] = useState<string | null>(null);
   const [copiedTag, setCopiedTag] = useState<string | null>(null);
+
+  const effectiveVoicePreset: VoicePresetId = localVoicePreset ?? persistedVoicePresetId ?? "concise-lead";
+  const effectiveCommittedVoiceSample =
+    localCommittedVoiceSample !== null ? localCommittedVoiceSample : (persistedVoiceSampleKo ?? "");
 
   const effectiveLensIdx = advisorLensIndex !== null && lenses[advisorLensIndex] ? advisorLensIndex : defaultLensIndex;
   const primaryLens = lenses[effectiveLensIdx] ?? lenses[0]!;
@@ -97,11 +108,28 @@ export function FreshIdeasSkillChainingWorkbench({
     [bandwidth, hardDeadlineToday, lenses, chronotype, privacyMaskEnabled],
   );
 
+  const energyPlanMarkdownKo = useMemo(
+    () =>
+      [
+        `# [에너지 맞춤 실행 플랜] ${sourceTitle || primaryLens.headlineKo}`,
+        `- 현재 에너지 리듬: ${bandwidth} · 크로노타입: ${energyTriage.chronotypeWindowLabelKo}${hardDeadlineToday ? " · 오늘 마감 긴급" : ""}`,
+        `## DO NOW (${energyTriage.doNow.tierLabelKo} · ${energyTriage.doNow.effortLabelKo})`,
+        `- ${energyTriage.doNow.titleKo}`,
+        `- 근거: ${energyTriage.doNow.reasonKo}`,
+        ...(energyTriage.doNow.microStarterStepKo ? [`- 10분 첫 행동: ${energyTriage.doNow.microStarterStepKo}`] : []),
+        `## QUICK WIN (${energyTriage.quickWin.effortLabelKo})`,
+        `- ${energyTriage.quickWin.titleKo} (${energyTriage.quickWin.reasonKo})`,
+        `## SAVE FOR LATER`,
+        ...energyTriage.saveForLater.map((item) => `- [${item.lensIndexTag}] ${item.reasonKo}`),
+      ].join("\n"),
+    [bandwidth, energyTriage, hardDeadlineToday, primaryLens.headlineKo, sourceTitle],
+  );
+
   const voiceCalibrated = useMemo(
     () =>
       calibratePersonalVoiceDraft({
-        presetId: committedVoiceSample ? "custom-sample" : voicePreset,
-        customSampleKo: committedVoiceSample,
+        presetId: effectiveCommittedVoiceSample ? "custom-sample" : effectiveVoicePreset,
+        customSampleKo: effectiveCommittedVoiceSample,
         baseHeadlineKo:
           relayedMeetingMemo?.headlineKo ??
           relayedChannelDraft?.headlineKo ??
@@ -114,8 +142,8 @@ export function FreshIdeasSkillChainingWorkbench({
         privacyMaskEnabled,
       }),
     [
-      voicePreset,
-      committedVoiceSample,
+      effectiveVoicePreset,
+      effectiveCommittedVoiceSample,
       relayedMeetingMemo,
       relayedChannelDraft,
       modeC.osmuPackage.linkedInFeedCut,
@@ -141,8 +169,9 @@ export function FreshIdeasSkillChainingWorkbench({
   const applyCustomVoiceSample = () => {
     const trimmed = voiceSampleDraft.trim();
     if (!trimmed) return;
-    setCommittedVoiceSample(trimmed);
-    setVoicePreset("custom-sample");
+    setLocalCommittedVoiceSample(trimmed);
+    setLocalVoicePreset("custom-sample");
+    onPersistVoicePrefs?.("custom-sample", trimmed);
   };
 
   return (
@@ -243,6 +272,23 @@ export function FreshIdeasSkillChainingWorkbench({
               >
                 {copiedTag?.startsWith("perspectives") ? <Check size={12} aria-hidden /> : <Copy size={12} aria-hidden />}
                 <span>자문 리포트 복사</span>
+              </button>
+              <button
+                type="button"
+                disabled={disabled}
+                data-testid="fresh-ideas-download-perspectives-md-btn"
+                onClick={() => {
+                  downloadTextFileSafe(
+                    `perspectives-review-${primaryLens.indexTag}.md`,
+                    panelReview.clipboardReportKo,
+                    "text/markdown;charset=utf-8",
+                  );
+                  void copyText("perspectives", panelReview.clipboardReportKo);
+                }}
+                className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-2.5 py-1 text-xs text-fg-2 hover:bg-raised ${MOTION_BTN}`}
+              >
+                <Download size={12} aria-hidden />
+                <span>자문 .md 저장</span>
               </button>
               <button
                 type="button"
@@ -356,6 +402,33 @@ export function FreshIdeasSkillChainingWorkbench({
                 <Flame size={13} strokeWidth={1.5} aria-hidden />
                 <span>오늘 마감 긴급 (10분 쪼개기)</span>
               </button>
+              <button
+                type="button"
+                disabled={disabled}
+                data-testid="fresh-ideas-copy-energy-plan-btn"
+                onClick={() => void copyText("energy", energyPlanMarkdownKo)}
+                className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 py-1 text-xs text-fg-2 hover:bg-raised ${MOTION_BTN}`}
+              >
+                {copiedTag?.startsWith("energy") ? <Check size={12} aria-hidden /> : <Copy size={12} aria-hidden />}
+                <span>플랜 복사</span>
+              </button>
+              <button
+                type="button"
+                disabled={disabled}
+                data-testid="fresh-ideas-download-energy-md-btn"
+                onClick={() => {
+                  downloadTextFileSafe(
+                    `energy-do-now-${bandwidth}.md`,
+                    energyPlanMarkdownKo,
+                    "text/markdown;charset=utf-8",
+                  );
+                  void copyText("energy", energyPlanMarkdownKo);
+                }}
+                className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 py-1 text-xs text-fg-2 hover:bg-raised ${MOTION_BTN}`}
+              >
+                <Download size={12} aria-hidden />
+                <span>플랜 .md 저장</span>
+              </button>
             </div>
           </div>
 
@@ -427,8 +500,9 @@ export function FreshIdeasSkillChainingWorkbench({
                   disabled={disabled}
                   data-testid={`fresh-ideas-voice-preset-${presetId}`}
                   onClick={() => {
-                    setCommittedVoiceSample("");
-                    setVoicePreset(presetId);
+                    setLocalCommittedVoiceSample("");
+                    setLocalVoicePreset(presetId);
+                    onPersistVoicePrefs?.(presetId, "");
                   }}
                   className={`min-h-11 rounded-lg border px-2.5 py-1.5 text-xs ${
                     voiceCalibrated.voiceCard.presetId === presetId
@@ -439,6 +513,21 @@ export function FreshIdeasSkillChainingWorkbench({
                   {label}
                 </button>
               ))}
+              {effectiveCommittedVoiceSample && (
+                <button
+                  type="button"
+                  disabled={disabled}
+                  data-testid="fresh-ideas-voice-sample-clear-btn"
+                  onClick={() => {
+                    setLocalCommittedVoiceSample("");
+                    setLocalVoicePreset("concise-lead");
+                    onPersistVoicePrefs?.("concise-lead", "");
+                  }}
+                  className={`min-h-11 rounded-lg border border-accent bg-raised px-2.5 py-1 font-mono text-xs text-fg ${MOTION_BTN}`}
+                >
+                  개인 문체 학습 활성 (해제)
+                </button>
+              )}
               {relayedMeetingMemo && (
                 <button
                   type="button"
@@ -462,16 +551,35 @@ export function FreshIdeasSkillChainingWorkbench({
                 </button>
               )}
             </div>
-            <button
-              type="button"
-              disabled={disabled}
-              data-testid="fresh-ideas-copy-voice-draft-btn"
-              onClick={() => void copyText("voice", voiceCalibrated.rewrittenDraftKo)}
-              className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent bg-raised px-3 py-1.5 text-xs font-medium text-fg ${MOTION_BTN}`}
-            >
-              {copiedTag?.startsWith("voice") ? <Check size={12} aria-hidden /> : <PenTool size={12} aria-hidden />}
-              <span>내 말투 초안 복사</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                disabled={disabled}
+                data-testid="fresh-ideas-copy-voice-draft-btn"
+                onClick={() => void copyText("voice", voiceCalibrated.rewrittenDraftKo)}
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent bg-raised px-3 py-1.5 text-xs font-medium text-fg ${MOTION_BTN}`}
+              >
+                {copiedTag?.startsWith("voice") ? <Check size={12} aria-hidden /> : <PenTool size={12} aria-hidden />}
+                <span>내 말투 초안 복사</span>
+              </button>
+              <button
+                type="button"
+                disabled={disabled}
+                data-testid="fresh-ideas-download-voice-md-btn"
+                onClick={() => {
+                  downloadTextFileSafe(
+                    `voice-calibrated-${primaryLens.indexTag}.md`,
+                    voiceCalibrated.rewrittenDraftKo,
+                    "text/markdown;charset=utf-8",
+                  );
+                  void copyText("voice", voiceCalibrated.rewrittenDraftKo);
+                }}
+                className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs text-fg-2 hover:bg-raised ${MOTION_BTN}`}
+              >
+                <Download size={12} aria-hidden />
+                <span>초안 .md 저장</span>
+              </button>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
