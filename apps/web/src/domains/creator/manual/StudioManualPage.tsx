@@ -1,13 +1,15 @@
-import { BookOpen, ExternalLink, Search, X } from "lucide-react";
+import { BookOpen, Check, ExternalLink, FileSpreadsheet, Link2, Search, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 
+import { copyText } from "@/shared/lib/copy-text";
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { PageMotionExplainerBanner } from "@/shared/components/PageMotionExplainerBanner";
 import { SectionArt } from "@/shared/components/section-art";
 
 import { ManualArticleView } from "./ManualArticleView";
+import { buildManualCatalogCsv, parseManualSearchParams } from "./manual-catalog-csv";
 import { manualStudioHref } from "./manual-deep-link";
 import { ManualHomeView, ManualSearchResults } from "./ManualHomeView";
 import { ManualCategoryIcon } from "./ManualCategoryIcon";
@@ -23,8 +25,10 @@ import {
   MANUAL_BASE_PATH,
   MANUAL_QUERY_LIMIT,
   MANUAL_SUGGESTED_QUERIES,
+  MANUAL_ARTICLES_IN_ORDER,
   manualArticleHref,
   manualArticlesInCategory,
+  searchManual,
 } from "./studio-manual-search";
 
 import "./studio-manual.css";
@@ -96,8 +100,10 @@ export function StudioManualPage() {
   const location = useLocation();
   const { articleId } = useParams<{ articleId: string }>();
   const article = findManualArticle(articleId);
-  const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("all");
+  const initialSearch = parseManualSearchParams(location.search);
+  const [query, setQuery] = useState(initialSearch.query);
+  const [category, setCategory] = useState(initialSearch.category);
+  const [copiedManualLink, setCopiedManualLink] = useState(false);
   const [dismissedReturnTo, setDismissedReturnTo] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const contentsRef = useRef<HTMLDetailsElement>(null);
@@ -140,6 +146,33 @@ export function StudioManualPage() {
     setQuery(value);
     searchRef.current?.focus();
   }
+  async function handleCopyManualLink() {
+    const params = new URLSearchParams(location.search);
+    if (query.trim()) params.set("q", query.trim());
+    else params.delete("q");
+    if (category !== "all") params.set("cat", category);
+    else params.delete("cat");
+    const qs = params.toString();
+    const ok = await copyText(`${window.location.origin}${location.pathname}${qs ? `?${qs}` : ""}`);
+    if (ok) {
+      setCopiedManualLink(true);
+      window.setTimeout(() => setCopiedManualLink(false), 2000);
+    }
+  }
+  function handleExportCatalogCsv() {
+    const matched = searching ? searchManual(query, category) : (article ? [article] : MANUAL_ARTICLES_IN_ORDER);
+    const source = matched.length > 0 ? matched : MANUAL_ARTICLES_IN_ORDER;
+    const csv = buildManualCatalogCsv(source);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `toonstudio-manual-catalog-${article?.id ?? category}.csv`;
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
 
   const searchBar = (
     <div className="manual-search-bar manual-no-print" role="search" aria-label={bt("매뉴얼 검색", "Search the manual")}>
@@ -180,9 +213,29 @@ export function StudioManualPage() {
           <span className="manual-brand-icon" aria-hidden="true"><BookOpen size={18} /></span>
           <span>{bt("사용자 매뉴얼", "User guide")}<small>ToonStudio User Guide</small></span>
         </Link>
-        <a className="manual-open" href={manualStudioHref(article)} target="_blank" rel="noopener noreferrer">
-          {bt("스튜디오 열기", "Open Studio")}<span className="manual-sr-only">{bt(" (새 탭)", " (new tab)")}</span><ExternalLink size={15} aria-hidden="true" />
-        </a>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            data-testid="manual-copy-link"
+            onClick={() => { void handleCopyManualLink(); }}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/50 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            {copiedManualLink ? <Check size={14} aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
+            {copiedManualLink ? bt("매뉴얼 주소 복사됨", "Guide link copied") : bt("매뉴얼 주소 복사", "Copy guide link")}
+          </button>
+          <button
+            type="button"
+            data-testid="manual-export-catalog-csv"
+            onClick={handleExportCatalogCsv}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/50 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <FileSpreadsheet size={14} aria-hidden="true" />
+            {bt("매뉴얼 목차 CSV", "Export guide CSV")}
+          </button>
+          <a className="manual-open" href={manualStudioHref(article)} target="_blank" rel="noopener noreferrer">
+            {bt("스튜디오 열기", "Open Studio")}<span className="manual-sr-only">{bt(" (새 탭)", " (new tab)")}</span><ExternalLink size={15} aria-hidden="true" />
+          </a>
+        </div>
       </header>
       <div className="manual-layout">
         <aside className="manual-sidebar manual-no-print">

@@ -8,7 +8,7 @@
  * 볼 수 있다.
  */
 
-import { Box, Check, ClipboardCopy, KeyRound, MessageCircle, Network, Search, Compass } from "lucide-react";
+import { Box, Check, ClipboardCopy, Compass, FileSpreadsheet, KeyRound, Link2, MessageCircle, Network, Search, X } from "lucide-react";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -18,11 +18,13 @@ import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { USER_AI_SETTINGS_HREF } from "@/shared/ai/user-ai-types";
+import { copyText } from "@/shared/lib/copy-text";
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 import { CharacterChatSceneStarterBar } from "./CharacterChatSceneStarterBar";
+import { buildCharacterChatDirectoryCsv, parseCharacterChatGuardParams } from "./character-chat-directory-csv";
 import { CharacterAvatar, CharacterChatThread, type ScenePromptDraft } from "./CharacterChatThread";
 import {
   findPublicProfileForWork,
@@ -50,11 +52,13 @@ export function CharacterChatPage() {
   const pickLang = (ko: string, en: string) => (isKo ? ko : en);
   const { engine, ready } = useCharacterChatEngine();
   const hydrated = useCharacterChatHydrated();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialGuard = parseCharacterChatGuardParams(searchParams);
   const profiles = useCharacterChatStore((state) => state.profiles);
-  const [characterQuery, setCharacterQuery] = useState("");
-  const [spoilerFence, setSpoilerFence] = useState<SpoilerFenceId>(DEFAULT_SPOILER_FENCE);
-  const [personaTone, setPersonaTone] = useState<PersonaToneId>(DEFAULT_PERSONA_TONE);
+  const [characterQuery, setCharacterQuery] = useState(initialGuard.query);
+  const [spoilerFence, setSpoilerFence] = useState<SpoilerFenceId>(initialGuard.spoilerFence);
+  const [personaTone, setPersonaTone] = useState<PersonaToneId>(initialGuard.personaTone);
+  const [chatLinkCopied, setChatLinkCopied] = useState(false);
   const [activeSceneSelection, setActiveSceneSelection] = useState<{
     readonly profileId: string;
     readonly kind: SceneStarterKind;
@@ -139,6 +143,41 @@ export function CharacterChatPage() {
     setScenePromptDraft(null);
   }, []);
 
+  const updateCharacterQuery = (nextQ: string) => {
+    setCharacterQuery(nextQ);
+    const next = new URLSearchParams(searchParams);
+    if (nextQ.trim()) next.set("q", nextQ);
+    else next.delete("q");
+    setSearchParams(next, { replace: true });
+  };
+
+  const handleCopyCharacterLink = async () => {
+    const next = new URLSearchParams();
+    if (selectedProfile) next.set("character", selectedProfile.id);
+    next.set("fence", spoilerFence);
+    next.set("tone", personaTone);
+    const ok = await copyText(`${window.location.origin}/character-chat?${next.toString()}`);
+    if (ok) {
+      setChatLinkCopied(true);
+      window.setTimeout(() => setChatLinkCopied(false), 2000);
+    }
+  };
+
+  const handleExportDirectoryCsv = () => {
+    const source = filteredProfiles.length > 0 ? filteredProfiles : publicProfiles;
+    if (source.length === 0) return;
+    const csv = buildCharacterChatDirectoryCsv(source, spoilerFence, personaTone);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "toonstudio-character-chat-directory.csv";
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
   return (
     <Container size="wide" className="py-8">
       <header className="relative mb-6 flex flex-wrap items-end justify-between gap-4 overflow-hidden rounded-3xl border border-line bg-gradient-to-br from-[var(--spectrum-pigment-character-soft)] via-panel/95 to-card p-5 shadow-sm sm:p-6">
@@ -211,18 +250,31 @@ export function CharacterChatPage() {
       ) : (
         <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
           <section aria-label={t("대화할 캐릭터", "Characters to chat with")}>
-            <label className="mb-2.5 flex min-h-11 items-center gap-2 rounded-xl border border-line bg-card px-3 text-xs text-fg-2 focus-within:border-accent">
-              <Search size={14} className="shrink-0 text-fg-3" aria-hidden />
-              <span className="sr-only">{t("대화할 캐릭터 검색", "Search characters")}</span>
-              <input
-                type="search"
-                value={characterQuery}
-                onChange={(event) => setCharacterQuery(event.target.value)}
-                placeholder={t("캐릭터·작품명 검색…", "Search character or title…")}
-                aria-label={t("대화할 캐릭터 검색", "Search characters")}
-                className="min-h-11 min-w-0 flex-1 bg-transparent text-xs text-fg outline-none placeholder:text-fg-3"
-              />
-            </label>
+            <div className="mb-2.5 flex items-center gap-1.5">
+              <label className="flex min-h-11 flex-1 items-center gap-2 rounded-xl border border-line bg-card px-3 text-xs text-fg-2 focus-within:border-accent">
+                <Search size={14} className="shrink-0 text-fg-3" aria-hidden />
+                <span className="sr-only">{t("대화할 캐릭터 검색", "Search characters")}</span>
+                <input
+                  type="search"
+                  value={characterQuery}
+                  onChange={(event) => updateCharacterQuery(event.target.value)}
+                  placeholder={t("캐릭터·작품명 검색…", "Search character or title…")}
+                  aria-label={t("대화할 캐릭터 검색", "Search characters")}
+                  className="min-h-11 min-w-0 flex-1 bg-transparent text-xs text-fg outline-none placeholder:text-fg-3"
+                />
+              </label>
+              {characterQuery.trim() ? (
+                <button
+                  type="button"
+                  data-testid="character-chat-search-reset"
+                  onClick={() => updateCharacterQuery("")}
+                  aria-label={t("캐릭터 검색 지우기", "Clear character search")}
+                  className="grid size-11 shrink-0 place-items-center rounded-xl border border-line bg-card text-fg-2 hover:border-accent/50 hover:text-fg"
+                >
+                  <X size={14} aria-hidden />
+                </button>
+              ) : null}
+            </div>
             <ul className="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible">
               {filteredProfiles.map((profile) => {
                 const active = profile.id === selectedProfile?.id;
@@ -394,6 +446,27 @@ export function CharacterChatPage() {
               </span>
             </button>
           ) : null}
+          <button
+            type="button"
+            data-testid="character-chat-copy-link"
+            onClick={() => { void handleCopyCharacterLink(); }}
+            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 rounded-full px-3.5" })}
+          >
+            {chatLinkCopied ? <Check size={14} aria-hidden /> : <Link2 size={14} aria-hidden />}
+            {pickLang(
+              chatLinkCopied ? "대화 주소 복사됨" : "대화 주소 복사",
+              chatLinkCopied ? "Chat Link Copied" : "Copy Chat Link",
+            )}
+          </button>
+          <button
+            type="button"
+            data-testid="character-chat-export-csv"
+            onClick={handleExportDirectoryCsv}
+            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 rounded-full px-3.5" })}
+          >
+            <FileSpreadsheet size={14} aria-hidden />
+            {pickLang("캐릭터 목록 CSV", "Export Character CSV")}
+          </button>
           <Link
             href="/character-chat/manage"
             className={buttonClass({ variant: "solid", size: "sm", className: "min-h-11 gap-1.5 rounded-full px-4" })}
