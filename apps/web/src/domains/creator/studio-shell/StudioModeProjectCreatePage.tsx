@@ -1,4 +1,4 @@
-import { Lightbulb, Layers, Upload } from "lucide-react";
+import { Upload } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
@@ -41,7 +41,7 @@ import {
   COLLABORATION_ICONS, PROJECT_TITLE_INPUT_ID, hrefWithFormat, normalizedRequestedTemplate,
   onboardingStartPointFromProject, parseCanvasDimension, projectPurposeFromOnboarding,
   projectStartPointFromOnboarding, requestedAuxiliary, requestedCollaboration, requestedDpi,
-  requestedFormat, requestedSizeOverride, requestedStartPoint, standaloneDocumentTitle,
+  requestedFormat, requestedSizeOverride, requestedStartPoint, standaloneDocumentTitle, studioCreateStepTitle,
   type AuxiliaryKind,
 } from "./studio-mode-project-create-helpers";
 import {
@@ -55,6 +55,7 @@ import { StudioCreateKeyboardForm } from "./StudioCreateKeyboardForm";
 import { StudioCreateLaunchSummary, StudioCreateReturnToStart } from "./StudioCreateLaunchSummary";
 import { StudioCreateQuickLaunchBar, StudioCreateSampleTitleRow } from "./StudioCreateQuickLaunchBar";
 import { StudioCreateQuickPresetStrip, type StudioCreateQuickPreset } from "./StudioCreateQuickPresetStrip";
+import { StudioCreateSourceNotices } from "./StudioCreateSourceNotices";
 import { StudioCreateReviewDetails } from "./StudioCreateReviewDetails";
 import { StudioJourneyStepBar } from "./StudioJourneyStepBar";
 import { StudioCreateFormatStep, StudioCreateStartStep, type StudioCreateStartChoice } from "./StudioCreateChoiceSteps";
@@ -439,9 +440,7 @@ export function StudioModeProjectCreatePage() {
           {/* 기본 선택 뒤에 주 행동 하나를 두고 추가 설정·미리보기는 뒤로 분리한다. */}
           <PurposeHeader
             className="studio-create-purpose-header"
-            title={stepFlow.step === 1 ? bt("새 작품 만들기", "Create a new work")
-              : stepFlow.step === 2 ? bt("이름과 기본 크기", "Name and starting size")
-                : bt("시작할 준비가 됐나요?", "Ready to start?")}
+            title={studioCreateStepTitle(stepFlow.step, bt)}
             secondaryActions={(
               <Link href="/studio/import" className={buttonClass({ variant: "outline", className: "min-h-12" })}>
                 <Upload size={16} aria-hidden="true" />
@@ -451,34 +450,7 @@ export function StudioModeProjectCreatePage() {
           />
           <StudioCreateStepNavigation step={stepFlow.step} onStep={stepFlow.goTo} />
 
-          {threeCutRemixBlueprint ? (
-            <div data-testid="studio-create-three-cut-remix-banner" className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-accent/50 bg-accent-soft/35 px-4 py-3 text-sm text-fg [word-break:keep-all]">
-              <Layers size={16} className="shrink-0 text-accent" aria-hidden="true" />
-              <div className="min-w-0 flex-1 space-y-0.5">
-                <p className="font-semibold text-fg"><span className="text-accent">{threeCutRemixBlueprint.templateNameKo}</span>{remixRefSlugParam ? <span className="ml-2 font-mono text-xs text-fg-2">참고 리듬: {remixRefSlugParam}</span> : null}</p>
-                <p className="text-xs text-fg-2">{threeCutRemixBlueprint.primaryGenre} 장르 세로 3컷 구성({threeCutRemixBlueprint.panels.map((p) => `${p.index}컷 ${p.roleKo}`).join(" → ")}) · 생성 시 3컷 콘티 시드와 5-Lens 발상실이 자동 연결돼요.</p>
-              </div>
-              <button type="button" onClick={focusName} className="inline-flex min-h-11 items-center rounded-lg px-2 text-xs font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70">{bt("작품명 확인", "Check title")}</button>
-            </div>
-          ) : null}
-
-          {importedIdea ? (
-            <p
-              data-studio-imported-idea="true"
-              className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl border border-accent/40 bg-accent-soft/35 px-4 py-3 text-sm text-fg"
-            >
-              <Lightbulb size={16} className="shrink-0 text-accent" aria-hidden="true" />
-              <span className="font-semibold text-accent">{bt("가져온 아이디어", "Imported idea")}</span>
-              <span className="min-w-0 break-words font-semibold [word-break:keep-all]">{importedIdea}</span>
-              <button
-                type="button"
-                onClick={focusName}
-                className="ml-auto inline-flex min-h-11 items-center rounded-lg px-2 text-xs font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
-              >
-                {bt("프로젝트 이름으로 채웠어요 · 확인하기", "Used as the project name · Review")}
-              </button>
-            </p>
-          ) : null}
+          <StudioCreateSourceNotices blueprint={threeCutRemixBlueprint} referenceSlug={remixRefSlugParam} importedIdea={importedIdea} onFocusName={focusName} />
 
           <StudioCreateStepPanel step={1} current={stepFlow.step}>
             <StudioCreateFormatStep format={format} auxiliary={auxiliary} locale={locale} onFormat={chooseFormat} onAuxiliary={chooseAuxiliary}

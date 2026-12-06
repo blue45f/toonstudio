@@ -4,7 +4,12 @@
  */
 import { publishStoryboardToPaceBoard } from "../fresh-ideas/fresh-ideas-spark-pace-bridge";
 import { enqueuePendingAiProposal } from "../planning/studio-story-living-spec-store";
-import type { StoryLivingSpecState } from "../planning/studio-story-living-spec-types";
+import { isScopedStudioProjectRecord } from "../planning/studio-local-project-record-guard";
+import {
+  STUDIO_STORY_LIVING_SPEC_UPDATED_EVENT,
+  writeProjectStoryLivingSpecRecord,
+  type StoryLivingSpecPersistedRecord,
+} from "../studio-cuttoon-editor/studio-expanded-tool-live-adapters";
 import {
   LOCALE_TYPOGRAPHY_PROFILES,
   type BubbleReflowLocale,
@@ -20,8 +25,6 @@ import {
   type SeededScriptCanvasResult,
   type StoryDialogueMatch,
 } from "./studio-script-to-panels-seed";
-
-const STORY_LIVING_SPEC_UPDATED_EVENT = "toonstudio:story-living-spec-updated";
 
 function livingSpecStorageKey(projectId: string): string {
   return `toonstudio:story-living-spec:v1:${encodeURIComponent(projectId.trim())}`;
@@ -119,13 +122,8 @@ function enqueueCanvasReverseSyncLivingSpecProposal(params: {
   try {
     const raw = storage.getItem(key);
     if (!raw) return false;
-    const parsed = JSON.parse(raw) as {
-      readonly schemaVersion?: number;
-      readonly projectId?: string;
-      readonly state?: StoryLivingSpecState;
-      readonly cutApprovals?: Readonly<Record<string, unknown>>;
-    } | null;
-    if (!parsed?.state || parsed.projectId !== projectId) return false;
+    const parsed = JSON.parse(raw) as Partial<StoryLivingSpecPersistedRecord> | null;
+    if (!parsed?.state || !isScopedStudioProjectRecord(parsed, projectId, "story")) return false;
 
     const now = new Date().toISOString();
     const targetNode = parsed.state.nodes[0];
@@ -147,16 +145,17 @@ function enqueueCanvasReverseSyncLivingSpecProposal(params: {
       },
       createdAt: now,
     });
-    const nextRecord = {
+    const nextRecord: StoryLivingSpecPersistedRecord = {
       schemaVersion: 1,
       projectId,
       state: nextState,
       cutApprovals: parsed.cutApprovals ?? {},
       updatedAt: now,
     };
-    storage.setItem(key, JSON.stringify(nextRecord));
+    const saved = writeProjectStoryLivingSpecRecord(projectId, nextRecord, { storage, target: null });
+    if (storage.getItem(key) !== JSON.stringify(saved)) return false;
     if (typeof window !== "undefined" && typeof window.dispatchEvent === "function") {
-      window.dispatchEvent(new CustomEvent(STORY_LIVING_SPEC_UPDATED_EVENT, { detail: nextRecord }));
+      window.dispatchEvent(new CustomEvent(STUDIO_STORY_LIVING_SPEC_UPDATED_EVENT, { detail: saved }));
     }
     return true;
   } catch {

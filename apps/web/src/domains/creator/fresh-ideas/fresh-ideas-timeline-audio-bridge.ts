@@ -382,16 +382,6 @@ export function buildMotionEpisodeFromStoryboardPacket(
   });
 }
 
-function getSafeSessionStorage(explicit?: Storage | null): Storage | null {
-  if (explicit !== undefined) return explicit;
-  if (typeof window === "undefined") return null;
-  try {
-    return window.sessionStorage;
-  } catch {
-    return null;
-  }
-}
-
 function isValidMotionTimelineSeed(value: unknown): value is PendingMotionTimelineSeedPayload {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const rec = value as Record<string, unknown>;
@@ -417,7 +407,6 @@ function isValidMotionTimelineSeed(value: unknown): value is PendingMotionTimeli
 
 export function stagePendingMotionTimelineSeed(
   packet: FreshIdeasThreeCutStoryboardPacket,
-  storage?: Storage | null,
   stagedAtIso = new Date().toISOString(),
 ): PendingMotionTimelineSeedPayload {
   const built = buildMotionEpisodeFromStoryboardPacket(packet);
@@ -436,9 +425,8 @@ export function stagePendingMotionTimelineSeed(
   });
 
   memoryMotionSeedFallback = payload;
-  const targetStorage = getSafeSessionStorage(storage);
   try {
-    targetStorage?.setItem(STUDIO_PENDING_MOTION_TIMELINE_SEED_KEY, JSON.stringify(payload));
+    window.sessionStorage.setItem(STUDIO_PENDING_MOTION_TIMELINE_SEED_KEY, JSON.stringify(payload));
   } catch {
     // 저장 용량 제한 시 메모리 폴백 유지
   }
@@ -452,12 +440,9 @@ export function stagePendingMotionTimelineSeed(
   return payload;
 }
 
-export function peekPendingMotionTimelineSeed(
-  storage?: Storage | null,
-): PendingMotionTimelineSeedPayload | null {
-  const targetStorage = getSafeSessionStorage(storage);
+export function peekPendingMotionTimelineSeed(): PendingMotionTimelineSeedPayload | null {
   try {
-    const raw = targetStorage?.getItem(STUDIO_PENDING_MOTION_TIMELINE_SEED_KEY);
+    const raw = window.sessionStorage.getItem(STUDIO_PENDING_MOTION_TIMELINE_SEED_KEY);
     if (raw) {
       const parsed: unknown = JSON.parse(raw);
       if (isValidMotionTimelineSeed(parsed)) {
@@ -470,11 +455,10 @@ export function peekPendingMotionTimelineSeed(
   return memoryMotionSeedFallback;
 }
 
-export function clearPendingMotionTimelineSeed(storage?: Storage | null): void {
+export function clearPendingMotionTimelineSeed(): void {
   memoryMotionSeedFallback = null;
-  const targetStorage = getSafeSessionStorage(storage);
   try {
-    targetStorage?.removeItem(STUDIO_PENDING_MOTION_TIMELINE_SEED_KEY);
+    window.sessionStorage.removeItem(STUDIO_PENDING_MOTION_TIMELINE_SEED_KEY);
   } catch {
     // 무시
   }
@@ -485,12 +469,10 @@ export function clearPendingMotionTimelineSeed(storage?: Storage | null): void {
   }
 }
 
-export function consumePendingMotionTimelineSeed(
-  storage?: Storage | null,
-): PendingMotionTimelineSeedPayload | null {
-  const current = peekPendingMotionTimelineSeed(storage);
+export function consumePendingMotionTimelineSeed(): PendingMotionTimelineSeedPayload | null {
+  const current = peekPendingMotionTimelineSeed();
   if (current) {
-    clearPendingMotionTimelineSeed(storage);
+    clearPendingMotionTimelineSeed();
   }
   return current;
 }

@@ -231,6 +231,6 @@ describe("통합 3D 스테이지 클린룸 인체 비례·IK·크로키·만화 
       </MemoryRouter>,
     );
     fireEvent.click(screen.getByTestId("unified-comic-symbol-sweat-drop"));
-    expect(screen.getByTestId("unified-comic-balloon-readout").textContent).toContain("말풍선 추천");
+    expect(screen.getByTestId("unified-comic-balloon-readout").textContent).toMatch(/말풍선 순서 1 추천:.*→ 꼬리/u);
   });
 });

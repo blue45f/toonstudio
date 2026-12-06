@@ -52,6 +52,7 @@ describe("exploreMarketLibrary hybrid search & sort", () => {
 
   it("matches Korean Choseong, English synonyms, -exclude, inline kind:/v:, and package sort", () => {
     expect(exploreMarketLibrary(sample, { ...DEFAULT_LIBRARY_FILTERS, search: "ㅎㅅ -드레스" }).map((i) => i.id)).toEqual(["1"]);
+    expect(exploreMarketLibrary(sample, { ...DEFAULT_LIBRARY_FILTERS, search: "황실 -ㄷㄹㅅ" }).map((i) => i.id)).toEqual(["1"]);
     expect(exploreMarketLibrary(sample, { ...DEFAULT_LIBRARY_FILTERS, search: "gpen" }).map((i) => i.id)).toEqual(["2"]);
     expect(exploreMarketLibrary(sample, { ...DEFAULT_LIBRARY_FILTERS, search: "kind:brush" }).map((i) => i.id)).toEqual(["2", "3"]);
     expect(exploreMarketLibrary(sample, { ...DEFAULT_LIBRARY_FILTERS, search: "v:2.1" }).map((i) => i.id)).toEqual(["1"]);

@@ -246,3 +246,9 @@ export function OnboardingSelect<T extends string>({
     </label>
   );
 }
+
+export function studioCreateStepTitle(step: 1 | 2 | 3, translate: (ko: string, en: string) => string): string {
+  if (step === 1) return translate("새 작품 만들기", "Create a new work");
+  if (step === 2) return translate("이름과 기본 크기", "Name and starting size");
+  return translate("시작할 준비가 됐나요?", "Ready to start?");
+}
