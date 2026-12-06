@@ -1,18 +1,22 @@
 import { restStatusText } from "../../shared/rest-status-i18n";
-import { Brush, Building2, CheckCircle2, Inbox, Search, Send, ShieldCheck, Compass } from "lucide-react";
+import { Brush, Building2, CheckCircle2, Compass, Download, Inbox, Search, Send, ShieldCheck } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
+import { CreatorArtBand } from "./CollaborationCreatorArt";
+import {
+  buildCollaborationCreatorsCsv,
+  buildCollaborationProposalsCsv,
+  downloadCollaborationCsv,
+  filterPublicCreators,
+  parseCollaborationTypeFilter,
+} from "./collaboration-hub-csv";
 import { CreatorEcosystemLayout } from "./CreatorEcosystemLayout";
 import { SectionArt } from "@/shared/components/section-art";
-import { CreatorArtBand } from "./CollaborationCreatorArt";
 import { TaskScreenNavigation } from "@/shared/components/task-screen-navigation";
 import { useTaskScreen } from "@/shared/components/use-task-screen";
 
-import {
-  COLLABORATION_TYPES,
-  COLLABORATION_TYPE_LABELS,
-} from "@/shared/lib/types";
+import { COLLABORATION_TYPES, COLLABORATION_TYPE_LABELS } from "@/shared/lib/types";
 import { api, getApiErrorMessage } from "@/platform/api";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useApp } from "@/shared/lib/store";
@@ -137,7 +141,6 @@ const EMPTY_BUSINESS: BusinessProfile = {
   verificationStatus: "draft",
 };
 
-
 function money(value: number, negotiated: string): string {
   if (!value) return negotiated;
   return new Intl.NumberFormat("ko-KR").format(value) + "원";
@@ -145,6 +148,9 @@ function money(value: number, negotiated: string): string {
 
 export function CollaborationHubPage() {
   const bt = useBilingual(SCOPE);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const creatorQuery = searchParams.get("q") ?? "";
+  const creatorTypeFilter = parseCollaborationTypeFilter(searchParams.get("collabType"));
   const { activeScreen, navigateScreen } = useTaskScreen({ ids: ["creators", "canvas", "proposal", "inbox", "sent", "settings", "business"] as const, defaultScreen: "creators" });
   const screens = [
     { id: "creators", label: bt("작가 찾기", "Find creators") }, { id: "canvas", label: bt("공동 캔버스", "Co-drawing canvas") },
@@ -173,7 +179,22 @@ export function CollaborationHubPage() {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
-  const typeLabel = (type: CollaborationType) => bt(COLLABORATION_TYPE_LABELS[type], COLLABORATION_TYPE_EN[type]);
+  const typeLabel = useCallback((type: CollaborationType) => bt(COLLABORATION_TYPE_LABELS[type], COLLABORATION_TYPE_EN[type]), [bt]);
+
+  const updateCreatorFilters = (nextQuery: string, nextType: CollaborationType | "all") => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (nextQuery.trim()) next.set("q", nextQuery); else next.delete("q");
+      if (nextType !== "all") next.set("collabType", nextType); else next.delete("collabType");
+      return next;
+    }, { replace: true });
+  };
+
+  const filteredCreators = useMemo(
+    () => filterPublicCreators(creators, creatorQuery, creatorTypeFilter, typeLabel),
+    [creators, creatorQuery, creatorTypeFilter, typeLabel],
+  );
+  const isDirectoryFiltered = creatorQuery.trim().length > 0 || creatorTypeFilter !== "all";
 
   const selectedCreator = useMemo(
     () => creators.find((item) => item.userId === selectedCreatorId) ?? null,
@@ -182,9 +203,7 @@ export function CollaborationHubPage() {
 
   const refreshPublicCreators = useCallback(async () => {
     try {
-      const result = await api.get<{ items: CreatorDirectoryItem[] }>(
-        "/creator-ecosystem/collaboration/creators",
-      );
+      const result = await api.get<{ items: CreatorDirectoryItem[] }>("/creator-ecosystem/collaboration/creators");
       setCreators(result.items);
       setSelectedCreatorId((current) => current || result.items[0]?.userId || "");
     } catch (cause) {
@@ -210,13 +229,8 @@ export function CollaborationHubPage() {
     }
   }, [userId]);
 
-  useEffect(() => {
-    void refreshPublicCreators();
-  }, [refreshPublicCreators]);
-
-  useEffect(() => {
-    void refreshPrivate();
-  }, [refreshPrivate]);
+  useEffect(() => { void refreshPublicCreators(); }, [refreshPublicCreators]);
+  useEffect(() => { void refreshPrivate(); }, [refreshPrivate]);
 
   function toggleAcceptedType(type: CollaborationType) {
     setPreference((current) => ({
@@ -231,10 +245,7 @@ export function CollaborationHubPage() {
     setBusy("preference");
     setError("");
     try {
-      const result = await api.put<{ item: Preference }>(
-        "/creator-ecosystem/collaboration/me/preferences",
-        preference,
-      );
+      const result = await api.put<{ item: Preference }>("/creator-ecosystem/collaboration/me/preferences", preference);
       setPreference(result.item);
       setNotice(bt("제안 수신 설정을 저장했어요.", "Saved your proposal receiving settings."));
       await refreshPublicCreators();
@@ -266,9 +277,7 @@ export function CollaborationHubPage() {
     setBusy("verify");
     setError("");
     try {
-      const result = await api.post<{ item: BusinessProfile }>(
-        "/creator-ecosystem/collaboration/me/business-profile/submit-verification",
-      );
+      const result = await api.post<{ item: BusinessProfile }>("/creator-ecosystem/collaboration/me/business-profile/submit-verification");
       setBusiness(result.item);
       setNotice(bt("기업 인증 검토를 요청했어요.", "Requested business verification review."));
     } catch (cause) {
@@ -345,22 +354,55 @@ export function CollaborationHubPage() {
         </div>
       ) : null}
 
-      {notice ? (
-        <p role="status" className="rounded-xl border border-good/30 bg-good/10 p-4 text-sm">
-          {notice}
-        </p>
-      ) : null}
-      {error ? (
-        <p role="alert" className="rounded-xl border border-bad/30 bg-bad/10 p-4 text-sm">
-          {error}
-        </p>
-      ) : null}
+      {notice ? <p role="status" className="rounded-xl border border-good/30 bg-good/10 p-4 text-sm">{notice}</p> : null}
+      {error ? <p role="alert" className="rounded-xl border border-bad/30 bg-bad/10 p-4 text-sm">{error}</p> : null}
 
       <section hidden={activeScreen !== "creators"} className="rounded-2xl border border-line bg-panel p-5">
-        <h2 className="text-xl font-bold">{bt("협업 가능한 작가", "Open for collaboration")}</h2>
-        <p className="mt-2 text-sm text-fg-2">{bt("작가가 직접 공개하고 제안 유형을 선택한 프로필만 표시해요.", "Only profiles creators published themselves, with their chosen proposal types.")}</p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-bold">{bt("협업 가능한 작가", "Open for collaboration")}</h2>
+            <p className="mt-2 text-sm text-fg-2">{bt("작가가 직접 공개하고 제안 유형을 선택한 프로필만 표시해요.", "Only profiles creators published themselves, with their chosen proposal types.")}</p>
+          </div>
+          <button
+            type="button"
+            className={BUTTON}
+            disabled={!filteredCreators.length}
+            onClick={() => downloadCollaborationCsv("toonstudio-collaboration-creators.csv", buildCollaborationCreatorsCsv(filteredCreators, typeLabel))}
+          >
+            <Download size={15} className="mr-1.5" aria-hidden="true" />
+            {bt("공개 작가 CSV", "Export creators CSV")}
+          </button>
+        </div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          <input
+            type="search"
+            className={`${INPUT} sm:col-span-2`}
+            value={creatorQuery}
+            aria-label={bt("협업 작가 검색", "Search open creators")}
+            placeholder={bt("작가명, 협업 메모, 분야 검색", "Search creator name, note, or type")}
+            onChange={(event) => updateCreatorFilters(event.target.value, creatorTypeFilter)}
+          />
+          <div className="flex gap-2">
+            <select
+              className={INPUT}
+              value={creatorTypeFilter}
+              aria-label={bt("협업 유형 필터", "Filter by proposal type")}
+              onChange={(event) => updateCreatorFilters(creatorQuery, parseCollaborationTypeFilter(event.target.value))}
+            >
+              <option value="all">{bt("전체 제안 유형", "All proposal types")}</option>
+              {COLLABORATION_TYPES.map((type) => (
+                <option key={type} value={type}>{typeLabel(type)}</option>
+              ))}
+            </select>
+            {isDirectoryFiltered ? (
+              <button type="button" className={`${BUTTON} shrink-0`} onClick={() => updateCreatorFilters("", "all")}>
+                {bt("초기화", "Reset")}
+              </button>
+            ) : null}
+          </div>
+        </div>
         <div className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {creators.map((creator) => (
+          {filteredCreators.map((creator) => (
             <button
               key={creator.userId}
               type="button"
@@ -374,19 +416,23 @@ export function CollaborationHubPage() {
               <span className="mt-2 block text-xs leading-5 text-fg-3">{creator.note || bt("협업 제안을 받고 있어요.", "Accepting collaboration proposals.")}</span>
               <span className="mt-3 flex flex-wrap gap-1.5">
                 {creator.acceptedTypes.slice(0, 4).map((type) => (
-                  <span key={type} className="rounded-full bg-raised px-2 py-1 text-xs">
-                    {typeLabel(type)}
-                  </span>
+                  <span key={type} className="rounded-full bg-raised px-2 py-1 text-xs">{typeLabel(type)}</span>
                 ))}
               </span>
               <span className="mt-3 block text-xs text-fg-3">
-                {creator.acceptUnverified
-                  ? bt("미인증 제안 허용", "Accepts unverified proposals")
-                  : bt("인증 기업 제안만", "Verified businesses only")}
+                {creator.acceptUnverified ? bt("미인증 제안 허용", "Accepts unverified proposals") : bt("인증 기업 제안만", "Verified businesses only")}
               </span>
             </button>
           ))}
         </div>
+        {creators.length > 0 && !filteredCreators.length ? (
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-line bg-canvas/60 p-5 text-sm text-fg-2">
+            <span>{bt("선택한 검색 조건과 일치하는 공개 작가가 없어요.", "No listed creators match the active filter.")}</span>
+            <button type="button" className={BUTTON} onClick={() => updateCreatorFilters("", "all")}>
+              {bt("필터 초기화", "Reset filters")}
+            </button>
+          </div>
+        ) : null}
         {!creators.length ? (
           <div className="mt-5 flex flex-col items-center gap-4 rounded-2xl border border-dashed border-line bg-canvas/60 px-6 py-12 text-center">
             <span className="grid size-16 place-items-center rounded-2xl bg-gradient-to-br from-accent to-accent-2 text-on-accent shadow-lg">
@@ -439,7 +485,7 @@ export function CollaborationHubPage() {
               <Inbox size={20} className="text-accent" aria-hidden="true" />
               <h2 className="text-xl font-bold">{bt("작가 제안 수신 설정", "Creator proposal settings")}</h2>
             </div>
-            <label className="mt-5 flex items-center gap-3 text-sm font-semibold">
+            <label className="mt-5 flex min-h-11 items-center gap-3 text-sm font-semibold">
               <input
                 type="checkbox"
                 checked={preference.discoverable}
@@ -449,7 +495,7 @@ export function CollaborationHubPage() {
             </label>
             <div className="mt-4 grid gap-2 sm:grid-cols-2">
               {COLLABORATION_TYPES.map((type) => (
-                <label key={type} className="flex items-center gap-2 rounded-xl border border-line p-3 text-sm">
+                <label key={type} className="flex min-h-11 items-center gap-2 rounded-xl border border-line p-3 text-sm">
                   <input
                     type="checkbox"
                     checked={preference.acceptedTypes.includes(type)}
@@ -459,7 +505,7 @@ export function CollaborationHubPage() {
                 </label>
               ))}
             </div>
-            <label className="mt-4 flex items-start gap-3 text-sm">
+            <label className="mt-4 flex min-h-11 items-start gap-3 py-1 text-sm">
               <input
                 type="checkbox"
                 checked={preference.acceptUnverified}
@@ -529,12 +575,7 @@ export function CollaborationHubPage() {
               <p className="mt-3 rounded-xl bg-raised p-3 text-xs text-fg-2">{bt("검토 메모", "Review note")}: {business.reviewNote}</p>
             ) : null}
             <div className="mt-4 flex flex-wrap gap-2">
-              <button
-                type="button"
-                className={BUTTON}
-                disabled={busy === "business"}
-                onClick={() => void saveBusiness()}
-              >
+              <button type="button" className={BUTTON} disabled={busy === "business"} onClick={() => void saveBusiness()}>
                 {bt("정보 저장", "Save info")}
               </button>
               <button
@@ -550,7 +591,6 @@ export function CollaborationHubPage() {
           </article>
         </section>
       ) : null}
-
 
       {userId && selectedCreator ? (
         <section hidden={activeScreen !== "proposal"} className="rounded-2xl border border-line bg-panel p-5">
@@ -626,7 +666,7 @@ export function CollaborationHubPage() {
             onChange={(event) => setProposalSummary(event.target.value)}
             placeholder={bt("프로젝트 목적, 예상 제작물, 일정, 수익배분 또는 지급 방식 등 핵심 조건을 구체적으로 적어 주세요.", "Describe the goal, deliverables, schedule, and revenue/payment terms in detail.")}
           />
-          <label className="mt-3 flex items-center gap-2 text-sm">
+          <label className="mt-3 flex min-h-11 items-center gap-2 text-sm">
             <input type="checkbox" checked={exclusive} onChange={(event) => setExclusive(event.target.checked)} />
             {bt("독점 권리를 요청하는 제안", "This proposal requests exclusive rights")}
           </label>
@@ -643,22 +683,8 @@ export function CollaborationHubPage() {
 
       {userId ? (
         <section hidden={activeScreen !== "inbox" && activeScreen !== "sent"}>
-          <ProposalList hidden={activeScreen !== "inbox"}
-            title={bt("받은 제안", "Received proposals")}
-            emptyArt="inbox"
-            items={inbox}
-            busy={busy}
-            mode="inbox"
-            onStatus={changeProposalStatus}
-          />
-          <ProposalList hidden={activeScreen !== "sent"}
-            title={bt("보낸 제안", "Sent proposals")}
-            emptyArt="sent"
-            items={sent}
-            busy={busy}
-            mode="sent"
-            onStatus={changeProposalStatus}
-          />
+          <ProposalList hidden={activeScreen !== "inbox"} title={bt("받은 제안", "Received proposals")} emptyArt="inbox" items={inbox} busy={busy} mode="inbox" onStatus={changeProposalStatus} />
+          <ProposalList hidden={activeScreen !== "sent"} title={bt("보낸 제안", "Sent proposals")} emptyArt="sent" items={sent} busy={busy} mode="sent" onStatus={changeProposalStatus} />
         </section>
       ) : null}
     </CreatorEcosystemLayout>
@@ -688,7 +714,23 @@ function ProposalList({
   const verificationLabel = (status: BusinessVerificationStatus) => bt(VERIFICATION_KO[status], VERIFICATION_EN[status]);
   return (
     <article hidden={hidden} className="rounded-2xl border border-line bg-panel p-5">
-      <h2 className="text-xl font-bold">{title}</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-xl font-bold">{title}</h2>
+        <button
+          type="button"
+          className={BUTTON}
+          disabled={!items.length}
+          onClick={() =>
+            downloadCollaborationCsv(
+              mode === "inbox" ? "toonstudio-collaboration-inbox.csv" : "toonstudio-collaboration-sent.csv",
+              buildCollaborationProposalsCsv(items, mode),
+            )
+          }
+        >
+          <Download size={15} className="mr-1.5" aria-hidden="true" />
+          {mode === "inbox" ? bt("받은 제안 CSV", "Export inbox CSV") : bt("보낸 제안 CSV", "Export sent CSV")}
+        </button>
+      </div>
       <div className="mt-4 space-y-3">
         {items.map((item) => (
           <div key={item.id} className="rounded-xl border border-line p-4">
@@ -697,9 +739,7 @@ function ProposalList({
                 <p className="text-xs font-bold text-accent">{typeLabel(item.type)}</p>
                 <h3 className="mt-1 font-bold">{item.title}</h3>
               </div>
-              <span className="rounded-full bg-raised px-2.5 py-1 text-xs font-bold">
-                {statusLabel(item.status)}
-              </span>
+              <span className="rounded-full bg-raised px-2.5 py-1 text-xs font-bold">{statusLabel(item.status)}</span>
             </div>
             <p className="mt-2 line-clamp-3 text-sm leading-6 text-fg-2">{item.summary}</p>
             <dl className="mt-3 grid grid-cols-2 gap-2 text-xs text-fg-3">
