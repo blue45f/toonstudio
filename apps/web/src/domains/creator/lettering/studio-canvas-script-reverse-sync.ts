@@ -70,6 +70,8 @@ export function seedPendingScriptWithLocaleReflow(
     sfxShapeByCut: consumed.sfxShapeByCut,
     kineticPresetByCut: consumed.kineticPresetByCut,
     autoKineticLines: consumed.autoKineticLines,
+    lightingPresetByCut: consumed.lightingPresetByCut,
+    autoLightingAtmosphere: consumed.autoLightingAtmosphere,
     cutsPerPage: consumed.cutCountOption,
   });
 

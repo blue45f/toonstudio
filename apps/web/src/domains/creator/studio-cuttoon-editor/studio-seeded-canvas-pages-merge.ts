@@ -6,6 +6,7 @@ import type { DialogueElementLike, DialoguePageLike } from "../lettering/studio-
 import type { BubbleVariant } from "../studio-assets";
 import type {
   BubbleEl,
+  DrawEl,
   El,
   FocusLinesEl,
   FrameEl,
@@ -67,7 +68,7 @@ function toKonvaElement(
       y,
       width: typeof el.width === "number" && el.width > 0 ? el.width : 624,
       height: typeof el.height === "number" && el.height > 0 ? el.height : 560,
-      bg: "#ffffff",
+      bgColor: el.bgColor ?? "#ffffff",
       stroke: "#111111",
       strokeWidth: 4,
       ...(el.name ? { name: el.name } : {}),
@@ -75,6 +76,28 @@ function toKonvaElement(
       ...(el.locked !== undefined ? { locked: el.locked } : {}),
     };
     return frame;
+  }
+
+  if (el.type === "draw" && el.kind === "rect") {
+    const w = typeof el.width === "number" && el.width > 0 ? el.width : 624;
+    const h = typeof el.height === "number" && el.height > 0 ? el.height : 560;
+    const drawRect: DrawEl = {
+      id: el.id,
+      type: "draw",
+      kind: "rect",
+      points: [x, y, x + w, y + h],
+      stroke: el.stroke ?? "transparent",
+      strokeWidth: typeof el.strokeWidth === "number" ? el.strokeWidth : 1,
+      ...(el.fill ? { fill: el.fill } : {}),
+      ...(el.gradient ? { gradient: el.gradient } : {}),
+      ...(typeof el.opacity === "number" ? { opacity: el.opacity } : {}),
+      ...(el.name ? { name: el.name } : {}),
+      ...(mappedFrameId ? { frameClipId: mappedFrameId } : {}),
+      ...(el.groupId ? { groupId: el.groupId } : {}),
+      ...(el.hidden !== undefined ? { hidden: el.hidden } : {}),
+      ...(el.locked !== undefined ? { locked: el.locked } : {}),
+    };
+    return drawRect;
   }
 
   if (el.type === "focusLines") {
@@ -274,9 +297,25 @@ function patchExistingElement(existing: El, updated: DialogueElementLike): El {
       ...(updated.vertical !== undefined ? { vertical: updated.vertical } : {}),
     };
   }
+  if (existing.type === "frame" && updated.type === "frame") {
+    return {
+      ...existing,
+      ...(updated.bgColor !== undefined ? { bgColor: updated.bgColor } : {}),
+    };
+  }
+  if (existing.type === "draw" && updated.type === "draw" && updated.kind === "rect") {
+    return {
+      ...existing,
+      ...(updated.fill !== undefined ? { fill: updated.fill } : {}),
+      ...(updated.gradient !== undefined ? { gradient: updated.gradient } : {}),
+      ...(updated.opacity !== undefined ? { opacity: updated.opacity } : {}),
+      ...(updated.points !== undefined ? { points: [...updated.points] } : {}),
+    };
+  }
   if (existing.type === "focusLines" && updated.type === "focusLines") {
     return {
       ...existing,
+      ...(updated.stroke !== undefined ? { stroke: updated.stroke } : {}),
       ...(updated.x !== undefined ? { x: updated.x } : {}),
       ...(updated.y !== undefined ? { y: updated.y } : {}),
       ...(updated.width !== undefined ? { width: updated.width } : {}),
@@ -292,6 +331,7 @@ function patchExistingElement(existing: El, updated: DialogueElementLike): El {
   if (existing.type === "speedLines" && updated.type === "speedLines") {
     return {
       ...existing,
+      ...(updated.stroke !== undefined ? { stroke: updated.stroke } : {}),
       ...(updated.x !== undefined ? { x: updated.x } : {}),
       ...(updated.y !== undefined ? { y: updated.y } : {}),
       ...(updated.width !== undefined ? { width: updated.width } : {}),
@@ -361,7 +401,9 @@ export function mergeSeededDialoguePagesIntoLiveCanvasPages(
         const converted = toKonvaElement(rawNew, 0, new Map());
         if (!converted) continue;
         if (
-          (converted.type === "focusLines" || converted.type === "speedLines") &&
+          (converted.type === "focusLines" ||
+            converted.type === "speedLines" ||
+            (converted.type === "draw" && converted.kind === "rect")) &&
           rawNew.frameId
         ) {
           const list = newKineticByFrameId.get(rawNew.frameId) ?? [];

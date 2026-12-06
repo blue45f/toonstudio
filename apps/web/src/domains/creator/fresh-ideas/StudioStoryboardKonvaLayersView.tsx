@@ -2,11 +2,11 @@ import type { ReactNode } from "react";
 /**
  * StudioStoryboardKonvaLayersView.tsx
  *
- * 720px Konva 2D 웹툰 캔버스 프레임·실벡터 말풍선(`bubblePathData` / `bubblePathDataMulti` /
- * `thoughtTailDots` / `burstStarPathData`) + 집중선(`focusLines`)·스피드선(`speedLines`) +
- * 다중 화자 합창 꼬리 스냅 + 4개 국어(`ko|en|ja|es`) 리플로우·꼬리 재스냅 프리뷰 컴포넌트.
+ * 720px Konva 2D 웹툰 캔버스 프레임·실벡터 조명 분위기(`FrameEl.bgColor` + `DrawEl` 그라데이션) +
+ * 집중선(`focusLines`)·스피드선(`speedLines`) + 말풍선(`bubblePathData` / `doubleBubblePathData`) +
+ * 4개 국어(`ko|en|ja|es`) 리플로우·꼬리 재스냅 프리뷰 컴포넌트.
  */
-import { Crosshair, Eye, GitMerge, Globe2, Sparkles } from "lucide-react";
+import { Crosshair, Eye, GitMerge, Globe2, Sparkles, SunMoon } from "lucide-react";
 
 import {
   BUBBLE_REFLOW_LOCALES,
@@ -29,7 +29,9 @@ import {
 import type { SpeakerAnchorPreset } from "../lettering/studio-bubble-viewport-tail-snap";
 import type { DialogueElementLike } from "../lettering/studio-dialogue-batch";
 import type { ScriptPanelSeedBinding } from "../lettering/studio-script-to-panels-seed";
+import { isSfxTextElement } from "../lettering/studio-sfx-shot-curve-seed";
 import { wrapKoreanBalloonLinesOptical } from "./fresh-ideas-storyboard-scroll-preflight";
+import { StudioStoryboardAtmosphereBackdropShape } from "./StudioStoryboardLightingLayerControl";
 import {
   StudioStoryboardKineticLinesShape,
   StudioStoryboardSfxShape,
@@ -68,6 +70,7 @@ export interface StudioStoryboardKonvaLayersViewProps {
   readonly disabled: boolean;
   readonly firstPageCanvasH: number;
   readonly frameElements: readonly DialogueElementLike[];
+  readonly atmosphereElements?: readonly DialogueElementLike[];
   readonly kineticElements?: readonly DialogueElementLike[];
   readonly dialogueElements: readonly DialogueElementLike[];
   readonly bindings: readonly ScriptPanelSeedBinding[];
@@ -86,6 +89,8 @@ export interface StudioStoryboardKonvaLayersViewProps {
   readonly onToggleStaggerEyeFlow: () => void;
   readonly autoKineticLines?: boolean;
   readonly onToggleAutoKineticLines?: () => void;
+  readonly autoLightingAtmosphere?: boolean;
+  readonly onToggleAutoLightingAtmosphere?: () => void;
   readonly canvasEyeFlow: EyeFlowEvaluationReport;
 }
 
@@ -93,6 +98,7 @@ export function StudioStoryboardKonvaLayersView({
   disabled,
   firstPageCanvasH,
   frameElements,
+  atmosphereElements = [],
   kineticElements = [],
   dialogueElements,
   bindings,
@@ -108,6 +114,8 @@ export function StudioStoryboardKonvaLayersView({
   onToggleStaggerEyeFlow,
   autoKineticLines = false,
   onToggleAutoKineticLines,
+  autoLightingAtmosphere = false,
+  onToggleAutoLightingAtmosphere,
   canvasEyeFlow,
 }: StudioStoryboardKonvaLayersViewProps) {
   return (
@@ -118,7 +126,7 @@ export function StudioStoryboardKonvaLayersView({
       <div className="flex flex-col gap-2 rounded-xl border border-line bg-panel p-3 lg:col-span-7">
         <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs tabular-nums text-fg-3">
           <span className="font-medium text-fg">
-            720 × {firstPageCanvasH}px Konva 2D 이중 로브·다중 꼬리·연출선 와이어프레임
+            720 × {firstPageCanvasH}px Konva 2D 조명 분위기·연출선·말풍선 와이어프레임
           </span>
           <span
             data-testid="fresh-ideas-canvas-eyeflow-score"
@@ -130,7 +138,7 @@ export function StudioStoryboardKonvaLayersView({
 
         <div
           role="group"
-          aria-label="720px 이중 로브·시선 스태거·연출선·다국어 리플로우 제어"
+          aria-label="720px 이중 로브·시선 스태거·연출선·조명 분위기·다국어 리플로우 제어"
           className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-card px-2.5 py-1.5"
         >
           <div className="flex flex-wrap items-center gap-1">
@@ -181,6 +189,23 @@ export function StudioStoryboardKonvaLayersView({
                 <span>추천 집중선·스피드선 자동 배치</span>
               </button>
             ) : null}
+            {onToggleAutoLightingAtmosphere ? (
+              <button
+                type="button"
+                disabled={disabled}
+                aria-pressed={autoLightingAtmosphere}
+                data-testid="fresh-ideas-canvas-lighting-toggle"
+                onClick={onToggleAutoLightingAtmosphere}
+                className={`inline-flex min-h-11 items-center gap-1 rounded-lg border px-2.5 text-xs ${
+                  autoLightingAtmosphere
+                    ? "border-accent bg-raised font-semibold text-fg"
+                    : "border-line bg-panel text-fg-3 hover:bg-raised"
+                } ${MOTION_BTN}`}
+              >
+                <SunMoon size={12} className="text-accent" aria-hidden />
+                <span>추천 조명 분위기·비네팅 자동 배치</span>
+              </button>
+            ) : null}
             <span className="inline-flex items-center gap-1 pl-1 pr-1 font-mono text-xs text-fg-2">
               <Globe2 size={12} className="text-accent" aria-hidden />
               리플로우:
@@ -219,6 +244,7 @@ export function StudioStoryboardKonvaLayersView({
           {frameElements.map((frame, fIdx) => {
             const cutNumber = frame.order ?? fIdx + 1;
             const activePreset = speakerPresetByCut[cutNumber] ?? "dialogue-alternating";
+            const childAtmosphere = atmosphereElements.find((el) => el.frameId === frame.id);
             const childKinetics = kineticElements.filter((el) => el.frameId === frame.id);
             const childDialogues = dialogueElements.filter((el) => el.frameId === frame.id);
             const fx = frame.x ?? 48;
@@ -269,7 +295,7 @@ export function StudioStoryboardKonvaLayersView({
 
                 {renderCutExtra?.(cutNumber, childDialogues)}
 
-                {/* Konva 2D 동일 수식 실벡터 미니 스테이지 (z-order: 연출선 -> 말풍선·효과음) */}
+                {/* Konva 2D 동일 수식 실벡터 미니 스테이지 (z-order: 분위기 그라데이션 -> 연출선 -> 말풍선·내레이션·효과음) */}
                 <svg
                   viewBox={`0 0 ${fw} ${fh}`}
                   role="img"
@@ -277,6 +303,12 @@ export function StudioStoryboardKonvaLayersView({
                   data-testid={`fresh-ideas-konva-svg-stage-${cutNumber}`}
                   className="h-auto max-h-48 w-full overflow-hidden rounded-md border border-line bg-card"
                 >
+                  <StudioStoryboardAtmosphereBackdropShape
+                    frameBgColor={frame.bgColor}
+                    element={childAtmosphere}
+                    frameWidth={fw}
+                    frameHeight={fh}
+                  />
                   {childKinetics.map((kin) => (
                     <StudioStoryboardKineticLinesShape
                       key={kin.id}
@@ -287,13 +319,33 @@ export function StudioStoryboardKonvaLayersView({
                   ))}
                   {childDialogues.map((dlg) => {
                     if (dlg.type !== "bubble") {
+                      if (isSfxTextElement(dlg)) {
+                        return (
+                          <StudioStoryboardSfxShape
+                            key={dlg.id}
+                            element={dlg}
+                            frameX={fx}
+                            frameY={fy}
+                          />
+                        );
+                      }
+                      const nx = (dlg.x ?? fx + 28) - fx;
+                      const ny = (dlg.y ?? fy + 36) - fy;
                       return (
-                        <StudioStoryboardSfxShape
+                        <text
                           key={dlg.id}
-                          element={dlg}
-                          frameX={fx}
-                          frameY={fy}
-                        />
+                          data-testid={`fresh-ideas-konva-caption-text-${dlg.id}`}
+                          x={nx + 12}
+                          y={ny + 36}
+                          fontSize={22}
+                          fontWeight={600}
+                          fill={dlg.textFill ?? dlg.fill ?? "var(--color-fg)"}
+                          stroke={dlg.stroke}
+                          strokeWidth={dlg.strokeWidth ?? 0}
+                          paintOrder="stroke"
+                        >
+                          {(dlg.text ?? "").slice(0, 26)}
+                        </text>
                       );
                     }
                     const bx = (dlg.x ?? fx + 28) - fx;
@@ -473,14 +525,17 @@ export function StudioStoryboardKonvaLayersView({
         className="flex flex-col gap-2 rounded-xl border border-line bg-panel p-3 lg:col-span-5"
       >
         <span className="text-xs font-medium text-fg">
-          비파괴 Konva 캔버스 레이어 트리 &amp; 화자 꼬리 바인딩
+          비파괴 Konva 캔버스 레이어 트리 &amp; 화자 꼬리·명도비 바인딩
         </span>
         <p className="text-xs leading-4 text-fg-3">
-          스토리 에디터 주입 시 배경·작화 레이어와 분리된 독립 벡터 프레임·연출선·말풍선 레이어로 생성되며,{" "}
-          <code>focusLines</code>/<code>speedLines</code>는 말풍선 아래 z-order로 클리핑돼 대사 가독성을 해치지 않아요.
+          스토리 에디터 주입 시 <code>FrameEl.bgColor</code> + <code>DrawEl(rect·gradient)</code> 분위기 레이어가{" "}
+          <code>focusLines</code>/<code>speedLines</code>·말풍선 아래로 삽입되며 WCAG AA(4.5:1+) 대비율이 보존돼요.
         </p>
         <ul className="space-y-1.5 font-mono text-xs tabular-nums">
           {bindings.map((binding) => {
+            const cutAtmo = atmosphereElements.find(
+              (el) => el.frameId === binding.frameElementId,
+            );
             const cutKinetics = kineticElements.filter(
               (el) => el.frameId === binding.frameElementId,
             );
@@ -492,6 +547,11 @@ export function StudioStoryboardKonvaLayersView({
                 <div className="font-medium text-fg">
                   [Frame] 컷 {binding.cutNumber} ({binding.frameElementId})
                 </div>
+                {cutAtmo ? (
+                  <div className="mt-1 pl-2 text-good">
+                    ↳ [draw:rect] {cutAtmo.name} ({cutAtmo.gradient?.type ?? "linear"})
+                  </div>
+                ) : null}
                 {cutKinetics.map((kin) => (
                   <div key={kin.id} className="mt-1 pl-2 text-accent">
                     ↳ [{kin.type}] {kin.name} · {kin.lineCount}선

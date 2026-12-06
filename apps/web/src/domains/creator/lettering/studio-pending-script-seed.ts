@@ -1,12 +1,12 @@
 /**
- * Fresh Ideas · 콘티 디렉터 -> 스토리 에디터(`[컷 N]` 캔버스 말풍선·연출선 시드) 세션 핸드오프 브리지.
- *
- * `sessionStorage`와 메모리 폴백을 함께 사용해 브라우저 저장소가 제한된 환경에서도
- * 3·4컷 콘티 대본과 컷별 화자 꼬리 앵커·곡선 효과음·집중선/스피드선 프리셋을 스토리 에디터
- * (`StudioStoryEditorFindReplace`) 레이어로 손실 없이 전달한다.
+ * Fresh Ideas · 콘티 디렉터 -> 스토리 에디터(`[컷 N]` 캔버스 말풍선·연출선·조명 분위기 시드) 세션 핸드오프 브리지.
  */
 import type { BubbleReflowLocale } from "./multilingual-bubble-reflow-solver";
 import type { SpeakerAnchorPreset } from "./studio-bubble-viewport-tail-snap";
+import {
+  isValidLightingPresetId,
+  type CutLightingAtmospherePresetId,
+} from "./studio-cut-lighting-atmosphere-seed";
 import {
   isValidKineticPresetId,
   type CutKineticPresetId,
@@ -30,6 +30,8 @@ export interface PendingStudioScriptSeedPayload {
   readonly sfxShapeByCut?: Readonly<Record<number, TextPathShape>>;
   readonly kineticPresetByCut?: Readonly<Record<number, CutKineticPresetId>>;
   readonly autoKineticLines?: boolean;
+  readonly lightingPresetByCut?: Readonly<Record<number, CutLightingAtmospherePresetId>>;
+  readonly autoLightingAtmosphere?: boolean;
   readonly speakerAnchorPresetByCut?: Readonly<Record<number, SpeakerAnchorPreset>>;
   readonly locale?: BubbleReflowLocale;
   readonly jaTategaki?: boolean;
@@ -118,6 +120,7 @@ export function stagePendingStudioScriptSeed(
 ): PendingStudioScriptSeedPayload {
   const sanitizedPresets = sanitizePresetMap(input.speakerAnchorPresetByCut);
   const sanitizedKinetic = sanitizeCutMap(input.kineticPresetByCut, isValidKineticPresetId);
+  const sanitizedLighting = sanitizeCutMap(input.lightingPresetByCut, isValidLightingPresetId);
   const sanitizedLocale = sanitizeLocale(input.locale);
   const sanitizedCutCountOption = sanitizeCutCountOption(input.cutCountOption);
   const sanitizedJaTategaki =
@@ -136,6 +139,10 @@ export function stagePendingStudioScriptSeed(
     sfxShapeByCut: sanitizeCutMap(input.sfxShapeByCut, sanitizeSfxShape),
     ...(sanitizedKinetic ? { kineticPresetByCut: sanitizedKinetic } : {}),
     ...(typeof input.autoKineticLines === "boolean" ? { autoKineticLines: input.autoKineticLines } : {}),
+    ...(sanitizedLighting ? { lightingPresetByCut: sanitizedLighting } : {}),
+    ...(typeof input.autoLightingAtmosphere === "boolean"
+      ? { autoLightingAtmosphere: input.autoLightingAtmosphere }
+      : {}),
     cutCount: Math.max(1, Math.floor(input.cutCount)),
     dialogueCount: Math.max(0, Math.floor(input.dialogueCount)),
     stagedAtIso: input.stagedAtIso ?? new Date().toISOString(),
@@ -177,10 +184,16 @@ export function peekPendingStudioScriptSeed(
           sfxShapeByCut?: unknown;
           kineticPresetByCut?: unknown;
           autoKineticLines?: unknown;
+          lightingPresetByCut?: unknown;
+          autoLightingAtmosphere?: unknown;
           cutCountOption?: unknown;
         };
         const sanitizedPresets = sanitizePresetMap(rawRec.speakerAnchorPresetByCut);
         const sanitizedKinetic = sanitizeCutMap(rawRec.kineticPresetByCut, isValidKineticPresetId);
+        const sanitizedLighting = sanitizeCutMap(
+          rawRec.lightingPresetByCut,
+          isValidLightingPresetId,
+        );
         const sanitizedLocale = sanitizeLocale(rawRec.locale);
         const sanitizedCutCountOption = sanitizeCutCountOption(rawRec.cutCountOption);
         const sanitizedJaTategaki =
@@ -201,6 +214,10 @@ export function peekPendingStudioScriptSeed(
           ...(sanitizedKinetic ? { kineticPresetByCut: sanitizedKinetic } : {}),
           ...(typeof rawRec.autoKineticLines === "boolean"
             ? { autoKineticLines: rawRec.autoKineticLines }
+            : {}),
+          ...(sanitizedLighting ? { lightingPresetByCut: sanitizedLighting } : {}),
+          ...(typeof rawRec.autoLightingAtmosphere === "boolean"
+            ? { autoLightingAtmosphere: rawRec.autoLightingAtmosphere }
             : {}),
           ...(sanitizedLocale ? { locale: sanitizedLocale } : {}),
           ...(sanitizedJaTategaki !== undefined ? { jaTategaki: sanitizedJaTategaki } : {}),

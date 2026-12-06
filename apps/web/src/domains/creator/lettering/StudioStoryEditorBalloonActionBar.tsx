@@ -1,13 +1,7 @@
 /**
  * StudioStoryEditorBalloonActionBar.tsx
  *
- * 스토리 에디터 상단 말풍선 기하·시선·효과음·집중선/스피드선·다국어 액션 바:
- * - 단일·합창 다중 꼬리 화자 자동 스냅
- * - 연속 동일 화자 대사 / `//` 호흡 대사의 `double` 이중말풍선 자동 병합 및 개별 재분할
- * - `375px` S-커브 시선 유도 스태거 정렬
- * - 컷별 카메라 샷·감정 맞춤 효과음(`TextPath`) 곡선·타이포 자동 연출
- * - 컷별 비충돌 집중선(`focusLines`)·스피드선(`speedLines`) 자동 연출
- * - `ko | en | ja(세로) | es` 4개 국어 박스 확장·꼬리 일괄 재스냅
+ * 스토리 에디터 상단 말풍선 기하·시선·효과음·집중선/스피드선·조명 분위기·다국어 액션 바.
  */
 import {
   Crosshair,
@@ -16,6 +10,7 @@ import {
   Globe2,
   Sparkles,
   SplitSquareVertical,
+  SunMoon,
   Volume2,
 } from "lucide-react";
 import type { ReactElement } from "react";
@@ -45,6 +40,7 @@ export interface StudioStoryEditorBalloonActionBarProps {
   readonly onStaggerEyeFlow: () => void;
   readonly onAutoStyleSfx: () => void;
   readonly onAutoStyleKineticLines: () => void;
+  readonly onAutoStyleLighting: () => void;
   readonly onLocaleReflowSnap: (locale: BubbleReflowLocale) => void;
 }
 
@@ -58,6 +54,7 @@ export function StudioStoryEditorBalloonActionBar({
   onStaggerEyeFlow,
   onAutoStyleSfx,
   onAutoStyleKineticLines,
+  onAutoStyleLighting,
   onLocaleReflowSnap,
 }: StudioStoryEditorBalloonActionBarProps): ReactElement {
   return (
@@ -152,6 +149,21 @@ export function StudioStoryEditorBalloonActionBar({
           >
             <Sparkles size={14} aria-hidden className="text-accent" />
             <span>집중선·스피드선 자동 연출</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={disabled}
+            data-testid="story-editor-autostyle-lighting-btn"
+            onClick={onAutoStyleLighting}
+            className={cn(
+              "inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg",
+              INTERACTIVE_TRANSITION,
+              FOCUS_RING,
+            )}
+          >
+            <SunMoon size={14} aria-hidden className="text-accent" />
+            <span>조명 분위기·명도비 자동 연출</span>
           </button>
         </div>
 

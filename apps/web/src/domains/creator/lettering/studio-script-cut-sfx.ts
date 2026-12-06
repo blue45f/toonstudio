@@ -1,4 +1,9 @@
 import type { ViewportSafeRect } from "./studio-bubble-viewport-tail-snap";
+import {
+  buildKonvaLightingAtmosphereElement,
+  enforceCutAtmosphereContrastOnElements,
+  recommendCutLightingAtmosphere,
+} from "./studio-cut-lighting-atmosphere-seed";
 import type { DialogueElementLike } from "./studio-dialogue-batch";
 import { buildKonvaKineticLinesElement } from "./studio-kinetic-lines-seed";
 import type {
@@ -68,6 +73,7 @@ export function applyScriptCutSfx(
     elements.push(addEffect(`${frameElementId}-sfx-${cut.cutNumber}`));
   }
 
+  const primaryDialogue = cut.dialogues.find((d) => d.kind !== "sfx");
   const explicitKineticPreset = options.kineticPresetByCut?.[cut.cutNumber];
   const shouldApplyKinetic =
     explicitKineticPreset !== undefined
@@ -78,7 +84,6 @@ export function applyScriptCutSfx(
     const primaryBubble = elements.find(
       (el) => el.frameId === frameElementId && el.type === "bubble",
     );
-    const primaryDialogue = cut.dialogues.find((d) => d.kind !== "sfx");
     const kineticEl = buildKonvaKineticLinesElement({
       elementId: `${frameElementId}-kinetic-${cut.cutNumber}`,
       frameElementId,
@@ -100,6 +105,43 @@ export function applyScriptCutSfx(
       } else {
         elements.push(kineticEl);
       }
+    }
+  }
+
+  const explicitLightingPreset = options.lightingPresetByCut?.[cut.cutNumber];
+  const shouldApplyLighting =
+    explicitLightingPreset !== undefined
+      ? explicitLightingPreset !== "none"
+      : options.autoLightingAtmosphere === true;
+
+  if (shouldApplyLighting) {
+    const recommendedLighting = recommendCutLightingAtmosphere({
+      directionNote: cut.directionNote,
+      actionDirectionKo: cut.actionLines.join(" "),
+      dialogueKind: primaryDialogue?.kind,
+      dialogueText: cut.dialogues.map((d) => d.text).join(" "),
+    });
+    const resolvedLightingPreset = explicitLightingPreset ?? recommendedLighting.presetId;
+    const builtLighting = buildKonvaLightingAtmosphereElement({
+      elementId: `${frameElementId}-atmo-${cut.cutNumber}`,
+      frameElementId,
+      frame,
+      presetId: resolvedLightingPreset,
+    });
+    if (builtLighting.atmosphereElement) {
+      const frameIdx = elements.findIndex((el) => el.id === frameElementId);
+      if (frameIdx >= 0) {
+        elements.splice(frameIdx + 1, 0, builtLighting.atmosphereElement);
+      } else {
+        elements.push(builtLighting.atmosphereElement);
+      }
+      const contrasted = enforceCutAtmosphereContrastOnElements({
+        frame,
+        presetId: resolvedLightingPreset,
+        elements,
+        frameElementId,
+      });
+      elements.splice(0, elements.length, ...contrasted.elements);
     }
   }
 }

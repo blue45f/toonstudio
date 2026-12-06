@@ -62,6 +62,7 @@ import {
   seedPanelsFromScript,
   type SeededScriptCanvasResult,
 } from "./studio-script-to-panels-seed";
+import { autoApplyLightingAtmosphereInPages } from "./studio-cut-lighting-atmosphere-seed";
 import { autoInjectKineticLinesInPages } from "./studio-kinetic-lines-seed";
 import { autoStyleSfxElementsInPages } from "./studio-sfx-shot-curve-seed";
 import { StudioStoryEditorBalloonActionBar } from "./StudioStoryEditorBalloonActionBar";
@@ -136,7 +137,7 @@ export function StudioStoryEditorFindReplace({
     readonly sourceLabelKo?: string;
   }>({});
   const [syncToPlanningSpec, setSyncToPlanningSpec] = useState(true);
-  const [lastSeedSfx, setLastSeedSfx] = useState<Pick<PendingStudioScriptSeedPayload, "sfxPresetByCut" | "sfxShapeByCut" | "kineticPresetByCut" | "autoKineticLines">>({});
+  const [lastSeedSfx, setLastSeedSfx] = useState<Pick<PendingStudioScriptSeedPayload, "sfxPresetByCut" | "sfxShapeByCut" | "kineticPresetByCut" | "autoKineticLines" | "lightingPresetByCut" | "autoLightingAtmosphere">>({});
   const [pendingSeed, setPendingSeed] = useState<PendingStudioScriptSeedPayload | null>(() =>
     peekPendingStudioScriptSeedForWork(projectId),
   );
@@ -336,6 +337,21 @@ export function StudioStoryEditorFindReplace({
     );
   }, [captureUndo, currentPageId, disabled, onApplyPages, pages, scope]);
 
+  const handleAutoStyleLighting = useCallback(() => {
+    if (disabled) return;
+    const result = autoApplyLightingAtmosphereInPages(pages, { scope, currentPageId });
+    const total = result.injectedCount + result.updatedCount + result.contrastAdjustedCount;
+    if (result.pages === pages || total === 0) {
+      setStatusMessage("조명 분위기를 적용할 대상 컷 프레임이 없어요.");
+      return;
+    }
+    captureUndo();
+    onApplyPages(result.pages, { replacedCount: Math.max(1, total) });
+    setStatusMessage(
+      `조명 분위기 그라데이션 신규 ${result.injectedCount}건 · 갱신 ${result.updatedCount}건 적용 및 WCAG AA 명도비 보정 ${result.contrastAdjustedCount}건을 반영했어요.`,
+    );
+  }, [captureUndo, currentPageId, disabled, onApplyPages, pages, scope]);
+
   const handleLocaleReflowSnap = useCallback(
     (targetLocale: BubbleReflowLocale) => {
       if (disabled) return;
@@ -400,6 +416,8 @@ export function StudioStoryEditorFindReplace({
       sfxShapeByCut: consumed.sfxShapeByCut,
       kineticPresetByCut: consumed.kineticPresetByCut,
       autoKineticLines: consumed.autoKineticLines,
+      lightingPresetByCut: consumed.lightingPresetByCut,
+      autoLightingAtmosphere: consumed.autoLightingAtmosphere,
     });
     setScriptDrawerOpen(true);
     const { seeded, statusMessageKo } = seedPendingScriptWithLocaleReflow(consumed);
@@ -541,6 +559,7 @@ export function StudioStoryEditorFindReplace({
         onStaggerEyeFlow={handleStaggerEyeFlow}
         onAutoStyleSfx={handleAutoStyleSfx}
         onAutoStyleKineticLines={handleAutoStyleKineticLines}
+        onAutoStyleLighting={handleAutoStyleLighting}
         onLocaleReflowSnap={handleLocaleReflowSnap}
       />
 

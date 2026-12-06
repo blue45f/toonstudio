@@ -212,7 +212,7 @@ export function StudioStoryboardKineticLinesShape({
           y1={seg.y1}
           x2={seg.x2}
           y2={seg.y2}
-          stroke="var(--color-fg)"
+          stroke={element.stroke ?? "var(--color-fg)"}
           strokeWidth={element.strokeWidth ?? 2}
           strokeLinecap="round"
         />

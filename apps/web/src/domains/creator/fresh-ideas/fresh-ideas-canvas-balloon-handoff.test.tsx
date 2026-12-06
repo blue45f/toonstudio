@@ -114,11 +114,21 @@ describe("Fresh Ideas 720px Konva Balloon Double-Lobe, S-Curve Eye-Flow, Multi-T
     expect(screen.getByTestId("fresh-ideas-konva-svg-stage-2").querySelector("textPath")).toBeTruthy();
 
     expect(screen.getByTestId("fresh-ideas-canvas-kinetic-toggle").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("fresh-ideas-canvas-lighting-toggle").getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(screen.getByTestId("fresh-ideas-cut-1-kinetic-focusLines"));
     fireEvent.click(screen.getByTestId("fresh-ideas-cut-2-kinetic-speedVertical"));
+    fireEvent.click(screen.getByTestId("fresh-ideas-cut-1-lighting-night-lantern"));
+    fireEvent.click(screen.getByTestId("fresh-ideas-cut-2-lighting-backlight-rim"));
     expect(
       screen.getByTestId("fresh-ideas-konva-svg-stage-1").querySelector("[data-kinetic-type='focusLines'] line"),
     ).toBeTruthy();
+    expect(
+      screen.getByTestId("fresh-ideas-konva-svg-stage-1").querySelector("radialGradient"),
+    ).toBeTruthy();
+    expect(
+      screen.getByTestId("fresh-ideas-konva-svg-stage-2").querySelector("linearGradient"),
+    ).toBeTruthy();
+    expect(screen.getByTestId("fresh-ideas-cut-1-wcag-badge").textContent).toContain("AA 통과");
     expect(
       screen.getByTestId("fresh-ideas-konva-svg-stage-2").querySelector("[data-kinetic-type='speedLines'] line"),
     ).toBeTruthy();
@@ -136,6 +146,8 @@ describe("Fresh Ideas 720px Konva Balloon Double-Lobe, S-Curve Eye-Flow, Multi-T
     expect(peekPendingStudioScriptSeed()?.sfxShapeByCut?.[2]).toBe("wave");
     expect(peekPendingStudioScriptSeed()?.kineticPresetByCut?.[1]).toBe("focusLines");
     expect(peekPendingStudioScriptSeed()?.kineticPresetByCut?.[2]).toBe("speedVertical");
+    expect(peekPendingStudioScriptSeed()?.lightingPresetByCut?.[1]).toBe("night-lantern");
+    expect(peekPendingStudioScriptSeed()?.lightingPresetByCut?.[2]).toBe("backlight-rim");
 
     cleanup();
 
@@ -166,6 +178,11 @@ describe("Fresh Ideas 720px Konva Balloon Double-Lobe, S-Curve Eye-Flow, Multi-T
     expect(
       livePages[0]!.elements.some(
         (element) => element.type === "speedLines" && element.direction === "vertical",
+      ),
+    ).toBe(true);
+    expect(
+      livePages[0]!.elements.some(
+        (element) => element.type === "draw" && element.kind === "rect" && element.gradient?.type === "radial",
       ),
     ).toBe(true);
 
@@ -286,6 +303,22 @@ describe("Fresh Ideas 720px Konva Balloon Double-Lobe, S-Curve Eye-Flow, Multi-T
     );
     expect(livePages[0]!.elements[0]!.type).toBe("frame");
     expect(livePages[0]!.elements[1]!.type).toBe("speedLines");
+
+    // 1-click lighting atmosphere gradient + WCAG contrast check
+    rerender(
+      <StudioStoryEditorFindReplace
+        pages={livePages}
+        currentPageId="p-double"
+        onApplyPages={onApplyPages}
+      />,
+    );
+    fireEvent.click(screen.getByTestId("story-editor-autostyle-lighting-btn"));
+    expect(screen.getByTestId("story-editor-find-replace-status").textContent).toContain(
+      "조명 분위기 그라데이션 신규 1건",
+    );
+    expect(livePages[0]!.elements[0]!.type).toBe("frame");
+    expect(livePages[0]!.elements[1]!.type).toBe("draw");
+    expect(livePages[0]!.elements[1]!.kind).toBe("rect");
   });
 
   it("propagates global privacy de-identification into 720px canvas balloon preview and staged Story Editor seed", async () => {

@@ -26,6 +26,7 @@ import {
   type DialogueReplacePlan,
 } from "./studio-dialogue-batch";
 
+import type { CutLightingAtmospherePresetId } from "./studio-cut-lighting-atmosphere-seed";
 import type { CutKineticPresetId } from "./studio-kinetic-lines-seed";
 import { applyScriptCutSfx } from "./studio-script-cut-sfx";
 import type { TextPathConfig, TextPathShape } from "./studio-text-path";
@@ -90,6 +91,8 @@ export interface SeedPanelsFromScriptOptions {
   readonly sfxShapeByCut?: Readonly<Record<number, TextPathShape>>;
   readonly kineticPresetByCut?: Readonly<Record<number, CutKineticPresetId>>;
   readonly autoKineticLines?: boolean;
+  readonly lightingPresetByCut?: Readonly<Record<number, CutLightingAtmospherePresetId>>;
+  readonly autoLightingAtmosphere?: boolean;
 }
 
 export interface SeededScriptCanvasResult {
@@ -165,10 +168,7 @@ function bubbleVariantForKind(kind: ScriptDialogueKind): string {
   return "round";
 }
 
-/**
- * `[컷 N]` 마커가 포함된 웹툰 대본을 구조화된 컷·대사 트리로 파싱한다.
- * 명시 마커가 없으면 빈 줄(문단) 단위로 자동 컷 분할해 어떤 원고도 바로 시드할 수 있다.
- */
+/** `[컷 N]` 마커 또는 문단 단위로 웹툰 대본을 파싱한다. */
 export function parseWebtoonScript(scriptText: string): ParsedScriptDocument {
   const rawLines = scriptText.replace(/\r\n?/gu, "\n").split("\n");
   const hasExplicitMarkers = rawLines.some((line) => CUT_MARKER_REGEX.test(line));
@@ -569,9 +569,7 @@ interface PreservedCanvasBubbleOverride {
   readonly extraTailAnchorPoints?: readonly { x: number; y: number }[];
 }
 
-/**
- * 대본을 다시 시드하더라도 캔버스에서 작가가 직접 고친 대사 텍스트와 말풍선 위치·크기·변형·꼬리는 덮어쓰지 않고 보존한다.
- */
+/** 대본 재시드 시 캔버스 수동 수정 사항을 보존한다. */
 export function reconcileScriptWithCanvasEdits(
   previousSeed: SeededScriptCanvasResult,
   nextScriptText: string,

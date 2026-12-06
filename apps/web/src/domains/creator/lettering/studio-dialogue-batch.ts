@@ -19,6 +19,7 @@ import { BUBBLE_VARIANTS } from "../studio-assets";
 import { isEffectivelyHidden, isEffectivelyLocked, type LayerGroup } from "../studio-layers";
 import type { BubbleTailSpec } from "./studio-bubble-path";
 
+import type { StudioGradientSpec } from "../studio-gradient-engine";
 import type { SfxCategory } from "../studio-sfx-presets";
 
 import type { TextPathConfig } from "./studio-text-path";
@@ -40,6 +41,11 @@ export type DialogueElementLike = {
   y?: number;
   width?: number;
   height?: number;
+  bgColor?: string;
+  kind?: string;
+  points?: number[];
+  gradient?: StudioGradientSpec;
+  atmospherePresetId?: string;
   fill?: string;
   stroke?: string;
   strokeWidth?: number;

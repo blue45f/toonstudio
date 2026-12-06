@@ -4,8 +4,8 @@
  * Mode A 콘티 패킷의 3대 프리뷰·주입 뷰:
  * 1) `cards`: 격자 카드 & 컷별 대사 인라인 편집(`45자` 실시간 미터)
  * 2) `scroll-375`: `375px` 모바일 세로 스크롤 S-커브 시선 유도선·이중 로브·여백(`px`) 시뮬레이터
- * 3) `canvas-layers`: `720px` Konva 2D 웹툰 캔버스 프레임·실벡터 집중선/스피드선·말풍선 +
- *    연속 화자 이중 로브 병합·S-커브 스태거·4개 국어(`ko|en|ja|es`) 리플로우·꼬리 재스냅 프리뷰
+ * 3) `canvas-layers`: `720px` Konva 2D 웹툰 캔버스 프레임·조명 분위기 그라데이션·집중선/스피드선·말풍선 +
+ *    WCAG AA 명도비 자동 보정·4개 국어(`ko|en|ja|es`) 리플로우·꼬리 재스냅 프리뷰
  */
 import { useMemo, useState } from "react";
 import {
@@ -26,6 +26,12 @@ import {
 } from "../lettering/studio-bubble-double-lobe-flow";
 import { reflowAndSnapPagesForLocale } from "../lettering/studio-bubble-multitail-reflow-sync";
 import type { SpeakerAnchorPreset } from "../lettering/studio-bubble-viewport-tail-snap";
+import {
+  evaluateCutAtmosphereContrast,
+  isLightingAtmosphereElement,
+  recommendCutLightingAtmosphere,
+  type CutLightingAtmospherePresetId,
+} from "../lettering/studio-cut-lighting-atmosphere-seed";
 import {
   isKineticLinesElement,
   recommendCutKineticLinesPreset,
@@ -50,6 +56,7 @@ import { countNonSpaceChars, downloadTextFileSafe } from "./storyboard-preview-h
 import { StoryboardVoiceAndCliffhangerBadges } from "./StoryboardVoiceAndCliffhangerBadges";
 import { StudioStoryboardEyeFlowOverlay } from "./StudioStoryboardEyeFlowOverlay";
 import { StudioStoryboardKonvaLayersView } from "./StudioStoryboardKonvaLayersView";
+import { StudioStoryboardCutLightingBar } from "./StudioStoryboardLightingLayerControl";
 import {
   StudioStoryboardCutKineticBar,
   StudioStoryboardCutSfxBar,
@@ -87,10 +94,14 @@ export function StudioStoryboardCanvasBalloonPreview({
   const [autoDoubleLobe, setAutoDoubleLobe] = useState<boolean>(true);
   const [staggerEyeFlow, setStaggerEyeFlow] = useState<boolean>(false);
   const [autoKineticLines, setAutoKineticLines] = useState<boolean>(true);
+  const [autoLightingAtmosphere, setAutoLightingAtmosphere] = useState<boolean>(true);
   const [sfxPresetByCut, setSfxPresetByCut] = useState<Record<number, string>>({});
   const [sfxShapeByCut, setSfxShapeByCut] = useState<Record<number, TextPathShape>>({});
   const [kineticPresetByCut, setKineticPresetByCut] = useState<
     Record<number, CutKineticPresetId>
+  >({});
+  const [lightingPresetByCut, setLightingPresetByCut] = useState<
+    Record<number, CutLightingAtmospherePresetId>
   >({});
 
   const applyMask = (text: string) =>
@@ -105,7 +116,7 @@ export function StudioStoryboardCanvasBalloonPreview({
     [packet, privacyMaskEnabled],
   );
 
-  // 인라인 편집된 최신 scriptText, 화자 프리셋, 연출선, 연속 대사 이중 로브 자동 병합을 실시간 반영
+  // 인라인 편집된 최신 scriptText, 화자 프리셋, 연출선, 조명 분위기, 이중 로브 병합을 실시간 반영
   const liveCanvasSeed = useMemo(() => {
     const effectiveScript = privacyMaskEnabled
       ? deidentifyInternalDraftText(packet.scriptText)
@@ -119,12 +130,16 @@ export function StudioStoryboardCanvasBalloonPreview({
       sfxShapeByCut,
       kineticPresetByCut,
       autoKineticLines,
+      lightingPresetByCut,
+      autoLightingAtmosphere,
       autoMergeDoubleLobe: autoDoubleLobe,
     });
   }, [
     autoDoubleLobe,
     autoKineticLines,
+    autoLightingAtmosphere,
     kineticPresetByCut,
+    lightingPresetByCut,
     packet.cutCountOption,
     packet.packetId,
     packet.scriptText,
@@ -170,6 +185,8 @@ export function StudioStoryboardCanvasBalloonPreview({
       sfxShapeByCut,
       kineticPresetByCut,
       autoKineticLines,
+      lightingPresetByCut,
+      autoLightingAtmosphere,
       locale: previewLocale,
       jaTategaki: previewLocale === "ja",
       cutCountOption: packet.cutCountOption,
@@ -215,6 +232,10 @@ export function StudioStoryboardCanvasBalloonPreview({
     () => (firstPage?.elements ?? []).filter((el) => el.type === "frame"),
     [firstPage],
   );
+  const atmosphereElements = useMemo(
+    () => (firstPage?.elements ?? []).filter(isLightingAtmosphereElement),
+    [firstPage],
+  );
   const kineticElements = useMemo(
     () => (firstPage?.elements ?? []).filter(isKineticLinesElement),
     [firstPage],
@@ -222,7 +243,10 @@ export function StudioStoryboardCanvasBalloonPreview({
   const dialogueElements = useMemo(
     () =>
       (firstPage?.elements ?? []).filter(
-        (el) => el.type !== "frame" && !isKineticLinesElement(el),
+        (el) =>
+          el.type !== "frame" &&
+          !isKineticLinesElement(el) &&
+          !isLightingAtmosphereElement(el),
       ),
     [firstPage],
   );
@@ -463,11 +487,14 @@ export function StudioStoryboardCanvasBalloonPreview({
           disabled={disabled}
           firstPageCanvasH={firstPageCanvasH}
           frameElements={frameElements}
+          atmosphereElements={atmosphereElements}
           kineticElements={kineticElements}
           dialogueElements={dialogueElements}
           bindings={liveCanvasSeed.bindings}
           renderCutExtra={(cutNumber, childDialogues) => {
             const cut = liveCanvasSeed.parsed.cuts.find((item) => item.cutNumber === cutNumber);
+            const packetCut = packet.cuts.find((item) => item.cutNumber === cutNumber);
+            const frameEl = frameElements.find((f) => (f.order ?? 0) === cutNumber) ?? frameElements[cutNumber - 1];
             const primaryDialogue = cut?.dialogues.find((d) => d.kind !== "sfx");
             const recommendation = recommendCutSfxCurvePreset({
               directionNote: cut?.directionNote,
@@ -480,9 +507,31 @@ export function StudioStoryboardCanvasBalloonPreview({
               dialogueKind: primaryDialogue?.kind,
               dialogueText: cut?.dialogues.map(({ text }) => text).join(" "),
             });
+            const lightingRecommendation = recommendCutLightingAtmosphere({
+              cameraShotCode: packetCut?.cameraShotCode,
+              lightingHintKo: packetCut?.lightingHintKo,
+              directionNote: cut?.directionNote,
+              actionDirectionKo: cut?.actionLines.join(" "),
+              dialogueKind: primaryDialogue?.kind,
+              dialogueText: cut?.dialogues.map(({ text }) => text).join(" "),
+            });
             const effectiveKineticPreset: CutKineticPresetId =
               kineticPresetByCut[cutNumber] ??
               (autoKineticLines ? kineticRecommendation.presetId : "none");
+            const effectiveLightingPreset: CutLightingAtmospherePresetId =
+              lightingPresetByCut[cutNumber] ??
+              (autoLightingAtmosphere ? lightingRecommendation.presetId : "none");
+            const contrastReport = evaluateCutAtmosphereContrast({
+              frame: {
+                x: frameEl?.x ?? 48,
+                y: frameEl?.y ?? 120,
+                width: frameEl?.width ?? 624,
+                height: frameEl?.height ?? 560,
+              },
+              presetId: effectiveLightingPreset,
+              elements: firstPage.elements,
+              frameElementId: frameEl?.id ?? "",
+            });
 
             return (
               <div className="flex flex-col gap-1.5">
@@ -514,6 +563,16 @@ export function StudioStoryboardCanvasBalloonPreview({
                     setKineticPresetByCut((prev) => ({ ...prev, [cutNumber]: preset }))
                   }
                 />
+                <StudioStoryboardCutLightingBar
+                  cutNumber={cutNumber}
+                  recommendation={lightingRecommendation}
+                  effectivePresetId={effectiveLightingPreset}
+                  contrastReport={contrastReport}
+                  disabled={disabled}
+                  onSelectPreset={(preset) =>
+                    setLightingPresetByCut((prev) => ({ ...prev, [cutNumber]: preset }))
+                  }
+                />
               </div>
             );
           }}
@@ -530,6 +589,8 @@ export function StudioStoryboardCanvasBalloonPreview({
           onToggleStaggerEyeFlow={() => setStaggerEyeFlow((prev) => !prev)}
           autoKineticLines={autoKineticLines}
           onToggleAutoKineticLines={() => setAutoKineticLines((prev) => !prev)}
+          autoLightingAtmosphere={autoLightingAtmosphere}
+          onToggleAutoLightingAtmosphere={() => setAutoLightingAtmosphere((prev) => !prev)}
           canvasEyeFlow={canvasEyeFlow}
         />
       )}
