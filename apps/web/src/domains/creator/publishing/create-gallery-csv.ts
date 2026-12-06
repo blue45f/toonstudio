@@ -1,4 +1,4 @@
-import type { GalleryView } from "./publishing/gallery-query";
+import type { GalleryView } from "./gallery-query";
 
 const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/u;
 

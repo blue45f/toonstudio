@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { WorkDetail } from "@/platform/creator-client";
 
-import { CreateWorkPage } from "./CreateWorkPage";
+import { CreateWorkPage } from "../CreateWorkPage";
 import { buildCreateWorkMetadataCsv, escapeCreateWorkCsvCell } from "./create-work-csv";
 
 const sampleWork: WorkDetail = {
@@ -37,8 +37,8 @@ vi.mock("@/platform/creator-client", () => ({
   deleteWork: vi.fn(),
 }));
 vi.mock("@/shared/components/spatial-campus/CampusObjectSource", () => ({ CampusObjectSource: () => null }));
-vi.mock("./PublishedWorkReader", () => ({ PublishedWorkReader: () => <div data-testid="mock-work-reader" /> }));
-vi.mock("./publishing/CreateWorkPageSections", () => ({
+vi.mock("../PublishedWorkReader", () => ({ PublishedWorkReader: () => <div data-testid="mock-work-reader" /> }));
+vi.mock("./CreateWorkPageSections", () => ({
   WorkComments: () => null,
   WorkCommunityPanel: () => null,
   WorkInspector: () => null,
