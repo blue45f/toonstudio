@@ -173,6 +173,58 @@ class PreviewPackageTests(unittest.TestCase):
                 self.assertIn(fragment, (creator / path).read_text())
         self.assertEqual(preview.MAX_PREVIEW_BYTES, 250_000_000)
 
+    def test_optional_packs_are_preserved_in_a_separate_matching_archive(self):
+        base = {
+            "index.html", "audit-source-sha.txt",
+            "assets/auto-qa-collab-panels-pack-public-AbCd1234.js",
+            "assets/studio-supergap-extended-pack-AbCd1234.css",
+            "data/catalog/01.json",
+        }
+        supplement = {
+            "assets/studio-supergap-extended-pack-Cq7FWNir.js",
+            "assets/auto-qa-collab-panels-pack-DGx-J4fH.js",
+            "assets/three-d-character-panels-pack-CX4KBDBV.js",
+            "assets/creator-hardware-lab-panels-pack-DLQKFD6f.js",
+            "assets/brush-wasm-frontier-panels-pack-BkDJ7loP.js",
+            "assets/open-ecosystem-panels-pack-DTs7KHcQ.js",
+        }
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "dist"
+            for name in base | supplement:
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(name.encode())
+            primary_archive = Path(temp) / "preview.tar.gz"
+            supplemental_archive = Path(temp) / "supplement.tar.gz"
+            result = preview.package_preview(root, primary_archive, supplement=supplemental_archive)
+            self.assertEqual(result["uncompressedBytes"], sum(map(len, base)))
+            self.assertEqual(result["supplementalUncompressedBytes"], sum(map(len, supplement)))
+            for filename, expected in [(primary_archive, base), (supplemental_archive, supplement)]:
+                with tarfile.open(filename) as archive:
+                    self.assertEqual(set(archive.getnames()), {"dist/" + name for name in expected})
+                    for name in expected:
+                        self.assertEqual(archive.extractfile("dist/" + name).read(), (root / name).read_bytes())
+            preview.package_preview(root, primary_archive)
+            with tarfile.open(primary_archive) as archive:
+                self.assertEqual(set(archive.getnames()), {"dist/" + name for name in base | supplement})
+
+    def test_split_archives_are_both_validated_before_write(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "dist"
+            assets = root / "assets"
+            assets.mkdir(parents=True)
+            (root / "index.html").write_text("valid public entry")
+            with (assets / "studio-supergap-extended-pack-AbCd1234.js").open("wb") as file:
+                file.truncate(preview.MAX_PREVIEW_BYTES + 1)
+            primary_archive = Path(temp) / "preview.tar.gz"
+            supplemental_archive = Path(temp) / "supplement.tar.gz"
+            primary_archive.write_bytes(b"prior main archive")
+            supplemental_archive.write_bytes(b"prior supplement")
+            with self.assertRaisesRegex(SystemExit, "exceeds 250 MB"):
+                preview.package_preview(root, primary_archive, supplement=supplemental_archive)
+            self.assertEqual(primary_archive.read_bytes(), b"prior main archive")
+            self.assertEqual(supplemental_archive.read_bytes(), b"prior supplement")
+
     def test_over_budget_fails_before_overwriting_an_existing_archive(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp) / "dist"
