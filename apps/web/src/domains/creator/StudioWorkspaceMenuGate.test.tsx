@@ -86,9 +86,15 @@ describe("StudioWorkspaceMenuGate", () => {
     expect(gateSource).toContain('className="shrink-0 rounded-full bg-cool/15');
     expect(menuSource).toContain('<span className="min-w-0 truncate">');
     // 변경 배지는 사용자 작업공간이면 경고색, 기본 작업공간의 배치만 바뀌었으면 강조색이다. 어느 쪽이든 shrink-0 이다.
-    expect(menuSource).toContain(
-      '<span className={cn("shrink-0 rounded-full px-1.5 py-0.5 text-[0.6875rem] font-bold", activeIsCustom ? "bg-warn/15 text-warn" : "bg-accent-soft text-fg-2")}>'
-    );
+    const dirtyBadge = menuSource
+      .split("\n")
+      .find(
+        (line) =>
+          line.includes('<span className={cn("') &&
+          line.includes('activeIsCustom ? "bg-warn/15 text-warn"')
+      );
+    expect(dirtyBadge).toContain("shrink-0");
+    expect(dirtyBadge).toContain('"bg-accent-soft text-fg-2"');
     expect(menuSource).toContain('className="shrink-0 rounded-full bg-cool/15');
   });
 

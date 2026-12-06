@@ -361,7 +361,7 @@ const ELEMENT_PROPERTIES: readonly StudioInspectorControlGroup[] = [
     label: label("typography-advanced"),
     tier: "advanced",
     leaves: 3,
-    source: "StudioInspectorTypographySection.tsx:1",
+    source: "lettering/StudioAdvancedTypographyControls.tsx:1",
     rationale:
       "글자 효과 프리셋 + 곡선 텍스트 + 원형 텍스트(main 6ddf0406 CSP 패리티에서 편입) 세 패널. "
       + "셋 다 자체 패널을 가진 특수 조판이라 이 행의 수는 잎이 아니라 패널 개수다(위 주석).",

@@ -19,6 +19,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { StudioTextEffectPanel } from "./lettering/StudioTextEffectPanel";
 import { StudioTextPathPanel } from "./lettering/StudioTextPathPanel";
+import { CANVAS_W } from "./studio-assets";
 import { resolveStudioFigmaSelectionLayoutMetrics } from "./studio-figma-selection-ux";
 import { STUDIO_INSPECTOR_DEFAULT_BUDGET } from "./studio-inspector-density";
 import {
@@ -112,6 +113,20 @@ describe("selection geometry panel — measured on the DOM", () => {
     expect(audit.count.advanced).toBe(8);
     expect(audit.count.properties).toBeLessThanOrEqual(STUDIO_INSPECTOR_DEFAULT_BUDGET.max);
     expect(audit.violations).toEqual([]);
+
+    const unitControls = root.querySelectorAll('[data-inspector-control-id="selection.length-display-unit"]');
+    expect(unitControls).toHaveLength(1);
+    expect(root.querySelectorAll('button[aria-label="길이 단위"]')).toHaveLength(0);
+    try {
+      fireEvent.change(unitControls[0]!, { target: { value: "percent" } });
+      for (const [id, pixels] of [["x", 10], ["y", 20], ["width", 640], ["height", 320]] as const) {
+        const field = root.querySelector<HTMLInputElement>(`[data-inspector-control-id="selection.${id}"]`);
+        expect(field?.parentElement?.textContent).toContain("%");
+        expect(Number(field?.value)).toBeCloseTo(pixels / CANVAS_W * 100);
+      }
+    } finally {
+      fireEvent.change(unitControls[0]!, { target: { value: "px" } });
+    }
   });
 
   it("names the reason on every inert field of a multi-selection", () => {

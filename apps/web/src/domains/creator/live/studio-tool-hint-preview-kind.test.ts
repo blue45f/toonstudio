@@ -32,10 +32,11 @@ describe("Studio tool hint preview kind/variant contract", () => {
         (variants) => variants.length > 0
       )
     ).toHaveLength(40);
-    // 의도적 변경(2026-08-07): selection-layout에 flip-horizontal·flip-vertical 추가(179 → 181).
+    // 기존 181개에 간격 복제 대칭 미리보기를 추가한다.
+    expect(STUDIO_TOOL_HINT_PREVIEW_VARIANTS.symmetry).toContain("interval");
     expect(
       Object.values(STUDIO_TOOL_HINT_PREVIEW_VARIANTS).flat()
-    ).toHaveLength(181);
+    ).toHaveLength(182);
 
     for (const kind of STUDIO_TOOL_HINT_PREVIEW_KINDS) {
       expect(studioToolHintPreviewSpec(kind)).toEqual({ kind });
