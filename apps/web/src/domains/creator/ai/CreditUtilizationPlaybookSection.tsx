@@ -23,6 +23,7 @@ import {
   CREDIT_PLAYBOOK_CATEGORIES,
   CREDIT_PLAYBOOK_RECIPES,
   PLAYBOOK_ZERO_OVERAGE_POLICY,
+  SUBSCRIPTION_BENEFIT_LANES,
   countPlaybookRecipesByCategory,
   filterCreditPlaybookRecipes,
   getPlaybookRecipeStepProgress,
@@ -345,6 +346,35 @@ export function CreditUtilizationPlaybookSection({
           );
         })}
       </ul>
+
+      <details
+        data-testid="playbook-subscription-lanes-disclosure"
+        className="group/subs mt-4 rounded-2xl border border-line bg-panel/70"
+      >
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-2xl px-4 py-2.5 text-xs font-bold text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
+          <span className="tabular-nums">
+            보유 AI·클라우드 구독 혜택 분배표 (Google AI · Claude · ChatGPT/Codex · Grok · ₩0 로컬 · {SUBSCRIPTION_BENEFIT_LANES.length}개)
+          </span>
+          <ChevronDown
+            className="size-4 shrink-0 text-fg-3 transition-transform duration-150 group-open/subs:rotate-180 motion-reduce:transition-none"
+            aria-hidden="true"
+          />
+        </summary>
+        <div className="grid gap-2.5 border-t border-line p-3 sm:grid-cols-2 xl:grid-cols-3">
+          {SUBSCRIPTION_BENEFIT_LANES.map((lane) => (
+            <div
+              key={lane.id}
+              data-testid={`playbook-subscription-lane-${lane.id}`}
+              className="rounded-xl border border-line bg-card/90 p-3 text-xs [word-break:keep-all]"
+            >
+              <p className="font-bold text-accent">{lane.providerKo}</p>
+              <p className="mt-1 font-semibold text-fg">{lane.includedPlanKo}</p>
+              <p className="mt-1 leading-5 text-fg-2">{lane.assignRoleKo}</p>
+              <p className="mt-1.5 text-[11px] font-semibold text-good">{lane.zeroExtraGuardKo}</p>
+            </div>
+          ))}
+        </div>
+      </details>
     </section>
   );
 }

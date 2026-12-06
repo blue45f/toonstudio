@@ -5,6 +5,7 @@ import {
   CREDIT_PLAYBOOK_CATEGORIES,
   CREDIT_PLAYBOOK_RECIPES,
   PLAYBOOK_ZERO_OVERAGE_POLICY,
+  SUBSCRIPTION_BENEFIT_LANES,
   assertAllPlaybookRecipesZeroBilling,
   countPlaybookRecipesByCategory,
   filterCreditPlaybookRecipes,
@@ -113,5 +114,18 @@ describe("credit-utilization-playbook", () => {
 
     checked = togglePlaybookChecklistStep(checked, key1);
     expect(getPlaybookRecipeStepProgress(firstRecipe, checked).completed).toBe(1);
+  });
+
+  it("Google AI·Claude·ChatGPT/Codex·Grok/xAI·로컬 WASM64 구독 혜택 분배표가 허구 수치·과장 번역투 없이 포함된다", () => {
+    const serialized = JSON.stringify(SUBSCRIPTION_BENEFIT_LANES);
+    expect(SUBSCRIPTION_BENEFIT_LANES).toHaveLength(5);
+    expect(serialized).toContain("Google AI Pro / Ultra");
+    expect(serialized).toContain("Claude Pro / Max");
+    expect(serialized).toContain("ChatGPT Plus / Pro");
+    expect(serialized).toContain("Grok / xAI");
+    expect(serialized).toContain("Deepgram");
+    expect(serialized).toContain("WASM64");
+    expect(serialized).not.toMatch(/\$\s?\d+/u);
+    expect(serialized).not.toMatch(/극대화|압도적|혁신적|차세대|초격차|독보적|패러다임|원활한\s+워크플로우/u);
   });
 });

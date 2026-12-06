@@ -114,5 +114,11 @@ describe("CreditUtilizationPlaybookSection", () => {
     for (const button of within(section).getAllByRole("button")) {
       expect(button.className).toContain("min-h-11");
     }
+
+    const subsDisclosure = screen.getByTestId("playbook-subscription-lanes-disclosure");
+    expect(subsDisclosure.textContent).toContain("Google AI");
+    expect(subsDisclosure.textContent).toContain("ChatGPT/Codex");
+    expect(subsDisclosure.textContent).toContain("Grok");
+    expect(screen.getByTestId("playbook-subscription-lane-grok-xai-supergrok")).toBeTruthy();
   });
 });

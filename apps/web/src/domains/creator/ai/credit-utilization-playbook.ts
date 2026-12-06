@@ -499,3 +499,49 @@ export function assertAllPlaybookRecipesZeroBilling(
     )
   );
 }
+
+export interface SubscriptionBenefitLane {
+  readonly id: string;
+  readonly providerKo: string;
+  readonly includedPlanKo: string;
+  readonly assignRoleKo: string;
+  readonly zeroExtraGuardKo: string;
+}
+
+export const SUBSCRIPTION_BENEFIT_LANES: readonly SubscriptionBenefitLane[] = Object.freeze([
+  Object.freeze({
+    id: "google-ai-pro-ultra",
+    providerKo: "Google AI Pro / Ultra · GCP",
+    includedPlanKo: "Flow/Veo 월간 크레딧 · Gemini 2.5 Flash/Pro · GCP 크레딧",
+    assignRoleKo: "16:9 표지(Nano Banana), 예고편 Veo 숏폼, 컷 말풍선 비전 QA, 대사 TTS 리허설",
+    zeroExtraGuardKo: "구독 포함 한도와 무료 등급 먼저 소진하고 초과 과금은 차단해요.",
+  }),
+  Object.freeze({
+    id: "claude-pro-max",
+    providerKo: "Claude Pro / Max · Prompt Cache",
+    includedPlanKo: "Claude Code · Cowork · 1h 프롬프트 캐시 & Batch",
+    assignRoleKo: "10~30화 세계관·캐릭터 말투 일관성 대량 검증과 코드·테스트 품질 감사",
+    zeroExtraGuardKo: "보유 한도 안에서 캐시·배치로만 돌리고 자동 충전은 끄고 멈춰요.",
+  }),
+  Object.freeze({
+    id: "chatgpt-plus-pro-codex",
+    providerKo: "ChatGPT Plus / Pro · Codex",
+    includedPlanKo: "Codex 작업 · GPT Image 시안 · 장문 콘티 구조화",
+    assignRoleKo: "에피소드 비트 시트 초안, 콘티 컷 분할 보조, 병렬 PR/테스트 검토",
+    zeroExtraGuardKo: "기존 구독 포함 횟수 안에서만 쓰고 API 종량제 자동 결제는 열지 않아요.",
+  }),
+  Object.freeze({
+    id: "grok-xai-supergrok",
+    providerKo: "Grok / xAI · SuperGrok & 월 크레딧",
+    includedPlanKo: "구독 포함 고속 추론 · 실시간 트렌드 요약 · 대사 변주",
+    assignRoleKo: "런칭 해시태그·독자 반응 키워드 점검, 컷 대사 어투 빠른 대안 생성",
+    zeroExtraGuardKo: "월간 무료/구독 포함분만 쓰고 보유 잔액 소진 시 로컬/다음 풀로 넘겨요.",
+  }),
+  Object.freeze({
+    id: "media-3d-voice-mcp",
+    providerKo: "Canva · Meshy · Deepgram · 로컬 WASM64",
+    includedPlanKo: "Canva 4컷 카드뉴스 · Meshy 24종 100/100 · Deepgram Flux · ₩0 WASM64",
+    assignRoleKo: "홍보 카드뉴스, 3D 배경/소품 조립, 음성 자막·전사, 로컬 1,000획 0.18ms 엔진",
+    zeroExtraGuardKo: "잔액 0 슬롯(tripo-cli 등)은 건너뛰고 로컬 Rust WASM64·WebGPU로 처리해요.",
+  }),
+]);
