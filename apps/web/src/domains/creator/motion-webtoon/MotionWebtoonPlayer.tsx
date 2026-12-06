@@ -1,12 +1,8 @@
 /**
  * 모션 웹툰 숏폼형 플레이어.
  *
- * 컷 이미지 + 카메라 연출(CSS 애니메이션) + BGM + 대사 음성 + 자막을
- * 함께 재생한다. 네이버 '컷츠'식 숏폼 감상 경험을 목표로 한다.
- *
- * - idle: 시네마틱 스플래시 + 핵심 액션 1개(▶ 재생)
- * - playing: 카메라 연출·전환·자막 하이라이트 + 비네팅·레터박스
- * - ended: 다시 보기
+ * 컷 이미지 + 카메라 연출(CSS 애니메이션 + 커스텀 A→B 포커스 궤적) + BGM + 대사 음성 + 자막을
+ * 함께 재생한다. 네이버 '컷츠'·릴스·쇼츠 숏폼 감상 경험을 목표로 한다.
  */
 
 import { Clapperboard, Music, Volume2 } from "lucide-react";
@@ -23,10 +19,18 @@ import {
   getMotionAspectRatioPreset,
   type MotionAspectRatioId,
 } from "./motion-webtoon-aspect-safezone";
+import {
+  hasCustomCameraFocus,
+  resolveCutFocusEndpoints,
+} from "./motion-webtoon-camera-focus";
 import { clampDuckingDb } from "./motion-webtoon-ducking-envelope";
 import { motionEasingToCss } from "./motion-webtoon-easing";
 import { PlayerSplashIllustration } from "./motion-webtoon-illustrations";
-import { resolveCutEasing } from "./motion-webtoon-keyframes";
+import {
+  cameraTransformCss,
+  resolveCutEasing,
+  sampleCameraTransform,
+} from "./motion-webtoon-keyframes";
 import {
   CAMERA_MOVE_LABELS,
   CUT_TRANSITION_LABELS,
@@ -49,7 +53,11 @@ export interface MotionWebtoonPlayerProps {
   readonly onVoiceEnabledChange?: (enabled: boolean) => void;
 }
 
-function labelText(t: (ko: string, en: string) => string, key: string, table: Record<string, { titleKo: string; titleEn: string }>): string {
+function labelText(
+  t: (ko: string, en: string) => string,
+  key: string,
+  table: Record<string, { titleKo: string; titleEn: string }>,
+): string {
   const entry = table[key];
   if (!entry) return key;
   return t(entry.titleKo, entry.titleEn);
@@ -76,7 +84,6 @@ export function MotionWebtoonPlayer(props: MotionWebtoonPlayerProps): JSX.Elemen
   const animatedTotal = useMotionWebtoonCountUp(totalSeconds);
   const progress = cutCount === 0 ? 0 : ((cutIndex + (state === "ended" ? 1 : 0)) / cutCount) * 100;
 
-  // 컷 전환 효과 오버레이 — 컷이 바뀔 때마다 한 번 재생.
   const [transitionNonce, setTransitionNonce] = useState(0);
   const prevCutIndexRef = useRef(cutIndex);
   useEffect(() => {
@@ -86,8 +93,6 @@ export function MotionWebtoonPlayer(props: MotionWebtoonPlayerProps): JSX.Elemen
     }
   }, [cutIndex]);
 
-  // 컷 진입 효과음 (스팅어 계열) — 재생 중일 때만, 컷당 1회.
-  // 컷에 sfxCues가 있으면 그것을 쓰고, 없으면 대사·분위기 규칙으로 자동 배치한다.
   const lastSfxCutRef = useRef<string | null>(null);
   useEffect(() => {
     if (state === "idle") {
@@ -117,7 +122,10 @@ export function MotionWebtoonPlayer(props: MotionWebtoonPlayerProps): JSX.Elemen
 
   if (cutCount === 0) {
     return (
-      <section className="mw-player mw-player-empty" aria-label={t(L.playerTitle.titleKo, L.playerTitle.titleEn)}>
+      <section
+        className="mw-player mw-player-empty"
+        aria-label={t(L.playerTitle.titleKo, L.playerTitle.titleEn)}
+      >
         <PlayerSplashIllustration className="mw-splash-illus" />
         <p>{t(L.emptyEpisode.titleKo, L.emptyEpisode.titleEn)}</p>
       </section>
@@ -127,9 +135,16 @@ export function MotionWebtoonPlayer(props: MotionWebtoonPlayerProps): JSX.Elemen
   const isPlaying = state === "playing";
   const isIdle = state === "idle";
   const isEnded = state === "ended";
-  const cameraClass = cut && !reducedMotion ? `mw-cam-${cut.direction.cameraMove}` : "mw-cam-static";
-  const transitionClass = cut ? `mw-tr-${cut.transitionIn}` : "mw-tr-cut";
   const cutDuration = cut ? clampCutDuration(cut.direction.durationSeconds) : 6;
+  const customFocusActive = cut ? hasCustomCameraFocus(cut.direction) : false;
+  const focusEndpoints = cut && customFocusActive ? resolveCutFocusEndpoints(cut.direction) : null;
+  const cameraClass =
+    cut && !reducedMotion
+      ? customFocusActive
+        ? "mw-cam-custom-focus"
+        : `mw-cam-${cut.direction.cameraMove}`
+      : "mw-cam-static";
+  const transitionClass = cut ? `mw-tr-${cut.transitionIn}` : "mw-tr-cut";
   const activeDuckDb = cut ? clampDuckingDb(cut.bgm.duckingDb) : 0;
   const activeSfxCount = cut?.sfxCues?.length ?? 0;
   const splashMeta = t(L.splashMeta.titleKo, L.splashMeta.titleEn)
@@ -169,9 +184,21 @@ export function MotionWebtoonPlayer(props: MotionWebtoonPlayerProps): JSX.Elemen
         {cut && (
           <div
             key={cut.id}
+            data-testid="mw-player-cutwrap"
+            data-custom-focus={customFocusActive ? "true" : "false"}
             className={`mw-cutwrap ${cameraClass}`}
             style={{
               ["--mw-cut-duration" as string]: `${cutDuration}s`,
+              ...(customFocusActive
+                ? {
+                    ["--mw-focus-from" as string]: cameraTransformCss(
+                      sampleCameraTransform(cut.direction, 0),
+                    ),
+                    ["--mw-focus-to" as string]: cameraTransformCss(
+                      sampleCameraTransform(cut.direction, cutDuration),
+                    ),
+                  }
+                : {}),
               animationTimingFunction: motionEasingToCss(resolveCutEasing(cut.direction)),
             }}
           >
@@ -183,7 +210,11 @@ export function MotionWebtoonPlayer(props: MotionWebtoonPlayerProps): JSX.Elemen
                 draggable={false}
               />
             ) : (
-              <div className="mw-cutimg mw-cutimg-empty" role="img" aria-label={t(`컷 ${cutIndex + 1}`, `Cut ${cutIndex + 1}`)} />
+              <div
+                className="mw-cutimg mw-cutimg-empty"
+                role="img"
+                aria-label={t(`컷 ${cutIndex + 1}`, `Cut ${cutIndex + 1}`)}
+              />
             )}
           </div>
         )}
@@ -191,7 +222,6 @@ export function MotionWebtoonPlayer(props: MotionWebtoonPlayerProps): JSX.Elemen
           <div key={transitionNonce} className={`mw-transition ${transitionClass}`} aria-hidden="true" />
         )}
 
-        {/* 시네마틱 비네팅 + 레터박스 */}
         {!isIdle && !isEnded && (
           <>
             <div className="mw-vignette" aria-hidden="true" />
@@ -202,13 +232,17 @@ export function MotionWebtoonPlayer(props: MotionWebtoonPlayerProps): JSX.Elemen
 
         {showSafeZone && <MotionWebtoonSafeZoneOverlay aspectRatio={aspectPreset.id} />}
 
-        {/* 스플래시 — 핵심 액션 1개 */}
         {isIdle && (
           <div className="mw-splash">
             <PlayerSplashIllustration className="mw-splash-illus" />
             <p className="mw-splash-title">{t(episode.titleKo, episode.titleEn)}</p>
             <p className="mw-splash-meta">{splashMeta}</p>
-            <button type="button" className="mw-play-big" onClick={player.play} aria-label={t(L.play.titleKo, L.play.titleEn)}>
+            <button
+              type="button"
+              className="mw-play-big"
+              onClick={player.play}
+              aria-label={t(L.play.titleKo, L.play.titleEn)}
+            >
               <span className="mw-play-ring" aria-hidden="true" />
               <svg viewBox="0 0 24 24" fill="var(--color-on-accent)" aria-hidden="true">
                 <path d="M8 5v14l11-7z" />
@@ -218,12 +252,16 @@ export function MotionWebtoonPlayer(props: MotionWebtoonPlayerProps): JSX.Elemen
           </div>
         )}
 
-        {/* 종료 화면 */}
         {isEnded && (
           <div className="mw-ended" role="status">
             <p className="mw-splash-title">{t(L.endedMessage.titleKo, L.endedMessage.titleEn)}</p>
             <p className="mw-splash-meta">{splashMeta}</p>
-            <button type="button" className="mw-play-big" onClick={player.play} aria-label={t(L.replay.titleKo, L.replay.titleEn)}>
+            <button
+              type="button"
+              className="mw-play-big"
+              onClick={player.play}
+              aria-label={t(L.replay.titleKo, L.replay.titleEn)}
+            >
               <span className="mw-play-ring" aria-hidden="true" />
               <svg viewBox="0 0 24 24" fill="var(--color-on-accent)" aria-hidden="true">
                 <path d="M12 5V1L7 6l5 5V7c3.3 0 6 2.7 6 6s-2.7 6-6 6-6-2.7-6-6H4c0 4.4 3.6 8 8 8s8-3.6 8-8-3.6-8-8-8z" />
@@ -233,7 +271,6 @@ export function MotionWebtoonPlayer(props: MotionWebtoonPlayerProps): JSX.Elemen
           </div>
         )}
 
-        {/* 컷 정보 뱃지 */}
         {!isIdle && !isEnded && cut && (
           <div className="mw-cutbadge" aria-hidden="true">
             {t(L.cutLabel.titleKo, L.cutLabel.titleEn)} {cutIndex + 1}/{cutCount}
@@ -244,7 +281,6 @@ export function MotionWebtoonPlayer(props: MotionWebtoonPlayerProps): JSX.Elemen
         )}
       </div>
 
-      {/* 자막 바 — 현재 발화 중인 대사를 하이라이트. */}
       <div className="mw-subtitles" aria-live="polite">
         {cut?.dialogues.map((dialogue) => {
           const isActive = activeDialogue?.id === dialogue.id;
@@ -257,12 +293,16 @@ export function MotionWebtoonPlayer(props: MotionWebtoonPlayerProps): JSX.Elemen
         })}
       </div>
 
-      {/* 진행률 */}
-      <div className="mw-progress" role="progressbar" aria-valuenow={Math.round(progress)} aria-valuemin={0} aria-valuemax={100}>
+      <div
+        className="mw-progress"
+        role="progressbar"
+        aria-valuenow={Math.round(progress)}
+        aria-valuemin={0}
+        aria-valuemax={100}
+      >
         <div className="mw-progress-fill" style={{ width: `${progress}%` }} />
       </div>
 
-      {/* 컨트롤 — 재생이 핵심, 나머지는 격하 */}
       <div className="mw-controls">
         <button
           type="button"
@@ -274,15 +314,30 @@ export function MotionWebtoonPlayer(props: MotionWebtoonPlayerProps): JSX.Elemen
           {"⏮"}
         </button>
         {isPlaying ? (
-          <button type="button" className="mw-btn mw-btn-primary" onClick={player.pause} aria-label={t(L.pause.titleKo, L.pause.titleEn)}>
+          <button
+            type="button"
+            className="mw-btn mw-btn-primary"
+            onClick={player.pause}
+            aria-label={t(L.pause.titleKo, L.pause.titleEn)}
+          >
             {"⏸"}
           </button>
         ) : (
-          <button type="button" className="mw-btn mw-btn-primary" onClick={player.play} aria-label={isEnded ? t(L.replay.titleKo, L.replay.titleEn) : t(L.play.titleKo, L.play.titleEn)}>
+          <button
+            type="button"
+            className="mw-btn mw-btn-primary"
+            onClick={player.play}
+            aria-label={isEnded ? t(L.replay.titleKo, L.replay.titleEn) : t(L.play.titleKo, L.play.titleEn)}
+          >
             {"▶"}
           </button>
         )}
-        <button type="button" className="mw-btn" onClick={player.stop} aria-label={t(L.stop.titleKo, L.stop.titleEn)}>
+        <button
+          type="button"
+          className="mw-btn"
+          onClick={player.stop}
+          aria-label={t(L.stop.titleKo, L.stop.titleEn)}
+        >
           {"⏹"}
         </button>
         <button
@@ -309,16 +364,30 @@ export function MotionWebtoonPlayer(props: MotionWebtoonPlayerProps): JSX.Elemen
       </div>
 
       <div className="mw-meta">
-        <span className="mw-meta-item inline-flex items-center gap-1" title={t(L.bgmLabel.titleKo, L.bgmLabel.titleEn)}>
+        <span
+          className="mw-meta-item inline-flex items-center gap-1"
+          title={t(L.bgmLabel.titleKo, L.bgmLabel.titleEn)}
+        >
           <Music size={13} aria-hidden="true" />
           {cut ? labelText(t, cut.bgm.sceneMood, MOTION_SCENE_MOOD_LABELS) : ""}
         </span>
-        <span className="mw-meta-item inline-flex items-center gap-1" title={t(L.directionLabel.titleKo, L.directionLabel.titleEn)}>
+        <span
+          className="mw-meta-item inline-flex items-center gap-1"
+          title={t(L.directionLabel.titleKo, L.directionLabel.titleEn)}
+        >
           <Clapperboard size={13} aria-hidden="true" />
           {cut ? labelText(t, cut.direction.cameraMove, CAMERA_MOVE_LABELS) : ""}
           {" · "}
           {cut ? labelText(t, cut.transitionIn, CUT_TRANSITION_LABELS) : ""}
         </span>
+        {focusEndpoints && (
+          <span
+            data-testid="mw-player-focus-meta"
+            className="mw-meta-item font-mono tabular-nums text-accent"
+          >
+            {`A(${Math.round(focusEndpoints.start.x * 100)}%,${Math.round(focusEndpoints.start.y * 100)}%)→B(${Math.round(focusEndpoints.end.x * 100)}%,${Math.round(focusEndpoints.end.y * 100)}%)`}
+          </span>
+        )}
         {(activeDuckDb < 0 || activeSfxCount > 0) && (
           <span
             data-testid="mw-player-audio-cue-meta"
@@ -334,7 +403,6 @@ export function MotionWebtoonPlayer(props: MotionWebtoonPlayerProps): JSX.Elemen
         </span>
       </div>
 
-      {/* 2차 액션 — 토글·공유 */}
       <div className="mw-toggles">
         <button
           type="button"
@@ -342,9 +410,7 @@ export function MotionWebtoonPlayer(props: MotionWebtoonPlayerProps): JSX.Elemen
           aria-pressed={bgmEnabled}
           onClick={() => onBgmEnabledChange?.(!bgmEnabled)}
         >
-          {bgmEnabled
-            ? t(L.bgmOff.titleKo, L.bgmOff.titleEn)
-            : t(L.bgmOn.titleKo, L.bgmOn.titleEn)}
+          {bgmEnabled ? t(L.bgmOff.titleKo, L.bgmOff.titleEn) : t(L.bgmOn.titleKo, L.bgmOn.titleEn)}
         </button>
         <button
           type="button"
@@ -352,9 +418,7 @@ export function MotionWebtoonPlayer(props: MotionWebtoonPlayerProps): JSX.Elemen
           aria-pressed={voiceEnabled}
           onClick={() => onVoiceEnabledChange?.(!voiceEnabled)}
         >
-          {voiceEnabled
-            ? t(L.voiceOff.titleKo, L.voiceOff.titleEn)
-            : t(L.voiceOn.titleKo, L.voiceOn.titleEn)}
+          {voiceEnabled ? t(L.voiceOff.titleKo, L.voiceOff.titleEn) : t(L.voiceOn.titleKo, L.voiceOn.titleEn)}
         </button>
         <button type="button" className="mw-toggle" onClick={copyShareLink}>
           {t(L.shareLabel.titleKo, L.shareLabel.titleEn)}

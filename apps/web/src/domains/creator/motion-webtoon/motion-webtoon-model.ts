@@ -73,6 +73,12 @@ export const CUT_TRANSITIONS: readonly CutTransition[] = [
   "flash",
 ] as const;
 
+/** 정규화된 화면 내 카메라 포커스 타깃 좌표 (0~1, 중앙 = { x: 0.5, y: 0.5 }). */
+export interface CutCameraFocusPoint {
+  readonly x: number;
+  readonly y: number;
+}
+
 /** 컷 하나에 적용되는 연출. */
 export interface CutDirection {
   /** 카메라 무브. */
@@ -87,6 +93,10 @@ export interface CutDirection {
    * (구버전 저장본에는 이 필드가 없어 미지정 해석이 호환 경로다.)
    */
   readonly easing?: MotionEasingPresetId;
+  /** 컷 시작 시점 카메라 포커스 중심점(0~1). 미지정 시 화면 정중앙(0.5, 0.5). */
+  readonly focusStart?: CutCameraFocusPoint;
+  /** 컷 종료 시점 카메라 포커스 중심점(0~1). 미지정 시 화면 정중앙(0.5, 0.5). */
+  readonly focusEnd?: CutCameraFocusPoint;
 }
 
 /** 대사 한 줄. */

@@ -82,6 +82,12 @@
 .mw-cam-pan-up { animation: mw-pan-up var(--mw-cut-duration, 6s) ease-in-out forwards; }
 .mw-cam-pan-down { animation: mw-pan-down var(--mw-cut-duration, 6s) ease-in-out forwards; }
 .mw-cam-shake { animation: mw-shake var(--mw-cut-duration, 6s) linear infinite; }
+.mw-cam-custom-focus { animation: mw-custom-focus var(--mw-cut-duration, 6s) ease-in-out forwards; }
+
+@keyframes mw-custom-focus {
+  from { transform: var(--mw-focus-from, translate(0%, 0%) scale(1)); }
+  to { transform: var(--mw-focus-to, translate(0%, 0%) scale(1)); }
+}
 
 @keyframes mw-zoom-in {
   from { transform: scale(1); }
@@ -578,7 +584,8 @@
   .mw-cam-pan-right,
   .mw-cam-pan-up,
   .mw-cam-pan-down,
-  .mw-cam-shake {
+  .mw-cam-shake,
+  .mw-cam-custom-focus {
     animation: none !important;
   }
   .mw-transition {

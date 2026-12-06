@@ -1,13 +1,4 @@
-/**
- * 모션 웹툰 에디터.
- *
- * 컷 목록·연출·BGM·대사·캐릭터를 편집하고 "AI 자동 연출" 버튼으로
- * 일괄 연출을 입힌 뒤, 플레이어로 미리보며 다듬는다.
- *
- * 사용성 원칙: 처음 보는 유저가 10초 안에 할 일을 알 수 있게
- * 히어로의 핵심 액션 1개(✨ AI 자동 연출)만 강조하고, 복잡한 설정은
- * <details> 고급 설정으로 접는다. 빈 상태마다 다음 행동을 안내한다.
- */
+/** 모션 웹툰 에디터 — 컷·연출·카메라 시선 포커스·BGM·대사·숏폼 내보내기를 통합 편집한다. */
 
 import { Clapperboard, Film, Play } from "lucide-react";
 import type { JSX } from "react";
@@ -24,6 +15,7 @@ import {
 } from "../fresh-ideas/fresh-ideas-timeline-audio-bridge";
 
 import { MotionWebtoonAspectSafeZoneBar } from "./MotionWebtoonAspectSafeZoneBar";
+import { MotionWebtoonCameraFocusPicker } from "./MotionWebtoonCameraFocusPicker";
 import { MotionWebtoonCaptionPanel } from "./MotionWebtoonCaptionPanel";
 import { MotionWebtoonCutAudioControls } from "./MotionWebtoonCutAudioControls";
 import { MotionWebtoonEasingControl } from "./MotionWebtoonEasingControl";
@@ -531,11 +523,10 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
                   placeholder="https://…"
                 />
               </label>
-              {selectedCut.imageUrl && (
-                <div className="mw-cut-preview">
-                  <img src={selectedCut.imageUrl} alt={t(selectedCut.altKo, selectedCut.altEn)} />
-                </div>
-              )}
+              <MotionWebtoonCameraFocusPicker
+                cut={selectedCut}
+                onChangeDirection={(nextDirection) => updateCut(selectedCut.id, { direction: nextDirection })}
+              />
 
               {/* 복잡한 설정은 고급 설정으로 접기 */}
               <details className="mw-details">
