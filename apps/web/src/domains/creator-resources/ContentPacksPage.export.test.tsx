@@ -62,6 +62,7 @@ describe("ContentPacksPage category URL sync, link copy, and sources CSV export"
           creator: "Unknown",
           sourceUrl: "/artworks/1",
           license: "CC0",
+          licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/",
           credit: "Museum",
           fetchedAt: "2026-10-01T00:00:00Z",
           description: "",
