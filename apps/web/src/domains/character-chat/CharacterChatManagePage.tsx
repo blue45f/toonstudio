@@ -289,24 +289,28 @@ export function CharacterChatManagePage() {
   );
   const hasManageFilters = Boolean(filterQuery.trim() || visibilityFilter !== "all");
 
-  const filterProfile = (profile: CharacterChatProfile): boolean => {
-    if (visibilityFilter === "open" && !profile.chatEnabled) return false;
-    if (visibilityFilter === "private" && profile.chatEnabled) return false;
+  const visibleMyProfiles = useMemo(() => {
     const normalizedQ = filterQuery.trim().toLowerCase();
-    if (!normalizedQ) return true;
-    return `${profile.characterName} ${profile.workTitle} ${profile.authorName} ${profile.description}`
-      .toLowerCase()
-      .includes(normalizedQ);
-  };
-
-  const visibleMyProfiles = useMemo(
-    () => myProfiles.filter(filterProfile),
-    [myProfiles, filterQuery, visibilityFilter],
-  );
-  const visibleDemoProfiles = useMemo(
-    () => demoProfiles.filter(filterProfile),
-    [demoProfiles, filterQuery, visibilityFilter],
-  );
+    return myProfiles.filter((profile) => {
+      if (visibilityFilter === "open" && !profile.chatEnabled) return false;
+      if (visibilityFilter === "private" && profile.chatEnabled) return false;
+      if (!normalizedQ) return true;
+      return `${profile.characterName} ${profile.workTitle} ${profile.authorName} ${profile.description}`
+        .toLowerCase()
+        .includes(normalizedQ);
+    });
+  }, [myProfiles, filterQuery, visibilityFilter]);
+  const visibleDemoProfiles = useMemo(() => {
+    const normalizedQ = filterQuery.trim().toLowerCase();
+    return demoProfiles.filter((profile) => {
+      if (visibilityFilter === "open" && !profile.chatEnabled) return false;
+      if (visibilityFilter === "private" && profile.chatEnabled) return false;
+      if (!normalizedQ) return true;
+      return `${profile.characterName} ${profile.workTitle} ${profile.authorName} ${profile.description}`
+        .toLowerCase()
+        .includes(normalizedQ);
+    });
+  }, [demoProfiles, filterQuery, visibilityFilter]);
 
   const updateManageFilters = (nextQ: string, nextVisibility: CharacterChatVisibilityFilter) => {
     const next = new URLSearchParams(searchParams);
@@ -729,14 +733,12 @@ export function CharacterChatManagePage() {
             )}
             primary={{ href: "/character-chat/manage?new=1", label: t("새 캐릭터 챗 만들기", "Create a character chat") }}
           />
+        ) : visibleMyProfiles.length === 0 ? (
+          <p role="status" className="rounded-xl border border-dashed border-line bg-card p-6 text-center text-xs text-fg-3">
+            {t("현재 검색·공개 필터 조건에 맞는 내 캐릭터가 없어요.", "No characters match the current search and visibility filters.")}
+          </p>
         ) : (
-          {visibleMyProfiles.length === 0 ? (
-            <p role="status" className="rounded-xl border border-dashed border-line bg-card p-6 text-center text-xs text-fg-3">
-              {t("현재 검색·공개 필터 조건에 맞는 내 캐릭터가 없어요.", "No characters match the current search and visibility filters.")}
-            </p>
-          ) : (
-            <ul className="flex flex-col gap-3">{visibleMyProfiles.map(renderCard)}</ul>
-          )}
+          <ul className="flex flex-col gap-3">{visibleMyProfiles.map(renderCard)}</ul>
         )}
       </section>
 
