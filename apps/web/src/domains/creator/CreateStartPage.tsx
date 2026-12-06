@@ -32,6 +32,7 @@ import { CreateStartGrandAtelierSection } from "./studio-shell/CreateStartGrandA
 import { CreateStartContinueSection } from "./studio-shell/guided-flow/CreateStartContinueSection";
 import { StudioQuickStart } from "./studio-shell/StudioQuickStart";
 import { StudioQuickStartBlockedNotice } from "./studio-shell/StudioQuickStartBlockedNotice";
+import { StudioStageHandoffBar } from "./studio-shell/StudioStageHandoffBar";
 import { useStudioQuickStartLink } from "./studio-shell/use-studio-quick-start-link";
 
 /** 질문형 인터뷰는 "내 이야기"를 고른 사람만 쓰므로 시작 시트 본문과 분리해 늦게 불러온다. */
@@ -50,6 +51,28 @@ const AiQuickBlueprintComposer = lazyRetry(
 const LazyStudioInteractiveMotionStage = lazyRetry(
   () => import("./studio-shell/StudioInteractiveMotionStage").then((module) => ({ default: module.StudioInteractiveMotionStage })),
   "StudioInteractiveMotionStage",
+);
+
+/** 콘티 구도·감정 곡선·스크롤 호흡 시각화는 펼칠 때만 지연 청크로 로드한다. */
+const LazyCreateStartContiRhythmPreview = lazyRetry(
+  () =>
+    Promise.all([
+      import("./ai-quick-blueprint/ProContiRhythmVisualizer"),
+      import("./ai-quick-blueprint/ai-quick-blueprint-engine"),
+      import("./ai-quick-blueprint/ai-quick-blueprint-diagnostics"),
+    ]).then(([vizMod, engineMod, diagMod]) => ({
+      default: function CreateStartContiRhythmPreview({ locale }: { readonly locale: "ko" | "en" }) {
+        const sample = engineMod.buildAiQuickBlueprint({
+          idea: locale === "ko" ? "비 오는 옥상에서 만난 내일의 예고장" : "A courier finds tomorrow's message on a rainy rooftop",
+          formatId: "webtoon-6",
+          toneId: "mystery",
+          locale,
+        });
+        const audit = diagMod.analyzeBlueprintScrollConti(sample);
+        return <vizMod.ProContiRhythmVisualizer cuts={sample.cuts} audit={audit} locale={locale} compact />;
+      },
+    })),
+  "CreateStartContiRhythmPreview",
 );
 
 /** 갤러리 보기 조건 키 — 하나라도 있으면 갤러리 주소로 본다. */
@@ -514,6 +537,31 @@ export function CreateStartPage() {
               className="mt-6"
             />
           </Suspense>
+
+          <details
+            data-testid="create-conti-rhythm-disclosure"
+            data-spectrum-domain="character"
+            className="create-start-disclosure mt-3 rounded-xl border border-line bg-panel"
+          >
+            <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-medium text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+              <span className="min-w-0 [word-break:keep-all]">
+                <span className="block font-semibold text-fg">
+                  {bt("콘티 구도 실루엣 · 감정 곡선 · 스크롤 호흡 미리보기", "Preview panel framing, emotion curve & scroll breathing")}
+                </span>
+                <span className="mt-0.5 block text-xs text-fg-3">
+                  {bt("컷별 앵글, 긴장도 곡선, 말풍선 밀도를 시각화합니다", "Inspect camera silhouettes, tension curve, and dialogue spacing")}
+                </span>
+              </span>
+              <ChevronDown size={18} strokeWidth={1.6} aria-hidden="true" className="shrink-0 text-fg-3" />
+            </summary>
+            <div className="border-t border-line p-4 sm:p-5">
+              <Suspense fallback={<LoadingState variant="skeleton" label={bt("콘티 시각화를 불러오는 중이에요", "Loading conti visualizer")} />}>
+                <LazyCreateStartContiRhythmPreview locale={locale.startsWith("ko") ? "ko" : "en"} />
+              </Suspense>
+            </div>
+          </details>
+
+          <StudioStageHandoffBar currentStageId="plan-conti" compact className="mt-4" />
         </>
       ) : null}
 

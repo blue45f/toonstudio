@@ -85,13 +85,30 @@ export interface StudioWorkflowFilterResult {
 
 /** 실제 등록된 정본 제작 경로 집합 (데드링크 방지 검증용). */
 export const STUDIO_WORKFLOW_CANONICAL_ROUTES = [
+  "/create?intent=my-story",
   "/studio/easy-comic",
+  "/studio/bg3d",
   "/studio/poser",
+  "/studio",
+  "/studio/comic",
   "/studio/ai-lab",
   "/studio/growth",
   "/showcase/promo",
   "/studio/motion-webtoon",
+  "/studio/publish",
 ] as const;
+
+export {
+  STUDIO_PRODUCTION_HANDOFF_STAGES,
+  buildProductionStageHref,
+  getNextProductionStage,
+  getPreviousProductionStage,
+  getProductionStageSpec,
+  inferProductionStageFromPath,
+  type StudioProductionSessionContext,
+  type StudioProductionStageId,
+  type StudioProductionStageSpec,
+} from "./studio-production-handoff";
 
 const CANONICAL_ROUTE_SET: ReadonlySet<string> = new Set(STUDIO_WORKFLOW_CANONICAL_ROUTES);
 

@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type SetStateAction } from "react";
 import { useNavigate } from "react-router-dom";
+import { recordProductionStageJump } from "../studio-shell/studio-production-handoff";
 
 import { getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -254,20 +255,12 @@ export function AiQuickBlueprintComposer({
     setOpeningStudio(true);
     setErrorNotice("");
     try {
-      const result = openAiQuickBlueprintInStudio(window.localStorage, blueprint, {
-        target: window,
-      });
+      const result = openAiQuickBlueprintInStudio(window.localStorage, blueprint, { target: window });
+      recordProductionStageJump({ fromStageId: "plan-conti", toStageId: "main-studio", returnHref: "/create?intent=ai-composer", projectTitle: blueprint.title, ideaSummary: blueprint.idea, cutCount: blueprint.cuts.length });
       navigate(result.href);
     } catch (error) {
       setOpeningStudio(false);
-      setErrorNotice(
-        error instanceof Error
-          ? error.message
-          : bt(
-              "스튜디오 작품을 여는 중 문제가 생겼어요. 다시 시도해 주세요.",
-              "Could not open the Studio project. Please try again.",
-            ),
-      );
+      setErrorNotice(error instanceof Error ? error.message : bt("스튜디오 작품을 여는 중 문제가 생겼어요. 다시 시도해 주세요.", "Could not open the Studio project. Please try again."));
     }
   }
 
@@ -291,6 +284,7 @@ export function AiQuickBlueprintComposer({
     } catch {
       // 세션 저장소가 제한된 환경에서도 ?idea= 폴백으로 연결한다.
     }
+    recordProductionStageJump({ fromStageId: "plan-conti", toStageId: "plan-conti", returnHref: "/create?intent=ai-composer", projectTitle: blueprint.title, ideaSummary: blueprint.idea, cutCount: blueprint.cuts.length });
     navigate(`/story-lab?idea=${encodeURIComponent(blueprint.title)}`);
   }
 

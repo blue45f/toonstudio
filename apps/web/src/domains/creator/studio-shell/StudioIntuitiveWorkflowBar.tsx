@@ -38,6 +38,7 @@ import {
   type StudioWorkflowStage,
   type StudioWorkflowStageId,
 } from "./studio-intuitive-workflow-map";
+import { StudioStageHandoffBar } from "./StudioStageHandoffBar";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("StudioIntuitiveWorkflowBar", ko, en);
@@ -516,6 +517,8 @@ export function StudioIntuitiveWorkflowBar({
           </button>
         </div>
       ) : null}
+
+      <StudioStageHandoffBar currentStageId="main-studio" compact className="mt-4" />
     </section>
   );
 }
