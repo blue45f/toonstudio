@@ -60,9 +60,7 @@ describe("MotionWebtoonEditor", () => {
     expect(onChange).toHaveBeenCalled();
     const episode = onChange.mock.calls[0]![0] as MotionEpisode;
     expect(episode.cuts.length).toBe(3);
-    // AI가 BGM 분위기를 입혔다 (daily 기본값이 아님)
     expect(episode.cuts.every((c) => c.bgm.sceneMood !== "daily")).toBe(true);
-    // AI 연출 완료 안내가 보인다
     expect(
       screen.queryByText("AI가 연출, BGM, 음성을 입혔어요. 각 항목을 확인하고 수정하세요."),
     ).toBeTruthy();
@@ -71,11 +69,9 @@ describe("MotionWebtoonEditor", () => {
   it("샘플로 교체하면 이전 회차로 되돌릴 수 있다", () => {
     const onChange = vi.fn();
     render(<MotionWebtoonEditor initialEpisode={makeEmptyEpisode()} onChange={onChange} />);
-    // 먼저 히어로 CTA로 컷이 있는 회차를 만든다
     fireEvent.click(screen.getByRole("button", { name: "AI 자동 연출로 완성하기" }));
     const directed = onChange.mock.calls[0]![0] as MotionEpisode;
     expect(directed.cuts.length).toBe(3);
-    // 샘플로 교체하면 되돌리기 안내가 뜬다
     fireEvent.click(screen.getByRole("button", { name: "샘플 컷으로 맛보기" }));
     expect(screen.queryByText(/샘플 회차로 교체했어요/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "이전 회차로 되돌리기" }));
@@ -177,5 +173,41 @@ describe("MotionWebtoonEditor", () => {
     expect(validateMotionEpisode(imported)).toEqual([]);
     expect(peekPendingMotionTimelineSeed()).toBeNull();
     expect(screen.queryByTestId("motion-webtoon-storyboard-seed-banner")).toBeNull();
+  });
+
+  it("고급 설정의 컷 오디오 컨트롤에서 BGM 덕킹(-6dB)과 효과음 스팅어(impact)를 변경하면 플레이어 HUD에 즉시 반영된다", () => {
+    const onChange = vi.fn();
+    const initial: MotionEpisode = {
+      id: "ep-audio-ctrl",
+      titleKo: "오디오 제어 회차",
+      titleEn: "Audio Control Episode",
+      characters: [{ id: "char-1", nameKo: "주인공", nameEn: "Hero", presetId: "narrator" }],
+      cuts: [
+        {
+          id: "cut-1",
+          imageUrl: "https://example.com/1.png",
+          altKo: "컷 1",
+          altEn: "Cut 1",
+          direction: { cameraMove: "zoom-in", durationSeconds: 5, intensity: 0.6 },
+          transitionIn: "flash",
+          bgm: { sceneMood: "tension", crossfadeSeconds: 1 },
+          dialogues: [],
+        },
+      ],
+    };
+
+    render(<MotionWebtoonEditor initialEpisode={initial} onChange={onChange} />);
+
+    fireEvent.click(screen.getByTestId("mw-cut-ducking-preset-6"));
+    expect(screen.getByTestId("mw-cut-ducking-readout").textContent).toBe("-6dB");
+
+    fireEvent.change(screen.getByTestId("mw-cut-sfx-kind-select"), {
+      target: { value: "impact" },
+    });
+
+    const latest = onChange.mock.calls.at(-1)?.[0] as MotionEpisode;
+    expect(latest.cuts[0]?.bgm.duckingDb).toBe(-6);
+    expect(latest.cuts[0]?.sfxCues).toEqual([{ kind: "impact", atSeconds: 0.06 }]);
+    expect(screen.getByTestId("mw-player-audio-cue-meta").textContent).toContain("-6dB · SFX 1");
   });
 });

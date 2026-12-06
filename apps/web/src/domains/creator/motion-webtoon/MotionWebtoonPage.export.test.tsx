@@ -33,7 +33,7 @@ describe("MotionWebtoonPage rig query sync, share link, and cue-sheet CSV", () =
     window.history.replaceState(null, "", "/studio/motion-webtoon");
   });
 
-  it("parses rig/pacing query params and builds formula-safe cue-sheet CSV", () => {
+  it("parses rig/pacing query params and builds formula-safe cue-sheet CSV with duckingDb & sfxCueSummary", () => {
     expect(
       parseMotionRigParams("?rig=camera-shake-haptic&pacing=reduced-motion-safe"),
     ).toEqual({
@@ -58,8 +58,9 @@ describe("MotionWebtoonPage rig query sync, share link, and cue-sheet CSV", () =
           altEn: "First cut",
           direction: { cameraMove: "zoom-in", durationSeconds: 2.5, intensity: 0.7 },
           transitionIn: "fade",
-          bgm: { sceneMood: "tension", crossfadeSeconds: 0.8 },
+          bgm: { sceneMood: "tension", crossfadeSeconds: 0.8, duckingDb: -6 },
           dialogues: [],
+          sfxCues: [{ kind: "dark", atSeconds: 0.1 }],
         },
       ],
     };
@@ -69,8 +70,9 @@ describe("MotionWebtoonPage rig query sync, share link, and cue-sheet CSV", () =
       "viewport-dwell-trigger",
     );
     expect(csv.startsWith("\uFEFFepisodeId,episodeTitleKo,episodeTitleEn,")).toBe(true);
+    expect(csv).toContain("duckingDb,sfxCueSummary");
     expect(csv).toContain("'+액션 회차");
-    expect(csv).toContain("zoom-in,2.5,fade,tension,0");
+    expect(csv).toContain("zoom-in,2.5,fade,tension,0,'-6,dark@0.10s");
   });
 
   it("initializes rig/pacing from URL, copies share link, exports CSV, and keeps en Hangul-free", async () => {

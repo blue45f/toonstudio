@@ -1,3 +1,4 @@
+import { clampDuckingDb, formatCutSfxCueSummary } from "./motion-webtoon-ducking-envelope";
 import type { MotionEpisode } from "./motion-webtoon-model";
 
 export type MotionScrollRigId =
@@ -40,7 +41,7 @@ export function escapeMotionCsvCell(raw: string): string {
   return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
 
-/** 모션 웹툰 회차의 컷별 카메라 연출·전환·BGM 분위기 큐시트를 UTF-8 BOM CSV로 내보낸다. */
+/** 모션 웹툰 회차의 컷별 카메라 연출·전환·BGM 분위기·덕킹·효과음 큐시트를 UTF-8 BOM CSV로 내보낸다. */
 export function buildMotionEpisodeCueSheetCsv(
   episode: MotionEpisode,
   scrollRig: MotionScrollRigId,
@@ -60,6 +61,8 @@ export function buildMotionEpisodeCueSheetCsv(
       "transitionIn",
       "sceneMood",
       "dialogueCount",
+      "duckingDb",
+      "sfxCueSummary",
     ],
   ];
   if (episode.cuts.length === 0) {
@@ -76,6 +79,8 @@ export function buildMotionEpisodeCueSheetCsv(
       "none",
       "none",
       "0",
+      "0",
+      "none",
     ]);
   } else {
     episode.cuts.forEach((cut, idx) => {
@@ -92,6 +97,8 @@ export function buildMotionEpisodeCueSheetCsv(
         cut.transitionIn,
         cut.bgm.sceneMood,
         String(cut.dialogues.length),
+        String(clampDuckingDb(cut.bgm.duckingDb)),
+        formatCutSfxCueSummary(cut),
       ]);
     });
   }

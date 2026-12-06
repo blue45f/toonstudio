@@ -9,7 +9,7 @@
  * - ended: 다시 보기
  */
 
-import { Clapperboard, Music } from "lucide-react";
+import { Clapperboard, Music, Volume2 } from "lucide-react";
 import type { JSX } from "react";
 import { useEffect, useRef, useState } from "react";
 
@@ -17,18 +17,19 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { stripEmotionMarkup } from "@/shared/voice/voice-emotion-markup";
 
 import "./motion-webtoon.css";
-import { buildCutSfxCues } from "./motion-webtoon-sfx-auto";
-import { playMotionSfxCues } from "./motion-webtoon-sfx-player";
+import { clampDuckingDb } from "./motion-webtoon-ducking-envelope";
+import { motionEasingToCss } from "./motion-webtoon-easing";
 import { PlayerSplashIllustration } from "./motion-webtoon-illustrations";
+import { resolveCutEasing } from "./motion-webtoon-keyframes";
 import {
   CAMERA_MOVE_LABELS,
   CUT_TRANSITION_LABELS,
   MOTION_SCENE_MOOD_LABELS,
   MOTION_WEBTOON_UI_LABELS,
 } from "./motion-webtoon-labels";
-import { motionEasingToCss } from "./motion-webtoon-easing";
-import { resolveCutEasing } from "./motion-webtoon-keyframes";
 import { clampCutDuration, episodeDurationSeconds, type MotionEpisode } from "./motion-webtoon-model";
+import { buildCutSfxCues } from "./motion-webtoon-sfx-auto";
+import { playMotionSfxCues } from "./motion-webtoon-sfx-player";
 import { useMotionWebtoonCountUp } from "./useMotionWebtoonCountUp";
 import { useMotionWebtoonPlayer } from "./useMotionWebtoonPlayer";
 
@@ -118,6 +119,8 @@ export function MotionWebtoonPlayer(props: MotionWebtoonPlayerProps): JSX.Elemen
   const cameraClass = cut && !reducedMotion ? `mw-cam-${cut.direction.cameraMove}` : "mw-cam-static";
   const transitionClass = cut ? `mw-tr-${cut.transitionIn}` : "mw-tr-cut";
   const cutDuration = cut ? clampCutDuration(cut.direction.durationSeconds) : 6;
+  const activeDuckDb = cut ? clampDuckingDb(cut.bgm.duckingDb) : 0;
+  const activeSfxCount = cut?.sfxCues?.length ?? 0;
   const splashMeta = t(L.splashMeta.titleKo, L.splashMeta.titleEn)
     .replace("{cuts}", String(cutCount))
     .replace("{seconds}", String(Math.round(animatedTotal)));
@@ -154,7 +157,6 @@ export function MotionWebtoonPlayer(props: MotionWebtoonPlayerProps): JSX.Elemen
             className={`mw-cutwrap ${cameraClass}`}
             style={{
               ["--mw-cut-duration" as string]: `${cutDuration}s`,
-              // 컷별 이징 — 미지정이면 resolveCutEasing이 기존 CSS 기본값(ease-in-out/흔들림 linear)을 돌려준다.
               animationTimingFunction: motionEasingToCss(resolveCutEasing(cut.direction)),
             }}
           >
@@ -220,6 +222,7 @@ export function MotionWebtoonPlayer(props: MotionWebtoonPlayerProps): JSX.Elemen
             {t(L.cutLabel.titleKo, L.cutLabel.titleEn)} {cutIndex + 1}/{cutCount}
             {" · "}
             {labelText(t, cut.bgm.sceneMood, MOTION_SCENE_MOOD_LABELS)}
+            {activeDuckDb < 0 ? ` (${activeDuckDb}dB)` : ""}
           </div>
         )}
       </div>
@@ -299,6 +302,16 @@ export function MotionWebtoonPlayer(props: MotionWebtoonPlayerProps): JSX.Elemen
           {" · "}
           {cut ? labelText(t, cut.transitionIn, CUT_TRANSITION_LABELS) : ""}
         </span>
+        {(activeDuckDb < 0 || activeSfxCount > 0) && (
+          <span
+            data-testid="mw-player-audio-cue-meta"
+            className="mw-meta-item inline-flex items-center gap-1 font-mono tabular-nums text-accent"
+          >
+            <Volume2 size={13} aria-hidden="true" />
+            {activeDuckDb < 0 ? `${activeDuckDb}dB` : "0dB"}
+            {activeSfxCount > 0 ? ` · SFX ${activeSfxCount}` : ""}
+          </span>
+        )}
         <span className="mw-meta-item">
           {t(`컷 ${cutIndex + 1} / ${cutCount}`, `Cut ${cutIndex + 1} / ${cutCount}`)}
         </span>

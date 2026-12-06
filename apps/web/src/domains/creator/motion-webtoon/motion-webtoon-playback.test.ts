@@ -48,10 +48,14 @@ function makeFakeClock() {
 
 function makeDeps(clock: MotionClockPort, overrides?: Partial<MotionPlaybackDeps>) {
   const moods: BgmMood[] = [];
+  const duckingCalls: Array<number | undefined> = [];
   const spoken: DialogueSpeakRequest[] = [];
   const bgm: MotionBgmPort = {
     playMood: (mood) => {
       moods.push(mood);
+    },
+    applyDucking: (duckingDb) => {
+      duckingCalls.push(duckingDb);
     },
     stop: vi.fn(),
   };
@@ -72,7 +76,7 @@ function makeDeps(clock: MotionClockPort, overrides?: Partial<MotionPlaybackDeps
     bgmEnabled: () => true,
     ...overrides,
   };
-  return { deps, moods, spoken, bgm, speaker };
+  return { deps, moods, duckingCalls, spoken, bgm, speaker };
 }
 
 function makeEpisode(): MotionEpisode {
@@ -139,6 +143,32 @@ describe("MotionPlaybackController", () => {
     // 4초 후 종료
     advance(4000);
     expect(controller.playbackState).toBe("ended");
+  });
+
+  it("컷에 duckingDb가 설정되면 홀드 구간 동안 감쇠하고 이후 0dB로 복원한다", () => {
+    const { clock, advance } = makeFakeClock();
+    const { deps, duckingCalls } = makeDeps(clock);
+    const base = makeEpisode();
+    const episodeWithDuck: MotionEpisode = {
+      ...base,
+      cuts: [
+        {
+          ...base.cuts[0]!,
+          bgm: { sceneMood: "battle", crossfadeSeconds: 0.6, duckingDb: -9 },
+        },
+        base.cuts[1]!,
+      ],
+    };
+    const controller = new MotionPlaybackController(deps);
+    controller.load(episodeWithDuck);
+    duckingCalls.length = 0;
+
+    controller.play();
+    expect(duckingCalls).toContain(-9);
+
+    // 홀드 구간(최대 2.2초) 경과 후 0dB 복원 호출 확인
+    advance(2500);
+    expect(duckingCalls.at(-1)).toBe(0);
   });
 
   it("pause하면 타이머가 멈춘다", () => {

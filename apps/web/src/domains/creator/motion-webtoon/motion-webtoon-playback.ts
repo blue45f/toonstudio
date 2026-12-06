@@ -10,6 +10,8 @@ import { unwireVoiceBgmDucking, wireVoiceBgmDucking } from "@/shared/voice/voice
 
 import type { VoiceCharacterPresetId } from "@/shared/voice/voice-character-presets";
 
+import { speakDialogueLine, stopDialogue, type DialogueSpeakHandle, type DialogueSpeakRequest } from "./motion-webtoon-dialogue-speaker";
+import { clampDuckingDb, dbToLinearGain, resolveCutDuckHoldMs } from "./motion-webtoon-ducking-envelope";
 import {
   clampCutDuration,
   sceneMoodToBgmMood,
@@ -17,15 +19,16 @@ import {
   type MotionCut,
   type MotionEpisode,
 } from "./motion-webtoon-model";
-import { speakDialogueLine, stopDialogue, type DialogueSpeakHandle, type DialogueSpeakRequest } from "./motion-webtoon-dialogue-speaker";
 
 /**
  * BGM 포트.
  * - playMood(): 재생 중이 아니면 시작하고, 재생 중이면 무드만 전환(크로스페이드).
  *   실제 엔진의 start()는 멱등이라 매 컷 호출해도 안전하다.
+ * - applyDucking(): 컷 전환 브리지·대사 진입 구간 동안 BGM 음량을 dB 단위로 감쇠/복원한다.
  */
 export interface MotionBgmPort {
   playMood(mood: BgmMood): void;
+  applyDucking?(duckingDb: number | undefined): void;
   stop(): void;
 }
 
@@ -74,7 +77,7 @@ interface ScheduledTask {
  * 회차 재생 컨트롤러.
  *
  * - play(): 사용자 제스처 안에서 호출해야 BGM AudioContext가 생성된다.
- * - 컷 전환 시 BGM 무드를 바꾸고(crossfade), 컷별 대사를 오프셋에 맞춰 발화한다.
+ * - 컷 전환 시 BGM 무드를 바꾸고(crossfade), 컷별 덕킹 엔벨로프와 대사를 스케줄한다.
  * - pause(): 타이머·음성을 멈추고 현재 컷 처음으로 되돌린다(간단한 시맨틱).
  */
 export class MotionPlaybackController {
@@ -82,6 +85,7 @@ export class MotionPlaybackController {
   private episode: MotionEpisode | null = null;
   private cutIndex = 0;
   private cutTimer: number | null = null;
+  private duckRestoreTimer: number | null = null;
   private dialogueTasks: ScheduledTask[] = [];
   private activeDialogue: DialogueLine | null = null;
   private activeHandle: DialogueSpeakHandle | null = null;
@@ -178,10 +182,20 @@ export class MotionPlaybackController {
     this.activeDialogue = null;
     this.emit({ type: "cut-change", cutIndex: index });
 
-    // BGM 큐 — 매 컷 playMood() 호출. 엔진이 멱등하게 처리하고
-    // 무드가 바뀌었을 때만 2초 크로스페이드로 전환한다.
+    // BGM 큐 — 매 컷 playMood() 호출 + duckingDb가 지정된 컷은 홀드 시간 동안 감쇠 후 복원.
     if (this.deps.bgmEnabled()) {
       this.deps.bgm.playMood(sceneMoodToBgmMood(cut.bgm.sceneMood));
+      const duckDb = clampDuckingDb(cut.bgm.duckingDb);
+      if (duckDb < 0) {
+        this.deps.bgm.applyDucking?.(duckDb);
+        const holdMs = resolveCutDuckHoldMs(cut);
+        this.duckRestoreTimer = this.deps.clock.setTimeout(() => {
+          this.duckRestoreTimer = null;
+          this.deps.bgm.applyDucking?.(0);
+        }, holdMs);
+      } else {
+        this.deps.bgm.applyDucking?.(0);
+      }
     }
 
     // 대사 스케줄.
@@ -231,6 +245,11 @@ export class MotionPlaybackController {
       this.deps.clock.clearTimeout(this.cutTimer);
       this.cutTimer = null;
     }
+    if (this.duckRestoreTimer !== null) {
+      this.deps.clock.clearTimeout(this.duckRestoreTimer);
+      this.duckRestoreTimer = null;
+    }
+    this.deps.bgm.applyDucking?.(0);
     for (const task of this.dialogueTasks) {
       this.deps.clock.clearTimeout(task.id);
     }
@@ -255,6 +274,20 @@ export function createRealMotionPlaybackDeps(options?: {
   // 사용자 클릭(재생 버튼) 안에서 start()를 동기 호출해야 autoplay 정책을 통과한다.
   let duckingCleanup: (() => void) | null = null;
   let duckingWired = false;
+  let baseBgmVolume: number | null = null;
+  let lastDuckedVolume: number | null = null;
+
+  const restoreCutDucking = () => {
+    if (baseBgmVolume === null) return;
+    const savedBase = baseBgmVolume;
+    const savedDucked = lastDuckedVolume;
+    baseBgmVolume = null;
+    lastDuckedVolume = null;
+    if (savedDucked === null || Math.abs(bgmEngine.currentVolume - savedDucked) < 1e-4) {
+      bgmEngine.setVolume(savedBase);
+    }
+  };
+
   const wireDuckingOnce = () => {
     if (duckingWired) return;
     duckingWired = true;
@@ -263,11 +296,24 @@ export function createRealMotionPlaybackDeps(options?: {
   };
   const bgm: MotionBgmPort = {
     playMood: (mood) => {
-      // BgmEngine.start()는 멱등: 재생 중이면 무드만 전환(크로스페이드)한다.
       bgmEngine.start(mood);
       wireDuckingOnce();
     },
+    applyDucking: (duckingDb) => {
+      const clamped = clampDuckingDb(duckingDb);
+      if (clamped < 0 && bgmEngine.playing) {
+        if (baseBgmVolume === null) {
+          baseBgmVolume = bgmEngine.currentVolume;
+        }
+        const ducked = baseBgmVolume * dbToLinearGain(clamped);
+        lastDuckedVolume = ducked;
+        bgmEngine.setVolume(ducked);
+      } else {
+        restoreCutDucking();
+      }
+    },
     stop: () => {
+      restoreCutDucking();
       bgmEngine.stop();
       duckingWired = false;
       duckingCleanup?.();

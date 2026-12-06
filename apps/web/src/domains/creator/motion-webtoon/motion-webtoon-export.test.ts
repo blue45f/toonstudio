@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   coverFitSize,
+  drawMotionFrame,
   exportMotionEpisode,
   motionExportFileName,
   motionExportMimeType,
@@ -111,7 +112,7 @@ describe("컷 이미지 내보내기", () => {
     const context = {
       fillRect: vi.fn(), save: vi.fn(), translate: vi.fn(), rotate: vi.fn(),
       scale: vi.fn(), restore: vi.fn(), drawImage,
-      getImageData: (x: number, y: number, width: number, height: number) => ({
+      getImageData: (_x: number, _y: number, width: number, height: number) => ({
         data: new Uint8ClampedArray(width * height * 4).fill(255),
       }),
     };
@@ -157,6 +158,50 @@ describe("컷 이미지 내보내기", () => {
       first.imageUrl, first.imageUrl, second.imageUrl, second.imageUrl,
     ]);
     expect(onProgress).toHaveBeenLastCalledWith(1);
+  });
+
+  it("drawMotionFrame이 flash·fade 전환 구간 동안 오프스크린 오버레이 사각형을 합성한다", () => {
+    const fillRectCalls: Array<{ x: number; y: number; w: number; h: number; fillStyle: string; alpha: number }> = [];
+    const mockState = {
+      fillStyle: "",
+      globalAlpha: 1,
+      filter: "none",
+      fillRect: (x: number, y: number, w: number, h: number): void => {
+        fillRectCalls.push({
+          x,
+          y,
+          w,
+          h,
+          fillStyle: String(mockState.fillStyle),
+          alpha: mockState.globalAlpha,
+        });
+      },
+      save: vi.fn(),
+      restore: vi.fn(),
+      translate: vi.fn(),
+      rotate: vi.fn(),
+      scale: vi.fn(),
+      drawImage: vi.fn(),
+    };
+    const mockCtx = mockState as unknown as CanvasRenderingContext2D;
+
+    const fakeImage = { source: {} as CanvasImageSource, width: 720, height: 960 };
+    const neutralValues = { scale: 1, x: 0, y: 0, rotationDeg: 0, opacity: 1 };
+
+    drawMotionFrame(mockCtx, fakeImage, neutralValues, 720, 960, {
+      kind: "flash",
+      cutLocalSeconds: 0.05,
+    });
+    expect(fillRectCalls).toHaveLength(2);
+    expect(fillRectCalls[1]?.fillStyle).toBe("#ffffff");
+    expect(fillRectCalls[1]?.alpha).toBeGreaterThan(0.5);
+
+    fillRectCalls.length = 0;
+    drawMotionFrame(mockCtx, fakeImage, neutralValues, 720, 960, {
+      kind: "flash",
+      cutLocalSeconds: 0.8,
+    });
+    expect(fillRectCalls).toHaveLength(1);
   });
 });
 

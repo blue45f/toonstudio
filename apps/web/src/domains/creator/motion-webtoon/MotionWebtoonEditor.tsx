@@ -24,6 +24,7 @@ import {
 } from "../fresh-ideas/fresh-ideas-timeline-audio-bridge";
 
 import { MotionWebtoonCaptionPanel } from "./MotionWebtoonCaptionPanel";
+import { MotionWebtoonCutAudioControls } from "./MotionWebtoonCutAudioControls";
 import { MotionWebtoonEasingControl } from "./MotionWebtoonEasingControl";
 import { MotionWebtoonExportPanel } from "./MotionWebtoonExportPanel";
 import { MotionWebtoonPlayer } from "./MotionWebtoonPlayer";
@@ -610,6 +611,11 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
                       ))}
                     </select>
                   </label>
+                  <MotionWebtoonCutAudioControls
+                    cut={selectedCut}
+                    onChangeBgm={(nextBgm) => updateCut(selectedCut.id, { bgm: nextBgm })}
+                    onChangeSfxCues={(nextCues) => updateCut(selectedCut.id, { sfxCues: nextCues })}
+                  />
                   <p className="mw-empty-hint">
                     {t(
                       "크기, 밝기, 색감 보정은 AI 자동 연출이 대사 감정에 맞춰 이미 적용했어요.",

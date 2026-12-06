@@ -1,15 +1,14 @@
 /**
  * 모션 웹툰 내보내기 — GIF·MP4·WebM.
  *
- * 회차를 오프스크린 캔버스에 프레임 단위로 다시 그려(카메라 키프레임 샘플링
- * 재사용) 파일로 인코딩한다. 전부 클라이언트에서 일어나고 서버 비용은 없다.
+ * 회차를 오프스크린 캔버스에 프레임 단위로 다시 그려(카메라 키프레임 샘플링 및
+ * 컷 전환 오버레이 샘플링 재사용) 파일로 인코딩한다. 전부 클라이언트에서 일어나고 서버 비용은 없다.
  *
  * - GIF: 기존 순수 인코더(studio-gif-encoder) 재사용 — 모든 브라우저에서 된다.
  * - MP4: WebCodecs H.264(avc) + 순수 MP4 muxer. 미지원 브라우저에서는 WebM→GIF 순으로 폴백.
  * - WebM: 기존 WebCodecs 오케스트레이터 + VP 코덱 재사용. 미지원이면 MP4→GIF 순으로 폴백.
  *
  * 포맷 선택(resolveMotionExportPlan)은 순수 함수라 단위 테스트로 전 조합을 검증한다.
- * 컷 전환 오버레이(페이드·와이프 등)는 재생 전용 연출이라 내보내기에는 넣지 않는다.
  */
 
 import { encodeGif, gifDelayCentiseconds, type GifEncoderFrame } from "../studio-gif-encoder";
@@ -34,10 +33,12 @@ import {
   startWebCodecsMp4Export,
   type Avc1ProbeResult,
 } from "../export/studio-webcodecs-mp4-export";
+import { computeTransitionOverlayState } from "./motion-webtoon-ducking-envelope";
 import { sampleCameraTransform, type MotionTransformValues } from "./motion-webtoon-keyframes";
 import {
   clampCutDuration,
   episodeDurationSeconds,
+  type CutTransition,
   type MotionCut,
   type MotionEpisode,
 } from "./motion-webtoon-model";
@@ -189,9 +190,14 @@ export interface MotionFrameImage {
   readonly height: number;
 }
 
+export interface MotionFrameTransitionInput {
+  readonly kind: CutTransition;
+  readonly cutLocalSeconds: number;
+}
+
 /**
  * 프레임 한 장을 캔버스에 그린다. 카메라 변환은 키프레임 샘플링 결과를
- * 무대 중심 기준으로 적용한다(translate %는 무대 크기 기준 — CSS와 동일).
+ * 무대 중심 기준으로 적용하며, 컷 전환 오버레이(fade/flash/wipe/blur)도 함께 합성한다.
  */
 export function drawMotionFrame(
   ctx: CanvasRenderingContext2D,
@@ -199,12 +205,19 @@ export function drawMotionFrame(
   values: MotionTransformValues,
   frameWidth: number,
   frameHeight: number,
+  transition?: MotionFrameTransitionInput,
 ): void {
+  const overlay = transition
+    ? computeTransitionOverlayState(transition.kind, transition.cutLocalSeconds)
+    : null;
   ctx.fillStyle = MOTION_STAGE_BACKGROUND;
   ctx.fillRect(0, 0, frameWidth, frameHeight);
   if (!image) return;
   const fitted = coverFitSize(image.width, image.height, frameWidth, frameHeight);
   ctx.save();
+  if (overlay && overlay.active && overlay.blurPx > 0) {
+    ctx.filter = `blur(${overlay.blurPx}px)`;
+  }
   ctx.translate(
     frameWidth / 2 + (values.x / 100) * frameWidth,
     frameHeight / 2 + (values.y / 100) * frameHeight,
@@ -213,7 +226,19 @@ export function drawMotionFrame(
   ctx.scale(values.scale, values.scale);
   ctx.globalAlpha = Math.min(1, Math.max(0, values.opacity));
   ctx.drawImage(image.source, -fitted.width / 2, -fitted.height / 2, fitted.width, fitted.height);
+  if (overlay && overlay.active && overlay.blurPx > 0) {
+    ctx.filter = "none";
+  }
   ctx.restore();
+
+  if (overlay && overlay.active && overlay.overlayAlpha > 0) {
+    ctx.save();
+    ctx.globalAlpha = overlay.overlayAlpha;
+    ctx.fillStyle = overlay.overlayColor;
+    const xOffset = overlay.wipeOffsetRatio * frameWidth;
+    ctx.fillRect(xOffset, 0, frameWidth, frameHeight);
+    ctx.restore();
+  }
 }
 
 // ── 브라우저 실행 ─────────────────────────────────────────────────────
@@ -335,7 +360,10 @@ export async function exportMotionEpisode(
       ? { source: loaded, width: loaded.naturalWidth, height: loaded.naturalHeight }
       : null;
     const values = sampleCameraTransform(cut.direction, frame.cutLocalSeconds);
-    drawMotionFrame(ctx, image, values, canvas.width, canvas.height);
+    drawMotionFrame(ctx, image, values, canvas.width, canvas.height, {
+      kind: cut.transitionIn,
+      cutLocalSeconds: frame.cutLocalSeconds,
+    });
   };
 
   const fileName = motionExportFileName(episode.titleKo, plan.format);
