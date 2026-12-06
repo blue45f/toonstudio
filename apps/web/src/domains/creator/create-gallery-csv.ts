@@ -14,12 +14,11 @@ export function buildCreateGalleryViewCsv(view: GalleryView): string {
   const header = ["항목", "선택값"];
   const rows: readonly [string, string][] = [
     ["탭", String(view.tab)],
-    ["정렬", String(view.sort)],
-    ["검색어", String(view.q ?? "")],
-    ["태그", String(view.tag ?? "")],
-    ["콘텐츠구분", String(view.content ?? "all")],
-    ["창작증명", String(view.provenance ?? "all")],
-    ["포트폴리오", String(view.portfolio ? "Y" : "N")],
+    ["정렬", String(view.query.sort)],
+    ["태그", String(view.query.tag ?? "")],
+    ["콘텐츠구분", String(view.query.contentType ?? "all")],
+    ["창작증명", String(view.query.provenance ?? "all")],
+    ["포트폴리오", String(view.query.portfolio ? "Y" : "N")],
   ];
 
   const lines = [header, ...rows].map((cols) =>

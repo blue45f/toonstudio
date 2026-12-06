@@ -24,7 +24,7 @@ export function escapeEngineeringReferencesCsvCell(raw: string): string {
 
 export function buildEngineeringReferencesCsv(
   references: readonly EngineeringReferenceExportItem[],
-  locale: "ko" | "en",
+  locale: string,
 ): string {
   const header =
     locale === "en"
@@ -50,7 +50,7 @@ export function buildEngineeringReferencesCsv(
 
 export function downloadEngineeringReferencesCsv(
   references: readonly EngineeringReferenceExportItem[],
-  locale: "ko" | "en",
+  locale: string,
   filename = "toonstudio-engineering-references.csv",
 ): void {
   const csv = buildEngineeringReferencesCsv(references, locale);

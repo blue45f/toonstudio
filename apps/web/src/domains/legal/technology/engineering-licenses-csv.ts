@@ -12,7 +12,7 @@ export function escapeEngineeringLicensesCsvCell(raw: string): string {
 
 export function buildEngineeringLicensesCsv(
   licenses: readonly EngineeringLibraryLicense[],
-  locale: "ko" | "en",
+  locale: string,
 ): string {
   const header =
     locale === "en"
@@ -37,7 +37,7 @@ export function buildEngineeringLicensesCsv(
 
 export function downloadEngineeringLicensesCsv(
   licenses: readonly EngineeringLibraryLicense[],
-  locale: "ko" | "en",
+  locale: string,
   filename = "toonstudio-engineering-licenses.csv",
 ): void {
   const csv = buildEngineeringLicensesCsv(licenses, locale);
