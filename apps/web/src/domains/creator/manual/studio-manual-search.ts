@@ -78,6 +78,19 @@ const MANUAL_TOKEN_SYNONYMS: Readonly<Record<string, readonly string[]>> = {
   저작권검수: ["rights bom", "권리 원장"],
   강제종료: ["복구", "opfs"],
   단축키모음: ["단축키", "키맵"],
+  컬러드롭: ["컬러 드롭", "틈새 닫기", "채우기"],
+  올가미채우기: ["올가미 채우기", "채우기"],
+  솔로모드: ["솔로 모드", "이 레이어만 보기"],
+  빈레이어: ["빈 레이어 일괄 삭제", "레이어"],
+  휴지통: ["휴지통 복구", "복구"],
+  화풍dna: ["화풍 dna", "δe", "일관성"],
+  습관코파일럿: ["습관 코파일럿", "시그니처 팔레트"],
+  무료크레딧: ["무료 크레딧", "₩0", "추가 과금"],
+  두상페인트: ["두상 텍스처 페인트", "얼굴 가이드"],
+  ik핀: ["ik pin", "관절 핀 고정"],
+  더빙: ["15초 더빙", "미리듣기", "모션 웹툰"],
+  카드뉴스: ["카드뉴스", "홍보", "6단계"],
+  물리브러시: ["12대 물리 브러시", "kubelka-munk", "임파스토"],
 };
 
 function manualSearchTokens(query: string): readonly string[] {
@@ -157,4 +170,4 @@ export function highlightManualText(text: string, query: string): readonly Manua
 }
 
 /** 검색창 아래에 보여줄 추천 검색어. 모두 실제 문서에서 결과가 나오는 단어여야 한다. */
-export const MANUAL_SUGGESTED_QUERIES: readonly string[] = ["브러시", "레이어", "말풍선", "3D", "내보내기", "복구", "AI", "OST", "CLI", "MCP", "권리 원장"];
+export const MANUAL_SUGGESTED_QUERIES: readonly string[] = ["브러시", "레이어", "말풍선", "3D", "WASM64", "Relief HQ", "화풍 DNA", "₩0", "내보내기", "복구", "AI", "OST", "CLI", "MCP", "권리 원장"];

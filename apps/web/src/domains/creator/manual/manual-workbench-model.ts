@@ -239,12 +239,34 @@ export const MANUAL_CROSS_TOOL_CONCEPTS: readonly ManualCrossToolConcept[] = [
     id: "clipping-alpha-lock",
     domain: "drawing",
     familiarTerm: { ko: "클리핑 마스크 · 투명 픽셀 잠금", en: "Clipping mask & alpha lock" },
-    studioFeature: { ko: "하위 밑색 레이어 클리핑 · 투명 영역 보호 채색", en: "Clip to base layer & alpha-lock shading" },
+    studioFeature: { ko: "하위 밑색 클리핑 · 솔로 모드 · 휴지통 복구", en: "Clip to base layer, solo mode & trash recovery" },
     shortcut: "B / E",
     articleId: "layers",
-    sectionAnchor: "organize",
+    sectionAnchor: "layer-workflow-boosters",
     workspaceHref: "/studio",
-    searchKeyword: "투명 픽셀 잠금",
+    searchKeyword: "솔로 모드",
+  },
+  {
+    id: "color-drop-lasso",
+    domain: "drawing",
+    familiarTerm: { ko: "컬러 드롭 · 올가미 채우기 · 회전 박스 변형", en: "Color Drop, Lasso Fill & Oriented Transform" },
+    studioFeature: { ko: "틈새 닫기 컬러 드롭 · 올가미 즉시 채우기 · 오브젝트 정렬 변형", en: "Gap-closing Color Drop, Lasso Fill & Oriented BBox" },
+    shortcut: "G / V",
+    articleId: "selection-fill",
+    sectionAnchor: "gap-drop-lasso-oriented-box",
+    workspaceHref: "/studio",
+    searchKeyword: "컬러 드롭",
+  },
+  {
+    id: "relief-hq-fx",
+    domain: "drawing",
+    familiarTerm: { ko: "입체 양각 · 재조명 · 비파괴 필터 비교", en: "Relief HQ, Relight & Split Comparison" },
+    studioFeature: { ko: "Relief HQ·Directional Relight·Bloom·전후 분할 비교", en: "Relief HQ, Relight, Bloom & Split View" },
+    shortcut: "F1 → 필터",
+    articleId: "filters",
+    sectionAnchor: "optical-and-nondestructive",
+    workspaceHref: "/studio",
+    searchKeyword: "Relief HQ",
   },
   {
     id: "smudge-wet-mix",
@@ -304,13 +326,24 @@ export const MANUAL_CROSS_TOOL_CONCEPTS: readonly ManualCrossToolConcept[] = [
   {
     id: "balloon-ocr-translate",
     domain: "comic",
-    familiarTerm: { ko: "합쳐진 이미지 대사 추출 · 다국어 식자", en: "Flattened balloon OCR & localization" },
-    studioFeature: { ko: "기기 내 ONNX 말풍선 글자 인식 · 단일 Undo 반영", en: "On-device ONNX balloon OCR & draft" },
-    shortcut: "T",
+    familiarTerm: { ko: "합쳐진 이미지 대사 추출 · 15초 다국어 더빙", en: "Flattened balloon OCR & 15s dubbing preview" },
+    studioFeature: { ko: "온디바이스 ONNX 글자 인식 · ₩0 15초 더빙 미리듣기", en: "On-device ONNX OCR & ₩0 15s dub preview" },
+    shortcut: "T / Space",
     articleId: "lettering",
     sectionAnchor: "ocr-localize",
-    workspaceHref: "/studio/comic",
-    searchKeyword: "OCR",
+    workspaceHref: "/studio/motion-webtoon",
+    searchKeyword: "15초 미리듣기",
+  },
+  {
+    id: "style-dna-copilot",
+    domain: "output",
+    familiarTerm: { ko: "화풍 일관성 · 작가 습관 매크로", en: "Style DNA consistency & workflow macros" },
+    studioFeature: { ko: "온디바이스 화풍 DNA(ΔE) · 습관 코파일럿 · 60컷 매크로", en: "On-device Style DNA (ΔE), habit copilot & macros" },
+    shortcut: "F1 → 화풍",
+    articleId: "ai-director",
+    sectionAnchor: "style-habit-tone-automation",
+    workspaceHref: "/studio/ai-lab",
+    searchKeyword: "화풍 DNA",
   },
   {
     id: "stamp-charm-bar",
@@ -375,3 +408,174 @@ export function preserveManualReturnQuery(targetPath: string, currentSearch: str
   if (incoming.episodeId) params.set("episodeId", incoming.episodeId);
   return `${basePath}?${params.toString()}${hash}`;
 }
+
+export type ManualSixStageId =
+  | "serial-plan"
+  | "serial-stage"
+  | "serial-draw"
+  | "serial-motion"
+  | "serial-promo"
+  | "serial-publish";
+
+export interface ManualSixStageSpec {
+  readonly id: ManualSixStageId;
+  readonly stepNumber: "01" | "02" | "03" | "04" | "05" | "06";
+  readonly domain: "character" | "3d" | "draw" | "market" | "collab";
+  readonly title: { readonly ko: string; readonly en: string };
+  readonly summary: { readonly ko: string; readonly en: string };
+  readonly primaryHref: string;
+  readonly primaryLabel: { readonly ko: string; readonly en: string };
+  readonly secondaryHref?: string;
+  readonly secondaryLabel?: { readonly ko: string; readonly en: string };
+  readonly articleId: string;
+  readonly sectionAnchor?: string;
+  readonly shortcut: string;
+  readonly searchKeyword: string;
+  readonly highlights: readonly { readonly ko: string; readonly en: string }[];
+  readonly checkLabel: { readonly ko: string; readonly en: string };
+}
+
+/**
+ * 기획·콘티 시각화 → 쉬운 컷·3D 무대 → 본편 작화 → 모션·더빙 → 홍보 카드뉴스 → 발행으로 이어지는
+ * 사이트 전 공정 6단계 연재 동선 정본 모델.
+ */
+export const MANUAL_SIX_STAGE_FLOW: readonly ManualSixStageSpec[] = Object.freeze([
+  {
+    id: "serial-plan",
+    stepNumber: "01",
+    domain: "character",
+    title: { ko: "기획 · 콘티 시각화", en: "Plan & Storyboard" },
+    summary: {
+      ko: "장르 프리셋으로 시작해 컷별 구도 실루엣, 감정·긴장도 곡선, 세로 호흡 밀도를 먼저 시각화해요.",
+      en: "Start with genre presets and visualize panel silhouettes, tension curves, and vertical pacing.",
+    },
+    primaryHref: "/create?intent=my-story",
+    primaryLabel: { ko: "기획·콘티 열기", en: "Open story planner" },
+    articleId: "episode-flow",
+    sectionAnchor: "six-stage-serial-route",
+    shortcut: "F1",
+    searchKeyword: "6단계",
+    highlights: [
+      { ko: "구도 실루엣 SVG", en: "Framing silhouettes" },
+      { ko: "감정·긴장도 곡선", en: "Tension curve" },
+      { ko: "세로 호흡 밀도", en: "Scroll rhythm" },
+    ],
+    checkLabel: { ko: "이번 화 컷 호흡과 대사 자리를 콘티로 확정했어요", en: "Confirmed panel pacing and dialogue slots in storyboard" },
+  },
+  {
+    id: "serial-stage",
+    stepNumber: "02",
+    domain: "3d",
+    title: { ko: "쉬운 컷 · 통합 3D 무대", en: "Easy Cuts & 3D Stage" },
+    summary: {
+      ko: "쉬운 컷 가독성 사전 점검으로 말풍선 겹침을 잡고, 통합 3D 무대에서 캐릭터·배경·24종 소품을 나란히 배치해요.",
+      en: "Fix balloon overlaps with readability QA and stage characters, sets, and 24 props together in 3D.",
+    },
+    primaryHref: "/studio/easy-comic",
+    primaryLabel: { ko: "쉬운 컷 열기", en: "Open Easy Comic" },
+    secondaryHref: "/studio/bg3d",
+    secondaryLabel: { ko: "3D 무대 열기", en: "Open 3D Stage" },
+    articleId: "background-3d",
+    sectionAnchor: "unified-stage-and-24-props",
+    shortcut: "← ↑ →",
+    searchKeyword: "24종 소품",
+    highlights: [
+      { ko: "IK Pin · 좌우 대칭", en: "IK Pin & mirror" },
+      { ko: "두상 페인트 · 얼굴 가이드", en: "Head paint & guide" },
+      { ko: "Meshy 소품 24종", en: "24 verified props" },
+    ],
+    checkLabel: { ko: "컷 가독성 점검과 3D 무대 눈높이·소품 배치를 마쳤어요", en: "Passed cut readability QA and aligned 3D horizon & props" },
+  },
+  {
+    id: "serial-draw",
+    stepNumber: "03",
+    domain: "draw",
+    title: { ko: "본편 작화 · 물리 브러시 · AI", en: "Draw, Paint & On-Device AI" },
+    summary: {
+      ko: "Rust WASM64·WebGPU 12대 물리 브러시와 비파괴 필터, 온디바이스 화풍 DNA(ΔE)·어투·매크로로 본편을 완성해요.",
+      en: "Finish panels with WASM64/WebGPU physical brushes, non-destructive FX, and on-device Style DNA.",
+    },
+    primaryHref: "/studio",
+    primaryLabel: { ko: "스튜디오 열기", en: "Open Studio" },
+    secondaryHref: "/studio/brushes",
+    secondaryLabel: { ko: "12대 브러시 열기", en: "Open 12 media" },
+    articleId: "brushes",
+    sectionAnchor: "wasm64-webgpu-engine",
+    shortcut: "B / G",
+    searchKeyword: "WASM64",
+    highlights: [
+      { ko: "12대 물리 브러시", en: "12 physical media" },
+      { ko: "Relief HQ · 솔로 모드", en: "Relief HQ & solo" },
+      { ko: "화풍 DNA(ΔE) · 어투", en: "Style DNA & tone" },
+    ],
+    checkLabel: { ko: "선화·채색 레이어를 분리하고 화풍·어투 일관성을 확인했어요", en: "Separated ink/color layers and checked Style DNA & tone" },
+  },
+  {
+    id: "serial-motion",
+    stepNumber: "04",
+    domain: "market",
+    title: { ko: "모션 웹툰 · 15초 다국어 더빙", en: "Motion & 15s Dub Preview" },
+    summary: {
+      ko: "카메라 키프레임과 큐시트를 연결하고, ₩0 무과금 15초 KO/EN/JA 로컬 캐시 더빙 미리듣기로 호흡을 점검해요.",
+      en: "Time camera keyframes and rehearse KO/EN/JA lines with the ₩0 15s local-cached dubbing preview.",
+    },
+    primaryHref: "/studio/motion-webtoon",
+    primaryLabel: { ko: "모션·더빙 열기", en: "Open Motion & Dub" },
+    articleId: "lettering",
+    sectionAnchor: "ocr-localize",
+    shortcut: "Space",
+    searchKeyword: "15초 미리듣기",
+    highlights: [
+      { ko: "₩0 15초 미리듣기", en: "₩0 15s preview" },
+      { ko: "KO·EN·JA 로컬 캐시", en: "KO/EN/JA cache" },
+      { ko: "큐시트 CSV 왕복", en: "Cue sheet CSV" },
+    ],
+    checkLabel: { ko: "모바일 대사 크기와 15초 다국어 더빙 호흡을 확인했어요", en: "Verified mobile dialogue size and 15s dub pacing" },
+  },
+  {
+    id: "serial-promo",
+    stepNumber: "05",
+    domain: "collab",
+    title: { ko: "홍보 · 4장 런칭 카드뉴스", en: "Promo & 4-Card News" },
+    summary: {
+      ko: "본편 컷으로 4장 SNS 런칭 카드뉴스를 조립하고, 추가 과금 ₩0 무료 크레딧 범위 안에서 홍보 소재를 만들어요.",
+      en: "Build 4-card launch visuals from episode cuts and prepare promo assets within ₩0 free pools.",
+    },
+    primaryHref: "/showcase/promo",
+    primaryLabel: { ko: "홍보 스튜디오 열기", en: "Open Promo Studio" },
+    secondaryHref: "/studio/ai-lab",
+    secondaryLabel: { ko: "₩0 크레딧 보기", en: "View ₩0 credits" },
+    articleId: "ai-director",
+    sectionAnchor: "zero-billing-credits",
+    shortcut: "⌘K",
+    searchKeyword: "무료 크레딧",
+    highlights: [
+      { ko: "1080×1350 · 1920", en: "1080×1350 / 1920" },
+      { ko: "아틀리에 비주얼 연동", en: "Atelier visuals" },
+      { ko: "추가 과금 ₩0 차단", en: "₩0 billing guard" },
+    ],
+    checkLabel: { ko: "런칭 카드뉴스 4장과 무료 크레딧 활용 한도를 확인했어요", en: "Prepared 4 launch cards and confirmed ₩0 credit limits" },
+  },
+  {
+    id: "serial-publish",
+    stepNumber: "06",
+    domain: "collab",
+    title: { ko: "규격 분할 · 권리 검수 · 발행", en: "Slice, Rights BOM & Publish" },
+    summary: {
+      ko: "연재처별 가로 폭·세로 1280px 안전 분할과 Rights BOM 상업 이용 권리를 확인한 뒤 최종 출고해요.",
+      en: "Run platform gutter slicing and Rights BOM commercial license clearance before final publish.",
+    },
+    primaryHref: "/studio/publish",
+    primaryLabel: { ko: "연재 발행 열기", en: "Open Publish" },
+    articleId: "export",
+    sectionAnchor: "platform-slicer-rights-bom",
+    shortcut: "Ctrl/⌘+0",
+    searchKeyword: "Rights BOM",
+    highlights: [
+      { ko: "네이버·카카오·글로벌", en: "Platform slicer" },
+      { ko: "Rights BOM 0건 통과", en: "Rights BOM clear" },
+      { ko: "OPFS 원본 분리 보관", en: "OPFS master backup" },
+    ],
+    checkLabel: { ko: "편집 원본 백업, 슬라이서 규격, Rights BOM 권리를 통과했어요", en: "Backed up master file, checked slices, and cleared Rights BOM" },
+  },
+]);

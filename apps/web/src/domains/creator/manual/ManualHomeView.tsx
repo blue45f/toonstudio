@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { ManualCategoryIcon } from "./ManualCategoryIcon";
-import { ManualCrossToolTranslator } from "./ManualInteractiveWorkbench";
+import { ManualCrossToolTranslator, ManualSixStageCompass } from "./ManualInteractiveWorkbench";
 import { ManualPipelineCompassSection } from "./ManualPipelineCompassSection";
 import { ManualRolePlaybookAndXray } from "./ManualRolePlaybookAndXray";
 import { MANUAL_CROSS_TOOL_CONCEPTS, preserveManualReturnQuery } from "./manual-workbench-model";
@@ -170,6 +170,12 @@ export function ManualHomeView({
           })}
         </ol>
       </section>
+
+      <ManualSixStageCompass
+        currentSearch={currentSearch}
+        onNavigate={onNavigate}
+        onApplySearchKeyword={onPickQuery}
+      />
 
       <ManualPipelineCompassSection onNavigate={onNavigate} currentSearch={currentSearch} />
 

@@ -122,6 +122,9 @@ export const MANUAL_ARTICLE_SCREENS: Readonly<Record<string, ManualArticleScreen
 
 /** 섹션 단위 바로가기. 문서 머리말의 작업 공간 버튼보다 더 구체적인 화면이 있을 때만 둔다. */
 export const MANUAL_SECTION_TOOLS: Readonly<Record<string, Readonly<Record<string, ManualSectionTool>>>> = {
+  "episode-flow": {
+    "six-stage-serial-route": { href: "/create", label: { ko: "6단계 1번 · 기획·콘티 시작", en: "Stage 1 · Start story & boards" } },
+  },
   "getting-started": {
     "beginner-four-step": { href: "/create", label: { ko: "장르 프리셋으로 시작", en: "Start with genre presets" } },
     "first-panel": { href: "/studio/new", label: { ko: "새 작품 만들기", en: "Start a new work" } },
@@ -130,12 +133,31 @@ export const MANUAL_SECTION_TOOLS: Readonly<Record<string, Readonly<Record<strin
     "smartwatch-companion": { href: "/watch", label: { ko: "스마트워치 컴패니언 열기", en: "Open smartwatch companion" } },
     "device-gpu-hub": { href: "/devices", label: { ko: "내 PC GPU·보조 기기 허브 열기", en: "Open GPU & device hub" } },
   },
+  brushes: {
+    "wasm64-webgpu-engine": { href: "/studio", label: { ko: "WASM64·WebGPU 캔버스 열기", en: "Open WASM64 & WebGPU canvas" } },
+    "twelve-physical-media": { href: "/studio/brushes", label: { ko: "12대 물리 브러시 서랍 열기", en: "Open 12 physical brush media" } },
+  },
+  "selection-fill": {
+    "gap-drop-lasso-oriented-box": { href: "/studio", label: { ko: "채우기·올가미·정렬 변형 열기", en: "Open fill & oriented transform" } },
+  },
+  layers: {
+    "layer-workflow-boosters": { href: "/studio", label: { ko: "레이어 솔로·휴지통 복구 열기", en: "Open layer solo & recovery" } },
+  },
+  filters: {
+    "optical-and-nondestructive": { href: "/studio", label: { ko: "비파괴 광학 필터 열기", en: "Open non-destructive optical FX" } },
+  },
   "character-3d": {
     setup: { href: "/studio/assets/characters/new", label: { ko: "새 3D 캐릭터 만들기", en: "Create a 3D character" } },
     pose: { href: "/studio/poser", label: { ko: "포즈 스튜디오 열기", en: "Open Pose Studio" } },
+    "tactile-ik-head-hand-pose": { href: "/studio/poser", label: { ko: "IK 핀·얼굴 가이드·다중 손 열기", en: "Open IK Pin & face guide poser" } },
+  },
+  "background-3d": {
+    "unified-stage-and-24-props": { href: "/studio/bg3d", label: { ko: "통합 3D 무대·24종 소품 열기", en: "Open unified 3D stage & props" } },
   },
   "ai-director": {
     what: { href: "/studio/generate", label: { ko: "생성 실험실 열기", en: "Open the generative lab" } },
+    "style-habit-tone-automation": { href: "/studio", label: { ko: "화풍 DNA·코파일럿 팝오버 열기", en: "Open style DNA & copilot" } },
+    "zero-billing-credits": { href: "/studio/ai-lab", label: { ko: "₩0 무료 크레딧·AI 설정 확인", en: "Check ₩0 free AI credits" } },
     "ask-luna": { href: "/studio/ai-lab#ai-director", label: { ko: "루나에게 바로 묻기", en: "Ask Luna now" } },
     conditions: { href: "/settings/ai", label: { ko: "AI 설정 열기", en: "Open AI settings" } },
   },
@@ -146,7 +168,7 @@ export const MANUAL_SECTION_TOOLS: Readonly<Record<string, Readonly<Record<strin
     "cli-mcp-plugins": { href: "/integrations", label: { ko: "MCP·CLI·플러그인 연동 열기", en: "Open MCP, CLI & plugins" } },
   },
   lettering: {
-    "ocr-localize": { href: "/studio/comic", label: { ko: "웹툰 식자·말풍선 공간 열기", en: "Open webtoon lettering workspace" } },
+    "ocr-localize": { href: "/studio/motion-webtoon", label: { ko: "모션·15초 더빙 미리듣기 열기", en: "Open motion & 15s dub preview" } },
   },
   export: {
     "platform-slicer-rights-bom": { href: "/studio/publish", label: { ko: "규격·권리 검수 열기", en: "Open preflight & rights check" } },

@@ -7,6 +7,7 @@
  */
 
 import {
+  BookOpen,
   Bug,
   Command,
   Copy,
@@ -343,7 +344,7 @@ function TerminologyPanel() {
   return (
     <div className="space-y-3 text-sm text-fg">
       <Callout tone="info">
-        카탈로그에 등록된 다른 앱 용어 별칭은 <b>{total}건</b>이에요. F1
+        카탈로그에 등록된 다른 앱 용어 별칭은 <b className="tabular-nums">{total}건</b>이에요. F1
         통합 검색도 같은 색인을 써요. 여기서는 훑어보고, 검색창에서는 바로 찾을 수 있어요.
       </Callout>
       <label className="block">
@@ -497,10 +498,8 @@ function RecoveryPanel() {
           </div>
           <div className="flex gap-3 px-2.5 py-1.5">
             <dt className="w-36 shrink-0 text-xs text-fg-3">체크포인트</dt>
-            <dd className="min-w-0 flex-1 text-xs text-fg">
-              {checkpointCount === null
-                ? "확인 못 함"
-                : `${checkpointCount}건 (문서당 최대 10개 보관)`}
+            <dd className="min-w-0 flex-1 text-xs tabular-nums text-fg">
+              {checkpointCount === null ? "확인 못 함" : `${checkpointCount}건 (문서당 최대 10개 보관)`}
             </dd>
           </div>
           <div className="flex gap-3 px-2.5 py-1.5">
@@ -548,7 +547,7 @@ function RecoveryPanel() {
                   setReclaiming(true);
                   void reclaimStudioStorage().finally(() => setReclaiming(false));
                 }}
-                className="mt-1.5 inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line bg-panel px-2.5 text-xs text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60"
+                className="mt-1.5 inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60"
               >
                 <RefreshCw size={13} aria-hidden />
                 {reclaiming ? "회수하는 중…" : "지금 공간 회수"}
@@ -602,21 +601,16 @@ function LicensePanel() {
             ))}
           </dl>
           <details className="rounded-lg border border-line bg-card">
-            <summary className="cursor-pointer px-2.5 py-1.5 text-xs text-fg">
+            <summary className="flex min-h-11 cursor-pointer items-center px-3 py-2 text-xs tabular-nums text-fg">
               전체 고지 원문 보기 ({notice.text.length.toLocaleString("ko-KR")}자)
             </summary>
             <pre className="max-h-[40vh] overflow-auto whitespace-pre-wrap break-words border-t border-line px-2.5 py-2 text-xs leading-relaxed text-fg-3">
               {notice.text}
             </pre>
           </details>
-          <a
-            href={notice.url}
-            download
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line bg-panel px-2.5 text-xs text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          >
-            <Download size={13} aria-hidden />
-            고지 파일 내려받기
-          </a>
+            <a href={notice.url} download className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+              <Download size={13} aria-hidden />고지 파일 내려받기
+            </a>
         </>
       )}
 
@@ -734,38 +728,23 @@ function BugReportPanel({
       ) : (
         <>
           <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => copy("markdown")}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line bg-panel px-2.5 text-xs text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-              <Copy size={13} aria-hidden />
-              마크다운 복사
+            <button type="button" onClick={() => copy("markdown")} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+              <Copy size={13} aria-hidden />마크다운 복사
             </button>
-            <button
-              type="button"
-              onClick={() => copy("json")}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line bg-panel px-2.5 text-xs text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-              <Copy size={13} aria-hidden />
-              JSON 복사
+            <button type="button" onClick={() => copy("json")} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+              <Copy size={13} aria-hidden />JSON 복사
             </button>
-            <button
-              type="button"
-              onClick={download}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line bg-panel px-2.5 text-xs text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-              <Download size={13} aria-hidden />
-              파일로 저장
+            <button type="button" onClick={download} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+              <Download size={13} aria-hidden />파일로 저장
             </button>
-            <span role="status" aria-live="polite" className="self-center text-xs text-fg-3">
+            <span role="status" aria-live="polite" className="self-center text-xs tabular-nums text-fg-3">
               {copied === null
                 ? frozenStatus3Text("studio.frozenStatus3.help.bugReportSummary", { errors: packaged.errors.length, measured: packaged.diagnostics.measuredCount }, "오류 {errors}건 · 진단 {measured}항목 실측")
                 : frozenStatus3Text("studio.frozenStatus3.help.copiedToClipboard", "클립보드에 복사했어요.")}
             </span>
           </div>
           <details className="rounded-lg border border-line bg-card">
-            <summary className="cursor-pointer px-2.5 py-1.5 text-xs text-fg">
+            <summary className="flex min-h-11 cursor-pointer items-center px-3 py-2 text-xs text-fg">
               보낼 내용 미리 보기
             </summary>
             <pre className="max-h-[40vh] overflow-auto whitespace-pre-wrap break-words border-t border-line px-2.5 py-2 text-xs leading-relaxed text-fg-3">
@@ -824,28 +803,21 @@ export function StudioHelpCenterDialog({
         aria-labelledby={titleId}
         tabIndex={-1}
         data-testid="studio-help-center"
-        className="flex max-h-full w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-2xl outline-none"
+        className="flex max-h-full w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-2xl outline-none [word-break:keep-all]"
       >
         <div className="flex items-center gap-2 border-b border-line px-3 py-2">
           <h2 id={titleId} className="min-w-0 flex-1 truncate text-sm font-semibold text-fg">
             도움말 · {PANEL_TITLE[section]}
           </h2>
+          <a href="/studio/manual" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+            <BookOpen size={13} aria-hidden />매뉴얼 열기
+          </a>
           {diagnosticsActive ? (
-            <button
-              type="button"
-              onClick={diagnostics.refresh}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-              <RefreshCw size={13} aria-hidden />
-              다시 측정
+            <button type="button" onClick={diagnostics.refresh} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+              <RefreshCw size={13} aria-hidden />다시 측정
             </button>
           ) : null}
-          <button
-            type="button"
-            onClick={onClose}
-            title="닫기 (Esc)"
-            className="flex size-9 shrink-0 items-center justify-center rounded-lg text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          >
+          <button type="button" onClick={onClose} title="닫기 (Esc)" className="flex size-11 min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
             <X size={16} aria-hidden />
             <span className="sr-only">도움말 닫기</span>
           </button>
@@ -865,7 +837,7 @@ export function StudioHelpCenterDialog({
                   type="button"
                   aria-current={id === section ? "page" : undefined}
                   onClick={() => onSectionChange(id)}
-                  className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg px-2.5 text-left text-xs transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                  className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-2.5 text-left text-xs transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                     id === section
                       ? "bg-raised text-fg"
                       : "text-fg-3 hover:bg-raised hover:text-fg"
@@ -900,37 +872,15 @@ export function StudioHelpCenterDialog({
                 ) : (
                   <>
                     <Callout tone="info">
-                      {new Date(diagnostics.report.collectedAt).toLocaleString("ko-KR")}{" "}
-                      기준 실측 {diagnostics.report.measuredCount}항목 · 확인 못 한
-                      항목 {diagnostics.report.unmeasuredCount}개. 확인 못 한 항목은
-                      추정하지 않고 그대로 둬요.
+                      <span className="tabular-nums">{new Date(diagnostics.report.collectedAt).toLocaleString("ko-KR")}</span> 기준 실측 <span className="tabular-nums">{diagnostics.report.measuredCount}</span>항목 · 확인 못 한 항목 <span className="tabular-nums">{diagnostics.report.unmeasuredCount}</span>개. 확인 못 한 항목은 추정하지 않고 그대로 둬요.
                     </Callout>
                     <div className="flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        disabled={diagnostics.adapterBusy}
-                        onClick={diagnostics.probeAdapter}
-                        className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60"
-                      >
+                      <button type="button" disabled={diagnostics.adapterBusy} onClick={diagnostics.probeAdapter} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60">
                         <Stethoscope size={13} aria-hidden />
-                        {diagnostics.adapterBusy
-                          ? "어댑터 조회 중…"
-                          : "GPU 어댑터 신원 조회(약 4MB 내려받음)"}
+                        {diagnostics.adapterBusy ? "어댑터 조회 중…" : "GPU 어댑터 신원 조회(약 4MB 내려받음)"}
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const text = formatStudioDiagnosticsText(
-                            diagnostics.report as StudioDiagnosticsReport,
-                          );
-                          // 같은 파일 697행이 이미 .catch 를 단 형태로 쓴다. 여기만 빠져 있어
-                          // 인앱 WebView 의 NotAllowedError 가 unhandled rejection 으로 샜다.
-                          void copyStudioText(text);
-                        }}
-                        className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                      >
-                        <Copy size={13} aria-hidden />
-                        진단 복사
+                      <button type="button" onClick={() => { void copyStudioText(formatStudioDiagnosticsText(diagnostics.report as StudioDiagnosticsReport)); }} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                        <Copy size={13} aria-hidden />진단 복사
                       </button>
                     </div>
                     <DiagnosticsReportView report={diagnostics.report} />

@@ -279,6 +279,22 @@ export function StudioManualPage() {
                     <button key={suggestion} type="button" className="fx-press" aria-pressed={query === suggestion} onClick={() => pickQuery(suggestion)}>{suggestion}</button>
                   ))}
                 </div>
+                {!searching ? (
+                  <nav className="manual-quick-jumps manual-no-print" aria-label={bt("핵심 섹션·단축키 바로가기", "Quick jumps to workflows & shortcuts")}>
+                    <a href="#manual-serial-compass" className="manual-jump-pill">
+                      {bt("6단계 연재 동선", "6-stage flow")}
+                    </a>
+                    <a href="#manual-pipeline-title" className="manual-jump-pill">
+                      {bt("5단계 공정 체크", "5-stage checks")}
+                    </a>
+                    <Link to={preserveManualReturnQuery("/studio/manual/shortcuts#shortcut-table", location.search)} onClick={navigateDocument} className="manual-jump-pill">
+                      {bt("단축키 표 (14종)", "Shortcuts (14)")}
+                    </Link>
+                    <Link to={preserveManualReturnQuery("/studio/manual/ai-director#zero-billing-credits", location.search)} onClick={navigateDocument} className="manual-jump-pill">
+                      {bt("₩0 무료 크레딧 활용", "₩0 free credits")}
+                    </Link>
+                  </nav>
+                ) : null}
                 {!language.startsWith("ko") ? (
                   <p className="manual-language-note">{bt("매뉴얼 본문은 아직 한국어로만 볼 수 있어요.","Article text is currently available in Korean.")}</p>
                 ) : null}

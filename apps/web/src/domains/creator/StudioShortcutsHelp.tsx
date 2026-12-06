@@ -1,7 +1,7 @@
 // 창작 스튜디오 키보드 단축키 도움말 — "?" 키 또는 단축키 버튼으로 토글.
 // StudioPage 내부 상태에 의존하지 않는 자체완결 모달(open/onClose만 받음).
 // optional `shortcuts` prop이 있으면 커스터마이즈된 코드를 formatStudioShortcutChord로 표시.
-import { Hand, MousePointer2, RotateCcw, Search, X } from "lucide-react";
+import { BookOpen, Hand, MousePointer2, RotateCcw, Search, X } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -356,6 +356,7 @@ export function StudioShortcutsHelp({
   const isKo = language.toLocaleLowerCase().startsWith("ko");
   const copy = isKo ? SHORTCUT_HELP_COPY.ko : SHORTCUT_HELP_COPY.en;
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedGroupKey, setSelectedGroupKey] = useState<string>("all");
   const [activePreset, setActivePreset] = useState<StudioShortcutPresetId>(() => readStoredStudioShortcutPreset());
   const [localShortcutsOverride, setLocalShortcutsOverride] =
     useState<Record<StudioShortcutActionId, string> | null>(null);
@@ -402,17 +403,19 @@ export function StudioShortcutsHelp({
   ).length;
   // 매칭 규칙은 통합 Command Search 와 같은 `studio-search-text` 를 쓴다.
   // 감사 §2.8 이 "네 검색창이 서로 다르게 판단한다"를 결함으로 셌다.
-  const visibleGroups = GROUPS.map((group) => ({
-    ...group,
-    rows: group.rows.filter((row) =>
-      studioSearchTextMatches(searchQuery, [
-        t(group.titleKey),
-        t(row.labelKey),
-        row.keysKey ? t(row.keysKey) : displayKeysForRow(row, effectiveShortcuts),
-        ...(row.searchAliases ?? []),
-      ]),
-    ),
-  })).filter((group) => group.rows.length > 0);
+  const visibleGroups = GROUPS.filter((group) => searching || selectedGroupKey === "all" || group.titleKey === selectedGroupKey)
+    .map((group) => ({
+      ...group,
+      rows: group.rows.filter((row) =>
+        studioSearchTextMatches(searchQuery, [
+          t(group.titleKey),
+          t(row.labelKey),
+          row.keysKey ? t(row.keysKey) : displayKeysForRow(row, effectiveShortcuts),
+          ...(row.searchAliases ?? []),
+        ]),
+      ),
+    }))
+    .filter((group) => group.rows.length > 0);
   const visibleShortcutCount = visibleGroups.reduce((count, group) => count + group.rows.length, 0);
 
   // 진짜 modal 계약: 포커스 진입·순환·복원, 배경 inert, 스크롤 잠금을 한 생명주기로 관리한다.
@@ -496,7 +499,7 @@ export function StudioShortcutsHelp({
       />
       <div
         ref={dialogRef}
-        className="relative z-10 flex max-h-[min(92dvh,46rem)] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-line bg-panel pb-[env(safe-area-inset-bottom)] shadow-xl sm:rounded-2xl sm:pb-0"
+        className="relative z-10 flex max-h-[min(92dvh,46rem)] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-line bg-panel pb-[env(safe-area-inset-bottom)] shadow-xl [word-break:keep-all] sm:rounded-2xl sm:pb-0"
         role="dialog"
         aria-modal="true"
         aria-labelledby="studio-shortcuts-title"
@@ -661,12 +664,66 @@ export function StudioShortcutsHelp({
           )}
 
           <section aria-labelledby="studio-shortcut-list-title" className={searching ? "" : "mt-4"}>
-            <div className="mb-2 flex items-center justify-between gap-3">
-              <h3 id="studio-shortcut-list-title" className="text-xs font-semibold text-fg-2">
-                {searching ? copy.result(visibleShortcutCount + matchingContextRuleCount) : copy.allShortcuts}
-              </h3>
-              <span className="text-xs text-fg-3">{copy.toggleHint}</span>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <h3 id="studio-shortcut-list-title" className="text-xs font-semibold text-fg-2">
+                  {searching ? copy.result(visibleShortcutCount + matchingContextRuleCount) : copy.allShortcuts}
+                </h3>
+                <span className="rounded-full border border-line bg-card px-2 py-0.5 font-mono text-xs font-semibold tabular-nums text-fg-3">
+                  {visibleShortcutCount}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <a
+                  href="/studio/manual/shortcuts#shortcut-table"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/50 hover:text-fg"
+                >
+                  <BookOpen className="size-3.5 text-accent" aria-hidden />
+                  {isKo ? "전체 매뉴얼 · 용어표" : "Full manual"}
+                </a>
+                <span className="text-xs text-fg-3">{copy.toggleHint}</span>
+              </div>
             </div>
+            {!searching ? (
+              <div
+                role="group"
+                aria-label={isKo ? "단축키 분류 바로가기" : "Filter shortcuts by group"}
+                className="mb-3 flex flex-wrap gap-1.5"
+              >
+                <button
+                  type="button"
+                  aria-pressed={selectedGroupKey === "all"}
+                  onClick={() => setSelectedGroupKey("all")}
+                  className={`inline-flex min-h-11 items-center rounded-xl border px-3 text-xs font-semibold transition-colors ${
+                    selectedGroupKey === "all"
+                      ? "border-accent bg-accent-soft text-accent"
+                      : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg"
+                  }`}
+                >
+                  {isKo ? "전체" : "All"}
+                </button>
+                {GROUPS.map((group) => {
+                  const active = selectedGroupKey === group.titleKey;
+                  return (
+                    <button
+                      key={group.titleKey}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setSelectedGroupKey(group.titleKey)}
+                      className={`inline-flex min-h-11 items-center rounded-xl border px-3 text-xs font-semibold transition-colors ${
+                        active
+                          ? "border-accent bg-accent-soft text-accent"
+                          : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg"
+                      }`}
+                    >
+                      {t(group.titleKey)}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
           {visibleGroups.length > 0 ? (
             <div className="grid gap-3 sm:grid-cols-2">
           {visibleGroups.map((g) => (
