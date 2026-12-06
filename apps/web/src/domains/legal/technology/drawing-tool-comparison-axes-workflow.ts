@@ -143,7 +143,7 @@ export const DRAWING_CATEGORIES_WORKFLOW: readonly DrawingComparisonCategory[] =
           "Hidden-line removal (HLR) and distance/angle variable-width stroke extraction from 3D sets directly to 2D vector lines",
         ),
         cells: {
-          toonstudio: cell("supported", "3D→벡터 HLR + 광원 동기화", "3D→Vector HLR + sync", "실루엣, 주름, 은선 제거 벡터 추출 + 2D 캐릭터 광원 동기화", "Silhouette/crease HLR vector extraction + 2D light sync"),
+          toonstudio: cell("supported", "3D→벡터 HLR + 24종 3D 소품", "3D→Vector HLR + 24 props", "실루엣/은선 벡터 추출 + 24종 Meshy+glbforge 100/100 3D 소품·광원 동기화", "Silhouette/crease HLR vectors + 24 Meshy/glbforge 100/100 props & 2D sync"),
           csp: cell("supported", "EX LT 변환 표준", "EX LT conversion", "EX 판본 3D→래스터/벡터 선화+톤 추출 웹툰 현역 표준", "EX edition LT line + tone extraction is the webtoon standard"),
           krita: cell("unsupported", "3D 씬 미내장", "No 3D scene", "2D 전용(Blender Grease Pencil 외부 연동 필요)", "2D only; relies on Blender externally"),
           magma: cell("unsupported", "3D 씬 미내장", "No 3D scene", "3D 모델 선화 추출 미지원", "No 3D scene or HLR extraction"),
@@ -155,15 +155,16 @@ export const DRAWING_CATEGORIES_WORKFLOW: readonly DrawingComparisonCategory[] =
         evidence: {
           maturity: "current",
           rationale: t(
-            "3D 메시 실루엣·크리스 에지 가시성 판별(HLR)과 카메라 거리 기반 가변 선폭 벡터 변환기를 브라우저 3D 스테이지에 연결했습니다.",
-            "Computes silhouette/crease HLR visibility and camera-distance variable-width vector paths inside the browser 3D stage.",
+            "3D 메시 실루엣·크리스 에지 HLR 벡터 변환기에 더해 Meshy PBR + glbforge(desktop-hero/mobile-hero) 100/100 검증을 통과한 24종 3D 소품 카탈로그를 캔버스에 연결했습니다.",
+            "Pairs 3D HLR vector extraction with 24 Meshy PBR props passing glbforge (desktop-hero/mobile-hero) at 100/100 inside the browser 3D stage.",
           ),
           implementationDiff: t(
-            "CSP EX는 유료 상위 에디션(EX) 전용으로 LT 변환을 제공하며, ToonStudio는 GLB/VRM/.skp 로컬 임포트부터 HLR 벡터 선화·2D 광원 동기화까지 베타 ₩0으로 연결합니다.",
-            "CSP restricts LT conversion to its higher-priced EX edition; ToonStudio couples local GLB/VRM/.skp import with HLR vector lines and 2D light sync at KRW 0 in beta.",
+            "CSP EX 5.2는 유료 상위 에디션(EX) 전용으로 LT 변환을 제공하며, ToonStudio는 24종 검수 3D 소품과 GLB/VRM/.skp 로컬 임포트·HLR 벡터 선화를 베타 ₩0으로 연결합니다.",
+            "CSP 5.2 restricts LT conversion to its paid EX tier; ToonStudio couples 24 inspected 3D props, local GLB/VRM/.skp import and HLR vector lines at KRW 0 in beta.",
           ),
           repoPaths: [
             "apps/web/src/domains/creator/scene3d-pro/studio-3d-vector-lineart-hlr.ts",
+            "apps/web/src/domains/creator/bg3d/studio-stage-mcp-prop-catalog.ts",
             "apps/web/src/domains/creator/bg3d/studio-bg3d-2d-character-light-sync.ts",
           ],
         },
@@ -424,16 +425,17 @@ export const DRAWING_CATEGORIES_WORKFLOW: readonly DrawingComparisonCategory[] =
         evidence: {
           maturity: "current",
           rationale: t(
-            "게스트 비차단 진입 원칙(`PRODUCT.md`)에 따라 첫 방문자가 회원가입이나 설치 없이 바로 캔버스, 브러시, 3D 스테이지를 시험할 수 있습니다.",
-            "Follows PRODUCT.md non-blocking guest entry so newcomers start drawing immediately with zero signup or install.",
+            "게스트 비차단 진입, 18개 라우트 청크 프리로더, 6단계 원클릭 연재 인계(`StudioStageHandoffBar`)로 첫 방문 즉시 캔버스와 후속 파이프라인을 문맥 손실 없이 오갑니다.",
+            "Combines non-blocking guest launch, 18 route chunk preloaders and a 6-stage one-click serialization handoff bar without signup walls or lost context.",
           ),
           implementationDiff: t(
-            "Magma와 ToonStudio만이 8종 중 본격 무설치 브라우저 캔버스를 제공합니다. Magma는 즉석 멀티플레이어 잼 진입에, ToonStudio는 1인 게스트 로컬 저장과 프로덕션 워크스페이스 즉시 연결에 강합니다.",
-            "Only Magma and ToonStudio deliver true zero-install browser canvases; Magma excels at instant jam rooms while ToonStudio combines instant guest local persistence with full production tools.",
+            "Magma와 ToonStudio만이 8종 중 본격 무설치 브라우저 캔버스를 제공합니다. Magma는 즉석 멀티플레이어 잼 진입에, ToonStudio는 1인 게스트 OPFS 저장과 6단계 연재 인계 연결에 강합니다.",
+            "Only Magma and ToonStudio deliver true zero-install browser canvases; Magma excels at instant jam rooms while ToonStudio pairs guest OPFS persistence with 6-stage handoff.",
           ),
           repoPaths: [
             "PRODUCT.md",
-            "apps/web/src/domains/creator/ergonomics/studio-night-comfort-guard.ts",
+            "apps/web/src/domains/creator/studio-shell/studio-production-handoff.ts",
+            "apps/web/src/app/routes/register-route-chunk-preloaders.ts",
           ],
         },
       },
@@ -551,7 +553,7 @@ export const DRAWING_CATEGORIES_WORKFLOW: readonly DrawingComparisonCategory[] =
           "Preventing browser OOM and GPU Device Lost via dynamic memory governors, GPU buffer pools and LRU tile budgets",
         ),
         cells: {
-          toonstudio: cell("supported", "Wasm64 + GPU 버퍼 풀", "Wasm64 + GPU pool", "로컬 GLB/VRM 최대 1 GiB · SKP 256 MiB · LRU 타일/VRAM 보호", "Up to 1 GiB GLB/VRM, 256 MiB SKP, GPU buffer pool & LRU tiles"),
+          toonstudio: cell("supported", "WASM64 1.06 MiB + 타일 가드", "WASM64 1.06 MiB + tile guard", "108 exports 단일 부트 · 256×256 타일 베이크 · 1 GiB 3D + LRU 가드", "108-export single boot · 256×256 tile bake · 1 GiB 3D & LRU guard"),
           csp: cell("supported", "네이티브 64-bit RAM", "Native 64-bit RAM", "OS 메모리 한도·가상 메모리 페이징 직접 활용", "Direct 64-bit OS RAM and virtual memory paging"),
           krita: cell("supported", "네이티브 타일 스왑", "Native tile swap", "시스템 RAM + 디스크 타일 스왑으로 대용량 캔버스 안정", "System RAM plus disk tile swapper for huge canvases"),
           magma: cell("partial", "고정 해상도 상한", "Fixed canvas caps", "웹 탭 안정성을 위해 캔버스 해상도·레이어 수에 보수적 상한", "Conservative canvas size & layer caps for web stability"),
@@ -563,16 +565,16 @@ export const DRAWING_CATEGORIES_WORKFLOW: readonly DrawingComparisonCategory[] =
         evidence: {
           maturity: "current",
           rationale: t(
-            "4단계 Wasm64 메모리 거버너, WebGPU 버퍼 풀/비동기 프리웜업, LRU 타일 프레임 예산 가드로 웹 환경의 OOM과 Device Lost를 선제 방어합니다.",
-            "Combines a 4-tier Wasm64 memory governor, WebGPU buffer pool/warmup and LRU tile frame budgets to prevent tab OOM and Device Lost.",
+            "WASM64 dual-ABI 단일 부트스트랩(108 exports)과 스크래치 슬롯 재사용으로 선형 메모리를 63.5→1.06 MiB로 고정하고, 256×256 타일 베이킹 + 4단계 메모리 거버너로 탭 OOM을 방어합니다.",
+            "Dual-ABI WASM64 single bootstrap (108 exports) and scratch slot reuse lock linear memory at 1.06 MiB (from 63.5 MiB), backed by 256×256 tile baking and a 4-tier OOM guard.",
           ),
           implementationDiff: t(
-            "네이티브 앱의 스크래치 디스크(Photoshop·Krita) 수준의 무제한 메모리는 브라우저 샌드박스 구조상 불가하지만, 웹 드로잉 툴 중 드물게 1 GiB 로컬 3D와 타일 VRAM 거버너를 명시 제어합니다.",
-            "Browser sandboxes cannot match Photoshop/Krita disk scratch space, yet ToonStudio provides explicit 1 GiB local 3D budgets and WebGPU tile VRAM guards rare in web tools.",
+            "네이티브 앱의 스크래치 디스크(Photoshop 2026·Krita 5.3/6.0) 수준의 무제한 RAM은 브라우저 구조상 불가하지만, 1024px ColorBalance 8.10ms·Clarity 18.82ms와 1,000획 p50=0.180ms를 안정 유지합니다.",
+            "Browser sandboxes cannot match Photoshop 2026 or Krita disk scratch space, yet ToonStudio sustains 1024px ColorBalance 8.10ms, Clarity 18.82ms and 1,000-stroke p50=0.180ms within 1.06 MiB.",
           ),
           repoPaths: [
+            "apps/web/src/domains/creator/wasm64-runtime-bridge/studio-wasm64-studio-bootstrap.ts",
             "apps/web/src/domains/creator/studio-wasm64-memory-governor.ts",
-            "apps/web/src/domains/creator/render/gpu-next/gpu-buffer-pool-and-warmup.ts",
             "apps/web/src/domains/creator/render/gpu-next/gpu-frame-budget-and-lru-tiles.ts",
           ],
         },

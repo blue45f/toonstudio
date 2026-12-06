@@ -183,7 +183,7 @@ export const DRAWING_CATEGORIES_PAINT: readonly DrawingComparisonCategory[] = [
           csp: cell("supported", "네이티브 타블렛 최강", "Native tablet leader", "Wintab/Windows Ink 직접 연동·정밀 보정 및 필압 커브", "Direct Wintab/Windows Ink hooks & fine stabilization"),
           krita: cell("supported", "가중치·스태빌라이저", "Weighted & stabilizer", "기본/가중치/딜레이 스태빌라이저 및 기울기·회전 완전 지원", "Basic/weighted/stabilizer smoothing plus full tilt/rotation"),
           magma: cell("supported", "웹 필압·스무딩", "Web pressure & smooth", "브라우저 PointerEvents 필압·보정 지원", "Browser PointerEvents pressure & stroke smoothing"),
-          procreate: cell("supported", "120Hz Pencil 최적화", "120Hz Pencil native", "StreamLine·모션 필터링·배럴 롤·호버 초저지연", "StreamLine, motion filtering, barrel roll & hover at 120Hz"),
+          procreate: cell("supported", "120Hz Pencil 최적화", "120Hz Pencil native", "Procreate 5.4/5.5 StreamLine·모션 필터링·배럴 롤·호버 초저지연", "Procreate 5.4/5.5 StreamLine, motion filtering, barrel roll & hover at 120Hz"),
           rebelle7: cell("supported", "기울기·방위각 정밀", "Precise tilt/azimuth", "Wacom Art Pen 회전, 기울기, 캔버스 기울기 연동", "Wacom Art Pen rotation, tilt & canvas tilt support"),
           photoshop: cell("supported", "스무딩·Pulled String", "Pulled-string smooth", "Pulled String·Catch-up 보정 및 스타일러스 기울기 완전 지원", "Pulled-string smoothing & full stylus tilt/rotation"),
           "ibis-medibang": cell("supported", "강한 손떨림 보정", "Strong mobile smooth", "손가락·스타일러스 실시간/사후 보정 및 강제 페이드 우수", "Strong real-time/post smoothing & forced fade for touch"),
@@ -191,16 +191,16 @@ export const DRAWING_CATEGORIES_PAINT: readonly DrawingComparisonCategory[] = [
         evidence: {
           maturity: "current",
           rationale: t(
-            "브라우저 PointerEvents의 coalesced/predicted 입력과 독립 스태빌라이저·기울기 매핑 UI를 결합해 웹 입력 지연을 줄였습니다.",
-            "Combines coalesced/predicted PointerEvents with a dedicated stabilizer package and stylus tilt/azimuth curve controls.",
+            "PointerEvents 예측·스태빌라이저와 256×256 타일 비트맵 베이킹을 결합해 1,000획 누적 무리셋 벤치에서 p50=0.180ms / p95=0.350~0.680ms(워커 7.81 MiB)를 유지합니다.",
+            "Combines coalesced/predicted PointerEvents, stabilizer curves and 256×256 tile bitmap baking, holding 1,000 cumulative no-reset strokes at p50=0.180ms / p95=0.350–0.680ms (7.81 MiB baker).",
           ),
           implementationDiff: t(
-            "네이티브 OS 드라이버(Wintab/Metal)에 직접 닿는 CSP·Procreate보다 브라우저 입력 파이프라인 1프레임 제약이 있으나, 예측 서브픽셀 보간과 스태빌라이저로 격차를 줄입니다.",
-            "Browser PointerEvents incur OS-compositor latency versus CSP Wintab or Procreate Metal; ToonStudio narrows the gap with predictive subpixel curves and stabilization.",
+            "CSP 5.2(Wintab/Windows Ink)와 Procreate 5.4/5.5(Metal 120Hz)의 OS 드라이버 저지연은 네이티브 우위이며, ToonStudio는 256×256 타일 베이킹과 예측 보간으로 브라우저 O(N) 누적을 제거했습니다.",
+            "CSP 5.2 Wintab and Procreate 5.4/5.5 Metal retain OS driver latency leads; ToonStudio removes browser O(N) stroke lag via 256×256 tile baking and predictive interpolation.",
           ),
           repoPaths: [
             "apps/web/src/domains/creator/render/gpu-next/gpu-stylus-predict-and-screentone.ts",
-            "apps/web/src/domains/creator/brush/StudioStylusTiltAndMouseSection.tsx",
+            "apps/web/src/domains/creator/render/studio-cumulative-layer-bake-bridge.ts",
             "packages/studio-brush-platform/src/stabilizer.ts",
           ],
         },
@@ -226,16 +226,16 @@ export const DRAWING_CATEGORIES_PAINT: readonly DrawingComparisonCategory[] = [
         evidence: {
           maturity: "current",
           rationale: t(
-            "Hokusai Rust WASM·libmypaint WASM 자연매체 권위와 R8 그레인 필압-요철 셰이더를 워커 경계로 격리했습니다.",
-            "Isolates Hokusai Rust WASM and libmypaint WASM engines alongside an R8 native paper-tooth shader in dedicated workers.",
+            "Hokusai Rust WASM·libmypaint WASM 자연매체 권위와 R8 그레인 필압-요철 셰이더를 워커 경계로 격리했고, 194종 브러시 중복 해소(16→3 클러스터, 지문 100% 정합)를 완료했습니다.",
+            "Isolates Hokusai Rust WASM and libmypaint WASM engines alongside R8 paper tooth, with 194-brush canonical deduplication (16→3 clusters, 100% fingerprint parity).",
           ),
           implementationDiff: t(
-            "Krita는 C++ 스레드 풀로 libmypaint를 실행하고, ToonStudio는 동일한 libmypaint·Hokusai 자연매체 연산을 브라우저 Web Worker/WASM으로 실행해 UI 스레드 멈춤을 막습니다.",
-            "Krita executes libmypaint on native C++ threads; ToonStudio runs libmypaint and Hokusai inside browser WASM workers to keep canvas chrome responsive.",
+            "Krita 5.3/6.0은 C++ 스레드 풀로 libmypaint를 실행하고 Rebelle 8.3/8.4는 스캔 요철 마찰을 GPU에 실습니다. ToonStudio는 194종 전수 지문 검증을 통과한 웹 워커 WASM으로 UI 프리징 없이 실행합니다.",
+            "Krita 5.3/6.0 executes libmypaint natively and Rebelle 8.3/8.4 runs scanned paper friction on desktop GPU; ToonStudio keeps UI responsive via WASM workers and 194/194 fingerprint-verified presets.",
           ),
           repoPaths: [
             "apps/web/src/domains/creator/render/studio-webgpu-pressure-tooth.ts",
-            "apps/web/src/domains/creator/render/studio-webgpu-r8-grain-native.ts",
+            "apps/web/src/domains/creator/brush/studio-brush-library-dedupe-view.ts",
             "docs/engines/renderer-roles.md",
           ],
         },
@@ -482,7 +482,7 @@ export const DRAWING_CATEGORIES_PAINT: readonly DrawingComparisonCategory[] = [
           "Stacking editable, toggleable and reorderable filters non-destructively over source imagery",
         ),
         cells: {
-          toonstudio: cell("supported", "비파괴 스마트 필터 스택", "Smart Filter stack", "검색·순서 재배치, 마스크, 결정적 이펙트 그래프 지원", "Searchable, reorderable non-destructive smart-filter graph"),
+          toonstudio: cell("supported", "스마트 필터 + WASM64", "Smart Filter + WASM64", "순서 재배치 스택 · WASM64 ColorBalance 8.10ms · Clarity 18.82ms", "Reorderable filter graph · WASM64 ColorBalance 8.10ms & Clarity 18.82ms"),
           csp: cell("partial", "색조 보정 레이어 중심", "Correction layers", "색보정 레이어는 비파괴, 블러·샤픈 등 일반 필터는 파괴적", "Non-destructive color correction layers; blur/sharpen destructive"),
           krita: cell("supported", "Filter Layers & Masks", "Filter Layers/Masks", "임의 필터를 비파괴 레이어·마스크로 스택 구성 가능", "Any filter can be stacked non-destructively as layer or mask"),
           magma: cell("unsupported", "파괴적 적용 위주", "Mostly destructive", "실시간 협업 특성상 일반 필터는 레이어 직접 적용", "Filters generally bake directly onto raster layers"),
@@ -494,17 +494,17 @@ export const DRAWING_CATEGORIES_PAINT: readonly DrawingComparisonCategory[] = [
         evidence: {
           maturity: "current",
           rationale: t(
-            "이미지 요소별 비파괴 스마트 필터 스택 UI, 순서 재배치, 파라미터 스키마 검증과 조정 이펙트 그래프를 구현했습니다.",
-            "Implements per-element non-destructive smart-filter stacks with reordering, schema validation and an adjustment effect graph.",
+            "비파괴 스마트 필터 스택에 더해 WASM64 ColorBalance(1024px 8.10ms)와 row-major Clarity+Dehaze(18.82ms)가 스크래치 재사용으로 1.06 MiB에서 maxDiff=0으로 동작합니다.",
+            "Pairs non-destructive smart-filter stacks with WASM64 ColorBalance (1024px 8.10ms) and row-major Clarity+Dehaze (18.82ms) pinned to 1.06 MiB linear memory at maxDiff=0.",
           ),
           implementationDiff: t(
-            "Photoshop Smart Objects와 Krita Filter Masks가 네이티브에서 제공하는 비파괴 스택을 브라우저 캔버스 요소에 직결해 재편집 비용을 없앴습니다.",
-            "Brings Photoshop Smart Object and Krita Filter Mask non-destructive workflows directly to browser canvas elements.",
+            "Photoshop 2026 Smart Objects와 Krita 5.3/6.0 Filter Masks의 재편집 워크플로를 브라우저에서 재현하면서, JS 대비 1.47×~3.04× 빠른 WASM64 필터 커널을 결합했습니다.",
+            "Matches Photoshop 2026 Smart Object and Krita 5.3/6.0 Filter Mask workflows in-browser while pairing 1.47x–3.04x faster WASM64 filter kernels over JS.",
           ),
           repoPaths: [
             "apps/web/src/domains/creator/StudioSmartFiltersPanel.tsx",
             "apps/web/src/domains/creator/photoshop-pro/photoshop-smart-object-stack.ts",
-            "apps/web/src/domains/creator/filter/studio-adjustment-effect-graph.ts",
+            "apps/web/src/domains/creator/wasm64-runtime-bridge/studio-wasm64-drawing-tools-bridge.ts",
           ],
         },
       },

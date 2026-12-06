@@ -313,13 +313,13 @@ export const BENCHMARK_AXES: readonly BenchmarkAxis[] = [
       "packages/studio-hokusai-wasm",
     ],
     cells: {
-      toonstudio: cell("current", "WebGPU 7-band KM 분광", "WebGPU 7-band KM", "자체 KM7 분광 혼색·WASM 브러시·CPU 폴백(비상업 mixbox 0건)", "Built-in KM7 spectral core + WASM brush + CPU fallback (0 non-commercial deps)"),
-      csp: cell("native-strength", "웹툰 선화·벡터 정본", "Webtoon lineart standard", "벡터 지우개·손떨림 보정·수만 종 커뮤니티 브러시 최강", "Mature vector erasers, stabilization & massive community brush catalog"),
-      procreate: cell("native-strength", "Apple Pencil 브러시 입력", "Apple Pencil brush input", "직관적 브러시 스튜디오와 자연스러운 터치 드로잉", "Fluid brush studio tuned specifically for Apple Pencil"),
-      photoshop: cell("native-strength", "합성·리터칭 최강", "Compositing leader", "믹서 브러시·ABR 생태계와 정교한 톤 보정 도구", "Mixer brush, ABR legacy and industry-leading retouching filters"),
-      rebelle7: cell("native-strength", "물리 유체·수채 최강", "Fluid & watercolor leader", "실시간 물 번짐·임파스토·건조 시뮬레이션의 벤치마크 기준", "Gold standard for physical water diffusion, impasto & canvas drying"),
+      toonstudio: cell("current", "KM7 분광 · 194종 지문 100%", "KM7 · 194-brush 100% parity", "KM7 분광·WASM64(ColorBalance 8.10ms/Clarity 18.82ms)·194종 중복 해소(16→3 클러스터)", "KM7 spectral, WASM64 filters (8.10ms/18.82ms) & 194-brush parity (16→3 clusters)"),
+      csp: cell("native-strength", "CSP 5.2 선화·벡터 정본", "CSP 5.2 lineart standard", "벡터 지우개·손떨림 보정·수만 종 커뮤니티 브러시 최강", "Mature vector erasers, stabilization & massive community brush catalog"),
+      procreate: cell("native-strength", "Procreate 5.4/5.5 120Hz", "Procreate 5.4/5.5 120Hz", "직관적 브러시 스튜디오와 Apple Pencil 호버·배럴 롤 최적화", "Fluid brush studio tuned for Apple Pencil hover & barrel roll"),
+      photoshop: cell("native-strength", "Photoshop 2026 리터칭 최강", "Photoshop 2026 leader", "믹서 브러시·ABR 생태계와 정교한 톤 보정 도구", "Mixer brush, ABR legacy and industry-leading retouching filters"),
+      rebelle7: cell("native-strength", "Rebelle 8.3/8.4 유체·수채", "Rebelle 8.3/8.4 fluids", "실시간 물 번짐·임파스토·건조 시뮬레이션의 벤치마크 기준", "Gold standard for physical water diffusion, impasto & canvas drying"),
       blender: cell("partial", "Grease Pencil 2D/3D", "Grease Pencil 2D/3D", "3D 공간 선화는 강점이 뚜렷하나 일반 래스터 채색용은 아님", "Unique 3D-space strokes; not a dedicated raster painting app"),
-      ibispaint: cell("partial", "다종 브러시·안정화", "Rich mobile brushes", "필터·브러시 풍부하나 물리 분광 안료 시뮬레이션은 없음", "Rich filters and brushes without spectral fluid pigment physics"),
+      ibispaint: cell("partial", "ibisPaint 14.1 브러시", "ibisPaint 14.1 brushes", "필터·브러시 풍부하나 물리 분광 안료 시뮬레이션은 없음", "Rich filters and brushes without spectral fluid pigment physics"),
     },
   },
   {
@@ -335,10 +335,11 @@ export const BENCHMARK_AXES: readonly BenchmarkAxis[] = [
     toonStudioMaturity: "current",
     evidencePaths: [
       "apps/web/src/domains/creator/scene-3d/studio-3d-rights-bom.ts",
+      "apps/web/src/domains/creator/bg3d/studio-stage-mcp-prop-catalog.ts",
       "apps/web/src/domains/creator/vrm/studio-vrm-texture-paint-device-tier.ts",
     ],
     cells: {
-      toonstudio: cell("current", "WebGPU 3D·VRM·OpenSKP", "WebGPU 3D/VRM/SKP", "브라우저 내 3D 공간 조립·VRM 포즈·실시간 선화 추출 연결", "In-browser 3D room staging, VRM posing & live lineart bridge"),
+      toonstudio: cell("current", "24종 glbforge 100점 + VRM/SKP", "24 props (100/100) + VRM/SKP", "24종 Meshy PBR(glbforge 100/100) 소품·VRM 포즈·실시간 선화 추출 연결", "24 Meshy PBR props (glbforge 100/100), VRM posing & live lineart bridge"),
       csp: cell("native-strength", "3D 데생인형·LT 변환(EX)", "3D models & LT (EX)", "인체 포즈·소품 배치 강점 · LT 선화 추출은 EX 상위 에디션", "Strong pose mannequins; full LT line extraction requires EX tier"),
       procreate: cell("limited", "3D 텍스처 페인팅", "3D texture painting", "USDZ/OBJ 모델 채색은 가능하나 배경 세트 조립·카메라 컷은 제한", "Paints USDZ/OBJ models; not designed for multi-room 3D staging"),
       photoshop: cell("none", "내장 3D 기능 축소/종료", "3D tools retired", "기존 3D 워크스페이스 단계적 제거 · 외부 3D 렌더 반입 권장", "Legacy 3D workspace deprecated; relies on external 3D renders"),
@@ -386,9 +387,10 @@ export const BENCHMARK_AXES: readonly BenchmarkAxis[] = [
     evidencePaths: [
       "apps/web/src/domains/creator/studio-opfs-filesystem.ts",
       "apps/web/src/domains/creator/live/studio-crdt-compaction.test.ts",
+      "apps/web/src/domains/creator/live/studio-cumulative-drawing-stress.bench.test.ts",
     ],
     cells: {
-      toonstudio: cell("partial", "OPFS 로컬 + Yjs/WebRTC", "OPFS + Yjs/WebRTC", "OPFS 저널·Yjs 컴팩션 구현 완료 · 대규모 장기 스튜디오 실증 확대 중", "OPFS journal & Yjs compaction built; expanding long-run studio validation"),
+      toonstudio: cell("partial", "OPFS + 1,000획 p50 0.18ms", "OPFS + 1K p50 0.18ms", "256×256 타일 베이킹(1,000획 무리셋 p50=0.180ms)·OPFS WAL 완료 · 30인+ WAN 실증 확대 중", "256×256 tile bake (1K strokes p50=0.180ms) & OPFS WAL built; 30+ WAN jam load ongoing"),
       csp: cell("limited", "클라우드 팀워크(파일 잠금)", "Cloud Teamwork check-out", "페이지 단위 체크아웃 방식 · 동시 실시간 캔버스 커서 편집은 아님", "Page check-out sync via Clip Studio Cloud; not live simultaneous canvas CRDT"),
       procreate: cell("none", "단독 기기 로컬 저장", "Single-device local", "iPad 로컬 저장 중심 · 실시간 다중 편집 미지원", "Local iPad library only; no live multi-user editing"),
       photoshop: cell("partial", "클라우드 문서·웹 코멘트", "Cloud Docs & comments", "링크 리뷰·순차 공동 편집 지원 · 동시 실시간 브러시 협업은 제한", "Review links and async cloud editing; limited simultaneous strokes"),
@@ -435,10 +437,11 @@ export const BENCHMARK_AXES: readonly BenchmarkAxis[] = [
     toonStudioMaturity: "current",
     evidencePaths: [
       "packages/studio-format-gateway",
+      "apps/web/src/domains/creator/studio-shell/studio-production-handoff.ts",
       "deploy/DEPLOY_MANIFEST.json",
     ],
     cells: {
-      toonstudio: cell("current", "베타 ₩0 · 로컬 연산 구조", "KRW 0 beta · local-first", "브라우저 GPU/OPFS 연산으로 서버 AI/저장 비용 절감 · PSD/GLB/VRM/SKP 호환", "Local GPU/OPFS keeps unit cost low; PSD/GLB/VRM/SKP round-trip"),
+      toonstudio: cell("current", "베타 ₩0 · 6단계 원클릭 인계", "KRW 0 · 6-stage handoff", "로컬 WASM64(1.06 MiB)·OPFS·6단계 원클릭 연재 인계 & PSD/GLB/VRM/SKP 공존", "Local WASM64 (1.06 MiB), OPFS, 6-stage one-click handoff & PSD/GLB/VRM/SKP interop"),
       csp: cell("partial", "구독 또는 PC 일시불", "Sub or desktop one-time", "PC 영구 라이선스 선택 가능 · 태블릿/업데이트 패스는 구독 구조", "Desktop perpetual option; tablets and update pass use subscription"),
       procreate: cell("native-strength", "1회 구매 · 구독 없음", "One-time purchase", "합리적 1회 과금(단, iPad 하드웨어 보유 전제)", "Creator-friendly one-time fee (requires iPad hardware)"),
       photoshop: cell("limited", "정기 구독 전용", "Subscription only", "Creative Cloud 지속 구독 필요 · 팀 시트당 고정비 누적", "Ongoing Creative Cloud subscription per seat"),

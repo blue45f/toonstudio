@@ -6,6 +6,7 @@ import { EngineeringCodeBlock } from "./EngineeringCodeBlock";
 import { EngineeringCompanionDevicesSection } from "./EngineeringCompanionDevicesSection";
 import { COMPANION_DEVICE_MANUALS } from "./engineering-companion-devices-guide";
 import type { EngineeringCodeLanguage } from "./engineering-atlas-types";
+import { EngineeringAdoptionGuideSection } from "./EngineeringAdoptionGuideSection";
 import { downloadEngineeringGuidesCsv } from "./engineering-guides-csv";
 import { ENGINEERING_REUSE_BLUEPRINTS } from "./engineering-playbook-content";
 import { PUBLISHED_ENGINEERING_GUIDES as ENGINEERING_GUIDES } from "./engineering-story-published-content";
@@ -257,6 +258,8 @@ export function EngineeringGuidesPage() {
               ))}
             </div>
           </section>
+
+          <EngineeringAdoptionGuideSection locale={locale === "en" ? "en" : "ko"} />
 
           <section aria-labelledby="guides-list-title" className="grid gap-5">
             <header className="flex flex-wrap items-end justify-between gap-4">

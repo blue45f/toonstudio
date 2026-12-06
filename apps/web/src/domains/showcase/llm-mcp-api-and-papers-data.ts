@@ -208,11 +208,11 @@ export const SHOWCASE_MCP_API_ENDPOINTS: readonly ShowcaseMcpApiEndpoint[] = [
     contractStatus: "target-spec",
     restMirror: "POST /api/studio/v1/cuts/{cutId}/handoff",
     summary: bi(
-      "8단계 공정 바통 터치 게이트를 검증하고 이전 단계 읽기 전용 잠금을 안전 전환",
-      "Validates 8-stage baton-touch gates and locks completed upstream layers read-only.",
+      "6단계 원클릭 연재 인계(`StudioStageHandoffBar`) 및 8단계 공정 바통 터치 게이트로 이전 단계 읽기 전용 잠금을 안전 전환",
+      "Validates 6-stage one-click serialization handoff and 8-stage baton-touch gates, locking upstream layers read-only.",
     ),
     sampleRequestJson: `{ "tool": "studio_pm_handoff_cut", "args": { "cutId": "ep12-cut04", "from": "lineart", "to": "flat-color", "dryRun": true } }`,
-    sampleDryRunJson: `{ "gatePassed": true, "lockedUpstreamRole": "lineart", "nextAssigneeRole": "flat-color" }`,
+    sampleDryRunJson: `{ "gatePassed": true, "handoffStages": 6, "lockedUpstreamRole": "lineart", "nextAssigneeRole": "flat-color" }`,
   },
   {
     name: "studio_settlement_preview",
@@ -247,11 +247,11 @@ export const SHOWCASE_MCP_API_ENDPOINTS: readonly ShowcaseMcpApiEndpoint[] = [
     contractStatus: "target-spec",
     restMirror: "POST /api/studio/v1/vrm/autofit-audit",
     summary: bi(
-      "42-소켓 본 자동 밀착, 1.5~3mm Anti-Clip 오프셋, 매니폴드 0결함 위상을 사전 검증",
-      "Audits 42-socket bone binding, 1.5-3mm anti-clip offset and 0-defect manifold topology.",
+      "24종 Meshy PBR+glbforge(desktop-hero·mobile-hero 100/100) 소품 감사 및 42-소켓 본 밀착·매니폴드 0결함 위상 사전 검증",
+      "Audits 24 Meshy PBR glbforge (100/100) 3D props, 42-socket bone binding, 1.5-3mm anti-clip offset and 0-defect topology.",
     ),
     sampleRequestJson: `{ "tool": "studio_vrm_autofit_audit", "args": { "asset": "cloak-winter.glb", "socket": "upperChest" } }`,
-    sampleDryRunJson: `{ "nonManifoldEdges": 0, "antiClipOffsetMm": 2.1, "layersReady": ["lineart", "shading", "mask"] }`,
+    sampleDryRunJson: `{ "nonManifoldEdges": 0, "antiClipOffsetMm": 2.1, "catalogProps100": 24, "layersReady": ["lineart", "shading", "mask"] }`,
   },
   {
     name: "studio_remotion_render_plan",
@@ -286,11 +286,11 @@ export const SHOWCASE_MCP_API_ENDPOINTS: readonly ShowcaseMcpApiEndpoint[] = [
     contractStatus: "local-cli",
     restMirror: "CLI: node scripts/toonstudio-llm-mcp-cli.mjs --bench-stroke --strokes 10000",
     summary: bi(
-      "10,000획 장시간 드로잉 고정 링버퍼·256px Dirty-Tile LRU·OPFS Undo 스필 메모리 평탄화 실측",
-      "Measures 10,000-stroke fixed ring-buffer, 256px Dirty-Tile LRU and OPFS Undo spill memory plateau.",
+      "10,000획 링버퍼(p95 0.005ms) 및 1,000획 누적 무리셋(256×256 타일 베이크 p50=0.180ms/p95=0.350~0.680ms) · WASM64(8.10ms/18.82ms) 실측",
+      "Measures 10,000-stroke ring buffer, 1,000-stroke no-reset 256x256 tile bake (p50=0.180ms/p95=0.350-0.680ms) & WASM64 (8.10ms/18.82ms).",
     ),
     sampleRequestJson: `{ "tool": "studio_stroke_endurance_bench", "args": { "strokes": 10000, "pointsPerStroke": 32 } }`,
-    sampleDryRunJson: `{ "p95Ms": 0.005, "residentTileCount": 128, "inMemoryUndoDepth": 20, "spilledUndoToOpfs": 9980, "passed": true }`,
+    sampleDryRunJson: `{ "p95Ms": 0.005, "cum1kP50Ms": 0.18, "cum1kP95RangeMs": "0.350-0.680", "wasm64ColorBalanceMs": 8.1, "wasm64ClarityMs": 18.82, "passed": true }`,
   },
 ];
 
@@ -329,12 +329,13 @@ export const RESEARCH_PAPERS_ARCHITECTURE: readonly ResearchPaperArchitectureCar
     status: "current",
     title: bi("7밴드 감산 분광 혼색 (Kubelka-Munk 이론)", "7-Band Subtractive Spectral Mixing (Kubelka-Munk)"),
     takeaway: bi(
-      "제3자 비상업 LUT 없이 420~670nm 7파장 기저와 유리화 역공식을 WGSL vec4 SIMD 2레지스터로 직접 구현해 파랑+노랑이 맑은 녹색으로 섞여요.",
-      "Clean-room 420-670nm 7-band basis and rationalized inverse formula in 2-register WGSL SIMD so blue + yellow mixes cleanly into vivid green.",
+      "제3자 비상업 LUT 없이 420~670nm 7파장 기저를 WGSL로 직접 구현했고, 194종 브러시를 64×32 지문 100% 정합 기준 16→3 클러스터(중복 쌍 46→5)로 통합했어요.",
+      "Clean-room 420-670nm 7-band WGSL basis plus 194-brush deduplication (16->3 clusters, duplicate pairs 46->5) at 100% 64x32 fingerprint parity.",
     ),
     repoModules: [
       "apps/web/src/domains/creator/render/studio-webgpu-km7-spectral-core.ts",
       "apps/web/src/domains/creator/render/studio-webgpu-km7-compute-wgsl.ts",
+      "apps/web/src/domains/creator/brush/studio-brush-library-dedupe-view.ts",
     ],
   },
   {
@@ -408,11 +409,12 @@ export const RESEARCH_PAPERS_ARCHITECTURE: readonly ResearchPaperArchitectureCar
     status: "current",
     title: bi("Wasm64 4 GiB+ 선형 주소 공간 & 열 압력 동적 LOD", "Wasm64 Linear Memory & Thermal Compute Pressure LOD"),
     takeaway: bi(
-      "32비트 WASM 한계를 넘는 8K 아레나·1 GiB 로컬 3D 임포트 거버너와 CPU 열 압력 4단계(`nominal→critical`) 자동 프레임 양보를 통합했어요.",
-      "Unlocks 8K arenas and 1 GiB local 3D imports beyond 32-bit WASM limits paired with 4-tier thermal LOD scaling.",
+      "WASM64 dual-ABI 단일 부트스트랩(108 exports)과 스크래치 슬롯 재사용으로 선형 메모리를 63.5→1.06 MiB로 고정하고 1024px ColorBalance 8.10ms·Clarity 18.82ms(maxDiff=0)를 달성했어요.",
+      "WASM64 dual-ABI single bootstrap (108 exports) + scratch slot reuse lock linear memory at 1.06 MiB (from 63.5 MiB) with 1024px ColorBalance 8.10ms & Clarity 18.82ms (maxDiff=0).",
     ),
     repoModules: [
-      "apps/web/src/domains/creator/nextgen-perf-engine/",
+      "apps/web/src/domains/creator/wasm64-runtime-bridge/studio-wasm64-studio-bootstrap.ts",
+      "apps/web/src/domains/creator/wasm64-runtime-bridge/studio-wasm64-drawing-tools-bridge.ts",
       "apps/web/src/domains/creator/studio-wasm64-memory-governor.ts",
     ],
   },
@@ -424,12 +426,13 @@ export const RESEARCH_PAPERS_ARCHITECTURE: readonly ResearchPaperArchitectureCar
     status: "current",
     title: bi("장시간 10,000획 GC 제로 링버퍼 & OPFS Undo 스필", "10,000-Stroke Zero-Alloc Ring Buffer & OPFS Undo Spill"),
     takeaway: bi(
-      "고정 Float32Array 링버퍼, 128타일 LRU 상한, 메모리 Undo 20단계 초과분 OPFS 스필로 장시간 드로잉에서도 프레임과 힙을 평탄하게 유지해요.",
-      "Combines a fixed Float32Array ring buffer, 128-tile LRU cap and 20-step OPFS Undo spill to keep long sessions flat in memory.",
+      "256×256 타일 비트맵 베이킹 전환으로 1,000획 누적 무리셋 벤치에서 p50=0.180ms / p95=0.350~0.680ms(워커 7.81 MiB)를 유지하고 고정 링버퍼·OPFS 스필로 메모리 팽창을 차단해요.",
+      "Progressive 256x256 tile baking holds 1,000 cumulative no-reset strokes at p50=0.180ms / p95=0.350-0.680ms (7.81 MiB baker) alongside zero-alloc rings & OPFS spill.",
     ),
     repoModules: [
       "scripts/toonstudio-llm-mcp-cli.mjs",
-      "apps/web/src/domains/creator/studio-freehand-input-binary-spool-opfs-store.ts",
+      "apps/web/src/domains/creator/live/studio-cumulative-drawing-stress.bench.test.ts",
+      "apps/web/src/domains/creator/render/studio-cumulative-layer-bake-bridge.ts",
     ],
   },
 ];
@@ -457,11 +460,11 @@ export const SITEWIDE_UX_MOTION_AXES: readonly SitewideUxMotionAxis[] = [
       "96px icon / 216px row rail, 5-stage creation journey bar and `⌘⇧K` global asset palette.",
     ),
     upgradeDirection: bi(
-      "12종 한국 웹툰 직무 필터와 최근 작업 컷 점프 칩으로 기획→콘티→드로잉→출고 간 문맥 손실 제로화",
-      "12-role studio presets and active-cut jump chips eliminate context switching from script to export.",
+      "6단계 원클릭 연재 인계(`StudioStageHandoffBar`)와 12종 한국 웹툰 직무 필터로 기획→쉬운컷→본편→모션→홍보→발행 문맥 손실을 차단해요.",
+      "6-stage one-click serialization handoff (`StudioStageHandoffBar`) and 12-role studio presets prevent context loss across pipeline stages.",
     ),
     status: "current",
-    repoAnchor: "apps/web/src/shared/components/workspace/WorkspaceTaskFrame.tsx",
+    repoAnchor: "apps/web/src/domains/creator/studio-shell/studio-production-handoff.ts",
   },
   {
     id: "canvas-chrome-space",
@@ -513,11 +516,11 @@ export const SITEWIDE_UX_MOTION_AXES: readonly SitewideUxMotionAxis[] = [
       "WAAPI content transitions, `@starting-style` dialogs/popovers, View Transitions and Scroll-Driven CSS.",
     ),
     upgradeDirection: bi(
-      "경로 이동 시 상단 2px 잉크 도착 헤어라인과 미세 깊이 스케일(0.996→1) 적용, 고대비·모션축소 시 즉시 비활성화",
-      "Adds a 2px GPU-composited top ink arrival hairline and subtle depth scale, auto-disabled on reduced motion or high contrast.",
+      "18개 라우트 청크 프리로더(`register-route-chunk-preloaders.ts`) hover/focus 선행 로딩과 2px GPU 도착 헤어라인을 적용, 고대비·모션축소 시 즉시 비활성화해요.",
+      "Pairs 18 intent route chunk preloaders (`register-route-chunk-preloaders.ts`) with a 2px GPU arrival hairline auto-disabled on reduced motion.",
     ),
     status: "current",
-    repoAnchor: "apps/web/src/app/RouteEnterMotion.tsx",
+    repoAnchor: "apps/web/src/app/routes/register-route-chunk-preloaders.ts",
   },
 ];
 

@@ -30,6 +30,7 @@ import {
   type BilingualText,
   type DrawingToolId,
 } from "./drawing-tool-comparison-data";
+import { DrawingBenchmarkTelemetrySvgChart } from "./benchmarks/DrawingBenchmarkTelemetrySvgChart";
 import { DrawingToolComparisonMatrix } from "./DrawingToolComparisonMatrix";
 import { EngineeringPageFrame, EngineeringPageIntro } from "./EngineeringStoryUi";
 
@@ -45,11 +46,11 @@ const COPY = {
   ko: {
     docTitle: "드로잉 툴 8종 기술 비교 · 브러시, 필터, 안료 물리, 협업",
     metaDescription:
-      "ToonStudio와 Clip Studio Paint, Krita, Magma Studio, Procreate, Rebelle 7, Photoshop, ibisPaint/MediBang의 브러시 엔진, 안료 물리, 필터, 선화, 만화 도구, 실시간 협업을 37개 항목으로 비교합니다.",
+      "ToonStudio와 Clip Studio Paint 5.2, Krita 5.3/6.0, Magma Studio, Procreate 5.4/5.5, Rebelle 8.3/8.4, Photoshop 2026, ibisPaint 14.1/MediBang의 브러시 엔진, 안료 물리, 필터, 선화, 만화 도구, 실시간 협업을 37개 항목으로 비교합니다.",
     eyebrow: `DRAWING ENGINE COMPARISON · ${DRAWING_COMPARE_SNAPSHOT_DATE}`,
     title: "드로잉 툴 8종 기술 비교: 브러시, 안료, 필터, 협업",
     description:
-      "ToonStudio와 Clip Studio Paint, Krita, Magma Studio, Procreate, Rebelle 7, Photoshop, ibisPaint/MediBang을 7개 기술 영역, 37개 세부 기능으로 비교했습니다. 항목을 펼치면 실제 저장소의 구현 근거와 경쟁 툴 사이의 아키텍처 차이를 바로 볼 수 있습니다.",
+      "ToonStudio와 Clip Studio Paint 5.2, Krita 5.3/6.0, Magma Studio, Procreate 5.4/5.5, Rebelle 8.3/8.4, Photoshop 2026, ibisPaint 14.1/MediBang을 7개 기술 영역, 37개 세부 기능으로 비교했습니다. 항목을 펼치면 실제 저장소의 구현 근거와 경쟁 툴 사이의 아키텍처 차이를 바로 볼 수 있습니다.",
     openStudio: "₩0 브라우저 캔버스 열기",
     overallCompare: "전체 제작 도구 비교(/about/compare)",
     copyLink: "비교 주소 복사",
@@ -61,7 +62,7 @@ const COPY = {
     kpiCurrentLabel: "ToonStudio 지원 / 부분 지원",
     kpiCostLabel: "브라우저 로컬 베타 비용",
     methodologyNote:
-      "기준일 2026-11-22 코드·문서 실측 기준입니다. 허위 FPS나 추정 원화 단가 대신 실제 저장소 파일과 공식 지원 범위만 적었으며, 각 경쟁 도구가 앞서는 지점과 ToonStudio의 현재 한계를 분리해 밝힙니다.",
+      "기준일 2026-12-07 코드·문서 실측 기준입니다. 허위 FPS나 추정 원화 단가 대신 실제 저장소 파일과 2026년 10~12월 경쟁앱 공식 지원 범위만 적었으며, 현재 실측과 향후 목표 및 ToonStudio의 한계를 분리해 밝힙니다.",
     profilesEyebrow: "8 DRAWING TOOLS · ENGINE PROFILES",
     profilesTitle: "비교 대상 8종의 엔진 구조, 플랫폼, 지원 분포",
     profilesSubtitle:
@@ -90,11 +91,11 @@ const COPY = {
   en: {
     docTitle: "8 Drawing Tools Deep Technical Comparison · Brushes, Filters, Pigments & Collab",
     metaDescription:
-      "Compare ToonStudio with Clip Studio Paint, Krita, Magma Studio, Procreate, Rebelle 7, Photoshop and ibisPaint/MediBang across 7 technical domains and 37 drawing criteria.",
+      "Compare ToonStudio with Clip Studio Paint 5.2, Krita 5.3/6.0, Magma Studio, Procreate 5.4/5.5, Rebelle 8.3/8.4, Photoshop 2026 and ibisPaint 14.1/MediBang across 7 technical domains and 37 drawing criteria.",
     eyebrow: `DRAWING ENGINE COMPARISON · ${DRAWING_COMPARE_SNAPSHOT_DATE}`,
     title: "8 drawing tools compared in depth: brushes, pigments, filters and collab.",
     description:
-      "A factual 7-domain, 37-criterion technical comparison of ToonStudio against Clip Studio Paint, Krita, Magma Studio, Procreate, Rebelle 7, Photoshop and ibisPaint/MediBang. Expand any row to inspect repository paths and architectural differences.",
+      "A factual 7-domain, 37-criterion technical comparison of ToonStudio against Clip Studio Paint 5.2, Krita 5.3/6.0, Magma Studio, Procreate 5.4/5.5, Rebelle 8.3/8.4, Photoshop 2026 and ibisPaint 14.1/MediBang. Expand any row to inspect repository paths and architectural differences.",
     openStudio: "Open KRW 0 browser canvas",
     overallCompare: "Full production tool matrix (/about/compare)",
     copyLink: "Copy matrix link",
@@ -106,7 +107,7 @@ const COPY = {
     kpiCurrentLabel: "ToonStudio supported / partial",
     kpiCostLabel: "Local browser beta cost",
     methodologyNote:
-      "Grounded in the 2026-11-22 repository and docs. No invented FPS claims or stale currency estimates; every row distinguishes ToonStudio's current scope while candidly detailing competitor leads.",
+      "Grounded in the 2026-12-07 repository, benchmark runs and Oct–Dec 2026 competitor releases. No invented FPS claims; Current Measured scope is explicitly separated from Target Roadmap milestones and peer strengths.",
     profilesEyebrow: "8 DRAWING TOOLS · ENGINE PROFILES",
     profilesTitle: "Architecture, platforms & matrix distribution across all 8 tools",
     profilesSubtitle:
@@ -265,6 +266,8 @@ export function DrawingToolComparisonPage() {
           {copy.methodologyNote}
         </p>
       </section>
+
+      <DrawingBenchmarkTelemetrySvgChart locale={locale} />
 
       <DrawingToolComparisonMatrix locale={locale} />
 

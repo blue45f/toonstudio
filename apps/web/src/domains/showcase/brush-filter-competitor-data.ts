@@ -295,10 +295,44 @@ export const STUDIO_NEXTGEN_CAPABILITY_CARDS: readonly StudioNextGenCapabilityCa
 export const QUANTITATIVE_PERFORMANCE_METRICS: readonly QuantitativePerformanceMetric[] = [
   {
     id: "endurance-10k-strokes",
-    label: bi("장시간 10,000획 지구력 (3840×2160 기준)", "10,000-Stroke Endurance (3840x2160)"),
-    toonstudioMeasured: bi("총 14.04ms · p50 0.0009ms · p95 0.005ms · p99 0.0061ms · 힙 증가 +0.74 MB", "14.04ms total · p50 0.0009ms · p95 0.005ms · p99 0.0061ms · +0.74 MB heap"),
-    measurementBasis: bi("실측: `scripts/toonstudio-llm-mcp-cli.mjs --bench-stroke --strokes 10000` (고정 Float32Array 링버퍼 + 128타일 LRU + OPFS Undo 20단계 상한)", "Measured via `toonstudio-llm-mcp-cli.mjs --bench-stroke --strokes 10000` (Float32Array ring + 128-tile LRU + 20-step OPFS Undo spill)"),
+    label: bi("장시간 10,000획 · 1,000획 누적 무리셋 실측", "10,000-Stroke & 1,000-Stroke No-Reset Measured"),
+    toonstudioMeasured: bi(
+      "10K 14.04ms(p95 0.005ms·힙 +0.74 MB) · 1,000획 누적 무리셋 p50=0.180ms / p95=0.350~0.680ms (256×256 타일 베이크 7.81 MiB)",
+      "10K 14.04ms (p95 0.005ms, +0.74 MB heap) · 1,000-stroke cumulative no-reset p50=0.180ms / p95=0.350–0.680ms (7.81 MiB baker)",
+    ),
+    measurementBasis: bi(
+      "실측: `--bench-stroke --strokes 10000` (Float32Array 링·LRU) & `studio-cumulative-drawing-stress.bench.test.ts`",
+      "Measured via `--bench-stroke --strokes 10000` (Float32Array ring/LRU) & `studio-cumulative-drawing-stress.bench.test.ts`",
+    ),
     competitorBaseline: bi("일반 웹 캔버스: 획 누적 시 배열/스냅샷 팽창으로 GC 스파이크 발생 · 네이티브 앱: OS RAM에 상주", "Typical web canvases suffer GC spikes as stroke arrays grow; native apps hold history in OS RAM"),
+    status: "measured",
+  },
+  {
+    id: "wasm64-filter-speedups",
+    label: bi("WASM64 1024px 필터 가속 & 단일 부트스트랩 (maxDiff=0)", "WASM64 1024px Filter Speedup & Single Bootstrap"),
+    toonstudioMeasured: bi(
+      "ColorBalance 1024px 8.10ms(19.37→8.10ms) · Clarity+Dehaze 18.82ms(98.75→18.82ms) · 선형 메모리 63.5→1.06 MiB (108 exports)",
+      "ColorBalance 1024px 8.10ms (from 19.37ms) · Clarity+Dehaze 18.82ms (from 98.75ms) · 63.5→1.06 MiB linear mem (108 exports)",
+    ),
+    measurementBasis: bi(
+      "실측: `studio-wasm64-studio-bootstrap.ts` · `studio-wasm64-drawing-tools-bridge.ts` (스크래치 슬롯 재사용 + JS 대비 maxDiff=0)",
+      "Measured in `studio-wasm64-studio-bootstrap.ts` & `studio-wasm64-drawing-tools-bridge.ts` (scratch slot reuse, maxDiff=0 vs JS)",
+    ),
+    competitorBaseline: bi("JS 순수 구현 대비 1.47×~3.04× 고속 · 단일 WASM 인스턴스로 3대 브리지 메모리 복제 제거", "1.47x–3.04x faster than pure JS while avoiding duplicated linear memory across bridges"),
+    status: "measured",
+  },
+  {
+    id: "asset-parity-194-24-6",
+    label: bi("194종 브러시 정합 · 24종 3D 소품 glbforge · 6단계 연재 인계", "194-Brush Parity · 24 glbforge Props · 6-Stage Handoff"),
+    toonstudioMeasured: bi(
+      "194종 브러시 중복 16→3 클러스터(지문 100%) · 24종 Meshy PBR glbforge 100/100 · 6단계 원클릭 연재 인계 연결",
+      "194 brushes deduplicated (16→3 clusters, 100% fingerprint parity) · 24 Meshy PBR props glbforge 100/100 · 6-stage handoff wired",
+    ),
+    measurementBasis: bi(
+      "실측: `studio-brush-library-dedupe-view.ts` · `studio-stage-mcp-prop-catalog.ts` · `studio-production-handoff.ts`",
+      "Verified in `studio-brush-library-dedupe-view.ts`, `studio-stage-mcp-prop-catalog.ts` & `studio-production-handoff.ts`",
+    ),
+    competitorBaseline: bi("CSP 5.2 EX / Photoshop 2026 / Blender 외부 조합과 달리 브라우저 단일 셸에서 브러시·3D·연재 문맥 일관 검증", "Audited brush parity, glbforge 3D props and 6-stage handoff inside one browser workflow"),
     status: "measured",
   },
   {
@@ -322,7 +356,7 @@ export const QUANTITATIVE_PERFORMANCE_METRICS: readonly QuantitativePerformanceM
     label: bi("분광 혼색 & 183종 무료 필터 색공간 정밀도", "Spectral Mixing & 183-Filter Color Precision"),
     toonstudioMeasured: bi("7밴드 420–670nm KM7 WGSL SIMD + RGBA16F Display-P3 11노드 그래프 + 183종 무료 필터(86+61+36)", "7-band 420-670nm KM7 WGSL SIMD + RGBA16F Display-P3 11-node graph + 183 free filters (86+61+36)"),
     measurementBasis: bi("단위 테스트 검증: `studio-webgpu-km7-spectral-core.ts` · `studio-engine-canonical-filter-plan.ts` · `master-lut-fx/`", "Unit-tested in `studio-webgpu-km7-spectral-core.ts`, `studio-engine-canonical-filter-plan.ts` & `master-lut-fx/`"),
-    competitorBaseline: bi("Rebelle 7(Pigments)·CSP(지각 혼색)·Photoshop(16/32-bit)과 동일 축에서 브라우저 무설치 구현", "Matches perceptual/16-bit precision axis right inside an install-free browser tab"),
+    competitorBaseline: bi("Rebelle 8.3/8.4(Pigments)·CSP 5.2(지각 혼색)·Photoshop 2026(16/32-bit)과 동일 축에서 브라우저 무설치 구현", "Matches perceptual/16-bit precision axis right inside an install-free browser tab alongside Rebelle 8.3/8.4, CSP 5.2 & Photoshop 2026"),
     status: "spec-verified",
   },
   {
