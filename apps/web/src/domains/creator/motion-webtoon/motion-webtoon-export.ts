@@ -1,5 +1,5 @@
 /**
- * 모션 웹툰 내보내기 — GIF·MP4·WebM (+ 숏폼 화면비 프리셋·세이프존 자막 번인·오프라인 PCM/WAV·SRT/VTT 번들).
+ * 모션 웹툰 내보내기 — GIF·MP4·WebM (+ 숏폼 화면비 프리셋·세이프존 자막 번인·오프라인 PCM/WAV·SRT/VTT·CSV 번들).
  */
 
 import { encodeGif, gifDelayCentiseconds, type GifEncoderFrame } from "../studio-gif-encoder";
@@ -43,6 +43,12 @@ import {
   type CaptionLanguage,
   type CaptionStyle,
 } from "./motion-webtoon-captions";
+import {
+  buildMotionEpisodeCueSheetCsv,
+  motionCueSheetCsvFileName,
+  type MotionScrollRigId,
+  type MotionSyncPacingId,
+} from "./motion-webtoon-cuesheet-csv";
 import { computeTransitionOverlayState } from "./motion-webtoon-ducking-envelope";
 import { sampleCameraTransform, type MotionTransformValues } from "./motion-webtoon-keyframes";
 import {
@@ -259,6 +265,10 @@ export interface MotionExportOptions {
   readonly burnInCaptions?: boolean;
   /** true이면 동반 .srt·.vtt 자막 사이드카 파일을 함께 생성한다. */
   readonly includeSubtitles?: boolean;
+  /** true이면 컷별 시선 포커스·이징·오디오·화면비 규격을 담은 프로덕션 큐시트(.csv)를 함께 생성한다. */
+  readonly includeCueSheetCsv?: boolean;
+  readonly scrollRig?: MotionScrollRigId;
+  readonly syncPacing?: MotionSyncPacingId;
   readonly captionStyle?: CaptionStyle;
   readonly captionLang?: CaptionLanguage;
   readonly onProgress?: (ratio: number) => void;
@@ -280,6 +290,8 @@ export interface MotionExportOutcome {
   readonly srtFileName: string | null;
   readonly vttBlob: Blob | null;
   readonly vttFileName: string | null;
+  readonly cueSheetCsvBlob: Blob | null;
+  readonly cueSheetCsvFileName: string | null;
 }
 
 export class MotionExportImageError extends Error {
@@ -404,6 +416,22 @@ export async function exportMotionEpisode(
       : null;
   const vttFileName = vttBlob ? captionFileName(episode, "vtt") : null;
   const captionsBurnedIn = Boolean(options.burnInCaptions && captionCueCount > 0);
+  const cueSheetCsvBlob = options.includeCueSheetCsv
+    ? new Blob(
+        [
+          buildMotionEpisodeCueSheetCsv(
+            episode,
+            options.scrollRig ?? "zdepth-5layer-parallax",
+            options.syncPacing ?? "scroll-velocity-1to1",
+            { aspectRatio: effectiveAspectRatio },
+          ),
+        ],
+        { type: "text/csv;charset=utf-8;" },
+      )
+    : null;
+  const cueSheetCsvFileName = cueSheetCsvBlob
+    ? motionCueSheetCsvFileName(episode.titleKo, options.aspectRatio)
+    : null;
 
   const renderWidth = plan.pipeline === "webcodecs-avc" && probes.avc ? probes.avc.config.width : width;
   const renderHeight = plan.pipeline === "webcodecs-avc" && probes.avc ? probes.avc.config.height : height;
@@ -478,6 +506,8 @@ export async function exportMotionEpisode(
       srtFileName,
       vttBlob,
       vttFileName,
+      cueSheetCsvBlob,
+      cueSheetCsvFileName,
     };
   }
 
@@ -516,6 +546,8 @@ export async function exportMotionEpisode(
       srtFileName,
       vttBlob,
       vttFileName,
+      cueSheetCsvBlob,
+      cueSheetCsvFileName,
     };
   }
 
@@ -560,6 +592,8 @@ export async function exportMotionEpisode(
       srtFileName,
       vttBlob,
       vttFileName,
+      cueSheetCsvBlob,
+      cueSheetCsvFileName,
     };
   }
 

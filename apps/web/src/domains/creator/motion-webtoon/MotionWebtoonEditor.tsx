@@ -73,6 +73,8 @@ import "./motion-webtoon.css";
 export interface MotionWebtoonEditorProps {
   readonly initialEpisode: MotionEpisode;
   readonly onChange?: (episode: MotionEpisode) => void;
+  readonly aspectRatio?: MotionAspectRatioId;
+  readonly onAspectRatioChange?: (next: MotionAspectRatioId) => void;
 }
 
 const L = MOTION_WEBTOON_UI_LABELS;
@@ -140,7 +142,9 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
   const [bgmEnabled, setBgmEnabled] = useState(true);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [captionStyle, setCaptionStyle] = useState<CaptionStyle>(DEFAULT_CAPTION_STYLE);
-  const [aspectRatio, setAspectRatio] = useState<MotionAspectRatioId>(DEFAULT_MOTION_ASPECT_RATIO);
+  const [localAspect, setLocalAspect] = useState<MotionAspectRatioId>(DEFAULT_MOTION_ASPECT_RATIO);
+  const aspectRatio = props.aspectRatio ?? localAspect;
+  const setAspectRatio = (next: MotionAspectRatioId) => { setLocalAspect(next); props.onAspectRatioChange?.(next); };
   const [showSafeZone, setShowSafeZone] = useState(false);
   // 스튜디오 5-Lens 콘티 패킷 1클릭 수신 + JSON 배열 붙여넣기 폴백
   const [pendingMotionSeed, setPendingMotionSeed] = useState<PendingMotionTimelineSeedPayload | null>(() => peekPendingMotionTimelineSeed());

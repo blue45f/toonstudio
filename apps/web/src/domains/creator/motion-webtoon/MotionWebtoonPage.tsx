@@ -17,8 +17,10 @@ import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { MotionInteractiveDirectorPanel } from "./MotionInteractiveDirectorPanel";
 import { MotionWebtoonAnimeToonWizard } from "./MotionWebtoonAnimeToonWizard";
 import { MotionWebtoonEditor } from "./MotionWebtoonEditor";
+import type { MotionAspectRatioId } from "./motion-webtoon-aspect-safezone";
 import {
   buildMotionEpisodeCueSheetCsv,
+  parseMotionAspectParam,
   parseMotionRigParams,
 } from "./motion-webtoon-cuesheet-csv";
 import { MOTION_WEBTOON_UI_LABELS } from "./motion-webtoon-labels";
@@ -105,9 +107,11 @@ export function MotionWebtoonPage(): JSX.Element {
   const lang = useI18n((state) => state.lang);
   const isKo = lang.startsWith("ko");
   const pickLang = (ko: string, en: string) => (isKo ? ko : en);
-  const initialRigParams = parseMotionRigParams(typeof window !== "undefined" ? window.location.search : "");
+  const initialSearch = typeof window !== "undefined" ? window.location.search : "";
+  const initialRigParams = parseMotionRigParams(initialSearch);
   const [scrollRig, setScrollRig] = useState<(typeof SCROLL_RIGS)[number]["id"]>(initialRigParams.scrollRig);
   const [syncPacing, setSyncPacing] = useState<(typeof SYNC_PACINGS)[number]["id"]>(initialRigParams.syncPacing);
+  const [aspectRatio, setAspectRatio] = useState<MotionAspectRatioId>(() => parseMotionAspectParam(initialSearch));
   const [copiedShareLink, setCopiedShareLink] = useState(false);
   const activeRig = SCROLL_RIGS.find((item) => item.id === scrollRig) ?? SCROLL_RIGS[0];
   const activePacing = SYNC_PACINGS.find((item) => item.id === syncPacing) ?? SYNC_PACINGS[0];
@@ -160,12 +164,19 @@ export function MotionWebtoonPage(): JSX.Element {
   const syncRigQuery = (
     nextRig: (typeof SCROLL_RIGS)[number]["id"],
     nextPacing: (typeof SYNC_PACINGS)[number]["id"],
+    nextAspect: MotionAspectRatioId = aspectRatio,
   ): void => {
     const params = new URLSearchParams(window.location.search);
     params.set("rig", nextRig);
     params.set("pacing", nextPacing);
+    params.set("aspect", nextAspect);
     const qs = params.toString();
     window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);
+  };
+
+  const handleAspectRatioChange = (nextAspect: MotionAspectRatioId): void => {
+    setAspectRatio(nextAspect);
+    syncRigQuery(scrollRig, syncPacing, nextAspect);
   };
 
   const handleCopyMotionShareLink = async (): Promise<void> => {
@@ -175,6 +186,7 @@ export function MotionWebtoonPage(): JSX.Element {
     const params = new URLSearchParams(window.location.search);
     params.set("rig", scrollRig);
     params.set("pacing", syncPacing);
+    params.set("aspect", aspectRatio);
     const shareUrl = `${window.location.origin}${window.location.pathname}?${params.toString()}#motion-episode=${encodeURIComponent(ep.id)}`;
     const ok = await copyText(shareUrl);
     if (ok) {
@@ -185,7 +197,7 @@ export function MotionWebtoonPage(): JSX.Element {
 
   const handleExportCueSheetCsv = (): void => {
     const ep = openedDraft ?? latestEpisodeRef.current;
-    const csv = buildMotionEpisodeCueSheetCsv(ep, scrollRig, syncPacing);
+    const csv = buildMotionEpisodeCueSheetCsv(ep, scrollRig, syncPacing, { aspectRatio });
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
@@ -338,6 +350,8 @@ export function MotionWebtoonPage(): JSX.Element {
         }}
       />
       <MotionWebtoonEditor
+        aspectRatio={aspectRatio}
+        onAspectRatioChange={handleAspectRatioChange}
         key={openedDraft?.id ?? initial.episode.id}
         initialEpisode={openedDraft ?? initial.episode}
         onChange={handleChange}

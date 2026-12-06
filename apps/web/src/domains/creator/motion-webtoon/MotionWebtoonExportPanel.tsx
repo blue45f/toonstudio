@@ -2,7 +2,7 @@
  * 모션 웹툰 내보내기 패널.
  *
  * 형식(GIF·MP4·WebM), 프레임레이트, 숏폼 화면비 프리셋(`9:16`·`3:4`·`1:1`), 오디오 트랙 멀티플렉싱,
- * 플랫폼 세이프존 기반 대사 자막 번인(Burn-in) 및 동반 `.srt`·`.vtt` 사이드카 생성 여부를 선택해 렌더링한다.
+ * 플랫폼 세이프존 기반 대사 자막 번인(Burn-in) 및 동반 `.srt`·`.vtt`·`.csv`(프로덕션 큐시트) 번들 생성을 제공한다.
  */
 
 import type { JSX } from "react";
@@ -56,6 +56,8 @@ interface ExportDoneState {
   readonly srtFileName: string | null;
   readonly vttUrl: string | null;
   readonly vttFileName: string | null;
+  readonly cueSheetCsvUrl: string | null;
+  readonly cueSheetCsvFileName: string | null;
 }
 
 type ExportStatus =
@@ -144,6 +146,7 @@ export function MotionWebtoonExportPanel(props: MotionWebtoonExportPanelProps): 
         includeAudio,
         burnInCaptions,
         includeSubtitles: true,
+        includeCueSheetCsv: true,
         captionStyle,
         captionLang: resolveCaptionLang(),
         onProgress: (ratio) => setStatus({ kind: "working", ratio }),
@@ -152,6 +155,7 @@ export function MotionWebtoonExportPanel(props: MotionWebtoonExportPanelProps): 
       const wavUrl = registerBlobUrl(outcome.wavBlob);
       const srtUrl = registerBlobUrl(outcome.srtBlob);
       const vttUrl = registerBlobUrl(outcome.vttBlob);
+      const cueSheetCsvUrl = registerBlobUrl(outcome.cueSheetCsvBlob);
 
       setStatus({
         kind: "done",
@@ -170,6 +174,8 @@ export function MotionWebtoonExportPanel(props: MotionWebtoonExportPanelProps): 
         srtFileName: outcome.srtFileName,
         vttUrl,
         vttFileName: outcome.vttFileName,
+        cueSheetCsvUrl,
+        cueSheetCsvFileName: outcome.cueSheetCsvFileName,
       });
     } catch (error) {
       setStatus({
@@ -200,6 +206,9 @@ export function MotionWebtoonExportPanel(props: MotionWebtoonExportPanelProps): 
     }
     if (done.vttUrl && done.vttFileName) {
       triggerAnchorDownload(done.vttUrl, done.vttFileName);
+    }
+    if (done.cueSheetCsvUrl && done.cueSheetCsvFileName) {
+      triggerAnchorDownload(done.cueSheetCsvUrl, done.cueSheetCsvFileName);
     }
   };
 
@@ -317,12 +326,12 @@ export function MotionWebtoonExportPanel(props: MotionWebtoonExportPanelProps): 
         >
           {burnInCaptions
             ? t(
-                "세이프존 자막 번인(Burn-in) 켜짐 + .srt·.vtt 동반 생성",
-                "Safe-zone subtitle burn-in ON + .srt/.vtt sidecars",
+                "세이프존 자막 번인(Burn-in) 켜짐 + .srt·.vtt·.csv 동반 생성",
+                "Safe-zone subtitle burn-in ON + .srt/.vtt/.csv sidecars",
               )
             : t(
-                "대사 자막 번인 끔 (.srt·.vtt 사이드카 파일만 별도 생성)",
-                "Subtitle burn-in OFF (.srt/.vtt sidecars only)",
+                "대사 자막 번인 끔 (.srt·.vtt·.csv 사이드카 파일만 별도 생성)",
+                "Subtitle burn-in OFF (.srt/.vtt/.csv sidecars only)",
               )}
         </button>
       </div>
@@ -396,7 +405,18 @@ export function MotionWebtoonExportPanel(props: MotionWebtoonExportPanelProps): 
               {t("웹 자막(.vtt) 내려받기", "Download WebVTT (.vtt)")} — {status.vttFileName}
             </a>
           )}
-          {(status.wavUrl || status.srtUrl || status.vttUrl) && (
+          {status.cueSheetCsvUrl && status.cueSheetCsvFileName && (
+            <a
+              data-testid="mw-export-download-cuesheet-csv"
+              className="mw-export-download text-xs"
+              href={status.cueSheetCsvUrl}
+              download={status.cueSheetCsvFileName}
+            >
+              {t("연출·포커스 큐시트(.csv) 내려받기", "Download production cue-sheet (.csv)")} —{" "}
+              {status.cueSheetCsvFileName}
+            </a>
+          )}
+          {(status.wavUrl || status.srtUrl || status.vttUrl || status.cueSheetCsvUrl) && (
             <button
               type="button"
               data-testid="mw-export-download-bundle-btn"
@@ -404,8 +424,8 @@ export function MotionWebtoonExportPanel(props: MotionWebtoonExportPanelProps): 
               className="mw-btn mw-btn-primary min-h-11! mt-1 w-full text-xs font-semibold"
             >
               {t(
-                "패키지 일괄 내려받기 (영상 + 오디오 + 자막)",
-                "Download all package files (video + audio + subtitles)",
+                "패키지 일괄 내려받기 (영상 + 오디오 + 자막 + 큐시트)",
+                "Download all package files (video + audio + subtitles + cue-sheet)",
               )}
             </button>
           )}
