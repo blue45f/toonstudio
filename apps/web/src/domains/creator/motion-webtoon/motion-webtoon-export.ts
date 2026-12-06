@@ -1,5 +1,5 @@
 /**
- * 모션 웹툰 내보내기 — GIF·MP4·WebM (+ 오프라인 PCM/WAV 오디오 트랙 멀티플렉싱).
+ * 모션 웹툰 내보내기 — GIF·MP4·WebM (+ 오프라인 PCM/WAV 오디오 멀티플렉싱 및 자막 번인·SRT/VTT 번들).
  */
 
 import { encodeGif, gifDelayCentiseconds, type GifEncoderFrame } from "../studio-gif-encoder";
@@ -28,6 +28,15 @@ import {
   motionAudioWavFileName,
   synthesizeMotionEpisodeAudio,
 } from "./motion-webtoon-audio-bounce";
+import {
+  DEFAULT_CAPTION_STYLE,
+  buildCaptionTrack,
+  captionFileName,
+  serializeCaptionsSrt,
+  serializeCaptionsVtt,
+  type CaptionLanguage,
+  type CaptionStyle,
+} from "./motion-webtoon-captions";
 import { computeTransitionOverlayState } from "./motion-webtoon-ducking-envelope";
 import { sampleCameraTransform, type MotionTransformValues } from "./motion-webtoon-keyframes";
 import {
@@ -37,6 +46,10 @@ import {
   type MotionCut,
   type MotionEpisode,
 } from "./motion-webtoon-model";
+import {
+  drawSubtitleBurnInOverlay,
+  findActiveCaptionCueAtTime,
+} from "./motion-webtoon-subtitle-burnin";
 
 // ── 포맷 선택 (순수) ──────────────────────────────────────────────────
 
@@ -225,6 +238,12 @@ export interface MotionExportOptions {
   readonly height?: number;
   /** true이면 회차 BGM·덕킹·효과음을 오프라인 합성해 MP4/WebM 오디오 트랙에 멀티플렉싱하고 마스터 .wav를 함께 생성한다. */
   readonly includeAudio?: boolean;
+  /** true이면 회차 대사 자막을 오프스크린 비디오/GIF 프레임 위에 번인(Burn-in) 합성한다. */
+  readonly burnInCaptions?: boolean;
+  /** true이면 동반 .srt·.vtt 자막 사이드카 파일을 함께 생성한다. */
+  readonly includeSubtitles?: boolean;
+  readonly captionStyle?: CaptionStyle;
+  readonly captionLang?: CaptionLanguage;
   readonly onProgress?: (ratio: number) => void;
 }
 
@@ -235,6 +254,12 @@ export interface MotionExportOutcome {
   readonly audioMuxed: boolean;
   readonly wavBlob: Blob | null;
   readonly wavFileName: string | null;
+  readonly captionsBurnedIn: boolean;
+  readonly captionCueCount: number;
+  readonly srtBlob: Blob | null;
+  readonly srtFileName: string | null;
+  readonly vttBlob: Blob | null;
+  readonly vttFileName: string | null;
 }
 
 export class MotionExportImageError extends Error {
@@ -324,6 +349,28 @@ export async function exportMotionEpisode(
     : null;
   const wavFileName = bouncedAudio ? motionAudioWavFileName(episode.titleKo) : null;
 
+  const captionStyle = options.captionStyle ?? DEFAULT_CAPTION_STYLE;
+  const captionLang = options.captionLang ?? "ko";
+  const wantCaptionTrack = Boolean(options.burnInCaptions || options.includeSubtitles);
+  const captionTrack = wantCaptionTrack ? buildCaptionTrack(episode) : null;
+  const captionCueCount = captionTrack?.cues.length ?? 0;
+  const shouldEmitSidecars = Boolean(options.includeSubtitles && captionTrack && captionCueCount > 0);
+  const srtBlob =
+    shouldEmitSidecars && captionTrack
+      ? new Blob([serializeCaptionsSrt(captionTrack, captionLang)], {
+          type: "text/plain;charset=utf-8",
+        })
+      : null;
+  const srtFileName = srtBlob ? captionFileName(episode, "srt") : null;
+  const vttBlob =
+    shouldEmitSidecars && captionTrack
+      ? new Blob([serializeCaptionsVtt(captionTrack, captionLang, captionStyle)], {
+          type: "text/vtt;charset=utf-8",
+        })
+      : null;
+  const vttFileName = vttBlob ? captionFileName(episode, "vtt") : null;
+  const captionsBurnedIn = Boolean(options.burnInCaptions && captionCueCount > 0);
+
   const renderWidth = plan.pipeline === "webcodecs-avc" && probes.avc ? probes.avc.config.width : width;
   const renderHeight = plan.pipeline === "webcodecs-avc" && probes.avc ? probes.avc.config.height : height;
   const canvas = document.createElement("canvas");
@@ -346,6 +393,17 @@ export async function exportMotionEpisode(
       kind: cut.transitionIn,
       cutLocalSeconds: frame.cutLocalSeconds,
     });
+    if (options.burnInCaptions && captionTrack && captionCueCount > 0) {
+      const activeCue = findActiveCaptionCueAtTime(captionTrack, frame.atSeconds);
+      drawSubtitleBurnInOverlay(
+        ctx,
+        activeCue,
+        captionStyle,
+        canvas.width,
+        canvas.height,
+        captionLang,
+      );
+    }
   };
 
   const fileName = motionExportFileName(episode.titleKo, plan.format);
@@ -376,6 +434,12 @@ export async function exportMotionEpisode(
       audioMuxed: false,
       wavBlob,
       wavFileName,
+      captionsBurnedIn,
+      captionCueCount,
+      srtBlob,
+      srtFileName,
+      vttBlob,
+      vttFileName,
     };
   }
 
@@ -405,6 +469,12 @@ export async function exportMotionEpisode(
       audioMuxed: result.hasAudioTrack,
       wavBlob,
       wavFileName,
+      captionsBurnedIn,
+      captionCueCount,
+      srtBlob,
+      srtFileName,
+      vttBlob,
+      vttFileName,
     };
   }
 
@@ -440,6 +510,12 @@ export async function exportMotionEpisode(
       audioMuxed: result.hasAudioTrack,
       wavBlob,
       wavFileName,
+      captionsBurnedIn,
+      captionCueCount,
+      srtBlob,
+      srtFileName,
+      vttBlob,
+      vttFileName,
     };
   }
 

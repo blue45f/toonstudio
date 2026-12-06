@@ -2,9 +2,8 @@
  * 모션 웹툰 자막 패널 — Vrew식 텍스트 기반 편집의 최소형.
  *
  * 자막은 대사에서 파생되므로 목록에서 문구를 고치면 원본 대사가 바뀌고,
- * 자막·플레이어 자막이 함께 갱신된다. 시간은 컷 타이밍에서 계산된 값이라
- * 여기서 직접 고치지 않는다. 스타일은 위치(위/아래)·크기(3단계)만 다루며,
- * 위치는 VTT 내보내기의 cue 설정에도 반영되고 크기는 미리보기 전용이다.
+ * 자막·플레이어 자막이 함께 갱신된다. 스타일(위/아래, 크기 3단계)은 외부 제어 prop이 주어지면
+ * 영상 번인 및 VTT 내보내기 패널과 실시간 공유된다.
  */
 
 import type { JSX } from "react";
@@ -14,6 +13,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { getLang } from "@/shared/lib/i18n-core";
 
 import {
+  DEFAULT_CAPTION_STYLE,
   buildCaptionTrack,
   captionFileName,
   serializeCaptionsSrt,
@@ -31,6 +31,8 @@ import { MotionWebtoonTranscriptionSection } from "./MotionWebtoonTranscriptionS
 export interface MotionWebtoonCaptionPanelProps {
   readonly episode: MotionEpisode;
   readonly onEpisodeChange: (episode: MotionEpisode) => void;
+  readonly style?: CaptionStyle;
+  readonly onStyleChange?: (next: CaptionStyle) => void;
 }
 
 const CL = CAPTION_UI_LABELS;
@@ -58,9 +60,15 @@ function downloadCaptionFile(content: string, fileName: string): void {
 
 export function MotionWebtoonCaptionPanel(props: MotionWebtoonCaptionPanelProps): JSX.Element {
   const t = useBilingual("motion-webtoon");
-  const [style, setStyle] = useState<CaptionStyle>({ position: "bottom", size: "medium" });
+  const [internalStyle, setInternalStyle] = useState<CaptionStyle>(DEFAULT_CAPTION_STYLE);
+  const style = props.style ?? internalStyle;
+  const updateStyle = (patch: Partial<CaptionStyle>) => {
+    const next: CaptionStyle = { ...style, ...patch };
+    setInternalStyle(next);
+    props.onStyleChange?.(next);
+  };
+
   const [selectedCueId, setSelectedCueId] = useState<string | null>(null);
-  // 입력 중에는 파생값(마크업 제거·트림)이 아니라 사용자가 친 원문을 보여준다.
   const [drafts, setDrafts] = useState<Readonly<Record<string, string>>>({});
 
   const track = useMemo(() => buildCaptionTrack(props.episode), [props.episode]);
@@ -107,10 +115,10 @@ export function MotionWebtoonCaptionPanel(props: MotionWebtoonCaptionPanelProps)
             <label className="mw-field">
               <span>{t(CL.captionPosition.titleKo, CL.captionPosition.titleEn)}</span>
               <select
+                data-testid="mw-caption-position-select"
                 value={style.position}
-                onChange={(e) =>
-                  setStyle((prev) => ({ ...prev, position: e.target.value as CaptionPosition }))
-                }
+                onChange={(e) => updateStyle({ position: e.target.value as CaptionPosition })}
+                className="min-h-11"
               >
                 <option value="bottom">{t(CL.positionBottom.titleKo, CL.positionBottom.titleEn)}</option>
                 <option value="top">{t(CL.positionTop.titleKo, CL.positionTop.titleEn)}</option>
@@ -119,10 +127,10 @@ export function MotionWebtoonCaptionPanel(props: MotionWebtoonCaptionPanelProps)
             <label className="mw-field">
               <span>{t(CL.captionSize.titleKo, CL.captionSize.titleEn)}</span>
               <select
+                data-testid="mw-caption-size-select"
                 value={style.size}
-                onChange={(e) =>
-                  setStyle((prev) => ({ ...prev, size: e.target.value as CaptionSize }))
-                }
+                onChange={(e) => updateStyle({ size: e.target.value as CaptionSize })}
+                className="min-h-11"
               >
                 <option value="small">{t(CL.sizeSmall.titleKo, CL.sizeSmall.titleEn)}</option>
                 <option value="medium">{t(CL.sizeMedium.titleKo, CL.sizeMedium.titleEn)}</option>
