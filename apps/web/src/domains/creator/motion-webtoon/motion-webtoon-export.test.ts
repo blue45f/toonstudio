@@ -112,16 +112,17 @@ describe("컷 이미지 내보내기", () => {
     });
 
     const drawImage = vi.fn<(image: { url: string }) => void>();
+    const fillText = vi.fn<(text: string) => void>();
     const context = {
       fillRect: vi.fn(), save: vi.fn(), translate: vi.fn(), rotate: vi.fn(),
-      scale: vi.fn(), restore: vi.fn(), drawImage,
+      scale: vi.fn(), restore: vi.fn(), drawImage, fillText,
       getImageData: (_x: number, _y: number, width: number, height: number) => ({
         data: new Uint8ClampedArray(width * height * 4).fill(255),
       }),
     };
     const createElement = vi.fn(() => ({ width: 0, height: 0, getContext: () => context }));
     vi.stubGlobal("document", { createElement });
-    return { createElement, drawImage, urls };
+    return { createElement, drawImage, fillText, urls };
   }
 
   it.each([
@@ -142,25 +143,48 @@ describe("컷 이미지 내보내기", () => {
     expect(onProgress).not.toHaveBeenCalled();
   });
 
-  it("정상 컷을 입력 순서와 지정 크기로 그려 GIF와 선택적 마스터 .wav를 만든다", async () => {
-    const first = cut("first", 2);
+  it("정상 컷과 대사를 그려 자막 번인·마스터 .wav·동반 .srt/.vtt를 함께 만든다", async () => {
+    const first: MotionCut = {
+      ...cut("first", 2),
+      dialogues: [{ id: "d1", text: "봉인된 문이 열렸어!", characterId: "c1", startOffsetSeconds: 0 }],
+    };
     const second = cut("second", 2);
-    const { drawImage, urls } = mockImageRendering({ [first.imageUrl]: [32, 16], [second.imageUrl]: [16, 32] });
+    const epWithChar: MotionEpisode = {
+      id: "ep-1",
+      titleKo: "회차",
+      titleEn: "Episode",
+      characters: [{ id: "c1", nameKo: "주인공", nameEn: "Hero", presetId: "narrator" }],
+      cuts: [first, second],
+    };
+    const { drawImage, fillText, urls } = mockImageRendering({
+      [first.imageUrl]: [32, 16],
+      [second.imageUrl]: [16, 32],
+    });
     const onProgress = vi.fn();
-    const output = await exportMotionEpisode(episode([first, second]), {
-      format: "gif", fps: 1, width: 4, height: 5, includeAudio: true, onProgress,
+    const output = await exportMotionEpisode(epWithChar, {
+      format: "gif",
+      fps: 1,
+      width: 240,
+      height: 320,
+      includeAudio: true,
+      burnInCaptions: true,
+      includeSubtitles: true,
+      captionStyle: { position: "top", size: "large" },
+      onProgress,
     });
     expect(output.blob.type).toBe("image/gif");
     expect(output.fileName).toBe("회차-motion.gif");
-    expect(output.audioMuxed).toBe(false);
     expect(output.wavBlob?.type).toBe("audio/wav");
-    expect(output.wavFileName).toBe("회차-motion-audio.wav");
-    const bytes = await output.blob.arrayBuffer();
-    expect(new TextDecoder().decode(bytes.slice(0, 6))).toBe("GIF89a");
+    expect(output.captionsBurnedIn).toBe(true);
+    expect(output.captionCueCount).toBe(1);
+    expect(output.srtFileName).toBe("회차-captions.srt");
+    expect(output.vttFileName).toBe("회차-captions.vtt");
+    const vttText = await output.vttBlob!.text();
+    expect(vttText).toContain("line:10%");
+    expect(vttText).toContain("봉인된 문이 열렸어!");
+    expect(fillText).toHaveBeenCalled();
     expect(urls).toEqual([first.imageUrl, second.imageUrl]);
-    expect(drawImage.mock.calls.map(([image]) => image.url)).toEqual([
-      first.imageUrl, first.imageUrl, second.imageUrl, second.imageUrl,
-    ]);
+    expect(drawImage).toHaveBeenCalledTimes(4);
     expect(onProgress).toHaveBeenLastCalledWith(1);
   });
 

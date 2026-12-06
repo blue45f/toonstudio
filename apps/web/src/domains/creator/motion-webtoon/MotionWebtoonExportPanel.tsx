@@ -1,15 +1,21 @@
 /**
  * 모션 웹툰 내보내기 패널.
  *
- * 형식(GIF·MP4·WebM), 프레임레이트, 오디오 트랙(BGM·덕킹·효과음) 멀티플렉싱 여부를 골라
- * 브라우저 안에서 렌더링하고 비디오 및 마스터 .wav 내려받기 링크를 만든다.
+ * 형식(GIF·MP4·WebM), 프레임레이트, 오디오 트랙 멀티플렉싱, 대사 자막 번인(Burn-in) 및
+ * 동반 `.srt`·`.vtt` 사이드카 생성 여부를 선택해 렌더링하고 단건·번들 내려받기를 제공한다.
  */
 
 import type { JSX } from "react";
 import { useEffect, useRef, useState } from "react";
 
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { getLang } from "@/shared/lib/i18n-core";
 
+import {
+  DEFAULT_CAPTION_STYLE,
+  type CaptionLanguage,
+  type CaptionStyle,
+} from "./motion-webtoon-captions";
 import {
   exportMotionEpisode,
   MotionExportImageError,
@@ -21,20 +27,29 @@ import type { MotionEpisode } from "./motion-webtoon-model";
 
 export interface MotionWebtoonExportPanelProps {
   readonly episode: MotionEpisode;
+  readonly captionStyle?: CaptionStyle;
+}
+
+interface ExportDoneState {
+  readonly kind: "done";
+  readonly url: string;
+  readonly fileName: string;
+  readonly plan: MotionExportPlan;
+  readonly audioMuxed: boolean;
+  readonly wavUrl: string | null;
+  readonly wavFileName: string | null;
+  readonly captionsBurnedIn: boolean;
+  readonly captionCueCount: number;
+  readonly srtUrl: string | null;
+  readonly srtFileName: string | null;
+  readonly vttUrl: string | null;
+  readonly vttFileName: string | null;
 }
 
 type ExportStatus =
   | { readonly kind: "idle" }
   | { readonly kind: "working"; readonly ratio: number }
-  | {
-      readonly kind: "done";
-      readonly url: string;
-      readonly fileName: string;
-      readonly plan: MotionExportPlan;
-      readonly audioMuxed: boolean;
-      readonly wavUrl: string | null;
-      readonly wavFileName: string | null;
-    }
+  | ExportDoneState
   | { readonly kind: "error"; readonly message: string };
 
 const FORMAT_OPTIONS: readonly { id: MotionExportFormat; label: string }[] = [
@@ -45,33 +60,49 @@ const FORMAT_OPTIONS: readonly { id: MotionExportFormat; label: string }[] = [
 
 const FPS_OPTIONS: readonly number[] = [12, 24, 30];
 
+function resolveCaptionLang(): CaptionLanguage {
+  return getLang().toLowerCase().startsWith("en") ? "en" : "ko";
+}
+
+function triggerAnchorDownload(url: string, fileName: string): void {
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = fileName;
+  anchor.click();
+}
+
 export function MotionWebtoonExportPanel(props: MotionWebtoonExportPanelProps): JSX.Element {
-  const { episode } = props;
+  const { episode, captionStyle = DEFAULT_CAPTION_STYLE } = props;
   const t = useBilingual("motion-webtoon");
   const [format, setFormat] = useState<MotionExportFormat>("mp4");
   const [fps, setFps] = useState(24);
   const [includeAudio, setIncludeAudio] = useState(true);
+  const [burnInCaptions, setBurnInCaptions] = useState(true);
   const [status, setStatus] = useState<ExportStatus>({ kind: "idle" });
-  const urlRef = useRef<string | null>(null);
-  const wavUrlRef = useRef<string | null>(null);
+  const activeUrlsRef = useRef<string[]>([]);
 
   const revokeUrls = (): void => {
-    if (urlRef.current) {
-      URL.revokeObjectURL(urlRef.current);
-      urlRef.current = null;
+    for (const url of activeUrlsRef.current) {
+      URL.revokeObjectURL(url);
     }
-    if (wavUrlRef.current) {
-      URL.revokeObjectURL(wavUrlRef.current);
-      wavUrlRef.current = null;
-    }
+    activeUrlsRef.current = [];
   };
 
   useEffect(() => {
     return () => {
-      if (urlRef.current) URL.revokeObjectURL(urlRef.current);
-      if (wavUrlRef.current) URL.revokeObjectURL(wavUrlRef.current);
+      for (const url of activeUrlsRef.current) {
+        URL.revokeObjectURL(url);
+      }
+      activeUrlsRef.current = [];
     };
   }, []);
+
+  const registerBlobUrl = (blob: Blob | null): string | null => {
+    if (!blob) return null;
+    const url = URL.createObjectURL(blob);
+    activeUrlsRef.current.push(url);
+    return url;
+  };
 
   const startExport = async (): Promise<void> => {
     revokeUrls();
@@ -81,12 +112,17 @@ export function MotionWebtoonExportPanel(props: MotionWebtoonExportPanelProps): 
         format,
         fps,
         includeAudio,
+        burnInCaptions,
+        includeSubtitles: true,
+        captionStyle,
+        captionLang: resolveCaptionLang(),
         onProgress: (ratio) => setStatus({ kind: "working", ratio }),
       });
-      const url = URL.createObjectURL(outcome.blob);
-      urlRef.current = url;
-      const wavUrl = outcome.wavBlob ? URL.createObjectURL(outcome.wavBlob) : null;
-      wavUrlRef.current = wavUrl;
+      const url = registerBlobUrl(outcome.blob)!;
+      const wavUrl = registerBlobUrl(outcome.wavBlob);
+      const srtUrl = registerBlobUrl(outcome.srtBlob);
+      const vttUrl = registerBlobUrl(outcome.vttBlob);
+
       setStatus({
         kind: "done",
         url,
@@ -95,6 +131,12 @@ export function MotionWebtoonExportPanel(props: MotionWebtoonExportPanelProps): 
         audioMuxed: outcome.audioMuxed,
         wavUrl,
         wavFileName: outcome.wavFileName,
+        captionsBurnedIn: outcome.captionsBurnedIn,
+        captionCueCount: outcome.captionCueCount,
+        srtUrl,
+        srtFileName: outcome.srtFileName,
+        vttUrl,
+        vttFileName: outcome.vttFileName,
       });
     } catch (error) {
       setStatus({
@@ -106,6 +148,19 @@ export function MotionWebtoonExportPanel(props: MotionWebtoonExportPanelProps): 
             ), { v0: String(error.cutNumber) })
           : error instanceof Error ? error.message : t(L.exportFailed.titleKo, L.exportFailed.titleEn),
       });
+    }
+  };
+
+  const handleDownloadBundle = (done: ExportDoneState) => {
+    triggerAnchorDownload(done.url, done.fileName);
+    if (done.wavUrl && done.wavFileName) {
+      triggerAnchorDownload(done.wavUrl, done.wavFileName);
+    }
+    if (done.srtUrl && done.srtFileName) {
+      triggerAnchorDownload(done.srtUrl, done.srtFileName);
+    }
+    if (done.vttUrl && done.vttFileName) {
+      triggerAnchorDownload(done.vttUrl, done.vttFileName);
     }
   };
 
@@ -162,23 +217,46 @@ export function MotionWebtoonExportPanel(props: MotionWebtoonExportPanelProps): 
         </button>
       </div>
 
-      <button
-        type="button"
-        data-testid="mw-export-include-audio-toggle"
-        aria-pressed={includeAudio}
-        disabled={working}
-        onClick={() => setIncludeAudio((prev) => !prev)}
-        className={`mw-btn min-h-11! w-full text-xs font-semibold ${
-          includeAudio ? "border-accent text-accent" : "text-fg-3"
-        }`}
-      >
-        {includeAudio
-          ? t(
-              "오디오 트랙 포함 켜짐 (MP4·WebM 멀티플렉싱 + .wav 마스터)",
-              "Audio track muxing ON (MP4/WebM + .wav master)",
-            )
-          : t("오디오 트랙 제외 (무음 영상만 내보내기)", "Audio track OFF (silent video only)")}
-      </button>
+      <div className="flex flex-col gap-1.5">
+        <button
+          type="button"
+          data-testid="mw-export-include-audio-toggle"
+          aria-pressed={includeAudio}
+          disabled={working}
+          onClick={() => setIncludeAudio((prev) => !prev)}
+          className={`mw-btn min-h-11! w-full text-xs font-semibold ${
+            includeAudio ? "border-accent text-accent" : "text-fg-3"
+          }`}
+        >
+          {includeAudio
+            ? t(
+                "오디오 트랙 포함 켜짐 (MP4·WebM 멀티플렉싱 + .wav 마스터)",
+                "Audio track muxing ON (MP4/WebM + .wav master)",
+              )
+            : t("오디오 트랙 제외 (무음 영상만 내보내기)", "Audio track OFF (silent video only)")}
+        </button>
+
+        <button
+          type="button"
+          data-testid="mw-export-burnin-captions-toggle"
+          aria-pressed={burnInCaptions}
+          disabled={working}
+          onClick={() => setBurnInCaptions((prev) => !prev)}
+          className={`mw-btn min-h-11! w-full text-xs font-semibold ${
+            burnInCaptions ? "border-accent text-accent" : "text-fg-3"
+          }`}
+        >
+          {burnInCaptions
+            ? t(
+                "대사 자막 영상 번인(Burn-in) 켜짐 + .srt·.vtt 동반 생성",
+                "Subtitle burn-in ON + .srt/.vtt sidecars",
+              )
+            : t(
+                "대사 자막 번인 끔 (.srt·.vtt 사이드카 파일만 별도 생성)",
+                "Subtitle burn-in OFF (.srt/.vtt sidecars only)",
+              )}
+        </button>
+      </div>
 
       {noCuts && <p className="mw-export-status">{t(L.exportNoCuts.titleKo, L.exportNoCuts.titleEn)}</p>}
 
@@ -193,11 +271,14 @@ export function MotionWebtoonExportPanel(props: MotionWebtoonExportPanelProps): 
 
       {status.kind === "done" && (
         <div className="flex flex-col gap-1.5" role="status">
-          <p className="mw-export-status">
+          <p data-testid="mw-export-done-summary" className="mw-export-status">
             {t(L.exportDone.titleKo, L.exportDone.titleEn)}{" "}
             {t(status.plan.reasonKo, status.plan.reasonEn)}
             {status.audioMuxed
               ? t(" · 오디오 트랙 멀티플렉싱 완료", " · Audio track multiplexed")
+              : ""}
+            {status.captionsBurnedIn
+              ? t(` · 자막 ${status.captionCueCount}큐 번인 완료`, ` · ${status.captionCueCount} subtitles burned in`)
               : ""}
           </p>
           <a
@@ -217,6 +298,39 @@ export function MotionWebtoonExportPanel(props: MotionWebtoonExportPanelProps): 
             >
               {t("오디오 마스터(.wav) 내려받기", "Download audio master (.wav)")} — {status.wavFileName}
             </a>
+          )}
+          {status.srtUrl && status.srtFileName && (
+            <a
+              data-testid="mw-export-download-srt"
+              className="mw-export-download text-xs"
+              href={status.srtUrl}
+              download={status.srtFileName}
+            >
+              {t("자막 사이드카(.srt) 내려받기", "Download subtitles (.srt)")} — {status.srtFileName}
+            </a>
+          )}
+          {status.vttUrl && status.vttFileName && (
+            <a
+              data-testid="mw-export-download-vtt"
+              className="mw-export-download text-xs"
+              href={status.vttUrl}
+              download={status.vttFileName}
+            >
+              {t("웹 자막(.vtt) 내려받기", "Download WebVTT (.vtt)")} — {status.vttFileName}
+            </a>
+          )}
+          {(status.wavUrl || status.srtUrl || status.vttUrl) && (
+            <button
+              type="button"
+              data-testid="mw-export-download-bundle-btn"
+              onClick={() => handleDownloadBundle(status)}
+              className="mw-btn mw-btn-primary min-h-11! mt-1 w-full text-xs font-semibold"
+            >
+              {t(
+                "패키지 일괄 내려받기 (영상 + 오디오 + 자막)",
+                "Download all package files (video + audio + subtitles)",
+              )}
+            </button>
           )}
         </div>
       )}

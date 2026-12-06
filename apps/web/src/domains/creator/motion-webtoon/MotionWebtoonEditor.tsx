@@ -29,6 +29,7 @@ import { MotionWebtoonEasingControl } from "./MotionWebtoonEasingControl";
 import { MotionWebtoonExportPanel } from "./MotionWebtoonExportPanel";
 import { MotionWebtoonPlayer } from "./MotionWebtoonPlayer";
 import { MotionWebtoonStudioSeedBanner } from "./MotionWebtoonStudioSeedBanner";
+import { DEFAULT_CAPTION_STYLE, type CaptionStyle } from "./motion-webtoon-captions";
 import { resolveCutEasingPresetId } from "./motion-webtoon-keyframes";
 import {
   autoDirectEpisode,
@@ -146,6 +147,7 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
   const [sampleBackup, setSampleBackup] = useState<MotionEpisode | null>(null);
   const [bgmEnabled, setBgmEnabled] = useState(true);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
+  const [captionStyle, setCaptionStyle] = useState<CaptionStyle>(DEFAULT_CAPTION_STYLE);
   // 스튜디오 5-Lens 콘티 패킷 1클릭 수신 + JSON 배열 붙여넣기 폴백
   const [pendingMotionSeed, setPendingMotionSeed] = useState<PendingMotionTimelineSeedPayload | null>(() => peekPendingMotionTimelineSeed());
   const [studioImportJson, setStudioImportJson] = useState("");
@@ -761,8 +763,13 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
               onVoiceEnabledChange={setVoiceEnabled}
             />
           </section>
-          <MotionWebtoonExportPanel episode={episode} />
-          <MotionWebtoonCaptionPanel episode={episode} onEpisodeChange={update} />
+          <MotionWebtoonExportPanel episode={episode} captionStyle={captionStyle} />
+          <MotionWebtoonCaptionPanel
+            episode={episode}
+            onEpisodeChange={update}
+            style={captionStyle}
+            onStyleChange={setCaptionStyle}
+          />
         </div>
       </div>
     </div>
