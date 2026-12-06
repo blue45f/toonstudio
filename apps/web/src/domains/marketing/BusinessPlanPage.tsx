@@ -1,7 +1,16 @@
-import { useState } from "react";
+import { Check, Download, Link2 } from "lucide-react";
+import { useMemo, useState } from "react";
 
 import "./ir-interactive-moat.css";
 
+import {
+  buildBusinessPlanTablesCsv,
+  downloadBusinessPlanCsv,
+  filterBusinessPlanSections,
+  readWindowBusinessPlanSection,
+  writeWindowBusinessPlanSection,
+  type BusinessPlanSectionFilter,
+} from "./business-plan-csv";
 import type { PlanTable } from "./business-plan-data";
 import { BUSINESS_PLAN_DOCUMENT_BASIS, BUSINESS_PLAN_SECTIONS, WAVE_IMPLEMENTATION_MILESTONES } from "./business-plan-data";
 import { IR_SHARED_VERIFIED_DATE } from "./ir-bizplan-shared-facts";
@@ -14,17 +23,8 @@ import {
 
 import { Container } from "@/shared/components/section";
 import { HeroBlock } from "@/shared/components/layout";
+import { cn } from "@/shared/lib/utils";
 import { useDocumentTitle, useMetaDescription } from "@/shared/seo/use-document-title";
-
-/**
- * 사업계획서 페이지 (/business-plan).
- * IR 페이지(/ir, /ir/present)와 같은 마케팅 도메인에 두되, 발표 플레이어가 아니라
- * 2026-11-04 초안의 Q1–Q4와 붙임에 2026-11-22 실측 근거·2026-11-25 웨이브 45~49 구현 마일스톤·
- * 라이브 검증 위젯·심사 방어 Q&A를 통합한 페이지다. 제출용 docx가 아니며, 요금제와 매출 목표는
- * 2026-11-30 최종 제출본(멘토 검토) 기준, 검증 목표는 결과로 적지 않는다.
- * 표의 “입력 필요” 셀은 단가를 지어내지 않았다는 뜻이지, 빈칸 오류가 아니다.
- */
-
 
 function PlanTableBlock({ table }: { table: PlanTable }) {
   return (
@@ -63,18 +63,46 @@ export function BusinessPlanPage() {
   useMetaDescription(
     "툰스튜디오 사업계획서: 문제 인식, 실현 가능성, 성장전략, 향후 발전방안(PSST)과 2026-11-22 실측 근거, 2026-11-25 웨이브 45~49 구현 마일스톤, 7밴드 KM 분광·₩0 인프라 라이브 검증을 한 페이지에 정리했다.",
   );
+  const [sectionFilter, setSectionFilter] = useState<BusinessPlanSectionFilter>(() =>
+    readWindowBusinessPlanSection(),
+  );
+  const [copiedLink, setCopiedLink] = useState(false);
   const [downloadStatus, setDownloadStatus] = useState<string | null>(null);
   const [downloading, setDownloading] = useState<"pdf" | "docx" | null>(null);
   const q3Section = BUSINESS_PLAN_SECTIONS.find((section) => section.id === "q3");
   const pricingTable = q3Section?.tables.find((table) => table.caption.startsWith("가격 비교"));
   const pricingRow = pricingTable?.rows.find((row) => row[0]?.startsWith("ToonStudio"));
   const revenueTable = q3Section?.tables.find((table) => table.caption.startsWith("중장기 매출 목표"));
+  const visibleSections = useMemo(
+    () => filterBusinessPlanSections(BUSINESS_PLAN_SECTIONS, sectionFilter),
+    [sectionFilter],
+  );
+
+  function handleSelectSectionFilter(nextFilter: BusinessPlanSectionFilter) {
+    setSectionFilter(nextFilter);
+    writeWindowBusinessPlanSection(nextFilter);
+  }
+
+  async function handleCopyPlanLink() {
+    const url = writeWindowBusinessPlanSection(sectionFilter);
+    try {
+      await navigator.clipboard?.writeText(url);
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 1800);
+    } catch {
+      setCopiedLink(false);
+    }
+  }
+
+  function handleExportTablesCsv() {
+    const csv = buildBusinessPlanTablesCsv(visibleSections);
+    downloadBusinessPlanCsv("toonstudio-business-plan-psst.csv", csv);
+  }
 
   async function handleDownload(kind: "pdf" | "docx"): Promise<void> {
     setDownloading(kind);
     setDownloadStatus(kind === "pdf" ? "PDF를 만들고 있습니다…" : "DOCX를 만들고 있습니다…");
     try {
-      // docx·pdf-lib·폰트킷은 내려받기를 누를 때만 불러와 첫 화면 번들을 키우지 않는다.
       const downloads = await import("./business-plan-download");
       const filename =
         kind === "pdf"
@@ -87,6 +115,14 @@ export function BusinessPlanPage() {
       setDownloading(null);
     }
   }
+
+  const filterChips: readonly { id: BusinessPlanSectionFilter; label: string }[] = [
+    { id: "all", label: "전체 문항" },
+    ...BUSINESS_PLAN_SECTIONS.map((s) => ({
+      id: s.id as BusinessPlanSectionFilter,
+      label: s.eyebrow,
+    })),
+  ];
 
   return (
     <div className="min-h-[calc(100dvh-var(--site-header-height,4.25rem))] py-5 sm:py-8 lg:py-10">
@@ -167,6 +203,24 @@ export function BusinessPlanPage() {
             </button>
             <button
               type="button"
+              data-testid="business-plan-export-csv"
+              onClick={handleExportTablesCsv}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-4 py-2 text-sm font-semibold text-fg transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <Download className="size-4" aria-hidden="true" />
+              PSST 표 CSV 저장
+            </button>
+            <button
+              type="button"
+              data-testid="business-plan-copy-link"
+              onClick={() => void handleCopyPlanLink()}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-4 py-2 text-sm font-semibold text-fg-2 transition-colors hover:border-accent hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              {copiedLink ? <Check className="size-4 text-good" aria-hidden="true" /> : <Link2 className="size-4" aria-hidden="true" />}
+              {copiedLink ? "문항 주소 복사됨" : "문항 주소 복사"}
+            </button>
+            <button
+              type="button"
               onClick={() => window.print()}
               className="inline-flex min-h-11 items-center rounded-xl border border-line bg-panel px-4 py-2 text-sm font-semibold text-fg-2 transition-colors hover:border-accent hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
@@ -219,6 +273,34 @@ export function BusinessPlanPage() {
           </a>
         </nav>
 
+        <div
+          role="group"
+          aria-label="문항 집중 보기 필터"
+          data-testid="business-plan-section-filter-bar"
+          className="ir-print-hide mt-3 flex flex-wrap gap-1.5"
+        >
+          {filterChips.map((chip) => {
+            const active = sectionFilter === chip.id;
+            return (
+              <button
+                key={chip.id}
+                type="button"
+                aria-pressed={active}
+                data-testid={`business-plan-filter-${chip.id}`}
+                onClick={() => handleSelectSectionFilter(chip.id)}
+                className={cn(
+                  "inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                  active
+                    ? "border-accent bg-accent text-on-accent"
+                    : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
+                )}
+              >
+                {chip.label}
+              </button>
+            );
+          })}
+        </div>
+
         <div className="mt-6 grid gap-5">
           <IrVerifiedSnapshotStrip surface="site" lang="ko" />
 
@@ -239,7 +321,7 @@ export function BusinessPlanPage() {
               </div>
               <a
                 href="/compare/studio"
-                className="ir-moat-btn ir-print-hide"
+                className="ir-moat-btn inline-flex min-h-11 items-center ir-print-hide"
               >
                 제작 도구 비교 자료 (/compare/studio)
               </a>
@@ -271,7 +353,7 @@ export function BusinessPlanPage() {
           </section>
         </div>
 
-        {BUSINESS_PLAN_SECTIONS.map((section) => (
+        {visibleSections.map((section) => (
           <section
             key={section.id}
             id={section.id}
