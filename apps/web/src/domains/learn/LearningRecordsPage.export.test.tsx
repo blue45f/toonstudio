@@ -27,16 +27,17 @@ describe("LearningRecordsPage metric filter & summary CSV", () => {
       version: 1,
       lessons: {
         "=lesson-1": {
+          checks: [0],
+          answer: null,
+          notes: "비공개 실습 메모",
           completed: true,
-          bookmarked: true,
-          note: "비공개 실습 메모",
-          updatedAt: "2026-12-01T00:00:00.000Z",
         },
       },
-      updatedAt: "2026-12-01T00:00:00.000Z",
+      bookmarks: ["=lesson-1"],
     });
     expect(csv.startsWith("\uFEFF")).toBe(true);
     expect(csv).toContain("'=lesson-1");
+    expect(csv).toContain("북마크됨");
     expect(csv).toContain("있음(로컬전용)");
     expect(csv).not.toContain("비공개 실습 메모");
   });
