@@ -10,6 +10,13 @@ import {
 } from "./material-atlas/model";
 import type { MaterialAsset, MaterialCatalog, MaterialKind, MaterialProvider, MaterialSortMode } from "./material-atlas/model";
 import { MATERIAL_STUDIES } from "./material-atlas/studies";
+import {
+  buildMaterialAtlasCsv,
+  parseShaderPassParam,
+  parseTileScaleParam,
+  type AtlasShaderPassId,
+  type AtlasTileScaleId,
+} from "./material-atlas-csv";
 import { MaterialAdvantageBanner } from "./material-discovery/MaterialAdvantageBanner";
 import { MaterialFilterChips } from "./material-discovery/MaterialFilterChips";
 import { MaterialFirstVisitGuide } from "./material-discovery/MaterialFirstVisitGuide";
@@ -25,19 +32,16 @@ import {
 } from "./material-discovery/material-search-ux";
 import "./material-discovery/material-discovery.css";
 import { RESOURCE_BUTTON, RESOURCE_INPUT } from "./navigation";
-import { ResourceLayout } from "./ResourceLayout";
-import { resourceStatusText } from "./resource-status-i18n";
 import { r5ResourcesStatusText } from "./r5-cat1-status-i18n";
+import { resourceStatusText } from "./resource-status-i18n";
+import { ResourceLayout } from "./ResourceLayout";
 
 const CATALOG = parseMaterialCatalog(catalogData);
 const PAGE_SIZE = 24;
 const TRENDING = CATALOG ? buildTrendingMaterials(CATALOG.assets, 8) : [];
 
-type ShaderPassId = "cel-step-2tone" | "hatching-screentone-lt" | "pbr-wet-specular";
-type TileScaleId = "1k-mobile-fast" | "2k-webtoon-standard" | "4k-print-master";
-
 const SHADER_PASS_OPTIONS: readonly {
-  readonly id: ShaderPassId;
+  readonly id: AtlasShaderPassId;
   readonly ko: string;
   readonly en: string;
   readonly detailKo: string;
@@ -67,7 +71,7 @@ const SHADER_PASS_OPTIONS: readonly {
 ];
 
 const TILE_SCALE_OPTIONS: readonly {
-  readonly id: TileScaleId;
+  readonly id: AtlasTileScaleId;
   readonly ko: string;
   readonly en: string;
   readonly detailKo: string;
@@ -133,11 +137,11 @@ function MaterialAtlasWorkspace({ catalog }: { catalog: MaterialCatalog }) {
   const lang = useI18n((state) => state.lang);
   const isKo = lang.startsWith("ko");
   const pickLang = (ko: string, en: string) => (isKo ? ko : en);
-  const [shaderPass, setShaderPass] = useState<ShaderPassId>("cel-step-2tone");
-  const [tileScale, setTileScale] = useState<TileScaleId>("1k-mobile-fast");
+  const [params, setParams] = useSearchParams();
+  const shaderPass = parseShaderPassParam(params.get("pass"));
+  const tileScale = parseTileScaleParam(params.get("scale"));
   const activePass = SHADER_PASS_OPTIONS.find((item) => item.id === shaderPass) ?? SHADER_PASS_OPTIONS[0];
   const activeScale = TILE_SCALE_OPTIONS.find((item) => item.id === tileScale) ?? TILE_SCALE_OPTIONS[0];
-  const [params, setParams] = useSearchParams();
   const [previews, setPreviews] = useState(false);
   const [note, setNote] = useState("");
   const [status, setStatus] = useState("");
@@ -172,6 +176,12 @@ function MaterialAtlasWorkspace({ catalog }: { catalog: MaterialCatalog }) {
     if (resetPage) next.delete("page");
     setParams(next, { replace: true }); setShareUrl("");
   };
+  const selectShaderPass = (nextPass: AtlasShaderPassId) => {
+    changeParams({ pass: nextPass === "cel-step-2tone" ? "" : nextPass }, false);
+  };
+  const selectTileScale = (nextScale: AtlasTileScaleId) => {
+    changeParams({ scale: nextScale === "1k-mobile-fast" ? "" : nextScale }, false);
+  };
   const toggleSelected = (id: string) => {
     const next = toggleMaterialSelection(selectedIds, id);
     if (next === selectedIds) { setStatus(`소재는 최대 ${MAX_MATERIAL_SELECTION}개까지 담을 수 있어요. 먼저 담은 소재를 해제하세요.`); return; }
@@ -189,12 +199,13 @@ function MaterialAtlasWorkspace({ catalog }: { catalog: MaterialCatalog }) {
     saveRecentMaterialSearch(term);
     changeParams({ q: term, study: "" });
   };
-  const exportFile = (format: "json" | "markdown") => {
+  const exportFile = (format: "json" | "markdown" | "csv") => {
     setError("");
     try {
       if (format === "json") downloadMaterialFile("toonstudio-material-board.json", JSON.stringify(makeMaterialBoard(selectedIds, note, study?.id ?? ""), null, 2), "application/json;charset=utf-8");
+      else if (format === "csv") downloadMaterialFile("toonstudio-material-board.csv", buildMaterialAtlasCsv(selected, { selectedIds, shaderPassLabel: activePass.ko, tileScaleLabel: activeScale.ko, studyTitle: study?.title }), "text/csv;charset=utf-8");
       else downloadMaterialFile("toonstudio-material-specification.md", materialSpecification(catalog, selectedIds, note, study), "text/markdown;charset=utf-8");
-      setStatus(format === "json" ? "보드 JSON 내보내기를 요청했어요. 다운로드 목록을 확인하세요." : "출처가 포함된 소재 명세서 내보내기를 요청했어요.");
+      setStatus(format === "json" ? "보드 JSON 내보내기를 요청했어요. 다운로드 목록을 확인하세요." : format === "csv" ? "선택 소재 CSV 내보내기를 요청했어요. 다운로드 목록을 확인하세요." : "출처가 포함된 소재 명세서 내보내기를 요청했어요.");
     } catch { setError(resourceStatusText("resources.status.atlas.exportStartFailed", "파일 내보내기를 시작하지 못했어요. 브라우저의 다운로드 권한을 확인하세요.")); }
   };
   const importFile = async (file: File) => {
@@ -245,11 +256,11 @@ function MaterialAtlasWorkspace({ catalog }: { catalog: MaterialCatalog }) {
               type="button"
               data-testid={`material-rea-pass-${item.id}`}
               aria-pressed={active}
-              onClick={() => setShaderPass(item.id)}
+              onClick={() => selectShaderPass(item.id)}
               className={
                 active
-                  ? "rounded-lg border border-accent bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent"
-                  : "rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg-2"
+                  ? "inline-flex min-h-11 items-center rounded-lg border border-accent bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent"
+                  : "inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg-2"
               }
             >
               {pickLang(item.ko, item.en)}
@@ -273,11 +284,11 @@ function MaterialAtlasWorkspace({ catalog }: { catalog: MaterialCatalog }) {
               type="button"
               data-testid={`material-rea-scale-${item.id}`}
               aria-pressed={active}
-              onClick={() => setTileScale(item.id)}
+              onClick={() => selectTileScale(item.id)}
               className={
                 active
-                  ? "rounded-lg border border-accent bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent"
-                  : "rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg-2"
+                  ? "inline-flex min-h-11 items-center rounded-lg border border-accent bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent"
+                  : "inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg-2"
               }
             >
               {pickLang(item.ko, item.en)}
@@ -326,7 +337,7 @@ function MaterialAtlasWorkspace({ catalog }: { catalog: MaterialCatalog }) {
       <div className="mt-3"><MaterialFilterChips provider={provider} kind={kind} counts={{ provider: providerCounts, kind: kindCounts }}
         onProvider={(value) => changeParams({ provider: value })} onKind={(value) => changeParams({ kind: value })} /></div>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2" aria-label="한글 추천 검색어">{["나무", "벽돌", "콘크리트", "대리석", "의자", "숲", "야경"].map((word) => <button key={word} type="button" className={RESOURCE_BUTTON} onClick={() => { saveRecentMaterialSearch(word); changeParams({ q: word, study: "" }); }}>{word}</button>)}<button type="button" className={RESOURCE_BUTTON} onClick={() => changeParams({ q: "", provider: "", kind: "", study: "", sort: "", picked: "" })}>검색 조건 초기화</button></div>
+        <div className="flex flex-wrap gap-2" aria-label="한글 추천 검색어">{["나무", "벽돌", "콘크리트", "대리석", "의자", "숲", "야경"].map((word) => <button key={word} type="button" className={RESOURCE_BUTTON} onClick={() => { saveRecentMaterialSearch(word); changeParams({ q: word, study: "" }); }}>{word}</button>)}<button type="button" className={RESOURCE_BUTTON} onClick={() => changeParams({ q: "", provider: "", kind: "", study: "", sort: "", picked: "", pass: "", scale: "" })}>검색 조건 초기화</button></div>
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" className={`${RESOURCE_BUTTON} ${selectedOnly ? "border-accent bg-accent-soft text-accent" : ""}`} aria-pressed={selectedOnly} onClick={() => changeParams({ picked: selectedOnly ? "" : "1" })}>담은 소재만 보기 ({selected.length})</button>
           <label className="inline-flex items-center gap-2 text-xs font-semibold text-fg-2">정렬
@@ -360,8 +371,8 @@ function MaterialAtlasWorkspace({ catalog }: { catalog: MaterialCatalog }) {
       {selected.length ? <ul className="space-y-2">{selected.map((asset) => <li key={asset.id} className="flex items-center justify-between gap-3 rounded-xl border border-line p-3"><div className="min-w-0"><p className="break-words font-semibold">{asset.title}</p><p className="text-xs text-fg-3">{MATERIAL_PROVIDERS[asset.provider].name} · {MATERIAL_KINDS[asset.kind]} · CC0</p></div><div className="flex shrink-0 flex-wrap gap-2"><Link className={RESOURCE_BUTTON} to="/studio/new" onClick={() => sendToStudio(asset)}>스튜디오로 보내기</Link><button type="button" className={RESOURCE_BUTTON} aria-label={`${asset.title} 목록에서 해제`} onClick={() => toggleSelected(asset.id)}>해제</button></div></li>)}</ul> : <p className="text-sm text-fg-3">위의 소재 담기 버튼으로 이번 장면에 필요한 자료를 모으세요.</p>}
       <label htmlFor="material-note" className="block text-sm font-semibold">내 제작 메모<textarea id="material-note" className={`${RESOURCE_INPUT} mt-2 min-h-32 resize-y`} value={note} maxLength={MAX_MATERIAL_NOTE} onChange={(event) => setNote(event.target.value)} placeholder="예: 3컷의 왼쪽 벽에 벽돌 질감, 7컷에는 같은 소품을 재사용" /></label>
       <p className="text-xs text-fg-3">{note.length}/{MAX_MATERIAL_NOTE}자 · 메모는 공유 링크에 포함되지 않아요.</p>
-      <div className="flex flex-wrap gap-2"><button type="button" className={RESOURCE_BUTTON} disabled={!selected.length && !note.trim()} onClick={() => exportFile("markdown")}>출처 포함 명세서 내보내기</button><button type="button" className={RESOURCE_BUTTON} disabled={!selected.length && !note.trim()} onClick={() => exportFile("json")}>보드 JSON 내보내기</button><button type="button" className={RESOURCE_BUTTON} disabled={!selected.length} onClick={() => void share()}>소재 링크 복사</button></div>
-      <label htmlFor="material-import" className="block text-sm font-semibold">소재 보드 JSON 불러오기<input id="material-import" type="file" accept="application/json,.json" className="mt-2 block max-w-full text-sm" onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void importFile(file); }} /></label>
+      <div className="flex flex-wrap gap-2"><button type="button" className={RESOURCE_BUTTON} disabled={!selected.length && !note.trim()} onClick={() => exportFile("markdown")}>출처 포함 명세서 내보내기</button><button type="button" className={RESOURCE_BUTTON} disabled={!selected.length && !note.trim()} onClick={() => exportFile("json")}>보드 JSON 내보내기</button><button type="button" className={RESOURCE_BUTTON} disabled={!selected.length} onClick={() => exportFile("csv")}>선택 소재 CSV 내보내기</button><button type="button" className={RESOURCE_BUTTON} disabled={!selected.length} onClick={() => void share()}>소재 링크 복사</button></div>
+      <label htmlFor="material-import" className="block text-sm font-semibold">소재 보드 JSON 불러오기<input id="material-import" type="file" accept="application/json,.json" className="mt-2 block min-h-11 max-w-full text-sm" onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void importFile(file); }} /></label>
       {shareUrl ? <label htmlFor="material-share" className="block text-sm font-semibold">메모를 제외한 소재 공유 링크<input id="material-share" className={`${RESOURCE_INPUT} mt-2`} readOnly value={shareUrl} onFocus={(event) => event.target.select()} /></label> : null}
       <p role="status" aria-live="polite" className="text-sm leading-7 text-fg-2">{status}</p>{error ? <p role="alert" className="text-sm leading-7 text-danger">{error}</p> : null}
     </section>

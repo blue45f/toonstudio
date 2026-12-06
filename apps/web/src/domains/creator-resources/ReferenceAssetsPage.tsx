@@ -1,20 +1,25 @@
 import {
   ChevronLeft,
   ChevronRight,
+  Compass,
+  Download,
   Filter,
   Info,
+  Link2,
   Loader2,
   RotateCcw,
   Scale,
   ShieldCheck,
   SlidersHorizontal,
-  Compass,
   Tags,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { resourceStatusText } from "./resource-status-i18n";
 
+import { RESOURCE_BUTTON } from "./navigation";
+import { ProviderStatus } from "./ProviderStatus";
+import { AssetImage, CountBadge } from "./reference-asset-ui";
+import { buildReferenceAssetsCsv } from "./reference-assets-csv";
 import {
   ReferenceComparisonDialog,
   ReferenceDetailDialog,
@@ -30,9 +35,7 @@ import {
   EmptyState,
   ResultSkeleton,
 } from "./ReferenceAssetGallery";
-import { AssetImage, CountBadge } from "./reference-asset-ui";
-import { RESOURCE_BUTTON } from "./navigation";
-import { ProviderStatus } from "./ProviderStatus";
+import { resourceStatusText } from "./resource-status-i18n";
 import { LocalSaveNotice, ResourceLayout } from "./ResourceLayout";
 import { TranslatedQueryNotice } from "./TranslatedQueryNotice";
 import { useTranslatedResearchQuery } from "./use-translated-research-query";
@@ -43,6 +46,7 @@ import type { ReferenceSearchState, ReferenceViewState } from "@/shared/lib/refe
 
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { apiFetch, apiPath } from "@/platform/api";
+import { copyText } from "@/shared/lib/copy-text";
 import { attributionMarkdown, parseSearchResult } from "@/shared/lib/creator-resources";
 import {
   buildReferenceApiParams,
@@ -94,6 +98,7 @@ function writeRecentSearches(items: RecentReferenceSearch[]) {
 
 export function ReferenceAssetsPage() {
   const [params, setParams] = useSearchParams();
+  const [copiedSearchLink, setCopiedSearchLink] = useState(false);
   const paramKey = params.toString();
   const parsed = useMemo(() => parseReferenceUrlParams(new URLSearchParams(paramKey)), [paramKey]);
   const search = parsed.search;
@@ -142,6 +147,7 @@ export function ReferenceAssetsPage() {
 
   useEffect(() => {
     setDraft(requestSearch);
+    setCopiedSearchLink(false);
     if (requestSearch.field !== "all" || requestSearch.departmentId || requestSearch.medium || requestSearch.geoLocation || requestSearch.dateBegin || requestSearch.dateEnd || requestSearch.highlightOnly) {
       setAdvancedOpen(true);
     }
@@ -210,6 +216,10 @@ export function ReferenceAssetsPage() {
   const visibleItems = useMemo(
     () => filterAndSortReferenceItems(sourceItems, view, savedIds),
     [sourceItems, view, savedIds],
+  );
+  const csvTargets = useMemo(
+    () => (visibleItems.length > 0 ? visibleItems : savedItems),
+    [visibleItems, savedItems],
   );
   const savingDisabled = !ready || !writable || saving;
 
@@ -315,6 +325,20 @@ export function ReferenceAssetsPage() {
     );
   };
 
+  const exportReferenceCsv = () => {
+    downloadText(
+      "toonstudio-reference-assets.csv",
+      buildReferenceAssetsCsv(csvTargets, savedIds),
+      "text/csv;charset=utf-8",
+    );
+  };
+
+  const handleCopySearchLink = async () => {
+    const url = `${window.location.origin}/research/assets${paramKey ? `?${paramKey}` : ""}`;
+    const ok = await copyText(url);
+    setCopiedSearchLink(ok);
+  };
+
   const showControls = Boolean(search.query || view.mode === "saved" || savedItems.length);
   const gridClass = view.density === "compact"
     ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5"
@@ -377,17 +401,34 @@ export function ReferenceAssetsPage() {
       {!search.query && view.mode === "results" ? <SearchLensGrid onSelect={(next) => runSearch(next)} /> : null}
 
       {showControls ? (
-        <ResultControls
-          search={search}
-          view={view}
-          itemCount={result?.items.length ?? 0}
-          total={result?.total}
-          savedCount={savedItems.length}
-          facets={facets}
-          onView={updateView}
-          onExportMarkdown={() => downloadText("toonstudio-reference-sources.md", attributionMarkdown(savedItems))}
-          onExportJson={exportJson}
-        />
+        <>
+          <ResultControls
+            search={search}
+            view={view}
+            itemCount={result?.items.length ?? 0}
+            total={result?.total}
+            savedCount={savedItems.length}
+            facets={facets}
+            onView={updateView}
+            onExportMarkdown={() => downloadText("toonstudio-reference-sources.md", attributionMarkdown(savedItems))}
+            onExportJson={exportJson}
+          />
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <button type="button" className={`${RESOURCE_BUTTON} gap-2`} onClick={() => void handleCopySearchLink()}>
+              <Link2 size={15} aria-hidden="true" />
+              {copiedSearchLink ? "검색 조건 링크 복사됨" : "검색 조건 링크 복사"}
+            </button>
+            <button
+              type="button"
+              className={`${RESOURCE_BUTTON} gap-2`}
+              disabled={!csvTargets.length}
+              onClick={exportReferenceCsv}
+            >
+              <Download size={15} aria-hidden="true" />
+              레퍼런스 출처 CSV
+            </button>
+          </div>
+        </>
       ) : null}
 
       <div aria-live="polite" aria-atomic="true" className="space-y-2 text-sm leading-6 text-fg-2">
@@ -499,13 +540,20 @@ export function ReferenceAssetsPage() {
           <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto">
             <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent"><Scale size={17} aria-hidden="true" /></span>
             {comparison.map((item) => (
-              <button key={item.id} type="button" onClick={(event) => openDetail(item, event.currentTarget)} className="flex min-w-40 max-w-52 items-center gap-2 rounded-xl border border-line bg-panel p-2 text-left">
+              <button key={item.id} type="button" onClick={(event) => openDetail(item, event.currentTarget)} className="flex min-h-11 min-w-40 max-w-52 items-center gap-2 rounded-xl border border-line bg-panel p-2 text-left">
                 <AssetImage item={item} className="size-10 shrink-0 rounded-lg p-1" />
                 <span className="min-w-0 truncate text-xs font-semibold text-fg">{item.title}</span>
               </button>
             ))}
           </div>
           <span className="text-xs font-bold text-fg-3">{comparison.length}/{MAX_COMPARISON}</span>
+          <button
+            type="button"
+            className={`${RESOURCE_BUTTON} gap-2`}
+            onClick={() => downloadText("toonstudio-reference-comparison.csv", buildReferenceAssetsCsv(comparison, savedIds), "text/csv;charset=utf-8")}
+          >
+            <Download size={15} aria-hidden="true" /> 비교 CSV
+          </button>
           <button type="button" className={`${RESOURCE_BUTTON} gap-2 border-accent bg-accent text-on-accent hover:bg-accent-2`} disabled={comparison.length < 2} onClick={(event) => {
             setCompareReturnFocus(event.currentTarget);
             setCompareOpen(true);

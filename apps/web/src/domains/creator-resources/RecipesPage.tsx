@@ -1,17 +1,21 @@
-import { useState } from "react";
+import { Download, Link2 } from "lucide-react";
+import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { ArtBand } from "./ArtBand";
 import { RESOURCE_BUTTON } from "./navigation";
 import { exerciseSvg, recipeById, RECIPES } from "./recipes";
+import { buildRecipesProgressCsv, parseRecipeAmountParam } from "./recipes-progress-csv";
 import { LocalSaveNotice } from "./ResourceLayout";
-import { CampusObjectSource } from "@/shared/components/spatial-campus/CampusObjectSource";
-import { Container } from "@/shared/components/container";
-import { StaggerReveal } from "@/shared/components/stagger-reveal";
-import { SectionArt } from "@/shared/components/section-art";
 import { downloadText, useCreatorWorkspace } from "./workspace";
 
 import type { Recipe } from "./recipes";
+
+import { Container } from "@/shared/components/container";
+import { SectionArt } from "@/shared/components/section-art";
+import { CampusObjectSource } from "@/shared/components/spatial-campus/CampusObjectSource";
+import { StaggerReveal } from "@/shared/components/stagger-reveal";
+import { copyText } from "@/shared/lib/copy-text";
 
 /**
  * 실습 프리뷰 장면 (디자인 웨이브 8-A) — 문이 열리는 순간을 세 컷으로 그린
@@ -30,7 +34,7 @@ function RecipePreview({ recipe, amount }: { recipe: Recipe; amount: number }) {
   return <div className="space-y-3">
     <p className="text-xs text-fg-2">실물 일러스트 장면으로 확인하는 연출 실험 · 실제 작품 원고가 아닌 실습용 장면이에요.</p>
     <div className="rounded-xl border border-line bg-canvas p-4" aria-label="실습 예시">
-      {captions.map((caption, index) => <div key={caption} className="relative overflow-hidden rounded-lg border border-line" style={{ marginTop: index ? recipe.id === "scroll" ? amount : 20 : 0, height: index === 2 && recipe.id === "beats" ? amount : 176, background: "#eeeeee" }}>
+      {captions.map((caption, index) => <div key={caption} className="relative overflow-hidden rounded-lg border border-line bg-raised" style={{ marginTop: index ? recipe.id === "scroll" ? amount : 20 : 0, height: index === 2 && recipe.id === "beats" ? amount : 176 }}>
         <img
           src={RECIPE_SCENES[index].src}
           alt={RECIPE_SCENES[index].alt}
@@ -52,26 +56,56 @@ function RecipePreview({ recipe, amount }: { recipe: Recipe; amount: number }) {
     </div>
   </div>;
 }
-function RecipeLesson({ recipe }: { recipe: Recipe }) {
-  const [amount, setAmount] = useState<number>(recipe.initial);
+function RecipeLesson({
+  recipe,
+  amount,
+  copiedLink,
+  onAmountChange,
+  onCopyLink,
+  onExportCsv,
+}: {
+  recipe: Recipe;
+  amount: number;
+  copiedLink: boolean;
+  onAmountChange: (nextAmount: number) => void;
+  onCopyLink: () => void;
+  onExportCsv: (checkedIds: ReadonlySet<string>) => void;
+}) {
   const { workspace, update, error, ready, saving, writable } = useCreatorWorkspace();
-  const completeCount = recipe.steps.filter((_, index) => workspace.checks.includes(`recipe-${recipe.id}-${index}`)).length;
+  const checkedSet = useMemo(() => new Set(workspace.checks), [workspace.checks]);
+  const completeCount = recipe.steps.filter((_, index) => checkedSet.has(`recipe-${recipe.id}-${index}`)).length;
   return <section className="space-y-5 rounded-2xl border border-line bg-panel p-5 sm:p-7">
-    <header><p className="text-sm text-accent">{recipe.tag} · 약 {recipe.minutes}분 실습</p><h2 className="mt-2 text-2xl font-bold">{recipe.title}</h2><p className="mt-3 leading-7 text-fg-2">{recipe.intro}</p></header>
+    <header className="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <p className="text-sm text-accent">{recipe.tag} · 약 {recipe.minutes}분 실습</p>
+        <h2 className="mt-2 text-2xl font-bold">{recipe.title}</h2>
+        <p className="mt-3 leading-7 text-fg-2">{recipe.intro}</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className={RESOURCE_BUTTON} onClick={onCopyLink}>
+          <Link2 size={15} aria-hidden="true" />
+          {copiedLink ? "실습 링크 복사됨" : "실습 설정 링크 복사"}
+        </button>
+        <button type="button" className={RESOURCE_BUTTON} onClick={() => onExportCsv(checkedSet)}>
+          <Download size={15} aria-hidden="true" />
+          전체 실습 체크 CSV
+        </button>
+      </div>
+    </header>
     <div className="grid gap-7 lg:grid-cols-2"><div className="space-y-4">
       <label htmlFor="recipe-amount" className="block font-semibold">{recipe.control}: {amount}</label>
-      <input id="recipe-amount" type="range" min={recipe.min} max={recipe.max} value={amount} onChange={(event) => setAmount(Number(event.target.value))} className="min-h-11 w-full accent-current" />
+      <input id="recipe-amount" type="range" min={recipe.min} max={recipe.max} value={amount} onChange={(event) => onAmountChange(Number(event.target.value))} className="min-h-11 w-full accent-current" />
       <RecipePreview recipe={recipe} amount={amount} />
     </div><div className="space-y-4"><p className="font-semibold">실습 체크 · {completeCount}/{recipe.steps.length}</p>
       {recipe.steps.map((step, index) => {
         const id = `recipe-${recipe.id}-${index}`;
-        return <label key={id} htmlFor={id} className="flex cursor-pointer items-start gap-3 rounded-xl border border-line p-4 leading-7">
-          <input id={id} type="checkbox" className="mt-1.5 size-5 shrink-0" checked={workspace.checks.includes(id)} disabled={!ready || !writable || saving} onChange={(event) => { const checked = event.target.checked; void update((value) => ({ ...value, checks: checked ? [...new Set([...value.checks, id])] : value.checks.filter((key) => key !== id) })); }} />
+        return <label key={id} htmlFor={id} className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-line p-4 leading-7">
+          <input id={id} type="checkbox" className="mt-1.5 size-5 shrink-0" checked={checkedSet.has(id)} disabled={!ready || !writable || saving} onChange={(event) => { const checked = event.target.checked; void update((value) => ({ ...value, checks: checked ? [...new Set([...value.checks, id])] : value.checks.filter((key) => key !== id) })); }} />
           <span>{index + 1}. {step}</span>
         </label>;
       })}
       <p className="rounded-xl bg-accent-soft p-4 text-sm leading-7">{recipe.tip}</p>
-      <button className={RESOURCE_BUTTON} onClick={() => downloadText(`${recipe.id}-exercise.svg`, exerciseSvg(recipe, amount), "image/svg+xml;charset=utf-8")}>편집 가능한 SVG 실습 시트</button>
+      <button type="button" className={RESOURCE_BUTTON} onClick={() => downloadText(`${recipe.id}-exercise.svg`, exerciseSvg(recipe, amount), "image/svg+xml;charset=utf-8")}>편집 가능한 SVG 실습 시트</button>
       <p className="text-xs leading-6 text-fg-2">SVG는 빈 컷 프레임이에요. 여백·반응 컷 높이만 시트에 반영하며, 다른 슬라이더는 화면 실험용이에요. 스튜디오에 자동으로 프로젝트를 생성하지 않아요.</p>
     </div></div>
     <LocalSaveNotice error={error} writable={writable} saving={saving} />
@@ -121,8 +155,42 @@ function RecipeIndex({ current, onSelect }: { current: Recipe; onSelect: (id: st
 
 export function RecipesPage() {
   const [params, setParams] = useSearchParams();
+  const [copiedLink, setCopiedLink] = useState(false);
   const recipe = recipeById(params.get("lesson"));
+  const amount = parseRecipeAmountParam(params.get("amount"), recipe);
   const minutes = RECIPES.map((item) => item.minutes);
+
+  const selectLesson = (id: string) => {
+    setCopiedLink(false);
+    setParams({ lesson: id });
+  };
+
+  const updateAmount = (nextAmount: number) => {
+    const clamped = parseRecipeAmountParam(String(nextAmount), recipe);
+    setCopiedLink(false);
+    setParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (clamped === recipe.initial) next.delete("amount");
+      else next.set("amount", String(clamped));
+      return next;
+    }, { replace: true });
+  };
+
+  const copyLessonLink = async () => {
+    const suffix = params.toString();
+    const url = `${window.location.origin}/learn/recipes${suffix ? `?${suffix}` : ""}`;
+    const ok = await copyText(url);
+    setCopiedLink(ok);
+  };
+
+  const exportProgressCsv = (checkedIds: ReadonlySet<string>) => {
+    downloadText(
+      "toonstudio-webtoon-recipes-progress.csv",
+      buildRecipesProgressCsv(RECIPES, checkedIds, { id: recipe.id, amount }),
+      "text/csv;charset=utf-8",
+    );
+  };
+
   return <Container size="wide" className="py-7 sm:py-10 lg:py-12">
     <CampusObjectSource objects={RECIPES.map((item) => ({
       id: item.id,
@@ -141,8 +209,16 @@ export function RecipesPage() {
           <p className="mt-3 text-sm font-semibold text-fg-2">실습 {RECIPES.length}종 · 각 {Math.min(...minutes)}~{Math.max(...minutes)}분 · 슬라이더 실험 + 실습 체크</p>
         </div>
       </header>
-      <RecipeIndex current={recipe} onSelect={(id) => setParams({ lesson: id })} />
-      <RecipeLesson key={recipe.id} recipe={recipe} />
+      <RecipeIndex current={recipe} onSelect={selectLesson} />
+      <RecipeLesson
+        key={recipe.id}
+        recipe={recipe}
+        amount={amount}
+        copiedLink={copiedLink}
+        onAmountChange={updateAmount}
+        onCopyLink={() => void copyLessonLink()}
+        onExportCsv={exportProgressCsv}
+      />
     </div>
   </Container>;
 }
