@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { buildContentBrief, CONTENT_FORMATS, CONTENT_PACKS, findContentPack, isContentFormat, MAX_BRIEF_SOURCES } from "./content-packs";
+import { buildContentPackSourcesCsv, parseContentPackCategory } from "./content-packs-sources-csv";
+import { copyText } from "@/shared/lib/copy-text";
 import { RESOURCE_BUTTON, RESOURCE_INPUT } from "./navigation";
 import { researchSourceIdentity } from "./research-source-identity";
 import { ResearchSourceMark } from "./ResearchSourceCover";
@@ -56,7 +58,8 @@ export function ContentPacksPage() {
   const rawPage = Number(params.get("page") ?? 1);
   const page = Number.isInteger(rawPage) && rawPage >= 1 && rawPage <= 20 ? rawPage : 1;
   const [draft, setDraft] = useState(query);
-  const [category, setCategory] = useState(() => tx("전체"));
+  const [category, setCategory] = useState(() => parseContentPackCategory(params.get("cat"), CONTENT_PACKS, tx("전체")));
+  const [copiedPackLink, setCopiedPackLink] = useState(false);
   const [notes, setNotes] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [notice, setNotice] = useState("");
@@ -82,6 +85,28 @@ export function ContentPacksPage() {
     setNotice("");
     if (!selected.includes(id) && sources.length >= MAX_BRIEF_SOURCES) { setNotice(formatI18nTemplate(tx("브리프에는 {v0}개까지 선택할 수 있어요."), { v0: MAX_BRIEF_SOURCES })); return; }
     setSelected((current) => current.includes(id) ? current.filter((value) => value !== id) : [...current.filter((value) => workspace.saved.some((item) => item.id === value)), id]);
+  };
+  const handleCopyPackLink = async () => {
+    const next = new URLSearchParams(params);
+    next.set("pack", pack.id);
+    next.set("format", format);
+    next.set("provider", provider);
+    if (category !== tx("전체")) next.set("cat", category);
+    else next.delete("cat");
+    const ok = await copyText(`${window.location.origin}/research/packs?${next.toString()}`);
+    if (ok) {
+      setCopiedPackLink(true);
+      window.setTimeout(() => setCopiedPackLink(false), 2000);
+    }
+  };
+  const exportSourcesCsv = () => {
+    try {
+      const csv = buildContentPackSourcesCsv(pack, format, sources, notes);
+      downloadText(`toonstudio-${pack.id}-${format}-sources.csv`, csv, "text/csv;charset=utf-8;");
+      setNotice(tx("선택한 출처와 제작 조건을 CSV로 내보냈어요."));
+    } catch {
+      setNotice(tx("CSV 파일을 내보내지 못했어요. 브라우저 다운로드 설정을 확인하세요."));
+    }
   };
   const exportBrief = () => {
     try { downloadText(`toonstudio-${pack.id}-${format}.md`, brief); setNotice(tx("브리프 파일 다운로드를 요청했어요. 브라우저 다운로드 목록을 확인하세요.")); }
@@ -143,7 +168,7 @@ export function ContentPacksPage() {
         <h2 id="pack-heading" className="text-2xl font-bold">{tx("어떤 장면을 만들까요?")}</h2>
         <label>
           {tx("분야")}{" "}
-          <select className={RESOURCE_INPUT} value={category} onChange={(event) => setCategory(event.target.value)}>
+          <select data-testid="content-pack-category-select" className={RESOURCE_INPUT} value={category} onChange={(event) => { const nextCat = event.target.value; setCategory(nextCat); changeParams({ cat: nextCat === tx("전체") ? null : nextCat }); }}>
             {[tx("전체"), ...new Set(CONTENT_PACKS.map((item) => item.category))].map((value) => (
               <option key={value}>{value}</option>
             ))}
@@ -208,9 +233,9 @@ export function ContentPacksPage() {
       <div className="grid max-h-80 gap-2 overflow-auto sm:grid-cols-2">{workspace.saved.map((item) => <label key={item.id} className="flex min-h-11 items-start gap-3 rounded-lg border border-line p-3 text-sm leading-6"><input type="checkbox" checked={selected.includes(item.id)} onChange={() => toggleSource(item.id)} className="mt-1" /><span>{item.title}<span className="block text-xs text-fg-2">{RESOURCE_LABELS[item.provider]} · {item.license}</span></span></label>)}</div>
       <label className="block">{tx("산출물 형식")}<select className={RESOURCE_INPUT} value={format} onChange={(event) => changeParams({ format: event.target.value })}>{Object.entries(CONTENT_FORMATS).map(([key, title]) => <option key={key} value={key}>{tx(title)}</option>)}</select></label>
       <label className="block">{tx("나의 제작 메모")}<textarea className={`${RESOURCE_INPUT} min-h-28`} value={notes} maxLength={2000} onChange={(event) => setNotes(event.target.value)} placeholder={tx("내 장면에 적용할 아이디어를 적으세요. 서버에 보내지 않아요.")} /></label>
-      <div className="flex flex-wrap gap-3"><button className={RESOURCE_BUTTON} onClick={exportBrief}>{tx("브리프 Markdown 내보내기")}</button><Link className={RESOURCE_BUTTON} to="/research">{tx("저장 보드·백업 관리")}</Link><Link className={RESOURCE_BUTTON} to="/studio/new">{tx("스튜디오에서 그리기")}</Link></div>
+      <div className="flex flex-wrap gap-3"><button type="button" className={RESOURCE_BUTTON} onClick={exportBrief}>{tx("브리프 Markdown 내보내기")}</button><button type="button" data-testid="content-pack-export-csv" className={RESOURCE_BUTTON} onClick={exportSourcesCsv}>{tx("출처 목록 CSV 내보내기")}</button><button type="button" data-testid="content-pack-copy-link" className={RESOURCE_BUTTON} onClick={() => { void handleCopyPackLink(); }}>{copiedPackLink ? tx("팩 구성 주소 복사됨") : tx("팩 구성 주소 복사")}</button><Link className={RESOURCE_BUTTON} to="/research">{tx("저장 보드·백업 관리")}</Link><Link className={RESOURCE_BUTTON} to="/studio/new">{tx("스튜디오에서 그리기")}</Link></div>
       {notice && <p role="status">{notice}</p>}
-      <details open><summary className="cursor-pointer py-3 font-semibold">{tx("제작 브리프 미리보기")}</summary><pre className="max-h-[36rem] overflow-auto whitespace-pre-wrap break-words rounded-xl bg-raised p-4 text-sm leading-7">{brief}</pre></details>
+      <details open><summary className="flex min-h-11 cursor-pointer items-center py-2 font-semibold">{tx("제작 브리프 미리보기")}</summary><pre className="max-h-[36rem] overflow-auto whitespace-pre-wrap break-words rounded-xl bg-raised p-4 text-sm leading-7">{brief}</pre></details>
     </section>
     <LocalSaveNotice error={error} writable={writable} saving={saving} />
     <p className="text-xs leading-6 text-fg-2">{tx("이 기능은 신규 유료 서비스·인증키·DB 저장 공간을 요구하지 않아요. 기존 호스팅의 함수 호출·전송량 한도까지 무제한 무료라는 의미는 아니에요. 자동 수집이나 주기적 새로고침은 사용하지 않아요.")}</p>

@@ -1,6 +1,12 @@
-import { ShieldCheck } from "lucide-react";
-import { useEffect, useState } from "react";
-import { CollabLogin, CollabNotice, collabButton } from "./collaboration-ui";
+import { FileSpreadsheet, RotateCcw, Search, ShieldCheck } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import {
+  buildCollaborationModerationCsv,
+  parseModerationVisibilityFilter,
+  type ModerationVisibilityFilter,
+} from "./collaboration-moderation-csv";
+import { CollabField, CollabLogin, CollabNotice, collabButton, collabInput } from "./collaboration-ui";
 import { useAdminGate } from "../admin/public/admin-client";
 import type { CollaborationReport } from "../../../../../packages/core/src/collaboration";
 import Link from "@/shared/navigation/router-link";
@@ -32,6 +38,11 @@ export function CollaborationModerationPage() {
 }
 function Reports() {
   const bt = useBilingual(SCOPE);
+  const [params, setParams] = useSearchParams();
+  const searchQuery = params.get("q") ?? "";
+  const visibilityFilter: ModerationVisibilityFilter = parseModerationVisibilityFilter(
+    params.get("visibility"),
+  );
   const [items, setItems] = useState<CollaborationReport[] | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -51,9 +62,69 @@ function Reports() {
     catch (reason) { setError(await getApiErrorMessage(reason, bt("공개 여부를 변경하지 못했어요.", "Couldn't change visibility."))); }
     finally { setBusy(false); }
   }
+  function updateFilters(nextQ: string, nextVis: ModerationVisibilityFilter) {
+    const next = new URLSearchParams(params);
+    if (nextQ.trim()) next.set("q", nextQ);
+    else next.delete("q");
+    if (nextVis !== "all") next.set("visibility", nextVis);
+    else next.delete("visibility");
+    setParams(next, { replace: true });
+  }
+  const visibleItems = useMemo(() => {
+    if (!items) return null;
+    const needle = searchQuery.trim().toLowerCase();
+    return items.filter((item) => {
+      if (visibilityFilter === "visible" && item.hidden) return false;
+      if (visibilityFilter === "hidden" && !item.hidden) return false;
+      if (!needle) return true;
+      return `${item.title} ${item.reason} ${item.postId}`.toLowerCase().includes(needle);
+    });
+  }, [items, searchQuery, visibilityFilter]);
+  function handleExportReportsCsv() {
+    const source = visibleItems && visibleItems.length > 0 ? visibleItems : (items ?? []);
+    if (source.length === 0) return;
+    const csv = buildCollaborationModerationCsv(source);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `toonstudio-collab-reports-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  const hasActiveFilters = Boolean(searchQuery.trim() || visibilityFilter !== "all");
   return <div className="space-y-4">
     {error && <CollabNotice error>{error}<button type="button" className={`${collabButton} ml-3`} onClick={() => setRefresh((value) => value + 1)}>{bt("다시 불러오기", "Reload")}</button></CollabNotice>}
     {!items && !error && <div role="status" aria-label={bt("신고를 불러오는 중", "Loading reports")} className="space-y-4" aria-hidden="true"><div className="skeleton h-40 rounded-2xl" /><div className="skeleton h-40 rounded-2xl" /><div className="skeleton h-40 rounded-2xl" /></div>}
+    {items && items.length > 0 && (
+      <section className="grid gap-3 rounded-2xl border border-line bg-panel p-4 sm:grid-cols-[minmax(0,1fr)_200px_auto_auto] sm:items-end">
+        <CollabField label={bt("신고 제목·사유 검색", "Search title or reason")}>
+          <div className="relative">
+            <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 mt-1 -translate-y-1/2 text-fg-3" />
+            <input type="search" data-testid="collab-mod-search" value={searchQuery} onChange={(event) => updateFilters(event.target.value, visibilityFilter)} placeholder={bt("공고 제목, 사유 검색", "Search post title or reason")} className={`${collabInput} pl-9`} />
+          </div>
+        </CollabField>
+        <CollabField label={bt("공개 상태", "Visibility")}>
+          <select data-testid="collab-mod-visibility-filter" value={visibilityFilter} onChange={(event) => updateFilters(searchQuery, parseModerationVisibilityFilter(event.target.value))} className={collabInput}>
+            <option value="all">{bt("전체 신고", "All reports")}</option>
+            <option value="visible">{bt("공개 중", "Visible")}</option>
+            <option value="hidden">{bt("비공개 처리됨", "Hidden")}</option>
+          </select>
+        </CollabField>
+        {hasActiveFilters && (
+          <button type="button" data-testid="collab-mod-filter-reset" className={collabButton} onClick={() => updateFilters("", "all")}>
+            <RotateCcw size={15} aria-hidden="true" />
+            {bt("초기화", "Reset")}
+          </button>
+        )}
+        <button type="button" data-testid="collab-mod-export-csv" className={collabButton} onClick={handleExportReportsCsv}>
+          <FileSpreadsheet size={15} aria-hidden="true" />
+          {bt("신고 감사 CSV", "Export CSV")}
+        </button>
+      </section>
+    )}
     {items?.length === 0 && (
       <ActionableEmptyState
         icon={ShieldCheck}
@@ -64,7 +135,12 @@ function Reports() {
         secondary={{ href: "/collaborate/new", label: bt("공고 등록하기", "Post a gig") }}
       />
     )}
-    {items?.map((item, index) => <article key={`${item.postId}:${index}`} className="rounded-2xl border border-line bg-panel p-5">
+    {items && items.length > 0 && visibleItems?.length === 0 && (
+      <p role="status" className="rounded-2xl border border-dashed border-line bg-panel p-6 text-center text-sm text-fg-3">
+        {bt("현재 검색·상태 필터 조건과 일치하는 신고가 없어요.", "No reports match your current search and visibility filters.")}
+      </p>
+    )}
+    {visibleItems?.map((item, index) => <article key={`${item.postId}:${index}`} className="rounded-2xl border border-line bg-panel p-5">
       <Link href={`/collaborate/${item.postId}`} className="inline-flex min-h-11 items-center text-lg font-bold text-fg hover:text-accent">{item.title}</Link>
       <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-fg-2">{item.reason}</p>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3"><span className="text-xs text-fg-3">{new Date(item.createdAt).toLocaleString("ko-KR")} · {item.hidden ? bt("비공개", "Hidden") : bt("공개 중", "Visible")}</span><button type="button" disabled={busy} className={collabButton} onClick={() => { void moderate(item); }}>{item.hidden ? bt("공개 복원", "Restore visibility") : bt("공고 비공개", "Hide post")}</button></div>

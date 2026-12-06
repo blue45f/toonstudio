@@ -1,7 +1,15 @@
-import { ArrowRight, Camera, CalendarDays, MapPin, Shield, Compass, UsersRound } from "lucide-react";
-import { Link, useLocation } from "react-router-dom";
+import { ArrowRight, CalendarDays, Camera, Check, Compass, FileSpreadsheet, Link2, MapPin, Shield, UsersRound } from "lucide-react";
+import { useState } from "react";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 
 import { CreatorEcosystemLayout } from "./CreatorEcosystemLayout";
+import {
+  buildFandomCosplayChecklistCsv,
+  getFandomChecklistRules,
+  parseFandomChecklistScope,
+  type FandomChecklistScope,
+} from "./fandom-credit-checklist-csv";
+import { copyText } from "@/shared/lib/copy-text";
 import { FanCafePanel } from "@/domains/community/public/fan-cafe-panel";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -12,7 +20,44 @@ const GUIDE_ART = ["fandom-art-consent", "fandom-art-safety", "fandom-art-credit
 
 export function FandomCosplayPage() {
   const bt = useBilingual(SCOPE);
-  const { hash } = useLocation();
+  const { pathname, hash } = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const checklistScope: FandomChecklistScope = parseFandomChecklistScope(searchParams.get("scope"));
+  const [workTag, setWorkTag] = useState(() => searchParams.get("tag") ?? "");
+  const [copiedFandomLink, setCopiedFandomLink] = useState(false);
+
+  const updateFandomScope = (nextScope: FandomChecklistScope, nextTag = workTag) => {
+    setWorkTag(nextTag);
+    const next = new URLSearchParams(searchParams);
+    if (nextScope !== "cosplay") next.set("scope", nextScope);
+    else next.delete("scope");
+    if (nextTag.trim()) next.set("tag", nextTag);
+    else next.delete("tag");
+    setSearchParams(next, { replace: true });
+  };
+
+  const handleCopyFandomLink = async () => {
+    const next = new URLSearchParams(searchParams);
+    const qs = next.toString();
+    const ok = await copyText(`${window.location.origin}${pathname}${qs ? `?${qs}` : ""}${hash}`);
+    if (ok) {
+      setCopiedFandomLink(true);
+      window.setTimeout(() => setCopiedFandomLink(false), 2000);
+    }
+  };
+
+  const handleExportChecklistCsv = () => {
+    const csv = buildFandomCosplayChecklistCsv(checklistScope, workTag);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `toonstudio-fandom-checklist-${checklistScope}.csv`;
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
 
   const guide = [
     {
@@ -68,12 +113,32 @@ export function FandomCosplayPage() {
               )}
             </p>
           </div>
-          <Link
-            to="/community"
-            className="inline-flex min-h-11 items-center rounded-xl border border-line px-4 text-sm font-bold hover:bg-raised"
-          >
-            {bt("전체 팬 커뮤니티", "All fan communities")}
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="fandom-copy-link"
+              onClick={() => { void handleCopyFandomLink(); }}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-canvas px-3.5 text-xs font-bold text-fg-2 hover:bg-raised"
+            >
+              {copiedFandomLink ? <Check size={14} aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
+              {copiedFandomLink ? bt("허브 주소 복사됨", "Hub link copied") : bt("허브 주소 복사", "Copy hub link")}
+            </button>
+            <button
+              type="button"
+              data-testid="fandom-export-checklist-csv"
+              onClick={handleExportChecklistCsv}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-canvas px-3.5 text-xs font-bold text-fg-2 hover:bg-raised"
+            >
+              <FileSpreadsheet size={14} aria-hidden="true" />
+              {bt("동의·크레딧 점검표 CSV", "Export consent CSV")}
+            </button>
+            <Link
+              to="/community"
+              className="inline-flex min-h-11 items-center rounded-xl border border-line px-4 text-sm font-bold hover:bg-raised"
+            >
+              {bt("전체 팬 커뮤니티", "All fan communities")}
+            </Link>
+          </div>
         </div>
       </section>
 
@@ -176,6 +241,51 @@ export function FandomCosplayPage() {
         </div>
       </section>
 
+      <section className="mt-5 rounded-2xl border border-line bg-panel p-5" aria-label={bt("유형별 크레딧·안전 점검표", "Credit & safety checklist by activity")}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-2" role="group" aria-label={bt("활동 유형 선택", "Select activity scope")}>
+            {([
+              ["cosplay", bt("코스프레 업로드", "Cosplay post")],
+              ["photoshoot", bt("스튜디오·야외 촬영", "Photoshoot")],
+              ["event-meetup", bt("오프라인 행사 동행", "Event meetup")],
+            ] as const).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                data-testid={`fandom-scope-${key}`}
+                aria-pressed={checklistScope === key}
+                onClick={() => updateFandomScope(key)}
+                className={
+                  checklistScope === key
+                    ? "inline-flex min-h-11 items-center rounded-xl border border-accent bg-accent-soft px-3.5 text-xs font-bold text-accent"
+                    : "inline-flex min-h-11 items-center rounded-xl border border-line bg-canvas px-3.5 text-xs font-semibold text-fg-2 hover:bg-raised"
+                }
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <label className="flex min-h-11 items-center gap-2 text-xs font-semibold text-fg-2">
+            <span>{bt("작품·행사 태그", "Work or event tag")}</span>
+            <input
+              type="text"
+              data-testid="fandom-work-tag-input"
+              maxLength={60}
+              value={workTag}
+              onChange={(event) => updateFandomScope(checklistScope, event.target.value)}
+              placeholder={bt("예: 서코_코스프레", "e.g. seoul_comic_world")}
+              className="min-h-11 rounded-xl border border-line bg-canvas px-3 text-xs text-fg"
+            />
+          </label>
+        </div>
+        <ul className="mt-4 grid gap-2 sm:grid-cols-3">
+          {getFandomChecklistRules(checklistScope).map((rule) => (
+            <li key={rule.code} className="rounded-xl border border-line bg-canvas/60 p-3 text-xs leading-5 text-fg-2">
+              {bt(rule.requirementKo, rule.requirementEn)}
+            </li>
+          ))}
+        </ul>
+      </section>
       </SiteDisclosure>
     </CreatorEcosystemLayout>
   );
