@@ -1,4 +1,4 @@
-import { ArrowLeft, CheckCircle2, Save } from "lucide-react";
+import { ArrowLeft, Check, CheckCircle2, FileSpreadsheet, Link2, Save } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 
@@ -8,6 +8,7 @@ import {
 } from "../../../../../packages/core/src/collaboration";
 
 import { collaborationDraftKey, collaborationTemplate, emptyCollaborationDraft, parseCollaborationTemplate, readCollaborationDraft, saveCollaborationDraft, startCollaborationEditor, type CollaborationTemplateKind } from "./collaboration-draft";
+import { applyCollaborationQueryPrefill, buildCollaborationDraftSpecCsv } from "./collaboration-draft-spec-csv";
 import { CollaborationConflictPanel, isCollaborationConflictError } from "./collaboration-conflict";
 import { CollaborationCoauthorRevenueMirrorSuite } from "./CollaborationCoauthorRevenueMirrorSuite";
 import { CollabField, CollabLogin, CollabNotice, CollaborationCard, collabButton, collabInput, collabPrimary } from "./collaboration-ui";
@@ -15,6 +16,7 @@ import { CollabField, CollabLogin, CollabNotice, CollaborationCard, collabButton
 import type { CollaborationDetails, CollaborationInput, CollaborationPost, CollaborationStatus } from "../../../../../packages/core/src/collaboration";
 
 import Link from "@/shared/navigation/router-link";
+import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { getApiErrorMessage } from "@/platform/api";
@@ -57,6 +59,19 @@ const EN_LABELS: Record<string, string> = {
   "월": "month",
 };
 
+function downloadCollaborationDraftCsv(input: CollaborationInput, fileStem: string) {
+  const csv = buildCollaborationDraftSpecCsv(input);
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = `${fileStem}.csv`;
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export function CollaborationEditorPage() {
   const bt = useBilingual(SCOPE);
   const { id } = useParams();
@@ -94,6 +109,12 @@ function GuestTemplatePreview() {
     <dl className="mt-4 grid gap-3 text-sm">
       {rows.map(([label, value]) => <div key={label} className="rounded-xl bg-raised/65 p-3"><dt className="text-xs font-semibold text-fg-3">{label}</dt><dd className="mt-1 leading-6 text-fg-2">{value}</dd></div>)}
     </dl>
+    <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
+      <button type="button" data-testid="collab-guest-template-export-csv" className={collabButton} onClick={() => downloadCollaborationDraftCsv(example, `toonstudio-collab-template-${kind}`)}>
+        <FileSpreadsheet size={16} aria-hidden="true" />
+        {bt("예시 양식 CSV", "Export example CSV")}
+      </button>
+    </div>
   </section>;
 }
 function EditorLoader({ id, userId }: { id?: string; userId: string }) {
@@ -189,12 +210,17 @@ function CollaborationEditorForm({ id, userId, initial, version, postStatus, pos
     if (id) return startCollaborationEditor(null, null, initial);
     let draft: CollaborationInput | null;
     try { draft = readCollaborationDraft(localStorage, userId); } catch { draft = null; }
-    return startCollaborationEditor(draft, requestedTemplate, initial);
+    const resolved = startCollaborationEditor(draft, requestedTemplate, initial);
+    if (!draft && !requestedTemplate) {
+      return { ...resolved, input: applyCollaborationQueryPrefill(resolved.input, searchParams) };
+    }
+    return resolved;
   });
   const [input, setInput] = useState(start.input);
   const [error, setError] = useState(""); const [draftStatus, setDraftStatus] = useState("");
   const [busy, setBusy] = useState(false); const [confirmed, setConfirmed] = useState(false);
   const [conflict, setConflict] = useState(false); const [conflictBusy, setConflictBusy] = useState(false);
+  const [copiedStarterLink, setCopiedStarterLink] = useState(false);
   const submitting = useRef(false);
   const errorRef = useRef<HTMLDivElement | null>(null);
   const optLabel = (ko: string) => bt(ko, EN_LABELS[ko] ?? ko);
@@ -213,6 +239,16 @@ function CollaborationEditorForm({ id, userId, initial, version, postStatus, pos
   function template(kind: CollaborationTemplateKind) {
     if ((input.title || input.details.description) && !globalThis.confirm(bt("현재 작성 중인 내용을 선택한 작성 예시로 바꿀까요?", "Replace what you've written with the selected example?"))) return;
     setInput(collaborationTemplate(kind)); setConfirmed(false); setError("");
+  }
+  async function handleCopyStarterLink() {
+    const qs = new URLSearchParams();
+    qs.set("role", input.role);
+    qs.set("workMode", input.workMode);
+    const ok = await copyText(`${window.location.origin}/collaborate/new?${qs.toString()}`);
+    if (ok) {
+      setCopiedStarterLink(true);
+      window.setTimeout(() => setCopiedStarterLink(false), 2000);
+    }
   }
   async function submit() {
     if (submitting.current) return;
@@ -240,7 +276,7 @@ function CollaborationEditorForm({ id, userId, initial, version, postStatus, pos
     {conflict && <CollaborationConflictPanel inputWarning busy={conflictBusy} onReload={() => { setConflictBusy(true); onReloadLatest(); }} onKeepEditing={() => setConflict(false)} />}
     <form hidden={activeScreen !== "write"} onSubmit={(event) => { event.preventDefault(); void submit(); }} className="space-y-5">
     <div className="min-w-0 space-y-7">
-    {!id && <section className="rounded-2xl border border-line bg-panel p-5"><h2 className="text-sm font-bold text-fg">{bt("빈칸이 막막하다면 작성 예시로 시작하세요", "Staring at a blank form? Start from an example")}</h2><p className="mt-2 text-xs leading-6 text-fg-3">{bt("예시 문구를 실제 작업 조건으로 바꿔 주세요. 버튼을 눌러도 공개 등록되지 않아요.", "Adapt the example to your real terms. Pressing a button doesn't publish anything.")}</p>{start.templateSkipped && <p role="status" className="mt-3 rounded-xl border border-warn/35 bg-warn/10 px-3 py-2 text-xs leading-6 text-fg-2">{bt("이 기기에 쓰던 초안이 있어 초안을 먼저 열었어요. 예시로 바꾸려면 아래 버튼을 눌러 주세요.", "You had a draft on this device, so we opened it first. Pick an example below to replace it.")}</p>}<div className="mt-3 flex flex-wrap gap-2"><button type="button" className={collabButton} onClick={() => template("ink")}>{bt("선화 보조 의뢰", "Line-art help example")}</button><button type="button" className={collabButton} onClick={() => template("background")}>{bt("배경 작업 의뢰", "Background example")}</button><button type="button" className={collabButton} onClick={() => template("team")}>{bt("팀원 모집", "Team hiring example")}</button></div></section>}
+    {!id && <section className="rounded-2xl border border-line bg-panel p-5"><h2 className="text-sm font-bold text-fg">{bt("빈칸이 막막하다면 작성 예시로 시작하세요", "Staring at a blank form? Start from an example")}</h2><p className="mt-2 text-xs leading-6 text-fg-3">{bt("예시 문구를 실제 작업 조건으로 바꿔 주세요. 버튼을 눌러도 공개 등록되지 않아요.", "Adapt the example to your real terms. Pressing a button doesn't publish anything.")}</p>{start.templateSkipped && <p role="status" className="mt-3 rounded-xl border border-warn/35 bg-warn/10 px-3 py-2 text-xs leading-6 text-fg-2">{bt("이 기기에 쓰던 초안이 있어 초안을 먼저 열었어요. 예시로 바꾸려면 아래 버튼을 눌러 주세요.", "You had a draft on this device, so we opened it first. Pick an example below to replace it.")}</p>}<div className="mt-3 flex flex-wrap gap-2"><button type="button" className={collabButton} onClick={() => template("ink")}>{bt("선화 보조 의뢰", "Line-art help example")}</button><button type="button" className={collabButton} onClick={() => template("background")}>{bt("배경 작업 의뢰", "Background example")}</button><button type="button" className={collabButton} onClick={() => template("team")}>{bt("팀원 모집", "Team hiring example")}</button><button type="button" data-testid="collab-editor-copy-template-link" className={collabButton} onClick={() => { void handleCopyStarterLink(); }}>{copiedStarterLink ? <Check size={15} aria-hidden="true" /> : <Link2 size={15} aria-hidden="true" />}{copiedStarterLink ? bt("시작 조건 링크 복사됨", "Starter link copied") : bt("시작 조건 링크 복사", "Copy starter link")}</button></div></section>}
     <fieldset disabled={busy} className="space-y-5 rounded-2xl border border-line bg-panel p-5 sm:p-7"><legend className="px-2 text-lg font-bold text-fg">{bt("01 · 어떤 동료를 찾나요?", "01 · Who are you looking for?")}</legend>
       <div className="grid gap-5 sm:grid-cols-2"><CollabField label={bt("공고 유형", "Post type")}><select className={collabInput} value={input.type} onChange={(event) => setInput((current) => ({ ...current, type: event.target.value as CollaborationInput["type"], payType: event.target.value !== "team" && ["volunteer", "revenue_share"].includes(current.payType) ? "negotiable" : current.payType }))}>{Object.entries(COLLABORATION_TYPES).map(([key, label]) => <option key={key} value={key}>{optLabel(label)}</option>)}</select></CollabField><CollabField label={bt("작업 분야", "Role")}><select className={collabInput} value={input.role} onChange={(event) => setInput({ ...input, role: event.target.value as CollaborationInput["role"] })}>{Object.entries(COLLABORATION_ROLES).map(([key, label]) => <option key={key} value={key}>{optLabel(label)}</option>)}</select></CollabField></div>
       <CollabField label={bt("공고 제목", "Post title")} hint={bt("분야·작업량·일정을 알 수 있는 제목이 좋아요.", "Mention the role, workload, and schedule.")}><input className={collabInput} value={input.title} onChange={(event) => setInput({ ...input, title: event.target.value })} required minLength={5} maxLength={100} placeholder={bt("주 1회 연재 웹툰의 채색 보조 작업자를 찾아요", "Looking for a colorist for a weekly webtoon")} /></CollabField>
@@ -258,10 +294,10 @@ function CollaborationEditorForm({ id, userId, initial, version, postStatus, pos
     <fieldset disabled={busy} className="space-y-5 rounded-2xl border border-line bg-panel p-5 sm:p-7"><legend className="px-2 text-lg font-bold text-fg">{bt("03 · 함께 지킬 약속", "03 · Promises to keep together")}</legend>
       <CollabField label={bt("저작권·크레딧·수정 범위", "Rights · credits · revision scope")}><textarea className={collabInput} rows={4} minLength={5} maxLength={1000} required value={input.details.terms} onChange={(event) => detail("terms", event.target.value)} /></CollabField>
       <CollabField label={bt("공개 포트폴리오 주소 (선택)", "Public portfolio URL (optional)")} hint={bt("갤러리 작품 또는 외부 포트폴리오의 http/https 주소", "http/https address of your gallery work or external portfolio")}><input className={collabInput} type="url" maxLength={500} value={input.details.portfolioUrl} onChange={(event) => detail("portfolioUrl", event.target.value)} placeholder="https://" /></CollabField>
-      <label className="flex cursor-pointer items-start gap-3 text-sm leading-7 text-fg-2"><input className="mt-1.5 size-5 shrink-0" type="checkbox" required checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} /><span>{bt("공개할 내용과 보수·권리 조건을 확인했어요. 개인정보·타인의 미공개 자료를 게시하지 않으며, 실제 계약과 대금 지급은 당사자끼리 별도로 합의해요.", "I've reviewed the content and pay/rights terms. I won't post personal data or others' unpublished materials; the actual contract and payment are agreed separately between the parties.")}</span></label>
+      <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm leading-7 text-fg-2"><input className="mt-1.5 size-5 shrink-0" type="checkbox" required checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} /><span>{bt("공개할 내용과 보수·권리 조건을 확인했어요. 개인정보·타인의 미공개 자료를 게시하지 않으며, 실제 계약과 대금 지급은 당사자끼리 별도로 합의해요.", "I've reviewed the content and pay/rights terms. I won't post personal data or others' unpublished materials; the actual contract and payment are agreed separately between the parties.")}</span></label>
     </fieldset>
     </div>
-    <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-panel p-5 lg:col-span-2"><p role="status" className="inline-flex max-w-xl items-center gap-2 text-xs leading-6 text-fg-3"><Save size={15} className="shrink-0" aria-hidden="true" />{id ? bt("수정한 내용은 저장 버튼을 눌러야 반영돼요.", "You must press save for edits to apply.") : draftStatus || bt("초안 임시저장 준비 중", "Preparing draft autosave")}</p><button disabled={busy} type="submit" className={collabPrimary}><CheckCircle2 size={17} aria-hidden="true" />{busy ? bt("저장 중…", "Saving…") : id ? bt("수정 내용 저장", "Save changes") : bt("공고 공개 등록", "Publish post")}</button></div>
+    <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-panel p-5 lg:col-span-2"><p role="status" className="inline-flex max-w-xl items-center gap-2 text-xs leading-6 text-fg-3"><Save size={15} className="shrink-0" aria-hidden="true" />{id ? bt("수정한 내용은 저장 버튼을 눌러야 반영돼요.", "You must press save for edits to apply.") : draftStatus || bt("초안 임시저장 준비 중", "Preparing draft autosave")}</p><div className="flex flex-wrap items-center gap-2"><button type="button" data-testid="collab-editor-export-csv" disabled={busy} className={collabButton} onClick={() => downloadCollaborationDraftCsv(input, `toonstudio-collab-draft-${id || "new"}`)}><FileSpreadsheet size={16} aria-hidden="true" />{bt("초안 사양서 CSV", "Export draft CSV")}</button><button disabled={busy} type="submit" className={collabPrimary}><CheckCircle2 size={17} aria-hidden="true" />{busy ? bt("저장 중…", "Saving…") : id ? bt("수정 내용 저장", "Save changes") : bt("공고 공개 등록", "Publish post")}</button></div></div>
   </form>
     <div hidden={activeScreen !== "preview"} className="max-w-2xl">
     <CollaborationLivePreview input={input} userId={userId} postId={id} status={postStatus} hidden={postHidden} version={version} />
