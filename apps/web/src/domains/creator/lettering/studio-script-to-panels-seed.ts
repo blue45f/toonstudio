@@ -26,6 +26,7 @@ import {
   type DialogueReplacePlan,
 } from "./studio-dialogue-batch";
 
+import type { CutGutterTransitionPresetId } from "./studio-cut-gutter-transition-seed";
 import type { CutLightingAtmospherePresetId } from "./studio-cut-lighting-atmosphere-seed";
 import { resolveSeedCutGutterPx, type CutPanelSlantPresetId } from "./studio-cut-panel-slant-gutter-seed";
 import type { CutKineticPresetId } from "./studio-kinetic-lines-seed";
@@ -96,6 +97,8 @@ export interface SeedPanelsFromScriptOptions {
   readonly autoLightingAtmosphere?: boolean;
   readonly slantPresetByCut?: Readonly<Record<number, CutPanelSlantPresetId>>;
   readonly autoPanelSlantGutter?: boolean;
+  readonly gutterTransitionByCut?: Readonly<Record<number, CutGutterTransitionPresetId>>;
+  readonly autoGutterTransition?: boolean;
 }
 
 export interface SeededScriptCanvasResult {

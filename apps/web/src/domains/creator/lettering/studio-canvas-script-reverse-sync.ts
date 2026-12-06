@@ -1,6 +1,6 @@
 /**
  * 스토리 에디터 양방향 역동기화(Live 2D Canvas -> 대본 · 페이스 보드 · Living Spec Diff 게이트)
- * 및 예약 콘티 시드 다국어 리플로우·사선 프레임 보존 헬퍼.
+ * 및 예약 콘티 시드 다국어 리플로우·사선 프레임·전환 브리지 보존 헬퍼.
  */
 import { publishStoryboardToPaceBoard } from "../fresh-ideas/fresh-ideas-spark-pace-bridge";
 import { enqueuePendingAiProposal } from "../planning/studio-story-living-spec-store";
@@ -15,6 +15,7 @@ import {
   type BubbleReflowLocale,
 } from "./multilingual-bubble-reflow-solver";
 import { reflowAndSnapPagesForLocale } from "./studio-bubble-multitail-reflow-sync";
+import type { AutoApplyGutterTransitionsResult } from "./studio-cut-gutter-transition-seed";
 import type { AutoApplyPanelSlantAndGutterResult } from "./studio-cut-panel-slant-gutter-seed";
 import type { DialoguePageLike } from "./studio-dialogue-batch";
 import type { PendingStudioScriptSeedPayload } from "./studio-pending-script-seed";
@@ -37,6 +38,8 @@ export type SeededVisualStyleOptions = Pick<
   | "autoLightingAtmosphere"
   | "slantPresetByCut"
   | "autoPanelSlantGutter"
+  | "gutterTransitionByCut"
+  | "autoGutterTransition"
 >;
 
 export function extractSeededVisualStyleOptions(
@@ -51,6 +54,8 @@ export function extractSeededVisualStyleOptions(
     autoLightingAtmosphere: consumed.autoLightingAtmosphere,
     slantPresetByCut: consumed.slantPresetByCut,
     autoPanelSlantGutter: consumed.autoPanelSlantGutter,
+    gutterTransitionByCut: consumed.gutterTransitionByCut,
+    autoGutterTransition: consumed.autoGutterTransition,
   };
 }
 
@@ -62,6 +67,14 @@ export function formatAutoSlantGutterStatusKo(
   const lockNote =
     result.lockedSkipped > 0 ? ` · 잠김 제외 ${result.lockedSkipped}건` : "";
   return `사선 폴리곤 프레임 ${result.slantedFrameCount}건 · 호흡 여백 정렬 ${result.gutterAdjustedCount}건을 반영했어요${insetNote}${lockNote}.`;
+}
+
+export function formatAutoGutterTransitionStatusKo(
+  result: AutoApplyGutterTransitionsResult,
+): string {
+  const rmNote = result.removedCount > 0 ? ` · 정리 ${result.removedCount}건` : "";
+  const lockNote = result.lockedSkipped > 0 ? ` · 잠김 제외 ${result.lockedSkipped}건` : "";
+  return `컷 간 스크롤 전환 브리지 신규 ${result.injectedCount}건 · 갱신 ${result.updatedCount}건을 반영했어요${rmNote}${lockNote}.`;
 }
 
 function livingSpecStorageKey(projectId: string): string {

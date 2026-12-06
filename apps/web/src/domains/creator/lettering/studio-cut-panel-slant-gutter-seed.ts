@@ -696,7 +696,21 @@ export function autoApplyPanelSlantAndGutterInPages(
         pageChanged = true;
       }
 
-      cursorY = targetY + sf.height + rec.gutterAfterPx;
+      const nextGutterTop = targetY + sf.height;
+      workingElements = workingElements.map((el) => {
+        if (el.gutterSourceFrameId !== sf.id) return el;
+        const w = typeof el.width === "number" && el.width > 0 ? el.width : canvasWidth;
+        if (el.y === nextGutterTop && el.height === rec.gutterAfterPx) return el;
+        pageChanged = true;
+        return {
+          ...el,
+          y: nextGutterTop,
+          height: rec.gutterAfterPx,
+          points: [0, nextGutterTop, w, nextGutterTop + rec.gutterAfterPx],
+        };
+      });
+
+      cursorY = nextGutterTop + rec.gutterAfterPx;
     });
 
     if (!pageChanged) return page;

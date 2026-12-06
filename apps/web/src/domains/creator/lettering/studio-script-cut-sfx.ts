@@ -1,5 +1,9 @@
 import type { ViewportSafeRect } from "./studio-bubble-viewport-tail-snap";
 import {
+  buildKonvaGutterTransitionElement,
+  recommendCutGutterTransition,
+} from "./studio-cut-gutter-transition-seed";
+import {
   buildKonvaLightingAtmosphereElement,
   enforceCutAtmosphereContrastOnElements,
   recommendCutLightingAtmosphere,
@@ -81,6 +85,9 @@ export function applyScriptCutSfx(
   }
 
   const primaryDialogue = cut.dialogues.find((d) => d.kind !== "sfx");
+  const baseGutterPx = Math.max(80, Math.round(options.gutterPx ?? 220));
+  const resolvedGutter = resolveSeedCutGutterPx(cut, totalCuts, options, baseGutterPx);
+
   const explicitSlantPreset = options.slantPresetByCut?.[cut.cutNumber];
   const shouldApplySlant =
     explicitSlantPreset !== undefined || options.autoPanelSlantGutter === true;
@@ -96,12 +103,6 @@ export function applyScriptCutSfx(
     });
     const resolvedSlant = explicitSlantPreset ?? slantRec.presetId;
     const quadPoints = buildSlantQuadPoints(frame.width, frame.height, resolvedSlant);
-    const resolvedGutter = resolveSeedCutGutterPx(
-      cut,
-      totalCuts,
-      options,
-      Math.max(80, Math.round(options.gutterPx ?? 220)),
-    );
     const frameIdx = elements.findIndex((el) => el.id === frameElementId);
     if (frameIdx >= 0) {
       const prevFrame = elements[frameIdx]!;
@@ -207,6 +208,37 @@ export function applyScriptCutSfx(
         frameElementId,
       });
       elements.splice(0, elements.length, ...contrasted.elements);
+    }
+  }
+
+  const explicitTransition = options.gutterTransitionByCut?.[cut.cutNumber];
+  const shouldApplyTransition =
+    explicitTransition !== undefined
+      ? explicitTransition !== "none"
+      : options.autoGutterTransition === true;
+
+  if (shouldApplyTransition) {
+    const recommendedTransition = recommendCutGutterTransition({
+      cutNumber: cut.cutNumber,
+      totalCuts,
+      directionNote: cut.directionNote,
+      actionDirectionKo: cut.actionLines.join(" "),
+      dialogueKind: primaryDialogue?.kind,
+      dialogueText: cut.dialogues.map((d) => d.text).join(" "),
+    });
+    const resolvedTransition = explicitTransition ?? recommendedTransition.presetId;
+    const bridgeEl = buildKonvaGutterTransitionElement({
+      elementId: `${frameElementId}-gutter-bridge-${cut.cutNumber}`,
+      sourceFrameId: frameElementId,
+      cutNumber: cut.cutNumber,
+      isFinalCut: totalCuts >= 2 && cut.cutNumber === totalCuts,
+      frame,
+      gutterAfterPx: resolvedGutter,
+      canvasWidth: options.canvasWidth ?? 720,
+      presetId: resolvedTransition,
+    });
+    if (bridgeEl) {
+      elements.push(bridgeEl);
     }
   }
 }

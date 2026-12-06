@@ -8,6 +8,10 @@ import {
   type CutLightingAtmospherePresetId,
 } from "./studio-cut-lighting-atmosphere-seed";
 import {
+  isValidGutterTransitionPresetId,
+  type CutGutterTransitionPresetId,
+} from "./studio-cut-gutter-transition-seed";
+import {
   isValidSlantPresetId,
   type CutPanelSlantPresetId,
 } from "./studio-cut-panel-slant-gutter-seed";
@@ -38,6 +42,8 @@ export interface PendingStudioScriptSeedPayload {
   readonly autoLightingAtmosphere?: boolean;
   readonly slantPresetByCut?: Readonly<Record<number, CutPanelSlantPresetId>>;
   readonly autoPanelSlantGutter?: boolean;
+  readonly gutterTransitionByCut?: Readonly<Record<number, CutGutterTransitionPresetId>>;
+  readonly autoGutterTransition?: boolean;
   readonly speakerAnchorPresetByCut?: Readonly<Record<number, SpeakerAnchorPreset>>;
   readonly locale?: BubbleReflowLocale;
   readonly jaTategaki?: boolean;
@@ -138,6 +144,7 @@ export function stagePendingStudioScriptSeed(
   const sanitizedKinetic = sanitizeCutMap(input.kineticPresetByCut, isValidKineticPresetId);
   const sanitizedLighting = sanitizeCutMap(input.lightingPresetByCut, isValidLightingPresetId);
   const sanitizedSlant = sanitizeCutMap(input.slantPresetByCut, isValidSlantPresetId);
+  const sanitizedTransition = sanitizeCutMap(input.gutterTransitionByCut, isValidGutterTransitionPresetId);
   const sanitizedLocale = sanitizeLocale(input.locale);
   const sanitizedCutCountOption = sanitizeCutCountOption(input.cutCountOption);
   const sanitizedJaTategaki =
@@ -163,6 +170,10 @@ export function stagePendingStudioScriptSeed(
     ...(sanitizedSlant ? { slantPresetByCut: sanitizedSlant } : {}),
     ...(typeof input.autoPanelSlantGutter === "boolean"
       ? { autoPanelSlantGutter: input.autoPanelSlantGutter }
+      : {}),
+    ...(sanitizedTransition ? { gutterTransitionByCut: sanitizedTransition } : {}),
+    ...(typeof input.autoGutterTransition === "boolean"
+      ? { autoGutterTransition: input.autoGutterTransition }
       : {}),
     cutCount: Math.max(1, Math.floor(input.cutCount)),
     dialogueCount: Math.max(0, Math.floor(input.dialogueCount)),
@@ -220,6 +231,8 @@ function readPendingSeed(key: string, targetStorage: Storage | null): PendingStu
           autoLightingAtmosphere?: unknown;
           slantPresetByCut?: unknown;
           autoPanelSlantGutter?: unknown;
+          gutterTransitionByCut?: unknown;
+          autoGutterTransition?: unknown;
           cutCountOption?: unknown;
         };
         const sanitizedPresets = sanitizePresetMap(rawRec.speakerAnchorPresetByCut);
@@ -229,6 +242,10 @@ function readPendingSeed(key: string, targetStorage: Storage | null): PendingStu
           isValidLightingPresetId,
         );
         const sanitizedSlant = sanitizeCutMap(rawRec.slantPresetByCut, isValidSlantPresetId);
+        const sanitizedTransition = sanitizeCutMap(
+          rawRec.gutterTransitionByCut,
+          isValidGutterTransitionPresetId,
+        );
         const sanitizedLocale = sanitizeLocale(rawRec.locale);
         const sanitizedCutCountOption = sanitizeCutCountOption(rawRec.cutCountOption);
         const sanitizedJaTategaki =
@@ -257,6 +274,10 @@ function readPendingSeed(key: string, targetStorage: Storage | null): PendingStu
           ...(sanitizedSlant ? { slantPresetByCut: sanitizedSlant } : {}),
           ...(typeof rawRec.autoPanelSlantGutter === "boolean"
             ? { autoPanelSlantGutter: rawRec.autoPanelSlantGutter }
+            : {}),
+          ...(sanitizedTransition ? { gutterTransitionByCut: sanitizedTransition } : {}),
+          ...(typeof rawRec.autoGutterTransition === "boolean"
+            ? { autoGutterTransition: rawRec.autoGutterTransition }
             : {}),
           ...(sanitizedLocale ? { locale: sanitizedLocale } : {}),
           ...(sanitizedJaTategaki !== undefined ? { jaTategaki: sanitizedJaTategaki } : {}),

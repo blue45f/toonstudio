@@ -150,13 +150,17 @@ describe("Fresh Ideas 720px Konva Balloon Double-Lobe, S-Curve Eye-Flow, Multi-T
     expect(screen.getByTestId("fresh-ideas-canvas-kinetic-toggle").getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByTestId("fresh-ideas-canvas-lighting-toggle").getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByTestId("fresh-ideas-canvas-slant-toggle").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("fresh-ideas-canvas-transition-toggle").getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(screen.getByTestId("fresh-ideas-cut-1-kinetic-focusLines"));
     fireEvent.click(screen.getByTestId("fresh-ideas-cut-2-kinetic-speedVertical"));
     fireEvent.click(screen.getByTestId("fresh-ideas-cut-1-lighting-night-lantern"));
     fireEvent.click(screen.getByTestId("fresh-ideas-cut-2-lighting-backlight-rim"));
     fireEvent.click(screen.getByTestId("fresh-ideas-cut-1-slant-dutch-right"));
     fireEvent.click(screen.getByTestId("fresh-ideas-cut-2-slant-taper-up"));
+    fireEvent.click(screen.getByTestId("fresh-ideas-cut-1-transition-flash-white"));
+    fireEvent.click(screen.getByTestId("fresh-ideas-cut-4-transition-fade-black"));
     expect(screen.getByTestId("fresh-ideas-konva-frame-poly-1")).toBeTruthy();
+    expect(screen.getByTestId("fresh-ideas-konva-gutter-bridge-1")).toBeTruthy();
     expect(screen.getByTestId("fresh-ideas-cut-1-gutter-badge").textContent).toContain("여백");
     expect(
       screen.getByTestId("fresh-ideas-konva-svg-stage-1").querySelector("clipPath polygon"),
@@ -193,6 +197,9 @@ describe("Fresh Ideas 720px Konva Balloon Double-Lobe, S-Curve Eye-Flow, Multi-T
     expect(peekPendingStudioScriptSeed()?.slantPresetByCut?.[1]).toBe("dutch-right");
     expect(peekPendingStudioScriptSeed()?.slantPresetByCut?.[2]).toBe("taper-up");
     expect(peekPendingStudioScriptSeed()?.autoPanelSlantGutter).toBe(true);
+    expect(peekPendingStudioScriptSeed()?.gutterTransitionByCut?.[1]).toBe("flash-white");
+    expect(peekPendingStudioScriptSeed()?.gutterTransitionByCut?.[4]).toBe("fade-black");
+    expect(peekPendingStudioScriptSeed()?.autoGutterTransition).toBe(true);
 
     cleanup();
 
@@ -234,6 +241,11 @@ describe("Fresh Ideas 720px Konva Balloon Double-Lobe, S-Curve Eye-Flow, Multi-T
     expect(
       livePages[0]!.elements.some(
         (element) => element.type === "frame" && (element.points?.length ?? 0) === 8,
+      ),
+    ).toBe(true);
+    expect(
+      livePages[0]!.elements.some(
+        (element) => element.gutterTransitionPresetId === "flash-white" && element.frameId === undefined,
       ),
     ).toBe(true);
 
@@ -392,6 +404,30 @@ describe("Fresh Ideas 720px Konva Balloon Double-Lobe, S-Curve Eye-Flow, Multi-T
       "사선 폴리곤 프레임 1건",
     );
     expect(livePages[0]!.elements[0]!.points).toHaveLength(8);
+
+    // 1-click inter-cut scroll gutter transition bridge
+    livePages = [
+      {
+        ...livePages[0]!,
+        elements: livePages[0]!.elements.map((el) =>
+          el.id === "f-1" ? { ...el, name: "컷 1 · 더치 앵글 섬광 폭발" } : el,
+        ),
+      },
+    ];
+    rerender(
+      <StudioStoryEditorFindReplace
+        pages={livePages}
+        currentPageId="p-double"
+        onApplyPages={onApplyPages}
+      />,
+    );
+    fireEvent.click(screen.getByTestId("story-editor-autostyle-transition-btn"));
+    expect(screen.getByTestId("story-editor-find-replace-status").textContent).toContain(
+      "컷 간 스크롤 전환 브리지 신규 1건",
+    );
+    expect(
+      livePages[0]!.elements.some((el) => el.gutterTransitionPresetId === "flash-white"),
+    ).toBe(true);
   });
 
   it("propagates global privacy de-identification into 720px canvas balloon preview and staged Story Editor seed", async () => {

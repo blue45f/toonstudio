@@ -46,6 +46,8 @@ export type DialogueElementLike = {
   points?: number[];
   slantPresetId?: string;
   gutterAfterPx?: number;
+  gutterTransitionPresetId?: string;
+  gutterSourceFrameId?: string;
   gradient?: StudioGradientSpec;
   atmospherePresetId?: string;
   fill?: string;

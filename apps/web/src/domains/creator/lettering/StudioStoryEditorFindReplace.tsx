@@ -50,6 +50,7 @@ import {
 } from "./studio-pending-script-seed";
 import {
   extractSeededVisualStyleOptions,
+  formatAutoGutterTransitionStatusKo,
   formatAutoSlantGutterStatusKo,
   renderExcerptSegments,
   runCanvasToScriptReverseSync,
@@ -65,6 +66,7 @@ import {
   seedPanelsFromScript,
   type SeededScriptCanvasResult,
 } from "./studio-script-to-panels-seed";
+import { autoApplyGutterTransitionsInPages } from "./studio-cut-gutter-transition-seed";
 import { autoApplyLightingAtmosphereInPages } from "./studio-cut-lighting-atmosphere-seed";
 import { autoApplyPanelSlantAndGutterInPages } from "./studio-cut-panel-slant-gutter-seed";
 import { autoInjectKineticLinesInPages } from "./studio-kinetic-lines-seed";
@@ -341,6 +343,19 @@ export function StudioStoryEditorFindReplace({
     setStatusMessage(formatAutoSlantGutterStatusKo(result));
   }, [captureUndo, currentPageId, disabled, onApplyPages, pages, scope]);
 
+  const handleAutoStyleGutterTransitions = useCallback(() => {
+    if (disabled) return;
+    const result = autoApplyGutterTransitionsInPages(pages, { scope, currentPageId });
+    const total = result.injectedCount + result.updatedCount + result.removedCount;
+    if (result.pages === pages || total === 0) {
+      setStatusMessage("전환 브리지를 배치할 대상 컷 여백이 없어요.");
+      return;
+    }
+    captureUndo();
+    onApplyPages(result.pages, { replacedCount: Math.max(1, total) });
+    setStatusMessage(formatAutoGutterTransitionStatusKo(result));
+  }, [captureUndo, currentPageId, disabled, onApplyPages, pages, scope]);
+
   const handleLocaleReflowSnap = useCallback(
     (targetLocale: BubbleReflowLocale) => {
       if (disabled) return;
@@ -532,6 +547,7 @@ export function StudioStoryEditorFindReplace({
         onAutoStyleKineticLines={handleAutoStyleKineticLines}
         onAutoStyleLighting={handleAutoStyleLighting}
         onAutoStyleSlantGutter={handleAutoStyleSlantGutter}
+        onAutoStyleGutterTransitions={handleAutoStyleGutterTransitions}
         onLocaleReflowSnap={handleLocaleReflowSnap}
       />
 

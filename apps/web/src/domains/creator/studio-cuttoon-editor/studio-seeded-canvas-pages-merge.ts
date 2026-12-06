@@ -360,6 +360,8 @@ function measureContentBottomY(elements: readonly El[]): number {
     if ("y" in el && typeof el.y === "number") {
       const h = "height" in el && typeof el.height === "number" ? el.height : 120;
       maxBottom = Math.max(maxBottom, el.y + h);
+    } else if (el.type === "draw" && el.kind === "rect" && el.points.length >= 4) {
+      maxBottom = Math.max(maxBottom, el.points[1]!, el.points[3]!);
     }
   }
   return maxBottom;
@@ -400,10 +402,16 @@ export function mergeSeededDialoguePagesIntoLiveCanvasPages(
       if (!match) return page;
       const incomingElMap = new Map(match.elements.map((el) => [el.id, el]));
       const existingIds = new Set(page.elements.map((el) => el.id));
-      const patched = page.elements.map((el) => {
-        const update = incomingElMap.get(el.id);
-        return update ? patchExistingElement(el, update) : el;
-      });
+      const patched = page.elements
+        .filter((el) => {
+          if (incomingElMap.has(el.id)) return true;
+          const name = "name" in el && typeof el.name === "string" ? el.name : "";
+          return !(el.type === "draw" && el.kind === "rect" && /^\s*여백\s*브리지/u.test(name));
+        })
+        .map((el) => {
+          const update = incomingElMap.get(el.id);
+          return update ? patchExistingElement(el, update) : el;
+        });
       const newKineticByFrameId = new Map<string, El[]>();
       const appendedTail: El[] = [];
       for (const rawNew of match.elements) {

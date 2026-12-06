@@ -4,7 +4,7 @@
  * Mode A 콘티 패킷의 3대 프리뷰·주입 뷰:
  * 1) `cards`: 격자 카드 & 컷별 대사 인라인 편집(`45자` 실시간 미터)
  * 2) `scroll-375`: `375px` 모바일 세로 스크롤 S-커브 시선 유도선·이중 로브·여백(`px`) 시뮬레이터
- * 3) `canvas-layers`: `720px` Konva 2D 웹툰 캔버스 사선 폴리곤 프레임(`FrameEl.points`)·조명 분위기·연출선·말풍선 +
+ * 3) `canvas-layers`: `720px` Konva 2D 웹툰 캔버스 사선 프레임·컷 간 전환 브리지·조명 분위기·연출선·말풍선 +
  *    WCAG AA 명도비 자동 보정·4개 국어(`ko|en|ja|es`) 리플로우·꼬리 재스냅 프리뷰
  */
 import { useMemo, useState } from "react";
@@ -26,6 +26,11 @@ import {
 } from "../lettering/studio-bubble-double-lobe-flow";
 import { reflowAndSnapPagesForLocale } from "../lettering/studio-bubble-multitail-reflow-sync";
 import type { SpeakerAnchorPreset } from "../lettering/studio-bubble-viewport-tail-snap";
+import {
+  isGutterTransitionElement,
+  recommendCutGutterTransition,
+  type CutGutterTransitionPresetId,
+} from "../lettering/studio-cut-gutter-transition-seed";
 import {
   evaluateCutAtmosphereContrast,
   isLightingAtmosphereElement,
@@ -59,6 +64,7 @@ import { stagePendingMotionTimelineSeed } from "./fresh-ideas-timeline-audio-bri
 import { countNonSpaceChars, downloadTextFileSafe } from "./storyboard-preview-helpers";
 import { StoryboardVoiceAndCliffhangerBadges } from "./StoryboardVoiceAndCliffhangerBadges";
 import { StudioStoryboardEyeFlowOverlay } from "./StudioStoryboardEyeFlowOverlay";
+import { StudioStoryboardCutGutterTransitionBar } from "./StudioStoryboardGutterTransitionControl";
 import { StudioStoryboardKonvaLayersView } from "./StudioStoryboardKonvaLayersView";
 import { StudioStoryboardCutLightingBar } from "./StudioStoryboardLightingLayerControl";
 import {
@@ -101,6 +107,7 @@ export function StudioStoryboardCanvasBalloonPreview({
   const [autoKineticLines, setAutoKineticLines] = useState<boolean>(true);
   const [autoLightingAtmosphere, setAutoLightingAtmosphere] = useState<boolean>(true);
   const [autoPanelSlantGutter, setAutoPanelSlantGutter] = useState<boolean>(true);
+  const [autoGutterTransition, setAutoGutterTransition] = useState<boolean>(true);
   const [sfxPresetByCut, setSfxPresetByCut] = useState<Record<number, string>>({});
   const [sfxShapeByCut, setSfxShapeByCut] = useState<Record<number, TextPathShape>>({});
   const [kineticPresetByCut, setKineticPresetByCut] = useState<
@@ -111,6 +118,9 @@ export function StudioStoryboardCanvasBalloonPreview({
   >({});
   const [slantPresetByCut, setSlantPresetByCut] = useState<
     Record<number, CutPanelSlantPresetId>
+  >({});
+  const [gutterTransitionByCut, setGutterTransitionByCut] = useState<
+    Record<number, CutGutterTransitionPresetId>
   >({});
 
   const applyMask = (text: string) =>
@@ -125,7 +135,7 @@ export function StudioStoryboardCanvasBalloonPreview({
     [packet, privacyMaskEnabled],
   );
 
-  // 인라인 편집된 최신 scriptText, 화자 프리셋, 연출선, 조명 분위기, 사선 프레임·여백 리듬을 실시간 반영
+  // 인라인 편집된 최신 scriptText, 화자 프리셋, 연출선, 조명 분위기, 사선 프레임, 전환 브리지를 실시간 반영
   const liveCanvasSeed = useMemo(() => {
     const effectiveScript = privacyMaskEnabled
       ? deidentifyInternalDraftText(packet.scriptText)
@@ -143,13 +153,17 @@ export function StudioStoryboardCanvasBalloonPreview({
       autoLightingAtmosphere,
       slantPresetByCut,
       autoPanelSlantGutter,
+      gutterTransitionByCut,
+      autoGutterTransition,
       autoMergeDoubleLobe: autoDoubleLobe,
     });
   }, [
     autoDoubleLobe,
+    autoGutterTransition,
     autoKineticLines,
     autoLightingAtmosphere,
     autoPanelSlantGutter,
+    gutterTransitionByCut,
     kineticPresetByCut,
     lightingPresetByCut,
     packet.cutCountOption,
@@ -202,6 +216,8 @@ export function StudioStoryboardCanvasBalloonPreview({
       autoLightingAtmosphere,
       slantPresetByCut,
       autoPanelSlantGutter,
+      gutterTransitionByCut,
+      autoGutterTransition,
       locale: previewLocale,
       jaTategaki: previewLocale === "ja",
       cutCountOption: packet.cutCountOption,
@@ -255,13 +271,18 @@ export function StudioStoryboardCanvasBalloonPreview({
     () => (firstPage?.elements ?? []).filter(isKineticLinesElement),
     [firstPage],
   );
+  const gutterTransitionElements = useMemo(
+    () => (firstPage?.elements ?? []).filter(isGutterTransitionElement),
+    [firstPage],
+  );
   const dialogueElements = useMemo(
     () =>
       (firstPage?.elements ?? []).filter(
         (el) =>
           el.type !== "frame" &&
           !isKineticLinesElement(el) &&
-          !isLightingAtmosphereElement(el),
+          !isLightingAtmosphereElement(el) &&
+          !isGutterTransitionElement(el),
       ),
     [firstPage],
   );
@@ -504,15 +525,20 @@ export function StudioStoryboardCanvasBalloonPreview({
           frameElements={frameElements}
           atmosphereElements={atmosphereElements}
           kineticElements={kineticElements}
+          gutterTransitionElements={gutterTransitionElements}
           dialogueElements={dialogueElements}
           bindings={liveCanvasSeed.bindings}
           renderCutExtra={(cutNumber, childDialogues) => {
             const cut = liveCanvasSeed.parsed.cuts.find((item) => item.cutNumber === cutNumber);
+            const nextCut = liveCanvasSeed.parsed.cuts.find(
+              (item) => item.cutNumber === cutNumber + 1,
+            );
             const packetCut = packet.cuts.find((item) => item.cutNumber === cutNumber);
             const frameEl =
               frameElements.find((f) => (f.order ?? 0) === cutNumber) ??
               frameElements[cutNumber - 1];
             const primaryDialogue = cut?.dialogues.find((d) => d.kind !== "sfx");
+            const nextPrimaryDialogue = nextCut?.dialogues.find((d) => d.kind !== "sfx");
             const recommendation = recommendCutSfxCurvePreset({
               directionNote: cut?.directionNote,
               actionDirectionKo: cut?.actionLines.join(" "),
@@ -543,6 +569,18 @@ export function StudioStoryboardCanvasBalloonPreview({
               dialogueKind: primaryDialogue?.kind,
               dialogueText: cut?.dialogues.map(({ text }) => text).join(" "),
             });
+            const transitionRecommendation = recommendCutGutterTransition({
+              cutNumber,
+              totalCuts: liveCanvasSeed.totalCutCount,
+              beatRoleKo: packetCut?.beatRoleKo,
+              lightingHintKo: packetCut?.lightingHintKo,
+              directionNote: cut?.directionNote,
+              actionDirectionKo: cut?.actionLines.join(" "),
+              dialogueKind: primaryDialogue?.kind,
+              dialogueText: cut?.dialogues.map(({ text }) => text).join(" "),
+              nextDirectionNote: nextCut?.directionNote,
+              nextDialogueKind: nextPrimaryDialogue?.kind,
+            });
             const effectiveKineticPreset: CutKineticPresetId =
               kineticPresetByCut[cutNumber] ??
               (autoKineticLines ? kineticRecommendation.presetId : "none");
@@ -552,6 +590,9 @@ export function StudioStoryboardCanvasBalloonPreview({
             const effectiveSlantPreset: CutPanelSlantPresetId =
               slantPresetByCut[cutNumber] ??
               (autoPanelSlantGutter ? slantRecommendation.presetId : "rect");
+            const effectiveTransitionPreset: CutGutterTransitionPresetId =
+              gutterTransitionByCut[cutNumber] ??
+              (autoGutterTransition ? transitionRecommendation.presetId : "none");
             const effectiveGutterPx =
               frameEl?.gutterAfterPx ??
               (autoPanelSlantGutter ? slantRecommendation.gutterAfterPx : 220);
@@ -617,6 +658,15 @@ export function StudioStoryboardCanvasBalloonPreview({
                     setSlantPresetByCut((prev) => ({ ...prev, [cutNumber]: preset }))
                   }
                 />
+                <StudioStoryboardCutGutterTransitionBar
+                  cutNumber={cutNumber}
+                  recommendation={transitionRecommendation}
+                  effectivePresetId={effectiveTransitionPreset}
+                  disabled={disabled}
+                  onSelectPreset={(preset) =>
+                    setGutterTransitionByCut((prev) => ({ ...prev, [cutNumber]: preset }))
+                  }
+                />
               </div>
             );
           }}
@@ -637,6 +687,8 @@ export function StudioStoryboardCanvasBalloonPreview({
           onToggleAutoLightingAtmosphere={() => setAutoLightingAtmosphere((prev) => !prev)}
           autoPanelSlantGutter={autoPanelSlantGutter}
           onToggleAutoPanelSlantGutter={() => setAutoPanelSlantGutter((prev) => !prev)}
+          autoGutterTransition={autoGutterTransition}
+          onToggleAutoGutterTransition={() => setAutoGutterTransition((prev) => !prev)}
           canvasEyeFlow={canvasEyeFlow}
         />
       )}
