@@ -1,8 +1,16 @@
-import { ArrowRight, Bookmark, Check, Clapperboard, Link2, PenLine, RefreshCw, Search, Compass, X } from "lucide-react";
+import { ArrowRight, Bookmark, Check, Clapperboard, Download, Link2, PenLine, RefreshCw, Search, Compass, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 
 import { PROMOTION_GENRES, PROMOTION_KINDS, PROMOTION_STAGES } from "../../../../../packages/core/src/promotion";
+import {
+  buildPromotionBoardCsv,
+  downloadPromotionBoardCsv,
+  parsePromotionChannelParam,
+  parsePromotionHookWindowParam,
+  type PromotionReaChannelId,
+  type PromotionReaHookWindowId,
+} from "./promotion-board-csv";
 import { PromotionCard } from "./PromotionCard";
 import { GENRE_EN, KIND_EN, STAGE_EN } from "./promotion-labels";
 import { usePromotionFeed } from "./use-promotion-feed";
@@ -11,6 +19,7 @@ import "./promotion-community.css";
 import { CampusObjectSource } from "@/shared/components/spatial-campus/CampusObjectSource";
 import { LoadingState } from "@/shared/components/LoadingState";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
+import { normalizeLocaleCode, useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useApp } from "@/shared/lib/store";
 import { cn } from "@/shared/lib/utils";
@@ -18,27 +27,18 @@ import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
 const SCOPE = "domains.promotion.PromotionBoardPage";
 
-type PromotionReaChannelId =
-  | "canvas-first-ep-hook"
-  | "pixiv-comic-pv-reel"
-  | "tapas-ink-earlybird"
-  | "comiket-booth-crosspromo";
-
-type PromotionReaHookWindowId =
-  | "3sec-thumb-stop"
-  | "15sec-cliffhanger"
-  | "60sec-worldview";
-
 export function PromotionBoardPage() {
   const bt = useBilingual(SCOPE);
+  const lang = useI18n((state) => state.lang);
+  const isKo = normalizeLocaleCode(lang) === "ko";
   useDocumentTitle(bt("신작·작가 홍보 커뮤니티 · ToonStudio", "New work & creator spotlight community · ToonStudio"));
   const userId = useApp((state) => state.userId);
   const location = useLocation();
-  const [promoChannel, setPromoChannel] = useState<PromotionReaChannelId>("canvas-first-ep-hook");
-  const [hookWindow, setHookWindow] = useState<PromotionReaHookWindowId>("3sec-thumb-stop");
   const [copiedLink, setCopiedLink] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
   const [params, setParams] = useSearchParams(), [search, setSearch] = useState(params.get("q") ?? "");
+  const promoChannel = parsePromotionChannelParam(params.get("channel"));
+  const hookWindow = parsePromotionHookWindowParam(params.get("hook"));
   const paramQuery = params.get("q") ?? "";
   useEffect(() => {
     setSearch(paramQuery);
@@ -52,6 +52,22 @@ export function PromotionBoardPage() {
   for (const name of ["kind", "stage", "genre", "q", "mine", "saved"]) { const value = params.get(name); if (value) filters.set(name, value); }
   const feed = usePromotionFeed(filters.toString(), userId);
   const setFilter = (name: string, value: string) => setParams((previous) => { const next = new URLSearchParams(previous); if (value && value !== "all") next.set(name, value); else next.delete(name); return next; });
+  const setPromoChannel = (nextChannel: PromotionReaChannelId) => {
+    setParams((previous) => {
+      const next = new URLSearchParams(previous);
+      if (nextChannel === "canvas-first-ep-hook") next.delete("channel");
+      else next.set("channel", nextChannel);
+      return next;
+    }, { replace: true });
+  };
+  const setHookWindow = (nextHook: PromotionReaHookWindowId) => {
+    setParams((previous) => {
+      const next = new URLSearchParams(previous);
+      if (nextHook === "3sec-thumb-stop") next.delete("hook");
+      else next.set("hook", nextHook);
+      return next;
+    }, { replace: true });
+  };
   const removeSingleFilter = (name: string) => {
     if (name === "q") setSearch("");
     setFilter(name, "");
@@ -94,6 +110,11 @@ export function PromotionBoardPage() {
 
   const publicPosts = (feed.page?.items ?? []).filter((post) => !post.hidden && !post.archived).slice(0, 24);
   const featuredPost = publicPosts.find((post) => post.cover);
+  const handleExportCsv = () => {
+    if (publicPosts.length === 0) return;
+    const csv = buildPromotionBoardCsv(publicPosts, promoChannel, hookWindow, isKo);
+    downloadPromotionBoardCsv("promotion-spotlight-feed.csv", csv);
+  };
 
   const promoChannelOptions: readonly {
     id: PromotionReaChannelId;
@@ -356,6 +377,16 @@ export function PromotionBoardPage() {
             >
               {copiedLink ? <Check size={15} aria-hidden="true" className="text-good" /> : <Link2 size={15} aria-hidden="true" />}
               {copiedLink ? bt("홍보관 링크 복사됨", "Showcase link copied") : bt("홍보관 링크 복사", "Copy showcase link")}
+            </button>
+            <button
+              type="button"
+              data-testid="promotion-export-csv"
+              disabled={publicPosts.length === 0}
+              onClick={handleExportCsv}
+              className="pc-button min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              <Download size={15} aria-hidden="true" />
+              {bt("공개 피드 CSV", "Export feed CSV")}
             </button>
             <button className="pc-button min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" type="button" disabled={feed.loading} onClick={feed.refresh}><RefreshCw size={16} aria-hidden="true" />{bt("새로고침", "Refresh")}</button>
           </div>
