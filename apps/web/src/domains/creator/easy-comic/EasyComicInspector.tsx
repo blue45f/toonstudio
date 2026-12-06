@@ -25,6 +25,7 @@ import {
   type EasyComicCharacter,
   type EasyComicEffectId,
   type EasyComicExpressionId,
+  type EasyComicFormatId,
   type EasyComicPanel,
   type EasyComicPoseId,
   type EasyComicPromptItem,
@@ -36,14 +37,17 @@ import {
   getEasyComicVfxPreset,
   type EasyComicVfxId,
 } from "./easy-comic-vfx";
+import { EasyComicReadabilityDrawer } from "./EasyComicReadabilityDrawer";
 
 export interface EasyComicInspectorProps {
   readonly panel: EasyComicPanel;
   readonly panelIndex: number;
+  readonly formatId?: EasyComicFormatId;
   readonly characters: readonly EasyComicCharacter[];
   readonly promptBundle: readonly EasyComicPromptItem[];
   readonly onUpdatePanel: (patch: Partial<EasyComicPanel>) => void;
   readonly onUpdateBubble: (patch: Partial<EasyComicPanel["bubble"]>) => void;
+  readonly onReadabilityAutoFixNotice?: (reasonKo: string) => void;
   readonly onUpdateCastMember: (slotIndex: number, patch: Partial<EasyComicPanel["cast"][number]>) => void;
   readonly onSetCastCount: (count: 1 | 2) => void;
   readonly onApplyEmotionDirection: () => void;
@@ -62,10 +66,12 @@ const SPEAKER_SLOTS: readonly { readonly id: EasyComicSpeakerSlot; readonly labe
 export function EasyComicInspector({
   panel,
   panelIndex,
+  formatId = "four-cut-grid",
   characters,
   promptBundle,
   onUpdatePanel,
   onUpdateBubble,
+  onReadabilityAutoFixNotice,
   onUpdateCastMember,
   onSetCastCount,
   onApplyEmotionDirection,
@@ -426,6 +432,16 @@ export function EasyComicInspector({
           </div>
         ) : null}
       </section>
+
+      {/* 접힘 0: 컷 가독성 사전 점검 (₩0 로컬 기하 + Gemini 무료 비전) */}
+      <EasyComicReadabilityDrawer
+        panel={panel}
+        panelIndex={panelIndex}
+        characters={characters}
+        formatId={formatId}
+        onUpdateBubble={onUpdateBubble}
+        onAutoFixApplied={onReadabilityAutoFixNotice}
+      />
 
       {/* 접힘 1: 캐릭터 외형 일관 맞춤 */}
       <details

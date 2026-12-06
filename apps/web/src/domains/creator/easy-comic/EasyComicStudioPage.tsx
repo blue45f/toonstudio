@@ -503,10 +503,14 @@ export function EasyComicStudioPage() {
         <EasyComicInspector
           panel={selectedPanel}
           panelIndex={safeSelectedIndex}
+          formatId={project.formatId}
           characters={project.characters}
           promptBundle={promptBundle}
           onUpdatePanel={handleUpdatePanel}
           onUpdateBubble={handleUpdateBubble}
+          onReadabilityAutoFixNotice={(reasonKo) =>
+            setStatusMessage(`${safeSelectedIndex + 1}번 컷 말풍선 위치를 다듬었어요. ${reasonKo}`)
+          }
           onUpdateCastMember={handleUpdateCastMember}
           onSetCastCount={handleSetCastCount}
           onApplyEmotionDirection={handleApplyEmotionDirection}

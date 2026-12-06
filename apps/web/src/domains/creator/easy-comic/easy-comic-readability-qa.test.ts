@@ -1,0 +1,242 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { resetFreeAiRuntimeBudget } from "@/shared/ai/free-ai-runtime-budget";
+import { getUserAiSnapshot, lockUserAi, setUserAiConfiguration } from "@/shared/ai/user-ai-store";
+import { EMPTY_AI_CONFIGURATION, type UserAiConfiguration } from "@/shared/ai/user-ai-types";
+
+import { createStarterEasyComicProject } from "./easy-comic-director";
+import {
+  auditComicPanelReadability,
+  buildGeminiFreeVisionRequest,
+  computeCharacterFaceBoxes,
+  computeReadabilityAutoFixPatch,
+  computeRectIntersection,
+  computeSfxStampBounds,
+  GEMINI_VISION_FREE_MODEL,
+  GEMINI_VISION_MAX_OUTPUT_TOKENS,
+  NO_GEMINI_KEY_NOTICE_KO,
+  resolveGeminiFreeVisionAvailability,
+  runGeminiFreeVisionReadabilityAudit,
+} from "./easy-comic-readability-qa";
+
+const TEST_GEMINI_FREE_KEY = "AIzaSyTestFreeKeyForUnitChecksOnly00001";
+const TEST_GEMINI_PAID_KEY = "AIzaSyTestPaidKeyForUnitChecksOnly00002";
+
+function makeGeminiConfig(costPolicy: "provider-free-tier" | "user-funded-byok", apiKey: string): UserAiConfiguration {
+  return {
+    ...structuredClone(EMPTY_AI_CONFIGURATION),
+    connections: [
+      {
+        id: "quick-gemini",
+        label: "Google Gemini",
+        baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
+        apiKey,
+        textModel: GEMINI_VISION_FREE_MODEL,
+        imageModel: "",
+        imageGenerationPath: "/images/generations",
+        imageEditPath: "/images/edits",
+        chatCompletionsPath: "/chat/completions",
+        costPolicy,
+        enabled: true,
+        priority: 100,
+      },
+    ],
+    assignments: { text: "quick-gemini", image: null, inference: null, "three-d": null },
+  };
+}
+
+afterEach(() => {
+  lockUserAi();
+  resetFreeAiRuntimeBudget();
+  vi.restoreAllMocks();
+});
+
+describe("easy-comic-readability-qa (₩0 로컬 기하 점검 + 자동 좌표 보정)", () => {
+  it("기본 4컷 예시 중 3·4번 컷은 통과하고, 37자 이상·속삭임 컷은 모바일 축소 글자 주의를 정직하게 안내한다", () => {
+    const project = createStarterEasyComicProject("four-cut-grid");
+    const panel1 = auditComicPanelReadability(project.panels[0]!, project.formatId, 1);
+    expect(panel1.hasFaceCollision).toBe(false);
+    expect(panel1.hasSfxCollision).toBe(false);
+    expect(panel1.totalFaceOverlapAreaPx).toBe(0);
+    expect(panel1.issues.map((issue) => issue.code)).toEqual(["mobile-font-small"]);
+
+    const panel3 = auditComicPanelReadability(project.panels[2]!, project.formatId, 3);
+    expect(panel3.passed).toBe(true);
+    expect(panel3.issueCount).toBe(0);
+    expect(panel3.hasFaceCollision).toBe(false);
+    expect(panel3.hasSfxCollision).toBe(false);
+    expect(panel3.effectiveMobileFontPx).toBeGreaterThanOrEqual(11.5);
+    expect(panel3.autoFixPatch.changed).toBe(false);
+  });
+
+  it("말풍선이 인물 얼굴 영역을 가리면 겹침 면적을 계산하고 자동 보정 패치로 충돌을 0px²로 해소한다", () => {
+    const project = createStarterEasyComicProject("four-cut-grid");
+    const collidedPanel = {
+      ...project.panels[0]!,
+      shotAngle: "closeup" as const,
+      bubble: {
+        ...project.panels[0]!.bubble,
+        speakerSlot: "left" as const,
+        offsetX: 0,
+        offsetY: 140,
+      },
+    };
+
+    const faceBoxes = computeCharacterFaceBoxes(collidedPanel, "four-cut-grid");
+    expect(faceBoxes).toHaveLength(2);
+
+    const audit = auditComicPanelReadability(collidedPanel, "four-cut-grid", 1);
+    expect(audit.hasFaceCollision).toBe(true);
+    expect(audit.totalFaceOverlapAreaPx).toBeGreaterThan(0);
+    expect(audit.issues.some((issue) => issue.code === "face-overlap")).toBe(true);
+
+    const patch = computeReadabilityAutoFixPatch(collidedPanel, "four-cut-grid");
+    expect(patch.changed).toBe(true);
+    expect(patch.resolvesCollision).toBe(true);
+    expect(patch.afterOverlapAreaPx).toBe(0);
+
+    const fixedPanel = {
+      ...collidedPanel,
+      bubble: { ...collidedPanel.bubble, offsetX: patch.offsetX, offsetY: patch.offsetY },
+    };
+    const reaudit = auditComicPanelReadability(fixedPanel, "four-cut-grid", 1);
+    expect(reaudit.hasFaceCollision).toBe(false);
+    expect(reaudit.totalFaceOverlapAreaPx).toBe(0);
+  });
+
+  it("효과음 스탬프 경계와 말풍선 충돌을 계산하고 자동 보정으로 해소한다", () => {
+    const project = createStarterEasyComicProject("four-cut-grid");
+    const panel = {
+      ...project.panels[0]!,
+      shotAngle: "closeup" as const,
+      sfxText: "번쩍!\n콰앙!!\n우르르",
+      bubble: {
+        ...project.panels[0]!.bubble,
+        speakerSlot: "left" as const,
+        offsetX: -20,
+        offsetY: 140,
+      },
+    };
+
+    const sfxBox = computeSfxStampBounds(panel, "four-cut-grid");
+    expect(sfxBox).not.toBeNull();
+    expect(computeRectIntersection({ x: 50, y: 180, width: 120, height: 60 }, sfxBox!)).not.toBeNull();
+
+    const audit = auditComicPanelReadability(panel, "four-cut-grid", 1);
+    expect(audit.hasSfxCollision).toBe(true);
+    expect(audit.sfxOverlapAreaPx).toBeGreaterThan(0);
+    expect(audit.issues.some((issue) => issue.code === "sfx-overlap")).toBe(true);
+    expect(audit.autoFixPatch.resolvesCollision).toBe(true);
+    expect(audit.autoFixPatch.afterOverlapAreaPx).toBe(0);
+  });
+
+  it("모바일 세로 스크롤 기준 과도한 대사 길이·줄 수·실효 폰트 축소·잘림을 탐지한다", () => {
+    const project = createStarterEasyComicProject("four-cut-grid");
+    const densePanel = {
+      ...project.panels[0]!,
+      bubble: {
+        ...project.panels[0]!.bubble,
+        text: "첫째 줄 대사예요.\n둘째 줄 대사예요.\n셋째 줄 대사예요.\n넷째 줄 대사예요.\n다섯째 줄 대사예요.\n여섯째 줄은 잘립니다!",
+      },
+    };
+
+    const audit = auditComicPanelReadability(densePanel, "four-cut-grid", 2);
+    const codes = audit.issues.map((issue) => issue.code);
+    expect(codes).toContain("dialogue-too-long");
+    expect(codes).toContain("mobile-font-small");
+    expect(codes).toContain("dialogue-truncated");
+    expect(audit.wrappedTruncated).toBe(true);
+    expect(audit.effectiveMobileFontPx).toBeLessThan(11.5);
+  });
+});
+
+describe("Gemini Free Tier 비전 점검 어댑터", () => {
+  it("무료 Gemini 키가 미등록이면 호출을 막고 /studio/ai-lab 연결 안내를 반환한다", async () => {
+    const fetchSpy = vi.fn();
+    const project = createStarterEasyComicProject("four-cut-grid");
+
+    const availability = resolveGeminiFreeVisionAvailability(getUserAiSnapshot().configuration);
+    expect(availability.available).toBe(false);
+    expect(availability.reason).toBe("no-key");
+    expect(availability.paidOverageBlocked).toBe(true);
+    expect(availability.noticeKo).toBe(NO_GEMINI_KEY_NOTICE_KO);
+
+    const result = await runGeminiFreeVisionReadabilityAudit({
+      panel: project.panels[0]!,
+      characters: project.characters,
+      formatId: project.formatId,
+      fetchImpl: fetchSpy as unknown as typeof fetch,
+    });
+    expect(result.ok).toBe(false);
+    expect(result.status).toBe("no-key");
+    expect(result.noticeKo).toBe(NO_GEMINI_KEY_NOTICE_KO);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("유료 BYOK Gemini 키는 무료 티어 전용 가드에서 차단한다", () => {
+    const paidConfig = makeGeminiConfig("user-funded-byok", TEST_GEMINI_PAID_KEY);
+    const availability = resolveGeminiFreeVisionAvailability(paidConfig);
+    expect(availability.available).toBe(false);
+    expect(availability.reason).toBe("paid-blocked");
+    expect(availability.paidOverageBlocked).toBe(true);
+  });
+
+  it("본인 무료 Gemini 키 등록 시 gemini-2.5-flash · maxOutputTokens <= 320으로 비전 점검을 실행하고 429 시 유료 전환 없이 차단한다", async () => {
+    setUserAiConfiguration(makeGeminiConfig("provider-free-tier", TEST_GEMINI_FREE_KEY));
+    const project = createStarterEasyComicProject("four-cut-grid");
+    const localAudit = auditComicPanelReadability(project.panels[0]!, project.formatId, 1);
+
+    const clampedSpec = buildGeminiFreeVisionRequest({
+      panel: project.panels[0]!,
+      audit: localAudit,
+      panelImageBase64: "AQID",
+      maxOutputTokens: 2048,
+    });
+    expect(clampedSpec.model).toBe(GEMINI_VISION_FREE_MODEL);
+    expect(clampedSpec.maxOutputTokens).toBe(GEMINI_VISION_MAX_OUTPUT_TOKENS);
+    expect(clampedSpec.body.generationConfig.maxOutputTokens).toBeLessThanOrEqual(320);
+    expect(clampedSpec.body.contents[0].parts).toHaveLength(2);
+
+    const fetchOk = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          candidates: [{ content: { parts: [{ text: JSON.stringify({ summaryKo: "시선 흐름 양호", suggestionsKo: ["말풍선 여백 유지"] }) }] } }],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+    const okResult = await runGeminiFreeVisionReadabilityAudit({
+      panel: project.panels[0]!,
+      characters: project.characters,
+      formatId: project.formatId,
+      panelImageBase64: "AQID",
+      maxOutputTokens: 999,
+      fetchImpl: fetchOk as unknown as typeof fetch,
+    });
+    expect(okResult.ok).toBe(true);
+    expect(okResult.model).toBe("gemini-2.5-flash");
+    expect(okResult.maxOutputTokens).toBeLessThanOrEqual(320);
+    expect(okResult.paidOverageBlocked).toBe(true);
+    expect(okResult.summaryKo).toBe("시선 흐름 양호");
+    expect(okResult.suggestionsKo).toEqual(["말풍선 여백 유지"]);
+    expect(fetchOk).toHaveBeenCalledTimes(1);
+
+    // HTTP 429 응답 시 재시도·유료 전환 없이 즉시 중단
+    const fetch429 = vi.fn(async () => new Response("rate limited", { status: 429 }));
+    const blockedResult = await runGeminiFreeVisionReadabilityAudit({
+      panel: project.panels[0]!,
+      characters: project.characters,
+      formatId: project.formatId,
+      panelImageBase64: null,
+      fetchImpl: fetch429 as unknown as typeof fetch,
+    });
+    expect(blockedResult.ok).toBe(false);
+    expect(blockedResult.status).toBe("quota-blocked");
+    expect(blockedResult.paidOverageBlocked).toBe(true);
+    expect(fetch429).toHaveBeenCalledTimes(1);
+
+    const afterBlock = resolveGeminiFreeVisionAvailability();
+    expect(afterBlock.available).toBe(false);
+    expect(afterBlock.reason).toBe("budget-blocked");
+  });
+});

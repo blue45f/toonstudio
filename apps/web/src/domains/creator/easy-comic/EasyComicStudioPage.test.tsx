@@ -109,4 +109,34 @@ describe("EasyComicStudioPage (쉬운 웹툰 제작실)", () => {
     expect(cta.getAttribute("href")).toBe("/studio/easy-comic");
     expect(cta.textContent).toContain("그림 없이 3분 웹툰 · 쉬운 웹툰 제작실");
   });
+
+  it("컷 가독성 사전 점검 서랍에서 말풍선 얼굴 겹침을 감지하고 원클릭 자동 다듬기로 해소한다", () => {
+    render(
+      <MemoryRouter initialEntries={["/studio/easy-comic"]}>
+        <EasyComicStudioPage />
+      </MemoryRouter>,
+    );
+
+    const drawer = screen.getByTestId("easy-comic-readability-drawer") as HTMLDetailsElement;
+    expect(drawer.open).toBe(false);
+
+    // 클로즈업(3번 컷)은 기본 상태에서 통과하며, 말풍선을 아래로 여러 번 내리면 얼굴 영역과 겹침을 감지한다
+    fireEvent.click(within(screen.getByTestId("easy-comic-panel-3")).getByRole("button", { name: "3번 컷 선택" }));
+    expect(screen.getByTestId("easy-comic-readability-badge").textContent).toBe("이슈 0건 · 통과");
+
+    const downBtn = screen.getByRole("button", { name: "말풍선 아래로 이동" });
+    for (let step = 0; step < 10; step += 1) {
+      fireEvent.click(downBtn);
+    }
+
+    expect(screen.getByTestId("easy-comic-readability-badge").textContent).toMatch(/이슈 [1-9]\d*건/u);
+
+    fireEvent.click(drawer.querySelector("summary")!);
+    expect(screen.getByTestId("easy-comic-readability-issues").textContent).toContain("말풍선이 인물 얼굴을 가림");
+    expect(screen.getByTestId("easy-comic-readability-ai-notice").textContent).toContain("/studio/ai-lab");
+
+    fireEvent.click(screen.getByTestId("easy-comic-readability-autofix-btn"));
+    expect(screen.getByTestId("easy-comic-readability-badge").textContent).toBe("이슈 0건 · 통과");
+    expect(screen.getByTestId("easy-comic-status").textContent).toContain("3번 컷 말풍선 위치를 다듬었어요");
+  });
 });
