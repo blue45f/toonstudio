@@ -5,8 +5,12 @@ export {
 export {
   FRESH_IDEAS_100_CAPABILITIES,
   classifyFreshIdeasTriggerIntent,
+  loadFreshIdeasUserConfig,
+  saveFreshIdeasUserConfig,
   type FreshIdeasMode,
   type FreshIdeasSourceKind,
+  type FreshIdeasUserConfig,
+  type FreshIdeasVoicePresetPref,
   type KoreanSpeechRegister,
   type TargetChannelId,
 } from "../fresh-ideas/fresh-ideas-contracts";

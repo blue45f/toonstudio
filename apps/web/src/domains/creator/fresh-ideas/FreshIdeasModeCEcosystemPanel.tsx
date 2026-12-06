@@ -22,6 +22,8 @@ import {
 import type { KoreanSpeechRegister } from "./fresh-ideas-contracts";
 import type { RelayedModeBChannelDraft } from "./fresh-ideas-channel-preflight-relay";
 import type { FreshIdeaLensCardV2 } from "./fresh-ideas-lenses-engine";
+import type { SerializedArcBiblePack } from "./fresh-ideas-series-arc-and-sharpen";
+import type { VoicePresetId } from "./fresh-ideas-skill-chaining-engine";
 import type { StoryboardCutCountOption } from "./fresh-ideas-storyboard-seed-packet";
 import { mapSkillIdToChainingTab, type ChainingTabId } from "./fresh-ideas-meeting-prep-engine";
 import {
@@ -68,7 +70,10 @@ export function FreshIdeasModeCEcosystemPanel({
   extraBannedPhrases = [],
   requestedChainTab = null,
   relayedChannelDraft = null,
+  persistedVoicePresetId,
+  persistedVoiceSampleKo,
   onClearRelayedChannelDraft,
+  onPersistVoicePrefs,
   onRequestChainTab,
   lenses,
   modeC,
@@ -84,6 +89,7 @@ export function FreshIdeasModeCEcosystemPanel({
   onExportFilteredBankCsv,
   onExportStorySeed,
   onExportHybridStorySeed,
+  onExportSeriesArcBible,
   onCopySnippet,
   privacyMaskEnabled = false,
   onTogglePrivacyMask,
@@ -108,7 +114,10 @@ export function FreshIdeasModeCEcosystemPanel({
   readonly extraBannedPhrases?: readonly string[];
   readonly requestedChainTab?: { readonly tab: ChainingTabId; readonly seq: number } | null;
   readonly relayedChannelDraft?: RelayedModeBChannelDraft | null;
+  readonly persistedVoicePresetId?: VoicePresetId;
+  readonly persistedVoiceSampleKo?: string;
   readonly onClearRelayedChannelDraft?: () => void;
+  readonly onPersistVoicePrefs?: (presetId: VoicePresetId, customSampleKo: string) => void;
   readonly onRequestChainTab?: (tab: ChainingTabId) => void;
   readonly lenses: readonly FreshIdeaLensCardV2[];
   readonly modeC: ModeCEcosystemBundle;
@@ -129,6 +138,7 @@ export function FreshIdeasModeCEcosystemPanel({
   readonly onExportFilteredBankCsv?: (records: readonly StoredIdeaBankRecord[]) => void;
   readonly onExportStorySeed?: () => void;
   readonly onExportHybridStorySeed?: (hybridLens: FreshIdeaLensCardV2) => void;
+  readonly onExportSeriesArcBible?: (arcPack: SerializedArcBiblePack) => void;
   readonly onCopySnippet?: (text: string, labelKo: string) => void;
   readonly onPromoteHybridToModeB?: (hybridLens: FreshIdeaLensCardV2) => void;
   readonly onPromoteHybridToStoryboard?: (hybridLens: FreshIdeaLensCardV2) => void;
@@ -447,7 +457,10 @@ export function FreshIdeasModeCEcosystemPanel({
         privacyMaskEnabled={privacyMaskEnabled}
         requestedTab={effectiveRequestedTab}
         relayedChannelDraft={relayedChannelDraft}
+        persistedVoicePresetId={persistedVoicePresetId}
+        persistedVoiceSampleKo={persistedVoiceSampleKo}
         onClearRelayedChannelDraft={onClearRelayedChannelDraft}
+        onPersistVoicePrefs={onPersistVoicePrefs}
         onSelectLensToModeB={onSelectSeriesEpisodeToModeB}
       />
 
@@ -465,6 +478,7 @@ export function FreshIdeasModeCEcosystemPanel({
           onChangeSeriesPartCount={onChangeSeriesPartCount}
           onSelectSeriesEpisodeToModeB={onSelectSeriesEpisodeToModeB}
           onPromoteSeriesEpisodeToStoryboard={onPromoteSeriesEpisodeToStoryboard}
+          onExportSeriesArcBible={onExportSeriesArcBible}
           onCopySnippet={onCopySnippet}
           onCopySkillHandoff={(pkt) => {
             const targetTab = mapSkillIdToChainingTab(pkt.skillId);

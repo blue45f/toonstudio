@@ -104,6 +104,13 @@ function normalizeUserConfig(raw: unknown): FreshIdeasUserConfig {
         ),
       )
     : [];
+  const voicePresetId =
+    parsed.voicePresetId === "concise-lead" ||
+    parsed.voicePresetId === "warm-creator-note" ||
+    parsed.voicePresetId === "formal-partner" ||
+    parsed.voicePresetId === "custom-sample"
+      ? parsed.voicePresetId
+      : "concise-lead";
   return Object.freeze({
     schemaVersion: "2.0.0",
     preferredChannels: Object.freeze(
@@ -117,6 +124,15 @@ function normalizeUserConfig(raw: unknown): FreshIdeasUserConfig {
     personalExperienceNoteKo:
       typeof parsed.personalExperienceNoteKo === "string"
         ? parsed.personalExperienceNoteKo.trim()
+        : "",
+    customGlossarySpec:
+      typeof parsed.customGlossarySpec === "string"
+        ? parsed.customGlossarySpec
+        : "",
+    voicePresetId,
+    customVoiceSampleKo:
+      typeof parsed.customVoiceSampleKo === "string"
+        ? parsed.customVoiceSampleKo.trim()
         : "",
   });
 }

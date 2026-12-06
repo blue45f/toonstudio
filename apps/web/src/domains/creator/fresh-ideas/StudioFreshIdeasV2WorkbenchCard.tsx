@@ -30,6 +30,7 @@ import {
   publishStoryboardToPaceBoard, subscribeFreshIdeasBridgeSync,
   type PaceToFreshIdeasHandoffPacket, type SparkToFreshIdeasHandoffPacket,
 } from "./fresh-ideas-spark-pace-bridge";
+import type { SerializedArcBiblePack } from "./fresh-ideas-series-arc-and-sharpen";
 import { buildFreshIdeasStorySeedPayload, type FreshIdeasStorySeedPayload } from "./fresh-ideas-story-seed-bridge";
 import {
   applyStoryboardCutDialogueOverride, buildThreeCutStoryboardSeedPacket,
@@ -75,12 +76,14 @@ export interface StudioFreshIdeasV2WorkbenchCardProps {
   readonly reviewFeedback?: FreshIdeasReviewFeedbackSignal | null;
   readonly onExportStorySeed?: (payload: FreshIdeasStorySeedPayload) => void;
   readonly onCreateStoryboardSeedPacket?: (packet: FreshIdeasThreeCutStoryboardPacket) => void;
+  readonly onExportSeriesArcBible?: (arcPack: SerializedArcBiblePack) => void;
   readonly onStatusChange?: (summaryKo: string) => void;
 }
 
 export function StudioFreshIdeasV2WorkbenchCard({
   sourceTitle, sourceSummaryKo, sourceMetricsSummaryKo, disabled = false,
-  crossLabsEnvelope, episodeTelemetrySource, targetWorkId, reviewFeedback = null, onExportStorySeed, onCreateStoryboardSeedPacket, onStatusChange,
+  crossLabsEnvelope, episodeTelemetrySource, targetWorkId, reviewFeedback = null,
+  onExportStorySeed, onCreateStoryboardSeedPacket, onExportSeriesArcBible, onStatusChange,
 }: StudioFreshIdeasV2WorkbenchCardProps) {
   const [userConfig, setUserConfig] = useState<FreshIdeasUserConfig>(() => loadFreshIdeasUserConfig());
   const [preferredCoreLensId, setPreferredCoreLensId] = useState<CoreLensId>(
@@ -648,7 +651,9 @@ export function StudioFreshIdeasV2WorkbenchCard({
           disabled={disabled} selectedLensIndex={selectedLensIndex}
           selectedChannelId={selectedChannelId} selectedRegister={selectedRegister}
           bridgeForeignToKorea={bridgeForeignToKorea} privacyMaskEnabled={privacyMaskEnabled}
-          extraBannedPhrases={userConfig.extraBannedPhrases} copyNoticeKo={modeBCopyNoticeKo}
+          extraBannedPhrases={userConfig.extraBannedPhrases}
+          persistedGlossarySpec={userConfig.customGlossarySpec ?? ""}
+          copyNoticeKo={modeBCopyNoticeKo}
           isStreaming={isStreaming} streamedText={streamedText} streamProgressPct={streamProgressPct}
           modeBDraft={pipeline.modeBDraft} onSelectChannelId={handleSelectChannelId}
           onChangeRegister={handleChangeRegister} onToggleKoreaBridge={() => setBridgeForeignToKorea((prev) => !prev)}
@@ -663,6 +668,9 @@ export function StudioFreshIdeasV2WorkbenchCard({
             setActiveMode("mode-a-5-lens");
             void generateStoryboardForLens(pipeline.activeLens, storyboardCutCount);
           }}
+          onChangePersistedGlossarySpec={(nextSpec) => {
+            persistUserConfig({ ...userConfig, customGlossarySpec: nextSpec });
+          }}
           onAddBannedPhrase={handleAddBannedPhrase} onRemoveBannedPhrase={handleRemoveBannedPhrase}
           onRunStream={(headlineKey) => void handleRunStream(headlineKey)} onStopStream={handleStopStream}
         />
@@ -672,7 +680,13 @@ export function StudioFreshIdeasV2WorkbenchCard({
           disabled={disabled} sourceTitle={pipeline.effectiveTitle} register={selectedRegister} storyboardCutCount={storyboardCutCount} preservedUrls={pipeline.bundle.preservedUrls}
           extraBannedPhrases={userConfig.extraBannedPhrases} requestedChainTab={chainTabRequest}
           relayedChannelDraft={relayedChannelDraft}
+          persistedVoicePresetId={userConfig.voicePresetId ?? "concise-lead"}
+          persistedVoiceSampleKo={userConfig.customVoiceSampleKo ?? ""}
           onClearRelayedChannelDraft={() => setRelayedChannelDraft(null)}
+          onPersistVoicePrefs={(presetId, sampleKo) => {
+            persistUserConfig({ ...userConfig, voicePresetId: presetId, customVoiceSampleKo: sampleKo });
+            onStatusChange?.(sampleKo ? "개인 문체 샘플을 로컬 설정에 저장했어요." : `보이스 프리셋 잠금 저장: ${presetId}`);
+          }}
           onRequestChainTab={requestChainTab} privacyMaskEnabled={privacyMaskEnabled}
           onTogglePrivacyMask={handleTogglePrivacyMask} seriesPartCount={seriesPartCount}
           onChangeSeriesPartCount={(cnt) => { setSeriesPartCount(cnt); onStatusChange?.(`연재 커리큘럼 ${cnt}부작 전환`); }}
@@ -686,6 +700,13 @@ export function StudioFreshIdeasV2WorkbenchCard({
           onExportFilteredBankCsv={(records) => void handleExportFilteredBankCsv(records)}
           onExportStorySeed={() => void handleExportStorySeed()}
           onExportHybridStorySeed={(hybrid) => void handleExportStorySeed(hybrid)}
+          onExportSeriesArcBible={onExportSeriesArcBible ? (arcPack) => {
+            onExportSeriesArcBible(arcPack);
+            void publishWithClipboard(
+              arcPack.arcBibleMarkdownKo,
+              (copied) => `${arcPack.partCount}부작 연재 아크(${arcPack.totalArcCuts}컷) 작업대 전달 준비${copied ? " · 클립보드 복사됨" : ""}`,
+            );
+          } : undefined}
           onCopySnippet={(text, labelKo) =>
             void publishWithClipboard(text, (copied) => `${labelKo} 준비 완료${copied ? " · 클립보드 복사됨" : ""}`)
           }

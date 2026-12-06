@@ -50,6 +50,7 @@ import { buildStorySeedSettingRefs, resolveStorySeedReferencedSettings } from ".
 import { createWorldLoreExamples } from "./studio-world-lore";
 import { STUDIO_WORLD_LORE_UPDATED_EVENT, ensureStudioWorldLore, readStudioWorldLore, saveStudioWorldLoreEntries, type StudioWorldLoreState } from "./studio-world-lore-store";
 import { useStudioEpisodeDocumentTargets } from "./useStudioEpisodeDocumentTargets";
+import type { SerializedArcBiblePack } from "../fresh-ideas/fresh-ideas-series-arc-and-sharpen";
 import type { FreshIdeasStorySeedPayload } from "../fresh-ideas/fresh-ideas-story-seed-bridge";
 import type { FreshIdeasThreeCutStoryboardPacket } from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
 import { StudioFreshIdeasPlanningHandoffBar } from "./StudioFreshIdeasPlanningHandoffBar";
@@ -283,6 +284,7 @@ function EpisodeSynopsisSurface({
   const [livingSpecState, setLivingSpecState] = useState<StoryLivingSpecState | null>(null);
   const [storySeedNotice, setStorySeedNotice] = useState<FreshIdeasStorySeedPayload | null>(null);
   const [storyboardPacketNotice, setStoryboardPacketNotice] = useState<FreshIdeasThreeCutStoryboardPacket | null>(null);
+  const [seriesArcNotice, setSeriesArcNotice] = useState<SerializedArcBiblePack | null>(null);
   const [seedAppliedBannerKo, setSeedAppliedBannerKo] = useState<string | null>(null);
   const [planning, setPlanning] = useProjectPlanning(projectId);
   const [source] = useProjectStorySource(projectId);
@@ -446,6 +448,7 @@ function EpisodeSynopsisSurface({
         bibleLocations={bibleLocations}
         storySeedNotice={storySeedNotice}
         storyboardPacketNotice={storyboardPacketNotice}
+        seriesArcNotice={seriesArcNotice}
         seedAppliedBannerKo={seedAppliedBannerKo}
         activeBindingSource={liveTelemetry.activeBindingSource}
         activeCutCount={liveTelemetry.activeCutCount}
@@ -464,7 +467,7 @@ function EpisodeSynopsisSurface({
         {freshIdeasMounted ? (
           <div className="mt-3 border-t border-line pt-3">
             <Suspense fallback={<PlanningBoardSkeleton />}>
-              <LazyStudioFreshIdeasWorkbenchCard targetWorkId={projectId} sourceTitle={freshIdeasContext.sourceTitle} sourceSummaryKo={freshIdeasContext.sourceSummaryKo} sourceMetricsSummaryKo={freshIdeasContext.sourceMetricsSummaryKo} episodeTelemetrySource={liveTelemetry.telemetrySource} reviewFeedback={liveTelemetry.reviewFeedback} onExportStorySeed={(payload) => { setSeedAppliedBannerKo(null); setStorySeedNotice(payload); }} onCreateStoryboardSeedPacket={(packet) => { setSeedAppliedBannerKo(null); setStoryboardPacketNotice(packet); }} />
+              <LazyStudioFreshIdeasWorkbenchCard targetWorkId={projectId} sourceTitle={freshIdeasContext.sourceTitle} sourceSummaryKo={freshIdeasContext.sourceSummaryKo} sourceMetricsSummaryKo={freshIdeasContext.sourceMetricsSummaryKo} episodeTelemetrySource={liveTelemetry.telemetrySource} reviewFeedback={liveTelemetry.reviewFeedback} onExportStorySeed={(payload) => { setSeedAppliedBannerKo(null); setStorySeedNotice(payload); }} onCreateStoryboardSeedPacket={(packet) => { setSeedAppliedBannerKo(null); setStoryboardPacketNotice(packet); }} onExportSeriesArcBible={(arc) => { setSeedAppliedBannerKo(null); setSeriesArcNotice(arc); }} />
             </Suspense>
           </div>
         ) : null}
