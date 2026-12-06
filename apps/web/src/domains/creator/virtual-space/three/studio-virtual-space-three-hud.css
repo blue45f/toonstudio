@@ -289,9 +289,8 @@
   max-height: calc(100% - 120px);
   overflow-y: auto;
   border-radius: 14px;
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-strong);
   background: var(--surface-raised);
-  box-shadow: 0 12px 32px oklch(0 0 0 / 0.28);
   padding: 12px;
   color: var(--ink-primary);
   word-break: keep-all;
