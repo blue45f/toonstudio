@@ -14,6 +14,15 @@ import { useI18n, useT } from "@/shared/lib/i18n";
 
 import "../anchor-lab-i18n";
 import type { AnchorCandidateDeps } from "../anchor-candidate-session";
+import {
+  ANCHOR_ANGLE_PRESETS,
+  ANCHOR_DRIFT_GUARDS,
+  buildAnchorLabShareHref,
+  downloadAnchorLabPresetsCsv,
+  parseAnchorLabSearch,
+  type AnchorAnglePresetId,
+  type AnchorDriftGuardId,
+} from "./anchor-lab-csv";
 import { AnchorCandidatePanel } from "./AnchorCandidatePanel";
 import { AnchorExportPanel } from "./AnchorExportPanel";
 import { AnchorIdentityPanel } from "./AnchorIdentityPanel";
@@ -24,18 +33,6 @@ import { useAnchorExport, type AnchorExportDeps } from "./use-anchor-export";
 import { useAnchorSetBuilder } from "./use-anchor-set-builder";
 import { useAnchorShots } from "./use-anchor-shots";
 import { useObjectUrls } from "./use-object-urls";
-
-const ANGLE_PRESETS = [
-  { id: "front-side-back-4view", ko: "정면·측면·후면 4뷰 시트", en: "Front/Side/Back 4-View Sheet", sim: "0.962" },
-  { id: "3quarter-expression-sheet", ko: "반측면 6종 표정 시트", en: "3/4 Angle 6-Expression Sheet", sim: "0.948" },
-  { id: "dynamic-action-turnaround", ko: "역동 액션 턴어라운드", en: "Dynamic Action Turnaround", sim: "0.941" },
-] as const;
-
-const DRIFT_GUARDS = [
-  { id: "cosine-094-strict", ko: "코사인 ≥ 0.94 엄격 잠금", en: "Cosine >= 0.94 Strict Lock" },
-  { id: "costume-palette-lock", ko: "의상 OKLab 팔레트 고정", en: "Costume OKLab Palette Lock" },
-  { id: "prop-silhouette-pin", ko: "소품·실루엣 Hu 모멘트 핀", en: "Prop & Silhouette Hu-Moment Pin" },
-] as const;
 
 /** 시험에서 브라우저 의존(이미지 디코딩·ZIP·내려받기)을 갈아 끼우는 주입점. 운영에서는 비워 둔다. */
 export interface AnchorLabDeps {
@@ -48,10 +45,15 @@ export function AnchorLabPage({ deps }: { readonly deps?: AnchorLabDeps } = {}) 
   const lang = useI18n((state) => state.lang);
   const isKo = lang.startsWith("ko");
   const pickLang = (ko: string, en: string) => (isKo ? ko : en);
-  const [anglePreset, setAnglePreset] = useState<(typeof ANGLE_PRESETS)[number]["id"]>("front-side-back-4view");
-  const [driftGuard, setDriftGuard] = useState<(typeof DRIFT_GUARDS)[number]["id"]>("cosine-094-strict");
-  const activeAngle = ANGLE_PRESETS.find((item) => item.id === anglePreset) ?? ANGLE_PRESETS[0];
-  const activeDrift = DRIFT_GUARDS.find((item) => item.id === driftGuard) ?? DRIFT_GUARDS[0];
+  const initialQuery = useMemo(
+    () => parseAnchorLabSearch(typeof window === "undefined" ? "" : window.location.search),
+    [],
+  );
+  const [anglePreset, setAnglePreset] = useState<AnchorAnglePresetId>(initialQuery.angle);
+  const [driftGuard, setDriftGuard] = useState<AnchorDriftGuardId>(initialQuery.guard);
+  const [copiedPresetLink, setCopiedPresetLink] = useState(false);
+  const activeAngle = ANCHOR_ANGLE_PRESETS.find((item) => item.id === anglePreset) ?? ANCHOR_ANGLE_PRESETS[0];
+  const activeDrift = ANCHOR_DRIFT_GUARDS.find((item) => item.id === driftGuard) ?? ANCHOR_DRIFT_GUARDS[0];
   const builder = useAnchorSetBuilder();
   const shots = useAnchorShots();
   const exporter = useAnchorExport({
@@ -97,15 +99,52 @@ export function AnchorLabPage({ deps }: { readonly deps?: AnchorLabDeps } = {}) 
               )}
             </p>
           </div>
-          <span className="rounded-lg border border-line bg-panel px-3 py-1.5 font-mono text-xs text-fg-2">
-            KomikoAI · Dashtoon · Scenario · Midjourney --cref
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-lg border border-line bg-panel px-3 py-1.5 font-mono text-xs text-fg-2">
+              KomikoAI · Dashtoon · Scenario · Midjourney --cref
+            </span>
+            <button
+              type="button"
+              data-testid="anchor-lab-copy-link"
+              onClick={() => {
+                const href = buildAnchorLabShareHref(
+                  window.location.origin,
+                  window.location.pathname,
+                  anglePreset,
+                  driftGuard,
+                );
+                void navigator.clipboard?.writeText?.(href);
+                setCopiedPresetLink(true);
+              }}
+              className="inline-flex min-h-11 items-center rounded-xl border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg-2 hover:border-accent/60 hover:text-fg"
+            >
+              {copiedPresetLink
+                ? pickLang("프리셋 링크 복사됨", "Preset link copied")
+                : pickLang("프리셋 링크 복사", "Copy preset link")}
+            </button>
+            <button
+              type="button"
+              data-testid="anchor-lab-export-csv"
+              onClick={() =>
+                downloadAnchorLabPresetsCsv({
+                  activeAngle: anglePreset,
+                  activeGuard: driftGuard,
+                  frameCount: builder.frames.length,
+                  shotCount: shots.frames.length,
+                  isKo,
+                })
+              }
+              className="inline-flex min-h-11 items-center rounded-xl border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg-2 hover:border-accent/60 hover:text-fg"
+            >
+              {pickLang("앵커 가드 규격 CSV", "Anchor Guard CSV")}
+            </button>
+          </div>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <span className="text-xs font-semibold text-fg-2">
             {pickLang("앵글 시트:", "Angle Preset:")}
           </span>
-          {ANGLE_PRESETS.map((item) => (
+          {ANCHOR_ANGLE_PRESETS.map((item) => (
             <button
               key={item.id}
               type="button"
@@ -114,8 +153,8 @@ export function AnchorLabPage({ deps }: { readonly deps?: AnchorLabDeps } = {}) 
               onClick={() => setAnglePreset(item.id)}
               className={
                 anglePreset === item.id
-                  ? "rounded-xl border border-accent bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent"
-                  : "rounded-xl border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg-2"
+                  ? "inline-flex min-h-11 items-center rounded-xl border border-accent bg-accent-soft px-3 py-2 text-xs font-semibold text-accent"
+                  : "inline-flex min-h-11 items-center rounded-xl border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg-2"
               }
             >
               {pickLang(item.ko, item.en)}
@@ -126,7 +165,7 @@ export function AnchorLabPage({ deps }: { readonly deps?: AnchorLabDeps } = {}) 
           <span className="text-xs font-semibold text-fg-2">
             {pickLang("드리프트 가드:", "Drift Guard:")}
           </span>
-          {DRIFT_GUARDS.map((item) => (
+          {ANCHOR_DRIFT_GUARDS.map((item) => (
             <button
               key={item.id}
               type="button"
@@ -135,8 +174,8 @@ export function AnchorLabPage({ deps }: { readonly deps?: AnchorLabDeps } = {}) 
               onClick={() => setDriftGuard(item.id)}
               className={
                 driftGuard === item.id
-                  ? "rounded-xl border border-accent bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent"
-                  : "rounded-xl border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg-2"
+                  ? "inline-flex min-h-11 items-center rounded-xl border border-accent bg-accent-soft px-3 py-2 text-xs font-semibold text-accent"
+                  : "inline-flex min-h-11 items-center rounded-xl border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg-2"
               }
             >
               {pickLang(item.ko, item.en)}

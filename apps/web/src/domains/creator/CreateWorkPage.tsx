@@ -4,6 +4,7 @@ import {
   Bookmark,
   ChevronLeft,
   ChevronRight,
+  Download,
   ExternalLink,
   Eye,
   Heart,
@@ -59,6 +60,7 @@ import { readWorkFx } from "./studio-motion-fx";
 import { StudioDestructiveConfirmHost } from "./StudioDestructiveConfirmHost";
 import { WorkFxPanel } from "./WorkFxPanel";
 import { spatialShowcaseObjects } from "./spatial-showcase-placement";
+import { downloadCreateWorkMetadataCsv } from "./create-work-csv";
 
 import { CoverImage } from "@/shared/components/cover-image";
 import { Container } from "@/shared/components/section";
@@ -116,6 +118,7 @@ export function CreateWorkPage() {
   const [liking, setLiking] = useState(false);
   const [bookmarking, setBookmarking] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const publicationPolicy = useMemo(
     () => resolveCreatorPublicationReaderPolicy(work?.doc),
@@ -410,7 +413,7 @@ export function CreateWorkPage() {
               <Link
                 key={tag}
                 href={showcaseGalleryHref({ tag })}
-                className="inline-flex h-8 items-center rounded-full border border-line bg-card px-3 text-xs text-fg-2 pointer-coarse:h-11 transition-colors hover:border-accent/50 hover:text-accent"
+                className="inline-flex min-h-11 items-center rounded-full border border-line bg-card px-3 text-xs text-fg-2 transition-colors hover:border-accent/50 hover:text-accent"
               >
                 #{tag}
               </Link>
@@ -422,7 +425,7 @@ export function CreateWorkPage() {
           {work.titleId && (
             <Link
               href={`/title/${encodeURIComponent(work.titleId)}`}
-              className="mt-4 inline-flex items-center gap-1.5 rounded-xl border border-line bg-card px-3 py-2 text-xs text-fg-2 transition-colors hover:border-accent/50 hover:text-accent"
+              className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 py-2 text-xs text-fg-2 transition-colors hover:border-accent/50 hover:text-accent"
             >
               <Link2 size={14} className="text-accent" />
               {translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "연관 웹툰 보러 가기")}</Link>
@@ -431,7 +434,7 @@ export function CreateWorkPage() {
           {work.challenge && (
             <Link
               href={showcaseChallengeHref(work.challenge.slug)}
-              className="mt-4 inline-flex items-center gap-1.5 rounded-xl border border-accent/40 bg-accent-soft/40 px-3 py-2 text-xs text-accent transition-colors hover:bg-accent-soft"
+              className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-accent/40 bg-accent-soft/40 px-3 py-2 text-xs text-accent transition-colors hover:bg-accent-soft"
             >
               <Trophy size={14} />
               {work.challenge.title} {translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "챌린지 참여작")}</Link>
@@ -449,7 +452,7 @@ export function CreateWorkPage() {
             className={buttonClass({
               size: "sm",
               variant: work.liked ? "solid" : "outline",
-              className: "gap-1.5",
+              className: "min-h-11 gap-1.5",
             })}
           >
             <Heart size={14} className={cn(work.liked && "fill-current")} />
@@ -465,7 +468,7 @@ export function CreateWorkPage() {
             className={buttonClass({
               size: "sm",
               variant: work.bookmarked ? "solid" : "outline",
-              className: "gap-1.5",
+              className: "min-h-11 gap-1.5",
             })}
           >
             <Bookmark size={14} className={cn(work.bookmarked && "fill-current")} />
@@ -480,10 +483,31 @@ export function CreateWorkPage() {
                 imageUrl={shareImage}
                 label="작품 공유"
                 actionLabel="작품 감상하기"
-                className={buttonClass({ size: "sm", variant: "outline", className: "gap-1.5" })}
+                className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11 gap-1.5" })}
               />
             </Suspense>
           )}
+          <button
+            type="button"
+            data-testid="create-work-copy-link"
+            onClick={() => {
+              void navigator.clipboard?.writeText?.(`${window.location.origin}${sharePath}`);
+              setCopiedLink(true);
+            }}
+            className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11 gap-1.5" })}
+          >
+            <Link2 size={14} aria-hidden />
+            <span>{copiedLink ? "링크 복사됨" : "작품 링크 복사"}</span>
+          </button>
+          <button
+            type="button"
+            data-testid="create-work-export-csv"
+            onClick={() => downloadCreateWorkMetadataCsv(work, sharePath)}
+            className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11 gap-1.5" })}
+          >
+            <Download size={14} aria-hidden />
+            <span>작품 메타 CSV</span>
+          </button>
           <span
             className="inline-flex items-center gap-1.5 text-xs text-fg-3"
             aria-label={`조회 ${formatCount(work.views)}회`}
@@ -497,14 +521,14 @@ export function CreateWorkPage() {
               className={buttonClass({
                 size: "sm",
                 variant: "outline",
-                className: "gap-1.5 border-accent/40 bg-accent-soft/20 text-accent hover:bg-accent-soft/30 ml-2 border-solid",
+                className: "min-h-11 gap-1.5 border-accent/40 bg-accent-soft/20 text-accent hover:bg-accent-soft/30 ml-2 border-solid",
               })}
             >
               <PenTool size={14} />
               <span>{translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "이어서 편집 (Remix)")}</span>
             </Link>
           ) : ownerControlsVisible ? (
-            <span className="ml-2 inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-3">
+            <span className="ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-3">
               <PenTool size={14} aria-hidden />
               {translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "리믹스 비허용")}</span>
           ) : null}
@@ -526,7 +550,7 @@ export function CreateWorkPage() {
                   className={buttonClass({
                     size: "sm",
                     variant: "outline",
-                    className: "gap-1.5",
+                    className: "min-h-11 gap-1.5",
                   })}
                 >
                   <Mail size={14} />
@@ -542,14 +566,14 @@ export function CreateWorkPage() {
                 href={buildCreatorPublicReaderPreviewHref(work.id)}
                 target="_blank"
                 rel="noreferrer"
-                className={buttonClass({ size: "sm", variant: "outline", className: "gap-1.5" })}
+                className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11 gap-1.5" })}
               >
                 <ExternalLink size={14} />
                 비로그인 독자 보기
               </Link>
               <Link
                 href={buildStudioHref({ workId: work.id, mode: work.format === "upload" ? "upload" : null })}
-                className={buttonClass({ size: "sm", variant: "quiet", className: "gap-1.5" })}
+                className={buttonClass({ size: "sm", variant: "quiet", className: "min-h-11 gap-1.5" })}
               >
                 <Pencil size={14} />
                 {translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "수정")}</Link>
@@ -557,7 +581,7 @@ export function CreateWorkPage() {
                 type="button"
                 onClick={onDelete}
                 disabled={deleting}
-                className={buttonClass({ size: "sm", variant: "quiet", className: "gap-1.5 text-bad hover:text-bad" })}
+                className={buttonClass({ size: "sm", variant: "quiet", className: "min-h-11 gap-1.5 text-bad hover:text-bad" })}
               >
                 <Trash2 size={14} />
                 {translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "삭제")}</button>

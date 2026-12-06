@@ -8,7 +8,7 @@ import { EngineeringLibraryArea } from "./EngineeringLibraryArea";
 import { EngineeringPageFrame, EngineeringPageIntro, EngineeringStatusBadge } from "./EngineeringStoryUi";
 import { downloadEngineeringLibrariesCsv } from "./engineering-libraries-csv";
 import { LIBRARY_GUIDE_AREAS } from "./engineering-library-guide-content";
-import { LIBRARY_AREA_GROUPS, type LibraryAreaGroup, type LibraryAreaGroupId } from "./engineering-library-guide-groups";
+import { LIBRARY_AREA_GROUPS, type LibraryAreaGroup } from "./engineering-library-guide-groups";
 import type { LibraryGuideArea } from "./engineering-library-guide-types";
 import type { LocalizedText } from "./engineering-story-content";
 import { useEngineeringLocale } from "./use-engineering-locale";
@@ -29,6 +29,8 @@ const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
 const text = (value: LocalizedText): string => bi(value.ko, value.en);
 
 const BODY_ID = "engineering-libraries-body";
+
+type LibraryAreaGroupId = LibraryAreaGroup["id"];
 
 interface GroupedAreas {
   readonly group: LibraryAreaGroup;

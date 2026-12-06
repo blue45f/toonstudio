@@ -1,0 +1,88 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { StudioProjectIntegratedPage } from "./StudioProjectIntegratedPage";
+import {
+  buildProjectIntegratedIntegrityCsv,
+  buildProjectSectionSafeShareHref,
+  escapeProjectIntegratedCsvCell,
+} from "./studio-project-integrated-csv";
+
+vi.mock("./StudioProjectShellPage", () => ({
+  StudioProjectShellPage: () => <div data-testid="mock-shell-page" />,
+}));
+vi.mock("./StudioProjectFeatureSuitePanel", () => ({
+  StudioProjectFeatureSuitePanel: () => null,
+}));
+vi.mock("./StudioFeatureOperationsPanel", () => ({
+  StudioFeatureOperationsPanel: () => null,
+}));
+vi.mock("./StudioProjectAssistantPanel", () => ({
+  StudioProjectAssistantPanel: () => null,
+}));
+vi.mock("./StudioProjectMediaGuide", () => ({
+  StudioProjectMediaGuide: () => null,
+}));
+vi.mock("../project-graph/StudioProjectGraphContextBar", () => ({
+  StudioProjectGraphContextBar: () => null,
+}));
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+describe("StudioProjectIntegratedPage CSV & Safe Link", () => {
+  it("UTF-8 BOM과 수식 인젝션 방어를 적용해 프로젝트 무결성·단계 CSV를 생성하고 공유 주소에서 민감 키를 제거한다", () => {
+    expect(escapeProjectIntegratedCsvCell("=PROJ()")).toBe("'=PROJ()");
+    expect(
+      buildProjectSectionSafeShareHref(
+        "http://localhost:5173",
+        "/studio/p/proj-1/review",
+        "?view=versions&sharedReview=priv-pin",
+      ),
+    ).toBe("http://localhost:5173/studio/p/proj-1/review?view=versions");
+
+    const csv = buildProjectIntegratedIntegrityCsv({
+      projectId: "proj-1",
+      section: "overview",
+      view: "dashboard",
+      summary: {
+        artifactId: "art-1",
+        revisionCount: 2,
+        issueCount: 0,
+        blockerCount: 0,
+        canRequestReview: true,
+        checkedAt: "2026-10-05T00:00:00.000Z",
+      },
+    });
+    expect(csv.startsWith("\uFEFF")).toBe(true);
+    expect(csv).toContain("프로젝트ID,단계섹션,세부화면,진단실행여부");
+    expect(csv).toContain("proj-1,overview,dashboard,checked,art-1,2,0,0,ready");
+  });
+
+  it("무결성 진단 섹션에서 44px 이상의 섹션 링크 복사 및 무결성·단계 CSV 버튼을 제공한다", () => {
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+
+    render(
+      <MemoryRouter initialEntries={["/studio/p/proj-1/overview"]}>
+        <Routes>
+          <Route
+            path="/studio/p/:projectId/overview"
+            element={<StudioProjectIntegratedPage section="overview" />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    const exportBtn = screen.getByTestId("project-integrated-export-csv");
+    const copyBtn = screen.getByTestId("project-integrated-copy-link");
+    expect(exportBtn.className).toContain("min-h-11");
+    expect(copyBtn.className).toContain("min-h-11");
+
+    fireEvent.click(exportBtn);
+    expect(clickSpy).toHaveBeenCalledTimes(1);
+  });
+});
