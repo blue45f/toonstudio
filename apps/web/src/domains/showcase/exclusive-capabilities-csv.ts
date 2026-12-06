@@ -65,7 +65,7 @@ export function buildExclusiveCapabilitiesCsv(
       : ECOSYSTEM_STATUS_LABELS[item.status].en;
     return [
       item.id,
-      item.domain,
+      item.domainId,
       statusLabel,
       isKo ? item.title.ko : item.title.en,
       isKo ? item.whyUnique.ko : item.whyUnique.en,
