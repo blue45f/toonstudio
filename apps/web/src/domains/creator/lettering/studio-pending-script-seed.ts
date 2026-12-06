@@ -1,5 +1,5 @@
 /**
- * Fresh Ideas · 콘티 디렉터 -> 스토리 에디터(`[컷 N]` 캔버스 말풍선·연출선·조명 분위기 시드) 세션 핸드오프 브리지.
+ * Fresh Ideas · 콘티 디렉터 -> 스토리 에디터(`[컷 N]` 캔버스 말풍선·연출선·조명 분위기·사선 프레임 시드) 세션 핸드오프 브리지.
  */
 import type { BubbleReflowLocale } from "./multilingual-bubble-reflow-solver";
 import type { SpeakerAnchorPreset } from "./studio-bubble-viewport-tail-snap";
@@ -7,6 +7,10 @@ import {
   isValidLightingPresetId,
   type CutLightingAtmospherePresetId,
 } from "./studio-cut-lighting-atmosphere-seed";
+import {
+  isValidSlantPresetId,
+  type CutPanelSlantPresetId,
+} from "./studio-cut-panel-slant-gutter-seed";
 import {
   isValidKineticPresetId,
   type CutKineticPresetId,
@@ -32,6 +36,8 @@ export interface PendingStudioScriptSeedPayload {
   readonly autoKineticLines?: boolean;
   readonly lightingPresetByCut?: Readonly<Record<number, CutLightingAtmospherePresetId>>;
   readonly autoLightingAtmosphere?: boolean;
+  readonly slantPresetByCut?: Readonly<Record<number, CutPanelSlantPresetId>>;
+  readonly autoPanelSlantGutter?: boolean;
   readonly speakerAnchorPresetByCut?: Readonly<Record<number, SpeakerAnchorPreset>>;
   readonly locale?: BubbleReflowLocale;
   readonly jaTategaki?: boolean;
@@ -121,6 +127,7 @@ export function stagePendingStudioScriptSeed(
   const sanitizedPresets = sanitizePresetMap(input.speakerAnchorPresetByCut);
   const sanitizedKinetic = sanitizeCutMap(input.kineticPresetByCut, isValidKineticPresetId);
   const sanitizedLighting = sanitizeCutMap(input.lightingPresetByCut, isValidLightingPresetId);
+  const sanitizedSlant = sanitizeCutMap(input.slantPresetByCut, isValidSlantPresetId);
   const sanitizedLocale = sanitizeLocale(input.locale);
   const sanitizedCutCountOption = sanitizeCutCountOption(input.cutCountOption);
   const sanitizedJaTategaki =
@@ -142,6 +149,10 @@ export function stagePendingStudioScriptSeed(
     ...(sanitizedLighting ? { lightingPresetByCut: sanitizedLighting } : {}),
     ...(typeof input.autoLightingAtmosphere === "boolean"
       ? { autoLightingAtmosphere: input.autoLightingAtmosphere }
+      : {}),
+    ...(sanitizedSlant ? { slantPresetByCut: sanitizedSlant } : {}),
+    ...(typeof input.autoPanelSlantGutter === "boolean"
+      ? { autoPanelSlantGutter: input.autoPanelSlantGutter }
       : {}),
     cutCount: Math.max(1, Math.floor(input.cutCount)),
     dialogueCount: Math.max(0, Math.floor(input.dialogueCount)),
@@ -186,6 +197,8 @@ export function peekPendingStudioScriptSeed(
           autoKineticLines?: unknown;
           lightingPresetByCut?: unknown;
           autoLightingAtmosphere?: unknown;
+          slantPresetByCut?: unknown;
+          autoPanelSlantGutter?: unknown;
           cutCountOption?: unknown;
         };
         const sanitizedPresets = sanitizePresetMap(rawRec.speakerAnchorPresetByCut);
@@ -194,6 +207,7 @@ export function peekPendingStudioScriptSeed(
           rawRec.lightingPresetByCut,
           isValidLightingPresetId,
         );
+        const sanitizedSlant = sanitizeCutMap(rawRec.slantPresetByCut, isValidSlantPresetId);
         const sanitizedLocale = sanitizeLocale(rawRec.locale);
         const sanitizedCutCountOption = sanitizeCutCountOption(rawRec.cutCountOption);
         const sanitizedJaTategaki =
@@ -218,6 +232,10 @@ export function peekPendingStudioScriptSeed(
           ...(sanitizedLighting ? { lightingPresetByCut: sanitizedLighting } : {}),
           ...(typeof rawRec.autoLightingAtmosphere === "boolean"
             ? { autoLightingAtmosphere: rawRec.autoLightingAtmosphere }
+            : {}),
+          ...(sanitizedSlant ? { slantPresetByCut: sanitizedSlant } : {}),
+          ...(typeof rawRec.autoPanelSlantGutter === "boolean"
+            ? { autoPanelSlantGutter: rawRec.autoPanelSlantGutter }
             : {}),
           ...(sanitizedLocale ? { locale: sanitizedLocale } : {}),
           ...(sanitizedJaTategaki !== undefined ? { jaTategaki: sanitizedJaTategaki } : {}),

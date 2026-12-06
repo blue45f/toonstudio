@@ -4,7 +4,7 @@
  * Mode A 콘티 패킷의 3대 프리뷰·주입 뷰:
  * 1) `cards`: 격자 카드 & 컷별 대사 인라인 편집(`45자` 실시간 미터)
  * 2) `scroll-375`: `375px` 모바일 세로 스크롤 S-커브 시선 유도선·이중 로브·여백(`px`) 시뮬레이터
- * 3) `canvas-layers`: `720px` Konva 2D 웹툰 캔버스 프레임·조명 분위기 그라데이션·집중선/스피드선·말풍선 +
+ * 3) `canvas-layers`: `720px` Konva 2D 웹툰 캔버스 사선 폴리곤 프레임(`FrameEl.points`)·조명 분위기·연출선·말풍선 +
  *    WCAG AA 명도비 자동 보정·4개 국어(`ko|en|ja|es`) 리플로우·꼬리 재스냅 프리뷰
  */
 import { useMemo, useState } from "react";
@@ -32,6 +32,10 @@ import {
   recommendCutLightingAtmosphere,
   type CutLightingAtmospherePresetId,
 } from "../lettering/studio-cut-lighting-atmosphere-seed";
+import {
+  recommendCutPanelSlantAndGutter,
+  type CutPanelSlantPresetId,
+} from "../lettering/studio-cut-panel-slant-gutter-seed";
 import {
   isKineticLinesElement,
   recommendCutKineticLinesPreset,
@@ -61,6 +65,7 @@ import {
   StudioStoryboardCutKineticBar,
   StudioStoryboardCutSfxBar,
 } from "./StudioStoryboardSfxLayerControl";
+import { StudioStoryboardCutSlantBar } from "./StudioStoryboardSlantGutterControl";
 
 const MOTION_BTN =
   "transition-[background-color,border-color,color,opacity,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none";
@@ -95,6 +100,7 @@ export function StudioStoryboardCanvasBalloonPreview({
   const [staggerEyeFlow, setStaggerEyeFlow] = useState<boolean>(false);
   const [autoKineticLines, setAutoKineticLines] = useState<boolean>(true);
   const [autoLightingAtmosphere, setAutoLightingAtmosphere] = useState<boolean>(true);
+  const [autoPanelSlantGutter, setAutoPanelSlantGutter] = useState<boolean>(true);
   const [sfxPresetByCut, setSfxPresetByCut] = useState<Record<number, string>>({});
   const [sfxShapeByCut, setSfxShapeByCut] = useState<Record<number, TextPathShape>>({});
   const [kineticPresetByCut, setKineticPresetByCut] = useState<
@@ -102,6 +108,9 @@ export function StudioStoryboardCanvasBalloonPreview({
   >({});
   const [lightingPresetByCut, setLightingPresetByCut] = useState<
     Record<number, CutLightingAtmospherePresetId>
+  >({});
+  const [slantPresetByCut, setSlantPresetByCut] = useState<
+    Record<number, CutPanelSlantPresetId>
   >({});
 
   const applyMask = (text: string) =>
@@ -116,7 +125,7 @@ export function StudioStoryboardCanvasBalloonPreview({
     [packet, privacyMaskEnabled],
   );
 
-  // 인라인 편집된 최신 scriptText, 화자 프리셋, 연출선, 조명 분위기, 이중 로브 병합을 실시간 반영
+  // 인라인 편집된 최신 scriptText, 화자 프리셋, 연출선, 조명 분위기, 사선 프레임·여백 리듬을 실시간 반영
   const liveCanvasSeed = useMemo(() => {
     const effectiveScript = privacyMaskEnabled
       ? deidentifyInternalDraftText(packet.scriptText)
@@ -132,12 +141,15 @@ export function StudioStoryboardCanvasBalloonPreview({
       autoKineticLines,
       lightingPresetByCut,
       autoLightingAtmosphere,
+      slantPresetByCut,
+      autoPanelSlantGutter,
       autoMergeDoubleLobe: autoDoubleLobe,
     });
   }, [
     autoDoubleLobe,
     autoKineticLines,
     autoLightingAtmosphere,
+    autoPanelSlantGutter,
     kineticPresetByCut,
     lightingPresetByCut,
     packet.cutCountOption,
@@ -146,6 +158,7 @@ export function StudioStoryboardCanvasBalloonPreview({
     privacyMaskEnabled,
     sfxPresetByCut,
     sfxShapeByCut,
+    slantPresetByCut,
     speakerPresetByCut,
   ]);
 
@@ -187,6 +200,8 @@ export function StudioStoryboardCanvasBalloonPreview({
       autoKineticLines,
       lightingPresetByCut,
       autoLightingAtmosphere,
+      slantPresetByCut,
+      autoPanelSlantGutter,
       locale: previewLocale,
       jaTategaki: previewLocale === "ja",
       cutCountOption: packet.cutCountOption,
@@ -494,7 +509,9 @@ export function StudioStoryboardCanvasBalloonPreview({
           renderCutExtra={(cutNumber, childDialogues) => {
             const cut = liveCanvasSeed.parsed.cuts.find((item) => item.cutNumber === cutNumber);
             const packetCut = packet.cuts.find((item) => item.cutNumber === cutNumber);
-            const frameEl = frameElements.find((f) => (f.order ?? 0) === cutNumber) ?? frameElements[cutNumber - 1];
+            const frameEl =
+              frameElements.find((f) => (f.order ?? 0) === cutNumber) ??
+              frameElements[cutNumber - 1];
             const primaryDialogue = cut?.dialogues.find((d) => d.kind !== "sfx");
             const recommendation = recommendCutSfxCurvePreset({
               directionNote: cut?.directionNote,
@@ -515,12 +532,29 @@ export function StudioStoryboardCanvasBalloonPreview({
               dialogueKind: primaryDialogue?.kind,
               dialogueText: cut?.dialogues.map(({ text }) => text).join(" "),
             });
+            const slantRecommendation = recommendCutPanelSlantAndGutter({
+              cutNumber,
+              totalCuts: liveCanvasSeed.totalCutCount,
+              cameraShotCode: packetCut?.cameraShotCode,
+              compositionKo: packetCut?.compositionKo,
+              beatRoleKo: packetCut?.beatRoleKo,
+              directionNote: cut?.directionNote,
+              actionDirectionKo: cut?.actionLines.join(" "),
+              dialogueKind: primaryDialogue?.kind,
+              dialogueText: cut?.dialogues.map(({ text }) => text).join(" "),
+            });
             const effectiveKineticPreset: CutKineticPresetId =
               kineticPresetByCut[cutNumber] ??
               (autoKineticLines ? kineticRecommendation.presetId : "none");
             const effectiveLightingPreset: CutLightingAtmospherePresetId =
               lightingPresetByCut[cutNumber] ??
               (autoLightingAtmosphere ? lightingRecommendation.presetId : "none");
+            const effectiveSlantPreset: CutPanelSlantPresetId =
+              slantPresetByCut[cutNumber] ??
+              (autoPanelSlantGutter ? slantRecommendation.presetId : "rect");
+            const effectiveGutterPx =
+              frameEl?.gutterAfterPx ??
+              (autoPanelSlantGutter ? slantRecommendation.gutterAfterPx : 220);
             const contrastReport = evaluateCutAtmosphereContrast({
               frame: {
                 x: frameEl?.x ?? 48,
@@ -573,6 +607,16 @@ export function StudioStoryboardCanvasBalloonPreview({
                     setLightingPresetByCut((prev) => ({ ...prev, [cutNumber]: preset }))
                   }
                 />
+                <StudioStoryboardCutSlantBar
+                  cutNumber={cutNumber}
+                  recommendation={slantRecommendation}
+                  effectivePresetId={effectiveSlantPreset}
+                  effectiveGutterPx={effectiveGutterPx}
+                  disabled={disabled}
+                  onSelectPreset={(preset) =>
+                    setSlantPresetByCut((prev) => ({ ...prev, [cutNumber]: preset }))
+                  }
+                />
               </div>
             );
           }}
@@ -591,6 +635,8 @@ export function StudioStoryboardCanvasBalloonPreview({
           onToggleAutoKineticLines={() => setAutoKineticLines((prev) => !prev)}
           autoLightingAtmosphere={autoLightingAtmosphere}
           onToggleAutoLightingAtmosphere={() => setAutoLightingAtmosphere((prev) => !prev)}
+          autoPanelSlantGutter={autoPanelSlantGutter}
+          onToggleAutoPanelSlantGutter={() => setAutoPanelSlantGutter((prev) => !prev)}
           canvasEyeFlow={canvasEyeFlow}
         />
       )}

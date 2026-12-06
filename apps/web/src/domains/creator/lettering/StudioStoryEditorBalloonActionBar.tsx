@@ -1,13 +1,14 @@
 /**
  * StudioStoryEditorBalloonActionBar.tsx
  *
- * 스토리 에디터 상단 말풍선 기하·시선·효과음·집중선/스피드선·조명 분위기·다국어 액션 바.
+ * 스토리 에디터 상단 말풍선 기하·시선·효과음·집중선/스피드선·조명 분위기·사선 프레임·다국어 액션 바.
  */
 import {
   Crosshair,
   Eye,
   GitMerge,
   Globe2,
+  Scan,
   Sparkles,
   SplitSquareVertical,
   SunMoon,
@@ -41,6 +42,7 @@ export interface StudioStoryEditorBalloonActionBarProps {
   readonly onAutoStyleSfx: () => void;
   readonly onAutoStyleKineticLines: () => void;
   readonly onAutoStyleLighting: () => void;
+  readonly onAutoStyleSlantGutter: () => void;
   readonly onLocaleReflowSnap: (locale: BubbleReflowLocale) => void;
 }
 
@@ -55,6 +57,7 @@ export function StudioStoryEditorBalloonActionBar({
   onAutoStyleSfx,
   onAutoStyleKineticLines,
   onAutoStyleLighting,
+  onAutoStyleSlantGutter,
   onLocaleReflowSnap,
 }: StudioStoryEditorBalloonActionBarProps): ReactElement {
   return (
@@ -164,6 +167,21 @@ export function StudioStoryEditorBalloonActionBar({
           >
             <SunMoon size={14} aria-hidden className="text-accent" />
             <span>조명 분위기·명도비 자동 연출</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={disabled}
+            data-testid="story-editor-autostyle-slant-btn"
+            onClick={onAutoStyleSlantGutter}
+            className={cn(
+              "inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg",
+              INTERACTIVE_TRANSITION,
+              FOCUS_RING,
+            )}
+          >
+            <Scan size={14} aria-hidden className="text-accent" />
+            <span>사선 컷·여백 리듬 자동 연출</span>
           </button>
         </div>
 
