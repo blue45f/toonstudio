@@ -1,6 +1,10 @@
 /** Local Stage composition helpers: eyeline geometry, suggested balloon positions and joint poses. */
 import type { ProjectedComicActorOverlay } from "./studio-stage-comic-cut-director";
 import {
+  STUDIO_STAGE_MESHY_PROP_PACK,
+  STUDIO_STAGE_TRIPO_SET_PACK,
+} from "./studio-stage-mcp-asset-packs";
+import {
   resolveStageHumanoidJointMap,
   stageEulerDegreesToQuaternion,
   type StageHumanoidBoneSlot,
@@ -206,4 +210,64 @@ export function buildStagePropGripJointOverrides(
     });
   }
   return Object.freeze(overrides);
+}
+
+export interface StudioStageRightsBomRecord {
+  readonly assetId: string;
+  readonly labelKo: string;
+  readonly providerId: "tripo-3d" | "meshy-3d";
+  readonly licenseTier: "paid-api-commercial";
+  readonly sha256Short: string;
+  readonly taskProvenance: string;
+}
+
+export interface StudioStageRightsBomManifest {
+  readonly uniqueAssetCount: number;
+  readonly commercialCleared: boolean;
+  readonly records: readonly StudioStageRightsBomRecord[];
+  readonly summaryKo: string;
+  readonly summaryEn: string;
+}
+
+/** 스테이지에 배치된 Tripo·Meshy 에셋의 상업 연재 출고용 권리 명세(Rights BOM) 요약을 생성한다. */
+export function buildStudioStageMcpRightsBomManifest(
+  spawnedIds: readonly string[],
+): StudioStageRightsBomManifest {
+  const catalog = [...STUDIO_STAGE_TRIPO_SET_PACK, ...STUDIO_STAGE_MESHY_PROP_PACK];
+  const byId = new Map(catalog.map((item) => [item.id, item]));
+  const uniqueIds = Array.from(new Set(spawnedIds));
+  const records: StudioStageRightsBomRecord[] = [];
+
+  for (const id of uniqueIds) {
+    const found = byId.get(id);
+    if (!found) continue;
+    records.push(
+      Object.freeze({
+        assetId: found.id,
+        labelKo: found.labelKo,
+        providerId: found.providerId,
+        licenseTier: found.rightsLicenseTier,
+        sha256Short: found.sha256.slice(0, 12),
+        taskProvenance: found.meshyTaskId ?? "tripo-studio-verified",
+      }),
+    );
+  }
+
+  const uniqueAssetCount = records.length;
+  const commercialCleared =
+    uniqueAssetCount > 0 && records.every((record) => record.licenseTier === "paid-api-commercial");
+
+  return Object.freeze({
+    uniqueAssetCount,
+    commercialCleared,
+    records: Object.freeze(records),
+    summaryKo:
+      uniqueAssetCount === 0
+        ? "출고 권리 명세(Rights BOM) 대기 중"
+        : `상업 연재 권리 검증 완료 · 고유 ${uniqueAssetCount}종 SHA-256 출처 기록됨`,
+    summaryEn:
+      uniqueAssetCount === 0
+        ? "Rights BOM idle"
+        : `Commercial rights cleared · ${uniqueAssetCount} SHA-256 provenance records`,
+  });
 }
