@@ -69,7 +69,7 @@ export function MotionDubbingCueSheetTab(props: MotionDubbingCueSheetTabProps): 
       className="space-y-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div role="group" aria-label={pick("더빙 언어 선택", "Dubbing language")} className="flex flex-wrap gap-1.5">
+        <div role="group" aria-label={pick("더빙 언어 선택", "Dubbing language")} className="fx-swipe-snap-rail max-w-full items-center gap-1.5 pr-6">
           {DUBBING_LOCALES.map((item) => (
             <button
               key={item.id}
@@ -126,16 +126,16 @@ export function MotionDubbingCueSheetTab(props: MotionDubbingCueSheetTabProps): 
         </div>
       </div>
 
-      <div className="grid gap-2 sm:grid-cols-3">
+      <div className="grid gap-2 sm:grid-cols-3" data-ink-stagger="panel">
         {activeProviders.map((provider) => (
           <div
             key={provider.providerId}
             data-testid={`dubbing-provider-${provider.providerId}`}
-            className="rounded-xl border border-line bg-panel p-3 text-xs"
+            className="atelier-surface-card ink-frame rounded-xl border border-line bg-card p-3 text-xs"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="font-semibold text-fg">{provider.displayName}</span>
-              <span className="rounded bg-good-soft px-1.5 py-0.5 font-mono text-[11px] text-good">
+              <span className="rounded bg-good-soft px-1.5 py-0.5 font-mono text-[11px] text-good tabular-nums">
                 {provider.withinFreeBudget ? pick("무료 한도 내", "Within free cap") : pick("분할 권장", "Split batch")}
               </span>
             </div>
@@ -146,7 +146,7 @@ export function MotionDubbingCueSheetTab(props: MotionDubbingCueSheetTabProps): 
         ))}
       </div>
 
-      <div className="rounded-xl border border-line bg-panel p-3.5">
+      <div className="atelier-surface-card ink-frame rounded-xl border border-line bg-card p-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-semibold text-fg [word-break:keep-all]">
             {pick(`동기화 더빙 큐 (${activeSheet.localeLabel})`, `Synchronized Cue Sheet (${activeSheet.localeLabel})`)}
@@ -157,7 +157,7 @@ export function MotionDubbingCueSheetTab(props: MotionDubbingCueSheetTabProps): 
         </div>
         <ul className="mt-2.5 space-y-2">
           {activeSheet.cues.map((cue) => (
-            <li key={cue.cueId} className="rounded-lg border border-line bg-card p-2.5 text-xs">
+            <li key={cue.cueId} className="ink-frame rounded-lg border border-line bg-panel p-2.5 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-fg-2 tabular-nums">
                 <span className="font-sans font-semibold text-fg">{cue.speakerName}</span>
                 <span>
@@ -172,7 +172,7 @@ export function MotionDubbingCueSheetTab(props: MotionDubbingCueSheetTabProps): 
         </ul>
         <pre
           data-testid="dubbing-webvtt-preview"
-          className="mt-3 max-h-36 overflow-auto overscroll-contain rounded-lg border border-line bg-card p-2.5 font-mono text-[11px] text-fg-2"
+          className="mt-3 max-h-36 overflow-auto overscroll-contain rounded-lg border border-line bg-panel p-2.5 font-mono text-[11px] text-fg-2"
         >
           {activeSheet.webvtt}
         </pre>

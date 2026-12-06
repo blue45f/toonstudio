@@ -65,6 +65,16 @@ describe("EasyComicStudioPage (쉬운 웹툰 제작실)", () => {
     fireEvent.click(screen.getByRole("button", { name: "오른쪽 인물" }));
     expect(screen.getByTestId("easy-comic-magnetic-tail-guide")).toBeTruthy();
 
+    // 실시간 장면 효과(VFX) 프리셋 및 강도 슬라이더 반영
+    fireEvent.click(screen.getByTestId("easy-comic-vfx-sakura-petals"));
+    const selectedPanelEl = screen.getByTestId("easy-comic-panel-2");
+    expect(selectedPanelEl.getAttribute("data-vfx-id")).toBe("sakura-petals");
+    fireEvent.change(screen.getByTestId("easy-comic-vfx-intensity-slider"), { target: { value: "85" } });
+    expect(selectedPanelEl.getAttribute("data-vfx-intensity")).toBe("85");
+    expect(screen.getByTestId("easy-comic-panel-vfx-badge-2").textContent).toContain("벚꽃 흩날림 85%");
+    const previewImg = within(selectedPanelEl).getByRole("img");
+    expect(decodeURIComponent(previewImg.getAttribute("src") ?? "")).toContain('data-vfx-id="sakura-petals"');
+
     // 컷 추가 후 삭제
     fireEvent.click(screen.getByRole("button", { name: "컷 추가" }));
     expect(screen.getByTestId("easy-comic-panel-5")).toBeTruthy();

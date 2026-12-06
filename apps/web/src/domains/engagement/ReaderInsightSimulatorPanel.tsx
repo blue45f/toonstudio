@@ -11,6 +11,7 @@ import {
   ArrowUpRight,
   CheckCircle2,
   ClipboardCopy,
+  Compass,
   Film,
   Layers,
   MessageSquareQuote,
@@ -131,29 +132,49 @@ export function ReaderInsightSimulatorPanel() {
     <section
       aria-labelledby="reader-insight-simulator-heading"
       data-testid="reader-insight-simulator-panel"
-      className="rounded-3xl border border-line bg-card p-5 sm:p-6 [word-break:keep-all]"
+      data-spectrum-domain="collab"
+      data-ink="panel"
+      className="atelier-surface-card ink-frame rounded-3xl border border-line bg-card p-5 sm:p-6 [word-break:keep-all]"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/25 bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent">
-              <CheckCircle2 size={13} aria-hidden="true" />
-              오프라인 로컬 시뮬레이션 · 0원
-            </span>
-            <span className="text-xs font-medium text-fg-3 tabular-nums">
-              {parsed.cuts.length}컷 · 화자 {parsed.speakerCount}명 · 총 스크롤{" "}
-              {parsed.totalScrollHeightPx.toLocaleString("ko-KR")}px
-            </span>
-          </div>
-          <h2
-            id="reader-insight-simulator-heading"
-            className="mt-2.5 text-xl font-bold tracking-tight text-fg [text-wrap:balance]"
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex min-w-0 flex-1 items-start gap-3.5">
+          <div
+            aria-hidden="true"
+            className="ink-cover ink-frame ink-sheen hidden aspect-[16/9] w-44 shrink-0 overflow-hidden rounded-xl border border-line bg-panel sm:block"
           >
-            채팅 대본 호흡 · 독자 반응 시뮬레이터
-          </h2>
-          <p className="mt-1 text-xs leading-5 text-fg-2">
-            메신저처럼 대사를 적으면 가변 컷 높이·여백 리듬과 4종 독자 예상 베스트 댓글을 즉시 점검해요.
-          </p>
+            <img
+              src="/images/onboarding-taste-spectrum.webp"
+              alt=""
+              width={176}
+              height={99}
+              decoding="async"
+              onError={(e) => {
+                e.currentTarget.style.display = "none";
+              }}
+              className="h-full w-full object-cover"
+            />
+          </div>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-accent/25 bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent whitespace-nowrap [word-break:keep-all]">
+                <Compass size={13} aria-hidden="true" />
+                오프라인 로컬 시뮬레이션 · 0원
+              </span>
+              <span className="text-xs font-medium text-fg-3 tabular-nums">
+                {parsed.cuts.length}컷 · 화자 {parsed.speakerCount}명 · 총 스크롤{" "}
+                {parsed.totalScrollHeightPx.toLocaleString("ko-KR")}px
+              </span>
+            </div>
+            <h2
+              id="reader-insight-simulator-heading"
+              className="mt-2.5 text-xl font-bold tracking-tight text-fg [text-wrap:balance]"
+            >
+              채팅 대본 호흡 · 독자 반응 시뮬레이터
+            </h2>
+            <p className="mt-1 text-xs leading-5 text-fg-2">
+              메신저처럼 대사를 적으면 가변 컷 높이·여백 리듬과 4종 독자 예상 베스트 댓글을 즉시 점검해요.
+            </p>
+          </div>
         </div>
 
         <button
@@ -183,7 +204,7 @@ export function ReaderInsightSimulatorPanel() {
           <div
             role="group"
             aria-label="장르 샘플 프리셋"
-            className="flex flex-wrap items-center gap-1.5"
+            className="fx-swipe-snap-rail max-w-full min-w-0 items-center gap-1.5 pr-6"
           >
             {CHAT_SCRIPT_PRESETS.map((preset) => {
               const active = genre === preset.id;
@@ -233,7 +254,7 @@ export function ReaderInsightSimulatorPanel() {
         <div
           role="group"
           aria-label="호흡 개선 액션"
-          className="mt-3 flex flex-wrap items-center gap-2"
+          className="fx-swipe-snap-rail mt-3 max-w-full min-w-0 items-center gap-2 pr-6"
         >
           {simulation.improvementActions.map((action) => (
             <button
@@ -281,11 +302,12 @@ export function ReaderInsightSimulatorPanel() {
       {/* 라이브 KPI 스트립 */}
       <dl
         aria-label="시뮬레이션 핵심 지표"
+        data-ink-stagger="panel"
         className="mt-4 grid gap-2.5 sm:grid-cols-3"
       >
         <div
           data-testid="reader-insight-kpi-hook"
-          className={cn("rounded-2xl border p-4", scoreToneClass(simulation.hookScore))}
+          className={cn("ink-frame ink-sheen rounded-2xl border p-4", scoreToneClass(simulation.hookScore))}
         >
           <dt className="text-xs font-bold text-fg-2">0~3초 첫 화면 훅</dt>
           <dd className="mt-1.5 text-2xl font-bold text-fg tabular-nums">
@@ -301,7 +323,7 @@ export function ReaderInsightSimulatorPanel() {
 
         <div
           data-testid="reader-insight-kpi-completion"
-          className={cn("rounded-2xl border p-4", scoreToneClass(simulation.expectedCompletionRate))}
+          className={cn("ink-frame ink-sheen rounded-2xl border p-4", scoreToneClass(simulation.expectedCompletionRate))}
         >
           <dt className="text-xs font-bold text-fg-2">예상 완독률</dt>
           <dd className="mt-1.5 text-2xl font-bold text-fg tabular-nums">
@@ -316,7 +338,7 @@ export function ReaderInsightSimulatorPanel() {
 
         <div
           data-testid="reader-insight-kpi-eyeflow"
-          className={cn("rounded-2xl border p-4", scoreToneClass(simulation.eyeFlowBalanceScore))}
+          className={cn("ink-frame ink-sheen rounded-2xl border p-4", scoreToneClass(simulation.eyeFlowBalanceScore))}
         >
           <dt className="text-xs font-bold text-fg-2">시선 유도 균형</dt>
           <dd className="mt-1.5 text-2xl font-bold text-fg tabular-nums">
@@ -348,7 +370,7 @@ export function ReaderInsightSimulatorPanel() {
               위 입력창에 메신저 대사를 한 줄 이상 입력하면 컷별 호흡과 유지율 곡선이 바로 계산돼요.
             </p>
           ) : (
-            <ol className="mt-3 space-y-2.5" data-testid="reader-insight-cut-list">
+            <ol className="mt-3 space-y-2.5" data-testid="reader-insight-cut-list" data-ink-stagger="panel">
               {parsed.cuts.map((cut, idx) => {
                 const retention = simulation.cutRetention[idx];
                 const retentionPct = retention?.retentionPct ?? 100;
@@ -360,8 +382,8 @@ export function ReaderInsightSimulatorPanel() {
                   <li key={cut.id} data-testid={`reader-insight-cut-${cut.index}`}>
                     <div
                       className={cn(
-                        "rounded-xl border p-3",
-                        highDropOff ? "border-bad/45 bg-bad/5" : "border-line bg-card",
+                        "ink-frame rounded-xl border p-3",
+                        highDropOff ? "border-bad/45 bg-bad/5" : "atelier-surface-card border-line bg-card",
                       )}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -456,14 +478,14 @@ export function ReaderInsightSimulatorPanel() {
             <span className="text-xs text-fg-3">결정론 추정치</span>
           </div>
 
-          <ul className="mt-3 space-y-2.5" data-testid="reader-insight-persona-list">
+          <ul className="mt-3 space-y-2.5" data-testid="reader-insight-persona-list" data-ink-stagger="panel">
             {simulation.personaComments.map((item) => {
               const badge = SENTIMENT_META[item.sentiment];
               return (
                 <li
                   key={item.personaId}
                   data-testid={`reader-insight-persona-${item.personaId}`}
-                  className="rounded-xl border border-line bg-card p-3.5"
+                  className="atelier-surface-card ink-frame rounded-xl border border-line bg-card p-3.5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5">

@@ -230,4 +230,51 @@ describe("StudioUnifiedStageBuildSection (Tripo × Meshy MCP Stage Integration)"
     ]);
     expect(screen.getByTestId("unified-stage-rights-bom-summary").textContent).toContain("카탈로그 출처 기록 8종");
   });
+
+  it("renders bistro table, rooftop bench, fantasy lantern, and convenience counter props and spawns rooftop/convenience bundles", async () => {
+    const onNotice = vi.fn();
+    const onSpawnProp = vi.fn<StudioUnifiedStageBuildSectionProps["onSpawnProp"]>(async () => true);
+
+    render(
+      <StudioUnifiedStageBuildSection
+        h={{ addSceneTemplate: () => true }}
+        busy={false}
+        onNotice={onNotice}
+        onSpawnProp={onSpawnProp}
+        onOpenFilePicker={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId("unified-meshy-item-meshy-prop-cafe-bistro-table").textContent).toContain(
+      "카페 테이블 바닥 스냅",
+    );
+    expect(screen.getByTestId("unified-meshy-item-meshy-prop-rooftop-steel-bench").textContent).toContain(
+      "옥상 바닥 스냅",
+    );
+    expect(screen.getByTestId("unified-meshy-item-meshy-prop-fantasy-lantern").textContent).toContain(
+      "탁상·난간 상판 스냅",
+    );
+    expect(screen.getByTestId("unified-meshy-item-meshy-prop-convenience-counter").textContent).toContain(
+      "매장 바닥 스냅",
+    );
+
+    fireEvent.click(screen.getByTestId("unified-genre-bundle-rooftop-afterschool-breeze"));
+    await waitFor(() => expect(screen.getByTestId("unified-stage-mcp-budget-badge").textContent).toContain("4종 배치"));
+    expect(onSpawnProp.mock.calls.map((call) => call[0].id)).toEqual([
+      "tripo-stage-classroom-kit",
+      "meshy-prop-rooftop-steel-bench",
+      "meshy-prop-fantasy-lantern",
+      "meshy-prop-street-vending-machine",
+    ]);
+
+    // Deduplicates shared street vending machine when spawning convenience bundle next
+    fireEvent.click(screen.getByTestId("unified-genre-bundle-late-night-convenience"));
+    await waitFor(() => expect(screen.getByTestId("unified-stage-mcp-budget-badge").textContent).toContain("7종 배치"));
+    expect(onSpawnProp.mock.calls.slice(4).map((call) => call[0].id)).toEqual([
+      "tripo-stage-convenience-store",
+      "meshy-prop-convenience-counter",
+      "meshy-prop-cafe-bistro-table",
+    ]);
+    expect(screen.getByTestId("unified-stage-rights-bom-summary").textContent).toContain("카탈로그 출처 기록 7종");
+  });
 });

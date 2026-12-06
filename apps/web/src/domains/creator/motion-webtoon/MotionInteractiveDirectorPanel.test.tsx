@@ -194,4 +194,26 @@ describe("MotionInteractiveDirectorPanel", () => {
       "Paid Overage Blocked",
     );
   });
+
+  it("Atelier 표면 클래스·잉크 밑줄 탭·스냅 레일·무대 썸네일 안전 폴백을 적용한다", () => {
+    const { container } = render(<MotionInteractiveDirectorPanel episode={makeEpisode()} defaultOpen />);
+    const details = screen.getByTestId("motion-interactive-director-details");
+    expect(details.className).toContain("atelier-surface-card");
+    expect(details.className).toContain("ink-frame");
+    expect(details.getAttribute("data-ink")).toBe("panel");
+
+    expect(screen.getByRole("tablist").className).toContain("fx-swipe-snap-rail");
+    expect(screen.getByTestId("director-tab-audio").className).toContain("ink-domain-underline");
+    expect(screen.getByTestId("director-tab-dubbing").className).toContain("ink-domain-underline");
+    expect(screen.getByTestId("director-tab-branching").className).toContain("ink-domain-underline");
+
+    const img = container.querySelector<HTMLImageElement>('img[src="/images/onboarding-character-stage.webp"]');
+    expect(img).not.toBeNull();
+    expect(img?.getAttribute("width")).toBe("160");
+    expect(img?.getAttribute("height")).toBe("90");
+    expect(img?.getAttribute("decoding")).toBe("async");
+
+    fireEvent.error(img!);
+    expect(img?.style.display).toBe("none");
+  });
 });

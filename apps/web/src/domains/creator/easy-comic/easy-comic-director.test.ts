@@ -181,6 +181,17 @@ describe("한 줄 스토리 자동 콘티 조립 및 내보내기 (assembleStory
     const stripSvg = renderComicStripSvg(project);
     expect(stripSvg).toContain(project.title);
 
+    const vfxPanel = {
+      ...project.panels[0]!,
+      vfxId: "sakura-petals" as const,
+      vfxIntensity: 80,
+    };
+    const vfxPanelSvg = renderComicPanelSvg(vfxPanel, project.characters, project.formatId, 1);
+    expect(vfxPanelSvg).toContain('data-vfx-id="sakura-petals"');
+    expect(vfxPanelSvg).toContain('data-vfx-intensity="80"');
+    const vfxStripSvg = renderComicStripSvg({ ...project, panels: [vfxPanel, ...project.panels.slice(1)] });
+    expect(vfxStripSvg).toContain('data-vfx-id="sakura-petals"');
+
     const json = JSON.parse(exportEasyComicJson(project)) as { schema: string; project: { panels: unknown[] } };
     expect(json.schema).toBe("toonstudio.easy-comic");
     expect(json.project.panels).toHaveLength(4);

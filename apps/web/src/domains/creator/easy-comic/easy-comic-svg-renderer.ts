@@ -21,6 +21,7 @@ import {
   type EasyComicPoseId,
   type EasyComicSpeakerSlot,
 } from "./easy-comic-catalog";
+import { buildPanelVfxSvgMarkup } from "./easy-comic-vfx";
 
 export interface Point2D {
   readonly x: number;
@@ -635,11 +636,18 @@ export function renderComicPanelSvg(
 
   const gradId = `bg-grad-${escapeSvgText(panel.id)}-${panelNumber}`;
   const clipId = `panel-clip-${escapeSvgText(panel.id)}-${panelNumber}`;
+  const vfxSvg = buildPanelVfxSvgMarkup(
+    panel.vfxId ?? "none",
+    panel.vfxIntensity ?? 65,
+    w,
+    h,
+    `vfx-${escapeSvgText(panel.id)}-${panelNumber}`,
+  );
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${escapeSvgText(`${panelNumber}번 컷: ${panel.bubble.text}`)}">`,
     `<defs><linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${bg.skyTop}"/><stop offset="100%" stop-color="${bg.skyBottom}"/></linearGradient>`,
     `<clipPath id="${clipId}"><rect x="4" y="4" width="${w - 8}" height="${h - 8}" rx="8"/></clipPath></defs>`,
-    `<g clip-path="url(#${clipId})">${renderBackgroundArt(bg, gradId, w, h)}${renderEffectOverlay(panel.effect, w, h)}${castSvg}${sfxSvg}${renderSpeechBubbleSvg(layout, panel.bubble.style)}${captionBadge}</g>`,
+    `<g clip-path="url(#${clipId})">${renderBackgroundArt(bg, gradId, w, h)}${renderEffectOverlay(panel.effect, w, h)}${castSvg}${vfxSvg}${sfxSvg}${renderSpeechBubbleSvg(layout, panel.bubble.style)}${captionBadge}</g>`,
     `<rect x="4" y="4" width="${w - 8}" height="${h - 8}" rx="8" fill="none" stroke="#1E1B18" stroke-width="3"/></svg>`,
   ].join("");
 }

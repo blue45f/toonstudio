@@ -213,7 +213,7 @@ export const SFX_TRIGGER_RULES: readonly SfxTriggerRule[] = [
   {
     kind: "sparkle-chime",
     labelKo: "반짝임",
-    labelEn: "Shimmer Chime",
+    labelEn: "Starlight Chime",
     tokens: ["반짝", "환하게", "축하", "해냈어", "sparkle", "shine"],
     durationSeconds: 1.2,
     gainDb: -10,

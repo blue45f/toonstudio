@@ -27,6 +27,9 @@ import {
   type CrossModelWorkflowPresetId,
 } from "./credit-cross-model-optimizer";
 
+const TACTILE_TRANSITION =
+  "transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none";
+
 export interface CreditCrossModelOptimizerCardProps {
   readonly state: CreditCascadeState;
   readonly plan: CreditCascadeExecutionPlan;
@@ -137,7 +140,8 @@ export function CreditCrossModelOptimizerCard({
     <details
       data-testid="cross-model-optimizer-details"
       open={defaultOpen || undefined}
-      className="group/cross mt-4 rounded-2xl border border-line bg-panel/70 [word-break:keep-all]"
+      data-ink="panel"
+      className="atelier-surface-card ink-frame group/cross mt-4 rounded-2xl border border-line bg-card [word-break:keep-all]"
     >
       <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-3 text-sm font-bold text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
         <span className="flex min-w-0 items-center gap-2">
@@ -196,7 +200,7 @@ export function CreditCrossModelOptimizerCard({
             <div
               role="group"
               aria-label="웹툰 교차 연출 작업 프리셋"
-              className="flex flex-wrap gap-1.5"
+              className="fx-swipe-snap-rail max-w-full items-center gap-1.5 pr-6"
             >
               {CROSS_MODEL_WORKFLOW_PRESET_ORDER.map((presetId) => {
                 const preset = CROSS_MODEL_WORKFLOW_PRESETS[presetId];
@@ -209,10 +213,11 @@ export function CreditCrossModelOptimizerCard({
                     aria-pressed={selected}
                     onClick={() => setSelectedPresetId(presetId)}
                     className={cn(
-                      "inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none",
+                      "inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold",
+                      TACTILE_TRANSITION,
                       selected
                         ? "bg-accent text-on-accent"
-                        : "border border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
+                        : "border border-line bg-panel text-fg-2 hover:bg-raised hover:text-fg",
                     )}
                   >
                     <span>{preset.labelKo}</span>
@@ -223,7 +228,7 @@ export function CreditCrossModelOptimizerCard({
           </div>
 
           {pipeline.tier1ByokPriorityActive ? (
-            <p className="rounded-xl border border-line bg-card/75 px-3 py-2 text-xs leading-5 text-fg-2">
+            <p className="rounded-xl border border-line bg-panel/80 px-3 py-2 text-xs leading-5 text-fg-2 tabular-nums">
               1순위 개인 API 키가 활성 상태예요. 아래 3단계 교차 구성은 2순위 무료·크레딧 풀과 소진 시 대체·로컬 전환 흐름을 기준으로 실시간 표시해요.
             </p>
           ) : null}
@@ -231,6 +236,7 @@ export function CreditCrossModelOptimizerCard({
           <ol
             data-testid="cross-model-pipeline-stages"
             aria-label="3모델 교차 연출 단계"
+            data-ink-stagger="panel"
             className="grid gap-2.5 lg:grid-cols-3"
           >
             {pipeline.stages.map((stage) => (
@@ -240,8 +246,10 @@ export function CreditCrossModelOptimizerCard({
                 data-route-status={stage.routeStatus}
                 data-resolved-service={stage.resolvedServiceId ?? stage.resolvedLocalProfile?.id ?? "local"}
                 className={cn(
-                  "flex min-w-0 flex-col justify-between gap-2.5 rounded-xl border p-3 transition-[background-color,border-color] duration-150 motion-reduce:transition-none",
-                  stageCardBorderClass(stage.routeStatus),
+                  "ink-frame flex min-w-0 flex-col justify-between gap-2.5 rounded-xl border p-3 transition-[background-color,border-color] duration-150 motion-reduce:transition-none",
+                  stage.routeStatus === "primary"
+                    ? "atelier-surface-card border-line bg-card"
+                    : stageCardBorderClass(stage.routeStatus),
                 )}
               >
                 <div className="space-y-2">
@@ -306,7 +314,7 @@ export function CreditCrossModelOptimizerCard({
           </ol>
         </div>
 
-        <div className="rounded-xl border border-line bg-card/85 p-3.5">
+        <div className="ink-frame rounded-xl border border-line bg-panel/80 p-3.5">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="min-w-0 space-y-1">
               <div className="flex items-center gap-1.5">
@@ -328,10 +336,11 @@ export function CreditCrossModelOptimizerCard({
                 data-testid="cross-model-toggle-cache"
                 onClick={() => setPromptCachingEnabled((prev) => !prev)}
                 className={cn(
-                  "flex min-h-11 items-center justify-between gap-3 rounded-xl border px-3 py-2 text-left transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none",
+                  "flex min-h-11 items-center justify-between gap-3 rounded-xl border px-3 py-2 text-left",
+                  TACTILE_TRANSITION,
                   promptCachingEnabled
                     ? "border-accent/50 bg-accent-soft/45 text-fg"
-                    : "border-line bg-panel text-fg-2 hover:bg-raised hover:text-fg",
+                    : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
                 )}
               >
                 <span className="min-w-0">
@@ -356,10 +365,11 @@ export function CreditCrossModelOptimizerCard({
                 data-testid="cross-model-toggle-batch"
                 onClick={() => setBatchApiEnabled((prev) => !prev)}
                 className={cn(
-                  "flex min-h-11 items-center justify-between gap-3 rounded-xl border px-3 py-2 text-left transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none",
+                  "flex min-h-11 items-center justify-between gap-3 rounded-xl border px-3 py-2 text-left",
+                  TACTILE_TRANSITION,
                   batchApiEnabled
                     ? "border-accent/50 bg-accent-soft/45 text-fg"
-                    : "border-line bg-panel text-fg-2 hover:bg-raised hover:text-fg",
+                    : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
                 )}
               >
                 <span className="min-w-0">
@@ -405,7 +415,7 @@ export function CreditCrossModelOptimizerCard({
                   비용 절감 {multiplier.costReductionPercent}%
                 </span>
               </div>
-              <p className="text-xs leading-5 text-fg-2">{multiplier.detailKo}</p>
+              <p className="text-xs leading-5 text-fg-2 tabular-nums">{multiplier.detailKo}</p>
             </div>
 
             <div className="flex shrink-0 flex-col items-start gap-1 sm:items-end">
@@ -415,7 +425,7 @@ export function CreditCrossModelOptimizerCard({
               >
                 기준 {multiplier.baseCutsBudget}컷 예산 → 약 {multiplier.estimatedCutsPerBaseBudget}컷 처리
               </span>
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-good">
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-good tabular-nums">
                 <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />
                 <span>초과 결제 ₩0 차단 유지</span>
               </span>
@@ -423,7 +433,7 @@ export function CreditCrossModelOptimizerCard({
           </div>
         </div>
 
-        <div className="rounded-xl border border-line bg-card/85 p-3.5">
+        <div className="ink-frame rounded-xl border border-line bg-panel/80 p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-1.5">
               <Clock className="size-4 shrink-0 text-accent" aria-hidden="true" />
@@ -444,7 +454,7 @@ export function CreditCrossModelOptimizerCard({
             <div
               role="status"
               data-testid="burn-rate-expiring-alert"
-              className="mt-2.5 flex items-start gap-2 rounded-xl border border-warn/30 bg-warn/10 px-3 py-2.5 text-xs font-semibold text-warn"
+              className="mt-2.5 flex items-start gap-2 rounded-xl border border-warn/30 bg-warn/10 px-3 py-2.5 text-xs font-semibold text-warn tabular-nums"
             >
               <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
               <span>{burnRateQueue.alertMessageKo}</span>
@@ -462,10 +472,10 @@ export function CreditCrossModelOptimizerCard({
                 data-testid={`burn-rate-bucket-${bucket.id}`}
                 data-expiring-soon={bucket.isExpiringSoon ? "true" : "false"}
                 className={cn(
-                  "flex flex-col gap-2 rounded-xl border p-3 sm:flex-row sm:items-center sm:justify-between",
+                  "ink-frame flex flex-col gap-2 rounded-xl border p-3 sm:flex-row sm:items-center sm:justify-between",
                   bucket.isExpiringSoon
                     ? "border-warn/40 bg-warn/5"
-                    : "border-line bg-panel/75",
+                    : "atelier-surface-card border-line bg-card",
                 )}
               >
                 <div className="flex min-w-0 items-start gap-2.5">
@@ -484,7 +494,7 @@ export function CreditCrossModelOptimizerCard({
                   </span>
                   <div className="min-w-0 space-y-0.5">
                     <p className="text-xs font-bold text-fg">{bucket.labelKo}</p>
-                    <p className="text-[11px] leading-4 text-fg-2">
+                    <p className="text-[11px] leading-4 text-fg-2 tabular-nums">
                       {bucket.providersKo} · {bucket.expiryPolicyKo}
                     </p>
                   </div>

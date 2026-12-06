@@ -165,7 +165,9 @@ export function MotionInteractiveDirectorPanel(
     <details
       open={props.defaultOpen}
       data-testid="motion-interactive-director-details"
-      className="mx-auto mb-8 mt-4 max-w-[80rem] shrink-0 rounded-2xl border border-line bg-card px-4"
+      data-spectrum-domain="market"
+      data-ink="panel"
+      className="atelier-surface-card ink-frame mx-auto mb-8 mt-4 max-w-[80rem] shrink-0 rounded-2xl border border-line bg-card px-4"
     >
       <summary className="flex min-h-12 cursor-pointer flex-wrap items-center justify-between gap-2 py-3 text-sm font-semibold text-fg [word-break:keep-all]">
         <span>{pick("오디오 연출 · 다국어 더빙 · 독자 분기 워크벤치", "Audio Mood · Multilingual Dubbing · Branching Plot Workbench")}</span>
@@ -194,22 +196,40 @@ export function MotionInteractiveDirectorPanel(
         aria-label={pick("모션 웹툰 인터랙티브 연출 워크벤치", "Motion Webtoon Interactive Director Workbench")}
         className="space-y-4 pb-5 pt-2"
       >
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 className="text-base font-semibold text-fg [text-wrap:balance] [word-break:keep-all]">
-              {pick("씬 감정 오디오 · 다국어 더빙 · 분기 엔딩 설계", "Scene Audio Matching · Multilingual Dubbing · Branching Endings")}
-            </h2>
-            <p className="mt-1 text-xs text-fg-2 [word-break:keep-all]">
-              {isPreviewSeed
-                ? pick(
-                    "현재 회차에 컷이 없어 예시 대사 2컷으로 미리 분석해 보여드려요. 컷을 추가하면 즉시 실제 회차로 전환돼요.",
-                    "Showing 2 preview beats until you add cuts to this episode. Real cuts sync automatically.",
-                  )
-                : pick(
-                    "현재 회차의 컷 대사와 전환 리듬을 기준으로 오디오·더빙·독자 선택 루트를 즉시 계산해요.",
-                    "Audio moods, multilingual dubbing sheets, and reader routes update live from your cuts.",
-                  )}
-            </p>
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div className="flex min-w-0 flex-1 items-start gap-3.5">
+            <div
+              aria-hidden="true"
+              className="ink-cover ink-frame ink-sheen hidden aspect-[16/9] w-40 shrink-0 overflow-hidden rounded-xl border border-line bg-panel sm:block"
+            >
+              <img
+                src="/images/onboarding-character-stage.webp"
+                alt=""
+                width={160}
+                height={90}
+                decoding="async"
+                onError={(e) => {
+                  e.currentTarget.style.display = "none";
+                }}
+                className="h-full w-full object-cover"
+              />
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-base font-semibold text-fg [text-wrap:balance] [word-break:keep-all]">
+                {pick("씬 감정 오디오 · 다국어 더빙 · 분기 엔딩 설계", "Scene Audio Matching · Multilingual Dubbing · Branching Endings")}
+              </h2>
+              <p className="mt-1 text-xs text-fg-2 [word-break:keep-all]">
+                {isPreviewSeed
+                  ? pick(
+                      "현재 회차에 컷이 없어 예시 대사 2컷으로 미리 분석해 보여드려요. 컷을 추가하면 즉시 실제 회차로 전환돼요.",
+                      "Showing 2 preview beats until you add cuts to this episode. Real cuts sync automatically.",
+                    )
+                  : pick(
+                      "현재 회차의 컷 대사와 전환 리듬을 기준으로 오디오·더빙·독자 선택 루트를 즉시 계산해요.",
+                      "Audio moods, multilingual dubbing sheets, and reader routes update live from your cuts.",
+                    )}
+              </p>
+            </div>
           </div>
           <span
             data-testid="interactive-director-overage-badge"
@@ -223,7 +243,7 @@ export function MotionInteractiveDirectorPanel(
         <div
           role="tablist"
           aria-label={pick("인터랙티브 연출 기능 선택", "Interactive director modes")}
-          className="flex flex-wrap gap-2 rounded-xl border border-line bg-panel p-1.5"
+          className="fx-swipe-snap-rail max-w-full items-center gap-2 rounded-xl border border-line bg-panel p-1.5 pr-6"
         >
           {tabItems.map((tab) => {
             const selected = activeTab === tab.id;
@@ -239,8 +259,8 @@ export function MotionInteractiveDirectorPanel(
                 onClick={() => setActiveTab(tab.id)}
                 className={
                   selected
-                    ? `${INTERACTIVE_BTN_BASE} bg-accent text-on-accent shadow-xs`
-                    : `${INTERACTIVE_BTN_BASE} bg-transparent text-fg-2 hover:bg-raised hover:text-fg`
+                    ? `${INTERACTIVE_BTN_BASE} ink-domain-underline bg-card text-fg shadow-xs ring-1 ring-inset ring-line`
+                    : `${INTERACTIVE_BTN_BASE} ink-domain-underline bg-transparent text-fg-2 hover:bg-raised hover:text-fg`
                 }
               >
                 {tab.icon}
@@ -264,7 +284,11 @@ export function MotionInteractiveDirectorPanel(
             data-testid="director-tabpanel-audio"
             className="space-y-3"
           >
-            <div className="flex flex-wrap items-center gap-2" role="group" aria-label={pick("분석할 컷 선택", "Select cut to inspect")}>
+            <div
+              className="fx-swipe-snap-rail max-w-full items-center gap-2 pr-6"
+              role="group"
+              aria-label={pick("분석할 컷 선택", "Select cut to inspect")}
+            >
               {audioPlan.cuts.map((cutMatch, idx) => (
                 <button
                   key={cutMatch.cutId}
@@ -286,8 +310,8 @@ export function MotionInteractiveDirectorPanel(
               ))}
             </div>
 
-            <div className="grid gap-3 md:grid-cols-2">
-              <div className="rounded-xl border border-line bg-panel p-3.5">
+            <div className="grid gap-3 md:grid-cols-2" data-ink-stagger="panel">
+              <div className="atelier-surface-card ink-frame rounded-xl border border-line bg-card p-3.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-sm font-semibold text-fg [word-break:keep-all]">
                     {pick("매칭된 BGM 무드", "Matched BGM Mood")}
@@ -297,35 +321,35 @@ export function MotionInteractiveDirectorPanel(
                   </span>
                 </div>
                 <dl className="mt-3 grid grid-cols-2 gap-2 text-xs tabular-nums">
-                  <div className="rounded-lg bg-raised/65 p-2.5">
+                  <div className="rounded-lg border border-line/70 bg-panel p-2.5">
                     <dt className="text-fg-2">{pick("템포", "Tempo")}</dt>
                     <dd data-testid="audio-matched-bpm" className="mt-0.5 font-mono text-sm font-semibold text-fg">
                       {activeCutMatch.tempoBpm} BPM
                     </dd>
                   </div>
-                  <div className="rounded-lg bg-raised/65 p-2.5">
+                  <div className="rounded-lg border border-line/70 bg-panel p-2.5">
                     <dt className="text-fg-2">{pick("조성", "Key")}</dt>
                     <dd className="mt-0.5 font-mono text-sm font-semibold text-fg">{activeCutMatch.musicalKey}</dd>
                   </div>
-                  <div className="rounded-lg bg-raised/65 p-2.5">
+                  <div className="rounded-lg border border-line/70 bg-panel p-2.5">
                     <dt className="text-fg-2">{pick("크로스페이드", "Crossfade")}</dt>
                     <dd className="mt-0.5 font-mono text-sm font-semibold text-fg">{activeCutMatch.crossfadeSeconds}s</dd>
                   </div>
-                  <div className="rounded-lg bg-raised/65 p-2.5">
+                  <div className="rounded-lg border border-line/70 bg-panel p-2.5">
                     <dt className="text-fg-2">{pick("대사 덕킹", "Dialogue Ducking")}</dt>
                     <dd className="mt-0.5 font-mono text-sm font-semibold text-fg">{activeCutMatch.duckingDb} dB</dd>
                   </div>
                 </dl>
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {(isKo ? activeCutMatch.instrumentPaletteKo : activeCutMatch.instrumentPaletteEn).map((inst) => (
-                    <span key={inst} className="rounded-lg border border-line bg-card px-2.5 py-1 text-xs text-fg-2">
+                    <span key={inst} className="rounded-lg border border-line bg-panel px-2.5 py-1 text-xs text-fg-2">
                       {inst}
                     </span>
                   ))}
                 </div>
               </div>
 
-              <div className="rounded-xl border border-line bg-panel p-3.5">
+              <div className="atelier-surface-card ink-frame rounded-xl border border-line bg-card p-3.5">
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-sm font-semibold text-fg [word-break:keep-all]">
                     {pick("타이밍 SFX 큐", "Timed SFX Cues")}
@@ -347,7 +371,7 @@ export function MotionInteractiveDirectorPanel(
                       <li
                         key={cue.id}
                         data-testid={`audio-sfx-cue-${cue.kind}`}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-card px-3 py-2 text-xs"
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-panel px-3 py-2 text-xs"
                       >
                         <span className="font-semibold text-fg">
                           {pick(cue.labelKo, cue.labelEn)}

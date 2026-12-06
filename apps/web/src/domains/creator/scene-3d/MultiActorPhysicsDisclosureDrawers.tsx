@@ -97,7 +97,7 @@ export function MultiActorPhysicsDisclosureDrawers(
         </summary>
 
         <div className="grid grid-cols-1 gap-3 border-t border-line p-3 md:grid-cols-2">
-          <div className="flex flex-col gap-2 rounded-lg border border-line bg-card p-3">
+          <div className="atelier-surface-card flex flex-col gap-2 rounded-lg border border-line bg-card p-3">
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
@@ -171,7 +171,7 @@ export function MultiActorPhysicsDisclosureDrawers(
             ) : null}
           </div>
 
-          <div className="flex flex-col gap-2 rounded-lg border border-line bg-card p-3">
+          <div className="atelier-surface-card flex flex-col gap-2 rounded-lg border border-line bg-card p-3">
             <div className="flex flex-wrap items-center gap-2">
               <select
                 aria-label={pickLang("배치할 3D 소품 선택", "Select 3D prop")}
@@ -258,7 +258,7 @@ export function MultiActorPhysicsDisclosureDrawers(
         </summary>
 
         <div className="grid grid-cols-1 gap-3 border-t border-line p-3 md:grid-cols-2">
-          <div className="flex flex-col gap-2 rounded-lg border border-line bg-card p-3">
+          <div className="atelier-surface-card flex flex-col gap-2 rounded-lg border border-line bg-card p-3">
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <div className="flex flex-col gap-1 text-xs text-fg-2">
                 <div className="flex justify-between">
@@ -327,9 +327,9 @@ export function MultiActorPhysicsDisclosureDrawers(
             </pre>
           </div>
 
-          <div className="flex flex-col gap-2 rounded-lg border border-line bg-card p-3">
+          <div className="atelier-surface-card flex flex-col gap-2 rounded-lg border border-line bg-card p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div role="group" aria-label={pickLang("크로키 시간 선택", "Croquis interval")} className="flex flex-wrap gap-1.5">
+              <div role="group" aria-label={pickLang("크로키 시간 선택", "Croquis interval")} className="fx-swipe-snap-rail min-w-0 max-w-full items-center gap-1.5 pb-0.5 pr-6">
                 {CROQUIS_TIMER_PRESETS.map((preset) => (
                   <button
                     key={preset.id}
@@ -337,9 +337,9 @@ export function MultiActorPhysicsDisclosureDrawers(
                     data-testid={`croquis-preset-${preset.id}`}
                     aria-pressed={props.croquisPresetId === preset.id}
                     onClick={() => props.onSelectCroquisPreset(preset.id)}
-                    className={`min-h-11 rounded-lg border px-2.5 text-xs tabular-nums ${
+                    className={`min-h-11 shrink-0 rounded-lg border px-2.5 text-xs tabular-nums ${
                       props.croquisPresetId === preset.id
-                        ? "border-accent bg-accent-soft font-semibold text-accent"
+                        ? "!border-accent bg-accent-soft font-semibold text-accent"
                         : "border-line bg-panel text-fg-2 hover:text-fg"
                     } ${MOTION_PRESS}`}
                   >

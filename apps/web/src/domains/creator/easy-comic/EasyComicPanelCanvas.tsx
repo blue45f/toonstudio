@@ -16,6 +16,7 @@ import {
   computeSmartBubbleLayout,
   renderComicPanelSvg,
 } from "./easy-comic-director";
+import { getEasyComicVfxPreset } from "./easy-comic-vfx";
 
 export interface EasyComicPanelCanvasProps {
   readonly panels: readonly EasyComicPanel[];
@@ -117,6 +118,9 @@ export function EasyComicPanelCanvas({
       <div className={gridClass}>
         {panels.map((panel, index) => {
           const isSelected = index === selectedIndex;
+          const vfxId = panel.vfxId ?? "none";
+          const vfxIntensity = panel.vfxIntensity ?? 65;
+          const vfxPreset = getEasyComicVfxPreset(vfxId);
           const svgMarkup = renderComicPanelSvg(panel, characters, formatId, index + 1);
           const svgDataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgMarkup)}`;
           const bubbleLayout = computeSmartBubbleLayout(
@@ -131,9 +135,12 @@ export function EasyComicPanelCanvas({
               key={panel.id}
               data-testid={`easy-comic-panel-${index + 1}`}
               data-selected={isSelected ? "true" : "false"}
-              className={`group relative overflow-hidden rounded-xl border bg-card p-2 transition-colors duration-150 motion-reduce:transition-none ${
+              data-vfx-id={vfxId}
+              data-vfx-intensity={String(vfxIntensity)}
+              data-ink="panel"
+              className={`atelier-surface-card ink-frame group relative overflow-hidden rounded-xl border bg-card p-2 transition-[border-color,box-shadow] duration-150 motion-reduce:transition-none ${
                 isSelected
-                  ? "border-accent ring-2 ring-accent/35"
+                  ? "!border-accent ring-2 ring-accent/40"
                   : "border-line hover:border-line-strong"
               }`}
             >
@@ -151,9 +158,19 @@ export function EasyComicPanelCanvas({
                     {panel.caption || `장면 ${index + 1}`}
                   </span>
                 </button>
-                <span className="shrink-0 rounded-full bg-raised px-2 py-0.5 text-xs font-medium tabular-nums text-fg-2">
-                  {panel.sfxText ? panel.sfxText : panel.bgmMood.split(" ")[0]}
-                </span>
+                <div className="flex shrink-0 items-center gap-1">
+                  {vfxId !== "none" ? (
+                    <span
+                      data-testid={`easy-comic-panel-vfx-badge-${index + 1}`}
+                      className="rounded-full border border-accent/30 bg-accent-soft px-2 py-0.5 text-xs font-medium tabular-nums text-accent [word-break:keep-all]"
+                    >
+                      {`${vfxPreset.labelKo} ${vfxIntensity}%`}
+                    </span>
+                  ) : null}
+                  <span className="rounded-full bg-raised px-2 py-0.5 text-xs font-medium tabular-nums text-fg-2">
+                    {panel.sfxText ? panel.sfxText : panel.bgmMood.split(" ")[0]}
+                  </span>
+                </div>
               </div>
 
               <div className="relative overflow-hidden rounded-lg bg-canvas outline-1 -outline-offset-1 outline-line/50">
@@ -228,7 +245,7 @@ export function EasyComicPanelCanvas({
 
       {selectedPanel ? (
         <div
-          className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-card px-3 py-2"
+          className="atelier-surface-card mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-card px-3 py-2"
           aria-label="선택한 컷 말풍선 위치 빠른 조절"
         >
           <p className="text-xs leading-5 text-fg-2 [word-break:keep-all]">

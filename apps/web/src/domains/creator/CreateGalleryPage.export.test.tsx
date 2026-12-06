@@ -27,7 +27,7 @@ afterEach(() => {
 describe("CreateGalleryPage CSV & Share", () => {
   it("UTF-8 BOM과 수식 인젝션 방어를 포함해 갤러리 보기 조건 CSV를 생성한다", () => {
     expect(escapeCreateGalleryCsvCell("=GAL()")).toBe("'=GAL()");
-    const view = parseGalleryView(new URLSearchParams("tab=series&q=판타지"));
+    const view = parseGalleryView(new URLSearchParams("tab=series&tag=판타지"));
     const csv = buildCreateGalleryViewCsv(view);
     expect(csv.startsWith("\uFEFF")).toBe(true);
     expect(csv).toContain("항목,선택값");

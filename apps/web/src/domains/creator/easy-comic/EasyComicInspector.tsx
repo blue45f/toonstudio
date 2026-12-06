@@ -31,6 +31,11 @@ import {
   type EasyComicShotAngleId,
   type EasyComicSpeakerSlot,
 } from "./easy-comic-catalog";
+import {
+  EASY_COMIC_VFX_PRESETS,
+  getEasyComicVfxPreset,
+  type EasyComicVfxId,
+} from "./easy-comic-vfx";
 
 export interface EasyComicInspectorProps {
   readonly panel: EasyComicPanel;
@@ -77,6 +82,10 @@ export function EasyComicInspector({
   const customizingCharacter = characters.find((item) => item.id === customizingCharacterId)
     ?? characters[0];
 
+  const activeVfxId = panel.vfxId ?? "none";
+  const activeVfxIntensity = panel.vfxIntensity ?? 65;
+  const activeVfxPreset = getEasyComicVfxPreset(activeVfxId);
+
   const handleCopyPromptBundle = async () => {
     const serialized = promptBundle
       .map((item) => `[${item.shotSummary}] (${item.consistencyTag})\n${item.positivePrompt}`)
@@ -105,7 +114,7 @@ export function EasyComicInspector({
       </div>
 
       {/* 1. 대사 & 스마트 말풍선 + 원클릭 감정 자동 연출 */}
-      <section className="rounded-xl border border-line bg-card p-3" aria-labelledby="easy-bubble-heading">
+      <section className="atelier-surface-card ink-frame rounded-xl border border-line bg-card p-3" data-ink="panel" aria-labelledby="easy-bubble-heading">
         <div className="flex items-center justify-between gap-2">
           <h3 id="easy-bubble-heading" className="text-sm font-semibold text-fg [word-break:keep-all]">
             대사와 말풍선
@@ -152,7 +161,7 @@ export function EasyComicInspector({
 
         <div className="mt-2.5">
           <p className="text-xs font-medium text-fg-2">말풍선 모양 5종</p>
-          <div className="mt-1.5 flex flex-wrap gap-1.5" role="group" aria-label="말풍선 모양">
+          <div className="fx-swipe-snap-rail mt-1.5 min-w-0 max-w-full gap-1.5 pb-0.5 pr-6" role="group" aria-label="말풍선 모양">
             {EASY_COMIC_BUBBLE_STYLES.map((style) => {
               const active = panel.bubble.style === style.id;
               return (
@@ -161,7 +170,7 @@ export function EasyComicInspector({
                   type="button"
                   aria-pressed={active}
                   onClick={() => onUpdateBubble({ style: style.id as EasyComicBubbleStyleId })}
-                  className={`min-h-11 rounded-lg border px-2.5 text-xs font-medium transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none ${
+                  className={`min-h-11 shrink-0 rounded-lg border px-2.5 text-xs font-medium transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all] ${
                     active
                       ? "border-accent bg-accent/15 font-semibold text-accent"
                       : "border-line bg-panel text-fg-2 hover:border-line-strong hover:text-fg"
@@ -185,8 +194,82 @@ export function EasyComicInspector({
         </button>
       </section>
 
-      {/* 2. 배경 8종 */}
-      <section className="rounded-xl border border-line bg-card p-3" aria-labelledby="easy-bg-heading">
+      {/* 2. 실시간 장면 효과 (VFX) & 분위기 */}
+      <section
+        className="atelier-surface-card ink-frame rounded-xl border border-line bg-card p-3"
+        data-ink="panel"
+        data-testid="easy-comic-vfx-section"
+        aria-labelledby="easy-vfx-heading"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <h3 id="easy-vfx-heading" className="text-sm font-semibold text-fg [word-break:keep-all]">
+            실시간 장면 효과 (VFX)
+          </h3>
+          <span className="rounded-full bg-raised px-2 py-0.5 text-xs font-medium tabular-nums text-fg-2 [word-break:keep-all]">
+            {activeVfxId === "none" ? "기본" : `${activeVfxPreset.labelKo} ${activeVfxIntensity}%`}
+          </span>
+        </div>
+
+        <div className="mt-2 grid grid-cols-2 gap-1.5" role="group" aria-label="장면 효과 프리셋 6종">
+          {EASY_COMIC_VFX_PRESETS.map((preset) => {
+            const active = activeVfxId === preset.id;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                data-testid={`easy-comic-vfx-${preset.id}`}
+                aria-pressed={active}
+                onClick={() => {
+                  const nextId = preset.id as EasyComicVfxId;
+                  const nextIntensity = nextId === "none"
+                    ? (panel.vfxIntensity ?? 65)
+                    : (activeVfxId === "none" ? preset.defaultIntensity : activeVfxIntensity);
+                  onUpdatePanel({ vfxId: nextId, vfxIntensity: nextIntensity });
+                }}
+                className={`flex min-h-11 items-center justify-between gap-1.5 rounded-lg border px-2.5 py-1.5 text-left text-xs transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all] ${
+                  active
+                    ? "!border-accent bg-accent/15 font-semibold text-accent"
+                    : "border-line bg-panel font-medium text-fg-2 hover:border-line-strong hover:text-fg"
+                }`}
+              >
+                <span className="truncate">{preset.labelKo}</span>
+                <span className="shrink-0 rounded bg-canvas/60 px-1.5 py-0.5 text-xs text-fg-3">
+                  {preset.badgeKo}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="mt-2.5 flex flex-col gap-1">
+          <div className="flex items-center justify-between gap-2 text-xs text-fg-2">
+            <label htmlFor="easy-comic-vfx-intensity" className="font-medium [word-break:keep-all]">
+              효과 강도
+            </label>
+            <strong className="font-mono tabular-nums text-fg">
+              {`${activeVfxId === "none" ? 0 : activeVfxIntensity}%`}
+            </strong>
+          </div>
+          <input
+            id="easy-comic-vfx-intensity"
+            type="range"
+            data-testid="easy-comic-vfx-intensity-slider"
+            min={5}
+            max={100}
+            step={5}
+            disabled={activeVfxId === "none"}
+            value={activeVfxId === "none" ? 0 : activeVfxIntensity}
+            onChange={(event) => onUpdatePanel({ vfxIntensity: Number(event.target.value) })}
+            className="min-h-11 w-full accent-[var(--color-accent)] disabled:opacity-45"
+          />
+          <p className="text-xs leading-5 text-fg-3 [word-break:keep-all]">
+            {activeVfxPreset.accentHint}
+          </p>
+        </div>
+      </section>
+
+      {/* 3. 배경 8종 */}
+      <section className="atelier-surface-card ink-frame rounded-xl border border-line bg-card p-3" data-ink="panel" aria-labelledby="easy-bg-heading">
         <h3 id="easy-bg-heading" className="text-sm font-semibold text-fg [word-break:keep-all]">
           배경 장소 (8종)
         </h3>
@@ -217,8 +300,8 @@ export function EasyComicInspector({
         </div>
       </section>
 
-      {/* 3. 출연 캐릭터 · 표정 · 포즈 · 샷 앵글 */}
-      <section className="rounded-xl border border-line bg-card p-3" aria-labelledby="easy-cast-heading">
+      {/* 4. 출연 캐릭터 · 표정 · 포즈 · 샷 앵글 */}
+      <section className="atelier-surface-card ink-frame rounded-xl border border-line bg-card p-3" data-ink="panel" aria-labelledby="easy-cast-heading">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 id="easy-cast-heading" className="text-sm font-semibold text-fg [word-break:keep-all]">
             인물 · 표정 · 포즈 · 앵글

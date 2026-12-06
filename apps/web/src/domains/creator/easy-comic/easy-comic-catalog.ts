@@ -3,6 +3,10 @@
  * 표정 10종, 포즈 10종, 샷 앵글 4종, 한국형 웹툰 배경 8종, 말풍선·효과·SFX 정본.
  */
 
+import type { EasyComicVfxId } from "./easy-comic-vfx";
+
+export type { EasyComicVfxId };
+
 export type EasyComicFormatId =
   | "four-cut-grid"
   | "vertical-scroll"
@@ -115,6 +119,8 @@ export interface EasyComicPanel {
   readonly cast: readonly EasyComicCharacterSlot[];
   readonly bubble: EasyComicBubble;
   readonly effect: EasyComicEffectId;
+  readonly vfxId?: EasyComicVfxId;
+  readonly vfxIntensity?: number;
   readonly sfxText: string;
   readonly bgmMood: string;
   readonly emotion: EasyComicEmotionId;
