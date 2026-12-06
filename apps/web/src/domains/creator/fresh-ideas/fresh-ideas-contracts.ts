@@ -60,7 +60,9 @@ export type TargetChannelId =
   | "internal-1pager"
   | "podcast-sheet"
   | "community-debate"
-  | "default-dual-preview";
+  | "default-dual-preview"
+  | "frontend-product-spec"
+  | "web3d-blender-choreography";
 
 export interface FreshIdeasUserConfig {
   readonly schemaVersion: "2.0.0";

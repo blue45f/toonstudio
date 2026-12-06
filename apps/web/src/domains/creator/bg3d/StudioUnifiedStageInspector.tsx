@@ -612,6 +612,7 @@ export function StudioUnifiedStageInspector({
         {activeStage === "shot" ? (
           <StudioUnifiedStageShotSection
             h={h}
+            sceneCastModels={sceneCastModels}
             busy={busy}
             currentFov={currentFov}
             twoPointActive={twoPointActive}
@@ -626,6 +627,7 @@ export function StudioUnifiedStageInspector({
         {activeStage === "ink" ? (
           <StudioUnifiedStageInkSection
             h={h}
+            sceneCastModels={sceneCastModels}
             busy={busy}
             lineWidthPx={lineWidthPx}
             controlIdPrefix={controlIdPrefix}

@@ -487,20 +487,23 @@ export function calibratePersonalVoiceDraft(params: {
               excludedCliches: mergedExcludedCliches,
             };
 
+  let cleanedHeadline = baseHeadlineKo.replace(/!+/gu, "");
   let cleanedBody = baseBodyKo.replace(/!+/gu, ".");
   for (const cliche of voiceCard.excludedCliches) {
+    cleanedHeadline = cleanedHeadline.split(cliche).join("");
     cleanedBody = cleanedBody.split(cliche).join("");
   }
+  cleanedHeadline = cleanedHeadline.replace(/\s{2,}/gu, " ").trim() || baseHeadlineKo;
   cleanedBody = applyRegisterLock(cleanedBody.replace(/\s{2,}/gu, " ").trim(), voiceCard.register);
 
   const openerLine =
     voiceCard.presetId === "formal-partner"
-      ? `안녕하세요. ${baseHeadlineKo} 관련 핵심 검토 사항 공유드립니다.`
+      ? `안녕하세요. ${cleanedHeadline} 관련 핵심 검토 사항 공유드립니다.`
       : voiceCard.presetId === "warm-creator-note"
-        ? `이번 주 원고를 마감하면서 유독 다시 보게 된 장면이 있어요. ${baseHeadlineKo} 이야기예요.`
+        ? `이번 주 원고를 마감하면서 유독 다시 보게 된 장면이 있어요. ${cleanedHeadline} 이야기예요.`
         : voiceCard.presetId === "custom-sample"
-          ? applyRegisterLock(`${baseHeadlineKo}.`, voiceCard.register)
-          : `${baseHeadlineKo}.`;
+          ? applyRegisterLock(`${cleanedHeadline}.`, voiceCard.register)
+          : `${cleanedHeadline}.`;
 
   const closerLine =
     voiceCard.register === "hapsyo"

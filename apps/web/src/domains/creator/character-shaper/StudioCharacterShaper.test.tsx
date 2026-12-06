@@ -3,6 +3,10 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import {
+  loadCrossLabsMeasuredTelemetry,
+  resetCrossLabsMeasuredTelemetry,
+} from "./character-lab-fresh-ideas-telemetry";
 import { StudioCharacterShaper } from "./StudioCharacterShaper";
 
 import type { StudioVrmPoserProps } from "../vrm/StudioVrmPoserTypes";
@@ -36,6 +40,7 @@ vi.mock("../vrm/StudioVrmPoserDialog", () => ({
 afterEach(() => {
   cleanup();
   controllerCalls.length = 0;
+  resetCrossLabsMeasuredTelemetry();
 });
 
 function props(overrides: Partial<StudioVrmPoserProps> = {}): StudioVrmPoserProps {
@@ -61,6 +66,11 @@ describe("StudioCharacterShaper", () => {
     render(<StudioCharacterShaper {...props()} />);
     expect(screen.getByTestId("shaper-dialog")).toBeTruthy();
     expect(screen.queryByTestId("legacy-dialog")).toBeNull();
+    const measured = loadCrossLabsMeasuredTelemetry().characterLab;
+    expect(measured?.source).toBe("character-lab");
+    expect(measured?.shaderMode).toBe("toon");
+    expect(measured?.outlineWidthMm).toBe(2.3);
+    expect(measured?.turnaroundScore100).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "캐릭터 저작 도구" }));
     expect(screen.getByRole("dialog", { name: "캐릭터 품질 워크벤치" })).toBeTruthy();
   });

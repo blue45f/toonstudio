@@ -1,0 +1,28 @@
+/**
+ * 열린 Konva 2D 캔버스 문서와 지연 로드 확장 도구 패널을 잇는 초경량 React 컨텍스트.
+ *
+ * `import type`만 사용해 Studio 초기 정적 그래프(`studio-eager-graph`) 증가를 최소화한다.
+ */
+import { createContext, useContext } from "react";
+
+import type { PageState } from "../studio-page-state";
+
+export interface StudioLiveCanvasBridgeValue {
+  readonly projectId: string;
+  readonly documentTitleKo: string;
+  readonly pages: readonly PageState[];
+  readonly currentPageId: string;
+  readonly commitPages: (
+    nextPages: PageState[],
+    options?: { readonly bypassReviewLock?: boolean },
+  ) => boolean;
+  readonly setCurrentPageId?: (pageId: string) => void;
+}
+
+export const StudioLiveCanvasBridgeContext = createContext<StudioLiveCanvasBridgeValue | null>(
+  null,
+);
+
+export function useStudioLiveCanvasBridge(): StudioLiveCanvasBridgeValue | null {
+  return useContext(StudioLiveCanvasBridgeContext);
+}

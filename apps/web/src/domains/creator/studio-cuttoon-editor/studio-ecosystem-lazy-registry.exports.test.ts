@@ -17,7 +17,7 @@ import { executeLiveEngineSample } from "./studio-expanded-tool-engine-runner";
 // 패키지 루트를 불러왔다.
 
 describe("확장 생태계 지연 레지스트리 대표 내보내기", () => {
-  it("80개 항목 모두 대표 내보내기가 불러온 모듈에 함수로 있다", async () => {
+  it("81개 항목 모두 대표 내보내기가 불러온 모듈에 함수로 있다", async () => {
     const missing: string[] = [];
     for (const entry of STUDIO_ECOSYSTEM_LAZY_ENTRIES) {
       const mod = await loadEcosystemModule(entry.id);
@@ -27,14 +27,14 @@ describe("확장 생태계 지연 레지스트리 대표 내보내기", () => {
       }
       if (typeof mod[entry.primaryExportName] !== "function") missing.push(`${entry.id}: ${entry.primaryExportName}`);
     }
-    expect(STUDIO_ECOSYSTEM_LAZY_ENTRIES).toHaveLength(80);
+    expect(STUDIO_ECOSYSTEM_LAZY_ENTRIES).toHaveLength(81);
     expect(missing).toEqual([]);
   }, 60_000);
 
   it("modulePath는 동적 import 경로와 같다", () => {
     const source = readFileSync(resolve(__dirname, "./studio-ecosystem-lazy-registry.ts"), "utf8");
     const pairs = [...source.matchAll(/\n\s+"([^"]+)", "([A-Za-z0-9_]+)",\n\s+\(\) => import\("([^"]+)"\)\)/gu)];
-    expect(pairs).toHaveLength(80);
+    expect(pairs).toHaveLength(81);
     for (const [, modulePath, exportName, specifier] of pairs) expect(specifier, exportName).toBe(modulePath);
   });
 

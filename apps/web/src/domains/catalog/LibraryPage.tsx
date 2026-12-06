@@ -61,12 +61,12 @@ export function LibraryPage() {
           </h1>
           <div data-testid="library-quick-actions" className="flex flex-wrap items-center gap-2">
             <Link
-              href="/lists"
-              data-testid="library-public-lists-link"
+              href="/library?tab=collections"
+              data-testid="library-collections-link"
               className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg"
             >
               <ListChecks size={14} strokeWidth={1.6} aria-hidden="true" />
-              {bt("공개 추천 리스트", "Public lists")}
+              {bt("내 컬렉션", "My collections")}
             </Link>
             <Link
               href="/library?tab=diary"

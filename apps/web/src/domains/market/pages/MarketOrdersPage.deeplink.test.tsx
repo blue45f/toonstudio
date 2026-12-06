@@ -80,10 +80,21 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const originalClipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+
+function setClipboard(clipboard: Pick<Clipboard, "writeText"> | undefined) {
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: clipboard });
+}
+
+afterEach(() => {
+  if (originalClipboard) Object.defineProperty(navigator, "clipboard", originalClipboard);
+  else Reflect.deleteProperty(navigator, "clipboard");
+});
+
 describe("MarketOrdersPage URL deep-linking, amount sort, order ID copy & CSV export", () => {
   it("syncs sort/query params, copies order ID, and builds UTF-8 BOM order CSV", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.assign(navigator, { clipboard: { writeText } });
+    setClipboard({ writeText });
 
     render(
       <MemoryRouter initialEntries={["/market/orders"]}>
@@ -109,4 +120,14 @@ describe("MarketOrdersPage URL deep-linking, amount sort, order ID copy & CSV ex
     expect(csv.startsWith("\uFEFF")).toBe(true);
     expect(csv).toContain("ord-high,res-castle,대성당 3D 배경 팩,DONE,kakao_pay,29000,29000");
   });
+
+  it.each(["missing", "rejected"])("offers manual copy when clipboard is %s", async (mode) => {
+    setClipboard(mode === "missing" ? undefined : { writeText: vi.fn().mockRejectedValue(new Error("Denied")) });
+    render(<MemoryRouter initialEntries={["/market/orders"]}><MarketOrdersPage /></MemoryRouter>);
+    const button = await screen.findByTestId("market-order-copy-ord-high");
+    fireEvent.click(button);
+    expect(await screen.findByText("복사하지 못했어요. 위 주문번호를 직접 선택해 주세요.")).toBeTruthy();
+    expect(button.textContent).not.toContain("복사됨");
+  });
+
 });

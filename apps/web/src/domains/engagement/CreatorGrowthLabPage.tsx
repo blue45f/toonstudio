@@ -17,6 +17,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { buildGrowthExperimentsCsv } from "./creator-growth-csv";
+import { CreatorGrowthFiveLensPanel } from "./CreatorGrowthFiveLensPanel";
 import {
   assessGrowthExperiment,
   normalizedGrowthMetrics,
@@ -169,6 +170,7 @@ function ProjectGrowthDashboard({ experiments }: { readonly experiments: readonl
 
 function ExperimentCard({ experiment }: { readonly experiment: GrowthExperiment }) {
   const updateStatus = useEngagement((state) => state.updateGrowthExperimentStatus);
+  const applyHypothesisRemix = useEngagement((state) => state.applyGrowthExperimentHypothesisRemix);
   const recordMetric = useEngagement((state) => state.recordGrowthMetric);
   const deleteExperiment = useEngagement((state) => state.deleteGrowthExperiment);
   const assessment = useMemo(() => assessGrowthExperiment(experiment), [experiment]);
@@ -185,7 +187,7 @@ function ExperimentCard({ experiment }: { readonly experiment: GrowthExperiment 
             <span className="rounded-full border border-accent/25 bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent">{METRIC_LABELS[experiment.primaryMetric]}</span>
           </div>
           <h2 className="mt-3 text-xl font-bold text-fg">{experiment.name}</h2>
-          {experiment.hypothesis ? <p className="mt-1 text-sm leading-6 text-fg-2">{experiment.hypothesis}</p> : null}
+          {experiment.hypothesis ? <p className="mt-1 whitespace-pre-line text-sm leading-6 text-fg-2 [word-break:keep-all]">{experiment.hypothesis}</p> : null}
         </div>
         <div className="flex flex-wrap gap-2">
           {experiment.status !== "running" ? (
@@ -228,6 +230,14 @@ function ExperimentCard({ experiment }: { readonly experiment: GrowthExperiment 
                 <h3 className="font-bold text-fg">{result.label}</h3>
                 <span className="text-xs text-fg-3">노출 {result.sample.toLocaleString("ko-KR")}</span>
               </div>
+              {variant.note ? (
+                <p
+                  data-testid={`growth-variant-note-${variant.id}`}
+                  className="mt-1.5 text-xs leading-5 text-fg-2 [word-break:keep-all]"
+                >
+                  {variant.note}
+                </p>
+              ) : null}
               <dl className="mt-4 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
                 <div className="rounded-xl bg-card p-3"><dt className="text-fg-3">열기율</dt><dd className="mt-1 font-bold text-fg">{percent(result.openRate)}</dd></div>
                 <div className="rounded-xl bg-card p-3"><dt className="text-fg-3">시작률</dt><dd className="mt-1 font-bold text-fg">{percent(result.startRate)}</dd></div>
@@ -255,6 +265,19 @@ function ExperimentCard({ experiment }: { readonly experiment: GrowthExperiment 
 
       <div className="mt-4">
         <AudienceFunnel experiment={experiment} />
+      </div>
+
+      <div className="mt-4">
+        <CreatorGrowthFiveLensPanel
+          experiment={experiment}
+          onApplyHypothesis={(payload) =>
+            applyHypothesisRemix(experiment.id, {
+              hypothesis: payload.hypothesis,
+              variantId: payload.variantId,
+              variantNote: payload.variantNote,
+            })
+          }
+        />
       </div>
     </article>
   );

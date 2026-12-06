@@ -61,12 +61,12 @@ describe("LibraryPage 공개 추천 리스트·감상 일기 건수 배지·서�
       </MemoryRouter>,
     );
 
-    const listsLink = screen.getByTestId("library-public-lists-link");
+    const listsLink = screen.getByTestId("library-collections-link");
     const diaryLink = screen.getByTestId("library-quick-diary-link");
     const copyBtn = screen.getByTestId("library-copy-tab-link");
 
     expect(listsLink.className).toContain("min-h-11");
-    expect(listsLink.getAttribute("href")).toBe("/lists");
+    expect(listsLink.getAttribute("href")).toBe("/library?tab=collections");
     expect(diaryLink.className).toContain("min-h-11");
     expect(diaryLink.getAttribute("href")).toBe("/library?tab=diary");
     expect(diaryLink.textContent).toContain("2");

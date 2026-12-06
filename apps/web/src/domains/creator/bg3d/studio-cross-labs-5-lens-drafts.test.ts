@@ -33,6 +33,10 @@ describe("studio-cross-labs-5-lens-drafts", () => {
     expect(report.remixes.map((remix) => remix.id)).toEqual(drafts.map((draft) => draft.id));
 
     for (const draft of drafts) {
+      expect(draft.badgeKo).not.toMatch(/[🔥📖📊✅🎯💡]/u);
+      expect(draft.headlineKo).not.toMatch(/Blender 5\.2|18ms|170개/u);
+      expect(draft.bodyParagraphsKo.join(" ")).not.toMatch(/Blender 5\.2|18ms|170개/u);
+      expect(draft.keyTakeawayKo).not.toMatch(/Blender 5\.2|18ms|170개/u);
       expect(draft.headlineKo.length).toBeGreaterThan(15);
       expect(draft.bodyParagraphsKo.length).toBeGreaterThanOrEqual(2);
       expect(draft.keyTakeawayKo.length).toBeGreaterThan(10);

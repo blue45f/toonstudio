@@ -40,7 +40,13 @@ import { QUICK_CAMERA_ANGLES, type StudioUnifiedStageHostLike } from "./studio-u
 
 import type { Bg3dWallCutawayConfig } from "./studio-bg3d-wall-cutaway-runtime";
 
+import { StageDialogueAxisGuard } from "./StageDialogueAxisGuard";
+import { suggestScrollBalloonOrder } from "./studio-stage-continuity";
+
+type StageCastModels = NonNullable<StudioUnifiedStageHostLike["customModels"]>;
+
 interface StageCameraSectionProps {
+  readonly sceneCastModels: StageCastModels;
   readonly h: StudioUnifiedStageHostLike;
   readonly busy: boolean;
   readonly currentFov: number;
@@ -54,6 +60,7 @@ interface StageCameraSectionProps {
 /** 통합 3D 스테이지 3단계: 카메라·35mm 단렌즈·만화 컷 구도 감독·분위기 조명 섹션. */
 export function StudioUnifiedStageShotSection({
   h,
+  sceneCastModels,
   busy,
   currentFov,
   twoPointActive,
@@ -73,6 +80,14 @@ export function StudioUnifiedStageShotSection({
     () => verticalFovDegToFocalLengthMm(currentFov),
     [currentFov],
   );
+
+  const dialogueActors = [
+    ...sceneCastModels.map((model) => ({ id: `model:${model.id}`, position: model.position, height: (model.scale?.[1] ?? 1) * 1.7 })),
+    ...(h.sharedCharacters ?? []).map((actor) => ({ id: `shared:${actor.elementId}`, position: actor.stageTransform?.position, height: 1.7 })),
+  ].filter((actor) => actor.position !== undefined)
+    .sort((a, b) => a.id.localeCompare(b.id));
+  const [actorA, actorB] = dialogueActors;
+  const cameraPosition = h.sceneBaseDocument?.camera?.position;
 
   const applyGazeToSelectedActor = (mode: "camera" | "partner") => {
     const selected = h.selectedCustomModel;
@@ -194,6 +209,17 @@ export function StudioUnifiedStageShotSection({
             {bt("상대 인물 바라보기", "Look at Partner")}
           </button>
         </div>
+        {actorA?.position && actorB?.position && cameraPosition ? (
+          <StageDialogueAxisGuard
+            key={JSON.stringify([h.cutWorkId, h.cutDocumentKey, actorA.id, actorB.id])}
+            actorAWorld={actorA.position}
+            actorBWorld={actorB.position}
+            actorAHeightMeters={actorA.height}
+            actorBHeightMeters={actorB.height}
+            cameraPosition={cameraPosition}
+            busy={busy}
+          />
+        ) : null}
       </section>
 
       <section className="px-3.5 py-3.5" aria-labelledby="unified-stage-lens-heading">
@@ -407,6 +433,7 @@ export function StudioUnifiedStageShotSection({
 }
 
 interface StageInkSectionProps {
+  readonly sceneCastModels: StageCastModels;
   readonly h: StudioUnifiedStageHostLike;
   readonly busy: boolean;
   readonly lineWidthPx: number;
@@ -417,6 +444,7 @@ interface StageInkSectionProps {
 /** 통합 3D 스테이지 4단계: 실시간 선화·광학 초점 연동 펜 두께·만화 감정 기호·원고 굽기 섹션. */
 export function StudioUnifiedStageInkSection({
   h,
+  sceneCastModels,
   busy,
   lineWidthPx,
   controlIdPrefix,
@@ -441,7 +469,7 @@ export function StudioUnifiedStageInkSection({
   }, [h.sceneBaseDocument?.camera]);
 
   const projectedOverlays = useMemo(() => {
-    const customActors = (h.customModels ?? []).map((m) => ({
+    const customActors = sceneCastModels.map((m) => ({
       id: m.id,
       basePositionMeters: m.position ?? ([0, 0, 0] as const),
     }));
@@ -458,14 +486,14 @@ export function StudioUnifiedStageInkSection({
           readonly fovDegrees?: number;
         }
       | undefined;
-    return projectComicOverlayAnchorsToNormalizedCut({
+    return suggestScrollBalloonOrder(projectComicOverlayAnchorsToNormalizedCut({
       actors,
       cameraPosition: cam?.position ?? [0, 1.55, 3.2],
       cameraTarget: cam?.target ?? [0, 1.25, 0],
       verticalFovDeg: cam?.fovDegrees ?? 42,
       emotionSymbolId,
-    });
-  }, [emotionSymbolId, h.customModels, h.sceneBaseDocument?.camera, h.sharedCharacters]);
+    }));
+  }, [emotionSymbolId, sceneCastModels, h.sceneBaseDocument?.camera, h.sharedCharacters]);
 
   const handleSelectEmotionSymbol = (symbolId: ComicEmotionSymbolId, recommendedExpressionId: string) => {
     setEmotionSymbolId(symbolId);
@@ -617,9 +645,9 @@ export function StudioUnifiedStageInkSection({
             data-testid="unified-comic-balloon-readout"
             className="mt-2.5 space-y-1 text-xs tabular-nums text-fg-3"
           >
-            {projectedOverlays.slice(0, 2).map((ov, index) => (
+            {projectedOverlays.slice(0, 2).map((ov) => (
               <p key={ov.actorId}>
-                {bt(`인물 ${index + 1} 말풍선 추천:`, `Actor ${index + 1} balloon:`)} (
+                {bt(`말풍선 순서 ${ov.readingOrder} 추천:`, `Suggested balloon ${ov.readingOrder}:`)} (
                 {Math.round(ov.balloonCenterUV[0] * 100)}%, {Math.round(ov.balloonCenterUV[1] * 100)}%) →{" "}
                 {bt("꼬리", "tail")} ({Math.round(ov.balloonTailUV[0] * 100)}%,{" "}
                 {Math.round(ov.balloonTailUV[1] * 100)}%)

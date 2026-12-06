@@ -28,6 +28,7 @@ import { StudioHybridDccRouteColdEntryCover } from "./StudioHybridDccRouteColdEn
 import { StudioCuttoonEditorHosts } from "./StudioCuttoonEditorHosts";
 import { StudioCuttoonEditorWorkspace } from "./StudioCuttoonEditorWorkspace";
 import { StudioDocumentGuideContext, useStudioDocumentGuideControl } from "../reader-preview/StudioDocumentGuideContext";
+import { StudioLiveCanvasBridgeContext } from "./studio-live-canvas-bridge-context";
 import { StudioDrawingClarityProvider } from "./StudioDrawingClarity";
 import { useStudioDrawingClarity } from "./StudioDrawingClarityContext";
 import { StudioScopedWriteTargetPicker } from "./StudioScopedWriteTargetPicker";
@@ -66,9 +67,21 @@ export type { StudioCuttoonEditorViewSession };
 export function StudioCuttoonEditorView(s: StudioCuttoonEditorViewSession) {
   const drawingPresentation = useStudioDrawingPresentation();
   const documentGuide = useStudioDocumentGuideControl(JSON.stringify([s.currentWorkspaceOwnerScope, s.location.pathname, s.workId, s.remixId]));
+  const liveCanvasBridge = {
+    projectId: s.effectiveWorkId ?? s.workId ?? "active-studio-workspace",
+    documentTitleKo: s.title?.trim() || "현재 열린 원고",
+    pages: s.pages,
+    currentPageId: s.currentPageId,
+    commitPages: s.studioCanvasViewportHandlers.commitPages,
+    setCurrentPageId: (pageId: string) => {
+      s.setCurrentPageId(pageId);
+    },
+  };
   return (
     <StudioDocumentGuideContext.Provider value={documentGuide}>
-      <StudioDrawingClarityProvider session={s} presentation={drawingPresentation}><StudioCuttoonEditorViewContent {...s} /></StudioDrawingClarityProvider>
+      <StudioLiveCanvasBridgeContext.Provider value={liveCanvasBridge}>
+        <StudioDrawingClarityProvider session={s} presentation={drawingPresentation}><StudioCuttoonEditorViewContent {...s} /></StudioDrawingClarityProvider>
+      </StudioLiveCanvasBridgeContext.Provider>
     </StudioDocumentGuideContext.Provider>
   );
 }

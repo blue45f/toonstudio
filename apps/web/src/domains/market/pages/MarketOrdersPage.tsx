@@ -18,6 +18,8 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
+import { copyText } from "@/shared/lib/copy-text";
+
 import { getCommerceConfig, listMyCommerceOrders, type CommerceConfigResponse } from "../commerce-api";
 import { MarketNavHeader } from "../components/MarketNavHeader";
 import { formatMarketDateTime } from "../models/market-kind";
@@ -111,6 +113,7 @@ export function MarketOrdersPage() {
 
   const [orderState, setOrderState] = useState<MarketOrdersState>(EMPTY_ORDERS_STATE);
   const [copiedOrderId, setCopiedOrderId] = useState<string | null>(null);
+  const [failedOrderCopyId, setFailedOrderCopyId] = useState<string | null>(null);
   const requestGenerationRef = useRef(0);
   const { orders, config, loading, error } = orderState.ownerId === userId
     ? orderState
@@ -236,12 +239,11 @@ export function MarketOrdersPage() {
   }, [filterGroup, normalizedQuery, orders, sortMode]);
 
   const handleCopyOrderId = async (orderId: string) => {
-    try {
-      await navigator.clipboard?.writeText(orderId);
-      setCopiedOrderId(orderId);
+    const copied = await copyText(orderId);
+    setCopiedOrderId(copied ? orderId : null);
+    setFailedOrderCopyId(copied ? null : orderId);
+    if (copied) {
       window.setTimeout(() => setCopiedOrderId((cur) => (cur === orderId ? null : cur)), 1800);
-    } catch {
-      setCopiedOrderId(null);
     }
   };
 
@@ -595,6 +597,11 @@ export function MarketOrdersPage() {
                             {isCopied ? <Check className="size-3 text-good" aria-hidden="true" /> : <Copy className="size-3" aria-hidden="true" />}
                             {isCopied ? t("복사됨", "Copied") : t("번호 복사", "Copy ID")}
                           </button>
+                          {failedOrderCopyId === order.orderId ? (
+                            <span role="status" className="text-xs text-fg-2">
+                              {t("복사하지 못했어요. 위 주문번호를 직접 선택해 주세요.", "Could not copy. Select the order ID above instead.")}
+                            </span>
+                          ) : null}
                           {order.providerMode !== "live" ? (
                             <span className="rounded bg-raised px-1.5 py-0.5 text-xs font-semibold uppercase text-fg-3">
                               {order.providerMode}

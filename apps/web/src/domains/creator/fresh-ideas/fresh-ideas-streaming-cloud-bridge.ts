@@ -9,6 +9,7 @@ import {
   localizeKoreanEditorialCopy,
   type ExpandedChannelDraftV2,
 } from "./fresh-ideas-channels-localization";
+import type { HeadlineVariantKey } from "./fresh-ideas-channel-export-pack";
 import type { KoreanSpeechRegister, TargetChannelId } from "./fresh-ideas-contracts";
 import type { FreshIdeaLensCardV2 } from "./fresh-ideas-lenses-engine";
 
@@ -28,6 +29,7 @@ export interface FreshIdeasStreamRequest {
   readonly registerOverride?: KoreanSpeechRegister;
   readonly bridgeForeignSourceToKorea?: boolean;
   readonly extraBannedPhrases?: readonly string[];
+  readonly selectedHeadlineKey?: HeadlineVariantKey;
   readonly cloudEndpointUrl?: string;
   readonly signal?: AbortSignal;
   readonly chunkDelayMs?: number;
@@ -87,8 +89,11 @@ export async function* streamFreshIdeasRemixDraft(
   const draft = expandLensToChannelDraft(request.lens, request.channelId, {
     registerOverride: request.registerOverride,
     bridgeForeignSourceToKorea: request.bridgeForeignSourceToKorea,
+    extraBannedPhrases: request.extraBannedPhrases,
   });
   const register = draft.register;
+  const selectedHeadlineKey: HeadlineVariantKey = request.selectedHeadlineKey ?? "directThesisKo";
+  const selectedHeadlineKo = draft.headlineVariants[selectedHeadlineKey];
   let accumulated = "";
   let chunkCount = 0;
 
@@ -114,7 +119,9 @@ export async function* streamFreshIdeasRemixDraft(
           channelId: request.channelId,
           register,
           bridgeForeignSourceToKorea: Boolean(request.bridgeForeignSourceToKorea),
-          headlineKo: request.lens.headlineKo,
+          extraBannedPhrases: request.extraBannedPhrases ?? [],
+          selectedHeadlineKey,
+          headlineKo: selectedHeadlineKo,
           angleKo: request.lens.angleKo,
         }),
         signal: request.signal,
@@ -176,7 +183,7 @@ export async function* streamFreshIdeasRemixDraft(
   }
 
   const stages: readonly { readonly stage: StreamStageId; readonly text: string; readonly pct: number }[] = [
-    { stage: "hook", text: `[제목] ${draft.headlineVariants.directThesisKo}`, pct: 25 },
+    { stage: "hook", text: `[제목] ${selectedHeadlineKo}`, pct: 25 },
     { stage: "body", text: draft.bodySectionsKo.join("\n\n"), pct: 65 },
     { stage: "objection", text: `[예상 반박 대응] ${draft.preemptiveObjectionKo}`, pct: 85 },
     { stage: "cta", text: `[마무리 제안] ${draft.closingCtaKo}`, pct: 100 },

@@ -272,33 +272,33 @@ export function generateBlenderWebtoonFreshIdeasRemix(
   });
   const weeklyEpisodeRoi = evaluateWeeklyEpisodeTeamRoi(cycleTimeBenchmark, input.weeklyRoiInput);
 
-  const headerKo = `💡 Remix: ${lightingPreset.nameKo} × ${weaponPreset.nameKo} 웹툰 3D 연출 · Sources used: ToonStudio Blender 5.3 Engine & Verify AI`;
+  const headerKo = `Remix: ${lightingPreset.nameKo} × ${weaponPreset.nameKo} 웹툰 3D 연출 · Sources used: ToonStudio Blender 5.3 Engine & Verify AI`;
 
   const remixes: readonly FreshIdeaLensRemix[] = Object.freeze([
     {
       id: "contrarian-take",
-      badgeKo: "1. 🔥 CONTRARIAN TAKE",
+      badgeKo: "1. CONTRARIAN TAKE",
       lensTitle: "스튜디오에 필요한 건 더 많은 슬라이더가 아니라, 잘못된 선굵기·조명 조합을 막는 장르 락인 가드예요.",
       pitchKo: `${lightingPreset.nameKo}에서 비파괴 마감·장르 락인 가드와 ${lightingEval.contrastRatio}:1 대비율로 작화 통일성을 유지하는 연출`,
       angleKo: `세부 파라미터가 늘어날수록 담당자마다 선 두께와 색온도가 달라져 검수 병목이 생겨요. ${freestylePreset.nameKo}(Crease ${freestylePreset.creaseAngleDeg}°)와 역광 림(${lightingEval.combinedRimIntensity})을 장르 락인 세트로 고정해야 ${monsterPreset.nameKo}과 2D 인물 작화가 한 화면에서 자연스럽게 어우러져요.`,
     },
     {
       id: "personal-story-hook",
-      badgeKo: "2. 📖 PERSONAL STORY HOOK",
+      badgeKo: "2. PERSONAL STORY HOOK",
       lensTitle: `한 회차 안 던전 귀환(${weaponPreset.bladeCount}자루 어검)에서 황궁 연회장으로 넘어갈 때 화풍 단절을 끝낸 원클릭 브리지`,
       pitchKo: "복합 장르 회차에서 수작업 재세팅을 없애고 컷 간 비례와 연출 톤을 이은 전환점",
       angleKo: `(1) Setup: 전반부 ${weaponPreset.nameKo}·${crowdPreset.nameKo} 전투 직후 후반부 연회 씬으로 전환하다 화풍 이질감 발생 → (2) Friction: 광각·먹선 세팅을 수동으로 다시 맞추느라 마감 지연 → (3) Lesson: 2.4m 공통 개구부 브리지 소재(V18)과 ${shaderPreset.nameKo}(${shaderPreset.colorRampStops.length}단 램프, Disp +${shaderEval.dispersionRgbShift[2]}) 원클릭 전환으로 ${cycleTimeBenchmark.automatedPipelineRetouchMinutes}분 만에 원고를 완성.`,
     },
     {
       id: "data-evidence-angle",
-      badgeKo: "3. 📊 DATA / EVIDENCE ANGLE",
+      badgeKo: "3. DATA / EVIDENCE ANGLE",
       lensTitle: `주간 ${weeklyEpisodeRoi.weeklyTotalCuts}컷 연재 팀 기준 주당 ${weeklyEpisodeRoi.totalWeeklyHoursSaved}시간(${weeklyEpisodeRoi.equivalentWorkdaysSaved}인일) 절감 및 VRAM ${crowdEval.vramReductionPercent}% 압축`,
       pitchKo: "컷당 리터칭·콘티 재렌더링 리드타임과 주간 팀 ROI로 검증하는 3D 파이프라인 효율",
       angleKo: `3D 활용 비중 ${weeklyEpisodeRoi.bg3dAdoptionRatioPct}%(${weeklyEpisodeRoi.weekly3dCutCount}컷)와 회차당 콘티 수정 ${weeklyEpisodeRoi.avgStoryboardRevisionsPerEpisode}회를 대입하면 리터칭에서 ${weeklyEpisodeRoi.weeklyRetouchHoursSaved}시간, 콘티 재렌더링에서 ${weeklyEpisodeRoi.weeklyRevisionHoursSaved}시간을 아껴 매주 ${weeklyEpisodeRoi.totalWeeklyHoursSaved}시간을 확보해요. 군단 역시 ${(crowdEval.instancedEffectiveTriangles).toLocaleString("ko-KR")} 삼각형 3단 LOD로 60fps 뷰포트를 유지해요.`,
     },
     {
       id: "practical-playbook",
-      badgeKo: "4. ✅ PRACTICAL PLAYBOOK",
+      badgeKo: "4. PRACTICAL PLAYBOOK",
       lensTitle: "연재 팀 작화 가이드를 코드로 고정하는 에피소드 룩데브 표준화 4단계 체크리스트",
       pitchKo: "신규 배경·선화 담당자도 첫날부터 동일한 원고 품질을 내는 Blender 5.3 × Verify AI 체크리스트",
       angleKo: "장르 락인·CC0 수밀 키트·주간 ROI 점검·Verify AI 하드 게이트를 순서대로 잠그는 4단계 운영 가이드예요:",
@@ -311,7 +311,7 @@ export function generateBlenderWebtoonFreshIdeasRemix(
     },
     {
       id: "what-they-missed",
-      badgeKo: "5. 🎯 WHAT THEY MISSED",
+      badgeKo: "5. WHAT THEY MISSED",
       lensTitle: "멀티 프로젝트 작업 환경에서는 3D 렌더링 품질만큼이나 라이브 블렌더 씬 격리(Scene Isolation)가 중요해요.",
       pitchKo: "단일 블렌더 세션에서 타 프로젝트 씬 덮어쓰기를 원천 차단하는 SHA-256 씬 격리 가드",
       angleKo: `여러 프로젝트를 한 워크스테이션에서 동시에 다룰 때 자동화 스크립트가 기본 씬을 덮어쓰면 작업물이 유실돼요. ToonStudio는 에피소드 전용 격리 씬과 SHA-256 지문 대조 가드, 그리고 follow-3d Linked Ink 보존으로 씬 오염과 2D 가필 증발을 동시에 막아요.`,

@@ -21,9 +21,12 @@ import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSe
 
 const PoserCutHandoff = lazy(() => import("./StudioPoserCutHandoffHost").then(({ StudioPoserCutHandoffHost: defaultExport }) => ({ default: defaultExport })));
 const TemplateHandoff = lazy(() => import("./StudioTemplateHandoffHost").then(({ StudioTemplateHandoffHost: defaultExport }) => ({ default: defaultExport })));
+const FreshIdeasToolHost = lazy(() => import("./StudioFreshIdeasToolHost").then(({ StudioFreshIdeasToolHost: defaultExport }) => ({ default: defaultExport })));
 
 export function StudioCuttoonEditorHosts(s: StudioCuttoonEditorViewSession) {
-  const poserCut = new URLSearchParams(useLocation().search).get(POSER_CUT_QUERY);
+  const locationSearchParams = new URLSearchParams(useLocation().search);
+  const poserCut = locationSearchParams.get(POSER_CUT_QUERY);
+  const requestedFreshIdeasTool = locationSearchParams.get("tool") === "fresh-ideas";
   const {
     brushPackImportInputRef,
     brushPackImporting,
@@ -95,6 +98,17 @@ export function StudioCuttoonEditorHosts(s: StudioCuttoonEditorViewSession) {
       openAssistant={() => setMenu("aiAssist")}
     />
     <Suspense fallback={null}><TemplateHandoff /></Suspense>
+    {requestedFreshIdeasTool ? (
+      <Suspense fallback={null}>
+        <FreshIdeasToolHost
+          projectId={s.effectiveWorkId ?? s.workId ?? undefined}
+          documentTitleKo={s.title}
+          pages={s.pages}
+          currentPageId={s.currentPageId}
+          commitPages={s.studioCanvasViewportHandlers.commitPages}
+        />
+      </Suspense>
+    ) : null}
     {pagesHistoryDurabilityStatus.state === "memory-only" ? (
       <div
         data-studio-pages-history-durability="memory-only"

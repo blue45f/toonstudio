@@ -464,7 +464,7 @@ function EpisodeSynopsisSurface({
         {freshIdeasMounted ? (
           <div className="mt-3 border-t border-line pt-3">
             <Suspense fallback={<PlanningBoardSkeleton />}>
-              <LazyStudioFreshIdeasWorkbenchCard sourceTitle={freshIdeasContext.sourceTitle} sourceSummaryKo={freshIdeasContext.sourceSummaryKo} sourceMetricsSummaryKo={freshIdeasContext.sourceMetricsSummaryKo} episodeTelemetrySource={liveTelemetry.telemetrySource} reviewFeedback={liveTelemetry.reviewFeedback} onExportStorySeed={(payload) => { setSeedAppliedBannerKo(null); setStorySeedNotice(payload); }} onCreateStoryboardSeedPacket={(packet) => { setSeedAppliedBannerKo(null); setStoryboardPacketNotice(packet); }} />
+              <LazyStudioFreshIdeasWorkbenchCard targetWorkId={projectId} sourceTitle={freshIdeasContext.sourceTitle} sourceSummaryKo={freshIdeasContext.sourceSummaryKo} sourceMetricsSummaryKo={freshIdeasContext.sourceMetricsSummaryKo} episodeTelemetrySource={liveTelemetry.telemetrySource} reviewFeedback={liveTelemetry.reviewFeedback} onExportStorySeed={(payload) => { setSeedAppliedBannerKo(null); setStorySeedNotice(payload); }} onCreateStoryboardSeedPacket={(packet) => { setSeedAppliedBannerKo(null); setStoryboardPacketNotice(packet); }} />
             </Suspense>
           </div>
         ) : null}

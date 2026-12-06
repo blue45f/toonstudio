@@ -1,11 +1,4 @@
-/**
- * 대본(`[컷 N]` 마커 파싱) -> 컷·말풍선·대사 양방향 시드 + 전 페이지 검색·치환 헬퍼.
- *
- * Plotr의 대본->글콘티 분할·대사 양방향 동기화와 스토리 에디터의 전 페이지 검색·치환,
- * 시간차 호흡(`//`) `double` 이중 로브 말풍선 자동 시드, 그리고 Konva 2D 뷰포트 말풍선
- * 단일·합창 다중 꼬리 자동 스냅 기하(`tailDirection`/`extraTails`/`tailAnchorPoint`)를
- * 단일 순수 모듈(DOM/Konva 무의존)로 제공한다.
- */
+/** 대본의 컷·말풍선 자동 시드 및 캔버스와의 양방향 동기화. */
 import {
   mergeConsecutiveSpeakerBubblesInPages,
   splitPacedDialogueBeats,
@@ -32,6 +25,9 @@ import {
   type DialogueReplaceOptions,
   type DialogueReplacePlan,
 } from "./studio-dialogue-batch";
+
+import { applyScriptCutSfx } from "./studio-script-cut-sfx";
+import type { TextPathConfig, TextPathShape } from "./studio-text-path";
 
 export type ScriptDialogueKind = "speech" | "thought" | "shout" | "narration" | "sfx";
 
@@ -69,6 +65,7 @@ export interface ScriptPanelSeedBinding {
     readonly speaker: string | null;
     readonly kind: ScriptDialogueKind;
     readonly seededVariant?: string;
+    readonly seededTextPath?: TextPathConfig;
     readonly seededText: string;
     readonly seededX: number;
     readonly seededY: number;
@@ -88,6 +85,8 @@ export interface SeedPanelsFromScriptOptions {
   readonly sideMarginPx?: number;
   readonly speakerAnchorPresetByCut?: Readonly<Record<number, SpeakerAnchorPreset>>;
   readonly autoMergeDoubleLobe?: boolean;
+  readonly sfxPresetByCut?: Readonly<Record<number, string>>;
+  readonly sfxShapeByCut?: Readonly<Record<number, TextPathShape>>;
 }
 
 export interface SeededScriptCanvasResult {
@@ -300,6 +299,7 @@ export function seedPanelsFromScript(
         speaker: string | null;
         kind: ScriptDialogueKind;
         seededVariant?: string;
+        seededTextPath?: TextPathConfig;
         seededText: string;
         seededX: number;
         seededY: number;
@@ -464,6 +464,7 @@ export function seedPanelsFromScript(
         totalDialogueCount += 1;
       });
 
+      applyScriptCutSfx(cut, frameElementId, { x: sideMarginPx, y: cursorY, width: panelWidth, height: panelHeight }, options, elements, dialogueBindings);
       bindings.push({ cutNumber: cut.cutNumber, pageId, frameElementId, dialogueBindings });
       cursorY += panelHeight + gutterPx;
     }
@@ -550,6 +551,7 @@ export function syncCanvasDialoguesBackToScript(
 }
 
 interface PreservedCanvasBubbleOverride {
+  readonly textPath?: TextPathConfig;
   readonly variant?: string;
   readonly text?: string;
   readonly x?: number;
@@ -610,8 +612,11 @@ export function reconcileScriptWithCanvasEdits(
         (live.extraTails?.length ?? 0) !== (dialogue.seededExtraTailCount ?? 0) ||
         live.tailAnchorId !== undefined;
 
-      if (variantChanged || textChanged || posChanged || tailChanged) {
+      const pathChanged = dialogue.kind === "sfx" && live.textPath !== undefined
+        && (live.textPath.shape !== dialogue.seededTextPath?.shape || live.textPath.curve !== dialogue.seededTextPath?.curve);
+      if (variantChanged || textChanged || posChanged || tailChanged || pathChanged) {
         manualEditByLineId.set(dialogue.lineId, {
+          ...(pathChanged ? { textPath: live.textPath } : {}),
           ...(variantChanged ? { variant: live.variant } : {}),
           ...(textChanged ? { text: live.text } : {}),
           ...(posChanged
@@ -665,6 +670,7 @@ export function reconcileScriptWithCanvasEdits(
       preservedCanvasEditIds.push(element.id);
       return {
         ...element,
+        ...(override.textPath !== undefined ? { textPath: override.textPath } : {}),
         ...(override.variant !== undefined ? { variant: override.variant } : {}),
         ...(override.text !== undefined ? { text: override.text } : {}),
         ...(override.x !== undefined ? { x: override.x } : {}),

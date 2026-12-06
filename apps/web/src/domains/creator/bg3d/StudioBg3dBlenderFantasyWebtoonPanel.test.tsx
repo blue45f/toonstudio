@@ -1,12 +1,18 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import {
+  recordBrushLabTelemetry,
+  recordCharacterLabTelemetry,
+  resetCrossLabsMeasuredTelemetry,
+} from "../character-shaper/character-lab-fresh-ideas-telemetry";
 import { StudioBg3dBlenderFantasyWebtoonPanel } from "./StudioBg3dBlenderFantasyWebtoonPanel";
 
 describe("StudioBg3dBlenderFantasyWebtoonPanel", () => {
   afterEach(() => {
     cleanup();
+    resetCrossLabsMeasuredTelemetry();
   });
 
   it("실제 웹 모델링 작업대 경로를 안내하고 비활성 상태에서는 이동을 막는다", () => {
@@ -484,6 +490,33 @@ describe("StudioBg3dBlenderFantasyWebtoonPanel", () => {
     ).toContain("Blender 5.3 EEVEE 라이브 씬");
     expect(
       screen.getByTestId("bg3d-blender-cross-labs-bridge-readout").textContent,
+    ).toContain("[측정 필요: 캐릭터 작업실 실측 대기]");
+    expect(
+      screen.getByTestId("bg3d-blender-cross-labs-bridge-readout").textContent,
+    ).toContain("[측정 필요: 브러시 랩 실측 대기]");
+
+    act(() => {
+      recordCharacterLabTelemetry({
+        source: "character-lab",
+        shaderMode: "toon",
+        outlineWidthMm: 2.3,
+        turnaroundScore100: 96.5,
+        faceSdfScore100: 97.2,
+        overallScore100: 96.8,
+        posePresetId: "contrapposto",
+        cameraLensMm: 35,
+      });
+      recordBrushLabTelemetry({
+        presetNameKo: "칼선 G펜",
+        averageStrokePx: 2.85,
+        taperSharpness100: 96.4,
+        linkedInkStability100: 96.0,
+        overallScore100: 96.8,
+      });
+    });
+
+    expect(
+      screen.getByTestId("bg3d-blender-cross-labs-bridge-readout").textContent,
     ).toContain("Cross-Labs Verify AI PASS");
 
     fireEvent.click(
@@ -495,7 +528,13 @@ describe("StudioBg3dBlenderFantasyWebtoonPanel", () => {
     );
     expect(
       screen.getByTestId("bg3d-blender-fresh-lens-detail").textContent,
-    ).toContain("4. ✅ PRACTICAL PLAYBOOK");
+    ).toContain("4. PRACTICAL PLAYBOOK");
+    expect(
+      screen.getByTestId("bg3d-blender-fresh-lens-detail").textContent,
+    ).not.toMatch(/[🔥📖📊✅🎯💡]/u);
+    expect(
+      screen.getByTestId("bg3d-cross-labs-5lens-draft-export").textContent,
+    ).toContain("5-Lens 통합 원고 초안 복사 (5종)");
 
     fireEvent.click(screen.getByTestId("bg3d-blender-verify-ai-run-btn"));
     expect(onVerifyAiGate).toHaveBeenCalledWith(expect.any(Number), true);

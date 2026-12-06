@@ -11,6 +11,7 @@ import {
   formatQualityAuditReportMarkdown,
   scanConfidentialEntitiesSummary,
 } from "./fresh-ideas-channel-export-pack";
+import { auditAndNormalizeContinuityTerms } from "./fresh-ideas-continuity-term-guard";
 import type { FreshIdeaLensCardV2 } from "./fresh-ideas-lenses-engine";
 import {
   evaluateSubjectSwapSpecificity,
@@ -57,6 +58,11 @@ export function StudioFreshIdeasQualityInspector({
   const hasRegisterDrift = useMemo(
     () => audit.violations.some((item) => item.code === "REGISTER_DRIFT"),
     [audit.violations],
+  );
+
+  const continuityGuard = useMemo(
+    () => auditAndNormalizeContinuityTerms(`${activeLens.headlineKo}\n${activeLens.angleKo}`),
+    [activeLens.angleKo, activeLens.headlineKo],
   );
 
   const handleCopyAuditReport = async () => {
@@ -110,6 +116,16 @@ export function StudioFreshIdeasQualityInspector({
           </span>
           <span data-testid="fresh-ideas-specificity-readout" className="rounded border border-line bg-card px-2 py-1">
             구체성 토큰 {specificity.concreteTokenCount}개 ({specificity.passed ? "통과" : "보강 필요"})
+          </span>
+          <span
+            data-testid="fresh-ideas-continuity-term-badge"
+            className={`rounded border px-2 py-1 ${
+              continuityGuard.cleanPassed
+                ? "border-line bg-card text-fg-2"
+                : "border-warn/40 bg-warn/10 text-warn"
+            }`}
+          >
+            {continuityGuard.summaryBadgeKo}
           </span>
           {confidentialCount > 0 && (
             <span

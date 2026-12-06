@@ -57,7 +57,7 @@ describe("ShowcasePage 현재 보기 주소 복사 및 탐색 조건 CSV 내보�
     expect(csv).toContain("track,");
   });
 
-  it("현재 탐색 주소를 변조 없이 복사하고 탐색 조건 CSV를 내려받는다", () => {
+  it("현재 탐색 주소를 변조 없이 복사하고 탐색 조건 CSV를 내려받는다", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
@@ -83,7 +83,7 @@ describe("ShowcasePage 현재 보기 주소 복사 및 탐색 조건 CSV 내보�
     expect(screen.getByTestId("showcase-loc").textContent).toBe("/showcase?tag=romance&sort=likes");
     expect(writeText).toHaveBeenCalledTimes(1);
     expect(String(writeText.mock.calls[0]?.[0])).toContain("/showcase?tag=romance&sort=likes");
-    expect(copyBtn.textContent).toContain("주소 복사됨");
+    await screen.findByText("주소 복사됨");
 
     fireEvent.click(csvBtn);
     expect(createObjectUrlSpy).toHaveBeenCalledTimes(1);
@@ -91,4 +91,21 @@ describe("ShowcasePage 현재 보기 주소 복사 및 탐색 조건 CSV 내보�
     expect(blobArg.type).toBe("text/csv;charset=utf-8;");
     expect(clickSpy).toHaveBeenCalledTimes(1);
   });
+  it.each(["missing", "rejected"])("offers manual copy when clipboard is %s", async (mode) => {
+    const original = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+    try {
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: mode === "missing" ? undefined : { writeText: vi.fn().mockRejectedValue(new Error("Denied")) },
+      });
+      render(<MemoryRouter initialEntries={["/showcase"]}><ShowcasePage /></MemoryRouter>);
+      fireEvent.click(await screen.findByTestId("showcase-copy-view-link"));
+      expect(await screen.findByText("복사하지 못했어요. 브라우저 주소를 직접 복사해 주세요.")).toBeTruthy();
+      expect(screen.queryByText("주소 복사됨")).toBeNull();
+    } finally {
+      if (original) Object.defineProperty(navigator, "clipboard", original);
+      else Reflect.deleteProperty(navigator, "clipboard");
+    }
+  });
+
 });
