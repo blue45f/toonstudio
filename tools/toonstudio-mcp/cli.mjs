@@ -17,7 +17,7 @@
  *   node tools/toonstudio-mcp/cli.mjs mcp [--state-file /tmp/ts.json]
  */
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -635,7 +635,16 @@ export function runToonStudioCli(argv, options = {}) {
   };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+function isDirectEntrypoint(metaUrl, argvPath) {
+  if (!argvPath) return false;
+  try {
+    return realpathSync(resolve(argvPath)) === realpathSync(fileURLToPath(metaUrl));
+  } catch {
+    return metaUrl === `file://${argvPath}`;
+  }
+}
+
+if (isDirectEntrypoint(import.meta.url, process.argv[1])) {
   const result = await runToonStudioCli(process.argv.slice(2));
   if (result.output) process.stdout.write(`${result.output}\n`);
   if (result.exitCode !== 0) process.exit(result.exitCode);
