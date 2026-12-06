@@ -1,7 +1,16 @@
 import { formatI18nTemplate, translateCurrentStaticSourceText } from "@/shared/lib/i18n-bilingual-copy";
-import { ArrowLeft, Ban, CheckCircle2, Eye, EyeOff, ImageOff, MessagesSquare, RefreshCw, Search, ShieldAlert, Trash2 } from "lucide-react";
+import { ArrowLeft, Ban, CheckCircle2, Download, Eye, EyeOff, ImageOff, MessagesSquare, RefreshCw, Search, ShieldAlert, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
+import {
+  buildAdminAssetReportsCsv,
+  buildAdminCommunityPostsCsv,
+  downloadAdminCommunityCsv,
+  parseAdminCommunityScopeParam,
+  parseAdminCommunityVisibilityParam,
+  type CommunityVisibilityFilter,
+} from "./admin-community-moderation-csv";
 import { loadAdminI18nLocale } from "./admin-i18n-loader";
 import { adminFetch, type AdminApiError } from "./components/admin-client";
 import { AdminEmptyState, AdminGateFallback } from "./components/admin-ui";
@@ -59,7 +68,7 @@ export function AdminCommunityPage() {
         <p className="mt-2 max-w-xl text-pretty text-sm leading-relaxed text-fg-3">
           {t("admin.community.desc")}
         </p>
-        <Link href="/admin" className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-accent">
+        <Link href="/admin" className="mt-3 inline-flex min-h-11 items-center gap-1 text-xs font-medium text-accent">
           <ArrowLeft size={13} />
           {t("admin.members.backToConsole")}
         </Link>
@@ -162,9 +171,20 @@ function AssetModerationBoard() {
           <h2 id="asset-moderation-title" className="mt-1 text-xl font-bold text-fg">{t("admin.community.assetReportsTitle")}</h2>
           <p className="mt-1 text-xs leading-relaxed text-fg-3">{t("admin.community.assetReportsDesc")}</p>
         </div>
-        <button type="button" onClick={() => setRefreshTick((tick) => tick + 1)} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-3 text-xs font-semibold text-fg-2 hover:bg-raised">
-          <RefreshCw size={13} className={cn(loading && "animate-spin motion-reduce:animate-none")} /> {t("admin.community.refreshReports")}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={!items.length}
+            onClick={() => downloadAdminCommunityCsv("toonstudio-admin-asset-reports.csv", buildAdminAssetReportsCsv(items))}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-3 text-xs font-semibold text-fg-2 hover:bg-raised disabled:opacity-45"
+          >
+            <Download size={13} aria-hidden="true" />
+            신고 에셋 CSV
+          </button>
+          <button type="button" onClick={() => setRefreshTick((tick) => tick + 1)} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-3 text-xs font-semibold text-fg-2 hover:bg-raised">
+            <RefreshCw size={13} className={cn(loading && "animate-spin motion-reduce:animate-none")} /> {t("admin.community.refreshReports")}
+          </button>
+        </div>
       </div>
 
       {error && <p role="alert" className="mb-3 rounded-lg border border-bad/40 bg-bad/10 px-3 py-2 text-xs text-bad">{error}</p>}
@@ -234,17 +254,36 @@ function AssetModerationBoard() {
 }
 
 function ModerationBoard({ uid }: { uid: string }) {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const scope = parseAdminCommunityScopeParam(searchParams.get("scope"));
+  const visibility = parseAdminCommunityVisibilityParam(searchParams.get("visibility"));
+  const urlQuery = searchParams.get("q") ?? "";
   const [posts, setPosts] = useState<ModerationPost[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [scope, setScope] = useState<FanCafeScopeFilter>("all");
-  const [visibility, setVisibility] = useState<"all" | "visible" | "hidden">("all");
-  const [searchText, setSearchText] = useState("");
-  const [queryText, setQueryText] = useState("");
+  const [searchText, setSearchText] = useState(urlQuery);
+  const [queryText, setQueryText] = useState(urlQuery.trim());
   const [refreshTick, setRefreshTick] = useState(0);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const t = useT();
+
+  const updateFilterUrl = (patch: {
+    scope?: FanCafeScopeFilter;
+    visibility?: CommunityVisibilityFilter;
+    q?: string;
+  }) => {
+    const nextScope = patch.scope ?? scope;
+    const nextVis = patch.visibility ?? visibility;
+    const nextQ = patch.q ?? queryText;
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (nextScope === "all") next.delete("scope"); else next.set("scope", nextScope);
+      if (nextVis === "all") next.delete("visibility"); else next.set("visibility", nextVis);
+      if (nextQ.trim()) next.set("q", nextQ.trim()); else next.delete("q");
+      return next;
+    }, { replace: true });
+  };
 
   const scopeFilters: { value: FanCafeScopeFilter; label: string }[] = (
     ["all", "title", "author", "pencafe", "cafe"] as const
@@ -257,8 +296,13 @@ function ModerationBoard({ uid }: { uid: string }) {
   ] as const;
 
   useEffect(() => {
-    const timer = setTimeout(() => setQueryText(searchText.trim()), 250);
+    const timer = setTimeout(() => {
+      const trimmed = searchText.trim();
+      setQueryText(trimmed);
+      updateFilterUrl({ q: trimmed });
+    }, 250);
     return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchText]);
 
   useEffect(() => {
@@ -317,18 +361,37 @@ function ModerationBoard({ uid }: { uid: string }) {
     });
   }
 
+  const isFiltered = scope !== "all" || visibility !== "all" || Boolean(searchText.trim());
+
+  const exportPostsCsv = () => {
+    const csvRows = posts.map((post) => ({
+      id: post.id,
+      scope: COMMUNITY_SCOPE_LABEL_WITH_ALL[(post.scope as FanCafeScopeFilter) ?? "all"] ?? post.scope,
+      targetLabel: post.targetLabel,
+      title: post.title,
+      authorName: post.author.name,
+      authorEmail: post.author.email,
+      hidden: post.hidden,
+      imageCount: post.imageCount,
+      replyCount: post.replyCount,
+      createdAt: post.createdAt,
+    }));
+    downloadAdminCommunityCsv("toonstudio-admin-community-posts.csv", buildAdminCommunityPostsCsv(csvRows));
+  };
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
-        <div className="inline-flex items-center gap-2 rounded-xl border border-line bg-canvas/40 px-3 py-2 text-xs">
+        <div className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-canvas/40 px-3 text-xs">
           <Search size={14} />
           <input
+            type="search"
             value={searchText}
             onChange={(event) => setSearchText(event.target.value)}
             maxLength={80}
             aria-label={t("admin.community.searchPostPlaceholder")}
             placeholder={t("admin.community.searchPostPlaceholder")}
-            className="h-7 w-56 min-w-0 border-none bg-transparent text-xs outline-none placeholder:text-fg-3"
+            className="min-h-11 w-56 min-w-0 border-none bg-transparent text-xs outline-none placeholder:text-fg-3"
           />
         </div>
         <div className="inline-flex flex-wrap rounded-xl border border-line bg-raised/40">
@@ -336,10 +399,10 @@ function ModerationBoard({ uid }: { uid: string }) {
             <button
               key={option.value}
               type="button"
-              onClick={() => setScope(option.value)}
+              onClick={() => updateFilterUrl({ scope: option.value })}
               aria-pressed={scope === option.value}
               className={cn(
-                "px-2.5 py-1.5 text-xs font-medium transition-colors first:rounded-l-xl last:rounded-r-xl",
+                "inline-flex min-h-11 items-center px-3 text-xs font-medium transition-colors first:rounded-l-xl last:rounded-r-xl",
                 scope === option.value ? "bg-accent text-on-accent" : "text-fg-3 hover:text-fg"
               )}
             >
@@ -352,10 +415,10 @@ function ModerationBoard({ uid }: { uid: string }) {
             <button
               key={option.value}
               type="button"
-              onClick={() => setVisibility(option.value as "all" | "visible" | "hidden")}
+              onClick={() => updateFilterUrl({ visibility: option.value as CommunityVisibilityFilter })}
               aria-pressed={visibility === option.value}
               className={cn(
-                "px-2.5 py-1.5 text-xs font-medium transition-colors first:rounded-l-xl last:rounded-r-xl",
+                "inline-flex min-h-11 items-center px-3 text-xs font-medium transition-colors first:rounded-l-xl last:rounded-r-xl",
                 visibility === option.value ? "bg-accent text-on-accent" : "text-fg-3 hover:text-fg"
               )}
             >
@@ -363,13 +426,37 @@ function ModerationBoard({ uid }: { uid: string }) {
             </button>
           ))}
         </div>
-        <button
-          type="button"
-          onClick={() => setRefreshTick((tick) => tick + 1)}
-          className="ml-auto inline-flex items-center gap-1 text-xs text-fg-3 transition-colors hover:text-fg"
-        >
-          <RefreshCw size={13} className={cn(loading && "animate-spin motion-reduce:animate-none")} /> {t("admin.members.refresh")}
-        </button>
+        {isFiltered ? (
+          <button
+            type="button"
+            onClick={() => {
+              setSearchText("");
+              setQueryText("");
+              updateFilterUrl({ scope: "all", visibility: "all", q: "" });
+            }}
+            className="inline-flex min-h-11 items-center rounded-xl border border-line px-3 text-xs font-semibold text-fg-2 hover:bg-raised"
+          >
+            필터 초기화
+          </button>
+        ) : null}
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={!posts.length}
+            onClick={exportPostsCsv}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line px-3 text-xs font-semibold text-fg-2 hover:bg-raised disabled:opacity-45"
+          >
+            <Download size={13} aria-hidden="true" />
+            게시글 CSV
+          </button>
+          <button
+            type="button"
+            onClick={() => setRefreshTick((tick) => tick + 1)}
+            className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-line px-3 text-xs text-fg-3 transition-colors hover:bg-raised hover:text-fg"
+          >
+            <RefreshCw size={13} className={cn(loading && "animate-spin motion-reduce:animate-none")} /> {t("admin.members.refresh")}
+          </button>
+        </div>
       </div>
 
       {(error || actionError) && (
@@ -436,7 +523,7 @@ function ModerationBoard({ uid }: { uid: string }) {
                     type="button"
                     onClick={() => toggleHidden(post)}
                     disabled={busy}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-xs font-medium text-fg-2 transition-colors hover:border-accent/45 hover:text-accent disabled:opacity-45"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-3 text-xs font-medium text-fg-2 transition-colors hover:border-accent/45 hover:text-accent disabled:opacity-45"
                   >
                     {post.hidden ? <Eye size={13} /> : <EyeOff size={13} />}
                     {post.hidden ? t("admin.community.unhidePost") : t("admin.community.hidePost")}
@@ -446,7 +533,7 @@ function ModerationBoard({ uid }: { uid: string }) {
                       type="button"
                       onClick={() => clearAttachments(post)}
                       disabled={busy}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-xs font-medium text-fg-2 transition-colors hover:border-warn/45 hover:text-warn disabled:opacity-45"
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-3 text-xs font-medium text-fg-2 transition-colors hover:border-warn/45 hover:text-warn disabled:opacity-45"
                     >
                       <ImageOff size={13} />
                       {t("admin.community.clearAttachments")}
@@ -456,7 +543,7 @@ function ModerationBoard({ uid }: { uid: string }) {
                     type="button"
                     onClick={() => deletePost(post)}
                     disabled={busy}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-xs font-medium text-fg-3 transition-colors hover:border-bad/45 hover:text-bad disabled:opacity-45"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-3 text-xs font-medium text-fg-3 transition-colors hover:border-bad/45 hover:text-bad disabled:opacity-45"
                   >
                     <Trash2 size={13} />
                     {t("admin.community.deletePost")}
