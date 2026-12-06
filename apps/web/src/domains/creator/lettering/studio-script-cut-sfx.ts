@@ -1,6 +1,11 @@
-import type { DialogueElementLike } from "./studio-dialogue-batch";
 import type { ViewportSafeRect } from "./studio-bubble-viewport-tail-snap";
-import type { ParsedScriptCut, ScriptPanelSeedBinding, SeedPanelsFromScriptOptions } from "./studio-script-to-panels-seed";
+import type { DialogueElementLike } from "./studio-dialogue-batch";
+import { buildKonvaKineticLinesElement } from "./studio-kinetic-lines-seed";
+import type {
+  ParsedScriptCut,
+  ScriptPanelSeedBinding,
+  SeedPanelsFromScriptOptions,
+} from "./studio-script-to-panels-seed";
 import { buildKonvaCurvedSfxElement } from "./studio-sfx-shot-curve-seed";
 
 export function applyScriptCutSfx(
@@ -11,17 +16,35 @@ export function applyScriptCutSfx(
   elements: DialogueElementLike[],
   dialogueBindings: ScriptPanelSeedBinding["dialogueBindings"][number][],
 ): void {
-  const effectIds = new Set(dialogueBindings.filter((item) => item.kind === "sfx").map((item) => item.elementId));
-  const occupiedBoxes = elements.flatMap((element) => element.frameId === frameElementId && !effectIds.has(element.id)
-    && element.x != null && element.y != null && element.width != null && element.height != null
-    ? [{ x: element.x, y: element.y, width: element.width, height: element.height }] : []);
+  const effectIds = new Set(
+    dialogueBindings.filter((item) => item.kind === "sfx").map((item) => item.elementId),
+  );
+  const occupiedBoxes = elements.flatMap((element) =>
+    element.frameId === frameElementId &&
+    !effectIds.has(element.id) &&
+    element.x != null &&
+    element.y != null &&
+    element.width != null &&
+    element.height != null
+      ? [{ x: element.x, y: element.y, width: element.width, height: element.height }]
+      : [],
+  );
   const addEffect = (elementId: string, rawSfxText?: string, order?: number) => {
     const effect = buildKonvaCurvedSfxElement({
-      elementId, frameElementId, frame, occupiedBoxes, rawSfxText, order,
+      elementId,
+      frameElementId,
+      frame,
+      occupiedBoxes,
+      rawSfxText,
+      order,
       cutNumber: cut.cutNumber,
       presetId: options.sfxPresetByCut?.[cut.cutNumber],
       overrideShape: options.sfxShapeByCut?.[cut.cutNumber],
-      recommendationInput: { directionNote: cut.directionNote, actionDirectionKo: cut.actionLines.join(" "), dialogueText: rawSfxText },
+      recommendationInput: {
+        directionNote: cut.directionNote,
+        actionDirectionKo: cut.actionLines.join(" "),
+        dialogueText: rawSfxText,
+      },
     });
     if (effect.x != null && effect.y != null && effect.width != null && effect.height != null) {
       occupiedBoxes.push({ x: effect.x, y: effect.y, width: effect.width, height: effect.height });
@@ -35,10 +58,48 @@ export function applyScriptCutSfx(
     const effect = addEffect(binding.elementId, binding.seededText, elements[elementIndex]?.order);
     elements[elementIndex] = effect;
     dialogueBindings[index] = {
-      ...binding, seededTextPath: effect.textPath, seededX: effect.x ?? binding.seededX, seededY: effect.y ?? binding.seededY,
+      ...binding,
+      seededTextPath: effect.textPath,
+      seededX: effect.x ?? binding.seededX,
+      seededY: effect.y ?? binding.seededY,
     };
   });
   if (effectIds.size === 0 && options.sfxPresetByCut?.[cut.cutNumber]) {
     elements.push(addEffect(`${frameElementId}-sfx-${cut.cutNumber}`));
+  }
+
+  const explicitKineticPreset = options.kineticPresetByCut?.[cut.cutNumber];
+  const shouldApplyKinetic =
+    explicitKineticPreset !== undefined
+      ? explicitKineticPreset !== "none"
+      : options.autoKineticLines === true;
+
+  if (shouldApplyKinetic) {
+    const primaryBubble = elements.find(
+      (el) => el.frameId === frameElementId && el.type === "bubble",
+    );
+    const primaryDialogue = cut.dialogues.find((d) => d.kind !== "sfx");
+    const kineticEl = buildKonvaKineticLinesElement({
+      elementId: `${frameElementId}-kinetic-${cut.cutNumber}`,
+      frameElementId,
+      frame,
+      occupiedBoxes,
+      focalPoint: primaryBubble?.tailAnchorPoint,
+      presetOverride: explicitKineticPreset,
+      recommendationInput: {
+        directionNote: cut.directionNote,
+        actionDirectionKo: cut.actionLines.join(" "),
+        dialogueKind: primaryDialogue?.kind,
+        dialogueText: cut.dialogues.map((d) => d.text).join(" "),
+      },
+    });
+    if (kineticEl) {
+      const frameIdx = elements.findIndex((el) => el.id === frameElementId);
+      if (frameIdx >= 0) {
+        elements.splice(frameIdx + 1, 0, kineticEl);
+      } else {
+        elements.push(kineticEl);
+      }
+    }
   }
 }

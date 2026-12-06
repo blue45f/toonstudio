@@ -62,6 +62,7 @@ import {
   seedPanelsFromScript,
   type SeededScriptCanvasResult,
 } from "./studio-script-to-panels-seed";
+import { autoInjectKineticLinesInPages } from "./studio-kinetic-lines-seed";
 import { autoStyleSfxElementsInPages } from "./studio-sfx-shot-curve-seed";
 import { StudioStoryEditorBalloonActionBar } from "./StudioStoryEditorBalloonActionBar";
 
@@ -135,7 +136,7 @@ export function StudioStoryEditorFindReplace({
     readonly sourceLabelKo?: string;
   }>({});
   const [syncToPlanningSpec, setSyncToPlanningSpec] = useState(true);
-  const [lastSeedSfx, setLastSeedSfx] = useState<Pick<PendingStudioScriptSeedPayload, "sfxPresetByCut" | "sfxShapeByCut">>({});
+  const [lastSeedSfx, setLastSeedSfx] = useState<Pick<PendingStudioScriptSeedPayload, "sfxPresetByCut" | "sfxShapeByCut" | "kineticPresetByCut" | "autoKineticLines">>({});
   const [pendingSeed, setPendingSeed] = useState<PendingStudioScriptSeedPayload | null>(() =>
     peekPendingStudioScriptSeedForWork(projectId),
   );
@@ -320,6 +321,21 @@ export function StudioStoryEditorFindReplace({
     );
   }, [captureUndo, currentPageId, disabled, onApplyPages, pages, scope]);
 
+  const handleAutoStyleKineticLines = useCallback(() => {
+    if (disabled) return;
+    const result = autoInjectKineticLinesInPages(pages, { scope, currentPageId });
+    const total = result.injectedCount + result.updatedCount;
+    if (result.pages === pages || total === 0) {
+      setStatusMessage("연출선을 배치할 대상 컷 프레임이나 대사가 없어요.");
+      return;
+    }
+    captureUndo();
+    onApplyPages(result.pages, { replacedCount: total });
+    setStatusMessage(
+      `카메라 샷 맞춤 집중선·스피드선 신규 ${result.injectedCount}건 · 재정렬 ${result.updatedCount}건을 말풍선 아래 레이어에 비충돌 배치했어요.`,
+    );
+  }, [captureUndo, currentPageId, disabled, onApplyPages, pages, scope]);
+
   const handleLocaleReflowSnap = useCallback(
     (targetLocale: BubbleReflowLocale) => {
       if (disabled) return;
@@ -379,7 +395,12 @@ export function StudioStoryEditorFindReplace({
     setScriptDraft(consumed.scriptText);
     setLastSeedPresets(consumed.speakerAnchorPresetByCut);
     setLastSeedMeta({ packetId: consumed.packetId, sourceLabelKo: consumed.sourceLabelKo });
-    setLastSeedSfx({ sfxPresetByCut: consumed.sfxPresetByCut, sfxShapeByCut: consumed.sfxShapeByCut });
+    setLastSeedSfx({
+      sfxPresetByCut: consumed.sfxPresetByCut,
+      sfxShapeByCut: consumed.sfxShapeByCut,
+      kineticPresetByCut: consumed.kineticPresetByCut,
+      autoKineticLines: consumed.autoKineticLines,
+    });
     setScriptDrawerOpen(true);
     const { seeded, statusMessageKo } = seedPendingScriptWithLocaleReflow(consumed);
     captureUndo();
@@ -519,6 +540,7 @@ export function StudioStoryEditorFindReplace({
         onSplitDoubleLobe={handleSplitDoubleLobe}
         onStaggerEyeFlow={handleStaggerEyeFlow}
         onAutoStyleSfx={handleAutoStyleSfx}
+        onAutoStyleKineticLines={handleAutoStyleKineticLines}
         onLocaleReflowSnap={handleLocaleReflowSnap}
       />
 

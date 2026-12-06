@@ -4,8 +4,7 @@
  * Mode A 콘티 패킷의 3대 프리뷰·주입 뷰:
  * 1) `cards`: 격자 카드 & 컷별 대사 인라인 편집(`45자` 실시간 미터)
  * 2) `scroll-375`: `375px` 모바일 세로 스크롤 S-커브 시선 유도선·이중 로브·여백(`px`) 시뮬레이터
- * 3) `canvas-layers`: `720px` Konva 2D 웹툰 캔버스 프레임·실벡터 말풍선(`doubleBubblePathData` /
- *    `bubblePathData` / `bubblePathDataMulti` / `thoughtTailDots` / `burstStarPathData`) +
+ * 3) `canvas-layers`: `720px` Konva 2D 웹툰 캔버스 프레임·실벡터 집중선/스피드선·말풍선 +
  *    연속 화자 이중 로브 병합·S-커브 스태거·4개 국어(`ko|en|ja|es`) 리플로우·꼬리 재스냅 프리뷰
  */
 import { useMemo, useState } from "react";
@@ -27,9 +26,19 @@ import {
 } from "../lettering/studio-bubble-double-lobe-flow";
 import { reflowAndSnapPagesForLocale } from "../lettering/studio-bubble-multitail-reflow-sync";
 import type { SpeakerAnchorPreset } from "../lettering/studio-bubble-viewport-tail-snap";
-import { useStudioLiveCanvasBridge } from "../studio-cuttoon-editor/studio-live-canvas-bridge-context";
+import {
+  isKineticLinesElement,
+  recommendCutKineticLinesPreset,
+  type CutKineticPresetId,
+} from "../lettering/studio-kinetic-lines-seed";
 import { stagePendingStudioScriptSeed } from "../lettering/studio-pending-script-seed";
 import { seedPanelsFromScript } from "../lettering/studio-script-to-panels-seed";
+import {
+  isSfxTextElement,
+  recommendCutSfxCurvePreset,
+} from "../lettering/studio-sfx-shot-curve-seed";
+import type { TextPathShape } from "../lettering/studio-text-path";
+import { useStudioLiveCanvasBridge } from "../studio-cuttoon-editor/studio-live-canvas-bridge-context";
 import { deidentifyInternalDraftText } from "./fresh-ideas-quality-ecosystem";
 import {
   MAX_MOBILE_BALLOON_CHARS,
@@ -37,20 +46,19 @@ import {
 } from "./fresh-ideas-storyboard-seed-packet";
 import { evaluateStoryboardScrollPreflight } from "./fresh-ideas-storyboard-scroll-preflight";
 import { stagePendingMotionTimelineSeed } from "./fresh-ideas-timeline-audio-bridge";
+import { countNonSpaceChars, downloadTextFileSafe } from "./storyboard-preview-helpers";
 import { StoryboardVoiceAndCliffhangerBadges } from "./StoryboardVoiceAndCliffhangerBadges";
 import { StudioStoryboardEyeFlowOverlay } from "./StudioStoryboardEyeFlowOverlay";
 import { StudioStoryboardKonvaLayersView } from "./StudioStoryboardKonvaLayersView";
-
-import { isSfxTextElement, recommendCutSfxCurvePreset } from "../lettering/studio-sfx-shot-curve-seed";
-import type { TextPathShape } from "../lettering/studio-text-path";
-import { StudioStoryboardCutSfxBar } from "./StudioStoryboardSfxLayerControl";
-import { countNonSpaceChars, downloadTextFileSafe } from "./storyboard-preview-helpers";
+import {
+  StudioStoryboardCutKineticBar,
+  StudioStoryboardCutSfxBar,
+} from "./StudioStoryboardSfxLayerControl";
 
 const MOTION_BTN =
   "transition-[background-color,border-color,color,opacity,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none";
 
 type StoryboardPreviewMode = "cards" | "scroll-375" | "canvas-layers";
-
 
 export interface StudioStoryboardCanvasBalloonPreviewProps {
   readonly targetWorkId?: string;
@@ -78,8 +86,12 @@ export function StudioStoryboardCanvasBalloonPreview({
   const [previewLocale, setPreviewLocale] = useState<BubbleReflowLocale>("ko");
   const [autoDoubleLobe, setAutoDoubleLobe] = useState<boolean>(true);
   const [staggerEyeFlow, setStaggerEyeFlow] = useState<boolean>(false);
+  const [autoKineticLines, setAutoKineticLines] = useState<boolean>(true);
   const [sfxPresetByCut, setSfxPresetByCut] = useState<Record<number, string>>({});
   const [sfxShapeByCut, setSfxShapeByCut] = useState<Record<number, TextPathShape>>({});
+  const [kineticPresetByCut, setKineticPresetByCut] = useState<
+    Record<number, CutKineticPresetId>
+  >({});
 
   const applyMask = (text: string) =>
     privacyMaskEnabled ? deidentifyInternalDraftText(text) : text;
@@ -93,7 +105,7 @@ export function StudioStoryboardCanvasBalloonPreview({
     [packet, privacyMaskEnabled],
   );
 
-  // 인라인 편집된 최신 scriptText, 화자 프리셋, 연속 대사 이중 로브 자동 병합을 실시간 반영
+  // 인라인 편집된 최신 scriptText, 화자 프리셋, 연출선, 연속 대사 이중 로브 자동 병합을 실시간 반영
   const liveCanvasSeed = useMemo(() => {
     const effectiveScript = privacyMaskEnabled
       ? deidentifyInternalDraftText(packet.scriptText)
@@ -102,16 +114,24 @@ export function StudioStoryboardCanvasBalloonPreview({
       pageIdPrefix: `conti-${packet.packetId}`,
       canvasWidth: 720,
       cutsPerPage: packet.cutCountOption,
-      speakerAnchorPresetByCut: speakerPresetByCut, sfxPresetByCut, sfxShapeByCut,
+      speakerAnchorPresetByCut: speakerPresetByCut,
+      sfxPresetByCut,
+      sfxShapeByCut,
+      kineticPresetByCut,
+      autoKineticLines,
       autoMergeDoubleLobe: autoDoubleLobe,
     });
   }, [
     autoDoubleLobe,
+    autoKineticLines,
+    kineticPresetByCut,
     packet.cutCountOption,
     packet.packetId,
     packet.scriptText,
     privacyMaskEnabled,
-    speakerPresetByCut, sfxPresetByCut, sfxShapeByCut,
+    sfxPresetByCut,
+    sfxShapeByCut,
+    speakerPresetByCut,
   ]);
 
   const staggeredPages = useMemo(
@@ -139,13 +159,17 @@ export function StudioStoryboardCanvasBalloonPreview({
     const staged = stagePendingStudioScriptSeed({
       targetWorkId: targetWorkId ?? liveCanvas?.projectId,
       packetId: packet.packetId,
-      sourceLabelKo: applyMask(`${packet.sourceTitleKo} (${packet.lensIndexTag} · ${packet.v3LensAngleKo})`),
+      sourceLabelKo: applyMask(
+        `${packet.sourceTitleKo} (${packet.lensIndexTag} · ${packet.v3LensAngleKo})`,
+      ),
       scriptText: effectiveScript,
       cutCount: liveCanvasSeed.totalCutCount,
       dialogueCount: liveCanvasSeed.totalDialogueCount,
       speakerAnchorPresetByCut: speakerPresetByCut,
       sfxPresetByCut,
       sfxShapeByCut,
+      kineticPresetByCut,
+      autoKineticLines,
       locale: previewLocale,
       jaTategaki: previewLocale === "ja",
       cutCountOption: packet.cutCountOption,
@@ -191,8 +215,15 @@ export function StudioStoryboardCanvasBalloonPreview({
     () => (firstPage?.elements ?? []).filter((el) => el.type === "frame"),
     [firstPage],
   );
+  const kineticElements = useMemo(
+    () => (firstPage?.elements ?? []).filter(isKineticLinesElement),
+    [firstPage],
+  );
   const dialogueElements = useMemo(
-    () => (firstPage?.elements ?? []).filter((el) => el.type !== "frame"),
+    () =>
+      (firstPage?.elements ?? []).filter(
+        (el) => el.type !== "frame" && !isKineticLinesElement(el),
+      ),
     [firstPage],
   );
 
@@ -223,7 +254,10 @@ export function StudioStoryboardCanvasBalloonPreview({
             {scrollPreflight.summaryBadgeKo}
           </span>
           <StoryboardVoiceAndCliffhangerBadges
-            disabled={disabled} packet={packet} privacyMaskEnabled={privacyMaskEnabled} onDownloadFile={downloadTextFileSafe}
+            disabled={disabled}
+            packet={packet}
+            privacyMaskEnabled={privacyMaskEnabled}
+            onDownloadFile={downloadTextFileSafe}
           />
         </div>
 
@@ -429,27 +463,59 @@ export function StudioStoryboardCanvasBalloonPreview({
           disabled={disabled}
           firstPageCanvasH={firstPageCanvasH}
           frameElements={frameElements}
+          kineticElements={kineticElements}
           dialogueElements={dialogueElements}
           bindings={liveCanvasSeed.bindings}
           renderCutExtra={(cutNumber, childDialogues) => {
             const cut = liveCanvasSeed.parsed.cuts.find((item) => item.cutNumber === cutNumber);
+            const primaryDialogue = cut?.dialogues.find((d) => d.kind !== "sfx");
             const recommendation = recommendCutSfxCurvePreset({
-              directionNote: cut?.directionNote, actionDirectionKo: cut?.actionLines.join(" "),
+              directionNote: cut?.directionNote,
+              actionDirectionKo: cut?.actionLines.join(" "),
               dialogueText: cut?.dialogues.map(({ text }) => text).join(" "),
             });
-            return <StudioStoryboardCutSfxBar
-              cutNumber={cutNumber} recommendation={recommendation} disabled={disabled}
-              hasScriptEffect={childDialogues.some(isSfxTextElement)}
-              selectedPresetId={sfxPresetByCut[cutNumber]}
-              selectedShape={sfxShapeByCut[cutNumber] ?? recommendation.textPath.shape}
-              onSelectPreset={(preset) => setSfxPresetByCut((prev) => {
-                const next = { ...prev };
-                if (preset) next[cutNumber] = preset;
-                else delete next[cutNumber];
-                return next;
-              })}
-              onSelectShape={(shape) => setSfxShapeByCut((prev) => ({ ...prev, [cutNumber]: shape }))}
-            />;
+            const kineticRecommendation = recommendCutKineticLinesPreset({
+              directionNote: cut?.directionNote,
+              actionDirectionKo: cut?.actionLines.join(" "),
+              dialogueKind: primaryDialogue?.kind,
+              dialogueText: cut?.dialogues.map(({ text }) => text).join(" "),
+            });
+            const effectiveKineticPreset: CutKineticPresetId =
+              kineticPresetByCut[cutNumber] ??
+              (autoKineticLines ? kineticRecommendation.presetId : "none");
+
+            return (
+              <div className="flex flex-col gap-1.5">
+                <StudioStoryboardCutSfxBar
+                  cutNumber={cutNumber}
+                  recommendation={recommendation}
+                  disabled={disabled}
+                  hasScriptEffect={childDialogues.some(isSfxTextElement)}
+                  selectedPresetId={sfxPresetByCut[cutNumber]}
+                  selectedShape={sfxShapeByCut[cutNumber] ?? recommendation.textPath.shape}
+                  onSelectPreset={(preset) =>
+                    setSfxPresetByCut((prev) => {
+                      const next = { ...prev };
+                      if (preset) next[cutNumber] = preset;
+                      else delete next[cutNumber];
+                      return next;
+                    })
+                  }
+                  onSelectShape={(shape) =>
+                    setSfxShapeByCut((prev) => ({ ...prev, [cutNumber]: shape }))
+                  }
+                />
+                <StudioStoryboardCutKineticBar
+                  cutNumber={cutNumber}
+                  recommendation={kineticRecommendation}
+                  effectivePresetId={effectiveKineticPreset}
+                  disabled={disabled}
+                  onSelectPreset={(preset) =>
+                    setKineticPresetByCut((prev) => ({ ...prev, [cutNumber]: preset }))
+                  }
+                />
+              </div>
+            );
           }}
           previewLocale={previewLocale}
           onChangePreviewLocale={setPreviewLocale}
@@ -462,6 +528,8 @@ export function StudioStoryboardCanvasBalloonPreview({
           onToggleAutoDoubleLobe={() => setAutoDoubleLobe((prev) => !prev)}
           staggerEyeFlow={staggerEyeFlow}
           onToggleStaggerEyeFlow={() => setStaggerEyeFlow((prev) => !prev)}
+          autoKineticLines={autoKineticLines}
+          onToggleAutoKineticLines={() => setAutoKineticLines((prev) => !prev)}
           canvasEyeFlow={canvasEyeFlow}
         />
       )}

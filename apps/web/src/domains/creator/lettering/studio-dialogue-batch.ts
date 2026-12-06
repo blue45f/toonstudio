@@ -58,6 +58,14 @@ export type DialogueElementLike = {
   textPath?: TextPathConfig;
   sfxPresetId?: string;
   sfxCategory?: SfxCategory;
+  lineCount?: number;
+  innerRadius?: number;
+  outerRadius?: number;
+  noise?: number;
+  opacity?: number;
+  centerXRatio?: number;
+  centerYRatio?: number;
+  direction?: "horizontal" | "vertical";
   textFill?: string;
   vertical?: boolean;
   rotation?: number;

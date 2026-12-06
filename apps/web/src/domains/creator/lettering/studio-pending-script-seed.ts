@@ -1,13 +1,16 @@
 /**
- * Fresh Ideas · 콘티 디렉터 -> 스토리 에디터(`[컷 N]` 캔버스 말풍선 시드) 세션 핸드오프 브리지.
+ * Fresh Ideas · 콘티 디렉터 -> 스토리 에디터(`[컷 N]` 캔버스 말풍선·연출선 시드) 세션 핸드오프 브리지.
  *
  * `sessionStorage`와 메모리 폴백을 함께 사용해 브라우저 저장소가 제한된 환경에서도
- * 3·4컷 콘티 대본과 컷별 화자 꼬리 앵커 프리셋을 스토리 에디터(`StudioStoryEditorFindReplace`)
- * 말풍선 레이어로 손실 없이 전달한다.
+ * 3·4컷 콘티 대본과 컷별 화자 꼬리 앵커·곡선 효과음·집중선/스피드선 프리셋을 스토리 에디터
+ * (`StudioStoryEditorFindReplace`) 레이어로 손실 없이 전달한다.
  */
 import type { BubbleReflowLocale } from "./multilingual-bubble-reflow-solver";
 import type { SpeakerAnchorPreset } from "./studio-bubble-viewport-tail-snap";
-
+import {
+  isValidKineticPresetId,
+  type CutKineticPresetId,
+} from "./studio-kinetic-lines-seed";
 import { isValidSfxPresetId } from "./studio-sfx-shot-curve-seed";
 import { TEXT_PATH_SHAPES, type TextPathShape } from "./studio-text-path";
 
@@ -25,6 +28,8 @@ export interface PendingStudioScriptSeedPayload {
   readonly stagedAtIso: string;
   readonly sfxPresetByCut?: Readonly<Record<number, string>>;
   readonly sfxShapeByCut?: Readonly<Record<number, TextPathShape>>;
+  readonly kineticPresetByCut?: Readonly<Record<number, CutKineticPresetId>>;
+  readonly autoKineticLines?: boolean;
   readonly speakerAnchorPresetByCut?: Readonly<Record<number, SpeakerAnchorPreset>>;
   readonly locale?: BubbleReflowLocale;
   readonly jaTategaki?: boolean;
@@ -112,6 +117,7 @@ export function stagePendingStudioScriptSeed(
   storage?: Storage | null,
 ): PendingStudioScriptSeedPayload {
   const sanitizedPresets = sanitizePresetMap(input.speakerAnchorPresetByCut);
+  const sanitizedKinetic = sanitizeCutMap(input.kineticPresetByCut, isValidKineticPresetId);
   const sanitizedLocale = sanitizeLocale(input.locale);
   const sanitizedCutCountOption = sanitizeCutCountOption(input.cutCountOption);
   const sanitizedJaTategaki =
@@ -128,6 +134,8 @@ export function stagePendingStudioScriptSeed(
     scriptText: input.scriptText,
     sfxPresetByCut: sanitizeCutMap(input.sfxPresetByCut, isValidSfxPresetId),
     sfxShapeByCut: sanitizeCutMap(input.sfxShapeByCut, sanitizeSfxShape),
+    ...(sanitizedKinetic ? { kineticPresetByCut: sanitizedKinetic } : {}),
+    ...(typeof input.autoKineticLines === "boolean" ? { autoKineticLines: input.autoKineticLines } : {}),
     cutCount: Math.max(1, Math.floor(input.cutCount)),
     dialogueCount: Math.max(0, Math.floor(input.dialogueCount)),
     stagedAtIso: input.stagedAtIso ?? new Date().toISOString(),
@@ -167,9 +175,12 @@ export function peekPendingStudioScriptSeed(
           jaTategaki?: unknown;
           sfxPresetByCut?: unknown;
           sfxShapeByCut?: unknown;
+          kineticPresetByCut?: unknown;
+          autoKineticLines?: unknown;
           cutCountOption?: unknown;
         };
         const sanitizedPresets = sanitizePresetMap(rawRec.speakerAnchorPresetByCut);
+        const sanitizedKinetic = sanitizeCutMap(rawRec.kineticPresetByCut, isValidKineticPresetId);
         const sanitizedLocale = sanitizeLocale(rawRec.locale);
         const sanitizedCutCountOption = sanitizeCutCountOption(rawRec.cutCountOption);
         const sanitizedJaTategaki =
@@ -187,6 +198,10 @@ export function peekPendingStudioScriptSeed(
           ...(sanitizedPresets ? { speakerAnchorPresetByCut: sanitizedPresets } : {}),
           sfxPresetByCut: sanitizeCutMap(rawRec.sfxPresetByCut, isValidSfxPresetId),
           sfxShapeByCut: sanitizeCutMap(rawRec.sfxShapeByCut, sanitizeSfxShape),
+          ...(sanitizedKinetic ? { kineticPresetByCut: sanitizedKinetic } : {}),
+          ...(typeof rawRec.autoKineticLines === "boolean"
+            ? { autoKineticLines: rawRec.autoKineticLines }
+            : {}),
           ...(sanitizedLocale ? { locale: sanitizedLocale } : {}),
           ...(sanitizedJaTategaki !== undefined ? { jaTategaki: sanitizedJaTategaki } : {}),
           ...(sanitizedCutCountOption ? { cutCountOption: sanitizedCutCountOption } : {}),
@@ -221,7 +236,6 @@ export function consumePendingStudioScriptSeed(
   }
   return current;
 }
-
 
 /** Open-document consumers must use the scoped API; only explicitly public templates are portable. */
 export function peekPendingStudioScriptSeedForWork(

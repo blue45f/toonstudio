@@ -1,7 +1,14 @@
-import { Volume2 } from "lucide-react";
+import { Sparkles, Volume2 } from "lucide-react";
 import { useId } from "react";
 
 import type { DialogueElementLike } from "../lettering/studio-dialogue-batch";
+import {
+  buildKineticElementSvgSegments,
+  CUT_KINETIC_PRESET_OPTIONS,
+  isKineticLinesElement,
+  type CutKineticPresetId,
+  type CutKineticRecommendation,
+} from "../lettering/studio-kinetic-lines-seed";
 import {
   buildSfxElementSvgPathData,
   isSfxTextElement,
@@ -121,7 +128,104 @@ export function StudioStoryboardCutSfxBar({
   );
 }
 
-export function StudioStoryboardSfxShape({ element, frameX, frameY }: {
+export interface StudioStoryboardCutKineticBarProps {
+  readonly cutNumber: number;
+  readonly recommendation: CutKineticRecommendation;
+  readonly effectivePresetId: CutKineticPresetId;
+  readonly disabled?: boolean;
+  readonly onSelectPreset: (presetId: CutKineticPresetId) => void;
+}
+
+export function StudioStoryboardCutKineticBar({
+  cutNumber,
+  recommendation,
+  effectivePresetId,
+  disabled = false,
+  onSelectPreset,
+}: StudioStoryboardCutKineticBarProps) {
+  return (
+    <div
+      data-testid={`fresh-ideas-cut-${cutNumber}-kinetic-bar`}
+      className="flex flex-wrap items-center justify-between gap-1.5 rounded-md border border-line bg-card p-2"
+    >
+      <div
+        role="group"
+        aria-label={`컷 ${cutNumber} 집중선·스피드선 연출 선택`}
+        className="flex flex-wrap items-center gap-1"
+      >
+        <span className="inline-flex items-center gap-1 pr-1 font-mono text-xs text-fg-3">
+          <Sparkles size={12} className="text-accent" aria-hidden />
+          연출선({recommendation.resolvedShotCode}):
+        </span>
+        {CUT_KINETIC_PRESET_OPTIONS.map((opt) => {
+          const active = effectivePresetId === opt.id;
+          return (
+            <button
+              key={opt.id}
+              type="button"
+              disabled={disabled}
+              aria-pressed={active}
+              data-testid={`fresh-ideas-cut-${cutNumber}-kinetic-${opt.id}`}
+              onClick={() => onSelectPreset(opt.id)}
+              className={`min-h-11 rounded-lg border px-2.5 text-xs ${
+                active
+                  ? "border-accent bg-raised font-semibold text-fg"
+                  : "border-line bg-panel text-fg-3 hover:bg-raised"
+              } ${MOTION_BTN}`}
+            >
+              {opt.labelKo}
+            </button>
+          );
+        })}
+      </div>
+      <span className="font-mono text-xs text-fg-3">{recommendation.reasonKo}</span>
+    </div>
+  );
+}
+
+export function StudioStoryboardKineticLinesShape({
+  element,
+  frameX,
+  frameY,
+}: {
+  readonly element: DialogueElementLike;
+  readonly frameX: number;
+  readonly frameY: number;
+}) {
+  if (!isKineticLinesElement(element)) return null;
+  const segments = buildKineticElementSvgSegments(
+    element,
+    { x: frameX, y: frameY },
+    { maxSegments: 64 },
+  );
+  if (segments.length === 0) return null;
+  return (
+    <g
+      data-testid={`fresh-ideas-konva-kinetic-group-${element.id}`}
+      data-kinetic-type={element.type}
+      opacity={element.opacity ?? 0.3}
+    >
+      {segments.map((seg, idx) => (
+        <line
+          key={idx}
+          x1={seg.x1}
+          y1={seg.y1}
+          x2={seg.x2}
+          y2={seg.y2}
+          stroke="var(--color-fg)"
+          strokeWidth={element.strokeWidth ?? 2}
+          strokeLinecap="round"
+        />
+      ))}
+    </g>
+  );
+}
+
+export function StudioStoryboardSfxShape({
+  element,
+  frameX,
+  frameY,
+}: {
   readonly element: DialogueElementLike;
   readonly frameX: number;
   readonly frameY: number;
@@ -129,10 +233,21 @@ export function StudioStoryboardSfxShape({ element, frameX, frameY }: {
   const pathId = useId();
   if (!isSfxTextElement(element) || !element.textPath) return null;
   return (
-    <g transform={`translate(${(element.x ?? frameX) - frameX} ${(element.y ?? frameY) - frameY}) rotate(${element.rotation ?? 0})`}>
-      <defs><path id={pathId} d={buildSfxElementSvgPathData(element)} /></defs>
-      <text fontSize={element.fontSize} fontFamily={element.font} fontWeight={element.fontStyle?.includes("bold") ? 700 : 400}
-        fill={element.fill ?? "currentColor"} stroke={element.stroke} strokeWidth={element.strokeWidth} paintOrder="stroke">
+    <g
+      transform={`translate(${(element.x ?? frameX) - frameX} ${(element.y ?? frameY) - frameY}) rotate(${element.rotation ?? 0})`}
+    >
+      <defs>
+        <path id={pathId} d={buildSfxElementSvgPathData(element)} />
+      </defs>
+      <text
+        fontSize={element.fontSize}
+        fontFamily={element.font}
+        fontWeight={element.fontStyle?.includes("bold") ? 700 : 400}
+        fill={element.fill ?? "currentColor"}
+        stroke={element.stroke}
+        strokeWidth={element.strokeWidth}
+        paintOrder="stroke"
+      >
         <textPath href={`#${pathId}`}>{element.text}</textPath>
       </text>
     </g>

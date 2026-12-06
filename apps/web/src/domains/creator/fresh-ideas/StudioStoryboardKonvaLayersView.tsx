@@ -1,13 +1,12 @@
 import type { ReactNode } from "react";
-import { StudioStoryboardSfxShape } from "./StudioStoryboardSfxLayerControl";
 /**
  * StudioStoryboardKonvaLayersView.tsx
  *
  * 720px Konva 2D 웹툰 캔버스 프레임·실벡터 말풍선(`bubblePathData` / `bubblePathDataMulti` /
- * `thoughtTailDots` / `burstStarPathData`) 다중 화자 합창 꼬리 스냅 + 4개 국어(`ko|en|ja|es`)
- * 리플로우·꼬리 재스냅 프리뷰 & 비파괴 레이어 트리 하위 컴포넌트.
+ * `thoughtTailDots` / `burstStarPathData`) + 집중선(`focusLines`)·스피드선(`speedLines`) +
+ * 다중 화자 합창 꼬리 스냅 + 4개 국어(`ko|en|ja|es`) 리플로우·꼬리 재스냅 프리뷰 컴포넌트.
  */
-import { Crosshair, Eye, GitMerge, Globe2 } from "lucide-react";
+import { Crosshair, Eye, GitMerge, Globe2, Sparkles } from "lucide-react";
 
 import {
   BUBBLE_REFLOW_LOCALES,
@@ -31,6 +30,10 @@ import type { SpeakerAnchorPreset } from "../lettering/studio-bubble-viewport-ta
 import type { DialogueElementLike } from "../lettering/studio-dialogue-batch";
 import type { ScriptPanelSeedBinding } from "../lettering/studio-script-to-panels-seed";
 import { wrapKoreanBalloonLinesOptical } from "./fresh-ideas-storyboard-scroll-preflight";
+import {
+  StudioStoryboardKineticLinesShape,
+  StudioStoryboardSfxShape,
+} from "./StudioStoryboardSfxLayerControl";
 
 const MOTION_BTN =
   "transition-[background-color,border-color,color,opacity,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none";
@@ -65,9 +68,13 @@ export interface StudioStoryboardKonvaLayersViewProps {
   readonly disabled: boolean;
   readonly firstPageCanvasH: number;
   readonly frameElements: readonly DialogueElementLike[];
+  readonly kineticElements?: readonly DialogueElementLike[];
   readonly dialogueElements: readonly DialogueElementLike[];
   readonly bindings: readonly ScriptPanelSeedBinding[];
-  readonly renderCutExtra?: (cutNumber: number, elements: readonly DialogueElementLike[]) => ReactNode;
+  readonly renderCutExtra?: (
+    cutNumber: number,
+    elements: readonly DialogueElementLike[],
+  ) => ReactNode;
   readonly previewLocale: BubbleReflowLocale;
   readonly onChangePreviewLocale: (locale: BubbleReflowLocale) => void;
   readonly localizedPreviewResult: PageLocaleReflowSnapResult | null;
@@ -77,6 +84,8 @@ export interface StudioStoryboardKonvaLayersViewProps {
   readonly onToggleAutoDoubleLobe: () => void;
   readonly staggerEyeFlow: boolean;
   readonly onToggleStaggerEyeFlow: () => void;
+  readonly autoKineticLines?: boolean;
+  readonly onToggleAutoKineticLines?: () => void;
   readonly canvasEyeFlow: EyeFlowEvaluationReport;
 }
 
@@ -84,6 +93,7 @@ export function StudioStoryboardKonvaLayersView({
   disabled,
   firstPageCanvasH,
   frameElements,
+  kineticElements = [],
   dialogueElements,
   bindings,
   renderCutExtra,
@@ -96,6 +106,8 @@ export function StudioStoryboardKonvaLayersView({
   onToggleAutoDoubleLobe,
   staggerEyeFlow,
   onToggleStaggerEyeFlow,
+  autoKineticLines = false,
+  onToggleAutoKineticLines,
   canvasEyeFlow,
 }: StudioStoryboardKonvaLayersViewProps) {
   return (
@@ -106,7 +118,7 @@ export function StudioStoryboardKonvaLayersView({
       <div className="flex flex-col gap-2 rounded-xl border border-line bg-panel p-3 lg:col-span-7">
         <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs tabular-nums text-fg-3">
           <span className="font-medium text-fg">
-            720 × {firstPageCanvasH}px Konva 2D 이중 로브·다중 꼬리 자동 스냅 와이어프레임
+            720 × {firstPageCanvasH}px Konva 2D 이중 로브·다중 꼬리·연출선 와이어프레임
           </span>
           <span
             data-testid="fresh-ideas-canvas-eyeflow-score"
@@ -118,7 +130,7 @@ export function StudioStoryboardKonvaLayersView({
 
         <div
           role="group"
-          aria-label="720px 이중 로브·시선 스태거·다국어 리플로우 제어"
+          aria-label="720px 이중 로브·시선 스태거·연출선·다국어 리플로우 제어"
           className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-card px-2.5 py-1.5"
         >
           <div className="flex flex-wrap items-center gap-1">
@@ -152,6 +164,23 @@ export function StudioStoryboardKonvaLayersView({
               <Eye size={12} className="text-accent" aria-hidden />
               <span>S-커브 시선 스태거</span>
             </button>
+            {onToggleAutoKineticLines ? (
+              <button
+                type="button"
+                disabled={disabled}
+                aria-pressed={autoKineticLines}
+                data-testid="fresh-ideas-canvas-kinetic-toggle"
+                onClick={onToggleAutoKineticLines}
+                className={`inline-flex min-h-11 items-center gap-1 rounded-lg border px-2.5 text-xs ${
+                  autoKineticLines
+                    ? "border-accent bg-raised font-semibold text-fg"
+                    : "border-line bg-panel text-fg-3 hover:bg-raised"
+                } ${MOTION_BTN}`}
+              >
+                <Sparkles size={12} className="text-accent" aria-hidden />
+                <span>추천 집중선·스피드선 자동 배치</span>
+              </button>
+            ) : null}
             <span className="inline-flex items-center gap-1 pl-1 pr-1 font-mono text-xs text-fg-2">
               <Globe2 size={12} className="text-accent" aria-hidden />
               리플로우:
@@ -190,6 +219,7 @@ export function StudioStoryboardKonvaLayersView({
           {frameElements.map((frame, fIdx) => {
             const cutNumber = frame.order ?? fIdx + 1;
             const activePreset = speakerPresetByCut[cutNumber] ?? "dialogue-alternating";
+            const childKinetics = kineticElements.filter((el) => el.frameId === frame.id);
             const childDialogues = dialogueElements.filter((el) => el.frameId === frame.id);
             const fx = frame.x ?? 48;
             const fy = frame.y ?? 120;
@@ -239,16 +269,33 @@ export function StudioStoryboardKonvaLayersView({
 
                 {renderCutExtra?.(cutNumber, childDialogues)}
 
-                {/* Konva 2D 동일 수식 실벡터 미니 스테이지 */}
+                {/* Konva 2D 동일 수식 실벡터 미니 스테이지 (z-order: 연출선 -> 말풍선·효과음) */}
                 <svg
                   viewBox={`0 0 ${fw} ${fh}`}
                   role="img"
                   aria-label={`컷 ${cutNumber} Konva 말풍선 꼬리 벡터 프리뷰`}
                   data-testid={`fresh-ideas-konva-svg-stage-${cutNumber}`}
-                  className="h-auto max-h-48 w-full rounded-md border border-line bg-card"
+                  className="h-auto max-h-48 w-full overflow-hidden rounded-md border border-line bg-card"
                 >
+                  {childKinetics.map((kin) => (
+                    <StudioStoryboardKineticLinesShape
+                      key={kin.id}
+                      element={kin}
+                      frameX={fx}
+                      frameY={fy}
+                    />
+                  ))}
                   {childDialogues.map((dlg) => {
-                    if (dlg.type !== "bubble") return <StudioStoryboardSfxShape key={dlg.id} element={dlg} frameX={fx} frameY={fy} />;
+                    if (dlg.type !== "bubble") {
+                      return (
+                        <StudioStoryboardSfxShape
+                          key={dlg.id}
+                          element={dlg}
+                          frameX={fx}
+                          frameY={fy}
+                        />
+                      );
+                    }
                     const bx = (dlg.x ?? fx + 28) - fx;
                     const by = (dlg.y ?? fy + 32) - fy;
                     const bw = dlg.width ?? 320;
@@ -429,29 +476,40 @@ export function StudioStoryboardKonvaLayersView({
           비파괴 Konva 캔버스 레이어 트리 &amp; 화자 꼬리 바인딩
         </span>
         <p className="text-xs leading-4 text-fg-3">
-          스토리 에디터 주입 시 배경·작화 레이어와 분리된 독립 벡터 프레임·말풍선 레이어로 생성되며,{" "}
-          <code>double</code> 이중 로브·<code>extraTails</code>·<code>tailAnchorPoint</code>가 함께 이관돼 시간차 대사와 다국어 리플로우 시에도 화자 입 방향을 자동 추적해요.
+          스토리 에디터 주입 시 배경·작화 레이어와 분리된 독립 벡터 프레임·연출선·말풍선 레이어로 생성되며,{" "}
+          <code>focusLines</code>/<code>speedLines</code>는 말풍선 아래 z-order로 클리핑돼 대사 가독성을 해치지 않아요.
         </p>
         <ul className="space-y-1.5 font-mono text-xs tabular-nums">
-          {bindings.map((binding) => (
-            <li
-              key={binding.frameElementId}
-              className="rounded-lg border border-line bg-card px-2.5 py-2 text-fg-2"
-            >
-              <div className="font-medium text-fg">
-                [Frame] 컷 {binding.cutNumber} ({binding.frameElementId})
-              </div>
-              {binding.dialogueBindings.map((db) => (
-                <div key={db.elementId} className="mt-1 pl-2 text-fg-3">
-                  ↳ [{db.seededVariant === "double" ? "double" : db.kind}] {db.speaker ?? "내레이션"} ·{" "}
-                  {db.elementId}
-                  {db.seededTailDirection
-                    ? ` (${db.seededTailDirection} r=${db.seededTailXRatio} h=${db.seededTailHeight}px${db.seededExtraTailCount ? ` +합창 ${db.seededExtraTailCount}갈래` : ""})`
-                    : ""}
+          {bindings.map((binding) => {
+            const cutKinetics = kineticElements.filter(
+              (el) => el.frameId === binding.frameElementId,
+            );
+            return (
+              <li
+                key={binding.frameElementId}
+                className="rounded-lg border border-line bg-card px-2.5 py-2 text-fg-2"
+              >
+                <div className="font-medium text-fg">
+                  [Frame] 컷 {binding.cutNumber} ({binding.frameElementId})
                 </div>
-              ))}
-            </li>
-          ))}
+                {cutKinetics.map((kin) => (
+                  <div key={kin.id} className="mt-1 pl-2 text-accent">
+                    ↳ [{kin.type}] {kin.name} · {kin.lineCount}선
+                    {kin.type === "focusLines" ? ` (내경 ${kin.innerRadius}px)` : ` (${kin.direction})`}
+                  </div>
+                ))}
+                {binding.dialogueBindings.map((db) => (
+                  <div key={db.elementId} className="mt-1 pl-2 text-fg-3">
+                    ↳ [{db.seededVariant === "double" ? "double" : db.kind}] {db.speaker ?? "내레이션"} ·{" "}
+                    {db.elementId}
+                    {db.seededTailDirection
+                      ? ` (${db.seededTailDirection} r=${db.seededTailXRatio} h=${db.seededTailHeight}px${db.seededExtraTailCount ? ` +합창 ${db.seededExtraTailCount}갈래` : ""})`
+                      : ""}
+                  </div>
+                ))}
+              </li>
+            );
+          })}
         </ul>
       </div>
     </div>

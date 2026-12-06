@@ -113,6 +113,16 @@ describe("Fresh Ideas 720px Konva Balloon Double-Lobe, S-Curve Eye-Flow, Multi-T
     fireEvent.click(sfxBar.getByTestId("fresh-ideas-cut-2-sfx-shape-wave"));
     expect(screen.getByTestId("fresh-ideas-konva-svg-stage-2").querySelector("textPath")).toBeTruthy();
 
+    expect(screen.getByTestId("fresh-ideas-canvas-kinetic-toggle").getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByTestId("fresh-ideas-cut-1-kinetic-focusLines"));
+    fireEvent.click(screen.getByTestId("fresh-ideas-cut-2-kinetic-speedVertical"));
+    expect(
+      screen.getByTestId("fresh-ideas-konva-svg-stage-1").querySelector("[data-kinetic-type='focusLines'] line"),
+    ).toBeTruthy();
+    expect(
+      screen.getByTestId("fresh-ideas-konva-svg-stage-2").querySelector("[data-kinetic-type='speedLines'] line"),
+    ).toBeTruthy();
+
     fireEvent.click(screen.getByTestId("fresh-ideas-cut-3-anchor-right"));
     fireEvent.click(screen.getByTestId("fresh-ideas-stage-canvas-seed-btn"));
     await waitFor(() =>
@@ -124,6 +134,8 @@ describe("Fresh Ideas 720px Konva Balloon Double-Lobe, S-Curve Eye-Flow, Multi-T
     expect(peekPendingStudioScriptSeed()?.speakerAnchorPresetByCut?.[3]).toBe("right");
     expect(peekPendingStudioScriptSeed()?.sfxPresetByCut?.[2]).toBe(presetId);
     expect(peekPendingStudioScriptSeed()?.sfxShapeByCut?.[2]).toBe("wave");
+    expect(peekPendingStudioScriptSeed()?.kineticPresetByCut?.[1]).toBe("focusLines");
+    expect(peekPendingStudioScriptSeed()?.kineticPresetByCut?.[2]).toBe("speedVertical");
 
     cleanup();
 
@@ -150,6 +162,12 @@ describe("Fresh Ideas 720px Konva Balloon Double-Lobe, S-Curve Eye-Flow, Multi-T
     fireEvent.click(screen.getByTestId("story-editor-apply-pending-seed-btn"));
     expect(onSeedFromScript).toHaveBeenCalledTimes(1);
     expect(livePages.flatMap((page) => page.elements).find((element) => element.sfxPresetId === presetId)?.textPath?.shape).toBe("wave");
+    expect(livePages[0]!.elements.some((element) => element.type === "focusLines")).toBe(true);
+    expect(
+      livePages[0]!.elements.some(
+        (element) => element.type === "speedLines" && element.direction === "vertical",
+      ),
+    ).toBe(true);
 
 
     const cut2DlgId = seededResult!.bindings[1]!.dialogueBindings[0]!.elementId;
@@ -253,6 +271,21 @@ describe("Fresh Ideas 720px Konva Balloon Double-Lobe, S-Curve Eye-Flow, Multi-T
     expect(screen.getByTestId("story-editor-find-replace-status").textContent).toContain(
       "S-커브 리듬으로 교차 스태거 배치",
     );
+
+    // 1-click camera-shot kinetic lines injection behind speech balloons
+    rerender(
+      <StudioStoryEditorFindReplace
+        pages={livePages}
+        currentPageId="p-double"
+        onApplyPages={onApplyPages}
+      />,
+    );
+    fireEvent.click(screen.getByTestId("story-editor-autostyle-kinetic-btn"));
+    expect(screen.getByTestId("story-editor-find-replace-status").textContent).toContain(
+      "집중선·스피드선 신규 1건",
+    );
+    expect(livePages[0]!.elements[0]!.type).toBe("frame");
+    expect(livePages[0]!.elements[1]!.type).toBe("speedLines");
   });
 
   it("propagates global privacy de-identification into 720px canvas balloon preview and staged Story Editor seed", async () => {

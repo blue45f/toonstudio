@@ -26,6 +26,7 @@ import {
   type DialogueReplacePlan,
 } from "./studio-dialogue-batch";
 
+import type { CutKineticPresetId } from "./studio-kinetic-lines-seed";
 import { applyScriptCutSfx } from "./studio-script-cut-sfx";
 import type { TextPathConfig, TextPathShape } from "./studio-text-path";
 
@@ -87,6 +88,8 @@ export interface SeedPanelsFromScriptOptions {
   readonly autoMergeDoubleLobe?: boolean;
   readonly sfxPresetByCut?: Readonly<Record<number, string>>;
   readonly sfxShapeByCut?: Readonly<Record<number, TextPathShape>>;
+  readonly kineticPresetByCut?: Readonly<Record<number, CutKineticPresetId>>;
+  readonly autoKineticLines?: boolean;
 }
 
 export interface SeededScriptCanvasResult {
@@ -237,12 +240,7 @@ export function parseWebtoonScript(scriptText: string): ParsedScriptDocument {
   return { hasExplicitMarkers, cuts, rawLines };
 }
 
-/**
- * 파싱된 대본을 세로 웹툰 컷(frame)과 Konva 2D 호환 말풍선(bubble/text) 요소 묶음으로 시드한다.
- * - 단일 화자는 주 꼬리 스냅, 다중 화자(`민수·서연`, `합창`, `chorus-dual`)는 `extraTails`(최대 3갈래) 분기 스냅.
- * - 일반 대사 안에 `//` 호흡 분절이 있으면 `variant: "double"`(이중 로브 말풍선)로 자동 시드하며,
- *   `autoMergeDoubleLobe: true`일 때는 연속 동일 화자 말풍선 쌍도 `double`로 병합한다.
- */
+/** 파싱된 대본을 세로 웹툰 컷(frame)·집중선/스피드선·말풍선(bubble/text) 요소 묶음으로 시드한다. */
 export function seedPanelsFromScript(
   scriptText: string,
   options: SeedPanelsFromScriptOptions = {},

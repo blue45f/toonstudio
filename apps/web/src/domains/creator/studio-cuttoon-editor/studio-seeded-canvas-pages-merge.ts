@@ -4,7 +4,14 @@
  */
 import type { DialogueElementLike, DialoguePageLike } from "../lettering/studio-dialogue-batch";
 import type { BubbleVariant } from "../studio-assets";
-import type { BubbleEl, El, FrameEl, TextEl } from "../studio-element-model";
+import type {
+  BubbleEl,
+  El,
+  FocusLinesEl,
+  FrameEl,
+  SpeedLinesEl,
+  TextEl,
+} from "../studio-element-model";
 import type { PageState } from "../studio-page-state";
 
 const VALID_BUBBLE_VARIANTS = new Set<BubbleVariant>([
@@ -43,7 +50,11 @@ function normalizeBubbleVariant(raw: string | undefined): BubbleVariant {
   return BUBBLE_VARIANT_ALIASES[raw] ?? "speech";
 }
 
-function toKonvaElement(el: DialogueElementLike, yOffset: number, frameIdRemap: ReadonlyMap<string, string>): El | null {
+function toKonvaElement(
+  el: DialogueElementLike,
+  yOffset: number,
+  frameIdRemap: ReadonlyMap<string, string>,
+): El | null {
   const mappedFrameId = el.frameId ? (frameIdRemap.get(el.frameId) ?? el.frameId) : undefined;
   const x = typeof el.x === "number" && Number.isFinite(el.x) ? el.x : 48;
   const y = (typeof el.y === "number" && Number.isFinite(el.y) ? el.y : 120) + yOffset;
@@ -64,6 +75,69 @@ function toKonvaElement(el: DialogueElementLike, yOffset: number, frameIdRemap: 
       ...(el.locked !== undefined ? { locked: el.locked } : {}),
     };
     return frame;
+  }
+
+  if (el.type === "focusLines") {
+    const focusEl: FocusLinesEl & {
+      name?: string;
+      frameClipId?: string;
+      hidden?: boolean;
+      locked?: boolean;
+      groupId?: string;
+    } = {
+      id: el.id,
+      type: "focusLines",
+      x,
+      y,
+      width: typeof el.width === "number" && el.width > 0 ? el.width : 624,
+      height: typeof el.height === "number" && el.height > 0 ? el.height : 560,
+      lineCount: typeof el.lineCount === "number" ? el.lineCount : 72,
+      innerRadius: typeof el.innerRadius === "number" ? el.innerRadius : 140,
+      outerRadius: typeof el.outerRadius === "number" ? el.outerRadius : 620,
+      stroke: el.stroke ?? "#1f1a16",
+      strokeWidth: typeof el.strokeWidth === "number" ? el.strokeWidth : 2.1,
+      noise: typeof el.noise === "number" ? el.noise : 22,
+      rotation: typeof el.rotation === "number" ? el.rotation : 0,
+      ...(typeof el.opacity === "number" ? { opacity: el.opacity } : {}),
+      ...(typeof el.centerXRatio === "number" ? { centerXRatio: el.centerXRatio } : {}),
+      ...(typeof el.centerYRatio === "number" ? { centerYRatio: el.centerYRatio } : {}),
+      ...(el.name ? { name: el.name } : {}),
+      ...(mappedFrameId ? { frameClipId: mappedFrameId } : {}),
+      ...(el.groupId ? { groupId: el.groupId } : {}),
+      ...(el.hidden !== undefined ? { hidden: el.hidden } : {}),
+      ...(el.locked !== undefined ? { locked: el.locked } : {}),
+    };
+    return focusEl;
+  }
+
+  if (el.type === "speedLines") {
+    const speedEl: SpeedLinesEl & {
+      name?: string;
+      frameClipId?: string;
+      hidden?: boolean;
+      locked?: boolean;
+      groupId?: string;
+    } = {
+      id: el.id,
+      type: "speedLines",
+      x,
+      y,
+      width: typeof el.width === "number" && el.width > 0 ? el.width : 624,
+      height: typeof el.height === "number" && el.height > 0 ? el.height : 560,
+      lineCount: typeof el.lineCount === "number" ? el.lineCount : 48,
+      direction: el.direction === "vertical" ? "vertical" : "horizontal",
+      stroke: el.stroke ?? "#1f1a16",
+      strokeWidth: typeof el.strokeWidth === "number" ? el.strokeWidth : 2,
+      ...(typeof el.noise === "number" ? { noise: el.noise } : {}),
+      rotation: typeof el.rotation === "number" ? el.rotation : 0,
+      ...(typeof el.opacity === "number" ? { opacity: el.opacity } : {}),
+      ...(el.name ? { name: el.name } : {}),
+      ...(mappedFrameId ? { frameClipId: mappedFrameId } : {}),
+      ...(el.groupId ? { groupId: el.groupId } : {}),
+      ...(el.hidden !== undefined ? { hidden: el.hidden } : {}),
+      ...(el.locked !== undefined ? { locked: el.locked } : {}),
+    };
+    return speedEl;
   }
 
   if (el.type === "bubble") {
@@ -123,6 +197,7 @@ function toKonvaElement(el: DialogueElementLike, yOffset: number, frameIdRemap: 
       hidden?: boolean;
       locked?: boolean;
       groupId?: string;
+      sfxPresetId?: string;
     } = {
       id: el.id,
       type: "text",
@@ -133,6 +208,13 @@ function toKonvaElement(el: DialogueElementLike, yOffset: number, frameIdRemap: 
       fontSize: typeof el.fontSize === "number" ? el.fontSize : 20,
       fill: el.textFill ?? el.fill ?? "#111111",
       rotation: typeof el.rotation === "number" ? el.rotation : 0,
+      ...(el.font ? { font: el.font } : {}),
+      ...(el.fontStyle ? { fontStyle: el.fontStyle } : {}),
+      ...(el.stroke ? { stroke: el.stroke } : {}),
+      ...(typeof el.strokeWidth === "number" ? { strokeWidth: el.strokeWidth } : {}),
+      ...(typeof el.letterSpacing === "number" ? { letterSpacing: el.letterSpacing } : {}),
+      ...(el.textPath ? { textPath: el.textPath } : {}),
+      ...(el.sfxPresetId ? { sfxPresetId: el.sfxPresetId } : {}),
       ...(typeof el.lineHeight === "number" ? { lineHeight: el.lineHeight } : {}),
       ...(el.vertical !== undefined ? { vertical: el.vertical } : {}),
       ...(el.name ? { name: el.name } : {}),
@@ -151,6 +233,7 @@ function patchExistingElement(existing: El, updated: DialogueElementLike): El {
   if (existing.type === "bubble" && updated.type === "bubble") {
     return {
       ...existing,
+      ...(updated.variant !== undefined ? { variant: normalizeBubbleVariant(updated.variant) } : {}),
       ...(updated.text !== undefined ? { text: updated.text } : {}),
       ...(updated.x !== undefined ? { x: updated.x } : {}),
       ...(updated.y !== undefined ? { y: updated.y } : {}),
@@ -182,8 +265,40 @@ function patchExistingElement(existing: El, updated: DialogueElementLike): El {
       ...(updated.y !== undefined ? { y: updated.y } : {}),
       ...(updated.width !== undefined ? { width: updated.width } : {}),
       ...(updated.fontSize !== undefined ? { fontSize: updated.fontSize } : {}),
+      ...(updated.textPath !== undefined ? { textPath: updated.textPath } : {}),
+      ...(updated.stroke !== undefined ? { stroke: updated.stroke } : {}),
+      ...(updated.strokeWidth !== undefined ? { strokeWidth: updated.strokeWidth } : {}),
+      ...(updated.font !== undefined ? { font: updated.font } : {}),
+      ...(updated.fontStyle !== undefined ? { fontStyle: updated.fontStyle } : {}),
       ...(updated.lineHeight !== undefined ? { lineHeight: updated.lineHeight } : {}),
       ...(updated.vertical !== undefined ? { vertical: updated.vertical } : {}),
+    };
+  }
+  if (existing.type === "focusLines" && updated.type === "focusLines") {
+    return {
+      ...existing,
+      ...(updated.x !== undefined ? { x: updated.x } : {}),
+      ...(updated.y !== undefined ? { y: updated.y } : {}),
+      ...(updated.width !== undefined ? { width: updated.width } : {}),
+      ...(updated.height !== undefined ? { height: updated.height } : {}),
+      ...(updated.lineCount !== undefined ? { lineCount: updated.lineCount } : {}),
+      ...(updated.innerRadius !== undefined ? { innerRadius: updated.innerRadius } : {}),
+      ...(updated.outerRadius !== undefined ? { outerRadius: updated.outerRadius } : {}),
+      ...(updated.centerXRatio !== undefined ? { centerXRatio: updated.centerXRatio } : {}),
+      ...(updated.centerYRatio !== undefined ? { centerYRatio: updated.centerYRatio } : {}),
+      ...(updated.opacity !== undefined ? { opacity: updated.opacity } : {}),
+    };
+  }
+  if (existing.type === "speedLines" && updated.type === "speedLines") {
+    return {
+      ...existing,
+      ...(updated.x !== undefined ? { x: updated.x } : {}),
+      ...(updated.y !== undefined ? { y: updated.y } : {}),
+      ...(updated.width !== undefined ? { width: updated.width } : {}),
+      ...(updated.height !== undefined ? { height: updated.height } : {}),
+      ...(updated.lineCount !== undefined ? { lineCount: updated.lineCount } : {}),
+      ...(updated.direction !== undefined ? { direction: updated.direction } : {}),
+      ...(updated.opacity !== undefined ? { opacity: updated.opacity } : {}),
     };
   }
   return existing;
@@ -202,9 +317,6 @@ function measureContentBottomY(elements: readonly El[]): number {
 
 /**
  * 시드/편집된 `DialoguePageLike[]`를 현재 열린 Konva 2D `PageState[]`에 비파괴 병합한다.
- * - 기존 페이지 ID와 일치하는 항목: 배경·작화 레이어를 보존한 채 대사·말풍선·신규 시드 요소만 패치/추가
- * - 신규 콘티 시드 페이지: 현재 활성 페이지의 기존 레이어 아래(또는 빈 페이지 상단)에 프레임·다중 꼬리 말풍선 삽입 후
- *   초과 시드 페이지는 새 페이지로 이어 붙인다.
  */
 export function mergeSeededDialoguePagesIntoLiveCanvasPages(
   existingPages: readonly PageState[],
@@ -242,15 +354,40 @@ export function mergeSeededDialoguePagesIntoLiveCanvasPages(
         const update = incomingElMap.get(el.id);
         return update ? patchExistingElement(el, update) : el;
       });
-      const appended = match.elements
-        .filter((el) => !existingIds.has(el.id))
-        .map((el) => toKonvaElement(el, 0, new Map()))
-        .filter((el): el is El => el !== null);
-      const nextElements = appended.length > 0 ? [...patched, ...appended] : patched;
-      const bottomY = measureContentBottomY(nextElements);
+      const newKineticByFrameId = new Map<string, El[]>();
+      const appendedTail: El[] = [];
+      for (const rawNew of match.elements) {
+        if (existingIds.has(rawNew.id)) continue;
+        const converted = toKonvaElement(rawNew, 0, new Map());
+        if (!converted) continue;
+        if (
+          (converted.type === "focusLines" || converted.type === "speedLines") &&
+          rawNew.frameId
+        ) {
+          const list = newKineticByFrameId.get(rawNew.frameId) ?? [];
+          list.push(converted);
+          newKineticByFrameId.set(rawNew.frameId, list);
+        } else {
+          appendedTail.push(converted);
+        }
+      }
+      const orderedElements: El[] = [];
+      for (const el of patched) {
+        orderedElements.push(el);
+        if (el.type === "frame") {
+          const kinetics = newKineticByFrameId.get(el.id);
+          if (kinetics) {
+            orderedElements.push(...kinetics);
+            newKineticByFrameId.delete(el.id);
+          }
+        }
+      }
+      for (const rem of newKineticByFrameId.values()) orderedElements.push(...rem);
+      orderedElements.push(...appendedTail);
+      const bottomY = measureContentBottomY(orderedElements);
       return {
         ...page,
-        elements: nextElements,
+        elements: orderedElements,
         canvasH: Math.max(page.canvasH, match.canvasH ?? 0, bottomY + 120),
       };
     });
@@ -274,7 +411,6 @@ export function mergeSeededDialoguePagesIntoLiveCanvasPages(
     return [...updatedExisting, ...extraNewPages];
   }
 
-  // 새 콘티 시드 페이지들을 현재 활성 페이지에 비파괴 주입 (기존 작화·프레임 보존)
   const targetIdx = Math.max(
     0,
     existingPages.findIndex((page) => page.id === currentPageId),
@@ -282,7 +418,8 @@ export function mergeSeededDialoguePagesIntoLiveCanvasPages(
   const targetPage = existingPages[targetIdx]!;
   const existingElIds = new Set(targetPage.elements.map((el) => el.id));
   const firstIncoming = incomingPages[0]!;
-  const existingBottomY = targetPage.elements.length > 0 ? measureContentBottomY(targetPage.elements) : 0;
+  const existingBottomY =
+    targetPage.elements.length > 0 ? measureContentBottomY(targetPage.elements) : 0;
   const yOffset = existingBottomY > 0 ? Math.max(0, existingBottomY + 48 - 120) : 0;
   const suffix = `s${Date.now().toString(36).slice(-4)}`;
   const frameIdRemap = new Map<string, string>();
