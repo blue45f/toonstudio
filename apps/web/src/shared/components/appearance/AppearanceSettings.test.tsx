@@ -105,4 +105,35 @@ describe("appearance controls", () => {
     expect(floatingTrigger?.getAttribute("aria-expanded")).toBe("true");
     expect(headerTrigger?.getAttribute("aria-expanded")).toBe("false");
   });
+
+  it("shows a one-click sync control when Studio diverges from the site theme and hides broken preview art safely", () => {
+    const result = render(<AppearanceSettings />);
+    expect(screen.queryByTestId("appearance-scope-sync-notice")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "스튜디오" }));
+    fireEvent.click(screen.getByRole("radio", { name: "페이퍼" }));
+    expect(screen.getByTestId("appearance-scope-sync-notice")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "전체 테마 하나로 맞추기" }));
+    expect(useTheme.getState().studioPreference).toBe("inherit");
+    expect(screen.queryByTestId("appearance-scope-sync-notice")).toBeNull();
+
+    const firstPreview = result.container.querySelector<HTMLImageElement>(".appearance-preview-scene");
+    expect(firstPreview).toBeTruthy();
+    if (firstPreview) fireEvent.error(firstPreview);
+    expect(result.container.querySelectorAll(".appearance-preview-scene")).toHaveLength(8);
+  });
+
+  it("exposes the active theme in AppearanceTrigger tooltip and toggles brightness in one click", () => {
+    render(<><AppearanceTrigger scope="site" /><AppearanceSettings /></>);
+    const trigger = screen.getByRole("button", { name: "디자인 테마" });
+    expect(trigger.getAttribute("title")).toContain("잉크");
+    expect(trigger.getAttribute("data-active-theme")).toBe("dark");
+
+    fireEvent.click(screen.getByTestId("appearance-quick-brightness-toggle"));
+    expect(useTheme.getState().resolvedTheme).toBe("light");
+    expect(useTheme.getState().studioPreference).toBe("inherit");
+    expect(trigger.getAttribute("title")).toContain("페이퍼");
+    expect(trigger.getAttribute("data-active-theme")).toBe("light");
+  });
 });

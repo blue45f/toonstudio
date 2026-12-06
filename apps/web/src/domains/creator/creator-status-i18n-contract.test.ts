@@ -190,7 +190,6 @@ const GUARDED_FILES = [
   "StudioAllToolsCatalog.tsx",
   "StudioAllToolsCatalogSlot.tsx",
   "StudioArtifactIntakeTray.tsx",
-  "StudioAssetDecisionPanel.tsx",
   "StudioAssetLibraryCollections.tsx",
   "StudioAutoActionsPanel.tsx",
   "StudioAutoColorHintsPanel.tsx",

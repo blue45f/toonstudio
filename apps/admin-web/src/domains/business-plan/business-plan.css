@@ -1,8 +1,8 @@
 .business-plan {
-  --bp-bg: #12171f; --bp-panel: #1a202b; --bp-raised: #242c39; --bp-line: #394354;
-  --bp-ink: #eff3fa; --bp-muted: #abb7ca; --bp-accent: #91a2ff; --bp-accent-bg: #293153;
-  --bp-good: #7bddbe; --bp-good-bg: #183c34; --bp-warn: #f2cd88; --bp-warn-bg: #453621;
-  --bp-danger: #ffb0b8; --bp-danger-bg: #472a34; --bp-focus: #b3c1ff;
+  --bp-bg: var(--admin-canvas, #12171f); --bp-panel: var(--admin-panel, #1a202b); --bp-raised: var(--admin-raised, #242c39); --bp-line: var(--admin-line, #394354);
+  --bp-ink: var(--admin-fg, #eff3fa); --bp-muted: var(--admin-muted, #abb7ca); --bp-accent: var(--admin-accent, #91a2ff); --bp-accent-bg: color-mix(in oklch, var(--bp-accent) 16%, var(--bp-panel));
+  --bp-good: var(--admin-good, #7bddbe); --bp-good-bg: color-mix(in oklch, var(--bp-good) 14%, var(--bp-panel)); --bp-warn: var(--admin-warn-border, #f2cd88); --bp-warn-bg: var(--admin-warn-bg, #453621);
+  --bp-danger: oklch(0.68 0.16 20); --bp-danger-bg: color-mix(in oklch, var(--bp-danger) 14%, var(--bp-panel)); --bp-focus: var(--admin-focus, #b3c1ff);
   width: min(1440px, 100%); min-width: 0; color: var(--bp-ink); font-size: 14px; line-height: 1.55;
 }
 .business-plan *, .business-plan *::before, .business-plan *::after { box-sizing: border-box; }

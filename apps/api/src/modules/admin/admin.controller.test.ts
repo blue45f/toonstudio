@@ -139,4 +139,17 @@ describe("AdminController", () => {
     expect(clamped.metadata).toMatchObject({ iterations: 10, warmup: false });
     expect(getDashboard).toHaveBeenCalledTimes(10);
   });
+
+  it("attaches AdminMutationGuard to GET /admin/users/export/csv so operators cannot bulk-export member PII", () => {
+    const guards = Reflect.getMetadata("__guards__", AdminController.prototype.exportUsersCsv) as unknown[] | undefined;
+    expect(Array.isArray(guards)).toBe(true);
+    expect(guards?.map((guard) => (typeof guard === "function" ? guard.name : ""))).toContain("AdminMutationGuard");
+  });
+
+  it("rejects null, undefined, or array request bodies with 400 BadRequestException instead of TypeError", async () => {
+    await expect(controller.setUserRole("admin-1", "u-2", undefined as never)).rejects.toThrow("요청 본문(JSON 객체)이 필요해요.");
+    await expect(controller.bulkSetUserStatus("admin-1", null as never)).rejects.toThrow("요청 본문(JSON 객체)이 필요해요.");
+    await expect(controller.addBannedWord("admin-1", [] as never)).rejects.toThrow("요청 본문(JSON 객체)이 필요해요.");
+    await expect(controller.addSecurityIpRule("admin-1", null as never)).rejects.toThrow("요청 본문(JSON 객체)이 필요해요.");
+  });
 });

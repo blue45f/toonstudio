@@ -12,6 +12,7 @@ import { ProductionRoleTransitionBanner } from "./ProductionReviewDeepLinkBanner
 import { ProductionSampleJourneyGuide } from "./ProductionSampleJourneyGuide";
 import { ProductionSessionStatus } from "./ProductionSessionStatus";
 import { ProductionSurfaceHeader } from "./ProductionSurfaceHeader";
+import { currentEpisodeStage, deriveEpisodeStageStates, selectStepperEpisode } from "./production-episode-stage";
 import { productionDemoAdapter } from "./production-demo-adapter";
 import type { ProductionProjectSurface } from "./production-project-surfaces";
 import type { RoleTransitionSummary } from "./production-role-transition-model";
@@ -203,6 +204,9 @@ export function ProductionProjectPage({ surface }: { readonly surface: Productio
   }
 
   const aggregate = project.aggregate;
+  const currentStageId = currentEpisodeStage(
+    deriveEpisodeStageStates(selectStepperEpisode(aggregate.episodes, aggregate.episodePlans)?.episode),
+  )?.id ?? null;
   return (
     <div
       data-creator-workflow="production-project"
@@ -212,7 +216,7 @@ export function ProductionProjectPage({ surface }: { readonly surface: Productio
     >
       <ProductionProjectHeader aggregate={aggregate} access={project.access} roleLens={roleLens} onRoleLensChange={setRoleLens} saveState={project.saveState} isDemo={project.isDemo} />
       <div className={cn("mx-auto grid grid-cols-1 lg:grid-cols-[13.5rem_minmax(0,1fr)]", LAYOUT_TOKENS.width.app)}>
-        <ProductionProjectNav projectId={aggregate.projectId} surface={surface} />
+        <ProductionProjectNav projectId={aggregate.projectId} surface={surface} currentStageId={currentStageId} />
         <div className="min-w-0 p-4 sm:p-6">
           {!project.isDemo ? <ProductionSessionStatus revision={aggregate.revision} refreshing={project.refreshing} saving={project.saveState === "saving"} onRefresh={project.refresh} /> : null}
           {surface !== "review" && project.roleTransition ? (

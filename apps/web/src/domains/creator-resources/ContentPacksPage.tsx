@@ -7,6 +7,7 @@ import { RESOURCE_BUTTON, RESOURCE_INPUT } from "./navigation";
 import { researchSourceIdentity } from "./research-source-identity";
 import { ResearchSourceMark } from "./ResearchSourceCover";
 import { ArtBand } from "./ArtBand";
+import { resolveArtBandSrc } from "./art-band-sources";
 import { LocalSaveNotice, ResourceLayout } from "./ResourceLayout";
 import { ResourceCard } from "./ResourceSearchPage";
 import { StaggerReveal } from "@/shared/components/stagger-reveal";
@@ -123,25 +124,24 @@ export function ContentPacksPage() {
         {CONTENT_PACKS.map((item, index) => (
           <span key={item.id} className="relative block overflow-hidden">
             <img
-              src={`/brand/illustrated-20260928/${PACK_ART[item.id] ?? "materials"}.webp`}
+              src={resolveArtBandSrc(PACK_ART[item.id] ?? "materials")}
               alt=""
               loading="lazy"
               decoding="async"
+              onError={(event) => { event.currentTarget.style.display = "none"; }}
               className="absolute inset-0 size-full object-cover"
             />
-            {/* 타일 이름표는 첫 줄만 단다 — 아래 두 줄은 스크림 위 카피가 앉는
-                자리라 이름표와 글자가 겹친다. 팩 이름은 아래 선택 그리드가 담당한다. */}
             {index < 4 ? (
-              <span className="absolute left-2 top-2 hidden rounded-full bg-scrim/60 px-2 py-0.5 text-xs font-semibold text-on-scrim/90 sm:block">{tx(item.title)}</span>
+              <span className="absolute left-2 top-2 hidden rounded-full bg-scrim/70 px-2 py-0.5 text-xs font-semibold text-on-scrim/90 sm:block">{tx(item.title)}</span>
             ) : null}
           </span>
         ))}
       </div>
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-[linear-gradient(to_top,oklch(0.08_0.02_265/0.95)_0%,oklch(0.08_0.02_265/0.85)_44%,oklch(0.08_0.02_265/0.52)_78%,oklch(0.08_0.02_265/0.5)_100%)]"
+        className="absolute inset-0 bg-gradient-to-t from-scrim/95 via-scrim/80 to-scrim/45"
       />
-      <div className="relative flex min-h-[26rem] flex-col justify-end gap-4 p-6 sm:p-8">
+      <div className="relative flex min-h-[18rem] flex-col justify-end gap-3.5 p-6 sm:min-h-[20rem] sm:p-8">
         <Link
           to="/research"
           className="inline-flex min-h-11 items-center self-start text-xs font-semibold tracking-[0.08em] text-on-scrim/85 transition-colors hover:text-on-scrim focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-scrim"
@@ -149,12 +149,12 @@ export function ContentPacksPage() {
           TOONSTUDIO / {tx("리서치 데스크")}
         </Link>
         <p className="eyebrow text-on-scrim/85">{tx("오픈 콘텐츠 팩")}</p>
-        <h1 className="text-4xl font-bold tracking-tight text-on-scrim sm:text-5xl">{tx("오픈 콘텐츠 제작실")}</h1>
-        <p className="max-w-2xl text-base leading-7 text-on-scrim/85">{tx("무료 공개 자료를 내 장면의 근거로 바꾸세요. 12개 창작 팩에서 출발해 자료를 검색·저장하고, 출처를 붙인 콘티와 설정집을 만들어요. 가입·유료 AI 호출은 필요하지 않아요.")}</p>
+        <h1 className="break-keep text-3xl font-bold tracking-tight text-on-scrim sm:text-4xl">{tx("오픈 콘텐츠 제작실")}</h1>
+        <p className="max-w-2xl break-keep text-base leading-7 text-on-scrim/90">{tx("무료 공개 자료를 내 장면의 근거로 바꾸세요. 12개 창작 팩에서 출발해 자료를 검색·저장하고, 출처를 붙인 콘티와 설정집을 만들어요. 가입·유료 AI 호출은 필요하지 않아요.")}</p>
         <div className="mt-1 flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center rounded-full border border-on-scrim/25 bg-on-scrim/15 px-3.5 py-1.5 text-xs font-medium text-on-scrim/90">{formatI18nTemplate(tx("창작 팩 {v0}개"), { v0: CONTENT_PACKS.length })}</span>
-          <span className="inline-flex items-center rounded-full border border-on-scrim/25 bg-on-scrim/15 px-3.5 py-1.5 text-xs font-medium text-on-scrim/90">{tx("공식 제공처 3곳에서 검색")}</span>
-          <span className="inline-flex items-center rounded-full border border-on-scrim/25 bg-on-scrim/15 px-3.5 py-1.5 text-xs font-medium text-on-scrim/90">{tx("출처를 붙인 브리프 내보내기")}</span>
+          <span className="inline-flex items-center rounded-full border border-on-scrim/25 bg-scrim/70 px-3.5 py-1.5 text-xs font-medium text-on-scrim/90">{formatI18nTemplate(tx("창작 팩 {v0}개"), { v0: CONTENT_PACKS.length })}</span>
+          <span className="inline-flex items-center rounded-full border border-on-scrim/25 bg-scrim/70 px-3.5 py-1.5 text-xs font-medium text-on-scrim/90">{tx("공식 제공처 3곳에서 검색")}</span>
+          <span className="inline-flex items-center rounded-full border border-on-scrim/25 bg-scrim/70 px-3.5 py-1.5 text-xs font-medium text-on-scrim/90">{tx("출처를 붙인 브리프 내보내기")}</span>
           <span className="ms-auto text-xs text-on-scrim/85">{formatI18nTemplate(tx("장면 팩 {v0}종의 아트 모자이크"), { v0: CONTENT_PACKS.length })}</span>
         </div>
       </div>
@@ -184,7 +184,7 @@ export function ContentPacksPage() {
             className={`${RESOURCE_BUTTON} h-full w-full flex-col items-start gap-2 overflow-hidden p-5 text-left ${pack.id === item.id ? "bg-accent-soft" : "bg-panel"}`}
             onClick={() => changeParams({ pack: item.id, q: null, page: null })}
           >
-            <ArtBand art={PACK_ART[item.id] ?? "materials"} glyph={tx(item.title).charAt(0)} className="-mx-5 -mt-5 mb-1 h-28 self-stretch rounded-t-2xl" />
+            <ArtBand art={PACK_ART[item.id] ?? "materials"} glyph={tx(item.title).charAt(0)} className="-mx-5 -mt-5 mb-1 aspect-[2/1] self-stretch rounded-t-2xl" />
             <span className="text-xs text-accent">{tx(item.category)}</span>
             <span className="text-lg">{tx(item.title)}</span>
             <span className="text-sm font-normal leading-7 text-fg-2">{tx(item.premise)}</span>

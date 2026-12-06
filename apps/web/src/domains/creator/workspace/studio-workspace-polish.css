@@ -78,11 +78,11 @@
 /* ---------- Spotlight onboarding tour ---------- */
 .workspace-tour-ring{position:fixed;z-index:1200;pointer-events:none;
   border:2px solid var(--color-accent);border-radius:1rem;
-  box-shadow:0 0 0 9999px rgb(2 5 10/.62),0 0 28px color-mix(in srgb,var(--color-accent) 65%,transparent),inset 0 0 0 1px rgb(255 255 255/.14)}
+  box-shadow:0 0 0 9999px color-mix(in oklch,var(--color-canvas) 68%,transparent),0 0 28px color-mix(in oklch,var(--color-accent) 55%,transparent)}
 .workspace-tour-card{position:fixed;z-index:1201;width:min(21rem,calc(100vw - 2rem));
   border:1px solid var(--color-line);
   border-radius:1rem;background:var(--color-panel);color:var(--color-fg);
-  box-shadow:0 24px 70px rgb(0 0 0/.45),0 0 32px color-mix(in srgb,var(--color-accent) 18%,transparent);padding:1.25rem}
+  box-shadow:0 24px 64px color-mix(in oklch,var(--color-canvas) 62%,transparent);padding:1.25rem;word-break:keep-all}
 .workspace-tour-card:focus{outline:none}
 .workspace-tour-card:focus-visible{outline:2px solid var(--color-accent);outline-offset:3px}
 .workspace-tour-eyebrow{display:flex;align-items:center;justify-content:space-between;gap:.6rem;
@@ -91,16 +91,15 @@
 .workspace-tour-card h2{margin:0 0 .45rem;font-size:1.12rem;line-height:1.35;letter-spacing:-.02em}
 .workspace-tour-card p{margin:0 0 1rem;font-size:.83rem;line-height:1.7;color:var(--color-fg-2)}
 .workspace-tour-actions{display:flex;align-items:center;justify-content:flex-end;gap:.5rem}
-.workspace-tour-skip{border:0;background:transparent;color:var(--color-fg-2);font-size:.78rem;font-weight:700;
-  padding:.55rem .6rem;border-radius:.6rem;cursor:pointer}
+.workspace-tour-skip{min-height:44px;border:0;background:transparent;color:var(--color-fg-2);font-size:.8rem;font-weight:700;
+  padding:.55rem .75rem;border-radius:.6rem;cursor:pointer}
 .workspace-tour-skip:hover{color:var(--color-fg);background:var(--color-raised)}
-.workspace-tour-back{border:1px solid var(--color-line);background:transparent;color:var(--color-fg);
-  font-size:.78rem;font-weight:800;padding:.55rem .85rem;border-radius:.7rem;cursor:pointer}
-.workspace-tour-back:hover{border-color:color-mix(in srgb,var(--color-accent) 45%,var(--color-line))}
-.workspace-tour-next{border:0;cursor:pointer;display:inline-flex;align-items:center;gap:.4rem;
-  background:linear-gradient(135deg,var(--color-accent),color-mix(in oklch,var(--color-accent) 72%,var(--spectrum-pigment-collab,var(--color-cool))));
-  color:var(--color-on-accent);font-size:.8rem;font-weight:700;padding:.6rem 1rem;border-radius:.7rem;
-  box-shadow:0 8px 22px color-mix(in oklch,var(--color-accent) 35%,transparent)}
+.workspace-tour-back{min-height:44px;border:1px solid var(--color-line);background:transparent;color:var(--color-fg);
+  font-size:.8rem;font-weight:800;padding:.55rem .9rem;border-radius:.7rem;cursor:pointer}
+.workspace-tour-back:hover{border-color:color-mix(in oklch,var(--color-accent) 45%,var(--color-line))}
+.workspace-tour-next{min-height:44px;border:0;cursor:pointer;display:inline-flex;align-items:center;gap:.4rem;
+  background:var(--color-accent);
+  color:var(--color-on-accent);font-size:.8rem;font-weight:700;padding:.6rem 1.05rem;border-radius:.7rem}
 .workspace-tour-next:hover{filter:brightness(1.07)}
 
 @keyframes workspace-hero-progress-sheen{0%{transform:translateX(-100%)}55%,100%{transform:translateX(100%)}}
@@ -172,19 +171,14 @@
 .workspace-explore-stage-copy p{margin:0;font-size:.84rem;line-height:1.6;color:var(--color-fg-2)}
 .workspace-explore-stage-count{font-size:.75rem;font-weight:600;font-variant-numeric:tabular-nums;color:var(--color-fg-3)}
 
-/* ---------- Home milestone SVG progress ring & bars ---------- */
+/* ---------- Home milestone inline readiness strip (flat hairline, no nested card) ---------- */
 .workspace-milestone-meter{
-  display:flex;
-  align-items:center;
-  gap:.85rem;
-  padding:.65rem .75rem;
-  border:1px solid var(--color-line);
-  border-radius:.875rem;
-  background:var(--color-card);
+  display:grid;
+  gap:.45rem;
+  padding-top:.65rem;
+  border-top:1px solid var(--color-line);
 }
-.workspace-milestone-ring{flex:none;font-variant-numeric:tabular-nums}
-.workspace-milestone-detail{display:grid;gap:.4rem;min-width:0;flex:1}
-.workspace-milestone-heading{font-size:.75rem;font-weight:700;color:var(--color-fg)}
+.workspace-milestone-heading{font-size:.75rem;font-weight:700;color:var(--color-fg-2)}
 .workspace-milestone-bars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem;margin:0;padding:0;list-style:none}
 .workspace-milestone-bars li{display:grid;gap:.25rem;min-width:0;font-size:0.75rem;color:var(--color-fg-3)}
 .workspace-milestone-bars li[data-done="true"]{color:var(--color-fg);font-weight:600}

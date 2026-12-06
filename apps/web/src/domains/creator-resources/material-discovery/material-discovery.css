@@ -82,12 +82,11 @@
 .md-trending-card img { display: block; aspect-ratio: 4 / 3; width: 100%; object-fit: cover; user-select: none; }
 .md-trending-rank {
   position: absolute; top: 0.55rem; left: 0.55rem; min-width: 1.9rem; height: 1.9rem; display: grid; place-items: center;
-  border-radius: 0.65rem; background: oklch(0.2 0.02 225 / 0.84); color: var(--color-on-scrim); font-size: 0.8rem; font-weight: 800;
-  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  border-radius: 0.65rem; background: color-mix(in oklch, var(--color-scrim) 84%, transparent); color: var(--color-on-scrim); font-size: 0.8rem; font-weight: 800;
 }
 .md-trending-label {
   position: absolute; inset-inline: 0; bottom: 0; padding: 1.6rem 0.7rem 0.6rem;
-  background: linear-gradient(to top, oklch(0.12 0.02 225 / 0.9), transparent); color: var(--color-on-scrim); font-size: 0.78rem; font-weight: 700;
+  background: linear-gradient(to top, color-mix(in oklch, var(--color-scrim) 90%, transparent), transparent); color: var(--color-on-scrim); font-size: 0.78rem; font-weight: 700;
 }
 
 /* 검색 자동완성 */

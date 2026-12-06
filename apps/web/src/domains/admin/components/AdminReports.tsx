@@ -322,7 +322,7 @@ export function AdminReports({ userId }: AdminReportsProps) {
 
   return (
     <div className="space-y-5">
-      <section className="rounded-2xl border border-line bg-card/60 p-6 backdrop-blur-xl">
+      <section className="rounded-2xl border border-line bg-card p-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <h2 className="flex items-center gap-2 text-xl font-bold text-fg">
@@ -485,7 +485,7 @@ export function AdminReports({ userId }: AdminReportsProps) {
               <article
                 key={item.id}
                 className={cn(
-                  "rounded-2xl border border-line bg-card/60 p-5 backdrop-blur-xl",
+                  "rounded-2xl border border-line bg-card p-5",
                   selectedIds.has(item.id) &&
                     "border-accent/40 bg-accent/5",
                 )}

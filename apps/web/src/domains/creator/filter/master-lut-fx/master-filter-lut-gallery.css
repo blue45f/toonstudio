@@ -68,8 +68,24 @@
   --mfl-fg-2: var(--color-fg-2, oklch(0.44 0.02 68));
   --mfl-line: var(--color-line, oklch(0.83 0.016 80));
   --mfl-good: var(--color-good, oklch(0.46 0.14 154));
+  --mfl-tone-mood: oklch(0.46 0.16 42);
+  --mfl-tone-cinema: oklch(0.43 0.14 220);
+  --mfl-tone-print: oklch(0.45 0.18 352);
+  --mfl-tone-optical: oklch(0.46 0.14 78);
+  --mfl-tone-retro: oklch(0.43 0.14 205);
+  --mfl-tone-paper: oklch(0.43 0.12 158);
   --mfl-checker-a: oklch(0.92 0.006 86);
   --mfl-checker-b: oklch(0.84 0.008 86);
+}
+
+:root[data-design-theme="contrast"] .mfl-panel {
+  --mfl-line: var(--color-line-strong);
+  --mfl-tone-mood: var(--color-accent);
+  --mfl-tone-cinema: var(--color-accent);
+  --mfl-tone-print: var(--color-accent);
+  --mfl-tone-optical: var(--color-accent);
+  --mfl-tone-retro: var(--color-accent);
+  --mfl-tone-paper: var(--color-accent);
 }
 
 .mfl-panel :is(h2, h3, h4, p, button, label, span, strong) {

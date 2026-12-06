@@ -1,5 +1,5 @@
 import { ArrowRight, CalendarDays, Camera, Check, Compass, FileSpreadsheet, Link2, MapPin, Shield, UsersRound } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 
 import { CreatorEcosystemLayout } from "./CreatorEcosystemLayout";
@@ -24,7 +24,12 @@ export function FandomCosplayPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const checklistScope: FandomChecklistScope = parseFandomChecklistScope(searchParams.get("scope"));
   const [workTag, setWorkTag] = useState(() => searchParams.get("tag") ?? "");
-  const [copiedFandomLink, setCopiedFandomLink] = useState(false);
+  const [copyFandomState, setCopyFandomState] = useState<"idle" | "copied" | "failed">("idle");
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => () => {
+    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+  }, []);
 
   const updateFandomScope = (nextScope: FandomChecklistScope, nextTag = workTag) => {
     setWorkTag(nextTag);
@@ -40,10 +45,9 @@ export function FandomCosplayPage() {
     const next = new URLSearchParams(searchParams);
     const qs = next.toString();
     const ok = await copyText(`${window.location.origin}${pathname}${qs ? `?${qs}` : ""}${hash}`);
-    if (ok) {
-      setCopiedFandomLink(true);
-      window.setTimeout(() => setCopiedFandomLink(false), 2000);
-    }
+    setCopyFandomState(ok ? "copied" : "failed");
+    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = window.setTimeout(() => setCopyFandomState("idle"), 2400);
   };
 
   const handleExportChecklistCsv = () => {
@@ -102,7 +106,7 @@ export function FandomCosplayPage() {
           <div>
             <div className="flex items-center gap-2">
               <Compass size={20} className="text-accent" aria-hidden="true" />
-              <h2 id="fandom-feed-title" className="text-xl font-bold">
+              <h2 id="fandom-feed-title" className="break-keep text-xl font-bold">
                 {bt("코스프레 피드", "Cosplay feed")}
               </h2>
             </div>
@@ -120,8 +124,12 @@ export function FandomCosplayPage() {
               onClick={() => { void handleCopyFandomLink(); }}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-canvas px-3.5 text-xs font-bold text-fg-2 hover:bg-raised"
             >
-              {copiedFandomLink ? <Check size={14} aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
-              {copiedFandomLink ? bt("허브 주소 복사됨", "Hub link copied") : bt("허브 주소 복사", "Copy hub link")}
+              {copyFandomState === "copied" ? <Check size={14} aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
+              {copyFandomState === "copied"
+                ? bt("허브 주소 복사됨", "Hub link copied")
+                : copyFandomState === "failed"
+                  ? bt("주소창에서 복사해 주세요", "Copy URL from address bar")
+                  : bt("허브 주소 복사", "Copy hub link")}
             </button>
             <button
               type="button"

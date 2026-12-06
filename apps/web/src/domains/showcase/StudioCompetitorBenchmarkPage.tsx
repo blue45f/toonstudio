@@ -1,48 +1,25 @@
 import {
-  ArrowRight,
-  CheckCircle2,
-  Contrast,
-  Cpu,
-  Download,
-  ExternalLink,
-  Link2,
-  RefreshCw,
-  ShieldCheck,
+  ArrowRight, CheckCircle2, Contrast, Cpu, Download, ExternalLink, Link2, RefreshCw, ShieldCheck,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { BenchmarkVisualMatrixSection } from "./BenchmarkVisualMatrixSection";
 import {
-  BENCHMARK_AXES,
-  BENCHMARK_DEVICE_CARDS,
-  BENCHMARK_PERSONAS,
-  BENCHMARK_STATUS_META,
-  BENCHMARK_TOOLS,
-  getBenchmarkPersona,
-  getBenchmarkTool,
-  type BenchmarkAxisId,
-  type BenchmarkPersonaId,
-  type BenchmarkStatus,
-  type BilingualText,
+  BENCHMARK_AXES, BENCHMARK_DEVICE_CARDS, BENCHMARK_PERSONAS, BENCHMARK_STATUS_META, BENCHMARK_TOOLS,
+  getBenchmarkPersona, getBenchmarkTool,
+  type BenchmarkAxisId, type BenchmarkPersonaId, type BenchmarkStatus, type BilingualText,
 } from "./competitor-benchmark-data";
 import { DeepDomainCompareTabsSection } from "./DeepDomainCompareTabsSection";
 import { EcosystemBenchmarkVisualDeck } from "./EcosystemBenchmarkVisualDeck";
+import { probeBrowserNextGenWebApis, type NextGenWebApiProbeReport } from "./nextgen-tech-showcase-data";
 import {
-  probeBrowserNextGenWebApis,
-  type NextGenWebApiProbeReport,
-} from "./nextgen-tech-showcase-data";
-import {
-  installSpeculationRulesOnce,
-  readMotionAndContrastPreferences,
-  startSafeViewTransition,
+  installSpeculationRulesOnce, readMotionAndContrastPreferences, startSafeViewTransition,
 } from "./nextgen-web-platform-enhancer";
 import { BENCHMARK_PAGE_COPY } from "./showcase-ui-copy";
 import {
-  buildStudioBenchmarkMatrixCsv,
-  downloadStudioBenchmarkCsv,
-  parseStudioBenchmarkAxisParam,
-  parseStudioBenchmarkPersonaParam,
+  buildStudioBenchmarkMatrixCsv, downloadStudioBenchmarkCsv,
+  parseStudioBenchmarkAxisParam, parseStudioBenchmarkPersonaParam,
 } from "./studio-benchmark-csv";
 import { StudioBrushFilterMatrixSection } from "./StudioBrushFilterMatrixSection";
 import { StudioMarketUpdateBriefSection } from "./StudioMarketUpdateBriefSection";
@@ -61,21 +38,12 @@ function pick(text: BilingualText, locale: "ko" | "en"): string {
   return locale === "ko" ? text.ko : text.en;
 }
 
+const STATUS_SYMBOLS: Record<BenchmarkStatus, string> = {
+  current: "●", partial: "◐", target: "◎", "native-strength": "★", limited: "△", none: "—",
+};
+
 function renderStatusSymbol(status: BenchmarkStatus): string {
-  switch (status) {
-    case "current":
-      return "●";
-    case "partial":
-      return "◐";
-    case "target":
-      return "◎";
-    case "native-strength":
-      return "★";
-    case "limited":
-      return "△";
-    case "none":
-      return "—";
-  }
+  return STATUS_SYMBOLS[status];
 }
 
 export function StudioCompetitorBenchmarkPage() {
@@ -388,106 +356,7 @@ export function StudioCompetitorBenchmarkPage() {
           </div>
         </header>
 
-        <StudioMarketUpdateBriefSection locale={locale} />
-
-        {/* 2. 한눈에 보는 7×9 시각 히트맵 · 1:1 맞대결 · SVG 커버리지 도표 · 툴 체인 전환 */}
-        <BenchmarkVisualMatrixSection locale={locale} onSelectAxis={handleSelectAxis} />
-
-        {/* 3. 브러시 · 필터 · 드로잉 · 실시간 협업 · 3D 셰이퍼 5대 심층 도표 비교 (Magma Studio 포함 8종) */}
-        <DeepDomainCompareTabsSection locale={locale} />
-
-        {/* 3-B. 생태계 25개 검증 사이트 정직 비교 · 4대 인터랙티브 SVG 시각화 데크 (필요 시 펼침) */}
-        <details className="group rounded-3xl border border-line bg-panel/70 p-4 sm:p-5">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold text-fg [&::-webkit-details-marker]:hidden sm:text-base">
-            <span>
-              {locale === "ko"
-                ? "생태계 25개 도구 시각화 데크 펼쳐 보기"
-                : "Expand 25-tool ecosystem visual deck"}
-            </span>
-            <span className="rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-fg-2">
-              {locale === "ko" ? "심화 비교" : "Deep dive"}
-            </span>
-          </summary>
-          <div className="mt-5">
-            <EcosystemBenchmarkVisualDeck locale={locale} />
-          </div>
-        </details>
-
-        {/* 4. 라이브 브라우저 하드웨어 & 차세대 API 신호등 */}
-        <section
-          data-testid="benchmark-live-probe"
-          aria-labelledby="benchmark-live-probe-heading"
-          className="ts-showcase-reveal rounded-3xl border border-line bg-panel p-5 sm:p-6"
-        >
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h2 id="benchmark-live-probe-heading" className="mt-1 text-lg font-bold text-fg sm:text-xl">
-                {copy.probeTitle}
-              </h2>
-              <p className="mt-1 text-xs leading-5 text-fg-2 sm:text-sm">{copy.probeSubtitle}</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span
-                data-testid="benchmark-probe-summary"
-                role="status"
-                className="ts-status-pill ts-status-cool shrink-0 whitespace-nowrap"
-              >
-                {tierLabel} ({probe.supportedCount}/{probe.totalCount})
-              </span>
-              <button
-                type="button"
-                data-testid="benchmark-probe-refresh"
-                onClick={handleRefreshProbe}
-                className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}
-              >
-                <RefreshCw size={14} aria-hidden="true" />
-                {copy.probeRefresh}
-              </button>
-              <span className="text-xs tabular-nums text-fg-3" aria-live="polite">
-                {locale === "ko" ? `측정 ${probeCount}회` : `Check ${probeCount}`}
-              </span>
-            </div>
-          </div>
-
-          <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-            {probe.items.map((item) => (
-              <div
-                key={item.id}
-                data-testid={`benchmark-probe-item-${item.id}`}
-                className="rounded-2xl border border-line bg-card px-3.5 py-3"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <span className="inline-flex min-w-0 items-center gap-2 text-xs font-bold leading-4 text-fg">
-                    <span
-                      className={cn("ts-probe-dot shrink-0", item.supported ? "ts-probe-dot-on" : "ts-probe-dot-fallback")}
-                      aria-hidden="true"
-                    />
-                    <span className="min-w-0">{item.name}</span>
-                  </span>
-                  <span
-                    data-testid={`benchmark-probe-status-${item.id}`}
-                    className={cn(
-                      "shrink-0 whitespace-nowrap text-xs font-bold leading-4",
-                      item.supported ? "text-good" : "text-warn",
-                    )}
-                  >
-                    {item.supported ? copy.probeSupported : copy.probeFallback}
-                  </span>
-                </div>
-                <p className="mt-1.5 font-mono text-xs text-fg-3">{item.detail}</p>
-              </div>
-            ))}
-          </div>
-
-          <p className="mt-3 text-xs text-fg-3">
-            <strong className="font-semibold text-fg-2">{copy.probeHardwarePrefix}: </strong>
-            {copy.probeCores} {probe.hardware.cores ?? "N/A"} · {copy.probeTouch}{" "}
-            {probe.hardware.maxTouchPoints} ·{" "}
-            {probe.hardware.prefersReducedMotion ? copy.probeMotionReduced : copy.probeMotionNormal}
-          </p>
-        </section>
-
-        {/* 3. 4대 페르소나 스포트라이트 필터 */}
+        {/* 2. 내 작업 스타일(페르소나) 필터 + 9대 핵심 축 비교 — 첫 화면 핵심 행동 */}
         <section
           data-testid="benchmark-persona-filters"
           aria-labelledby="benchmark-persona-heading"
@@ -568,7 +437,6 @@ export function StudioCompetitorBenchmarkPage() {
           ) : null}
         </section>
 
-        {/* 5. 9대 축 도식 비교 매트릭스 */}
         <section
           data-testid="benchmark-matrix"
           aria-labelledby="benchmark-matrix-heading"
@@ -664,43 +532,181 @@ export function StudioCompetitorBenchmarkPage() {
           </div>
         </section>
 
-        {/* 5. 멀티 디바이스 6종 컬러 스프라이트 생태계 */}
-        <section
-          data-testid="benchmark-device-ecosystem"
-          aria-labelledby="benchmark-device-heading"
-          className="ts-showcase-reveal space-y-4"
-        >
-          <h2 id="benchmark-device-heading" className="text-xl font-bold text-fg sm:text-2xl">
-            {copy.deviceHeading}
-          </h2>
-          <p className="max-w-3xl text-sm leading-6 text-fg-2">{copy.deviceSubtitle}</p>
+        {/* 3. 심화 비교 모음 — 필요할 때만 펼쳐서 보는 점진적 공개 */}
+        <details className="group rounded-3xl border border-line bg-panel/70 p-4 sm:p-5">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold text-fg [&::-webkit-details-marker]:hidden sm:text-base">
+            <span>
+              {locale === "ko"
+                ? "7×9 시각 히트맵 · 1:1 맞대결 · 툴 체인 전환 비교 펼쳐 보기"
+                : "Expand 7×9 visual heatmap, head-to-head & toolchain switch"}
+            </span>
+            <span className="rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-fg-2">
+              {locale === "ko" ? "시각 비교" : "Visual matrix"}
+            </span>
+          </summary>
+          <div className="mt-5">
+            <BenchmarkVisualMatrixSection locale={locale} onSelectAxis={handleSelectAxis} />
+          </div>
+        </details>
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {BENCHMARK_DEVICE_CARDS.map((device) => {
-              const meta = BENCHMARK_STATUS_META[device.maturity];
-              return (
-                <article
-                  key={device.id}
-                  data-testid={`benchmark-device-card-${device.id}`}
-                  className="ts-showcase-sprite-card flex items-start gap-4 rounded-xl p-4"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center justify-between gap-1.5">
-                      <h3 className="text-sm font-bold text-fg">{pick(device.name, locale)}</h3>
-                      <span className={cn("ts-status-pill shrink-0 whitespace-nowrap", meta.toneClass)}>
-                        {pick(meta.label, locale)}
+        <details className="group rounded-3xl border border-line bg-panel/70 p-4 sm:p-5">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold text-fg [&::-webkit-details-marker]:hidden sm:text-base">
+            <span>
+              {locale === "ko"
+                ? "브러시 · 필터 · 드로잉 · 협업 · 3D 5대 영역 심층 비교 펼쳐 보기"
+                : "Expand 5-domain deep comparison (brush · filter · collab · 3D)"}
+            </span>
+            <span className="rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-fg-2">
+              {locale === "ko" ? "5대 영역" : "5 domains"}
+            </span>
+          </summary>
+          <div className="mt-5">
+            <DeepDomainCompareTabsSection locale={locale} />
+          </div>
+        </details>
+
+        <details className="group rounded-3xl border border-line bg-panel/70 p-4 sm:p-5">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold text-fg [&::-webkit-details-marker]:hidden sm:text-base">
+            <span>
+              {locale === "ko"
+                ? "최근 주요 도구 업데이트 브리프 · 내 브라우저 지원 진단 · 기기 생태계"
+                : "Expand recent tool update brief, browser capability probe & devices"}
+            </span>
+            <span className="rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-fg-2">
+              {locale === "ko" ? "업데이트·진단" : "Updates & probe"}
+            </span>
+          </summary>
+          <div className="mt-5 space-y-8">
+            <StudioMarketUpdateBriefSection locale={locale} />
+
+            <section
+              data-testid="benchmark-live-probe"
+              aria-labelledby="benchmark-live-probe-heading"
+              className="ts-showcase-reveal rounded-3xl border border-line bg-panel p-5 sm:p-6"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h2 id="benchmark-live-probe-heading" className="mt-1 text-lg font-bold text-fg sm:text-xl">
+                    {copy.probeTitle}
+                  </h2>
+                  <p className="mt-1 text-xs leading-5 text-fg-2 sm:text-sm">{copy.probeSubtitle}</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    data-testid="benchmark-probe-summary"
+                    role="status"
+                    className="ts-status-pill ts-status-cool shrink-0 whitespace-nowrap"
+                  >
+                    {tierLabel} ({probe.supportedCount}/{probe.totalCount})
+                  </span>
+                  <button
+                    type="button"
+                    data-testid="benchmark-probe-refresh"
+                    onClick={handleRefreshProbe}
+                    className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}
+                  >
+                    <RefreshCw size={14} aria-hidden="true" />
+                    {copy.probeRefresh}
+                  </button>
+                  <span className="text-xs tabular-nums text-fg-3" aria-live="polite">
+                    {locale === "ko" ? `측정 ${probeCount}회` : `Check ${probeCount}`}
+                  </span>
+                </div>
+              </div>
+
+              <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                {probe.items.map((item) => (
+                  <div
+                    key={item.id}
+                    data-testid={`benchmark-probe-item-${item.id}`}
+                    className="rounded-2xl border border-line bg-card px-3.5 py-3"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="inline-flex min-w-0 items-center gap-2 text-xs font-bold leading-4 text-fg">
+                        <span
+                          className={cn("ts-probe-dot shrink-0", item.supported ? "ts-probe-dot-on" : "ts-probe-dot-fallback")}
+                          aria-hidden="true"
+                        />
+                        <span className="min-w-0">{item.name}</span>
+                      </span>
+                      <span
+                        data-testid={`benchmark-probe-status-${item.id}`}
+                        className={cn(
+                          "shrink-0 whitespace-nowrap text-xs font-bold leading-4",
+                          item.supported ? "text-good" : "text-warn",
+                        )}
+                      >
+                        {item.supported ? copy.probeSupported : copy.probeFallback}
                       </span>
                     </div>
-                    <p className="mt-1 font-mono text-xs text-cool">{device.webApi}</p>
-                    <p className="mt-1.5 text-xs leading-5 text-fg-2">{pick(device.role, locale)}</p>
+                    <p className="mt-1.5 font-mono text-xs text-fg-3">{item.detail}</p>
                   </div>
-                </article>
-              );
-            })}
-          </div>
-        </section>
+                ))}
+              </div>
 
-        {/* 6. 브러시·필터 58종 경쟁사 대조 · 실측 성능 · 3D 캐릭터 스컬프터 로드맵 (필요 시 펼침) */}
+              <p className="mt-3 text-xs text-fg-3">
+                <strong className="font-semibold text-fg-2">{copy.probeHardwarePrefix}: </strong>
+                {copy.probeCores} {probe.hardware.cores ?? "N/A"} · {copy.probeTouch}{" "}
+                {probe.hardware.maxTouchPoints} ·{" "}
+                {probe.hardware.prefersReducedMotion ? copy.probeMotionReduced : copy.probeMotionNormal}
+              </p>
+            </section>
+
+            <section
+              data-testid="benchmark-device-ecosystem"
+              aria-labelledby="benchmark-device-heading"
+              className="ts-showcase-reveal space-y-4"
+            >
+              <h2 id="benchmark-device-heading" className="text-xl font-bold text-fg sm:text-2xl">
+                {copy.deviceHeading}
+              </h2>
+              <p className="max-w-3xl text-sm leading-6 text-fg-2">{copy.deviceSubtitle}</p>
+
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {BENCHMARK_DEVICE_CARDS.map((device) => {
+                  const meta = BENCHMARK_STATUS_META[device.maturity];
+                  return (
+                    <article
+                      key={device.id}
+                      data-testid={`benchmark-device-card-${device.id}`}
+                      className="ts-showcase-sprite-card flex items-start gap-4 rounded-xl p-4"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center justify-between gap-1.5">
+                          <h3 className="text-sm font-bold text-fg">{pick(device.name, locale)}</h3>
+                          <span className={cn("ts-status-pill shrink-0 whitespace-nowrap", meta.toneClass)}>
+                            {pick(meta.label, locale)}
+                          </span>
+                        </div>
+                        <p className="mt-1 font-mono text-xs text-cool">{device.webApi}</p>
+                        <p className="mt-1.5 text-xs leading-5 text-fg-2">{pick(device.role, locale)}</p>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+
+            <StudioNextGenInnovationsStrip locale={locale} />
+          </div>
+        </details>
+
+        <details className="group rounded-3xl border border-line bg-panel/70 p-4 sm:p-5">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold text-fg [&::-webkit-details-marker]:hidden sm:text-base">
+            <span>
+              {locale === "ko"
+                ? "생태계 25개 도구 시각화 데크 펼쳐 보기"
+                : "Expand 25-tool ecosystem visual deck"}
+            </span>
+            <span className="rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-fg-2">
+              {locale === "ko" ? "심화 비교" : "Deep dive"}
+            </span>
+          </summary>
+          <div className="mt-5">
+            <EcosystemBenchmarkVisualDeck locale={locale} />
+          </div>
+        </details>
+
         <details className="group rounded-3xl border border-line bg-panel/70 p-4 sm:p-5">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold text-fg [&::-webkit-details-marker]:hidden sm:text-base">
             <span>
@@ -717,10 +723,6 @@ export function StudioCompetitorBenchmarkPage() {
           </div>
         </details>
 
-        {/* 7. 저장소 구현 4대 핵심 아키텍처 */}
-        <StudioNextGenInnovationsStrip locale={locale} />
-
-        {/* 7-B. UI/UX 6대 축 경쟁사 비교 및 시각 검수·조명·리듬 7대 구현 (필요 시 펼침) */}
         <details className="group rounded-3xl border border-line bg-panel/70 p-4 sm:p-5">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold text-fg [&::-webkit-details-marker]:hidden sm:text-base">
             <span>

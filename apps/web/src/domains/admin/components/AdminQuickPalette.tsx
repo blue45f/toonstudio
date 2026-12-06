@@ -87,7 +87,7 @@ export function AdminQuickPalette({ userId }: AdminQuickPaletteProps) {
     open && typeof document !== "undefined"
       ? createPortal(
           <Dialog.Overlay
-            className="fixed inset-0 z-[110] flex items-start justify-center bg-canvas/85 p-4 pt-[10vh] backdrop-blur-sm"
+            className="fixed inset-0 z-[110] flex items-start justify-center bg-scrim/65 p-4 pt-[10vh]"
             role="presentation"
             onMouseDown={(event) => {
               if (event.currentTarget === event.target) close();
@@ -130,7 +130,7 @@ export function AdminQuickPalette({ userId }: AdminQuickPaletteProps) {
                     <Command.Group
                       key={group.id}
                       heading={copy.groups[group.id]}
-                      className="mb-2 px-1 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-fg-3"
+                      className="mb-2 px-1 py-1 text-xs font-semibold uppercase tracking-wide text-fg-3"
                     >
                       {group.routeIds.map((routeId) => {
                         const route = ADMIN_ROUTE_BY_ID[routeId];
@@ -154,7 +154,7 @@ export function AdminQuickPalette({ userId }: AdminQuickPaletteProps) {
 
                   <Command.Group
                     heading={t("admin.palette.groupQuick")}
-                    className="border-t border-line px-1 pt-3 text-xs font-semibold uppercase tracking-[0.14em] text-fg-3"
+                    className="border-t border-line px-1 pt-3 text-xs font-semibold uppercase tracking-wide text-fg-3"
                   >
                     <Command.Item
                       value={`${t("admin.palette.exportUsers")} csv members`}

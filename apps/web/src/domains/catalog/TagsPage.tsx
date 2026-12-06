@@ -25,8 +25,8 @@ interface TagsResponse {
   readonly tags: TagDirectoryEntry[];
 }
 
-const INITIAL_VISIBLE = 120;
-const VISIBLE_STEP = 120;
+const INITIAL_VISIBLE = 24;
+const VISIBLE_STEP = 48;
 const MAX_COMBINED_TAGS = 5;
 
 export function TagsPage() {
@@ -44,8 +44,10 @@ export function TagsPage() {
   const [sectionArtFailed, setSectionArtFailed] = useState(false);
   const [combineMode, setCombineMode] = useState(false);
   const [selectedTags, setSelectedTags] = useState<readonly string[]>([]);
-  const [copiedLink, setCopiedLink] = useState(false);
+  const [limitNotice, setLimitNotice] = useState(false);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
   const copyTimerRef = useRef<number | null>(null);
+  const locale = b("ko-KR", "en-US");
 
   const filtered = useMemo(
     () => filterTagDirectory(data?.tags ?? [], query, sort),
@@ -72,20 +74,31 @@ export function TagsPage() {
 
   const toggleSelectedTag = (tag: string) => {
     setSelectedTags((prev) => {
-      if (prev.includes(tag)) return prev.filter((item) => item !== tag);
-      if (prev.length >= MAX_COMBINED_TAGS) return prev;
+      if (prev.includes(tag)) {
+        setLimitNotice(false);
+        return prev.filter((item) => item !== tag);
+      }
+      if (prev.length >= MAX_COMBINED_TAGS) {
+        setLimitNotice(true);
+        return prev;
+      }
+      setLimitNotice(false);
       return [...prev, tag];
     });
   };
 
   const copyTagsLink = async () => {
+    if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
+      setCopyState("failed");
+      return;
+    }
     try {
       await navigator.clipboard.writeText(`${window.location.origin}${location.pathname}${location.search}${location.hash}`);
-      setCopiedLink(true);
+      setCopyState("copied");
       if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-      copyTimerRef.current = window.setTimeout(() => setCopiedLink(false), 2200);
+      copyTimerRef.current = window.setTimeout(() => setCopyState("idle"), 2200);
     } catch {
-      setCopiedLink(false);
+      setCopyState("failed");
     }
   };
 
@@ -98,7 +111,7 @@ export function TagsPage() {
     <Container size="wide" className="py-8 sm:py-11 lg:py-14">
       <SiteContextualSubNav pathnameOverride="/tags" className="mb-5" />
       <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold tracking-tight text-fg sm:text-3xl">
+        <h1 className="text-2xl font-bold tracking-tight text-fg [word-break:keep-all] sm:text-3xl">
           {b("태그로 작품 찾기", "Find stories by tag")}
         </h1>
         <div className="flex flex-wrap items-center gap-2">
@@ -106,7 +119,10 @@ export function TagsPage() {
             type="button"
             data-testid="tags-combine-mode-toggle"
             aria-pressed={combineMode}
-            onClick={() => setCombineMode((prev) => !prev)}
+            onClick={() => {
+              setCombineMode((prev) => !prev);
+              setLimitNotice(false);
+            }}
             className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-bold transition-colors ${
               combineMode
                 ? "border-accent bg-accent-soft text-accent"
@@ -122,8 +138,12 @@ export function TagsPage() {
             onClick={() => void copyTagsLink()}
             className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-line-strong hover:text-fg"
           >
-            {copiedLink ? <Check size={14} aria-hidden="true" className="text-good" /> : <Link2 size={14} aria-hidden="true" />}
-            {copiedLink ? b("태그 주소 복사됨", "Tag link copied") : b("태그 주소 복사", "Copy tag link")}
+            {copyState === "copied" ? <Check size={14} aria-hidden="true" className="text-good" /> : <Link2 size={14} aria-hidden="true" />}
+            {copyState === "copied"
+              ? b("태그 주소 복사됨", "Tag link copied")
+              : copyState === "failed"
+                ? b("주소창에서 직접 복사해 주세요", "Copy URL from address bar")
+                : b("태그 주소 복사", "Copy tag link")}
           </button>
         </div>
       </header>
@@ -177,7 +197,7 @@ export function TagsPage() {
           className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-panel/65 p-3 text-xs"
         >
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="font-bold text-fg-2">
+            <span className="font-bold text-fg-2 break-keep">
               {selectedTags.length === 0
                 ? b("아래 태그를 최대 5개까지 눌러 조합해 보세요.", "Pick up to 5 tags below to combine them.")
                 : b(`조합 태그 (${selectedTags.length}/${MAX_COMBINED_TAGS})`, `Selected tags (${selectedTags.length}/${MAX_COMBINED_TAGS})`)}
@@ -195,11 +215,22 @@ export function TagsPage() {
               </button>
             ))}
           </div>
+          {limitNotice ? (
+            <p role="status" data-testid="tags-limit-notice" className="w-full text-xs font-medium text-warn break-keep">
+              {b(
+                `태그는 최대 ${MAX_COMBINED_TAGS}개까지 조합할 수 있어요. 기존 태그를 해제한 뒤 선택해 주세요.`,
+                `You can combine up to ${MAX_COMBINED_TAGS} tags. Remove one before adding another.`,
+              )}
+            </p>
+          ) : null}
           {selectedTags.length > 0 ? (
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => setSelectedTags([])}
+                onClick={() => {
+                  setSelectedTags([]);
+                  setLimitNotice(false);
+                }}
                 className="inline-flex min-h-11 items-center rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2 hover:text-fg"
               >
                 {b("선택 비우기", "Clear selection")}
@@ -221,8 +252,8 @@ export function TagsPage() {
         {loading
           ? catalogStatusText("catalog.status.tags.loading", "태그를 불러오는 중이에요.")
           : b(
-              `${filtered.length.toLocaleString("ko-KR")}개 태그 중 ${visible.length.toLocaleString("ko-KR")}개 표시`,
-              `Showing ${visible.length.toLocaleString("en-US")} of ${filtered.length.toLocaleString("en-US")} tags`,
+              `${filtered.length.toLocaleString(locale)}개 태그 중 ${visible.length.toLocaleString(locale)}개 표시`,
+              `Showing ${visible.length.toLocaleString(locale)} of ${filtered.length.toLocaleString(locale)} tags`,
             )}
       </p>
 
@@ -240,6 +271,7 @@ export function TagsPage() {
         <ul className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-label={b("태그 목록", "Tag list")}>
           {visible.map(({ tag, count }) => {
             const isSelected = selectedTags.includes(tag);
+            const atLimit = !isSelected && selectedTags.length >= MAX_COMBINED_TAGS;
             return (
               <li key={tag} className="min-w-0">
                 {combineMode ? (
@@ -251,7 +283,9 @@ export function TagsPage() {
                     className={`flex min-h-12 w-full items-center gap-2 rounded-xl border px-3 text-left text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 ${
                       isSelected
                         ? "border-accent bg-accent-soft text-accent"
-                        : "border-[var(--tag-border)] bg-[var(--tag-bg)] text-[var(--tag-fg)]"
+                        : atLimit
+                          ? "border-line bg-panel/60 text-fg-3 opacity-70"
+                          : "border-[var(--tag-border)] bg-[var(--tag-bg)] text-[var(--tag-fg)]"
                     }`}
                     style={
                       {
@@ -264,13 +298,13 @@ export function TagsPage() {
                     <span aria-hidden="true" className="shrink-0 opacity-50">#</span>
                     <span className="min-w-0 flex-1 truncate">{tag}</span>
                     <span className="shrink-0 rounded-full bg-canvas/60 px-2 py-1 text-xs font-semibold text-fg-3">
-                      {count.toLocaleString("ko-KR")}
+                      {count.toLocaleString(locale)}
                     </span>
                   </button>
                 ) : (
                   <Link
                     href={`/explore?tags=${encodeURIComponent(tag)}`}
-                    aria-label={`${tag}, 작품 ${count.toLocaleString("ko-KR")}편`}
+                    aria-label={b(`${tag}, 작품 ${count.toLocaleString(locale)}편`, `${tag}, ${count.toLocaleString(locale)} stories`)}
                     className="flex min-h-12 items-center gap-2 rounded-xl border border-[var(--tag-border)] bg-[var(--tag-bg)] px-3 text-sm font-bold text-[var(--tag-fg)] transition-transform duration-150 ease-out-expo hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
                     style={
                       {
@@ -283,7 +317,7 @@ export function TagsPage() {
                     <span aria-hidden="true" className="shrink-0 opacity-50">#</span>
                     <span className="min-w-0 flex-1 truncate">{tag}</span>
                     <span className="shrink-0 rounded-full bg-canvas/60 px-2 py-1 text-xs font-semibold text-fg-3">
-                      {count.toLocaleString("ko-KR")}
+                      {count.toLocaleString(locale)}
                     </span>
                   </Link>
                 )}

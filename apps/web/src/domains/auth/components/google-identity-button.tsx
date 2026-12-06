@@ -276,7 +276,7 @@ export function GoogleIdentityButton({
         />
         {state.status === "loading" && (
           <div
-            className="flex h-11 w-full animate-pulse items-center justify-center rounded-xl border border-line bg-card text-xs text-fg-3"
+            className="flex h-11 w-full items-center justify-center rounded-xl border border-line bg-panel text-xs text-fg-3"
             role="status"
           >
             {authRestStatusText("authRest.status.google.preparing", "Google 로그인 준비 중…")}
@@ -284,7 +284,7 @@ export function GoogleIdentityButton({
         )}
         {state.status === "submitting" && (
           <div
-            className="absolute inset-0 flex items-center justify-center rounded-xl bg-card/80 text-xs font-semibold text-fg-2 backdrop-blur-[1px]"
+            className="absolute inset-0 flex items-center justify-center rounded-xl bg-card/90 text-xs font-semibold text-fg-2"
             role="status"
           >
             {authRestStatusText("authRest.status.google.checkingAccount", "Google 계정 확인 중…")}

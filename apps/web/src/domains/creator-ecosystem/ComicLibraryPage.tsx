@@ -279,8 +279,10 @@ export function ComicLibraryPage() {
       const anchor = document.createElement("a");
       anchor.href = url;
       anchor.download = "toonstudio-comic-bookshelf.csv";
+      document.body.append(anchor);
       anchor.click();
-      URL.revokeObjectURL(url);
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch {
       // JSDOM 미지원 환경 폴백
     }
@@ -445,7 +447,7 @@ export function ComicLibraryPage() {
             onKeyDown={(event) => { if (event.key === "Enter") void searchBooks(); }}
             placeholder={provider === "openbd" ? bt("일본 ISBN-10 또는 ISBN-13", "Japan ISBN-10 or ISBN-13") : bt("작품명, 작가명, ISBN", "Title, author, or ISBN")}
           />
-          <button className={`${BUTTON} bg-accent text-on-accent`} disabled={busy === "search"} onClick={() => void searchBooks()}>
+          <button type="button" className={`${BUTTON} bg-accent text-on-accent`} disabled={busy === "search"} onClick={() => void searchBooks()}>
             {bt("검색", "Search")}
           </button>
         </div>
@@ -464,7 +466,7 @@ export function ComicLibraryPage() {
                 {resource.isbn ? <p className="mt-2 text-xs text-fg-3">ISBN {resource.isbn}</p> : null}
                 <div className="mt-4 flex flex-wrap gap-2">
                   <a className={BUTTON} href={resource.sourceUrl} target="_blank" rel="noopener noreferrer">{bt("원문", "Source")}</a>
-                  <button className={BUTTON} disabled={busy === resource.id} onClick={() => void addFromResource(resource)}>
+                  <button type="button" className={BUTTON} disabled={busy === resource.id} onClick={() => void addFromResource(resource)}>
                     <BookMarked size={15} className="mr-1" aria-hidden="true" />{bt("내 책장", "My bookshelf")}
                   </button>
                 </div>
@@ -590,7 +592,7 @@ export function ComicLibraryPage() {
                     <p className="mt-1 text-xs text-fg-3">{item.creator || bt("저자 미입력", "No author")} · {item.publisher || bt("출판사 미입력", "No publisher")}</p>
                     {item.isbn13 ? <p className="mt-1 text-xs text-fg-3">ISBN-13 {item.isbn13}</p> : null}
                   </div>
-                  <button className={BUTTON} disabled={busy === item.id} onClick={() => void removeItem(item)} aria-label={bt("책장에서 제거", "Remove from bookshelf")}>
+                  <button type="button" className={BUTTON} disabled={busy === item.id} onClick={() => void removeItem(item)} aria-label={bt("책장에서 제거", "Remove from bookshelf")}>
                     <Trash2 size={15} aria-hidden="true" />
                   </button>
                 </div>
@@ -609,8 +611,8 @@ export function ComicLibraryPage() {
                   <input className={`${INPUT} sm:col-span-2 lg:col-span-3`} value={item.notes} onChange={(event) => updateLocal(item.id, { notes: event.target.value })} placeholder={bt("메모", "Notes")} />
                 </div>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <button className={BUTTON} disabled={busy === item.id} onClick={() => void saveItem(item)}>{bt("상태 저장", "Save status")}</button>
-                  <button className={BUTTON} disabled={!item.isbn13 || busy === `holding:${item.id}`} onClick={() => void findHoldings(item)}>{bt("소장 도서관 찾기", "Find holding libraries")}</button>
+                  <button type="button" className={BUTTON} disabled={busy === item.id} onClick={() => void saveItem(item)}>{bt("상태 저장", "Save status")}</button>
+                  <button type="button" className={BUTTON} disabled={!item.isbn13 || busy === `holding:${item.id}`} onClick={() => void findHoldings(item)}>{bt("소장 도서관 찾기", "Find holding libraries")}</button>
                   {item.sourceUrl ? <a className={BUTTON} href={item.sourceUrl} target="_blank" rel="noopener noreferrer">{bt("서지 원문", "Bibliographic source")}</a> : null}
                 </div>
               </div>

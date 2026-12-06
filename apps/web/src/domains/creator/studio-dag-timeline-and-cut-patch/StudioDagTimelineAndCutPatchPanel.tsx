@@ -369,7 +369,7 @@ export function StudioDagTimelineAndCutPatchPanel({
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 text-xs">
             <div className="rounded-lg border border-line bg-canvas px-2.5 py-2"><div className="text-xs text-fg-3">전체 공정 노드</div><div className="font-bold tabular-nums text-fg">{activeDag.orderedNodes.length}노드 ({PRODUCTION_STAGES.length}단계)</div></div>
             <div data-testid="dag-dirty-count" className="rounded-lg border border-line bg-canvas px-2.5 py-2"><div className="text-xs text-fg-3">국소 재빌드 대상</div><div className="font-bold tabular-nums text-fg">{rebuildPlan ? `${rebuildPlan.dirtyNodeIds.length}노드` : "0노드 (최신)"}</div></div>
-            <div className="rounded-lg border border-good/40 bg-good-soft px-2.5 py-2 text-good"><div className="text-xs opacity-85">보존된 작업 비율</div><div className="font-bold tabular-nums">{rebuildPlan ? `${Math.round(rebuildPlan.savedWorkRatio * 100)}%` : "100%"}</div></div>
+            <div className="rounded-lg border border-good/40 bg-good-soft px-2.5 py-2 text-good"><div className="text-xs font-medium text-fg">보존된 작업 비율</div><div className="font-bold tabular-nums">{rebuildPlan ? `${Math.round(rebuildPlan.savedWorkRatio * 100)}%` : "100%"}</div></div>
             <div data-testid="dag-root-hash" className="rounded-lg border border-line bg-canvas px-2.5 py-2"><div className="text-xs text-fg-3">루트 DAG 해시</div><div className="font-mono text-xs font-semibold tabular-nums text-fg">{activeDag.rootGraphHash.slice(0, 12)}</div></div>
           </div>
           <div className="rounded-lg border border-line bg-canvas p-2.5 space-y-2">

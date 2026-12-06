@@ -1,5 +1,5 @@
 :root {
-  color-scheme: dark;
+  color-scheme: light dark;
   --admin-canvas: oklch(0.145 0.008 60);
   --admin-panel: oklch(0.185 0.01 60);
   --admin-raised: oklch(0.23 0.012 60);
@@ -9,10 +9,43 @@
   --admin-focus: oklch(0.76 0.13 42);
   --admin-accent: oklch(0.66 0.15 42);
   --admin-good: oklch(0.78 0.14 155);
+  --admin-warn-bg: oklch(0.26 0.04 80);
+  --admin-warn-border: oklch(0.82 0.15 80);
   font-family: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   color: var(--admin-fg);
   background: var(--admin-canvas);
   text-rendering: optimizeLegibility;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --admin-canvas: oklch(0.978 0.006 85);
+    --admin-panel: oklch(0.955 0.008 85);
+    --admin-raised: oklch(0.922 0.01 82);
+    --admin-fg: oklch(0.18 0.012 65);
+    --admin-muted: oklch(0.42 0.014 65);
+    --admin-line: oklch(0.84 0.012 75);
+    --admin-focus: oklch(0.52 0.16 38);
+    --admin-accent: oklch(0.55 0.16 38);
+    --admin-good: oklch(0.44 0.13 155);
+    --admin-warn-bg: oklch(0.94 0.04 82);
+    --admin-warn-border: oklch(0.62 0.15 72);
+  }
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --admin-canvas: oklch(0.978 0.006 85);
+  --admin-panel: oklch(0.955 0.008 85);
+  --admin-raised: oklch(0.922 0.01 82);
+  --admin-fg: oklch(0.18 0.012 65);
+  --admin-muted: oklch(0.42 0.014 65);
+  --admin-line: oklch(0.84 0.012 75);
+  --admin-focus: oklch(0.52 0.16 38);
+  --admin-accent: oklch(0.55 0.16 38);
+  --admin-good: oklch(0.44 0.13 155);
+  --admin-warn-bg: oklch(0.94 0.04 82);
+  --admin-warn-border: oklch(0.62 0.15 72);
 }
 
 * {
@@ -31,13 +64,12 @@ body {
 .admin-shell {
   min-height: 100dvh;
   display: grid;
+  /* Keep wide descendants from expanding the mobile admin shell grid track. */
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
   justify-items: center;
   gap: 28px;
   padding: 32px;
-  /* Keep wide descendants from expanding the mobile admin shell grid track. */
-  grid-template-columns: minmax(0, 1fr);
 }
 
 .admin-card {
@@ -81,13 +113,13 @@ body {
 .mode-options, .policy-status { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
 .mode-options label, .policy-checks label { flex-direction: row; align-items: center; gap: 10px; }
 .policy-status, .policy-card { padding: 24px; border: 1px solid var(--admin-line); border-radius: 16px; background: var(--admin-panel); margin: 20px 0; }
-.policy-alert { border-left: 4px solid oklch(0.82 0.15 80); background: oklch(0.26 0.04 80); padding: 16px; line-height: 1.7; }
+.policy-alert { border-left: 4px solid var(--admin-warn-border); background: var(--admin-warn-bg); padding: 16px; line-height: 1.7; }
 .policy-impact { margin-top: 20px; border-top: 1px solid var(--admin-line); padding-top: 18px; }
 .policy-digest { overflow-wrap: anywhere; }
 .operation-policy details { border-bottom: 1px solid var(--admin-line); padding: 16px 0; }
 .operation-policy summary { cursor: pointer; padding: 8px 0; }
 .operation-policy li { line-height: 1.7; margin: 10px 0; overflow-wrap: anywhere; }
-@media (max-width: 600px) { .admin-shell { padding: 16px; } .policy-card { padding: 16px; } }
+@media (max-width: 600px) { .admin-shell { padding: 16px; gap: 20px; } .policy-card { padding: 16px; } }
 
 /* 독립 관리자 앱도 같은 브랜드 표면을 쓰되 업무·권한 경계는 보존한다. */
 .admin-shell { background: var(--admin-canvas); }
@@ -97,9 +129,13 @@ body {
 .admin-brand__label { color: var(--admin-muted); font-size: 12px; padding: 7px 12px; border: 1px solid var(--admin-line); border-radius: 8px; }
 .admin-brand__security { color: var(--admin-good); background: oklch(0.78 0.14 155 / 0.12); border: 1px solid oklch(0.78 0.14 155 / 0.35); border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 600; }
 .admin-brand a:focus-visible { outline: 3px solid var(--admin-focus); outline-offset: 4px; }
-.admin-local-navigation { display: flex; flex-wrap: wrap; gap: 12px; width: min(1080px, 100%); }
-.admin-local-navigation a { display: inline-flex; align-items: center; min-height: 44px; padding: 10px 16px; color: var(--admin-fg); border: 1px solid var(--admin-line); border-radius: 8px; text-decoration: none; }
+.admin-local-navigation { display: flex; flex-wrap: wrap; gap: 10px; width: min(1080px, 100%); max-width: 100%; margin-top: 12px; }
+.admin-local-navigation a { display: inline-flex; align-items: center; min-height: 44px; min-width: 0; padding: 10px 14px; color: var(--admin-fg); border: 1px solid var(--admin-line); border-radius: 8px; text-decoration: none; }
 .admin-local-navigation a[aria-current=page] { border-color: var(--admin-accent); background: var(--admin-raised); }
+@media (max-width: 600px) {
+  .admin-local-navigation { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(148px, 100%), 1fr)); gap: 8px; }
+  .admin-local-navigation a { justify-content: center; text-align: center; padding: 10px 12px; font-size: 0.875rem; }
+}
 .admin-local-navigation a:focus-visible, .admin-quality-access button:focus-visible, .admin-business-plan-access button:focus-visible { outline: 3px solid var(--admin-focus); outline-offset: 3px; }
 .admin-business-plan-access { width: min(1440px, 100%); min-width: 0; }
 .admin-business-plan-access > .policy-alert button { min-height: 44px; padding: 10px 16px; border: 1px solid var(--admin-focus); border-radius: 8px; background: var(--admin-raised); color: var(--admin-fg); font: inherit; cursor: pointer; }

@@ -89,7 +89,7 @@ export function StudioBg3dArticulatedIkBridgeCard({
             loading="lazy"
             width={56}
             height={56}
-            className="size-14 shrink-0 rounded-lg bg-[#141415] object-cover [mask-image:radial-gradient(closest-side,#000_84%,transparent)]"
+            className="size-14 shrink-0 rounded-lg bg-card object-cover"
           />
           <div className="min-w-0 flex-1">
             <span className="block truncate text-xs font-medium text-fg">
@@ -177,7 +177,7 @@ export function StudioBg3dArticulatedIkBridgeCard({
               </span>
             </div>
             <span
-              className={`size-2 shrink-0 rounded-full ${step.ready ? "bg-[#4cc38a]" : "bg-[#e5484d]"}`}
+              className={`size-2 shrink-0 rounded-full ${step.ready ? "bg-good" : "bg-bad"}`}
               aria-hidden
             />
           </div>

@@ -93,7 +93,7 @@ export function StudioVirtualOfficeNextGenEnginePanel({
         <div>
           <h4 className="flex items-center gap-2 text-xs font-bold text-fg">
             <Wand2 className="h-4 w-4 text-accent" />
-            차세대 웹툰 가상 스튜디오 엔진 (12대 장르 테마 · 8인 개성파 캐릭터/마스코트 · 4종 이모트/가구 · 60fps 물리 · WebAudio HRTF)
+            웹툰 가상 스튜디오 엔진 (12대 장르 테마 · 8인 개성파 캐릭터/마스코트 · 4종 이모트/가구 · 60fps 물리 · WebAudio HRTF)
           </h4>
           <p className="mt-0.5 text-xs text-fg-2">
             스마트 AI 공간 보조 · 2.5D 아이소메트릭 테마 · 60fps 서브타일 물리 · HRTF 공간 오디오 통합 엔진
@@ -164,6 +164,8 @@ export function StudioVirtualOfficeNextGenEnginePanel({
               alt={activeTheme.titleKo}
               data-testid="nextgen-active-theme-hero-img"
               fetchPriority="high"
+              decoding="async"
+              onError={(event) => { event.currentTarget.style.display = "none"; }}
               className="h-52 w-full object-cover"
             />
             <div className="border-t border-line bg-panel/95 p-2.5">
@@ -748,10 +750,10 @@ export function StudioVirtualOfficeNextGenEnginePanel({
         onBannerChange={onBannerChange}
       />
 
-      {/* 5. REA Competitor Engine Benchmark Table */}
+      {/* 5. Virtual office architecture feature comparison */}
       <div className="rounded-lg border border-line bg-panel p-3">
-        <strong className="text-xs text-fg">
-          경쟁사 가상 오피스(Gather · ZEP · WorkAdventure · oVice · Topia · Kumospace) REA 역공학 대비 초격차 우위 매트릭스
+        <strong className="text-xs text-fg [word-break:keep-all]">
+          가상 작업 공간 구조별 기능 비교
         </strong>
         <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
           {NEXTGEN_COMPETITOR_REA_BENCHMARKS.map((item) => (
@@ -766,10 +768,10 @@ export function StudioVirtualOfficeNextGenEnginePanel({
                 </span>
               </div>
               <div className="mt-1 text-xs text-fg-3">
-                기존 역공학 구조: {item.reverseEngineeredMechanism}
+                기존 구조: {item.reverseEngineeredMechanism}
               </div>
               <div className="mt-1 text-xs font-medium text-good">
-                툰스튜디오 초격차 고도화: {item.toonStudioSuperiorUpgradeKo}
+                툰스튜디오 개선 사항: {item.toonStudioSuperiorUpgradeKo}
               </div>
             </div>
           ))}

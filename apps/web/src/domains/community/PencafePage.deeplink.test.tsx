@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -56,7 +56,9 @@ describe("PencafePage 워치파티·등급 딥링크 동기화 및 초대문 복
     expect(writeText.mock.calls[0]?.[0]).toContain("tier=patron-inner-circle&live=live-sketch-ama");
 
     // 영어 로케일 전환 시 워크벤치 내부 한글 누수 0건 검증
-    useI18n.setState({ lang: "en" });
+    act(() => {
+      useI18n.setState({ lang: "en" });
+    });
     expect(screen.getByTestId("pencafe-rea-watchparty-bar").textContent).not.toMatch(/[가-힣]/u);
 
     fireEvent.click(screen.getByTestId("pencafe-rea-tier-rookie-reader"));

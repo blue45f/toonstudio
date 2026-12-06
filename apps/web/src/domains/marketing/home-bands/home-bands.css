@@ -28,6 +28,18 @@
   color: var(--hb-on);
 }
 
+:root[data-theme="light"] .creator-home .home-vivid > .hb-stage {
+  --hb-on: var(--color-fg);
+  --hb-shade: var(--color-canvas);
+  --hb-soft: var(--color-fg-2);
+  --hb-faint: var(--color-line);
+  --hb-raise: var(--color-panel);
+  --hb-pigment-draw: oklch(0.51 0.175 32);
+  --hb-pigment-story: oklch(0.52 0.14 68);
+  --hb-pigment-together: oklch(0.47 0.135 158);
+  --hb-pigment-cobalt: oklch(0.48 0.145 238);
+}
+
 .hb-band {
   position: relative;
   inline-size: min(100% - 2 * var(--hb-gutter), var(--hb-content-max));
@@ -271,8 +283,8 @@
     position: absolute;
     inset: 0;
     background:
-      radial-gradient(80% 60% at 15% 100%, color-mix(in oklch, var(--hb-pigment-draw) 26%, transparent), transparent 62%),
-      linear-gradient(to top, var(--hb-shade) 0%, var(--hb-shade) 30%, transparent 58%);
+      radial-gradient(80% 60% at 15% 100%, color-mix(in oklch, var(--hb-pigment-draw) 22%, transparent), transparent 62%),
+      linear-gradient(to top, var(--hb-shade) 0%, var(--hb-shade) 36%, color-mix(in oklch, var(--hb-shade) 76%, transparent) 54%, transparent 74%);
   }
 
   .hb-start-copy { max-inline-size: 45%; }

@@ -240,7 +240,7 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
     <Dialog.Portal>
     <Dialog.Overlay
       data-space-interactive="true"
-      className="pointer-events-auto fixed inset-0 z-[1200] flex items-center justify-center bg-scrim/55 p-3 backdrop-blur-sm sm:p-6"
+      className="pointer-events-auto fixed inset-0 z-[1200] flex items-center justify-center bg-scrim/60 p-3 sm:p-6"
     >
     <Dialog.Content asChild aria-describedby={undefined}
       onOpenAutoFocus={() => {
@@ -256,14 +256,16 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
       data-space-interactive="true"
       aria-modal="true"
       aria-label={`${station.titleKo} 개인 작업대`}
-      className="pointer-events-auto relative z-10 flex max-h-[88dvh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-accent bg-panel/95 text-fg shadow-2xl backdrop-blur-xl"
+      className="pointer-events-auto relative z-10 flex max-h-[88dvh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-accent bg-panel text-fg shadow-2xl [word-break:keep-all]"
     >
       {/* Top Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-card/80 px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-card px-4 py-3">
         <div className="flex items-center gap-3">
           <img
             src={ILLUSTRATED_V15_ACTION_SPRITES["stride-draw"]}
             alt={station.titleKo}
+            decoding="async"
+            onError={(event) => { event.currentTarget.style.display = "none"; }}
             className="h-11 w-11 rounded-xl border border-accent bg-panel object-contain p-0.5"
           />
           <div>
@@ -286,7 +288,7 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
             data-testid="workstation-live-select"
             value={station.id}
             onChange={(e) => { const next = e.target.value; guardedLeave(() => onSelectStation(next)); }}
-            className="rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs font-semibold text-fg"
+            className="min-h-11 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs font-semibold text-fg"
           >
             {ILLUSTRATED_2D_WORKSTATIONS.map((item) => (
               <option key={item.id} value={item.id}>
@@ -683,13 +685,15 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
                   data-testid={`workstation-v15-action-${actionKey}-btn`}
                   onClick={() => {
                     playProceduralWorkstationSfx("handoff");
-                    triggerIllustrated2dVfxBurst(`${label} 발동! ✨`, station.accentColor, actionKey);
+                    triggerIllustrated2dVfxBurst(`${label} 발동!`, station.accentColor, actionKey);
                   }}
-                  className="flex flex-col items-center rounded-lg border border-line bg-panel p-1.5 text-center transition hover:border-accent"
+                  className="flex min-h-11 flex-col items-center justify-center rounded-lg border border-line bg-panel p-2 text-center transition-colors hover:border-accent"
                 >
                   <img
                     src={ILLUSTRATED_V15_ACTION_SPRITES[actionKey]}
                     alt={label}
+                    decoding="async"
+                    onError={(event) => { event.currentTarget.style.display = "none"; }}
                     className="h-12 w-12 object-contain"
                   />
                   <span className="mt-1 line-clamp-1 text-xs font-semibold text-fg">

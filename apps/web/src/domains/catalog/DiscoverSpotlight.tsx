@@ -66,7 +66,8 @@ function PosterFallback({
         aria-hidden="true"
         loading="lazy"
         decoding="async"
-        className="pointer-events-none absolute right-0 bottom-0 h-full w-3/4 object-cover object-right opacity-28 mix-blend-luminosity"
+        onError={(event) => { event.currentTarget.style.display = "none"; }}
+        className="pointer-events-none absolute right-0 bottom-0 aspect-square h-full w-auto max-w-[75%] object-cover object-right opacity-28 mix-blend-luminosity"
       />
       <EditorialCoverMotif genres={title.genres} className="absolute inset-0 size-full text-fg/18" />
       <span className="relative flex items-center justify-between gap-2">

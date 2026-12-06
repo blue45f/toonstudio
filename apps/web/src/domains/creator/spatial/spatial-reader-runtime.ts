@@ -18,7 +18,13 @@ export interface SpatialReaderRuntime {
   inspectSupport(): Promise<StudioWebXrSupportSnapshot>; update(snapshot: SpatialReaderSnapshot): void;
   start(mode: StudioWebXrMode): Promise<void>; end(): Promise<void>; recenter(): void; dispose(): Promise<void>;
 }
-const THEMES = { night: "#101923", paper: "#e8e5de", sepia: "#332b23" };
+const THEMES = { night: "#101923", paper: "#e8e5de", sepia: "#332b23" } as const;
+function resolveSpatialReaderThemeColor(theme: SpatialReaderSettings["theme"]): string {
+  if (theme !== "auto") return THEMES[theme];
+  return typeof document !== "undefined" && document.documentElement.dataset.theme === "light"
+    ? THEMES.paper
+    : THEMES.night;
+}
 const LABELS: readonly [SpatialReaderCommand, string][] = [
   ["previous", "이전"], ["next", "다음"], ["recenter", "중앙 정렬"], ["exit", "XR 종료"],
   ["nearer", "가까이"], ["farther", "멀리"], ["smaller", "축소"], ["larger", "확대"],
@@ -109,7 +115,7 @@ class ReaderRuntime implements SpatialReaderRuntime {
     if (this.session || this.controller.state.status === "requesting") throw new Error("이미 XR 전환이 진행 중이에요.");
     this.mode = mode; this.needsRecenter = true; this.awaitingPlacement = mode === "immersive-ar";
     this.renderer.xr.setFramebufferScaleFactor(SPATIAL_READER_QUALITY[this.snapshot.settings.quality].framebufferScale);
-    this.scene.background = mode === "immersive-ar" ? null : new Color(THEMES[this.snapshot.settings.theme]);
+    this.scene.background = mode === "immersive-ar" ? null : new Color(resolveSpatialReaderThemeColor(this.snapshot.settings.theme));
     this.renderer.setClearAlpha(mode === "immersive-ar" ? 0 : 1);
     const session = await this.controller.start(mode);
     if (this.disposed) return;
@@ -147,7 +153,7 @@ class ReaderRuntime implements SpatialReaderRuntime {
     const settings = this.snapshot.settings;
     if (old && old.settings.distance !== settings.distance) this.recenter();
     this.stage.scale.setScalar(settings.scale);
-    if (this.mode === "immersive-vr") this.scene.background = new Color(THEMES[settings.theme]);
+    if (this.mode === "immersive-vr") this.scene.background = new Color(resolveSpatialReaderThemeColor(settings.theme));
     if (!settings.dwell) this.clearDwell();
     const current = resolveSpatialReaderCursor(snapshot.cursor, snapshot.pages.length, snapshot.sizes, settings.segments);
     const key = JSON.stringify([snapshot.pages[current.page], current.page, snapshot.cursor.segment, settings.layout, settings.quality, settings.segments, settings.direction, settings.distance, settings.scale, snapshot.pages.length, snapshot.pages[current.page - 1], snapshot.pages[current.page + 1], snapshot.sizes[current.page], snapshot.sizes[current.page - 1], snapshot.sizes[current.page + 1]]);

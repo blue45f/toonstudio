@@ -1,5 +1,5 @@
 /**
- * 차세대 드로잉 프런티어 통합 패널 (Wave 26A):
+ * 고급 드로잉 프런티어 통합 패널:
  * ① 비파괴 하이브리드 스트로크 · 실시간 건조 습도맵/드라이어 · 2D 법선 1-클릭 자동 셀음영
  * ② Linear-Float16(16-bit HDR) 무밴딩 합성 · 카메라 화각(24~85mm)/3분할/황금나선/아이레벨
  * ③ 말풍선 맞춤법·고유명사·글로벌 4대 심의 린터 · 스마트 심볼 뱅크(선택 전파·언링크 보호)
@@ -113,7 +113,7 @@ function createSeededWetnessEngine(medium: WetnessMediumMode): WetnessMapEngine 
   return engine;
 }
 
-/** 차세대 드로잉 프런티어 3탭 패널 (하이브리드 스트로크·건조기·자동 셀음영 / 16-bit HDR·카메라 / 심의 린터·스마트 심볼). */
+/** 고급 드로잉 프런티어 3탭 패널 (하이브리드 스트로크·건조기·자동 셀음영 / 16-bit HDR·카메라 / 심의 린터·스마트 심볼). */
 export function StudioNextgenDrawingFrontierPanel({
   locale, initialTab = "hybrid-wet-cel", initialMedium = "watercolor", initialFocalLengthMm = 35,
   initialDialogue, glossary = DEMO_WEBTOON_GLOSSARY, className, onSnapshotChange,
@@ -204,7 +204,7 @@ export function StudioNextgenDrawingFrontierPanel({
 
   return (
     <section
-      aria-label={pick("차세대 드로잉 프런티어 패널", "Nextgen Drawing Frontier Panel")}
+      aria-label={pick("고급 드로잉 프런티어 패널", "Nextgen Drawing Frontier Panel")}
       data-testid="studio-nextgen-drawing-frontier-panel"
       className={`rounded-2xl border border-line bg-panel p-4 text-fg [word-break:keep-all] ${className ?? ""}`}
     >
@@ -214,7 +214,7 @@ export function StudioNextgenDrawingFrontierPanel({
             <Compass className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{pick("비파괴 하이브리드 · Float16 HDR · 2D 법선 셀음영", "Non-Destructive Hybrid · Float16 HDR · 2D Normal Cel")}</span>
           </div>
-          <h2 className="text-base font-bold text-fg">{pick("차세대 드로잉 프런티어 스튜디오", "Nextgen Drawing Frontier Studio")}</h2>
+          <h2 className="text-base font-bold text-fg">{pick("고급 드로잉 프런티어 스튜디오", "Nextgen Drawing Frontier Studio")}</h2>
           <p className="text-xs text-fg-2">
             {pick("제어점 무손실 매체 전환, 수채·유화 건조기, 2D 법선 셀음영, 16-bit HDR, 카메라 구도, 심의 린터와 스마트 심볼을 제어해요.", "Control lossless hybrid strokes, live wetness drying, 2D normal cel shading, 16-bit HDR, camera framing, dialogue linting, and smart symbols.")}
           </p>
@@ -224,7 +224,7 @@ export function StudioNextgenDrawingFrontierPanel({
         </span>
       </header>
 
-      <div role="tablist" aria-label={pick("차세대 드로잉 기능 탭", "Nextgen drawing tabs")} className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+      <div role="tablist" aria-label={pick("고급 드로잉 기능 탭", "Nextgen drawing tabs")} className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
         {tabs.map((tab) => (
           <button key={tab.id} type="button" role="tab" id={`${uid}-tab-${tab.id}`} aria-selected={activeTab === tab.id} aria-controls={`${uid}-panel-${tab.id}`} onClick={() => setActiveTab(tab.id)} className={`${PILL_BTN} ${activeTab === tab.id ? ACTIVE_BTN : IDLE_BTN}`}>
             {tab.icon}<span>{pick(tab.ko, tab.en)}</span>

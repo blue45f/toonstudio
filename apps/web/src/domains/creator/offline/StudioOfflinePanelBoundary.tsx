@@ -16,7 +16,7 @@ export class StudioOfflinePanelBoundary extends Component<
     if (!this.state.failed) return this.props.children;
     if (this.state.dismissed) return null;
     return (
-      <aside className="fixed bottom-[calc(var(--studio-canvas-bottom-inset,7rem)+7.5rem)] right-3 z-40 hidden max-w-[min(24rem,calc(100vw-1.5rem))] rounded-xl border border-line bg-panel p-3 text-xs text-fg lg:block"
+      <aside className="fixed bottom-[max(calc(var(--studio-canvas-bottom-inset,3.25rem)+0.75rem),calc(var(--studio-mobile-dock-measured-height,0px)+0.75rem))] right-[max(0.75rem,env(safe-area-inset-right))] z-40 max-w-[min(24rem,calc(100vw-max(1.5rem,env(safe-area-inset-left)+env(safe-area-inset-right))))] rounded-xl border border-line bg-panel p-3 text-xs text-fg shadow-lg"
         aria-label={creatorSub2StatusText("studio.creatorSub2.status.offline.boundary.ariaLabel", "오프라인 안내 로딩 실패")}>
         <p role="status">{creatorSub2StatusText("studio.creatorSub2.status.offline.boundary.loadFailed", "오프라인 준비 안내를 열지 못했어요. 편집기는 유지돼요. 원고 저장 상태는 저장센터에서 확인해 주세요.")}</p>
         <button type="button" className="mt-2 min-h-11 rounded-lg border border-line px-3"

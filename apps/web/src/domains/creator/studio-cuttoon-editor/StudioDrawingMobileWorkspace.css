@@ -313,11 +313,19 @@
   transition-duration: 0ms;
 }
 
-/* 320~339px 폭에서도 7칸(44px×7=308px)이 한 줄에 들어가도록 독 바깥 여백을 줄인다. */
-@media (min-width: 311px) and (max-width: 339px) {
+/* 320~374px 폭에서도 7칸(44px×7 + gap 12px = 320px)이 0px 오버플로로 한 줄에 들어가도록 독 바깥 여백을 단계적으로 줄인다. */
+@media (min-width: 311px) and (max-width: 374px) {
   #studio-app-shell[data-studio-drawing-clarity-mobile=true] [data-studio-mobile-editing-dock=true] {
-    margin-inline: 2px;
-    padding-inline: 1px;
+    margin-inline: max(2px, env(safe-area-inset-left)) max(2px, env(safe-area-inset-right));
+    padding-inline: 2px;
+  }
+}
+@media (min-width: 311px) and (max-width: 336px) {
+  #studio-app-shell[data-studio-drawing-clarity-mobile=true] [data-studio-mobile-editing-dock=true] {
+    margin-inline: 0;
+    padding-inline: 0;
+    border-inline: 0;
+    border-radius: 0.75rem 0.75rem 0 0;
   }
 }
 

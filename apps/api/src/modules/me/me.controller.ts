@@ -1,4 +1,15 @@
-import { Body, Controller, Delete, Get, Headers, Inject, Patch, Post, UnauthorizedException } from "@nestjs/common";
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Headers,
+  Inject,
+  Patch,
+  Post,
+  UnauthorizedException,
+} from "@nestjs/common";
 
 import { ZodValidationPipe } from "../../platform/http/zod-validation.pipe";
 
@@ -48,6 +59,13 @@ interface MergePayload {
   collections?: unknown[];
 }
 
+function requireBodyObject<T extends object>(body: unknown): T {
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    throw new BadRequestException("요청 본문(JSON 객체)이 필요해요.");
+  }
+  return body as T;
+}
+
 @Controller("me")
 export class MeController {
   constructor(@Inject(MeService) private readonly meService: MeService) {}
@@ -66,7 +84,7 @@ export class MeController {
   @Patch("profile")
   async updateProfile(@Headers("x-user-id") userId: string | undefined, @Body() body: ProfilePayload) {
     const uid = this.userIdFromHeader(userId);
-    return this.meService.updateProfile(uid, body);
+    return this.meService.updateProfile(uid, requireBodyObject<ProfilePayload>(body));
   }
 
   @Delete("account")
@@ -78,37 +96,37 @@ export class MeController {
   @Post("review")
   async upsertReview(@Headers("x-user-id") userId: string | undefined, @Body() body: ReviewPayload) {
     const uid = this.userIdFromHeader(userId);
-    return this.meService.upsertReview(uid, body);
+    return this.meService.upsertReview(uid, requireBodyObject<ReviewPayload>(body));
   }
 
   @Delete("review")
   async deleteReview(@Headers("x-user-id") userId: string | undefined, @Body() body: ReviewPayload) {
     const uid = this.userIdFromHeader(userId);
-    return this.meService.deleteReview(uid, body);
+    return this.meService.deleteReview(uid, requireBodyObject<ReviewPayload>(body));
   }
 
   @Post("review-like")
   async toggleReviewLike(@Headers("x-user-id") userId: string | undefined, @Body() body: ReviewLikePayload) {
     const uid = this.userIdFromHeader(userId);
-    return this.meService.toggleReviewLike(uid, body);
+    return this.meService.toggleReviewLike(uid, requireBodyObject<ReviewLikePayload>(body));
   }
 
   @Post("rating")
   async upsertRating(@Headers("x-user-id") userId: string | undefined, @Body() body: RatingPayload) {
     const uid = this.userIdFromHeader(userId);
-    return this.meService.upsertRating(uid, body);
+    return this.meService.upsertRating(uid, requireBodyObject<RatingPayload>(body));
   }
 
   @Post("read")
   async upsertRead(@Headers("x-user-id") userId: string | undefined, @Body() body: ReadPayload) {
     const uid = this.userIdFromHeader(userId);
-    return this.meService.upsertRead(uid, body);
+    return this.meService.upsertRead(uid, requireBodyObject<ReadPayload>(body));
   }
 
   @Post("subscription")
   async toggleSubscription(@Headers("x-user-id") userId: string | undefined, @Body() body: SubscriptionPayload) {
     const uid = this.userIdFromHeader(userId);
-    return this.meService.toggleSubscription(uid, body);
+    return this.meService.toggleSubscription(uid, requireBodyObject<SubscriptionPayload>(body));
   }
 
   @Post("collection")
@@ -123,6 +141,6 @@ export class MeController {
   @Post("merge")
   async mergeMe(@Headers("x-user-id") userId: string | undefined, @Body() body: MergePayload) {
     const uid = this.userIdFromHeader(userId);
-    return this.meService.merge(uid, body);
+    return this.meService.merge(uid, requireBodyObject<MergePayload>(body));
   }
 }

@@ -22,7 +22,6 @@ import {
 } from "@/platform/messaging-client";
 import { Container } from "@/shared/components/section";
 import { LoadingState } from "@/shared/components/LoadingState";
-import { SectionArt } from "@/shared/components/section-art";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -209,20 +208,17 @@ export function MessageRequestPage() {
   if (session.status !== "authenticated") {
     return (
       <Container size="prose" className="py-16 sm:py-24">
-        <section aria-label="로그인 안내" className="overflow-hidden rounded-3xl border border-line bg-card shadow-sm">
-          <SectionArt image="community" className="h-28 w-full object-cover sm:h-36" />
-          <div className="p-8 text-center sm:p-12">
-            <MailPlus size={36} className="mx-auto text-accent" />
-            <h1 className="mt-4 text-2xl font-bold">로그인 후 메시지를 보낼 수 있어요.</h1>
-            <p className="mt-2 text-sm text-fg-2">스팸 방지를 위해 인증된 회원만 새 메시지 요청을 보낼 수 있어요.</p>
-            <button
-              type="button"
-              onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "message-request", mode: "login" })}
-              className={buttonClass({ size: "md", variant: "solid", className: "mt-6 min-h-11" })}
-            >
-              로그인하기
-            </button>
-          </div>
+        <section aria-label="로그인 안내" className="rounded-3xl border border-line bg-card p-8 text-center shadow-sm sm:p-12">
+          <MailPlus size={36} className="mx-auto text-accent" aria-hidden="true" />
+          <h1 className="mt-4 text-2xl font-bold [word-break:keep-all]">로그인 후 메시지를 보낼 수 있어요.</h1>
+          <p className="mt-2 text-sm text-fg-2 [word-break:keep-all]">스팸 방지를 위해 인증된 회원만 새 메시지 요청을 보낼 수 있어요.</p>
+          <button
+            type="button"
+            onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "message-request", mode: "login" })}
+            className={buttonClass({ size: "md", variant: "solid", className: "mt-6 min-h-11" })}
+          >
+            로그인하기
+          </button>
         </section>
       </Container>
     );
@@ -231,11 +227,23 @@ export function MessageRequestPage() {
   if (!recipientId) {
     return (
       <Container size="prose" className="py-16 sm:py-24">
-        <section aria-label="받는 회원 확인 안내" className="rounded-3xl border border-line bg-card p-8 text-center sm:p-12">
-          <MailPlus size={36} className="mx-auto text-fg-3" />
-          <h1 className="mt-4 text-2xl font-bold">{t("messages.status.request.recipientNotFound", "받는 회원을 확인할 수 없어요.")}</h1>
-          <p className="mt-2 text-sm text-fg-2">회원 프로필의 메시지 버튼에서 다시 시작해 주세요.</p>
-          <Link href="/messages" className={buttonClass({ size: "sm", variant: "outline", className: "mt-5 min-h-11" })}>메시지함으로</Link>
+        <section aria-label={bt("받는 회원 확인 안내", "Recipient required")} className="rounded-3xl border border-line bg-card p-8 text-center sm:p-12">
+          <MailPlus size={36} className="mx-auto text-fg-3" aria-hidden="true" />
+          <h1 className="mt-4 text-2xl font-bold [word-break:keep-all]">{t("messages.status.request.recipientNotFound", "받는 회원을 확인할 수 없어요.")}</h1>
+          <p className="mt-2 text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
+            {bt(
+              "창작자 디렉터리나 회원 프로필에서 보낼 상대를 고른 뒤 메시지 버튼을 눌러 시작해 주세요.",
+              "Choose a recipient from the creator directory or a member profile, then start from their Message button.",
+            )}
+          </p>
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+            <Link href="/creators" className={buttonClass({ size: "sm", variant: "solid", className: "min-h-11" })}>
+              {bt("창작자 찾아보기", "Browse creators")}
+            </Link>
+            <Link href="/messages" className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11" })}>
+              {bt("메시지함으로", "Back to messages")}
+            </Link>
+          </div>
         </section>
       </Container>
     );
@@ -248,7 +256,6 @@ export function MessageRequestPage() {
       </Link>
 
       <section aria-label="메시지 요청 작성" className="mt-4 overflow-hidden rounded-3xl border border-line bg-card shadow-sm">
-        <SectionArt image="community" className="h-28 w-full object-cover sm:h-36" />
         <header className="border-b border-line bg-ledger px-5 py-6 sm:px-8 sm:py-8">
           <p className="eyebrow text-accent">MESSAGE REQUEST</p>
           <h1 className="mt-2 text-2xl font-bold">{recipientName} 님에게 메시지 요청</h1>

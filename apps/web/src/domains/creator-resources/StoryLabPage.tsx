@@ -5,6 +5,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import {
   AI_IDEA_SPARK_PRESETS,
   buildStoryLabWorksheetFromIdea,
+  type AiBlueprintToneId,
 } from "@/domains/creator/public/ai-quick-blueprint";
 import { useI18n } from "@/shared/lib/i18n";
 
@@ -98,6 +99,7 @@ export function StoryLabPage() {
   const [pipelineExpanded, setPipelineExpanded] = useState(false);
   const [aiHelperOpen, setAiHelperOpen] = useState(false);
   const [quickIdea, setQuickIdea] = useState("");
+  const [quickTone, setQuickTone] = useState<AiBlueprintToneId>("romance");
   const currentLang = useI18n((state) => state.lang);
   const blueprintLocale = currentLang.startsWith("ko") ? "ko" : "en";
   const pipelineSummary = useRef<HTMLElement | null>(null);
@@ -297,6 +299,30 @@ export function StoryLabPage() {
       </summary>
       {aiHelperOpen ? (
       <div className="space-y-2.5 pb-3 pt-1">
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={bt("초안 장르·분위기 선택", "Select draft tone")}>
+          {([
+            { id: "romance", ko: "로맨스·감성", en: "Romance" },
+            { id: "action", ko: "판타지·액션", en: "Fantasy & Action" },
+            { id: "comedy", ko: "일상·유머", en: "Daily & Comedy" },
+            { id: "mystery", ko: "추리·스릴러", en: "Mystery & Thriller" },
+          ] as const).map((tone) => (
+            <button
+              key={tone.id}
+              type="button"
+              data-testid={`story-tone-${tone.id}`}
+              aria-pressed={quickTone === tone.id}
+              onClick={() => setQuickTone(tone.id)}
+              className={cn(
+                "inline-flex min-h-11 items-center rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors [word-break:keep-all]",
+                quickTone === tone.id
+                  ? "border-accent bg-accent/15 text-accent"
+                  : "border-line bg-canvas text-fg-2 hover:border-line-strong hover:text-fg",
+              )}
+            >
+              {bt(tone.ko, tone.en)}
+            </button>
+          ))}
+        </div>
         <div className="flex flex-col gap-2 sm:flex-row">
           <input
             type="text"
@@ -311,7 +337,7 @@ export function StoryLabPage() {
             type="button"
             disabled={!ready || !draftReady || saving || corruptDraft}
             onClick={() => {
-              const generated = buildStoryLabWorksheetFromIdea(quickIdea || story.title || "", "romance", blueprintLocale);
+              const generated = buildStoryLabWorksheetFromIdea(quickIdea || story.title || "", quickTone, blueprintLocale);
               let next = draft;
               let filled = 0;
               for (const field of STORY_FIELDS) {
@@ -327,6 +353,13 @@ export function StoryLabPage() {
                     `Filled ${filled} empty planning fields with a starter draft. Refine and save when ready.`,
                   ),
                 );
+              } else {
+                setNotice(
+                  bt(
+                    "이미 8개 기획 항목이 모두 채워져 있어요. 비운 항목만 자동으로 채워 드려요.",
+                    "All 8 planning fields are already filled. Clear any field to auto-fill it.",
+                  ),
+                );
               }
             }}
             className={cn(RESOURCE_BUTTON, "shrink-0 border-accent bg-accent text-on-accent hover:bg-accent-2")}
@@ -340,8 +373,11 @@ export function StoryLabPage() {
             <button
               key={preset.id}
               type="button"
-              onClick={() => setQuickIdea(blueprintLocale === "ko" ? preset.ideaKo : preset.ideaEn)}
-              className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full border border-line bg-canvas px-3 py-1.5 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/55 hover:text-fg"
+              onClick={() => {
+                setQuickIdea(blueprintLocale === "ko" ? preset.ideaKo : preset.ideaEn);
+                setQuickTone(preset.recommendedTone);
+              }}
+              className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full border border-line bg-canvas px-3 py-1.5 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/55 hover:text-fg [word-break:keep-all]"
             >
               {bt(preset.chipKo, preset.chipEn)}
             </button>
@@ -351,7 +387,7 @@ export function StoryLabPage() {
       ) : null}
     </details>
     <nav aria-label={bt("기획 입력 단계", "Story planning steps")} className="grid grid-cols-3 gap-2">
-      {STORY_STEPS.map((step, index) => <button key={step.id} type="button" aria-current={stepIndex === index ? "step" : undefined} aria-controls={`story-step-${step.id}`} onClick={() => openStep(index)} className={cn(RESOURCE_BUTTON, "min-w-0 flex-col px-1 text-xs motion-reduce:transition-none sm:px-2 sm:text-sm", stepIndex === index ? "border-accent bg-accent-soft text-accent" : "bg-canvas text-fg-2")}>
+      {STORY_STEPS.map((step, index) => <button key={step.id} type="button" aria-current={stepIndex === index ? "step" : undefined} aria-controls={`story-step-${step.id}`} onClick={() => openStep(index)} className={cn(RESOURCE_BUTTON, "min-w-0 flex-col px-1 text-xs [word-break:keep-all] motion-reduce:transition-none sm:px-2 sm:text-sm", stepIndex === index ? "border-accent bg-accent-soft text-accent" : "bg-canvas text-fg-2")}>
         <span>{`${index + 1}. ${bt(...step.label)}`}</span><span className="mt-1 text-xs font-normal text-fg-2">{bt(...step.hint)}</span>
       </button>)}
     </nav>
@@ -371,31 +407,31 @@ export function StoryLabPage() {
         <p className="text-sm text-fg-2">{formatI18nTemplate(tx("작성한 항목 {v0}/8 · 미저장 변경 {v1}개"), { v0: completedCount, v1: dirty })}</p>
         {STORY_STEPS.map((step, index) => <fieldset key={step.id} id={`story-step-${step.id}`} hidden={stepIndex !== index} disabled={!ready || !draftReady || saving || corruptDraft} className="min-w-0 space-y-5">
           <legend className="sr-only">{bt(...step.label)}</legend>
-          <h2 id={`story-step-heading-${step.id}`} tabIndex={-1} className="scroll-mt-4 text-lg font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">{bt(...step.heading)}</h2>
+          <h2 id={`story-step-heading-${step.id}`} tabIndex={-1} className="scroll-mt-4 text-lg font-bold [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">{bt(...step.heading)}</h2>
           {step.fields.map((field) => <label key={field} htmlFor={`story-${field}`} className="block text-sm font-semibold">{tx(STORY_LABELS[field])}
             <textarea id={`story-${field}`} className={`${RESOURCE_INPUT} mt-2 scroll-mb-48 resize-y`} rows={field === "title" ? 1 : 3} maxLength={2000} aria-invalid={inputError?.field === field || undefined} aria-describedby={inputError?.field === field ? "story-input-error" : undefined} value={story[field] ?? ""} onChange={(event) => { setInputError(null); remember(editStoryDraft(draft, workspace.story, field, event.target.value)); }} />
           </label>)}
         </fieldset>)}
-        {inputError && <p id="story-input-error" role="alert" className="text-sm text-fg">{`${tx(STORY_LABELS[inputError.field])}: ${inputError.message}`}</p>}
+        {inputError && <p id="story-input-error" role="alert" className="rounded-lg border border-bad/40 bg-bad/10 px-3 py-2 text-sm font-medium text-bad [word-break:keep-all]">{`${tx(STORY_LABELS[inputError.field])}: ${inputError.message}`}</p>}
         {(dirty > 0 || corruptDraft) && <button type="button" className={RESOURCE_BUTTON} disabled={saving} onClick={discard}>{tx("임시 초안 지우기")}</button>}
-        <p role="status" className="text-sm leading-6 text-fg-2">{notice}</p>
-        {draftError && <p role="alert" className="text-sm leading-6">{draftError}</p>}
-        <details className="rounded-xl border border-line px-3"><summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">{bt("저장·복구 안내", "Saving and recovery")}</summary><p className="pb-3 text-xs leading-6 text-fg-2">{tx("임시 초안은 이 탭의 세션 저장소에 보관해요. 새로고침·페이지 이동 후 복구할 수 있지만, 탭 종료·브라우저 정책·저장소 삭제 후 복구는 보장하지 않아요. 중요 작업은 파일로 내보내세요.")}</p></details>
+        <p role="status" className="text-sm leading-6 text-fg-2 [word-break:keep-all]">{notice}</p>
+        {draftError && <p role="alert" className="rounded-lg border border-bad/40 bg-bad/10 px-3 py-2 text-sm font-medium leading-6 text-bad [word-break:keep-all]">{draftError}</p>}
+        <details className="rounded-xl border border-line px-3"><summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">{bt("저장·복구 안내", "Saving and recovery")}</summary><p className="pb-3 text-xs leading-6 text-fg-2 [word-break:keep-all]">{tx("임시 초안은 이 탭의 세션 저장소에 보관해요. 새로고침·페이지 이동 후 복구할 수 있지만, 탭 종료·브라우저 정책·저장소 삭제 후 복구는 보장하지 않아요. 중요 작업은 파일로 내보내세요.")}</p></details>
       </form>
       <details open={desktopPreview || previewExpanded || conflicts.length > 0} onToggle={(event) => { if (!desktopPreview && !conflicts.length) setPreviewExpanded(event.currentTarget.open); }} className="min-w-0 self-start rounded-2xl border border-line bg-panel p-4 sm:p-5">
         <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent lg:hidden">{bt("입력 내용 미리보기", "Preview your story")}</summary>
         <section className="space-y-5" aria-labelledby="story-preview-title">
         <div className="flex items-center gap-3">
           <MotionIllustration name="lightbulb" size="md" className="shrink-0 text-accent" title={tx("이야기의 중심 질문 일러스트")} />
-          <h2 id="story-preview-title" tabIndex={-1} className="scroll-mt-4 text-xl font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">{tx("내 이야기의 중심 질문")}</h2>
+          <h2 id="story-preview-title" tabIndex={-1} className="scroll-mt-4 text-xl font-bold [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">{tx("내 이야기의 중심 질문")}</h2>
         </div>
-        <p className="whitespace-pre-wrap break-words rounded-xl bg-accent-soft p-5 text-lg leading-9">{formatI18nTemplate(tx("{v0}은(는) {v1}을 얻으려 하지만, {v2} 때문에 선택을 해야 한다. 실패하면 {v3}이(가) 걸려 있다."), {
+        <p className="whitespace-pre-wrap break-keep rounded-xl bg-accent-soft p-5 text-lg leading-9">{formatI18nTemplate(tx("{v0}은(는) {v1}을(를) 얻으려 하지만, {v2} 때문에 선택을 해야 한다. 실패하면 {v3}이(가) 걸려 있다."), {
           v0: story.protagonist || tx("[주인공]"),
           v1: story.desire || tx("[원하는 것]"),
           v2: story.obstacle || tx("[장애물]"),
           v3: story.stakes || tx("[잃는 것]"),
         })}</p>
-        <p className="text-sm leading-7 text-fg-2">{tx("위 문장은 입력한 내용을 배열한 템플릿이에요. 자동 평가나 AI 생성 결과가 아니므로 문장과 조사는 직접 다듬어 주세요.")}</p>
+        <p className="text-sm leading-7 text-fg-2 [word-break:keep-all]">{tx("위 문장은 입력한 내용을 배열한 템플릿이에요. 자동 평가나 AI 생성 결과가 아니므로 문장과 조사는 직접 다듬어 주세요.")}</p>
         {draft && conflicts.length > 0 && <section aria-label={tx("다른 탭과의 기획 충돌")} className="space-y-4 rounded-xl border border-line p-4">
           <h3 className="font-bold" role="alert">{tx("같은 항목이 다른 탭에서 변경되었어요")}</h3>
           <p className="text-sm text-fg-2">{tx("항목별로 내용을 선택한 후 저장하세요. 선택만으로 저장본을 덮어쓰지는 않아요.")}</p>
@@ -410,20 +446,24 @@ export function StoryLabPage() {
           </div>)}
         </section>}
         <h3 className="font-bold">{tx("첫 화를 점검하는 세 가지 질문")}</h3>
-        <p className="leading-8 text-fg-2">{tx("주인공이 지금 무엇을 원하나요?")}<br />{tx("그 선택에 어떤 대가가 따르나요?")}<br />{tx("마지막 장면 뒤에 독자가 궁금해할 것은 무엇인가요?")}</p>
-        <button className={RESOURCE_BUTTON} onClick={() => downloadText("webtoon-story-plan.md", storyMarkdown(story))}>{tx("현재 기획서 내보내기")}</button>
+        <p className="leading-8 text-fg-2 [word-break:keep-all]">{tx("주인공이 지금 무엇을 원하나요?")}<br />{tx("그 선택에 어떤 대가가 따르나요?")}<br />{tx("마지막 장면 뒤에 독자가 궁금해할 것은 무엇인가요?")}</p>
+        <div className="flex flex-wrap gap-2" data-testid="story-lab-handoff-actions">
+          <button type="button" className={RESOURCE_BUTTON} onClick={() => downloadText("webtoon-story-plan.md", storyMarkdown(story))}>{tx("현재 기획서 내보내기")}</button>
+          <Link href="/research?view=focus" className={RESOURCE_BUTTON}>{bt("리서치 데스크로 자료 찾기", "Find references in Research")} →</Link>
+          <Link href="/studio/new?lane=storyboard" className={cn(RESOURCE_BUTTON, "border-accent/50 bg-accent-soft/50 text-accent")}>{bt("콘티 스튜디오로 넘기기", "Open storyboard studio")} →</Link>
+        </div>
         <StoryLabPlotCoachCard story={story} locale={blueprintLocale} disabled={!ready || !draftReady || saving || corruptDraft} onFillSuggestedBeat={(field, value) => { setInputError(null); remember(editStoryDraft(draft, workspace.story, field, value)); }} />
         <StoryLabFreshIdeasRemixer story={story} locale={blueprintLocale} disabled={!ready || !draftReady || saving || corruptDraft} onApplyFields={(updates, mode) => { setInputError(null); let next = draft; for (const [field, val] of Object.entries(updates) as [StoryField, string][]) { if (!val || (mode === "empty-only" && story[field]?.trim())) continue; next = editStoryDraft(next, workspace.story, field, val); } if (next) remember(next); }} />
-        <p className="text-sm leading-7 text-fg-2">{tx("고전·공개 소재를 각색하는 경우에도 사용한 원문, 번역문, 삽화의 권리를 각각 확인하고 창작 보드에 출처를 남기세요.")}</p>
+        <p className="text-sm leading-7 text-fg-2 [word-break:keep-all]">{tx("고전·공개 소재를 각색하는 경우에도 사용한 원문, 번역문, 삽화의 권리를 각각 확인하고 창작 보드에 출처를 남기세요.")}</p>
       </section>
       </details>
     </div>
     {/* 단일 열에서는 첫 입력을 가리지 않도록 단계 끝에 두고, 두 열부터 하단 고정을 유지한다. */}
     <div data-story-worksheet-actions="true" className="static bottom-[var(--site-float-base,1rem)] z-10 grid grid-cols-3 gap-2 rounded-xl border border-line bg-panel p-2 shadow-lg sm:flex sm:flex-wrap sm:items-center sm:justify-end sm:p-3 lg:sticky">
       <p className="mr-auto hidden text-sm text-fg-2 sm:block">{`${stepIndex + 1} / ${STORY_STEPS.length} · ${bt("모든 항목은 위 단계에서 다시 열 수 있어요", "Revisit any field from the steps above")}`}</p>
-      <button type="button" className={cn(RESOURCE_BUTTON, "min-w-0 px-1 text-xs sm:px-3 sm:text-sm")} disabled={stepIndex === 0} onClick={() => openStep(stepIndex - 1)}>{bt("이전 단계", "Previous")}</button>
-      <button type="submit" form="story-worksheet" className={cn(RESOURCE_BUTTON, "min-w-0 px-1 text-xs sm:px-3 sm:text-sm")} disabled={!ready || !draftReady || !writable || saving || !dirty || conflicts.length > 0 || corruptDraft}>{saving ? bt("저장 중…", "Saving…") : bt("기획서 저장", "Save story plan")}</button>
-      <button type="button" className={cn(RESOURCE_BUTTON, "min-w-0 border-accent bg-accent px-1 text-xs text-on-accent hover:bg-accent-2 sm:px-3 sm:text-sm")} onClick={() => stepIndex < STORY_STEPS.length - 1 ? openStep(stepIndex + 1) : reviewStory()}>{stepIndex === 0 ? bt("다음: 갈등 정리", "Next: conflict") : stepIndex === 1 ? bt("다음: 전환과 결말", "Next: ending") : bt("기획 검토하기", "Review plan")}</button>
+      <button type="button" className={cn(RESOURCE_BUTTON, "min-w-0 px-1 text-xs [word-break:keep-all] sm:px-3 sm:text-sm")} disabled={stepIndex === 0} onClick={() => openStep(stepIndex - 1)}>{bt("이전 단계", "Previous")}</button>
+      <button type="submit" form="story-worksheet" className={cn(RESOURCE_BUTTON, "min-w-0 px-1 text-xs [word-break:keep-all] sm:px-3 sm:text-sm")} disabled={!ready || !draftReady || !writable || saving || !dirty || conflicts.length > 0 || corruptDraft}>{saving ? bt("저장 중…", "Saving…") : bt("기획서 저장", "Save story plan")}</button>
+      <button type="button" className={cn(RESOURCE_BUTTON, "min-w-0 border-accent bg-accent px-1 text-xs text-on-accent [word-break:keep-all] hover:bg-accent-2 sm:px-3 sm:text-sm")} onClick={() => stepIndex < STORY_STEPS.length - 1 ? openStep(stepIndex + 1) : reviewStory()}>{stepIndex === 0 ? bt("다음: 갈등 정리", "Next: conflict") : stepIndex === 1 ? bt("다음: 전환과 결말", "Next: ending") : bt("기획 검토하기", "Review plan")}</button>
     </div>
     <LocalSaveNotice error={error} writable={writable} saving={saving} />
     <details className="mt-6 rounded-2xl border border-line bg-panel/70 p-4">

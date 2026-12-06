@@ -92,7 +92,8 @@ describe("PencafePage", () => {
     expect(screen.getByRole("link", { name: /새 작품 시작/u }).getAttribute("href")).toBe("/create");
 
     const bar = screen.getByTestId("pencafe-rea-watchparty-bar");
-    expect(bar.textContent).toContain("Naver Cafe · Weverse · Discord Stage · Chzzk Watch Party");
+    expect(bar.textContent).toContain("팬덤 등급 · 라이브 워치파티 구성");
+    expect(bar.textContent).not.toContain("Naver Cafe");
 
     const tierRookie = screen.getByTestId("pencafe-rea-tier-rookie-reader");
     const tierBinge = screen.getByTestId("pencafe-rea-tier-verified-binge-fan");

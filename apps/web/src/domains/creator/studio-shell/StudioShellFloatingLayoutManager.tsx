@@ -606,8 +606,8 @@ export function StudioShellFloatingLayoutManager() {
           aria-expanded={open}
           aria-keyshortcuts="Control+Shift+L Meta+Shift+L"
           className={cn(
-            "flex min-h-11 items-center gap-2 rounded-full border border-line-strong bg-panel/95 px-4",
-            "text-xs font-bold text-fg shadow-xl backdrop-blur hover:bg-raised",
+            "flex min-h-11 items-center gap-2 rounded-full border border-line-strong bg-panel px-4",
+            "text-xs font-bold text-fg shadow-lg hover:bg-raised",
             (arranging || shell.focusModeActive) && "border-accent bg-accent-soft text-accent",
             STUDIO_FOCUS_RING,
           )}

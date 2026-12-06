@@ -80,6 +80,7 @@ describe("TasteOnboardingPage", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "판타지" }));
     fireEvent.click(screen.getByRole("button", { name: "로맨스" }));
+    expect(screen.getByRole("button", { name: "판타지" }).style.backgroundColor).not.toContain(")18");
     expect(screen.getByRole("img", { name: /고른 장르 2개로 채워진 취향 스펙트럼/ })).toBeTruthy();
 
     // 2단계: 감상 강도
@@ -92,11 +93,11 @@ describe("TasteOnboardingPage", () => {
     expect(await screen.findByRole("heading", { name: "회피 태그" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "공포" }));
 
-    // 4단계: 완료 — 고른 장르와 겹치는 추천 작품 3개가 먼저 온다
+    // 4단계: 완료 — 고른 장르와 겹치는 추천 작품 3개가 링크 카드로 제공된다
     fireEvent.click(screen.getByRole("button", { name: /다음/ }));
     expect(await screen.findByText("취향 스펙트럼이 완성됐어요")).toBeTruthy();
     expect(screen.getByText("고른 장르로 골라 본 추천 작품")).toBeTruthy();
-    expect(screen.getByText("판타지 대작")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /판타지 대작/ }).getAttribute("href")).toBe("/title/t1");
     expect(screen.getByText("로맨스 소설")).toBeTruthy();
     expect(screen.getByText("판타지 후속")).toBeTruthy();
     expect(screen.queryByText("학원 드라마")).toBeNull();

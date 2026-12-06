@@ -459,7 +459,7 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
   return (
     <Dialog.Root open={visible} onOpenChange={(open) => { if (!open) dismiss(); }}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-[220] flex items-center justify-center bg-scrim/65 p-3 backdrop-blur-sm sm:p-6">
+        <Dialog.Overlay className="fixed inset-0 z-[220] flex items-center justify-center bg-scrim/65 p-3 sm:p-6">
       <Dialog.Content
         ref={dialogRef}
         aria-busy={saving || undefined}

@@ -1,11 +1,11 @@
 import {
   ArrowRight,
+  BookOpen,
   Clock,
   PackageSearch,
   Pause,
   Play,
   RotateCcw,
-  Sparkles,
   Zap,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -105,7 +105,7 @@ export function ResearchLaunchpad({ assetHref, bookHref }: { assetHref: string; 
       action: bt("창작 자료 검색", "Search references"),
     },
     {
-      icon: Sparkles,
+      icon: BookOpen,
       title: bt("작품·판본 리서치", "Works & editions"),
       body: bt("관련 키워드의 작품과 판본 정보를 비교해요.", "Compare works and editions for related keywords."),
       href: bookHref,

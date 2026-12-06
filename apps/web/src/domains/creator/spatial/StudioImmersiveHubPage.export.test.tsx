@@ -63,7 +63,7 @@ describe("StudioImmersiveHubPage stage URL sync & CSV export", () => {
     const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
 
     render(
-      <MemoryRouter initialEntries={["/studio/immersive?stage=character#kits"]}>
+      <MemoryRouter initialEntries={["/studio/immersive?stage=character#immersive-kit-title"]}>
         <Routes>
           <Route
             path="/studio/immersive"
@@ -83,13 +83,13 @@ describe("StudioImmersiveHubPage stage URL sync & CSV export", () => {
     expect(screen.queryByText("세로 원고 깊이 3단")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "장면" }));
-    expect(screen.getByTestId("loc-probe").textContent).toBe("/studio/immersive?stage=scene#kits");
+    expect(screen.getByTestId("loc-probe").textContent).toBe("/studio/immersive?stage=scene#immersive-kit-title");
     expect(screen.getByText("세로 원고 깊이 3단")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "공간 동선 링크 복사" }));
     await waitFor(() => {
       expect(copyTextMock).toHaveBeenCalledWith(
-        `${window.location.origin}/studio/immersive?stage=scene#kits`,
+        `${window.location.origin}/studio/immersive?stage=scene#immersive-kit-title`,
       );
     });
     expect(await screen.findByRole("button", { name: "공간 동선 링크 복사됨" })).toBeTruthy();

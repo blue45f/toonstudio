@@ -68,7 +68,7 @@ export function AdminRouteIcon({
 }
 
 export const adminInputClass =
-  "h-10 w-full rounded-lg border border-line bg-canvas px-3 text-sm outline-none focus:border-accent/60";
+  "min-h-11 w-full rounded-lg border border-line bg-canvas px-3 text-sm outline-none focus:border-accent/60";
 
 /**
  * 관리자 KPI 한 칸 (G-0): eyebrow 라벨 → 큰 숫자(numeral) → 증감·보조 설명 순서.
@@ -87,7 +87,7 @@ export function Stat({
 }) {
   return (
     <div className="flex flex-col gap-1.5 bg-card p-4">
-      <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-fg-3">{label}</dt>
+      <dt className="text-xs font-semibold uppercase tracking-wide text-fg-3">{label}</dt>
       <dd className="numeral text-2xl text-fg">{value}</dd>
       {delta ? (
         <dd
@@ -252,6 +252,8 @@ interface LiveAutoRefreshProps {
 export function LiveAutoRefresh({ onRefresh, loading = false }: LiveAutoRefreshProps) {
   const [intervalSec, setIntervalSec] = useState<number>(0);
   const [countdown, setCountdown] = useState<number>(0);
+  const onRefreshRef = useRef(onRefresh);
+  onRefreshRef.current = onRefresh;
   const t = useT();
 
   useEffect(() => {
@@ -260,44 +262,52 @@ export function LiveAutoRefresh({ onRefresh, loading = false }: LiveAutoRefreshP
       return;
     }
 
-    setCountdown(intervalSec);
+    let remaining = intervalSec;
+    setCountdown(remaining);
     const timer = setInterval(() => {
-      setCountdown((prev) => {
-        if (prev <= 1) {
-          onRefresh();
-          return intervalSec;
-        }
-        return prev - 1;
-      });
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+        return;
+      }
+      remaining -= 1;
+      if (remaining <= 0) {
+        remaining = intervalSec;
+        setCountdown(remaining);
+        onRefreshRef.current();
+      } else {
+        setCountdown(remaining);
+      }
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [intervalSec, onRefresh]);
+  }, [intervalSec]);
 
   return (
-    <div className="inline-flex items-center gap-2 bg-card/60 border border-line p-1.5 rounded-xl backdrop-blur-xl text-xs">
+    <div className="inline-flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-card p-1 text-xs">
       <button
+        type="button"
         onClick={onRefresh}
         disabled={loading}
         title={t("admin.refresh.now")}
-        className="p-1.5 text-fg-3 hover:text-fg hover:bg-raised rounded-lg transition-colors flex items-center gap-1 font-medium"
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-2 font-medium text-fg-2 transition-colors hover:bg-raised hover:text-fg"
       >
-        <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin text-accent" : ""}`} />
+        <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin text-accent" : ""}`} aria-hidden="true" />
         <span>{t("admin.refresh.now")}</span>
       </button>
 
-      <span className="w-px h-4 bg-raised" />
+      <span className="h-4 w-px bg-raised" aria-hidden="true" />
 
-      <div className="flex items-center gap-1">
-        <span className="text-fg-3 font-medium pl-1">{t("admin.refresh.auto")}</span>
+      <div className="flex flex-wrap items-center gap-1" role="group" aria-label={t("admin.refresh.auto")}>
+        <span className="pl-1 font-medium text-fg-3">{t("admin.refresh.auto")}</span>
         {([0, 5, 15, 30] as const).map((sec) => (
           <button
             key={sec}
+            type="button"
+            aria-pressed={intervalSec === sec}
             onClick={() => setIntervalSec(sec)}
-            className={`px-2 py-0.5 rounded-md font-semibold transition-[background-color,border-color,color,transform,opacity] ${
+            className={`min-h-11 min-w-11 rounded-lg px-2.5 py-2 font-semibold transition-[background-color,border-color,color,transform,opacity] ${
               intervalSec === sec
-                ? "bg-accent text-fg shadow-sm"
-                : "text-fg-3 hover:text-fg-2 hover:bg-raised"
+                ? "bg-accent text-on-accent shadow-sm"
+                : "text-fg-3 hover:bg-raised hover:text-fg"
             }`}
           >
             {sec === 0 ? "Off" : t("admin.refresh.seconds").replace("{sec}", String(sec))}
@@ -306,7 +316,7 @@ export function LiveAutoRefresh({ onRefresh, loading = false }: LiveAutoRefreshP
       </div>
 
       {intervalSec > 0 && (
-        <span className="text-xs font-mono text-accent bg-accent/10 border border-accent/40 px-1.5 py-0.5 rounded-md">
+        <span className="rounded-md border border-accent/40 bg-accent/10 px-2 py-1 font-mono text-xs text-accent tabular-nums">
           {countdown}s
         </span>
       )}
@@ -420,7 +430,7 @@ export function AdminDialog({
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-canvas/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-canvas/80 p-4"
       role="presentation"
       onMouseDown={handleBackdropMouseDown}
     >
@@ -456,9 +466,9 @@ export function AdminDialog({
             onClick={onClose}
             disabled={busy}
             aria-label={resolvedCloseLabel}
-            className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-line text-fg-3 transition-colors hover:border-fg-3/40 hover:text-fg disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl border border-line text-fg-3 transition-colors hover:border-fg-3/40 hover:text-fg disabled:cursor-not-allowed disabled:opacity-40"
           >
-            <X size={17} />
+            <X size={17} aria-hidden="true" />
           </button>
         </div>
 
@@ -498,6 +508,8 @@ export function AdminGateFallback({ gate }: { gate: AdminGate }) {
       />
     );
   }
-  if (gate.kind === "error") return <AdminNotice title={t("admin.gate.errorTitle")} body={gate.message} />;
+  if (gate.kind === "error") {
+    return <AdminNotice title={t("admin.gate.errorTitle")} body={gate.message} onRetry={gate.retry} />;
+  }
   return null;
 }

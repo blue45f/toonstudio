@@ -39,4 +39,13 @@ describe("모바일·데스크톱 위치 칩 (순수 2D 단일화)", () => {
     fireEvent.click(exitBtn);
     expect(onExit).toHaveBeenCalledOnce();
   });
+
+  it("onExit을 생략하면 도크와 중복되는 나가기 버튼을 숨기고 펄스 버튼은 44px 최소 높이를 유지한다", () => {
+    render(<SpaceLocationChip
+      spaceName="나의 스튜디오"
+      zone={{ roomId: null, labelKo: "작화 데스크", labelEn: "Drawing desk", privateZone: false }}
+    />);
+    expect(screen.queryByRole("button", { name: "가상 스튜디오 나가기" })).toBeNull();
+    expect(css).toMatch(/\.space-location__pulse \{[^}]*min-height:\s*44px;/u);
+  });
 });

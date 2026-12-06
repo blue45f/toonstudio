@@ -46,12 +46,21 @@ export async function requestAdminJson<T>(path: string, options: AdminRequestOpt
   });
   const payload: unknown = await response.json().catch(() => null);
   if (!response.ok) {
-    const rawMessage = payload
-      && typeof payload === "object"
-      && "message" in payload
-      && typeof payload.message === "string"
-      ? payload.message
-      : "설정을 처리하지 못했어요. 관리자 로그인과 연결을 확인해 주세요.";
+    let rawMessage = "설정을 처리하지 못했어요. 관리자 로그인과 연결을 확인해 주세요.";
+    if (payload && typeof payload === "object") {
+      const { message, error } = payload as { message?: unknown; error?: unknown };
+      if (typeof message === "string" && message.trim()) {
+        rawMessage = message.trim();
+      } else if (Array.isArray(message)) {
+        const joined = message
+          .filter((item): item is string => typeof item === "string" && item.trim().length > 0)
+          .map((item) => item.trim())
+          .join("\n");
+        if (joined) rawMessage = joined;
+      } else if (typeof error === "string" && error.trim()) {
+        rawMessage = error.trim();
+      }
+    }
     throw new AdminApiError(response.status, sanitizeAdminDiagnosticText(rawMessage));
   }
   if (!payload || typeof payload !== "object") {

@@ -8,10 +8,12 @@ import { ComparePage } from "./ComparePage";
 import { useI18n } from "@/shared/lib/i18n";
 
 vi.mock("@/shared/components/compare-view", () => ({
-  CompareView: () => <div data-testid="mock-compare-view" />,
+  CompareView: ({ focusLens, focusCohort }: { focusLens?: string; focusCohort?: string }) => (
+    <div data-testid="mock-compare-view" data-lens={focusLens} data-cohort={focusCohort} />
+  ),
 }));
 
-describe("ComparePage REA multi-axis comparison & cohort retention simulator", () => {
+describe("ComparePage multi-axis comparison & cohort focus wiring", () => {
   beforeEach(() => {
     act(() => {
       useI18n.getState().setLang("ko");
@@ -22,7 +24,7 @@ describe("ComparePage REA multi-axis comparison & cohort retention simulator", (
     cleanup();
   });
 
-  it("renders the multi-axis simulator and switches comparison lenses and cohort windows in ko and en", () => {
+  it("wires comparison lenses and cohort windows into CompareView in ko and en", () => {
     render(
       <MemoryRouter initialEntries={["/compare"]}>
         <ComparePage />
@@ -31,6 +33,10 @@ describe("ComparePage REA multi-axis comparison & cohort retention simulator", (
 
     const bar = screen.getByTestId("compare-rea-multi-axis-bar");
     expect(bar).toBeTruthy();
+
+    const compareView = screen.getByTestId("mock-compare-view");
+    expect(compareView.getAttribute("data-lens")).toBe("retention-completion");
+    expect(compareView.getAttribute("data-cohort")).toBe("ep1-to-ep3");
 
     const defaultLens = screen.getByTestId("compare-rea-lens-retention-completion");
     const defaultCohort = screen.getByTestId("compare-rea-cohort-ep1-to-ep3");
@@ -48,11 +54,13 @@ describe("ComparePage REA multi-axis comparison & cohort retention simulator", (
     fireEvent.click(screen.getByTestId("compare-rea-lens-global-simulrelease"));
     expect(screen.getByTestId("compare-rea-lens-global-simulrelease").getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByTestId("compare-rea-lens-retention-completion").getAttribute("aria-pressed")).toBe("false");
+    expect(compareView.getAttribute("data-lens")).toBe("global-simulrelease");
     expect(status.textContent).toContain("AniList·MangaUpdates");
 
     fireEvent.click(screen.getByTestId("compare-rea-cohort-ep10-lock-in"));
     expect(screen.getByTestId("compare-rea-cohort-ep10-lock-in").getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByTestId("compare-rea-cohort-ep1-to-ep3").getAttribute("aria-pressed")).toBe("false");
+    expect(compareView.getAttribute("data-cohort")).toBe("ep10-lock-in");
     expect(status.textContent).toContain("10화 유료 전환 락인");
 
     act(() => {

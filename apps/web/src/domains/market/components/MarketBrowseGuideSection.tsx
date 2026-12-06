@@ -2,30 +2,10 @@ import { PageMotionExplainerBanner } from "@/shared/components/PageMotionExplain
 
 export function MarketCatalogEyebrowBadge({ label }: { readonly label: string }) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <p className="inline-flex items-center gap-1.5 text-xs font-medium text-fg-3">
-        <span className="size-1.5 rounded-full bg-accent" aria-hidden="true" />
-        {label}
-      </p>
-      <span aria-hidden="true" className="inline-flex items-center gap-1.5">
-        <img
-          src="/assets/studio/vibrant-sprites/emblem-market.webp"
-          alt=""
-          width={22}
-          height={22}
-          decoding="async"
-          className="size-5.5 rounded object-contain"
-        />
-        <img
-          src="/brand/luminous-atelier-20261114/scene-market-discover-aurora.webp"
-          alt=""
-          width={36}
-          height={20}
-          decoding="async"
-          className="h-5 w-9 rounded border border-line/60 object-cover"
-        />
-      </span>
-    </div>
+    <p className="inline-flex items-center gap-1.5 text-xs font-medium text-fg-3">
+      <span className="size-1.5 rounded-full bg-accent" aria-hidden="true" />
+      {label}
+    </p>
   );
 }
 

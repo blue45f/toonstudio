@@ -32,7 +32,7 @@ export function StudioCharacterOnboardingPage() {
   const bt = useBilingual("StudioCharacterOnboardingPage");
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const [copiedLink, setCopiedLink] = useState(false);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
   const destination = safeCharacterOnboardingDestination(params.get("next"));
   const initialPreference = useMemo(() => readStudioVirtualSpaceEntryPreference(), []);
   const urlAvatar = parseOnboardingAvatarParam(params.get("avatar"));
@@ -50,7 +50,7 @@ export function StudioCharacterOnboardingPage() {
   const syncPresetUrl = (patch: { avatar?: number; style?: StudioVirtualArtStyleKey }) => {
     const nextAvatar = patch.avatar ?? avatarIndex;
     const nextStyle = patch.style ?? artStyle;
-    setCopiedLink(false);
+    setCopyState("idle");
     setParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -78,7 +78,7 @@ export function StudioCharacterOnboardingPage() {
     const suffix = params.toString();
     const url = `${window.location.origin}/onboarding/character${suffix ? `?${suffix}` : ""}`;
     const ok = await copyText(url);
-    setCopiedLink(ok);
+    setCopyState(ok ? "copied" : "failed");
   };
 
   const handleExportProfileCsv = () => {
@@ -93,7 +93,7 @@ export function StudioCharacterOnboardingPage() {
   };
 
   return (
-    <div className="studio-character-onboarding">
+    <div className="studio-character-onboarding bg-canvas text-fg [word-break:keep-all]">
       <PageIntro variant="unfold">
         <StudioVirtualSpaceEntryLobby
           avatarIndex={avatarIndex}
@@ -120,14 +120,19 @@ export function StudioCharacterOnboardingPage() {
           }}
         />
       </PageIntro>
-      <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-end gap-2 px-4 pb-8">
+      <footer className="mx-auto flex max-w-4xl flex-wrap items-center justify-end gap-2 px-4 pb-8 pt-2">
+        {copyState === "failed" ? (
+          <span role="status" className="mr-auto text-xs text-warn">
+            {bt("클립보드에 복사하지 못했어요. 주소창에서 링크를 직접 복사해 주세요.", "Could not copy to clipboard. Please copy the link from the address bar.")}
+          </span>
+        ) : null}
         <button
           type="button"
           onClick={() => void handleCopyPresetLink()}
           className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-semibold text-fg transition-colors hover:bg-raised"
         >
           <Link2 size={14} aria-hidden="true" />
-          {copiedLink ? bt("설정 링크 복사됨", "Copied link") : bt("설정 링크 복사", "Copy preset link")}
+          {copyState === "copied" ? bt("설정 링크 복사됨", "Copied link") : bt("설정 링크 복사", "Copy preset link")}
         </button>
         <button
           type="button"
@@ -137,7 +142,7 @@ export function StudioCharacterOnboardingPage() {
           <Download size={14} aria-hidden="true" />
           {bt("입장 프로필 CSV", "Export profile CSV")}
         </button>
-      </div>
+      </footer>
       {saveFailed ? (
         <p
           role="status"

@@ -86,7 +86,7 @@ describe("BG3D modal compositor boundary", () => {
   it("uses a dense readable scrim rather than sampling the underlying full-screen GPU canvas", () => {
     renderModal(host());
     const dialog = screen.getByRole("dialog", { name: "장면 도우미" });
-    expect(dialog.className).toContain("bg-[oklch(0.08_0.01_70/0.94)]");
+    expect(dialog.className).toContain("bg-scrim/95");
     expect(dialog.className).not.toContain("backdrop-blur");
     expect(dialog.getAttribute("aria-modal")).toBe("true");
     expect(dialog.getAttribute("tabindex")).toBe("-1");

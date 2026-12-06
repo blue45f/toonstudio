@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -87,7 +87,7 @@ describe("SettingsPage 서재 요약 CSV 및 탭 주소 복사", () => {
     expect(revokeObjectUrlSpy).not.toHaveBeenCalled();
   });
 
-  it("현재 탭 주소 복사 버튼이 location.search를 변조하지 않고 클립보드에 주소를 복사한다", () => {
+  it("현재 탭 주소 복사 버튼이 location.search를 변조하지 않고 클립보드에 주소를 복사한다", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
@@ -108,6 +108,6 @@ describe("SettingsPage 서재 요약 CSV 및 탭 주소 복사", () => {
     expect(screen.getByTestId("location").textContent).toBe("/settings?project=keep&view=region");
     expect(writeText).toHaveBeenCalledTimes(1);
     expect(String(writeText.mock.calls[0]?.[0])).toContain("/settings?project=keep&view=region");
-    expect(copyButton.textContent).toContain("탭 주소 복사됨");
+    await waitFor(() => expect(copyButton.textContent).toContain("탭 주소 복사됨"));
   });
 });

@@ -92,10 +92,12 @@ describe("새 메시지 요청 페이지", () => {
     );
   });
 
-  it("받는 회원이 없으면 프로필에서 다시 시작하도록 안내한다", () => {
+  it("받는 회원이 없으면 창작자 탐색 CTA와 메시지함 복귀 링크를 함께 안내한다", () => {
     setSession("authenticated");
     renderPage("/messages/new");
     expect(screen.getByText("받는 회원을 확인할 수 없어요.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "창작자 찾아보기" }).getAttribute("href")).toBe("/creators");
+    expect(screen.getByRole("link", { name: "메시지함으로" }).getAttribute("href")).toBe("/messages");
   });
 
   it("요청을 보내면 만든 대화로 이동한다", async () => {

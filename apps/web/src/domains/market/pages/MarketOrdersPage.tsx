@@ -509,7 +509,7 @@ export function MarketOrdersPage() {
               {Array.from({ length: 3 }, (_, idx) => (
                 <div
                   key={idx}
-                  className="h-24 animate-pulse rounded-2xl border border-line bg-card"
+                  className="skeleton h-24 rounded-2xl border border-line"
                 />
               ))}
             </div>

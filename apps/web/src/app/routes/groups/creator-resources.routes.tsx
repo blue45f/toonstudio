@@ -94,6 +94,8 @@ export const creatorResourcesRoutes = defineAppRoutes([
   // 라우트 레이어에서 감싼다(셸의 공개 경계는 learn/public 배럴이 소유한다). 셸·레시피를
   // 한 요소(LearnRecipesRoute)로 지연 로딩해 학습 콘텐츠가 앱 진입 번들에 섞이지 않게 한다.
   { id: "resources-recipes", path: "/learn/recipes", element: <LearnRecipesRoute /> },
+  { id: "resources-recipes-alias", path: "/recipes", element: <Navigate to="/learn/recipes" replace /> },
+  { id: "resources-open-creation-alias", path: "/open-creation", element: <Navigate to="/research/open-creation" replace /> },
   { id: "resources-story", path: "/story-lab", element: <StoryLabPage /> },
   { id: "resources-research-story", path: "/research/story", element: <Navigate to="/story-lab" replace /> },
   { id: "resources-checklist", path: "/research/checklist", element: <PublishingPage /> },

@@ -168,6 +168,8 @@ describe("글로벌 웹툰·창작·에셋·교육·협업 플랫폼 28종 REA �
       "collections",
     ]);
     expect(COMPETITOR_DISCOVERY_ROUTER_PRESETS).toHaveLength(6);
+    expect(COMPETITOR_DISCOVERY_ROUTER_PRESETS.find((p) => p.id === "mangaplus-trending")?.toonstudioHref).toBe("/ranking?axis=trending");
+    expect(COMPETITOR_DISCOVERY_ROUTER_PRESETS.find((p) => p.id === "manta-new-and-now")?.toonstudioHref).toBe("/explore?status=ongoing&sort=newest");
     expect(DISCOVER_SERIALIZATION_TRACKS.map((t) => t.id)).toEqual([
       "all",
       "originals",

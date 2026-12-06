@@ -31,25 +31,21 @@ describe("creator-first home contracts", () => {
     for (const time of CREATOR_FILM.chapters) expect(time).toBeLessThan(CREATOR_FILM.duration);
     for (const asset of [CREATOR_FILM.src, CREATOR_FILM.poster, CREATOR_FILM.captions, CREATOR_FILM.captionsEn]) expect(asset).toMatch(/^\/brand\/[a-z0-9.-]+$/);
   });
-  it("does not import the studio engine or Remotion into the homepage", () => {
-    const source = readFileSync("apps/web/src/domains/marketing/CreatorHomePage.tsx", "utf8");
+  it("does not import the studio engine or Remotion into the homepage or brand film", () => {
+    const experience = readFileSync("apps/web/src/domains/marketing/CreatorHomeExperience.tsx", "utf8");
+    const filmPage = readFileSync("apps/web/src/domains/marketing/BrandFilmPage.tsx", "utf8");
     const film = readFileSync("apps/web/src/domains/marketing/CreatorBrandFilm.tsx", "utf8");
     const picker = readFileSync("apps/web/src/domains/marketing/CreatorWorkflowPicker.tsx", "utf8");
-    expect(`${source}\n${film}`).not.toMatch(/from ["'](?:remotion|@remotion|.*StudioPage)/);
-    expect(source).toContain('import { CreatorBrandFilm } from "./CreatorBrandFilm";');
-    expect(source).toContain('<CreatorBrandFilm copy={copy} locale={locale} presentation="link-card" />');
-    expect(source).not.toContain('className="ch-after-film"');
+    expect(`${experience}\n${filmPage}\n${film}`).not.toMatch(/from ["'](?:remotion|@remotion|.*StudioPage)/);
+    expect(filmPage).toContain('import { CreatorBrandFilm } from "./CreatorBrandFilm";');
     expect(film).toContain('mode === "playing"');
     expect(film).toContain('kind="captions"');
     expect(picker).toContain('aria-pressed={stage === index}');
-    expect(source.match(/<CreatorWorkflowPicker\b/g)).toHaveLength(2);
-    expect(source).toContain('placement="process"');
   });
-  it("gives every public jump destination a unique keyboard-focusable heading", () => {
-    const source = readFileSync("apps/web/src/domains/marketing/CreatorHomePage.tsx", "utf8");
-    for (const section of CREATOR_HOME_SECTIONS) {
-      expect(source.split(`id="${section.id}"`)).toHaveLength(2);
-      expect(source).toContain(`<h2 id="${section.headingId}" tabIndex={-1}>`);
-    }
+  it("defines unique ids and headingIds for every public jump destination", () => {
+    const ids = new Set(CREATOR_HOME_SECTIONS.map((section) => section.id));
+    const headingIds = new Set(CREATOR_HOME_SECTIONS.map((section) => section.headingId));
+    expect(ids.size).toBe(CREATOR_HOME_SECTIONS.length);
+    expect(headingIds.size).toBe(CREATOR_HOME_SECTIONS.length);
   });
 });

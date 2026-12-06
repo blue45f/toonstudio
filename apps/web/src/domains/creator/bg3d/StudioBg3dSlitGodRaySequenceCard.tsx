@@ -68,7 +68,7 @@ export function StudioBg3dSlitGodRaySequenceCard({
           data-testid="bg3d-blender-slit-godray-badge"
           className="inline-flex items-center gap-1.5 rounded-md border border-line bg-raised px-2.5 py-1 font-mono text-xs font-medium tabular-nums text-fg"
         >
-          <span className="size-2 rounded-full bg-[#4cc38a]" aria-hidden />
+          <span className="size-2 rounded-full bg-good" aria-hidden />
           눈가 하이라이트 Z {evaluation.eyeLineHighlightHeightM.toFixed(2)}m 동기화
         </span>
       </div>
@@ -81,7 +81,7 @@ export function StudioBg3dSlitGodRaySequenceCard({
             loading="lazy"
             width={56}
             height={56}
-            className="size-14 shrink-0 rounded-lg bg-[#141415] object-cover [mask-image:radial-gradient(closest-side,#000_84%,transparent)]"
+            className="size-14 shrink-0 rounded-lg bg-card object-cover"
           />
           <div className="min-w-0 flex-1">
             <span className="block truncate text-xs font-medium text-fg">

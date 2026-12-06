@@ -192,7 +192,7 @@ export const UI_UX_SIX_AXIS_ROWS: readonly UiUxAxisRow[] = [
       en: "Built for fast standalone posters and slide decks, leaving 60-cut vertical lighting continuity, dialogue CSV roundtrips, and 3D light rigs unsupported.",
     },
     candidPeerStrength: {
-      ko: "Canva·미리캔버스·망고보드의 방대한 한국형 마케팅 템플릿·글꼴·상업 클립아트 생태계는 낱장 홍보물 제작에서 독보적입니다.",
+      ko: "Canva·미리캔버스·망고보드의 방대한 한국형 마케팅 템플릿·글꼴·상업 클립아트 생태계는 낱장 홍보물 제작에서 강점이 뚜렷합니다.",
       en: "Canva, MiriCanvas, and MangoBoard lead handily in ready-made marketing templates, Korean typography packs, and one-page promo graphics.",
     },
     boundaryNote: {

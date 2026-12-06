@@ -161,5 +161,14 @@ describe("studio workspace polish wiring", () => {
     }));
     render(<App entries={["/home?project=older"]} />);
     expect(screen.getByText("하늘과 내 공간")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "캐릭터 변경" }).getAttribute("href")).toBe("/onboarding/character?next=%2Fhome");
+  });
+
+  it("shows first-work onboarding copy in the spotlight tour when the user has no projects yet", async () => {
+    state.projects = [];
+    render(<App entries={["/home"]} />);
+    const dialog = await screen.findByRole("dialog", { name: "스포트라이트 투어" }, { timeout: 5000 });
+    expect(dialog.textContent).toContain("여기서 첫 작품을 시작하세요");
+    expect(dialog.textContent).not.toContain("작업을 이어가세요");
   });
 });

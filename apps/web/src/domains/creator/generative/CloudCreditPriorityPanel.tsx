@@ -2,6 +2,7 @@ import {
   Check,
   ChevronRight,
   Clapperboard,
+  Cloud,
   Copy,
   Cpu,
   Download,
@@ -10,7 +11,6 @@ import {
   RotateCcw,
   ShieldCheck,
   SlidersHorizontal,
-  Sparkles,
 } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 
@@ -47,7 +47,7 @@ const SECONDARY_ACTION = cn(
 
 const TIER_ICONS = {
   "user-key": KeyRound,
-  "cloud-free-credit": Sparkles,
+  "cloud-free-credit": Cloud,
   "local-gpu": Cpu,
 } as const;
 
@@ -170,7 +170,7 @@ export function CloudCreditPriorityPanel({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 max-w-3xl">
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">
+          <p className="text-xs font-bold tracking-wide text-accent">
             {bt("클라우드 크레딧 우선 경로", "Cloud-credit priority")}
           </p>
           <h2

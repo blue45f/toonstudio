@@ -1,8 +1,8 @@
-import { History, Search, FileText, X } from "lucide-react";
+import { History, Search, FileText } from "lucide-react";
 import { useState, useEffect, useCallback } from "react";
 
 import { adminButtonClass, adminFetch, formatDate } from "./admin-client";
-import { AdminEmptyState, AdminSpinner, LiveAutoRefresh } from "./admin-ui";
+import { AdminDialog, AdminEmptyState, AdminSpinner, LiveAutoRefresh } from "./admin-ui";
 
 import { useT } from "@/shared/lib/i18n";
 
@@ -52,10 +52,10 @@ export function AdminAuditLogs({ userId }: AdminAuditLogsProps) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card/60 border border-line p-6 rounded-2xl backdrop-blur-xl">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card border border-line p-6 rounded-2xl">
         <div>
           <h2 className="text-xl font-bold text-fg flex items-center gap-2">
-            <History className="w-5 h-5 text-accent" />
+            <History className="w-5 h-5 text-accent" aria-hidden="true" />
             {t("admin.auditLogs.title")}
           </h2>
           <p className="text-sm text-fg-3 mt-1">
@@ -63,17 +63,17 @@ export function AdminAuditLogs({ userId }: AdminAuditLogsProps) {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <LiveAutoRefresh onRefresh={() => void loadData()} loading={loading} />
-          <div className="relative w-64">
-            <Search className="w-4 h-4 text-fg-3 absolute left-3 top-3" />
+          <div className="relative w-full sm:w-64">
+            <Search className="w-4 h-4 text-fg-3 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
             <input
               type="text"
               placeholder={t("admin.auditLogs.searchPlaceholder")}
               aria-label={t("admin.auditLogs.searchPlaceholder")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-3 py-2 bg-canvas border border-line rounded-xl text-xs text-fg focus:outline-none focus:border-accent"
+              className="min-h-11 w-full pl-9 pr-3 py-2 bg-canvas border border-line rounded-xl text-xs text-fg focus:outline-none focus:border-accent"
             />
           </div>
         </div>
@@ -103,9 +103,9 @@ export function AdminAuditLogs({ userId }: AdminAuditLogsProps) {
           title={t("admin.auditLogs.empty")}
         />
       ) : (
-        <div className="bg-card/60 border border-line rounded-2xl overflow-hidden backdrop-blur-xl">
+        <div className="bg-card border border-line rounded-2xl overflow-x-auto">
           <table className="w-full text-left text-sm text-fg-2">
-            <thead className="bg-canvas/60 text-fg-3 font-medium uppercase text-xs border-b border-line">
+            <thead className="bg-panel text-fg-3 font-medium uppercase text-xs border-b border-line">
               <tr>
                 <th scope="col" className="p-4">{t("admin.security.thDate")}</th>
                 <th scope="col" className="p-4">{t("admin.auditLogs.thAdmin")}</th>
@@ -129,10 +129,11 @@ export function AdminAuditLogs({ userId }: AdminAuditLogsProps) {
                   </td>
                   <td className="p-4 text-right">
                     <button
+                      type="button"
                       onClick={() => setSelectedLog(log)}
-                      className="p-2 text-accent hover:bg-accent-2/10 rounded-lg transition-colors inline-flex items-center gap-1 text-xs font-medium"
+                      className="min-h-11 px-3 py-2 text-accent hover:bg-accent/10 rounded-lg transition-colors inline-flex items-center gap-1 text-xs font-medium"
                     >
-                      <FileText className="w-4 h-4" />
+                      <FileText className="w-4 h-4" aria-hidden="true" />
                       {t("admin.auditLogs.view")}
                     </button>
                   </td>
@@ -143,43 +144,36 @@ export function AdminAuditLogs({ userId }: AdminAuditLogsProps) {
         </div>
       )}
 
-      {selectedLog && (
-        <div className="fixed inset-0 z-50 bg-canvas/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-card border border-line p-6 rounded-2xl w-full max-w-lg space-y-4 shadow-2xl relative">
-            <button
-              onClick={() => setSelectedLog(null)}
-              aria-label={t("admin.auditLogs.close")}
-              className="absolute top-4 right-4 p-2 text-fg-3 hover:text-fg"
-            >
-              <X className="w-5 h-5" />
-            </button>
-            <h3 className="text-lg font-bold text-fg flex items-center gap-2">
-              <FileText className="w-5 h-5 text-accent" />
-              {t("admin.auditLogs.modalTitle")} ({selectedLog.id.slice(0, 8)})
-            </h3>
-            <div className="space-y-2 text-sm text-fg-2 bg-canvas p-4 rounded-xl border border-line font-mono text-xs">
-              <p><span className="text-fg-3">Action:</span> {selectedLog.action}</p>
-              <p><span className="text-fg-3">Admin Email:</span> {selectedLog.adminEmail}</p>
-              <p><span className="text-fg-3">Target:</span> {selectedLog.targetType} / {selectedLog.targetId || "—"}</p>
-              <p><span className="text-fg-3">Time:</span> {formatDate(selectedLog.createdAt)}</p>
-              <div className="pt-2">
-                <p className="text-fg-3 mb-1">Details Payload:</p>
-                <pre className="p-3 bg-card rounded-lg text-accent overflow-x-auto border border-line">
-                  {JSON.stringify(selectedLog.details, null, 2)}
-                </pre>
-              </div>
-            </div>
-            <div className="flex justify-end pt-2">
-              <button
-                onClick={() => setSelectedLog(null)}
-                className="px-4 py-2 bg-raised text-fg-2 rounded-xl text-sm font-medium hover:bg-raised"
-              >
-                {t("admin.auditLogs.close")}
-              </button>
+      <AdminDialog
+        open={Boolean(selectedLog)}
+        onClose={() => setSelectedLog(null)}
+        title={selectedLog ? `${t("admin.auditLogs.modalTitle")} (${selectedLog.id.slice(0, 8)})` : ""}
+        closeLabel={t("admin.auditLogs.close")}
+        footer={
+          <button
+            type="button"
+            onClick={() => setSelectedLog(null)}
+            className={adminButtonClass("ghost")}
+          >
+            {t("admin.auditLogs.close")}
+          </button>
+        }
+      >
+        {selectedLog ? (
+          <div className="space-y-2 text-fg-2 bg-canvas p-4 rounded-xl border border-line font-mono text-xs">
+            <p><span className="text-fg-3">Action:</span> {selectedLog.action}</p>
+            <p><span className="text-fg-3">Admin Email:</span> {selectedLog.adminEmail}</p>
+            <p><span className="text-fg-3">Target:</span> {selectedLog.targetType} / {selectedLog.targetId || "—"}</p>
+            <p><span className="text-fg-3">Time:</span> {formatDate(selectedLog.createdAt)}</p>
+            <div className="pt-2">
+              <p className="text-fg-3 mb-1">Details Payload:</p>
+              <pre className="p-3 bg-card rounded-lg text-accent overflow-x-auto border border-line">
+                {JSON.stringify(selectedLog.details, null, 2)}
+              </pre>
             </div>
           </div>
-        </div>
-      )}
+        ) : null}
+      </AdminDialog>
     </div>
   );
 }

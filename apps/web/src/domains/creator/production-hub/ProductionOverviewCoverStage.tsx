@@ -23,8 +23,9 @@ const LazyStudioZeroBarrierUxPanel = lazyRetry(
 export function ProductionOverviewCoverStage({ aggregate }: { readonly aggregate: ProductionProjectAggregate }) {
   const bt = useBilingual("ProductionOverviewCoverStage");
   const [zeroBarrierOpen, setZeroBarrierOpen] = useState(false);
+  const [failedCoverUrl, setFailedCoverUrl] = useState<string | null>(null);
   const coverImageUrl = aggregate.coverImageUrl ?? null;
-  if (!coverImageUrl) return null;
+  if (!coverImageUrl || failedCoverUrl === coverImageUrl) return null;
   const brief = [...aggregate.projectBriefs].sort((a, b) => b.revision - a.revision)[0] ?? null;
   const logline = brief?.logline.trim() ? brief.logline : null;
   return (
@@ -33,6 +34,7 @@ export function ProductionOverviewCoverStage({ aggregate }: { readonly aggregate
         src={coverImageUrl}
         alt=""
         aria-hidden="true"
+        onError={() => setFailedCoverUrl(coverImageUrl)}
         className="absolute inset-0 h-full w-full scale-110 object-cover opacity-25 blur-md"
         loading="lazy"
       />
@@ -44,12 +46,13 @@ export function ProductionOverviewCoverStage({ aggregate }: { readonly aggregate
           width={768}
           height={1024}
           fetchPriority="high"
+          onError={() => setFailedCoverUrl(coverImageUrl)}
           className="aspect-[3/4] w-40 shrink-0 rounded-xl border border-line object-cover shadow-2xl motion-safe:animate-fade-up sm:w-52"
         />
         <div className="min-w-0">
-          <p className="text-xs font-bold tracking-[0.14em] text-accent">{bt("제작 중인 작품", "NOW IN PRODUCTION")}</p>
-          <h2 className="mt-2 text-2xl font-bold tracking-tight text-fg sm:text-3xl">{aggregate.title}</h2>
-          {logline ? <p className="mt-3 max-w-2xl text-base leading-7 text-fg-2">{logline}</p> : null}
+          <p className="text-xs font-bold tracking-wide text-accent">{bt("제작 중인 작품", "NOW IN PRODUCTION")}</p>
+          <h2 className="mt-2 text-2xl font-bold tracking-tight text-fg [word-break:keep-all] sm:text-3xl">{aggregate.title}</h2>
+          {logline ? <p className="mt-3 max-w-2xl text-base leading-7 text-fg-2 [word-break:keep-all]">{logline}</p> : null}
         </div>
       </div>
       <div className="relative border-t border-line/80 bg-panel/90 px-4 py-3 sm:px-6">

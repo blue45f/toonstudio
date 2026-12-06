@@ -267,7 +267,7 @@ export function SpaceInlineProfilePopover({
           setDraftName(nickname);
           setOpen((current) => !current);
         }}
-        className="inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-line bg-panel/95 px-3 text-xs font-semibold text-fg shadow-sm backdrop-blur-md transition hover:border-accent"
+        className="inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-line bg-panel px-3 text-xs font-semibold text-fg shadow-sm transition-colors hover:border-accent [word-break:keep-all]"
       >
         <User size={15} className="shrink-0" aria-hidden />
         <span className="max-w-28 truncate whitespace-nowrap">{nickname}</span>

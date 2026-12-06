@@ -50,6 +50,40 @@
   --reel-scene-secondary: oklch(0.77 0.155 158);
 }
 
+/* 라이트 모드: 전역 종이 캔버스(--color-canvas/panel/fg)와 4.5:1 이상 대비 안료로 통일 */
+:root[data-theme="light"] .home-reel {
+  --home-reel-on: var(--color-fg);
+  --home-reel-shade: var(--color-canvas);
+  --home-stage-desk: var(--color-panel);
+  --reel-scene-pigment: oklch(0.51 0.175 32);
+  --reel-scene-secondary: oklch(0.56 0.145 72);
+}
+
+:root[data-theme="light"] .home-reel[data-reel-scene="draw"] {
+  --reel-scene-pigment: oklch(0.51 0.175 32);
+  --reel-scene-secondary: oklch(0.56 0.145 72);
+}
+
+:root[data-theme="light"] .home-reel[data-reel-scene="panel"] {
+  --reel-scene-pigment: oklch(0.52 0.14 68);
+  --reel-scene-secondary: oklch(0.51 0.175 32);
+}
+
+:root[data-theme="light"] .home-reel[data-reel-scene="story"] {
+  --reel-scene-pigment: oklch(0.47 0.135 158);
+  --reel-scene-secondary: oklch(0.50 0.12 198);
+}
+
+:root[data-theme="light"] .home-reel[data-reel-scene="finish"] {
+  --reel-scene-pigment: oklch(0.48 0.145 238);
+  --reel-scene-secondary: oklch(0.47 0.135 158);
+}
+
+:root[data-theme="light"] .home-reel__scene[data-scene-tab="draw"] { --tab-pigment: oklch(0.51 0.175 32); }
+:root[data-theme="light"] .home-reel__scene[data-scene-tab="panel"] { --tab-pigment: oklch(0.52 0.14 68); }
+:root[data-theme="light"] .home-reel__scene[data-scene-tab="story"] { --tab-pigment: oklch(0.47 0.135 158); }
+:root[data-theme="light"] .home-reel__scene[data-scene-tab="finish"] { --tab-pigment: oklch(0.48 0.145 238); }
+
 .home-reel__stage {
   position: absolute;
   inset: 0;

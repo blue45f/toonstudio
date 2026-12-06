@@ -34,6 +34,8 @@ export interface SpaceChatPanelProps {
   readonly onJumpToStageRoom?: ((roomId: SpaceCutHandoffRoomId) => void) | undefined;
   /** 채팅 메시지에서 감지된 컷 요청을 공유 컷 인계 보드에 즉시 등록한다. */
   readonly onCaptureCutHandoff?: ((intent: SpaceChatPipelineIntent, authorName: string) => void) | undefined;
+  /** 도크에 대화 버튼과 Enter 단축키가 이미 있을 때 닫힘 상태의 중복 '말 걸기' 버튼을 숨긴다. */
+  readonly hideClosedTrigger?: boolean;
 }
 
 const PREVIEW_COUNT = 4;
@@ -59,6 +61,7 @@ export const SpaceChatPanel = memo(function SpaceChatPanel({
   onExportCsv,
   onJumpToStageRoom,
   onCaptureCutHandoff,
+  hideClosedTrigger = false,
 }: SpaceChatPanelProps) {
   const bt = useBilingual("SpaceChatPanel");
   const en = isEnglishDoc();
@@ -145,16 +148,17 @@ export const SpaceChatPanel = memo(function SpaceChatPanel({
 
   if (!open) {
     const preview = messages.slice(-PREVIEW_COUNT);
+    if (hideClosedTrigger && preview.length === 0) return null;
     return <div className="space-chat space-chat--closed" data-space-interactive="true">
       {preview.length > 0 ? <div className="space-chat__preview" aria-hidden="true">
         {preview.map((message) => <p key={message.id} className="space-chat__preview-line">
           <strong>{message.displayName}</strong> {message.text}
         </p>)}
       </div> : null}
-      <button type="button" className="space-chat__open-button" onClick={() => onOpenChange(true)}
+      {!hideClosedTrigger ? <button type="button" className="space-chat__open-button" onClick={() => onOpenChange(true)}
         aria-label={bt("말 걸기 · 말풍선 채팅 열기", "Chat · Open bubble chat")} title={bt("말 걸기 (Enter)", "Say something (Enter)")}>
         <MessageCircle size={17} aria-hidden />{bt("말 걸기", "Chat")}
-      </button>
+      </button> : null}
     </div>;
   }
 

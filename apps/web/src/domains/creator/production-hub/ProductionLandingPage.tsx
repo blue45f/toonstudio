@@ -2,24 +2,9 @@ import "./production-hub-i18n";
 import "../studio-shell/creator-workflow-surfaces.css";
 import "./production-front-door.css";
 import {
-  ArrowRight,
-  BadgeCheck,
-  BriefcaseBusiness,
-  ChevronDown,
-  ClipboardCheck,
-  Columns2,
-  Download,
-  GalleryVerticalEnd,
-  Info,
-  Kanban,
-  Layers3,
-  LayoutDashboard,
-  Link2,
-  MessageSquareMore,
-  Plus,
-  RefreshCw,
-  Users,
-  type LucideIcon,
+  ArrowRight, BadgeCheck, BriefcaseBusiness, ChevronDown, ClipboardCheck, Columns2, Download,
+  GalleryVerticalEnd, Info, Kanban, Layers3, LayoutDashboard, Link2, MessageSquareMore,
+  Plus, RefreshCw, Users, type LucideIcon,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -497,6 +482,11 @@ export function ProductionLandingPage() {
   const [demoAggregate] = useState(() => openProductionDemoSession());
   const [projectsReloadToken, setProjectsReloadToken] = useState(0);
   const [guestCreateNoticeOpen, setGuestCreateNoticeOpen] = useState(false);
+  const [collabDemoOpen, setCollabDemoOpen] = useState(hasCollabDeepLink);
+
+  useEffect(() => {
+    if (hasCollabDeepLink) setCollabDemoOpen(true);
+  }, [hasCollabDeepLink]);
 
   useEffect(() => {
     if (!userId) {
@@ -723,23 +713,38 @@ export function ProductionLandingPage() {
           <FlowCards />
         </>}
         {userId ? (
-          <ProductionMyReviewTriageSection
-            aggregates={loadedAggregates.length > 0 ? loadedAggregates : [demoAggregate]}
-            roleLens="art"
-            viewerAssignmentIds={
-              loadedAggregates.length > 0
-                ? loadedAggregates.flatMap((aggregate) =>
-                    aggregate.assignments
-                      .filter((assignment) =>
-                        aggregate.parties.some((party) => party.id === assignment.partyId && party.accountUserId === userId),
-                      )
-                      .map((assignment) => assignment.id),
+          loadedAggregates.length > 0 ? (
+            <ProductionMyReviewTriageSection
+              aggregates={loadedAggregates}
+              roleLens="art"
+              viewerAssignmentIds={loadedAggregates.flatMap((aggregate) =>
+                aggregate.assignments
+                  .filter((assignment) =>
+                    aggregate.parties.some((party) => party.id === assignment.partyId && party.accountUserId === userId),
                   )
-                : undefined
-            }
-            showProjectTitle
-            className="mt-6"
-          />
+                  .map((assignment) => assignment.id),
+              )}
+              showProjectTitle
+              className="mt-6"
+            />
+          ) : (
+            <section className="mt-6 space-y-2" aria-label={bt("샘플 검수 대기열 미리보기", "Sample review triage preview")}>
+              <div className="flex flex-wrap items-center gap-2 px-1 text-xs text-fg-2 [word-break:keep-all]">
+                <ProductionSampleBadge label={bt("예시 데이터", "Example data")} />
+                <span>
+                  {bt(
+                    "연결된 팀 프로젝트가 아직 없어 샘플 검수 대기열을 미리 보여 드리고 있어요.",
+                    "No connected team projects yet — showing the sample review queue as a preview.",
+                  )}
+                </span>
+              </div>
+              <ProductionMyReviewTriageSection
+                aggregates={[demoAggregate]}
+                roleLens="art"
+                showProjectTitle
+              />
+            </section>
+          )
         ) : (
           <details
             data-testid="production-guest-review-triage-disclosure"
@@ -760,7 +765,15 @@ export function ProductionLandingPage() {
             />
           </details>
         )}
-        <details open={hasCollabDeepLink || undefined} className="group/collab-demo mt-6 rounded-2xl border border-line bg-card p-3 sm:p-4">
+        <details
+          open={collabDemoOpen}
+          onToggle={(event) => {
+            if (event.target === event.currentTarget) {
+              setCollabDemoOpen(event.currentTarget.open);
+            }
+          }}
+          className="group/collab-demo mt-6 rounded-2xl border border-line bg-card p-3 sm:p-4"
+        >
           <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-1 text-sm font-semibold text-fg outline-none hover:text-accent focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
             <span className="flex flex-wrap items-center gap-2 [word-break:keep-all]">
               <span>{bt("공동 작업과 핀 검수 체험실 열기", "Open live collaboration & pin review lab")}</span>

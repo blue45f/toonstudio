@@ -75,7 +75,7 @@ type MobileSheetTab = "shelf" | "inspector" | "view";
 const COMMIT_NOTICE_MS = 4000;
 
 const DIALOG_ROOT_CLASS = cn(
-  "fixed inset-0 z-[80] isolate overflow-hidden overscroll-none bg-[oklch(0.08_0.01_70/0.86)] text-fg backdrop-blur-sm",
+  "fixed inset-0 z-[80] isolate overflow-hidden overscroll-none bg-scrim/85 text-fg",
   "pointer-coarse:[&_button]:min-h-11 pointer-coarse:[&_button]:min-w-11",
   "pointer-coarse:[&_input:not([type=range]):not([type=checkbox]):not([type=color])]:min-h-11 pointer-coarse:[&_input[type=range]]:h-11 pointer-coarse:[&_select]:min-h-11 pointer-coarse:[&_summary]:min-h-11",
 );

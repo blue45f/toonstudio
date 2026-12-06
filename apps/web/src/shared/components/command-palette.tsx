@@ -54,6 +54,7 @@ export function CommandPalette({
   const [fuzzyExtras, setFuzzyExtras] = useState<FuzzyPaletteExtras>(EMPTY_FUZZY_EXTRAS);
   const [recentTitles, setRecentTitles] = useState<Title[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
+  const [searchError, setSearchError] = useState(false);
   const [activeValue, setActiveValue] = useState<string>("");
 
   const recentlyViewed = useApp((s) => s.recentlyViewed);
@@ -76,8 +77,10 @@ export function CommandPalette({
   const debouncedTrimmedQ = debouncedQ.trim();
   const matchedPrefix = ([">", "@", "/", "#", "?"] as const).find((p) => trimmedQ.startsWith(p));
   const activePrefix = matchedPrefix ?? "";
+  const isTagPrefix = activePrefix === "#";
   const effectiveQuery = matchedPrefix ? trimmedQ.slice(1).trim() : trimmedQ;
-  const searchSettling = Boolean(effectiveQuery) && effectiveQuery !== debouncedTrimmedQ;
+  const debouncedEffectiveQuery = debouncedTrimmedQ.replace(/^[>@/#?]/, "").trim();
+  const searchSettling = Boolean(effectiveQuery) && effectiveQuery !== debouncedEffectiveQuery;
   const isSearching = Boolean(effectiveQuery) && (searchSettling || searchLoading);
 
   // Sound effects and body overflow management on open/close
@@ -87,16 +90,20 @@ export function CommandPalette({
     } else {
       playSfx("close");
     }
-    document.body.style.overflow = open ? "hidden" : "";
+    const previousOverflow = document.body.style.overflow;
+    if (open) {
+      document.body.style.overflow = "hidden";
+    }
     const id = open
       ? undefined
       : setTimeout(() => {
           setQ("");
           setMode("all");
           setActiveValue("");
+          setSearchError(false);
         }, 0);
     return () => {
-      document.body.style.overflow = "";
+      if (open) document.body.style.overflow = previousOverflow;
       if (id) clearTimeout(id);
     };
   }, [open]);
@@ -105,7 +112,7 @@ export function CommandPalette({
   const activeMode: PaletteMode =
     trimmedQ.startsWith(">")
       ? "commands"
-      : trimmedQ.startsWith("@")
+      : trimmedQ.startsWith("@") || trimmedQ.startsWith("#")
       ? "titles"
       : trimmedQ.startsWith("/")
       ? "studio"
@@ -115,28 +122,33 @@ export function CommandPalette({
 
   // Fetch search results when in 'all' or 'titles' mode and query exists
   useEffect(() => {
-    if (!open || !debouncedTrimmedQ || (activeMode !== "all" && activeMode !== "titles")) {
+    if (!open || !debouncedEffectiveQuery || (activeMode !== "all" && activeMode !== "titles")) {
       setSearchLoading(false);
+      setSearchError(false);
       return;
     }
     let alive = true;
     const controller = new AbortController();
     setSearchLoading(true);
+    setSearchError(false);
 
-    const queryToSearch = debouncedTrimmedQ.replace(/^[>@/#?]/, "").trim();
-    if (!queryToSearch) {
-      setSearchLoading(false);
-      setResults([]);
-      return;
-    }
+    const searchParam = isTagPrefix
+      ? `sort=popular&page=1&pageSize=8&tags=${encodeURIComponent(debouncedEffectiveQuery)}`
+      : `sort=relevance&page=1&pageSize=8&q=${encodeURIComponent(debouncedEffectiveQuery)}`;
 
-    fetchSearchResponse(`sort=relevance&page=1&pageSize=8&q=${encodeURIComponent(queryToSearch)}`, controller.signal)
+    fetchSearchResponse(searchParam, controller.signal)
       .then((data) => {
-        if (alive) setResults(data.items.slice(0, 8));
+        if (alive) {
+          setResults(data.items.slice(0, 8));
+          setSearchError(false);
+        }
       })
       .catch((error: unknown) => {
         if (isSearchAbortError(error)) return;
-        if (alive) setResults([]);
+        if (alive) {
+          setResults([]);
+          setSearchError(true);
+        }
       })
       .finally(() => {
         if (alive) setSearchLoading(false);
@@ -146,7 +158,7 @@ export function CommandPalette({
       alive = false;
       controller.abort();
     };
-  }, [debouncedTrimmedQ, open, activeMode]);
+  }, [debouncedEffectiveQuery, open, activeMode, isTagPrefix]);
 
   // 통합 검색 집계층: 전체 모드에서는 강좌·도움말(매뉴얼)·소재(로컬 색인) 섹션도 함께 찾는다.
   // 프로바이더는 강좌·매뉴얼·사이트맵 데이터를 끌어오므로 셸 청크에 넣지 않고
@@ -596,16 +608,14 @@ export function CommandPalette({
       className="fixed inset-0 z-[100] flex items-start justify-center px-3 pt-3 pb-3 sm:px-4 sm:pt-[10dvh]"
     >
       <Dialog.Title data-slot="dialog-title" className="sr-only">{t("command.palette.label")}</Dialog.Title>
-      {/* Backdrop */}
       <div
         data-slot="dialog-overlay"
         aria-hidden="true"
         onClick={() => { playSfx("close"); onOpenChange(false); }}
-        className="absolute inset-0 bg-[oklch(0.12_0.012_70/0.75)] backdrop-blur-md transition-opacity"
+        className="absolute inset-0 bg-scrim/75 backdrop-blur-md transition-opacity"
         style={{ animation: "fade-up 0.18s ease-out" }}
       />
 
-      {/* Palette Container */}
       <Command
         data-slot="dialog-content"
         data-dialog-layout="command"
@@ -615,31 +625,19 @@ export function CommandPalette({
         onValueChange={setActiveValue}
         label={t("command.palette.label")}
         onKeyDown={handleKeyDown}
-        className="pf-popup-open command-palette-spring-enter relative flex max-h-[calc(100dvh-1.5rem)] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-line-strong bg-panel shadow-2xl shadow-[oklch(0.1_0.02_70/0.65)] ring-1 ring-[oklch(0.95_0.01_85/0.08)] sm:max-h-[calc(100dvh-12dvh)]"
+        className="pf-popup-open command-palette-spring-enter relative flex max-h-[calc(100dvh-1.5rem)] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-line-strong bg-panel shadow-2xl ring-1 ring-line-strong/40 sm:max-h-[calc(100dvh-12dvh)]"
       >
         <CommandPaletteSpectrumRibbon />
-        {/* Search Header — 동심원 여백(py-2 + rounded-lg)으로 입력 초점 링이 모달 테두리와 겹치지 않는다. */}
         <div className="flex items-center gap-3 border-b border-line px-4 py-2">
-          <button
-            type="button"
-            aria-label={t("common.close")}
-            onClick={() => { playSfx("close"); onOpenChange(false); }}
-            className="order-last grid size-11 shrink-0 place-items-center rounded-lg text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          >
-            <X size={16} />
-          </button>
-          <Search size={18} className="text-accent shrink-0" />
-
-          {/* Mode prefix pill if active */}
+          <Search size={18} className="text-accent shrink-0" aria-hidden="true" />
           {activePrefix && (
             <span className="flex items-center gap-1 rounded border border-accent/40 bg-accent-soft px-1.5 py-0.5 font-mono text-xs font-semibold text-accent">
               {activePrefix}
               <span className="text-xs font-normal">
-                {activePrefix === "#" ? "태그" : activeMode === "commands" ? "명령" : activeMode === "titles" ? "작품" : activeMode === "studio" ? "도구" : activeMode === "shortcuts" ? "단축키" : "태그"}
+                {activePrefix === "#" ? "태그" : activeMode === "commands" ? "명령" : activeMode === "titles" ? "작품" : activeMode === "studio" ? "도구" : "단축키"}
               </span>
             </span>
           )}
-
           <Command.Input
             data-slot="input"
             data-variant="command"
@@ -648,50 +646,54 @@ export function CommandPalette({
             onValueChange={(value) => {
               setQ(value);
               setResults([]);
+              setSearchError(false);
               if (!value.trim()) setSearchLoading(false);
             }}
             placeholder="작품 제목, 작가, 기능 명령, 스튜디오 도구 검색..."
             className="h-11 min-w-0 flex-1 rounded-lg bg-transparent px-2.5 text-[0.95rem] text-fg outline-none placeholder:text-fg-3"
           />
-
           {q && (
             <button
               type="button"
-              onClick={() => { setQ(""); setResults([]); inputRef.current?.focus(); }}
+              onClick={() => { setQ(""); setResults([]); setSearchError(false); inputRef.current?.focus(); }}
               aria-label="검색어 지우기"
               className="flex size-11 shrink-0 items-center justify-center rounded-xl text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               title="검색어 지우기"
             >
-              <X size={15} />
+              <X size={15} aria-hidden="true" />
             </button>
           )}
-
-          <kbd className="hidden rounded-md border border-line bg-card px-2 py-0.5 font-mono text-xs font-medium text-fg-3 sm:block">
-            ESC
-          </kbd>
+          <kbd className="hidden rounded-md border border-line bg-card px-2 py-0.5 font-mono text-xs font-medium text-fg-3 sm:block">ESC</kbd>
+          <button
+            type="button"
+            aria-label={t("common.close")}
+            onClick={() => { playSfx("close"); onOpenChange(false); }}
+            className="grid size-11 shrink-0 place-items-center rounded-lg text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <X size={16} aria-hidden="true" />
+          </button>
         </div>
 
-        {/* Category Tabs */}
         <CommandPaletteModeTabs
           activeMode={activeMode}
           onSelectTab={handleSelectTab}
           onTabKeyDown={handleModeTabKeyDown}
         />
 
-        {/* Two-Pane Body */}
         <div className="flex h-[56dvh] max-h-[520px] min-h-0 flex-1 divide-x divide-line sm:min-h-[320px]">
-          {/* Left: Command List */}
           <Command.List className="flex-1 overflow-y-auto overscroll-contain p-2 scrollbar-thin">
-            {/* Loading Indicator — DESIGN.md 스켈레톤 원칙(스피너 금지) */}
             {effectiveQuery && isSearching && (
               <LoadingState label={t("common.loading.search")} className="px-4 py-12" />
             )}
-
             <CommandPaletteLeadSections
               effectiveQuery={effectiveQuery}
+              isTagPrefix={isTagPrefix}
+              searchError={searchError}
               showEmptyResult={Boolean(
                 effectiveQuery
                   && !isSearching
+                  && !searchError
+                  && !isTagPrefix
                   && results.length === 0
                   && visibleCommands.length === 0
                   && visibleStudioTools.length === 0
@@ -703,7 +705,6 @@ export function CommandPalette({
                   && unifiedAssetItems.length === 0,
               )}
               notFoundText={t("common.notFoundWithQuery").replace("{query}", `'${effectiveQuery}'`)}
-              mode={mode}
               activeMode={activeMode}
               recentSearches={recentSearches}
               recentTitles={recentTitles}

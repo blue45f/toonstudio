@@ -156,8 +156,9 @@
   position: relative;
   overflow: hidden;
   border-radius: 1rem;
-  background: oklch(0.145 0.008 66);
-  color: oklch(0.965 0.008 84);
+  border: 1px solid var(--color-line);
+  background: var(--color-canvas);
+  color: var(--color-fg);
   min-block-size: 16.5rem;
 }
 
@@ -174,14 +175,14 @@
   padding: clamp(1rem, 2.5vw, 1.75rem);
   min-block-size: 16.5rem;
   background:
-    radial-gradient(85% 85% at 15% 20%, color-mix(in oklch, var(--sims-accent) 22%, transparent), transparent 62%),
-    oklch(0.145 0.008 66);
+    radial-gradient(85% 85% at 15% 20%, color-mix(in oklch, var(--sims-accent) 16%, transparent), transparent 62%),
+    var(--color-canvas);
 }
 
 @keyframes sims-stage-fade {
   from {
-    opacity: 0.01;
-    translate: 0 8px;
+    opacity: 0.92;
+    translate: 0 4px;
   }
   to {
     opacity: 1;
@@ -209,8 +210,9 @@
   gap: 0.4rem;
   padding: 0.25rem 0.65rem;
   border-radius: 999px;
-  background: color-mix(in oklch, var(--sims-accent) 18%, oklch(0.18 0.008 66));
-  color: oklch(0.965 0.008 84);
+  border: 1px solid color-mix(in oklch, var(--sims-accent) 36%, var(--color-line));
+  background: color-mix(in oklch, var(--sims-accent) 14%, var(--color-card));
+  color: var(--color-fg);
   font-size: 0.75rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -230,7 +232,7 @@
   font-weight: 700;
   line-height: 1.24;
   letter-spacing: -0.025em;
-  color: oklch(0.97 0.008 84);
+  color: var(--color-fg);
   word-break: keep-all;
 }
 
@@ -246,8 +248,9 @@
 .sims-diorama-chip {
   padding: 0.3rem 0.65rem;
   border-radius: 0.55rem;
-  background: oklch(0.2 0.01 66 / 0.88);
-  color: oklch(0.88 0.01 80);
+  border: 1px solid var(--color-line);
+  background: var(--color-card);
+  color: var(--color-fg-2);
   font-size: 0.75rem;
   font-weight: 600;
   word-break: keep-all;
@@ -268,9 +271,9 @@
   aspect-ratio: 16 / 10;
   border-radius: 1rem;
   overflow: hidden;
-  outline: 1px solid oklch(0.96 0.008 84 / 0.22);
+  outline: 1px solid var(--color-line-strong);
   outline-offset: -1px;
-  box-shadow: 0 20px 44px -18px oklch(0.08 0.005 65 / 0.85);
+  box-shadow: 0 20px 44px -18px color-mix(in oklch, var(--color-fg) 26%, transparent);
 }
 
 .sims-diorama-main > img,
@@ -287,8 +290,8 @@
   inset-inline-end: 0.6rem;
   padding: 0.24rem 0.6rem;
   border-radius: 999px;
-  background: oklch(0.155 0.01 66 / 0.9);
-  color: oklch(0.965 0.008 84);
+  background: color-mix(in oklch, var(--color-scrim) 88%, transparent);
+  color: var(--color-on-scrim);
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: -0.01em;
@@ -305,8 +308,8 @@
   overflow: hidden;
   outline: 1.5px solid var(--sims-accent);
   outline-offset: -1.5px;
-  background: oklch(0.18 0.008 66);
-  box-shadow: 0 14px 32px -10px oklch(0.08 0.005 65 / 0.9);
+  background: var(--color-panel);
+  box-shadow: 0 14px 32px -10px color-mix(in oklch, var(--color-fg) 28%, transparent);
 }
 
 .sims-diorama-emblem {
@@ -320,12 +323,8 @@
   place-items: center;
   outline: 1.5px solid var(--sims-accent);
   outline-offset: -1.5px;
-  background: radial-gradient(
-    circle at 30% 25%,
-    color-mix(in oklch, var(--sims-accent) 26%, transparent),
-    oklch(0.19 0.01 66 / 0.94)
-  );
-  box-shadow: 0 12px 24px -8px oklch(0.08 0.005 65 / 0.85);
+  background: var(--color-panel);
+  box-shadow: 0 12px 24px -8px color-mix(in oklch, var(--color-fg) 24%, transparent);
 }
 
 .sims-diorama-emblem > img {

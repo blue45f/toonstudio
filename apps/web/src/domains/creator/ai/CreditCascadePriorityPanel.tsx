@@ -216,7 +216,7 @@ export function CreditCascadePriorityPanel({
     >
       <header className="flex flex-col gap-3 border-b border-line pb-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0 max-w-2xl space-y-1.5">
-          <p className="inline-flex items-center gap-1.5 text-xs font-bold tracking-[0.12em] text-accent">
+          <p className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wide text-accent">
             <Layers className="size-3.5 shrink-0" aria-hidden="true" />
             <span>3단계 자동 전환 정책 · 추가 결제 방지</span>
           </p>

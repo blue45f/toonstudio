@@ -71,6 +71,25 @@ describe("admin-api platform transport", () => {
     await expect(
       requestAdminJson("/api/admin/paid", { body: { enabled: false } }),
     ).rejects.toMatchObject({ name: "AdminApiError", status: 403, message: "권한이 없습니다." });
+
+    fetchSpy
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ error: "이 고위험 변경은 관리자만 실행할 수 있어요." }), { status: 403 }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ message: ["필수 항목이 비어 있어요.", "형식을 확인해 주세요."] }), { status: 400 }),
+      );
+
+    await expect(requestAdminJson("/api/admin/paid")).rejects.toMatchObject({
+      name: "AdminApiError",
+      status: 403,
+      message: "이 고위험 변경은 관리자만 실행할 수 있어요.",
+    });
+    await expect(requestAdminJson("/api/admin/paid")).rejects.toMatchObject({
+      name: "AdminApiError",
+      status: 400,
+      message: "필수 항목이 비어 있어요.\n형식을 확인해 주세요.",
+    });
   });
 
   it("fails closed with AdminApiError when a 200 response returns HTML fallback or null JSON", async () => {

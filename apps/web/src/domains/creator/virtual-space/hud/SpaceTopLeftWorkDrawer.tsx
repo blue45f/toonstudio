@@ -22,6 +22,8 @@ import "./space-top-left-work-drawer.css";
 export interface SpaceTopLeftWorkDrawerProps {
   /** 좌상단 도구 행 왼쪽에 고정 배치하는 컨트롤(프로필 팝오버·마감 카운트다운). */
   readonly leadingTools?: ReactNode;
+  /** 펼친 작업 도구 서랍 안에 배치하는 보조 도구(데스크톱 프로필·호스트 권한 등). */
+  readonly drawerTools?: ReactNode;
   readonly personal: boolean;
   readonly worldReady: boolean;
   readonly authoringMode: boolean;
@@ -58,6 +60,7 @@ const EMPTY_ZERO_WALK: readonly ZeroWalkShortcutItem[] = [];
  */
 export const SpaceTopLeftWorkDrawer = memo(function SpaceTopLeftWorkDrawer({
   leadingTools,
+  drawerTools,
   personal,
   worldReady,
   authoringMode,
@@ -244,10 +247,10 @@ export const SpaceTopLeftWorkDrawer = memo(function SpaceTopLeftWorkDrawer({
           aria-expanded={open}
           aria-controls={drawerId}
           onClick={() => setOpen((current) => !current)}
-          className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-xs font-semibold shadow-sm backdrop-blur-md transition-colors motion-reduce:transition-none ${
+          className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-xs font-semibold shadow-sm transition-colors motion-reduce:transition-none [word-break:keep-all] ${
             open
               ? "border-accent bg-accent-soft text-accent"
-              : "border-line bg-panel/95 text-fg hover:border-accent"
+              : "border-line bg-panel text-fg hover:border-accent"
           }`}
         >
           <SlidersHorizontal size={14} className="shrink-0" aria-hidden />
@@ -284,7 +287,7 @@ export const SpaceTopLeftWorkDrawer = memo(function SpaceTopLeftWorkDrawer({
           data-testid="space-work-tools-drawer"
           data-space-interactive="true"
           aria-label={bt("작업 도구 패널", "Work tools drawer")}
-          className="space-work-tools-drawer flex w-full max-w-[min(34rem,calc(100vw-1.5rem))] flex-col gap-3 rounded-2xl border border-line bg-panel/95 p-3 text-xs text-fg shadow-xl backdrop-blur-md break-keep"
+          className="space-work-tools-drawer flex w-full max-w-[min(34rem,calc(100vw-1.5rem))] flex-col gap-3 rounded-2xl border border-line bg-panel p-3 text-xs text-fg shadow-xl [word-break:keep-all]"
         >
           <header className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold tracking-wide text-fg-2">
@@ -300,6 +303,8 @@ export const SpaceTopLeftWorkDrawer = memo(function SpaceTopLeftWorkDrawer({
               <X size={15} aria-hidden />
             </button>
           </header>
+
+          {drawerTools ? <div className="flex flex-wrap items-center gap-1.5">{drawerTools}</div> : null}
 
           <div
             role="group"

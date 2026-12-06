@@ -139,4 +139,33 @@ describe("CutsFeedPage 준비 상태", () => {
     expect(firstScroll).toHaveBeenCalledWith({ behavior: "smooth", block: "start" });
     expect(secondScroll).not.toHaveBeenCalled();
   });
+
+  it("데모 시드 클립 제목은 404 작품 상세 대신 컷츠 스튜디오로 연결되고, 카테고리 필터 빈 상태에서 전체 클립으로 복귀한다", async () => {
+    render(
+      <MemoryRouter initialEntries={["/cuts"]}>
+        <CutsFeedPage />
+      </MemoryRouter>,
+    );
+    await waitFor(() => {
+      expect(document.querySelectorAll(".cuts-feed__item").length).toBeGreaterThan(0);
+    });
+    const titleLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>(".cuts-item__title-link"));
+    expect(titleLinks.length).toBeGreaterThan(0);
+    for (const link of titleLinks) {
+      expect(link.getAttribute("href")).toContain("/cuts/studio?fromTitle=");
+    }
+
+    // 리워드 대상 0건 상태로 만든 뒤 필터 클릭 시 올바른 빈 상태와 초기화 버튼을 제공한다.
+    act(() => {
+      useCutsStore.setState({
+        clips: useCutsStore.getState().clips.map((clip) => ({ ...clip, publishedAt: "" })),
+      });
+    });
+    fireEvent.click(screen.getByRole("button", { name: "리워드 대상" }));
+    expect(screen.getByText("선택한 필터에 맞는 클립이 없어요.")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("cuts-empty-reset-filter"));
+    await waitFor(() => {
+      expect(document.querySelectorAll(".cuts-feed__item").length).toBeGreaterThan(0);
+    });
+  });
 });

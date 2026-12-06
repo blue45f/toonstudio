@@ -99,10 +99,18 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
   const [error, setError] = useState<string | null>(null);
   const [quoteNonce, setQuoteNonce] = useState(0);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [copyLinkFailed, setCopyLinkFailed] = useState(false);
   const copyTimerRef = useRef<number | undefined>(undefined);
   const callbackRef = useRef<string | null>(null);
+  const mountedRef = useRef(true);
 
-  useEffect(() => () => window.clearTimeout(copyTimerRef.current), []);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      window.clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   useDocumentTitle(t("마켓 결제 · ToonStudio", "Market checkout · ToonStudio"));
   useMetaDescription(t("마켓 리소스의 가격과 라이선스를 확인하고 안전하게 결제해요.", "Review the price and license of a market resource and pay securely."));
@@ -142,13 +150,24 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
     if (!quote) reloadQuote();
   };
 
-  const copyCheckoutLink = () => {
+  const copyCheckoutLink = async () => {
     if (!id) return;
     const shareUrl = `${window.location.origin}${checkoutHref(id)}`;
-    void navigator.clipboard?.writeText?.(shareUrl);
-    setCopiedLink(true);
-    window.clearTimeout(copyTimerRef.current);
-    copyTimerRef.current = window.setTimeout(() => setCopiedLink(false), 2200);
+    setCopyLinkFailed(false);
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("clipboard-unavailable");
+      await navigator.clipboard.writeText(shareUrl);
+      if (!mountedRef.current) return;
+      setCopiedLink(true);
+      window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => {
+        if (mountedRef.current) setCopiedLink(false);
+      }, 2200);
+    } catch {
+      if (!mountedRef.current) return;
+      setCopiedLink(false);
+      setCopyLinkFailed(true);
+    }
   };
 
   const exportQuoteCsv = () => {
@@ -224,15 +243,19 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
     setError(null);
     void confirmMarketplaceCommercePayment({ paymentKey, orderId, amount })
       .then(async (confirmed) => {
+        if (!mountedRef.current) return;
         setReceiptUrl(confirmed.receiptUrl);
         await completeAcquisition();
-        navigate(checkoutHref(id), { replace: true });
+        if (mountedRef.current) navigate(checkoutHref(id), { replace: true });
       })
       .catch(async (caught) => {
         callbackRef.current = null;
+        if (!mountedRef.current) return;
         setError(await getApiErrorMessage(caught, t("결제 승인 확인에 실패했어요.", "Failed to confirm the payment.")));
       })
-      .finally(() => setWorking(false));
+      .finally(() => {
+        if (mountedRef.current) setWorking(false);
+      });
   }, [authenticated, completeAcquisition, id, location.search, navigate, t]);
 
   const preparePayment = async () => {
@@ -241,6 +264,7 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
     setError(null);
     try {
       const nextOrder = await createMarketplaceCommerceOrder(id, crypto.randomUUID());
+      if (!mountedRef.current) return;
       if (quote && nextOrder.amount !== quote.amount) {
         setOrder(null);
         throw new Error(
@@ -259,26 +283,32 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
         throw new Error(t("결제 클라이언트 키가 준비되지 않았어요.", "The payment client key is not ready."));
       }
       await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      if (!mountedRef.current) return;
       const factory = await loadTossPaymentsSdk();
+      if (!mountedRef.current) return;
       const nextWidgets = factory(nextOrder.clientKey).widgets({
         customerKey: factory.ANONYMOUS,
       });
       await nextWidgets.setAmount({ currency: "KRW", value: nextOrder.amount });
+      if (!mountedRef.current) return;
       await nextWidgets.renderPaymentMethods({
         selector: "#market-payment-methods",
         variantKey: "DEFAULT",
       });
+      if (!mountedRef.current) return;
       await nextWidgets.renderAgreement({
         selector: "#market-payment-agreement",
         variantKey: "AGREEMENT",
       });
+      if (!mountedRef.current) return;
       setWidgets(nextWidgets);
     } catch (caught) {
+      if (!mountedRef.current) return;
       setOrder(null);
       setWidgets(null);
       setError(await getApiErrorMessage(caught, t("결제 준비에 실패했어요.", "Failed to prepare the payment.")));
     } finally {
-      setWorking(false);
+      if (mountedRef.current) setWorking(false);
     }
   };
 
@@ -354,12 +384,17 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
             <button
               type="button"
               data-testid="market-checkout-copy-link"
-              onClick={copyCheckoutLink}
+              onClick={() => void copyCheckoutLink()}
               className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 text-xs" })}
             >
               {copiedLink ? <Check className="size-3.5 text-good" aria-hidden="true" /> : <Link2 className="size-3.5" aria-hidden="true" />}
               {copiedLink ? t("주소 복사됨", "Link copied") : t("결제 주소 복사", "Copy checkout link")}
             </button>
+            {copyLinkFailed ? (
+              <span role="status" className="text-xs text-fg-2">
+                {t("복사하지 못했어요. 브라우저 주소를 직접 복사해 주세요.", "Could not copy. Copy the URL from your browser.")}
+              </span>
+            ) : null}
             <button
               type="button"
               data-testid="market-checkout-export-quote-csv"
@@ -474,7 +509,7 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className="text-[0.65rem] font-semibold uppercase tracking-wide text-fg-3">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-fg-3">
                       {t("이용 비용", "Price")}
                     </p>
                     <p className="mt-0.5 text-lg font-extrabold text-fg">
@@ -488,7 +523,7 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
                       <ShieldCheck className="size-3.5 text-good" aria-hidden="true" />
                       {license.label}
                     </p>
-                    <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
+                    <p className="mt-1 text-xs leading-relaxed text-fg-3">
                       {license.summary}
                     </p>
                   </div>
@@ -499,7 +534,7 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
                 <p className="text-xs font-semibold text-fg">
                   {t("현재 운영 정책", "Current operation policy")} · {quote.operationMode === "free" ? t("무료", "Free") : t("유료", "Paid")}
                 </p>
-                <p className="mt-1 text-[0.7rem] leading-relaxed text-fg-2">
+                <p className="mt-1 text-xs leading-relaxed text-fg-2">
                   {quote.policyNotice}
                 </p>
               </section>
@@ -512,13 +547,13 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
                       {quote.paymentMethods.map((method) => (
                         <span
                           key={method}
-                          className="rounded-lg border border-line bg-panel px-2.5 py-1.5 text-[0.68rem] font-medium text-fg-2"
+                          className="rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs font-medium text-fg-2"
                         >
                           {paymentMethodLabel(method, t)}
                         </span>
                       ))}
                     </div>
-                    <p className="mt-2 text-[0.65rem] leading-relaxed text-fg-3">
+                    <p className="mt-2 text-xs leading-relaxed text-fg-3">
                       {t("실제 표시되는 간편결제는 PG 계약, 브라우저·기기, 카드사 지원 여부에 따라 달라질 수 있어요.", "The express payment options actually shown may vary depending on the PG contract, browser/device, and card issuer support.")}
                     </p>
                   </section>

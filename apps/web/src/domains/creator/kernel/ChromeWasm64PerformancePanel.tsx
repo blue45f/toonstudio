@@ -91,7 +91,7 @@ function backendDisplayLabel(backend: Wasm64RasterBenchmarkReport["backend"]): s
 /**
  * 초고속 엔진 · 메모리64 부스트 라이브 패널.
  *
- * - 현재 브라우저의 Chrome 차세대 웹 신기술 8종을 UA 스니핑 없이 실측한다.
+ * - 현재 브라우저의 Chrome 최신 웹 가속 기술 8종을 UA 스니핑 없이 실측한다.
  * - "성능 지금 측정해 보기" 클릭 시 실제 Wasm64 래스터 커널이 512×512(262,144픽셀)
  *   버퍼에 브러시 스탬핑·Source-Over·Multiply·256×3 LUT를 실행해 실측 ms와 MPix/s를 표시한다.
  */
@@ -178,7 +178,7 @@ export function ChromeWasm64PerformancePanel({
           </div>
           <p className="mt-2 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
             {bi(
-              "WebAssembly Memory64(i64) 64비트 래스터 커널과 Chrome 차세대 웹 신기술 8종을 이 기기에서 직접 점검하고, 512×512(262,144픽셀) 실제 버퍼로 연산 속도를 바로 측정해요.",
+              "WebAssembly Memory64(i64) 64비트 래스터 커널과 Chrome 최신 웹 가속 기술 8종을 이 기기에서 직접 점검하고, 512×512(262,144픽셀) 실제 버퍼로 연산 속도를 바로 측정해요.",
               "Inspects WebAssembly Memory64 (i64) and 8 next-gen Chrome web capabilities on this device, and benchmarks live 512×512 (262,144-pixel) raster compute directly.",
             )}
           </p>
@@ -349,14 +349,14 @@ export function ChromeWasm64PerformancePanel({
         )}
       </div>
 
-      {/* Chrome 차세대 웹 신기술 8종 실측 매트릭스 */}
+      {/* Chrome 최신 웹 가속 기술 8종 실측 매트릭스 */}
       <div className="mt-4">
         <h3 className="text-xs font-bold tracking-wide text-fg-2">
-          {bi("크롬 차세대 웹 가속 기술 점검 (8종)", "Chrome Next-Gen Web Accelerators (8)")}
+          {bi("크롬 최신 웹 가속 기술 점검 (8종)", "Chrome Next-Gen Web Accelerators (8)")}
         </h3>
         <ul
           className="mt-2.5 grid gap-2 sm:grid-cols-2"
-          aria-label={bi("크롬 차세대 웹 가속 기술 목록", "Chrome next-gen web capabilities")}
+          aria-label={bi("크롬 최신 웹 가속 기술 목록", "Chrome next-gen web capabilities")}
         >
           {capabilities.map((cap) => (
             <li

@@ -63,10 +63,10 @@ function AdminHeaderStatsContent({ userId }: AdminHeaderStatsProps) {
   if (!health) return null;
 
   return (
-    <div className="grid grid-cols-2 gap-3 rounded-2xl border border-line/80 bg-card/40 p-4 backdrop-blur-xl sm:grid-cols-5">
+    <div className="grid grid-cols-2 gap-3 rounded-2xl border border-line bg-card p-4 sm:grid-cols-5">
       <div className="flex items-center gap-3">
         <div className="rounded-xl border border-good/20 bg-good/10 p-2.5 text-good">
-          <Activity className="size-4" />
+          <Activity className="size-4" aria-hidden="true" />
         </div>
         <div>
           <p className="text-xs font-medium text-fg-3">
@@ -75,10 +75,9 @@ function AdminHeaderStatsContent({ userId }: AdminHeaderStatsProps) {
           <p className="flex flex-wrap items-center gap-1.5 pt-0.5 text-xs font-bold text-fg">
             <span
               className={`size-2 shrink-0 rounded-full ${
-                health.status === "healthy"
-                  ? "animate-pulse bg-good"
-                  : "bg-bad"
+                health.status === "healthy" ? "bg-good" : "bg-bad"
               }`}
+              aria-hidden="true"
             />
             {health.status === "healthy"
               ? t("admin.stats.healthy")

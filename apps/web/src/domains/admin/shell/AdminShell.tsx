@@ -50,13 +50,25 @@ function AdminNavigation({
   const lang = useI18n((state) => state.lang);
   const copy = getAdminShellCopy(lang);
   const t = useT();
-  const activeRoute = resolveAdminRoute(pathname);
-  const [foldedGroups, setFoldedGroups] = useState<ReadonlySet<AdminNavigationGroupId>>(
-    () => new Set(ADMIN_NAVIGATION_GROUPS.map((group) => group.id)),
+  const activeRoute = resolveAdminRoute(pathname) ?? ADMIN_ROUTE_BY_ID.overview;
+  const activeGroupId =
+    ADMIN_NAVIGATION_GROUPS.find((group) => group.routeIds.includes(activeRoute.id))?.id ?? null;
+  const [openGroups, setOpenGroups] = useState<ReadonlySet<AdminNavigationGroupId>>(
+    () => new Set(activeGroupId ? [activeGroupId] : []),
   );
 
+  useEffect(() => {
+    if (!activeGroupId) return;
+    setOpenGroups((current) => {
+      if (current.has(activeGroupId)) return current;
+      const next = new Set(current);
+      next.add(activeGroupId);
+      return next;
+    });
+  }, [activeGroupId]);
+
   const toggleGroup = (groupId: AdminNavigationGroupId) => {
-    setFoldedGroups((current) => {
+    setOpenGroups((current) => {
       const next = new Set(current);
       if (next.has(groupId)) next.delete(groupId);
       else next.add(groupId);
@@ -70,8 +82,7 @@ function AdminNavigation({
       className="flex-1 overflow-y-auto px-2 py-4"
     >
       {ADMIN_NAVIGATION_GROUPS.map((group) => {
-        const containsActive = activeRoute ? group.routeIds.includes(activeRoute.id) : false;
-        const expanded = collapsed || containsActive || !foldedGroups.has(group.id);
+        const expanded = collapsed || openGroups.has(group.id);
         const headingId = `${navigationId}-${group.id}`;
         const listId = `${navigationId}-${group.id}-items`;
 
@@ -312,7 +323,7 @@ export function AdminShell({ actor, userId, children }: AdminShellProps) {
       </aside>
 
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-[90] bg-canvas/80 backdrop-blur-sm lg:hidden" />
+        <Dialog.Overlay className="fixed inset-0 z-[90] bg-scrim/65 lg:hidden" />
         <Dialog.Content
           aria-describedby={undefined}
           data-admin-mobile-navigation="true"
@@ -345,7 +356,7 @@ export function AdminShell({ actor, userId, children }: AdminShellProps) {
       </Dialog.Portal>
 
       <div className="min-w-0">
-        <header className="relative sticky top-0 z-40 flex min-h-16 items-center justify-between gap-3 border-b border-accent/20 bg-panel/92 px-4 backdrop-blur-xl sm:px-6">
+        <header className="sticky top-0 z-40 flex min-h-16 items-center justify-between gap-3 border-b border-accent/20 bg-panel px-4 sm:px-6">
           <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-accent via-cool to-accent-2" />
           <div className="flex min-w-0 items-center gap-3">
             <Dialog.Trigger asChild>
@@ -370,16 +381,18 @@ export function AdminShell({ actor, userId, children }: AdminShellProps) {
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            <span
-              data-testid="admin-edge-gate-badge"
-              className="hidden items-center gap-1 rounded-full border border-accent/30 bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent sm:inline-flex"
-            >
-              <ShieldCheck size={12} aria-hidden="true" />
-              {lang === "ko" ? "Edge Gate 보호" : "Edge Gate Active"}
-            </span>
+            {production ? (
+              <span
+                data-testid="admin-edge-gate-badge"
+                className="hidden items-center gap-1 rounded-full border border-accent/30 bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent sm:inline-flex"
+              >
+                <ShieldCheck size={12} aria-hidden="true" />
+                {lang.toLowerCase().startsWith("ko") ? "Edge Gate 보호" : "Edge Gate Active"}
+              </span>
+            ) : null}
             <span
               className={cn(
-                "hidden rounded-full border px-2.5 py-1 text-xs font-bold tracking-[0.14em] sm:inline-flex",
+                "hidden rounded-full border px-2.5 py-1 text-xs font-bold tracking-wide sm:inline-flex",
                 production
                   ? "border-bad/35 bg-bad/10 text-bad"
                   : "border-good/35 bg-good/10 text-good",
@@ -395,7 +408,7 @@ export function AdminShell({ actor, userId, children }: AdminShellProps) {
               title={copy.openPublicSite}
             >
               <span className="hidden md:inline">{copy.publicSite}</span>
-              <ExternalLink size={13} />
+              <ExternalLink size={13} aria-hidden="true" />
             </Link>
           </div>
         </header>

@@ -101,10 +101,11 @@ function DockButton({ icon: Icon, label, shortcut, pressed, expanded, controls, 
  * [나·상태] | [마이크][카메라][화면 공유] | [리액션] | [대화][참가자][지도][꾸미기] | [⋯] | [작업 시작] | [나가기]
  */
 export const SpaceDock = memo(function SpaceDock({
-  self, artStyle, stageKind, media, panel, mapOpen, peopleBadge, popover, moreItems, workLauncher, panelId, dockRef,
+  self, personal = false, artStyle, stageKind, media, panel, mapOpen, peopleBadge, popover, moreItems, workLauncher, panelId, dockRef,
   proximityRange = "standard", onProximityRange, statusExpiryMinutes = null, onStatusExpiry,
   onPopover, onStatus, onEditCharacter, onEmote, onTogglePanel, onToggleMap, onExit,
 }: {
+  readonly personal?: boolean;
   readonly stageKind?: StudioVirtualStageKind;
   readonly artStyle?: StudioVirtualArtStyleKey;
   readonly self: SpaceDockSelf;
@@ -164,15 +165,17 @@ export const SpaceDock = memo(function SpaceDock({
           onEditCharacter={() => { onPopover(null); onEditCharacter(); }} />
       </SpacePopover>
     </div>
-    <span className="space-dock__divider" aria-hidden />
-    <div className="space-dock__group" role="group" aria-label={bt("마이크, 카메라, 화면 공유", "Microphone, camera and screen share")}>
-      <DockButton icon={media.micOn ? Mic : MicOff} label={bt("마이크", "Microphone")} disabledReason={mediaReason} pressed={media.onMic ? Boolean(media.micOn) : undefined}
-        onClick={media.onMic ?? media.onOpen} />
-      <DockButton icon={media.cameraOn ? Camera : CameraOff} label={bt("카메라", "Camera")} disabledReason={mediaReason} pressed={media.onCamera ? Boolean(media.cameraOn) : undefined}
-        onClick={media.onCamera ?? media.onOpen} />
-      <DockButton icon={MonitorUp} label={bt("화면 공유", "Share screen")} disabledReason={mediaReason} pressed={media.onScreen ? Boolean(media.screenOn) : undefined}
-        onClick={media.onScreen ?? media.onOpen} />
-    </div>
+    {!personal ? <>
+      <span className="space-dock__divider" aria-hidden />
+      <div className="space-dock__group" role="group" aria-label={bt("마이크, 카메라, 화면 공유", "Microphone, camera and screen share")}>
+        <DockButton icon={media.micOn ? Mic : MicOff} label={bt("마이크", "Microphone")} disabledReason={mediaReason} pressed={media.onMic ? Boolean(media.micOn) : undefined}
+          onClick={media.onMic ?? media.onOpen} />
+        <DockButton icon={media.cameraOn ? Camera : CameraOff} label={bt("카메라", "Camera")} disabledReason={mediaReason} pressed={media.onCamera ? Boolean(media.cameraOn) : undefined}
+          onClick={media.onCamera ?? media.onOpen} />
+        <DockButton icon={MonitorUp} label={bt("화면 공유", "Share screen")} disabledReason={mediaReason} pressed={media.onScreen ? Boolean(media.screenOn) : undefined}
+          onClick={media.onScreen ?? media.onOpen} />
+      </div>
+    </> : null}
     <span className="space-dock__divider" aria-hidden />
     <div ref={reactRef} className="space-dock__group space-dock__anchor">
       <DockButton icon={SmilePlus} label={bt("리액션", "Reactions")} shortcut="1~9, Z, F" expanded={popover === "react"} onClick={() => toggle("react")} />
@@ -181,15 +184,15 @@ export const SpaceDock = memo(function SpaceDock({
       </SpacePopover>
     </div>
     <span className="space-dock__divider" aria-hidden />
-    <div className="space-dock__group" role="group" aria-label={bt("대화, 참가자, 지도, 꾸미기", "Chat, people, map and customize")}>
+    <div className="space-dock__group" role="group" aria-label={personal ? bt("대화, 지도, 꾸미기", "Chat, map and customize") : bt("대화, 참가자, 지도, 꾸미기", "Chat, people, map and customize")}>
       <DockButton icon={MessageCircle} label={bt("대화", "Chat")} pressed={chatOpen} controls={panelId} onClick={() => onTogglePanel("chat")} />
-      <DockButton icon={UsersRound} label={bt("참가자", "People")} shortcut="P" pressed={peopleOpen} controls={panelId} onClick={() => onTogglePanel("people")}
+      {!personal ? <DockButton icon={UsersRound} label={bt("참가자", "People")} shortcut="P" pressed={peopleOpen} controls={panelId} onClick={() => onTogglePanel("people")}
         badge={peopleCount > 0 ? <span className={cn("space-dock__badge", peopleBadge.incoming > 0 && "space-dock__badge--alert")}>
           <span aria-hidden>{peopleCount}</span>
           <span className="sr-only">{peopleBadge.incoming > 0
             ? bt(`받은 요청 ${peopleBadge.incoming}건`, `${peopleBadge.incoming} incoming requests`)
             : bt(`근처 ${peopleBadge.nearby}명`, `${peopleBadge.nearby} nearby`)}</span>
-        </span> : null} />
+        </span> : null} /> : null}
       <DockButton icon={MapIcon} label={bt("지도", "Map")} shortcut="M" pressed={mapOpen} toggle="map" onClick={onToggleMap} />
       <DockButton icon={Palette} label={bt("꾸미기", "Customize")} pressed={buildOpen} controls={panelId} onClick={() => onTogglePanel("build")} />
     </div>

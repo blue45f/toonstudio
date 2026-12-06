@@ -95,8 +95,9 @@
   transition: color var(--ink-fast, 150ms) var(--ink-ease, cubic-bezier(0.22, 1, 0.36, 1)), background-color var(--ink-fast, 150ms) var(--ink-ease, cubic-bezier(0.22, 1, 0.36, 1));
 }
 .site-header__primary-link:hover { color: var(--color-fg); background: color-mix(in oklch, var(--color-fg) 5%, transparent); }
-/* 현재 구역은 상자 대신 글자색과 아래 잉크 밑줄 하나로 표시한다(밑줄은 .site-header__ink 공용). */
-.site-header__primary-link:is([aria-current="page"], [aria-current="true"]) { color: var(--color-fg); }
+/* 현재 구역은 상자 대신 굵은 글자색과 아래 잉크 밑줄 하나로 명확히 표시한다(밑줄은 .site-header__ink 공용). */
+.site-header__primary-link:is([aria-current="page"], [aria-current="true"]) { color: var(--color-fg); font-weight: 700; }
+:root[data-design-theme="contrast"] .site-header__primary-link:is([aria-current="page"], [aria-current="true"]) { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
 .site-header__chevron { color: var(--color-fg-3); transition: transform var(--ink-fast, 150ms) var(--ink-ease, cubic-bezier(0.22, 1, 0.36, 1)); }
 .site-header__chevron[data-open] { transform: rotate(180deg); }
 
@@ -142,6 +143,47 @@
   color: var(--color-on-scrim, var(--rd-on-art, var(--art-on, oklch(0.97 0.008 75))));
 }
 
+/* 라이트(페이퍼·오로라·블로섬·세피아) 홈 최상단은 라이트 무대에 맞춰 밝은 셸 토큰을 따른다. */
+:root[data-theme="light"] .site-header[data-site-home]:not([data-scrolled]) {
+  border-bottom-color: var(--color-line);
+  background: color-mix(in oklch, var(--color-panel) 90%, transparent);
+  color: var(--color-fg);
+}
+
+:root[data-theme="light"] .site-header[data-site-home]:not([data-scrolled]) :is(
+  .site-header__brand,
+  .site-header__brand-wordmark,
+  .toonstudio-wordmark,
+  .site-header__brand:hover .site-header__brand-wordmark,
+  .site-header__brand:hover .toonstudio-wordmark,
+  .site-header__primary-link:is([aria-current="page"], [aria-current="true"]),
+  .site-header__primary-link:hover,
+  [data-site-menu-music-enabled]
+) {
+  color: var(--color-fg);
+}
+
+:root[data-theme="light"] .site-header[data-site-home]:not([data-scrolled]) :is(
+  .site-header__tagline,
+  .site-header__primary-link,
+  .site-header__chevron,
+  .site-header__beta
+) {
+  border-color: var(--color-line-strong);
+  color: var(--color-fg-2);
+}
+
+:root[data-theme="light"] .site-header[data-site-home]:not([data-scrolled]) .site-header__primary-link:hover {
+  background: color-mix(in oklch, var(--color-fg) 6%, transparent);
+  color: var(--color-fg);
+}
+
+:root[data-theme="light"] .site-header[data-site-home]:not([data-scrolled]) .site-header__utilities :is(button, a) {
+  border-color: var(--color-line);
+  background: var(--color-card);
+  color: var(--color-fg);
+}
+
 :root[data-design-theme="contrast"] .site-header,
 :root[data-design-theme="contrast"] .site-header[data-site-home]:not([data-scrolled]) {
   background: var(--color-panel);
@@ -171,7 +213,7 @@
   left: 0;
   bottom: 4px;
   width: 1px;
-  height: 2.5px;
+  height: 3px;
   border-radius: 999px;
   background: linear-gradient(
     90deg,
@@ -219,7 +261,15 @@
   background: var(--color-panel);
   box-shadow:
     inset 0 1px 0 color-mix(in oklch, var(--color-accent) 34%, transparent),
-    0 20px 44px -22px oklch(0 0 0 / 0.55);
+    0 18px 40px -22px color-mix(in oklch, var(--color-fg) 26%, transparent);
+}
+/* 섹션 공통 키 비주얼이 라이트·고대비 테마에서도 이질적으로 튀지 않게 톤을 정돈한다. */
+:root[data-theme="light"] .section-art {
+  filter: brightness(1.04) saturate(0.92);
+}
+:root[data-design-theme="contrast"] .section-art {
+  filter: grayscale(1) contrast(1.15);
+  border-color: var(--color-line-strong);
 }
 .site-header__panel[data-wide] .site-header__panel-body { grid-template-columns: 1fr 1fr; }
 .site-header__panel-group { min-width: 0; }
@@ -269,13 +319,16 @@
 /* 채움 강조는 화면마다 본문 주 행동 하나다. 머리줄 시작 버튼은 어느 화면에서나 테두리형 보조 행동이다. */
 .site-header__create {
   border-radius: var(--site-control-radius);
-  border-color: var(--color-line);
+  border-color: color-mix(in oklch, var(--color-accent) 42%, var(--color-line-strong));
   background-color: var(--color-card);
   color: var(--color-fg);
   box-shadow: none;
 }
+.site-header__create > svg {
+  color: var(--color-accent);
+}
 .site-header__create:hover {
-  border-color: var(--color-line-strong);
+  border-color: var(--color-accent);
   background-color: var(--color-raised);
 }
 /* 채움 버튼용 빛 훑기(atelier-motion.css)는 테두리형에는 쓰지 않는다. */

@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { SessionContextValue } from "@/domains/auth/public/session/auth-session-store";
 import { useI18n } from "@/shared/lib/i18n";
 
 import { STUDIO_PROJECT_LIBRARY_STORAGE_KEY_FOR_PORTABILITY } from "./account-data-portability";
-import { AuthEntryPage } from "./AuthEntryPage";
+import { AUTH_RETURN_NEXT_STORAGE_KEY, AuthEntryPage } from "./AuthEntryPage";
 import { buildGuestStorageAuditCsv, sanitizeAuthReturnPath } from "./auth-entry-audit";
 
 const mocks = vi.hoisted(() => ({
@@ -15,8 +15,19 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/domains/auth/public/account-auth-form", () => ({
-  AuthForm: ({ initialMode }: { readonly initialMode?: "login" | "signup" }) => (
-    <div data-testid="auth-form">{initialMode}</div>
+  AuthForm: ({
+    initialMode,
+    onSignedIn,
+  }: {
+    readonly initialMode?: "login" | "signup";
+    readonly onSignedIn?: () => void;
+  }) => (
+    <div data-testid="auth-form">
+      <span>{initialMode}</span>
+      <button type="button" data-testid="mock-complete-signin" onClick={onSignedIn}>
+        complete
+      </button>
+    </div>
   ),
 }));
 
@@ -26,8 +37,14 @@ vi.mock("@/domains/auth/public/session/auth-session-store", () => ({
 
 vi.mock("@/shared/seo/use-document-title", () => ({ useDocumentTitle: vi.fn() }));
 
+function LocationProbe() {
+  const loc = useLocation();
+  return <output data-testid="auth-location">{`${loc.pathname}${loc.search}`}</output>;
+}
+
 beforeEach(() => {
   window.localStorage.clear();
+  window.sessionStorage.clear();
   useI18n.setState({ lang: "ko" });
   mocks.session = { data: null, ready: true, status: "unauthenticated", update: async () => null };
 });
@@ -36,6 +53,7 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   window.localStorage.clear();
+  window.sessionStorage.clear();
 });
 
 describe("AuthEntryPage 안전 복귀 경로 검증 및 로컬 작업 점검 CSV", () => {
@@ -55,7 +73,7 @@ describe("AuthEntryPage 안전 복귀 경로 검증 및 로컬 작업 점검 CSV
     expect(csv).toContain("localProject,proj-1,'=CMD(),'@webtoon,'+vertical,2026-12-05");
   });
 
-  it("?next= 경로 안내와 브라우저 작업 목록 CSV 다운로드 및 진입 주소 복사를 지원한다", () => {
+  it("?next= 경로 안내와 브라우저 작업 목록 CSV 다운로드 및 진입 주소 복사를 지원한다", async () => {
     window.localStorage.setItem(
       STUDIO_PROJECT_LIBRARY_STORAGE_KEY_FOR_PORTABILITY,
       JSON.stringify({ projects: [{ id: "p-1", title: "1화 콘티", kind: "webtoon" }] }),
@@ -71,11 +89,15 @@ describe("AuthEntryPage 안전 복귀 경로 검증 및 로컬 작업 점검 CSV
 
     render(
       <MemoryRouter initialEntries={["/auth/login?next=%2Fmarket%2Flibrary"]}>
-        <AuthEntryPage mode="login" />
+        <Routes>
+          <Route path="/auth/login" element={<><AuthEntryPage mode="login" /><LocationProbe /></>} />
+          <Route path="/market/library" element={<LocationProbe />} />
+        </Routes>
       </MemoryRouter>,
     );
 
     expect(screen.getByTestId("auth-return-destination").textContent).toContain("/market/library");
+    expect(window.sessionStorage.getItem(AUTH_RETURN_NEXT_STORAGE_KEY)).toBe("/market/library");
 
     const csvBtn = screen.getByTestId("auth-export-local-audit-csv");
     const copyBtn = screen.getByTestId("auth-copy-entry-link");
@@ -90,6 +112,11 @@ describe("AuthEntryPage 안전 복귀 경로 검증 및 로컬 작업 점검 CSV
 
     fireEvent.click(copyBtn);
     expect(writeText).toHaveBeenCalledTimes(1);
-    expect(copyBtn.textContent).toContain("주소 복사됨");
+    await waitFor(() => expect(copyBtn.textContent).toContain("주소 복사됨"));
+
+    // 로그인 완료 시 안전한 next 경로로 자동 이동하고 sessionStorage 키를 비운다
+    fireEvent.click(screen.getByTestId("mock-complete-signin"));
+    await waitFor(() => expect(screen.getByTestId("auth-location").textContent).toBe("/market/library"));
+    expect(window.sessionStorage.getItem(AUTH_RETURN_NEXT_STORAGE_KEY)).toBeNull();
   });
 });

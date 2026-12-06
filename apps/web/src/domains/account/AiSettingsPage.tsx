@@ -50,12 +50,21 @@ export function AiSettingsPage() {
     [searchParams, setSearchParams],
   );
 
-  const handleCopyLink = useCallback(() => {
+  const handleCopyLink = useCallback(async () => {
     const shareUrl = `${window.location.origin}${location.pathname}${location.search}${location.hash}`;
-    void navigator.clipboard?.writeText?.(shareUrl);
-    setCopiedLink(true);
-    window.clearTimeout(copyTimerRef.current);
-    copyTimerRef.current = window.setTimeout(() => setCopiedLink(false), 2200);
+    const writeText = navigator.clipboard?.writeText;
+    if (typeof writeText !== "function") {
+      setCopiedLink(false);
+      return;
+    }
+    try {
+      await writeText.call(navigator.clipboard, shareUrl);
+      setCopiedLink(true);
+      window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => setCopiedLink(false), 2200);
+    } catch {
+      setCopiedLink(false);
+    }
   }, [location.hash, location.pathname, location.search]);
 
   const handleExportCsv = useCallback(() => {

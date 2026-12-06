@@ -1,7 +1,7 @@
 /**
- * Wave 72 통합 지연 로드 `/studio` 초격차 런타임 허브(`StudioSupergapRuntimeHub`).
+ * Wave 72 통합 지연 로드 `/studio` 통합 런타임 허브(`StudioSupergapRuntimeHub`).
  *
- * - Wave 54~67 초격차 커널과 `/studio` 2.5D 실물 질감 런타임을 전부 동적 `import(...)`로만 호출해
+ * - Wave 54~67 확장 커널과 `/studio` 2.5D 실물 질감 런타임을 전부 동적 `import(...)`로만 호출해
  *   초기 `/studio` 진입 그래프(`check:studio-eager-graph`)에 0 바이트 영향을 보장한다.
  * - 데스크톱 네이티브 GPU/NPU 루프백 데몬 연결을 우선 탐색하고, 미실행·브라우저 단독 환경에서는
  *   Wave 65 WebGPU WGSL PSO 프리워머 + Wave 63 멀티벤더 HAL 경로로 자동 폴백한다.
@@ -228,7 +228,7 @@ function createCompactLineartFixtures(): { readonly width: number; readonly heig
   return { width, height, lineartData, refData };
 }
 
-/** `/studio` 초격차 런타임 허브 인스턴스를 생성한다. Wave 54~67 모듈은 호출 시점에만 동적 로드한다. */
+/** `/studio` 통합 런타임 허브 인스턴스를 생성한다. Wave 54~67 모듈은 호출 시점에만 동적 로드한다. */
 export function createStudioSupergapRuntimeHub(options: StudioSupergapRuntimeHubOptions = {}): StudioSupergapRuntimeHub {
   const nowMs = options.nowMs ?? defaultNowMs;
   const listeners = new Set<(snapshot: StudioSupergapHubSnapshot) => void>();

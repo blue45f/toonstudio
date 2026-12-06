@@ -91,7 +91,7 @@ describe("만화 라이브러리 페이지", () => {
     const card = (await screen.findByRole("heading", { name: "책장 속 만화" })).closest("article");
     expect(card).toBeTruthy();
     // 상태 배지(소장/읽는 중)는 select 옵션과 별개로 표지 위에 겹쳐 보인다.
-    const badges = [...(card?.querySelectorAll("span") ?? [])].filter((span) => span.className.includes("bg-black/70"));
+    const badges = [...(card?.querySelectorAll("span") ?? [])].filter((span) => span.className.includes("bg-scrim/70"));
     expect(badges.map((span) => span.textContent)).toEqual(["소장", "읽는 중"]);
     // 표지가 없으면 "표지 없음" 박스 대신 타이포 커버(장식 영역)가 붙는다.
     expect(card?.textContent).not.toContain("표지 없음");

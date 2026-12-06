@@ -118,7 +118,8 @@ describe("material atlas independent browser workflow", () => {
     open();
 
     const bar = screen.getByTestId("material-atlas-rea-pbr-toon-bar");
-    expect(bar.textContent).toContain("Poly Haven · AmbientCG · Quixel Megascans · Clip Studio Material");
+    expect(bar.textContent).toContain("Poly Haven · ambientCG · CC0 PBR");
+    expect(bar.textContent).not.toMatch(/Quixel|Clip Studio|\bREA\b/iu);
 
     const passCel = screen.getByTestId("material-rea-pass-cel-step-2tone");
     const passLt = screen.getByTestId("material-rea-pass-hatching-screentone-lt");

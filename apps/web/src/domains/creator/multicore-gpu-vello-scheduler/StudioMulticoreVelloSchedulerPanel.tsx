@@ -1,10 +1,10 @@
 /**
- * Wave 53C — CPU 멀티코어(Work-Stealing SAB) · Vello 6단계 GPU 컴퓨트 ·
- * WebNN NPU · 최신 Chrome Preview 차세대 웹 플랫폼 스케줄러 제어판.
+ * CPU 멀티코어(Work-Stealing SAB) · Vello 6단계 GPU 컴퓨트 ·
+ * WebNN NPU · 최신 Chrome Preview 웹 플랫폼 스케줄러 제어판.
  *
  * - Calm Atelier 시맨틱 토큰 전용(원시 #hex/rgb/hsl 0건, 바이올렛 휴 270~320° 0%)
  * - 순수 시맨틱 SVG 멀티코어·Vello 6단계·NPU 병렬 실행 타임라인 간트 도해
- * - 10종 차세대 웹 플랫폼 호환성·폴백 매트릭스 및 JSON 매니페스트 복사/미리보기
+ * - 10종 최신 웹 플랫폼 호환성·폴백 매트릭스 및 JSON 매니페스트 복사/미리보기
  */
 
 import {
@@ -565,12 +565,12 @@ export function StudioMulticoreVelloSchedulerPanel(props: StudioMulticoreVelloSc
         </div>
       </div>
 
-      {/* 10종 최신 브라우저 / Chrome Preview 차세대 웹 플랫폼 매트릭스 */}
+      {/* 10종 최신 브라우저 / Chrome Preview 웹 플랫폼 매트릭스 */}
       <div className="space-y-2 rounded-xl border border-line bg-card p-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 text-xs font-bold text-fg [word-break:keep-all]">
             <CheckCircle2 className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-            <span>{pick("최신 브라우저 · Chrome Preview 차세대 웹 플랫폼 10종 매트릭스", "10 Next-Gen Web Platform & Chrome Preview Matrix")}</span>
+            <span>{pick("최신 브라우저 · Chrome Preview 웹 플랫폼 10종 매트릭스", "10 Next-Gen Web Platform & Chrome Preview Matrix")}</span>
           </div>
           <span className="font-mono text-xs text-fg-3 tabular-nums">{platformMatrix.totalProbes} APIs</span>
         </div>

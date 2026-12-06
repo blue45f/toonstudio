@@ -8,7 +8,7 @@
 import { getActiveI18nLocale, translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import { ArrowRight, Boxes, Brush, FilePlus2, Music2, Palette, Store, UserRoundPen } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
@@ -213,10 +213,10 @@ function PageHeader({
       ) : null}
       <div className="relative flex min-w-0 flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0 max-w-3xl">
-          <h1 className="break-words text-pretty font-display text-[clamp(2rem,6vw,4.2rem)] font-bold leading-[1] tracking-[-0.05em] text-fg">
+          <h1 className="break-words text-pretty font-display text-[clamp(1.75rem,4vw,2.75rem)] font-bold leading-[1.1] tracking-[-0.03em] text-fg [word-break:keep-all]">
             {title}
           </h1>
-          <p className="mt-4 max-w-2xl break-words text-sm leading-7 text-fg-2 sm:text-base">{description}</p>
+          <p className="mt-3 max-w-2xl break-words text-sm leading-7 text-fg-2 [word-break:keep-all] sm:text-base">{description}</p>
         </div>
         <div className="flex w-full min-w-0 flex-wrap gap-2 lg:w-auto lg:shrink-0 lg:justify-end">
           {action ?? (
@@ -235,14 +235,41 @@ function PageHeader({
 export function StudioImportPage({ children }: { readonly children: ReactNode }) {
   useBilingualI18nRevision();
   useDocumentTitle(bi("파일 가져오기", "Import files"));
+  const intakeHostRef = useRef<HTMLDivElement>(null);
+  const [importStage, setImportStage] = useState<"choose" | "analyze" | "confirm">("choose");
+
+  useEffect(() => {
+    const host = intakeHostRef.current;
+    if (!host) return;
+    const syncStage = () => {
+      const reviewCard = host.querySelector("article");
+      if (!reviewCard) {
+        setImportStage("choose");
+        return;
+      }
+      const actionButton = reviewCard.querySelector("button");
+      const canConfirm = actionButton instanceof HTMLButtonElement && !actionButton.disabled;
+      setImportStage(canConfirm ? "confirm" : "analyze");
+    };
+    syncStage();
+    const observer = new MutationObserver(syncStage);
+    observer.observe(host, { childList: true, subtree: true, attributes: true, attributeFilter: ["disabled"] });
+    return () => observer.disconnect();
+  }, []);
+
+  const chooseState: StudioTaskFlowStep["state"] = importStage === "choose" ? "current" : "complete";
+  const analyzeState: StudioTaskFlowStep["state"] =
+    importStage === "choose" ? "upcoming" : importStage === "analyze" ? "current" : "complete";
+  const confirmState: StudioTaskFlowStep["state"] = importStage === "confirm" ? "current" : "upcoming";
+
   const steps: readonly StudioTaskFlowStep[] = bi([
-      { id: "choose", label: "파일 선택", description: "원본은 변경하지 않음", state: "current" },
-      { id: "analyze", label: "호환성 분석", description: "보존·변환·래스터화 구분", state: "upcoming" },
-      { id: "confirm", label: "가져오기 확인", description: "손실 항목 확인 후 적용", state: "upcoming" },
+      { id: "choose", label: "파일 선택", description: "원본은 변경하지 않음", state: chooseState },
+      { id: "analyze", label: "호환성 분석", description: "보존·변환·래스터화 구분", state: analyzeState },
+      { id: "confirm", label: "가져오기 확인", description: "손실 항목 확인 후 적용", state: confirmState },
     ], [
-      { id: "choose", label: "Choose files", description: "Originals remain unchanged", state: "current" },
-      { id: "analyze", label: "Analyze compatibility", description: "Preserved, converted or rasterized", state: "upcoming" },
-      { id: "confirm", label: "Confirm import", description: "Apply after reviewing losses", state: "upcoming" },
+      { id: "choose", label: "Choose files", description: "Originals remain unchanged", state: chooseState },
+      { id: "analyze", label: "Analyze compatibility", description: "Preserved, converted or rasterized", state: analyzeState },
+      { id: "confirm", label: "Confirm import", description: "Apply after reviewing losses", state: confirmState },
     ]);
 
   return (
@@ -268,7 +295,9 @@ export function StudioImportPage({ children }: { readonly children: ReactNode })
           {bi("파일 가져오기", "Import files")}
         </h1>
       </header>
-      {children}
+      <div ref={intakeHostRef} data-studio-import-stage={importStage}>
+        {children}
+      </div>
       <div className="mt-5 grid min-w-0 gap-3 md:grid-cols-3">
         {[
           {

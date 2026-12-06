@@ -12,12 +12,36 @@ type Phase = "working" | "done" | "error";
 
 /** 인증 토큰 원문은 포함하지 않고 완료 시각·상태·이동 경로만 기록한다. */
 
+const GENERIC_HTTP_ERROR_PHRASES = new Set([
+  "Bad Request",
+  "Unauthorized",
+  "Forbidden",
+  "Not Found",
+  "Too Many Requests",
+  "Internal Server Error",
+  "Service Unavailable",
+  "Request could not be completed",
+]);
+
 function readError(payload: unknown, fallback: string): string {
   if (typeof payload !== "object" || payload === null || Array.isArray(payload)) {
     return fallback;
   }
-  const error = (payload as { error?: unknown }).error;
-  return typeof error === "string" && error.trim() ? error : fallback;
+  const { message, error } = payload as { message?: unknown; error?: unknown };
+  if (typeof message === "string" && message.trim() && !GENERIC_HTTP_ERROR_PHRASES.has(message.trim())) {
+    return message.trim();
+  }
+  if (Array.isArray(message)) {
+    const joined = message
+      .filter((item): item is string => typeof item === "string" && item.trim().length > 0)
+      .map((item) => item.trim())
+      .join(" ");
+    if (joined) return joined;
+  }
+  if (typeof error === "string" && error.trim() && !GENERIC_HTTP_ERROR_PHRASES.has(error.trim())) {
+    return error.trim();
+  }
+  return fallback;
 }
 
 export function VerifyEmailPage() {

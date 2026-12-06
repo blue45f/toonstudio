@@ -333,7 +333,7 @@ export function StudioPromoPage() {
             <Link href="/promo-library" className="promo-back min-h-11 min-w-11 rounded-lg px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{bt("홍보 영상 자료실 (204편)", "Promo video library (204 clips)")} →</Link>
             <Link href="/cuts/studio" className="promo-back min-h-11 min-w-11 rounded-lg px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{bt("숏폼 컷츠 만들기", "Create a Cuts clip")} →</Link>
             <Link href="/studio/motion-webtoon" className="promo-back min-h-11 min-w-11 rounded-lg px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{bt("모션 웹툰 스튜디오", "Motion webtoon studio")} →</Link>
-            <Link href="/studio" className="promo-back min-h-11 min-w-11 rounded-lg px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{bt("ArtCraft v0.41.0 AI 영상·스플랫·스위트", "ArtCraft v0.41.0 AI Video & Splat Suite")} →</Link>
+            <Link href="/studio" className="promo-back min-h-11 min-w-11 rounded-lg px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{bt("내 작업실", "My studio")} →</Link>
           </nav>
         </div>
         <span className="promo-badge">{bt("10 / 15 / 30 / 60초", "10 / 15 / 30 / 60 s")}</span>
@@ -353,26 +353,26 @@ export function StudioPromoPage() {
       </div>
       <section
         data-testid="studio-promo-rea-hook-director-bar"
-        aria-label={bt("REA 웹툰 예고편 3초 바이럴 훅 보존율 및 멀티포맷 디렉터", "REA webtoon trailer 3-second viral hook retention & multi-format director")}
+        aria-label={bt("웹툰 예고편 첫 3초 오프닝 훅 연출 프리셋", "Webtoon trailer 3-second opening hook presets")}
         className="my-3 rounded-2xl border border-line bg-card/90 p-3.5 text-xs"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <strong className="font-extrabold text-accent">
-            {bt("OPUSCLIP · RUNWAY GEN-3 · SORA · VEO 2 · TYPECAST 3초 바이럴 훅 보존율 & 트레일러 디렉터", "OPUSCLIP · RUNWAY GEN-3 · SORA · VEO 2 · TYPECAST 3s Viral Hook & Trailer Director")}
+            {bt("첫 3초 오프닝 훅 연출 프리셋", "First 3-second opening hook presets")}
           </strong>
-          <span data-testid="studio-promo-rea-retention-badge" className="rounded-full bg-accent/15 px-2.5 py-0.5 font-mono text-xs font-bold text-accent">
+          <span data-testid="studio-promo-rea-retention-badge" className="rounded-full bg-accent-soft px-2.5 py-0.5 font-mono text-xs font-bold text-accent">
             {bt(
-              `비율 ${project.ratio} · ${project.seconds}초 · ${project.panels.length}/${maxPanels}컷 · 예상 3초 유지율 ${hookArchetype === "cliffhanger-0to3s" ? "88.4%" : hookArchetype === "action-beat-drop" ? "86.1%" : "83.7%"}`,
-              `Ratio ${project.ratio} · ${project.seconds}s · ${project.panels.length}/${maxPanels} cuts · Est. 3s retention ${hookArchetype === "cliffhanger-0to3s" ? "88.4%" : hookArchetype === "action-beat-drop" ? "86.1%" : "83.7%"}`,
+              `비율 ${project.ratio} · ${project.seconds}초 · ${project.panels.length}/${maxPanels}컷 · 권장 오프닝 기준 ${hookArchetype === "cliffhanger-0to3s" ? "88.4%" : hookArchetype === "action-beat-drop" ? "86.1%" : "83.7%"}`,
+              `Ratio ${project.ratio} · ${project.seconds}s · ${project.panels.length}/${maxPanels} cuts · Target 3s hold ${hookArchetype === "cliffhanger-0to3s" ? "88.4%" : hookArchetype === "action-beat-drop" ? "86.1%" : "83.7%"}`,
             )}
           </span>
         </div>
         <div className="mt-2.5 grid grid-cols-1 gap-2 sm:flex sm:flex-wrap" role="group" aria-label={bt("예고편 첫 3초 훅 아키타입", "Trailer first 3-second hook archetype")}>
           {([
-            { id: "cliffhanger-0to3s", ko: "① 클리프행어 결말 선공개 훅 (0~3초 반전)", en: "1. Cliffhanger Cold-Open Hook (0–3s)" },
-            { id: "worldview-lore-reveal", ko: "② 세계관·로어 시네마틱 타이틀 훅", en: "2. Worldbuilding Cinematic Title Hook" },
-            { id: "character-voice-tease", ko: "③ 주인공 결정적 대사·AI 성우 독백 훅", en: "3. Character Voiceover Monologue Hook" },
-            { id: "action-beat-drop", ko: "④ BGM 비트 드롭 & 0.6초 고속 컷 전환", en: "4. Beat-Drop & 0.6s Rapid Cut Montage" },
+            { id: "cliffhanger-0to3s", ko: "① 클리프행어 결말 선공개 (0~3초 반전)", en: "1. Cliffhanger cold-open (0–3s)" },
+            { id: "worldview-lore-reveal", ko: "② 세계관·배경 시네마틱 타이틀", en: "2. Worldbuilding cinematic title" },
+            { id: "character-voice-tease", ko: "③ 캐릭터 핵심 대사·내레이션 오프닝", en: "3. Character voiceover opening" },
+            { id: "action-beat-drop", ko: "④ BGM 비트 드롭 & 0.6초 빠른 컷 전환", en: "4. Beat-drop & 0.6s rapid cuts" },
           ] as const).map((hook) => (
             <button
               key={hook.id}
@@ -380,7 +380,7 @@ export function StudioPromoPage() {
               aria-pressed={hookArchetype === hook.id}
               data-testid={`studio-promo-rea-hook-${hook.id}`}
               onClick={() => { setHookArchetype(hook.id); syncPromoUrl({ hook: hook.id }); }}
-              className={`inline-flex min-h-11 min-w-11 items-center justify-start rounded-xl border px-3.5 py-2 text-left text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:justify-center sm:text-center ${hookArchetype === hook.id ? "border-accent bg-accent/15 font-bold text-accent" : "border-line bg-panel text-fg-2 hover:border-accent/50"}`}
+              className={`inline-flex min-h-11 min-w-11 items-center justify-start rounded-xl border px-3.5 py-2 text-left text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:justify-center sm:text-center ${hookArchetype === hook.id ? "border-accent bg-accent-soft font-bold text-fg" : "border-line bg-panel text-fg-2 hover:border-accent/50 hover:text-fg"}`}
             >
               {bt(hook.ko, hook.en)}
             </button>
@@ -388,12 +388,12 @@ export function StudioPromoPage() {
         </div>
         <p data-testid="studio-promo-rea-hook-status" className="mt-2 rounded-xl border border-line bg-panel/70 px-3 py-2 text-xs leading-relaxed text-fg-2">
           {hookArchetype === "cliffhanger-0to3s"
-            ? bt("OpusClip, TikTok 쇼츠 상위 1% 공식: 가장 긴장감 높은 하이라이트 컷을 1번 장면(0.0~1.8초)에 놓고, 질문을 던지는 자막으로 본편 유입을 늘려요.", "OpusClip/TikTok top-1% formula: places the highest-tension climax cut at 0.0–1.8s with a question hook caption to maximize episode click-through.")
+            ? bt("긴장감이 가장 높은 하이라이트 컷을 1번 장면(0.0~1.8초)에 배치하고, 궁금증을 남기는 짧은 자막으로 본편 진입을 유도해요.", "Places the highest-tension highlight cut at 0.0–1.8s with a concise question caption to draw viewers into the episode.")
             : hookArchetype === "worldview-lore-reveal"
-              ? bt("Runway Gen-3·Veo 2 예고편 공식: 광각 3D 배경 컷에서 캐릭터 클로즈업으로 2.5D 줌인하며 세계관 핵심 설정 한 줄을 타이틀로 각인해요.", "Runway Gen-3/Veo 2 trailer formula: 2.5D zoom from wide 3D environment to character close-up with a bold lore tagline.")
+              ? bt("넓은 배경 컷에서 주인공 클로즈업으로 천천히 줌인하며 세계관 핵심 한 줄을 타이틀로 각인해요.", "Uses a smooth 2.5D zoom from wide environment to character close-up with a clear worldbuilding tagline.")
               : hookArchetype === "character-voice-tease"
-                ? bt("타입캐스트, 수퍼톤, ElevenLabs 공식: 첫 0.3초 무음 후 캐릭터 명대사 내레이션과 단어별 노래방(Karaoke) 자막을 동기화해 몰입도를 끌어올려요.", "Typecast/Supertone/ElevenLabs formula: 0.3s breath pause followed by iconic character voiceover synced with word-level karaoke captions.")
-                : bt("CapCut·Vrew 릴스 공식: 120BPM 이상 펄스/서스펜스 BGM 비트에 맞춰 컷당 0.6~0.9초 하드 컷 전환으로 도파민 몰입을 유도해요.", "CapCut/Vrew Reels formula: 0.6–0.9s hard cuts synced to 120+ BPM pulse/suspense beats for high-energy pacing.")}
+                ? bt("첫 0.3초 여운 뒤에 캐릭터 대표 대사 내레이션과 단어별 자막을 동기화해 몰입감을 높여요.", "Starts with a 0.3s beat followed by a signature character line synced with word-level captions.")
+                : bt("120BPM 이상 빠른 BGM 리듬에 맞춰 컷당 0.6~0.9초 하드 컷 전환으로 속도감 있는 예고편을 구성해요.", "Syncs 0.6–0.9s hard cuts to fast 120+ BPM rhythm for high-energy trailer pacing.")}
         </p>
       </section>
       <PromoStepNav steps={steps} panelCount={project.panels.length} />

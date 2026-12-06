@@ -10,7 +10,15 @@ export async function assertPublicDashboardHeader(page) {
   await expect(header.locator('.site-header__create')).toHaveAttribute("href", "/create");
   // 화면 연출은 머리글 버튼 대신 전체 메뉴의 실제 설정 진입점에서 제공한다.
   await expect(header.locator(".site-header__appearance")).toHaveCount(0);
-  const trigger = header.getByRole("button", { name: /^전체 메뉴/u });
+  // 1180px 미만에서 하단 탭(nav[data-site-product].site-bottom-tabs)이 보이면 헤더 ☰ 중복 입구를 숨기고
+  // 탭의 '더보기'([data-mobile-tab="all-menu"])가 전체 메뉴 시트의 단일 입구가 된다(mobile-first-shell.css).
+  const usesBottomTabsTrigger = page.viewportSize().width < 1180 && (await page.locator("nav.site-bottom-tabs").count()) > 0;
+  const trigger = usesBottomTabsTrigger
+    ? page.locator('nav.site-bottom-tabs button[data-mobile-tab="all-menu"]')
+    : header.getByRole("button", { name: /^전체 메뉴/u });
+  if (usesBottomTabsTrigger) {
+    await expect(header.locator('[data-site-mobile-menu-trigger]')).toBeHidden();
+  }
   await expect(trigger).toHaveCount(1);
   await expect(trigger).toBeVisible();
   await expect(trigger).toHaveAttribute("aria-expanded", "false");

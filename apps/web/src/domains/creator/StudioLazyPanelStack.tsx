@@ -1,14 +1,7 @@
 import type { StudioLocalVrmCutHostScope } from "./studio-cuttoon-editor/runtime/studio-local-vrm-cut-scope";
 import { X } from "lucide-react";
-import {
-  Suspense,
-  memo,
-  useContext,
-  type Dispatch,
-  type RefObject,
-  type SetStateAction,
-} from "react";
-
+import { Suspense, memo, useContext, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from "react";
+import { StudioSurfaceErrorBoundary } from "./StudioSurfaceErrorBoundary";
 import { createEmptyStudioAiProvenanceDocument } from "./ai/studio-ai-provenance";
 import { selectWheelColors } from "./studio-color-wheel";
 import { frozenStatus5Text } from "./status-i18n/studio-frozen5-status-i18n";
@@ -116,6 +109,10 @@ import type {
   WorkDetail,
   WorkRevisionSummary,
 } from "@/platform/creator-client";
+
+const guardPanel = (surfaceLabel: string, resetKey: unknown, onExit: () => void, node: ReactNode) => (
+  <StudioSurfaceErrorBoundary surfaceLabel={surfaceLabel} resetKey={resetKey} onExit={onExit}>{node}</StudioSurfaceErrorBoundary>
+);
 
 interface StudioLazyContinuityScene {
   id: string;
@@ -734,8 +731,7 @@ export const StudioLazyPanelStack = memo(function StudioLazyPanelStack({
         title={title}
       />
 
-      <Suspense fallback={null}>
-        {commentsPanelMounted ? (
+      {commentsPanelMounted ? guardPanel("댓글 패널", `${commentsOpen}:${workId ?? ""}`, () => setCommentsOpen(false), <Suspense fallback={null}>
           <StudioCommentsPanelSession
             activeCommentAnchor={activeCommentAnchor}
             collaborationDocumentLocked={collaborationDocumentLocked}
@@ -760,11 +756,9 @@ export const StudioLazyPanelStack = memo(function StudioLazyPanelStack({
             studioTeamUnreadCommentIdSet={studioTeamUnreadCommentIdSet}
             workId={workId}
           />
-        ) : null}
-      </Suspense>
+      </Suspense>) : null}
 
-      <Suspense fallback={null}>
-        {teamPanelOpen ? (
+      {teamPanelOpen ? guardPanel("함께 작업", `${teamPanelOpen}:${teamWorkId ?? ""}`, () => setTeamPanelOpen(false), <Suspense fallback={null}>
           <StudioTeamPanel
             key={studioAuthUserId ?? "guest"}
             open
@@ -781,11 +775,9 @@ export const StudioLazyPanelStack = memo(function StudioLazyPanelStack({
             workId={teamWorkId}
             loggedIn={loggedIn}
           />
-        ) : null}
-      </Suspense>
+      </Suspense>) : null}
 
-      <Suspense fallback={null}>
-        {continuityOpen ? (
+      {continuityOpen ? guardPanel("연속성 점검", continuityOpen, () => setContinuityOpen(false), <Suspense fallback={null}>
           <StudioContinuityPanel
             open
             onClose={() => setContinuityOpen(false)}
@@ -825,8 +817,7 @@ export const StudioLazyPanelStack = memo(function StudioLazyPanelStack({
               setPublishPreflightOpen(true);
             }}
           />
-        ) : null}
-      </Suspense>
+      </Suspense>) : null}
 
       <StudioScrollScenarioPreviewPanelStack
         aiSettings={aiSettings}
@@ -859,18 +850,15 @@ export const StudioLazyPanelStack = memo(function StudioLazyPanelStack({
         textAiConfigured={textAiConfigured}
       />
 
-      <Suspense fallback={null}>
-        {productionInsightsOpen && productionInsightsResult ? (
+      {productionInsightsOpen && productionInsightsResult ? guardPanel("제작 인사이트", productionInsightsOpen, () => setProductionInsightsOpen(false), <Suspense fallback={null}>
           <StudioProductionInsightsPanel
             open
             onClose={() => setProductionInsightsOpen(false)}
             insights={productionInsightsResult}
           />
-        ) : null}
-      </Suspense>
+      </Suspense>) : null}
 
-      <Suspense fallback={null}>
-        {publicationOperationsOpen ? (
+      {publicationOperationsOpen ? guardPanel("게시 운영", publicationOperationsOpen, () => setPublicationOperationsOpen(false), <Suspense fallback={null}>
           <StudioPublicationOperationsPanel
             open
             onClose={() => setPublicationOperationsOpen(false)}
@@ -890,11 +878,9 @@ export const StudioLazyPanelStack = memo(function StudioLazyPanelStack({
               }
             }}
           />
-        ) : null}
-      </Suspense>
+      </Suspense>) : null}
 
-      <Suspense fallback={null}>
-        {publishPreflightOpen && publishPreflightResult ? (
+      {publishPreflightOpen && publishPreflightResult ? guardPanel("게시 사전검사", publishPreflightOpen, () => setPublishPreflightOpen(false), <Suspense fallback={null}>
           <StudioPublishPreflightPanel
             open
             onClose={() => setPublishPreflightOpen(false)}
@@ -930,10 +916,8 @@ export const StudioLazyPanelStack = memo(function StudioLazyPanelStack({
             result={publishPreflightResult}
             onDownloadReport={downloadPublishPreflightReport}
           />
-        ) : null}
-      </Suspense>
-      <Suspense fallback={null}>
-        {publishPackageOpen && publishPackagePlan ? (
+      </Suspense>) : null}
+      {publishPackageOpen && publishPackagePlan ? guardPanel("출고 패키지", publishPackageOpen, () => setPublishPackageOpen(false), <Suspense fallback={null}>
           <StudioPublishPackagePanel
             open
             onClose={() => setPublishPackageOpen(false)}
@@ -956,10 +940,8 @@ export const StudioLazyPanelStack = memo(function StudioLazyPanelStack({
             exportProgress={publishPackageExportProgress}
             exportStatus={publishPackageExportStatus}
           />
-        ) : null}
-      </Suspense>
-      <Suspense fallback={null}>
-        {aiProvenanceOpen ? (
+      </Suspense>) : null}
+      {aiProvenanceOpen ? guardPanel("AI 제작 이력", aiProvenanceOpen, () => setAiProvenanceOpen(false), <Suspense fallback={null}>
           <StudioAiProvenancePanel
             open
             onClose={() => setAiProvenanceOpen(false)}
@@ -972,10 +954,8 @@ export const StudioLazyPanelStack = memo(function StudioLazyPanelStack({
               }
             }}
           />
-        ) : null}
-      </Suspense>
-      <Suspense fallback={null}>
-        {writerRoomOpen ? (
+      </Suspense>) : null}
+      {writerRoomOpen ? guardPanel("작가실", writerRoomOpen, () => setWriterRoomOpen(false), <Suspense fallback={null}>
           <StudioWriterRoomPanel
             open
             onClose={() => setWriterRoomOpen(false)}
@@ -1018,11 +998,9 @@ export const StudioLazyPanelStack = memo(function StudioLazyPanelStack({
             } : undefined}
             onApplyCanvasPlan={applyWriterRoomCanvasPlan}
           />
-        ) : null}
-      </Suspense>
+      </Suspense>) : null}
 
-      <Suspense fallback={null}>
-        {characterBibleOpen ? (
+      {characterBibleOpen ? guardPanel("캐릭터 바이블", characterBibleOpen, () => setCharacterBibleOpen(false), <Suspense fallback={null}>
           <StudioCharacterBiblePanel
             open
             onClose={() => setCharacterBibleOpen(false)}
@@ -1034,11 +1012,9 @@ export const StudioLazyPanelStack = memo(function StudioLazyPanelStack({
               }
             }}
           />
-        ) : null}
-      </Suspense>
+      </Suspense>) : null}
 
-      <Suspense fallback={null}>
-        {autoActionsOpen ? (
+      {autoActionsOpen ? guardPanel("자동 액션", autoActionsOpen, () => { if (!autoActionBusy) setAutoActionsOpen(false); }, <Suspense fallback={null}>
           <StudioAutoActionsPanel
             open
             actionSet={autoActionSet}
@@ -1071,11 +1047,9 @@ export const StudioLazyPanelStack = memo(function StudioLazyPanelStack({
             onExecute={() => void executeAutoAction()}
             onCancel={cancelAutoAction}
           />
-        ) : null}
-      </Suspense>
+      </Suspense>) : null}
 
-      <Suspense fallback={null}>
-        {checkpointPanelOpen ? (
+      {checkpointPanelOpen ? guardPanel("체크포인트·버전 기록", checkpointPanelOpen, () => setCheckpointPanelOpen(false), <Suspense fallback={null}>
           <StudioCheckpointPanel
             open
             onClose={() => setCheckpointPanelOpen(false)}
@@ -1106,24 +1080,23 @@ export const StudioLazyPanelStack = memo(function StudioLazyPanelStack({
               );
             }}
           />
-        ) : null}
-      </Suspense>
+      </Suspense>) : null}
 
-      {fxPanelOpen && loadedWork ? (
+      {fxPanelOpen && loadedWork ? guardPanel("애니메이션 연출", fxPanelOpen, () => setFxPanelOpen(false), (
         <div
           aria-modal="true"
           role="dialog"
-          className="fixed inset-0 z-[80] grid place-items-center bg-[oklch(0.08_0.01_70/0.72)] p-3 backdrop-blur-sm"
+          className="fixed inset-0 z-[80] grid place-items-center bg-scrim/85 p-3"
           style={{ paddingTop: "max(0.75rem, env(safe-area-inset-top))", paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
         >
-          <div className="flex max-h-full w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-[0_24px_80px_oklch(0.05_0.01_70/0.55)]">
+          <div className="flex max-h-full w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-2xl">
             <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 py-3">
               <h2 className="text-sm font-bold text-fg">애니메이션 연출</h2>
               <button
                 type="button"
                 aria-label="닫기"
                 title="닫기"
-                className="grid size-8 place-items-center rounded-lg border border-line bg-card text-fg-3 transition-colors hover:bg-accent-soft hover:text-accent"
+                className="grid size-11 place-items-center rounded-lg border border-line bg-card text-fg-3 transition-colors hover:bg-accent-soft hover:text-accent"
                 onClick={() => setFxPanelOpen(false)}
               >
                 <X size={15} aria-hidden />
@@ -1155,10 +1128,9 @@ export const StudioLazyPanelStack = memo(function StudioLazyPanelStack({
             </div>
           </div>
         </div>
-      ) : null}
+      )) : null}
 
-      <Suspense fallback={<StudioReferencePanelLoadingFallback />}>
-        {referencePanelOpen ? (
+      {referencePanelOpen ? guardPanel("레퍼런스 보드", referencePanelOpen, () => setReferencePanelOpen(false), <Suspense fallback={<StudioReferencePanelLoadingFallback />}>
           <StudioReferencePanel
             open
             document={referenceBoard}
@@ -1171,11 +1143,9 @@ export const StudioLazyPanelStack = memo(function StudioLazyPanelStack({
             }}
             onClose={() => setReferencePanelOpen(false)}
           />
-        ) : null}
-      </Suspense>
+      </Suspense>) : null}
 
-      <Suspense fallback={null}>
-        {colorWheelOpen ? (
+      {colorWheelOpen ? guardPanel("색상환", colorWheelOpen, () => setColorWheelOpen(false), <Suspense fallback={null}>
           <StudioColorWheelOverlay
             open={colorWheelOpen}
             center={colorWheelCenter}
@@ -1186,8 +1156,7 @@ export const StudioLazyPanelStack = memo(function StudioLazyPanelStack({
             }}
             onClose={() => setColorWheelOpen(false)}
           />
-        ) : null}
-      </Suspense>
+      </Suspense>) : null}
     </>
   );
 });

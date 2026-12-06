@@ -1,4 +1,4 @@
-import { BriefcaseBusiness, GraduationCap, LibraryBig, Sparkles } from "lucide-react";
+import { BriefcaseBusiness, GraduationCap, Heart, LibraryBig } from "lucide-react";
 import { NavLink } from "react-router-dom";
 
 import { cn } from "@/shared/lib/utils";
@@ -27,7 +27,7 @@ const NAV_ITEMS = [
     to: "/ecosystem/fandom",
     label: "팬덤 · 코스프레",
     description: "코스프레·행사·팬 창작",
-    icon: Sparkles,
+    icon: Heart,
     art: "character-pink",
   },
   {
@@ -53,10 +53,10 @@ export function CreatorEcosystemLayout({
     <div className="creator-ecosystem-illustrated mx-auto w-full max-w-7xl space-y-5 px-4 py-5 text-fg sm:px-6 sm:py-8">
       <header className="ecosystem-masthead overflow-hidden rounded-3xl border border-line bg-panel p-4 sm:p-6">
         <p className="eyebrow text-accent">TOONSTUDIO CREATOR ECOSYSTEM</p>
-        <h1 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1>
+        <h1 className="mt-3 break-keep text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1>
         <details className="mt-3">
           <summary className="min-h-11 cursor-pointer py-2 text-sm font-bold text-fg-2">{bt("화면 안내", "About this screen")}</summary>
-          <p className="max-w-3xl text-sm leading-7 text-fg-2">{intro}</p>
+          <p className="max-w-3xl break-keep text-sm leading-7 text-fg-2">{intro}</p>
         </details>
       </header>
       {children}
@@ -77,11 +77,11 @@ export function CreatorEcosystemLayout({
                 : "border-line bg-panel hover:border-accent/50 hover:bg-raised",
             )}
           >
-            <img className="ecosystem-navigation-art" src={`/brand/illustrated-20260928/${art}.webp`} alt="" aria-hidden="true" width={120} height={140} loading="lazy" />
+            <img className="ecosystem-navigation-art" src={`/brand/illustrated-20260928/${art}.webp`} alt="" aria-hidden="true" width={120} height={140} loading="lazy" onError={(event) => { event.currentTarget.style.display = "none"; }} />
             <span className="ecosystem-navigation-copy">
               <Icon size={18} aria-hidden="true" />
-              <span className="mt-2 block text-sm font-bold">{label}</span>
-              <span className="mt-1 block text-xs leading-5 text-fg-3">{description}</span>
+              <span className="mt-2 block break-keep text-sm font-bold">{label}</span>
+              <span className="mt-1 block break-keep text-xs leading-5 text-fg-3">{description}</span>
             </span>
           </NavLink>
         ))}

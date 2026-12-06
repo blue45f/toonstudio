@@ -54,8 +54,9 @@ describe("CutsStudioPage 회차 선택 우선 배치 및 고급 모션·오디�
     expect(promotionFpsBtn.getAttribute("aria-pressed")).toBe("false");
 
     const status = screen.getByTestId("cuts-studio-rea-engine-status");
-    expect(status.textContent).toContain("gsap-parallax-25d");
-    expect(status.textContent).toContain("60fps-webgpu");
+    expect(status.textContent).toContain("깊이감 스크롤 연출");
+    expect(status.textContent).toContain("60fps 부드러운 재생");
+    expect(status.textContent).not.toMatch(/gsap-|rive-|elevenlabs-|webgpu/iu);
     expect(advancedDetails.textContent).not.toMatch(/TOON BOOM|CAPCUT|KLING/iu);
 
     fireEvent.click(riveEngineBtn);
@@ -65,8 +66,8 @@ describe("CutsStudioPage 회차 선택 우선 배치 및 고급 모션·오디�
     expect(riveEngineBtn.getAttribute("aria-pressed")).toBe("true");
     expect(defaultFpsBtn.getAttribute("aria-pressed")).toBe("false");
     expect(promotionFpsBtn.getAttribute("aria-pressed")).toBe("true");
-    expect(status.textContent).toContain("rive-spine-state-rig");
-    expect(status.textContent).toContain("120fps-promotion");
+    expect(status.textContent).toContain("캐릭터 관절 모션");
+    expect(status.textContent).toContain("120fps 고주사율");
   });
 
   it("영문 모드(en)에서 렌더 엔진 컨트롤러가 한글 없이 표시된다", () => {

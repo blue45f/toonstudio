@@ -109,7 +109,7 @@ import { cn } from "@/shared/lib/utils";
 export { StudioMannequinBodySection, StudioMannequinCameraSection, StudioMannequinJointSection, StudioMannequinPoseSection };
 export type { StudioMannequinCaptureResult } from "./studio-mannequin-scene";
 
-export type StudioMannequinApplyBody = (patch: Partial<StudioMannequinBodyParams>, presetId?: StudioAsset3dMannequinPosePresetId) => Promise<boolean>;
+export type StudioMannequinApplyBody = (patch: Partial<StudioMannequinBodyParams>, presetId?: StudioAsset3dMannequinPosePresetId | (string & {})) => Promise<boolean>;
 
 export interface StudioMannequinPoserPanelProps {
   readonly applyBodyRef?: Ref<StudioMannequinApplyBody>;
@@ -216,7 +216,6 @@ export function StudioMannequinPoserPanel({
   const [handTracking, setHandTracking] = useState(false);
   const [handTrackingLoading, setHandTrackingLoading] = useState(false);
   const [handTrackingError, setHandTrackingError] = useState<string | null>(null);
-  const [facialTracking, setFacialTracking] = useState(true);
 
   const webcamVideoRef = useRef<HTMLVideoElement | null>(null);
   const webcamStreamRef = useRef<MediaStream | null>(null);
@@ -1027,11 +1026,17 @@ export function StudioMannequinPoserPanel({
     morphBaseParamsRef.current = next;
     commitParams(next);
     if (presetId) {
-      setLastPosePresetId(null);
-      commitPoseWithHistory(resolveStudioMannequinWorkbenchPose(presetId, next, poseRef.current), presetId === "contrapposto" ? { contrapposto: "left" } : {});
+      const libraryPreset = STUDIO_MANNEQUIN_POSE_PRESETS.find((entry) => entry.id === presetId);
+      const webtoonPreset = libraryPreset ? null : getWebtoonPosePresetById(presetId);
+      if (libraryPreset) applyPosePreset(presetId);
+      else if (webtoonPreset) applyWebtoonPosePreset(presetId);
+      else {
+        try { setLastPosePresetId(null); commitPoseWithHistory(resolveStudioMannequinWorkbenchPose(presetId as StudioAsset3dMannequinPosePresetId, next, poseRef.current), presetId === "contrapposto" ? { contrapposto: "left" } : {}); }
+        catch { return false; }
+      }
     }
     return persistState();
-  }, [commitParams, commitPoseWithHistory, persistState]);
+  }, [applyPosePreset, applyWebtoonPosePreset, commitParams, commitPoseWithHistory, persistState]);
 
   const starterPresetAppliedRef = useRef(false);
   useEffect(() => {
@@ -1774,8 +1779,6 @@ export function StudioMannequinPoserPanel({
                     onToggleHandTracking={handleToggleHandTracking}
                     handTrackingLoading={handTrackingLoading}
                     handTrackingError={handTrackingError}
-                    facialTracking={facialTracking}
-                    onToggleFacialTracking={() => setFacialTracking((prev) => !prev)}
                   />
                   <div className="mt-3 border-t border-line/60 pt-3">
                     <StudioCompositionGenerationBriefPanel

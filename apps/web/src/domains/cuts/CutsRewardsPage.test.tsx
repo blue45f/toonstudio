@@ -35,7 +35,9 @@ describe("CutsRewardsPage", () => {
     expect(screen.getByTestId("cuts-rewards-rea-rpm-simulator")).toBeTruthy();
     fireEvent.click(screen.getByTestId("cuts-rewards-rea-model-tiktok-creator-rewards"));
     fireEvent.click(screen.getByTestId("cuts-rewards-rea-tier-loop-100"));
-    expect(screen.getByTestId("cuts-rewards-rea-rpm-status").textContent).toContain("TikTok Creator Rewards");
+    expect(screen.getByTestId("cuts-rewards-rea-rpm-status").textContent).toContain("60초+ 장편 클립 고보존율 가중 정산");
+    expect(screen.getByTestId("cuts-rewards-rea-rpm-status").textContent).toContain("100% 반복 시청 ×1.60");
+    expect(screen.getByTestId("cuts-rewards-rea-rpm-simulator").textContent).not.toMatch(/TikTok|YouTube Shorts|Super Like|\bREA\b/iu);
     const summary = await screen.findByLabelText("정산 요약");
     expect(within(summary).getByText("예상 정산액")).toBeTruthy();
     expect(summary.textContent).toMatch(/[\d,]+원/);

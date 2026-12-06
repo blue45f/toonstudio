@@ -153,7 +153,7 @@ export function GameHelp({
             aria-label="닫기"
             onClick={close}
             tabIndex={-1}
-            className="absolute inset-0 cursor-default bg-scrim/70 backdrop-blur-sm"
+            className="absolute inset-0 cursor-default bg-scrim/75"
           />
           <div
             ref={dialogRef}

@@ -115,4 +115,23 @@ describe("PlayPage (GAP-R4-05 Round 5 filter chip touch target & group role acce
     fireEvent.click(resetBtn);
     expect(screen.getByTestId("play-filter-chip-all").getAttribute("aria-pressed")).toBe("true");
   });
+
+  it("초기 마운트 시 h1에 강제 포커스를 주지 않고, 검색어 지우기(X) 버튼으로 즉시 초기화할 수 있다", () => {
+    render(
+      <MemoryRouter initialEntries={["/play"]}>
+        <PlayPage />
+      </MemoryRouter>,
+    );
+
+    const heading = screen.getByRole("heading", { level: 1 });
+    expect(document.activeElement).not.toBe(heading);
+
+    const searchBox = screen.getByRole("searchbox") as HTMLInputElement;
+    expect(screen.queryByTestId("play-search-clear")).toBeNull();
+    fireEvent.change(searchBox, { target: { value: "퀴즈" } });
+    const clearBtn = screen.getByTestId("play-search-clear");
+    expect(clearBtn).toBeTruthy();
+    fireEvent.click(clearBtn);
+    expect(searchBox.value).toBe("");
+  });
 });

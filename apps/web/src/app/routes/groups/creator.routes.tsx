@@ -110,6 +110,10 @@ export const creatorRoutes = defineAppRoutes([
   // /studio/* 와일드카드보다 먼저 둔다.
   { id: "creator-studio-pdf-workbench", path: studioRoutePath("pdf-workbench"), element: <PdfWorkbenchPage /> },
 
+  // 가상 오피스·온보딩 직관 별칭: 404 대신 실제 가상 스튜디오·캐릭터 온보딩으로 안전 안내한다.
+  { id: "creator-studio-office-alias", path: "/studio/office", element: <Navigate to={studioRoutePath("personal-space")} replace /> },
+  { id: "creator-studio-onboarding-alias", path: "/studio/onboarding", element: <Navigate to="/onboarding/character" replace /> },
+
   // /studio/canvas and all scoped editor/production routes continue through the established router.
   { id: "creator-studio", path: "/studio/*", element: <StudioRouter /> },
 ]);

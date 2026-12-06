@@ -18,7 +18,6 @@ import React, { Suspense, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 
 import { Container } from "@/shared/components/section";
-import { SectionArt } from "@/shared/components/section-art";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -209,9 +208,9 @@ export function StudioCreatorSupportPage() {
         <section className="overflow-hidden rounded-3xl border border-line bg-card shadow-sm">
           <div className="grid gap-6 p-5 sm:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,.8fr)] lg:items-center">
             <div>
-              <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-accent"><HeartHandshake size={16} /> CREATOR SUPPORT</p>
-              <h1 className="mt-3 text-3xl font-bold tracking-tight text-fg sm:text-4xl">{bt("창작부터 계약 준비까지 지원 흐름을 한곳에", "Creator support from drafting to deal readiness")}</h1>
-              <p className="mt-3 max-w-3xl text-sm leading-7 text-fg-2">{bt("기능을 나열하는 도움말이 아니라 지금 하는 작업에 맞는 다음 화면, 환경 진단, 제작 지원, 인력 소싱, 판권 준비로 바로 연결해요.", "Instead of a feature list, jump from your current task to the right workspace, environment checks, production support, staffing or rights readiness.")}</p>
+              <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-accent"><HeartHandshake size={16} /> CREATOR SUPPORT</p>
+              <h1 className="mt-3 text-3xl font-bold tracking-tight text-fg [word-break:keep-all] sm:text-4xl">{bt("창작부터 계약 준비까지 지원 흐름을 한곳에", "Creator support from drafting to deal readiness")}</h1>
+              <p className="mt-3 max-w-3xl text-sm leading-7 text-fg-2 [word-break:keep-all]">{bt("기능을 나열하는 도움말이 아니라 지금 하는 작업에 맞는 다음 화면, 환경 진단, 제작 지원, 인력 소싱, 판권 준비로 바로 연결해요.", "Instead of a feature list, jump from your current task to the right workspace, environment checks, production support, staffing or rights readiness.")}</p>
               <div className="mt-5 flex flex-wrap gap-2">
                 <a href="#support-request" onClick={() => { if (brief.current) brief.current.open = true; }} className={buttonClass({ className: "min-h-11 gap-2" })}><Download size={16} aria-hidden="true" /> {bt("지원 브리프 작성", "Create a support brief")}</a>
                 <a href="#product-tour" onClick={() => { if (video.current) video.current.open = true; }} className={buttonClass({ variant: "quiet", className: "min-h-11 gap-2" })}><PlayCircle size={16} /> {bt("영상 가이드", "Video guide")}</a>
@@ -223,8 +222,7 @@ export function StudioCreatorSupportPage() {
               </div></details>
             </div>
             <div className="flex flex-col gap-4">
-              <SectionArt image="community" className="hidden aspect-[16/10] w-full rounded-3xl border border-line object-cover lg:block" />
-              <details className="rounded-3xl border border-accent/20 bg-accent-soft/15 p-5"><summary className="min-h-12 cursor-pointer py-3 text-sm font-semibold text-fg">{bt("화면별 도움 안내", "Help inside each workspace")}</summary>
+              <details className="rounded-2xl border border-accent/25 bg-accent-soft/20 p-5"><summary className="min-h-12 cursor-pointer py-3 text-sm font-semibold text-fg">{bt("화면별 도움 안내", "Help inside each workspace")}</summary>
                 <Headphones className="size-8 text-accent" />
                 <h2 className="mt-3 text-lg font-bold text-fg">{bt("페이지별 설명도 작업 흐름 안에서", "Contextual help inside every project section")}</h2>
                 <p className="mt-2 text-xs leading-6 text-fg-2">{bt("프로젝트의 Story, Production, Export 등 각 화면 하단에서 현재 화면을 음성으로 듣거나 제품 투어로 이동할 수 있어요. 자동 재생은 하지 않아요.", "Story, Production, Export and other project sections now offer optional voice guidance and a link to the product tour. Nothing auto-plays.")}</p>
@@ -266,7 +264,7 @@ export function StudioCreatorSupportPage() {
         </section>
 
         <details ref={video} className="mt-5 rounded-3xl border border-line bg-card p-5 shadow-sm sm:p-6"><summary className="min-h-12 cursor-pointer py-3 font-semibold text-fg">{bt("영상으로 제작 흐름 보기", "Watch the workflow guide")}</summary><section id="product-tour">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-accent">PRODUCT TOUR</p>
+          <p className="text-xs font-bold uppercase tracking-wide text-accent">PRODUCT TOUR</p>
           <h2 className="mt-2 text-2xl font-bold text-fg">{bt("영상으로 전체 제작 흐름 보기", "Watch the full production workflow")}</h2>
           <p className="mt-2 text-sm leading-6 text-fg-2">{bt("기존 Remotion 제품 투어 렌더를 재사용해요. 모바일에서는 전체 화면으로 열어 단계별 흐름을 확인할 수 있어요.", "Reuses the existing Remotion product-tour render. On mobile, open it full-screen to follow the workflow.")}</p>
           <video className="mt-4 aspect-video w-full rounded-2xl border border-line bg-panel object-contain" controls preload="metadata" poster="/brand/toonstudio-product-tour-poster.jpg">
@@ -277,7 +275,7 @@ export function StudioCreatorSupportPage() {
         </section></details>
 
         <details ref={brief} className="mt-5 rounded-3xl border border-line bg-card p-5 shadow-sm sm:p-6"><summary className="min-h-12 cursor-pointer py-3 font-semibold text-fg">{bt("지원 브리프 작성", "Create a support brief")}</summary><section id="support-request" className="scroll-mt-24" aria-labelledby="support-request-title">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-accent">SUPPORT BRIEF</p>
+          <p className="text-xs font-bold uppercase tracking-wide text-accent">SUPPORT BRIEF</p>
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
             <h2 id="support-request-title" tabIndex={-1} className="text-xl font-bold text-fg">{bt("지원 요청 브리프 만들기", "Create a support request brief")}</h2>
             <button

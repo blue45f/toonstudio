@@ -341,7 +341,7 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
       data-studio-bg3d-experience={experienceMode}
       hidden={!open}
       inert={!open ? true : undefined}
-      className="fixed inset-0 z-[80] max-lg:overflow-y-auto max-lg:overscroll-contain bg-[oklch(0.08_0.01_70/0.94)] p-2 text-fg sm:p-4"
+      className="fixed inset-0 z-[80] max-lg:overflow-y-auto max-lg:overscroll-contain bg-scrim/95 p-2 text-fg sm:p-4"
       role={open ? "dialog" : undefined}
       tabIndex={-1}
       style={{
@@ -351,7 +351,7 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
         paddingRight: "max(0.5rem, env(safe-area-inset-right))",
       }}
     >
-      <div className="mx-auto flex h-full max-h-full max-w-[1800px] flex-col max-lg:overflow-x-hidden max-lg:overflow-y-auto max-lg:overscroll-contain lg:overflow-hidden rounded-2xl border border-line bg-panel shadow-[0_24px_80px_oklch(0.05_0.01_70/0.55)]">
+      <div className="mx-auto flex h-full max-h-full max-w-[1800px] flex-col max-lg:overflow-x-hidden max-lg:overflow-y-auto max-lg:overscroll-contain lg:overflow-hidden rounded-2xl border border-line bg-panel shadow-2xl">
         <header
           data-bg3d-workspace-header="true"
           data-bg3d-header-layout="compact-two-row"

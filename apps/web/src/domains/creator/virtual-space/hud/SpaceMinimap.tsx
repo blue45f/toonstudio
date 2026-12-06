@@ -85,7 +85,7 @@ function minimapGates(manifest: StudioVirtualSpaceWorldManifest, bt: (ko: string
  * 지도를 누르면 그 지점으로 걷고, 큰 지도(full)에서는 구역 라벨 버튼으로 그 구역 입구까지 걷는다.
  */
 export const SpaceMinimap = memo(function SpaceMinimap({
-  manifest, self, people, currentRoomId, variant = "mini", expanded = true, onToggleExpanded, onOpenFull, onMoveTo,
+  manifest, self, people, currentRoomId, variant = "mini", expanded = true, hideFullButton = false, onToggleExpanded, onOpenFull, onMoveTo,
   onRequestWalk, onWalkAccepted, destination = null, onJumpTo, onJumpToPlace, highlightRoomIds = [],
 }: {
   readonly manifest: StudioVirtualSpaceWorldManifest;
@@ -94,6 +94,8 @@ export const SpaceMinimap = memo(function SpaceMinimap({
   readonly currentRoomId: string | null;
   readonly variant?: "mini" | "full";
   readonly expanded?: boolean;
+  /** 도크에 지도(M) 버튼이 이미 있을 때 미니맵 헤더의 중복 '큰 지도 열기' 버튼을 숨긴다. */
+  readonly hideFullButton?: boolean;
   readonly onToggleExpanded?: () => void;
   readonly onOpenFull?: () => void;
   readonly onMoveTo: (point: StudioVirtualSpacePoint) => void;
@@ -351,7 +353,7 @@ export const SpaceMinimap = memo(function SpaceMinimap({
         <span className="space-minimap__title" aria-hidden>{toggleTitle}</span>
         {currentZone ? <>{" "}<span className="space-minimap__current" aria-hidden>{currentZone.label}</span></> : null}
       </button>
-      {onOpenFull ? <button type="button" className="space-icon-button" onClick={onOpenFull} data-space-toggle="map"
+      {onOpenFull && !hideFullButton ? <button type="button" className="space-icon-button" onClick={onOpenFull} data-space-toggle="map"
         aria-label={bt("큰 지도 열기 (M)", "Open the large map (M)")} aria-keyshortcuts="M">
         <Maximize2 size={15} aria-hidden />
       </button> : null}

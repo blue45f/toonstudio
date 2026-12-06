@@ -117,7 +117,7 @@ export function SearchEmptyQuerySuggestionsPanel({
                 key={genre}
                 type="button"
                 onClick={() => onPickGenre(genre)}
-                className="inline-flex min-h-11 items-center"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center"
                 aria-label={t("search.explorer.suggestions.genreFilter").replace(
                   "{genre}",
                   genre,

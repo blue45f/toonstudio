@@ -197,7 +197,7 @@ describe("MarketPublishAuthorityPage authoring release identity", () => {
     expect((screen.getByLabelText("공개 Manifest JSON") as HTMLTextAreaElement).value).toBe(next);
   });
 
-  it("renders the REA preflight simulator and switches validation tracks and license tiers in ko and en", () => {
+  it("renders the preflight checklist without competitor trademarks and reflects real manifest validation state", () => {
     act(() => {
       useI18n.getState().setLang("ko");
     });
@@ -205,32 +205,35 @@ describe("MarketPublishAuthorityPage authoring release identity", () => {
 
     const bar = screen.getByTestId("market-publish-rea-preflight-bar");
     expect(bar).toBeTruthy();
+    expect(bar.textContent).not.toContain("CLIP STUDIO");
+    expect(bar.textContent).not.toContain("Unity Publisher Validator");
+    expect(bar.textContent).not.toContain("BOOTH");
+    expect(bar.textContent).not.toContain("REA");
 
     expect(screen.getByTestId("market-publish-rea-track-csp-layer-lt-compat").getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByTestId("market-publish-rea-tier-indie-single").getAttribute("aria-pressed")).toBe("true");
 
     const status = screen.getByTestId("market-publish-rea-preflight-status");
-    expect(status.textContent).toContain("CLIP STUDIO ASSETS");
-    expect(status.textContent).toContain("Unity Publisher Validator");
-    expect(status.textContent).toContain("Fab");
-    expect(status.textContent).toContain("BOOTH");
-    expect(status.textContent).toContain("C2PA");
+    expect(status.textContent).toContain("미검증");
 
     fireEvent.click(screen.getByTestId("market-publish-rea-track-unity-fab-package-hash"));
     expect(screen.getByTestId("market-publish-rea-track-unity-fab-package-hash").getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByTestId("market-publish-rea-track-csp-layer-lt-compat").getAttribute("aria-pressed")).toBe("false");
-    expect(status.textContent).toContain("Unity Publisher Validator·Fab 텍스처 압축 규격");
+    expect(status.textContent).toContain("SHA-256");
 
     fireEvent.click(screen.getByTestId("market-publish-rea-tier-studio-team-5seat"));
     expect(screen.getByTestId("market-publish-rea-tier-studio-team-5seat").getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByTestId("market-publish-rea-tier-indie-single").getAttribute("aria-pressed")).toBe("false");
     expect(status.textContent).toContain("스튜디오·어시 협업 5인권");
 
+    enter(source(null));
+    expect(status.textContent).toContain("계약 검증 통과");
+
     act(() => {
       useI18n.getState().setLang("en");
     });
 
-    expect(status.textContent).toContain("Unity & Fab Package SHA-256 Check");
+    expect(status.textContent).toContain("3D Package & SHA-256 Integrity Check");
     expect(status.textContent).toContain("Studio Team 5-Seat License");
     expect(bar.textContent).not.toMatch(/[\uAC00-\uD7A3]/u);
 

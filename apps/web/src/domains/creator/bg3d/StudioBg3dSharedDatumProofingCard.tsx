@@ -49,7 +49,7 @@ export function StudioBg3dSharedDatumProofingCard({
           onClick={() => onToggleDarkroomProofing(!darkroomProofingState.enabled)}
           className={`inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 py-1 font-mono text-xs font-medium tabular-nums ${
             darkroomProofingState.enabled
-              ? "border-accent bg-[#141415] text-[#f2f2f3]"
+              ? "border-accent bg-scrim text-on-scrim"
               : "border-line bg-panel text-fg-2 hover:bg-raised"
           } ${MOTION_PRESS}`}
         >
@@ -68,11 +68,11 @@ export function StudioBg3dSharedDatumProofingCard({
             loading="lazy"
             width={48}
             height={48}
-            className="size-12 shrink-0 rounded-md bg-[#141415] object-cover [mask-image:radial-gradient(closest-side,#000_84%,transparent)]"
+            className="size-12 shrink-0 rounded-md bg-card object-cover"
           />
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5">
-              <span className="size-2 shrink-0 rounded-full bg-[#4cc38a]" aria-hidden />
+              <span className="size-2 shrink-0 rounded-full bg-good" aria-hidden />
               <span className="truncate font-medium text-fg">
                 {rejectionRoiReport.profile.labelKo} ({rejectionRoiReport.profile.assetVersionTag})
               </span>

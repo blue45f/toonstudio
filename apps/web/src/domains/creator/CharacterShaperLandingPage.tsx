@@ -33,7 +33,6 @@ import {
   useMetaDescription,
   usePageSocialMeta,
 } from "@/shared/seo/use-document-title";
-import { VibrantPageIdentityBanner } from "@/shared/ui/vibrant-identity/VibrantPageIdentityBanner";
 
 // 캐릭터 셰이퍼 워크벤치 진입(/studio/assets/characters/new, /shaper 별칭).
 // 기본 진입과 예전 편집기 링크는 같은 Studio 원고에서 캐릭터를 만들고 배치한다.
@@ -130,10 +129,16 @@ export function CharacterShaperLandingPage() {
   if (showEditor) return <Navigate replace to={characterShaperCanvasLocation(searchParams)} />;
 
   return (
-    <div className="studio-character-guide">
-      <div className="mx-auto max-w-7xl px-4 pt-4 sm:px-6">
-        <SiteContextualSubNav pathnameOverride="/studio/assets/characters/new" className="mb-4" />
-        <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
+    <div className="studio-character-guide pb-16 sm:pb-0">
+      <div className="mx-auto max-w-7xl px-4 pt-3 sm:px-6">
+        <SiteContextualSubNav pathnameOverride="/studio/assets/characters/new" />
+      </div>
+      <CharacterShaperLandingHero
+        editor={{ ...editor, webglBlocked: editor.webglBlocked || webglStatus === "unsupported", close: handleCloseEditor }}
+      />
+      <CharacterShaperLandingSteps />
+      <section className="mx-auto max-w-7xl space-y-4 px-4 pb-6 pt-4 sm:px-6">
+        <div className="flex flex-wrap items-center justify-end gap-2">
           <button
             type="button"
             onClick={() => void handleCopyStudioLink()}
@@ -158,12 +163,6 @@ export function CharacterShaperLandingPage() {
             {bt("입출력 규격표 CSV", "Export pipeline spec CSV")}
           </button>
         </div>
-      </div>
-      <CharacterShaperLandingHero
-        editor={{ ...editor, webglBlocked: editor.webglBlocked || webglStatus === "unsupported", close: handleCloseEditor }}
-      />
-      <CharacterShaperLandingSteps />
-      <section className="mx-auto max-w-7xl space-y-4 px-4 pb-6 sm:px-6">
         <details
           data-testid="character-shaper-guide-disclosure"
           open={activeSection === "guide"}
@@ -198,10 +197,6 @@ export function CharacterShaperLandingPage() {
         </details>
       </section>
       <CharacterShaperLandingClosing editor={editor} />
-
-      <div className="mx-auto max-w-7xl px-4 pb-6 sm:px-6">
-        <VibrantPageIdentityBanner pageId="character" compact activeStep={1} />
-      </div>
 
       <section className="mx-auto max-w-7xl px-4 pb-12 sm:px-6">
         <details

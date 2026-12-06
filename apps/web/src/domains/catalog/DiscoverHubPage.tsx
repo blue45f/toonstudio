@@ -45,7 +45,6 @@ import {
 import { useApiResource } from "@/platform/use-api-resource";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { cn } from "@/shared/lib/utils";
-import { VibrantPageIdentityBanner } from "@/shared/ui/vibrant-identity/VibrantPageIdentityBanner";
 
 import {
   DiscoverTagTriggerFinderCard,
@@ -119,7 +118,7 @@ const QUICK_DISCOVERY_PRESETS: readonly {
   readonly label: readonly [string, string];
 }[] = [
   { href: "/explore?status=ongoing&sort=popular", label: ["연재중 인기작", "Popular ongoing"] },
-  { href: "/explore?status=completed&sort=binge", label: ["완결 정주행", "Completed binge"] },
+  { href: "/explore?status=completed&sort=popular", label: ["완결 정주행", "Completed binge"] },
   { href: "/explore?minRating=4.5&sort=rating", label: ["평점 4.5+ 명작", "4.5+ top rated"] },
   { href: "/cuts", label: ["숏폼 컷츠", "Short-form Cuts"] },
   { href: "/character-chat", label: ["AI 캐릭터 토크", "Character Talk"] },
@@ -426,12 +425,12 @@ export function DiscoverHubPage() {
         <DiscoverTasteOnboardingBanner hydrated={hydrated} ratedTitleCount={ratedTitleCount} />
         {!quickReturnModel.hasHistory ? (
           <section
-            aria-label={bt("최근 본 작품 이어보기", "Continue reading")}
+            aria-label={bt("지금 바로 시작할 인기작", "Popular picks to start now")}
             data-testid="discover-quick-return-bar"
             className="discover-quick-return-bar mb-5 flex flex-col gap-2 border-b border-line pb-3 pt-1 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-4"
           >
             <span className="shrink-0 text-xs font-medium text-fg-3">
-              {bt("최근 본 작품 이어보기", "Continue reading")}
+              {bt("지금 바로 시작할 인기작", "Popular picks to start now")}
             </span>
             <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible sm:pb-0">
               {quickReturnModel.featuredPicks.map((item) => (
@@ -727,7 +726,6 @@ export function DiscoverHubPage() {
                 <div className="discover-hub-catalog border-t border-line/60 pt-3">
                   <CatalogSnapshotLine snapshot={home.data} loading={home.loading} />
                 </div>
-                <VibrantPageIdentityBanner pageId="discover" compact activeStep={1} className="mt-2" />
               </div>
             </div>
           </SiteDisclosure>

@@ -1,10 +1,13 @@
 import {
   ArrowRight,
   CalendarDays,
+  Check,
   Clapperboard,
+  Link2,
   Megaphone,
   MessageCircle,
   UsersRound,
+  X,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
@@ -275,6 +278,9 @@ const COPY = {
   scopeDocTitleTemplate: defineBilingualText("communityPage", "scopeDocTitleTemplate", "{v0} 커뮤니티 · 툰스튜디오", "{v0} community · ToonStudio"),
   scopeNotFoundTitle: defineBilingualText("communityPage", "scopeNotFoundTitle", "커뮤니티 범주를 찾을 수 없어요", "We couldn't find that community category"),
   scopeNotFoundCta: defineBilingualText("communityPage", "scopeNotFoundCta", "통합 커뮤니티로 이동", "Go to the unified community"),
+  copyViewLink: defineBilingualText("communityPage", "copyViewLink", "보기 링크 복사", "Copy view link"),
+  copiedViewLink: defineBilingualText("communityPage", "copiedViewLink", "복사됨", "Copied"),
+  copyViewLinkFailed: defineBilingualText("communityPage", "copyViewLinkFailed", "복사하지 못했어요. 주소를 직접 복사해 주세요.", "Could not copy. Copy the URL manually."),
 } as const;
 
 const LEAGUE_TIER_COPY_KEYS = {
@@ -350,9 +356,44 @@ export function CommunityPage() {
     navigate({ pathname: location.pathname, search: next.toString(), hash: location.hash });
   };
 
-  const [activeReaTrack, setActiveReaTrack] = useState<
-    "skeb-vgen-commission" | "tumblbug-fantia-tier" | "comiket-booth-cut" | "c2pa-nightshade-shield"
-  >("skeb-vgen-commission");
+  const rawProvenance = searchParams.get("provenance");
+  const activeProvenance: "human-verified" | "ai-assisted" | null =
+    rawProvenance === "human-verified" || rawProvenance === "ai-assisted" ? rawProvenance : null;
+  const [copiedViewLink, setCopiedViewLink] = useState(false);
+  const [copyViewLinkFailed, setCopyViewLinkFailed] = useState(false);
+  const copyViewTimerRef = useRef<number | null>(null);
+  useEffect(() => () => {
+    if (copyViewTimerRef.current !== null) window.clearTimeout(copyViewTimerRef.current);
+  }, []);
+
+  const clearQueryParam = useCallback(() => {
+    const next = new URLSearchParams(searchParams);
+    next.delete("q");
+    navigate({ pathname: location.pathname, search: next.toString(), hash: location.hash }, { replace: true, preventScrollReset: true });
+  }, [location.hash, location.pathname, navigate, searchParams]);
+
+  const clearProvenanceParam = useCallback(() => {
+    const next = new URLSearchParams(searchParams);
+    next.delete("provenance");
+    navigate({ pathname: location.pathname, search: next.toString(), hash: location.hash }, { replace: true, preventScrollReset: true });
+  }, [location.hash, location.pathname, navigate, searchParams]);
+
+  const copyViewLink = useCallback(async () => {
+    setCopyViewLinkFailed(false);
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("clipboard-unavailable");
+      await navigator.clipboard.writeText(`${window.location.origin}${location.pathname}${location.search}${location.hash}`);
+      setCopiedViewLink(true);
+      if (copyViewTimerRef.current !== null) window.clearTimeout(copyViewTimerRef.current);
+      copyViewTimerRef.current = window.setTimeout(() => setCopiedViewLink(false), 2200);
+    } catch {
+      setCopiedViewLink(false);
+      setCopyViewLinkFailed(true);
+    }
+  }, [location.hash, location.pathname, location.search]);
+
+  const effectiveFeedQuery = feedQuery
+    || (activeProvenance === "human-verified" ? "직접" : activeProvenance === "ai-assisted" ? "AI" : "");
 
   const showLeague = sectionView === "all" || sectionView === "league";
   const showFeed = sectionView === "all" || sectionView === "feed";
@@ -434,11 +475,59 @@ export function CommunityPage() {
         </nav>
       </CommunityDisclosure>
 
+      {feedQuery || activeProvenance ? (
+        <div
+          data-testid="community-active-query-bar"
+          className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel/60 px-3 py-2 text-xs"
+        >
+          <div className="flex flex-wrap items-center gap-1.5">
+            {feedQuery ? (
+              <button
+                type="button"
+                data-testid="community-clear-query-chip"
+                onClick={clearQueryParam}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent/45 bg-accent-soft px-3 text-xs font-medium text-accent transition-colors hover:bg-accent/20"
+              >
+                <span>{feedQuery}</span>
+                <X size={13} aria-hidden="true" />
+              </button>
+            ) : null}
+            {activeProvenance ? (
+              <button
+                type="button"
+                data-testid="community-clear-provenance-chip"
+                onClick={clearProvenanceParam}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent/45 bg-accent-soft px-3 text-xs font-medium text-accent transition-colors hover:bg-accent/20"
+              >
+                <span>
+                  {activeProvenance === "human-verified" ? t(COPY.reaLinkHuman) : t(COPY.reaLinkAiProvenance)}
+                </span>
+                <X size={13} aria-hidden="true" />
+              </button>
+            ) : null}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="community-copy-view-link"
+              onClick={() => void copyViewLink()}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg"
+            >
+              {copiedViewLink ? <Check size={13} className="text-good" aria-hidden="true" /> : <Link2 size={13} aria-hidden="true" />}
+              <span>{copiedViewLink ? t(COPY.copiedViewLink) : t(COPY.copyViewLink)}</span>
+            </button>
+            {copyViewLinkFailed ? (
+              <span role="status" className="text-xs text-fg-2">{t(COPY.copyViewLinkFailed)}</span>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
       <div key={sectionView} className="ink-cascade space-y-6 pt-5">
         {showFeed ? (
           <>
             <section aria-label={t(COPY.unifiedFeedRegion)}>
-              <FanCafePanel scope="all" targetLabel={t(COPY.unifiedFeedLabel)} compact hideSpaceGuide routeSearch={{ query: feedQuery, onChange: updateFeedQuery }} />
+              <FanCafePanel scope="all" targetLabel={t(COPY.unifiedFeedLabel)} compact hideSpaceGuide routeSearch={{ query: effectiveFeedQuery, onChange: updateFeedQuery }} />
             </section>
             <CommunityFanPulseStrip />
             <CommunityDisclosure title={t(COPY.guideSection)}>
@@ -625,44 +714,6 @@ export function CommunityPage() {
                         {t(item.label)}
                       </Link>
                     ))}
-                  </div>
-                  <div
-                    data-testid="community-rea-interactive-workbench"
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-raised/65 px-3 py-2"
-                  >
-                    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t(COPY.reaSimulatorGroup)}>
-                      <span className="text-xs font-medium text-fg-2">{t(COPY.configurationPreview)}</span>
-                      {([
-                        { id: "skeb-vgen-commission", label: COPY.reaTrackCommission },
-                        { id: "tumblbug-fantia-tier", label: COPY.reaTrackTier },
-                        { id: "comiket-booth-cut", label: COPY.reaTrackBooth },
-                        { id: "c2pa-nightshade-shield", label: COPY.reaTrackShield },
-                      ] as const).map((track) => (
-                        <button
-                          key={track.id}
-                          type="button"
-                          data-testid={`community-rea-track-${track.id}`}
-                          aria-pressed={activeReaTrack === track.id}
-                          onClick={() => setActiveReaTrack(track.id)}
-                          className={`inline-flex min-h-11 items-center rounded-lg px-3 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none ${
-                            activeReaTrack === track.id
-                              ? "bg-accent text-on-accent"
-                              : "border border-line bg-card text-fg-2 hover:border-accent/45"
-                          }`}
-                        >
-                          {t(track.label)}
-                        </button>
-                      ))}
-                    </div>
-                    <span data-testid="community-rea-active-track-summary" className="text-xs text-fg-2">
-                      {activeReaTrack === "skeb-vgen-commission"
-                        ? t(COPY.commissionPreview)
-                        : activeReaTrack === "tumblbug-fantia-tier"
-                          ? t(COPY.tierPreview)
-                          : activeReaTrack === "comiket-booth-cut"
-                            ? t(COPY.boothPreview)
-                            : t(COPY.protectionPreview)}
-                    </span>
                   </div>
                 </div>
               </details>

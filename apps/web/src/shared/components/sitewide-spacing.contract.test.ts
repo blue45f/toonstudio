@@ -6,7 +6,6 @@ import { supportsRoutePurposeScene } from "./site-experience/site-experience-pol
 
 const pwaComponent = readFileSync(new URL("./pwa-install-nudge.tsx", import.meta.url), "utf8");
 const pwaCss = readFileSync(new URL("./pwa-install-nudge.css", import.meta.url), "utf8");
-const homePage = readFileSync(new URL("../../domains/marketing/CreatorHomePage.tsx", import.meta.url), "utf8");
 const homeExperience = readFileSync(new URL("../../domains/marketing/CreatorHomeExperience.tsx", import.meta.url), "utf8");
 const homeSpacingCss = readFileSync(new URL("../../domains/marketing/creator-home-spacing.css", import.meta.url), "utf8");
 const homeRootCss = readFileSync(new URL("../../domains/marketing/home-vivid.css", import.meta.url), "utf8");
@@ -48,9 +47,7 @@ describe("install prompt and creator home spacing contracts", () => {
     expect(pwaCss).toContain("prefers-reduced-motion: reduce");
   });
 
-  it("uses one responsive spacing rhythm for both creator-home implementations", () => {
-    expect(homePage).toContain('import "./creator-home-spacing.css"');
-    expect(homePage.indexOf("creator-film.css")).toBeLessThan(homePage.indexOf("creator-home-spacing.css"));
+  it("uses one responsive spacing rhythm for the creator-home implementation", () => {
     expect(homeExperience).toContain('import "./creator-home-spacing.css"');
     // 첫 화면은 ReferenceCreatorDashboard 가 그린다(옛 필름형 cf-hero/cf-shell 마크업은 이 파일에 없다).
     expect(homeExperience).toContain("<ReferenceCreatorDashboard />");

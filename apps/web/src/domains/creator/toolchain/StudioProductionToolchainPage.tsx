@@ -224,7 +224,7 @@ function OverviewContent({
       <ToolchainPageHeader
         mode="overview"
         projectId={projectId}
-        eyebrow="Studio production toolchain"
+        eyebrow={bt("스튜디오 제작 툴체인", "Studio production toolchain")}
         title={<>{bt("그리기 이후의 제작을", "Everything after drawing,")}<br className="hidden sm:block" /> {bt("한 흐름으로 연결해요.", "in one connected flow.")}</>}
         lede={bt("필터, OCR, 벡터화, 애니메이션, 영상, 3D, 출판, 오디오 도구를 원본 앱과 분리된 로컬 실행기로 연결해요. 외부 도구 결과가 작품 원본이 되지 않으며 결과와 재현 영수증만 프로젝트에 남아요.", "Filters, OCR, vectorizing, animation, video, 3D, publishing and audio tools connect through a local runner kept apart from the app. External output never replaces your original; only results and reproducible receipts stay with the project.")}
         actions={(
@@ -250,10 +250,10 @@ function OverviewContent({
         )}
       />
 
-      <details className="rounded-2xl border border-line bg-card p-4"><summary className="min-h-12 cursor-pointer py-3 text-sm font-semibold text-fg">{bt("전문 실행 트랙과 영수증 안내", "Advanced execution tracks and receipts")}</summary><section
-        aria-label={bt("REA 로컬 실행기 파이프라인 및 재현 영수증 인스펙터", "REA Local Runner Pipeline & Reproducible Receipt Inspector")}
+      <details className="rounded-2xl border border-line bg-card px-4"><summary className="min-h-12 cursor-pointer py-3 text-sm font-semibold text-fg">{bt("전문 실행 트랙과 영수증 안내", "Advanced execution tracks and receipts")}</summary><section
+        aria-label={bt("로컬 실행기 파이프라인 및 재현 영수증 인스펙터", "Local Runner Pipeline & Reproducible Receipt Inspector")}
         data-testid="toolchain-rea-pipeline-receipt-bar"
-        className="rounded-2xl border border-line bg-card/85 p-4"
+        className="border-t border-line pb-4 pt-3"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="min-w-0 text-xs font-extrabold leading-snug text-fg break-words [overflow-wrap:anywhere]">
@@ -641,7 +641,7 @@ function JobsContent({
         mode="jobs"
         projectId={projectId}
         art="explore"
-        eyebrow="Production queue"
+        eyebrow={bt("제작 작업 큐", "Production queue")}
         title={bt("제작 작업 큐", "Production job queue")}
         lede={bt("파일을 현재 컴퓨터의 로컬 실행기로 보내고 결과, 해시, 라이선스 영수증을 프로젝트별로 보관해요.", "Send files to the local runner on this computer and keep results, hashes and license receipts per project.")}
       />

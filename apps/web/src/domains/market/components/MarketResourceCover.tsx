@@ -13,6 +13,7 @@ import {
 import { MarketVerifiedAssetPreview } from "./MarketVerifiedAssetPreview";
 
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 function MarketCoverThumbnail({ src, className }: {
   readonly src: string;
@@ -100,6 +101,8 @@ function TemplateCardArtwork({ templateId }: { readonly templateId: string }) {
  * 장식 전용이다 — 리소스 식별 정보는 각 표면의 텍스트가 담당한다.
  */
 export function MarketResourceCover({ record }: { readonly record: CreatorMarketplaceResourceRecord }) {
+  const t = useBilingual("MarketResourceCover");
+  const [filterBgFailed, setFilterBgFailed] = useState(false);
   const kind = marketKindMeta(record.kind);
   const paletteColors = palettePreviewColors(record);
   const brushPreviews = brushPreviewData(record);
@@ -170,11 +173,26 @@ export function MarketResourceCover({ record }: { readonly record: CreatorMarket
         </div>
       ) : null}
 
-      {record.kind === "filter" && filterPreview ? (
+      {record.kind === "filter" && filterPreview && !filterBgFailed ? (
         <div aria-hidden="true" className="absolute inset-0 overflow-hidden">
-          <img src="/assets/studio/backgrounds/webtoon_creator_room.png" alt="" loading="lazy" decoding="async" className="size-full object-cover opacity-80" />
+          <img
+            src="/assets/studio/backgrounds/webtoon_creator_room.png"
+            alt=""
+            loading="lazy"
+            decoding="async"
+            onError={() => setFilterBgFailed(true)}
+            className="size-full object-cover opacity-80"
+          />
           <div className="absolute inset-y-0 left-0 w-1/2 overflow-hidden border-r-2 border-accent/70">
-            <img src="/assets/studio/backgrounds/webtoon_creator_room.png" alt="" loading="lazy" decoding="async" className="h-full max-w-none object-cover opacity-95" style={{ width: "200%", filter: compactFilterCss(filterPreview.values) }} />
+            <img
+              src="/assets/studio/backgrounds/webtoon_creator_room.png"
+              alt=""
+              loading="lazy"
+              decoding="async"
+              onError={() => setFilterBgFailed(true)}
+              className="h-full max-w-none object-cover opacity-95"
+              style={{ width: "200%", filter: compactFilterCss(filterPreview.values) }}
+            />
           </div>
         </div>
       ) : null}
@@ -184,7 +202,7 @@ export function MarketResourceCover({ record }: { readonly record: CreatorMarket
         return referenceImage ? (
           <div aria-hidden="true" className="absolute inset-0 overflow-hidden">
             <MarketCoverThumbnail key={referenceImage} src={referenceImage} className="size-full object-cover opacity-90 transition-transform duration-300 group-hover:scale-[1.035]" />
-            <span className="absolute bottom-2 right-2 rounded bg-canvas/85 px-2 py-1 text-xs font-semibold text-fg-2 shadow-sm backdrop-blur-sm [-webkit-backdrop-filter:blur(4px)]">씬 참고</span>
+            <span className="absolute bottom-2 right-2 rounded border border-line/70 bg-canvas/90 px-2 py-1 text-xs font-semibold text-fg-2 shadow-sm">{t("씬 참고", "Scene ref")}</span>
           </div>
         ) : null;
       })() : null}
@@ -198,7 +216,7 @@ export function MarketResourceCover({ record }: { readonly record: CreatorMarket
           }}
         >
           <ProceduralAssetCardArtwork recipeId={recipe.recipeId} />
-          <span className="absolute bottom-2 right-2 rounded bg-canvas/80 px-2 py-1 text-xs font-semibold text-fg-3 shadow-sm backdrop-blur-sm [-webkit-backdrop-filter:blur(4px)]">레시피</span>
+          <span className="absolute bottom-2 right-2 rounded border border-line/70 bg-canvas/90 px-2 py-1 text-xs font-semibold text-fg-3 shadow-sm">{t("레시피", "Recipe")}</span>
         </div>
       ) : null}
 

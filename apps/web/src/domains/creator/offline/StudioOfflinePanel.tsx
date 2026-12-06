@@ -20,6 +20,32 @@ const OfflineConflictResolverPanel = React.lazy(
   () => import("../offline-conflict-crdt/OfflineConflictResolverPanel"),
 );
 
+/** 오프라인 상태에서 미캐시 충돌 해결기 청크 로드가 실패해도 저장·백업 안내는 유지한다. */
+class OfflineConflictPanelBoundary extends React.Component<
+  { readonly children: React.ReactNode; readonly fallbackLabel: string; readonly retryLabel: string },
+  { readonly failed: boolean }
+> {
+  state = { failed: false };
+  static getDerivedStateFromError(): { failed: boolean } {
+    return { failed: true };
+  }
+  render(): React.ReactNode {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div role="status" className="mt-2 rounded-lg border border-line bg-card/60 p-2.5 text-xs text-fg-2">
+        <p>{this.props.fallbackLabel}</p>
+        <button
+          type="button"
+          onClick={() => this.setState({ failed: false })}
+          className="mt-2 min-h-11 rounded-lg border border-line px-3 font-semibold text-fg hover:bg-raised"
+        >
+          {this.props.retryLabel}
+        </button>
+      </div>
+    );
+  }
+}
+
 function dataSaverEnabled(): boolean {
   try {
     return Boolean((navigator as Navigator & {
@@ -204,15 +230,35 @@ export function StudioOfflinePanel() {
         <p role={editor ? undefined : "alert"}>{bt("저장 공간이 부족해요. 원고를 파일로 백업하고 저장 상태를 확인해 주세요.", "Device storage is nearly full. Back up the manuscript as a file and check its save status.")}</p>
       ) : null}
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={() => { void prepare(); }}
-          disabled={busy || !device?.controlled || !device.supported || !connectivity.browserOnline}
-          className="min-h-11 rounded-lg border border-line px-3 font-semibold disabled:opacity-50" aria-busy={busy}>
-          {busy ? creatorSub2StatusText("studio.creatorSub2.status.offline.panel.checking", "확인 중…") : ready ? creatorSub2StatusText("studio.creatorSub2.status.offline.panel.retryReady", "오프라인 준비 다시 확인") : creatorSub2StatusText("studio.creatorSub2.status.offline.panel.retry", "오프라인 준비 다시 시도")}
-        </button>
-        <button type="button" onClick={() => { void persist(); }} disabled={busy || !device?.supported}
-          className="min-h-11 rounded-lg border border-line px-3 disabled:opacity-50">
-          {bt("기기 보관 유지 요청", "Request device-storage retention")}
-        </button>
+        {(() => {
+          const prepareDisabled = busy || !device?.controlled || !device.supported || !connectivity.browserOnline;
+          const prepareReason = !prepareDisabled ? undefined
+            : busy ? bt("오프라인 준비 상태를 확인하는 중이에요.", "Checking offline preparation status.")
+            : !connectivity.browserOnline ? bt("온라인에 연결되면 오프라인 도구를 다시 확인할 수 있어요.", "Reconnect online to check offline tools again.")
+            : !device?.supported ? bt("이 브라우저 환경에서는 오프라인 도구 준비를 지원하지 않아요.", "Offline tool preparation is not supported in this browser environment.")
+            : bt("온라인에서 스튜디오가 준비된 뒤 사용할 수 있어요.", "Available after Studio finishes preparing while online.");
+          const persistDisabled = busy || !device?.supported;
+          const persistReason = !persistDisabled ? undefined
+            : busy ? bt("다른 확인 작업이 끝난 뒤 다시 시도할 수 있어요.", "Try again after the current check finishes.")
+            : bt("이 브라우저 환경에서는 기기 보관 유지 요청을 지원하지 않아요.", "Persistent device storage is not supported in this browser environment.");
+          return (
+            <>
+              <button type="button" onClick={() => { void prepare(); }}
+                disabled={prepareDisabled}
+                title={prepareReason}
+                data-unavailable-reason={prepareReason}
+                className="min-h-11 rounded-lg border border-line px-3 font-semibold disabled:opacity-50" aria-busy={busy}>
+                {busy ? creatorSub2StatusText("studio.creatorSub2.status.offline.panel.checking", "확인 중…") : ready ? creatorSub2StatusText("studio.creatorSub2.status.offline.panel.retryReady", "오프라인 준비 다시 확인") : creatorSub2StatusText("studio.creatorSub2.status.offline.panel.retry", "오프라인 준비 다시 시도")}
+              </button>
+              <button type="button" onClick={() => { void persist(); }} disabled={persistDisabled}
+                title={persistReason}
+                data-unavailable-reason={persistReason}
+                className="min-h-11 rounded-lg border border-line px-3 disabled:opacity-50">
+                {bt("기기 보관 유지 요청", "Request device-storage retention")}
+              </button>
+            </>
+          );
+        })()}
       </div>
       {dataSaverEnabled() && !ready ? (
         <p>{bt("데이터 절약 모드가 켜져 있어 대용량 자동 준비를 건너뛰었어요. 필요할 때 위 버튼으로 직접 준비할 수 있어요.", "Data saver is on, so large automatic preparation was skipped. Use the button above when you need it.")}</p>
@@ -228,18 +274,23 @@ export function StudioOfflinePanel() {
         <pre className="mb-3 whitespace-pre-wrap break-words font-sans text-xs text-fg-2">{technicalDetail}</pre>
       </details> : null}
       {!editor && detailsOpen ? (
-        <Suspense
-          fallback={
-            <p className="mt-2 text-fg-2">
-              {bt("충돌 해결 엔진을 준비하고 있어요…", "Preparing conflict resolver…")}
-            </p>
-          }
+        <OfflineConflictPanelBoundary
+          fallbackLabel={bt("오프라인 상태에서는 충돌 해결 도구를 불러올 수 없어요. 연결이 복구되면 다시 시도해 주세요.", "The conflict resolver could not be loaded while offline. Try again once reconnected.")}
+          retryLabel={bt("다시 시도", "Try again")}
         >
-          <OfflineConflictResolverPanel
-            connectivityMode={connectivity.mode}
-            localOnly={connectivity.localOnly}
-          />
-        </Suspense>
+          <Suspense
+            fallback={
+              <p className="mt-2 text-fg-2">
+                {bt("충돌 해결 엔진을 준비하고 있어요…", "Preparing conflict resolver…")}
+              </p>
+            }
+          >
+            <OfflineConflictResolverPanel
+              connectivityMode={connectivity.mode}
+              localOnly={connectivity.localOnly}
+            />
+          </Suspense>
+        </OfflineConflictPanelBoundary>
       ) : null}
     </div>
   );

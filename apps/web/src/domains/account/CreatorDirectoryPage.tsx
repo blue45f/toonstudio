@@ -26,7 +26,6 @@ import { SitePageHeader } from "@/domains/legal/public/site-page-header";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { CoverImage } from "@/shared/components/cover-image";
 import { LoadingState } from "@/shared/components/LoadingState";
-import { SectionArt } from "@/shared/components/section-art";
 import { ErrorState } from "@/shared/components/feedback/error-state";
 import { Container } from "@/shared/components/section";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
@@ -418,13 +417,6 @@ export function CreatorDirectoryPage() {
           eyebrow="CREATOR DIRECTORY"
           title={t("함께 만들 창작자 찾기", "Find creators to build with")}
           description={t("창작자가 공개하기로 선택한 직무, 전문 분야와 협업 상태만 검색해요. 작업 모드와 프로젝트 내부 정보는 노출하지 않아요.", "Searches only the roles, specialties, and collaboration status creators chose to make public. Work modes and internal project information are never exposed.")}
-          aside={
-            <SectionArt
-              image="community"
-              className="aspect-[16/10] w-full rounded-2xl border border-line object-cover"
-            />
-          }
-          asideClassName="hidden md:block"
         />
 
         <section aria-label={t("창작자 찾기 조건", "Creator search filters")} className="mt-6">

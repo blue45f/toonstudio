@@ -112,4 +112,19 @@ describe("ResetPasswordPage", () => {
     expect((screen.getByLabelText("새 비밀번호") as HTMLInputElement).disabled).toBe(true);
     expect(screen.getByRole("link", { name: "로그인 화면으로" }).getAttribute("href")).toBe("/auth/login");
   });
+
+  it("reads Nest standard { message, error: 'Bad Request' } responses instead of raw HTTP status text", async () => {
+    apiRaw.mockResolvedValue(new Response(JSON.stringify({
+      statusCode: 400,
+      message: ["비밀번호 형식을 확인해 주세요."],
+      error: "Bad Request",
+    }), { status: 400 }));
+    render(page("/auth/reset-password?token=nest-envelope-token"));
+
+    fireEvent.change(screen.getByLabelText("새 비밀번호"), { target: { value: "a-long-new-password" } });
+    fireEvent.change(screen.getByLabelText("새 비밀번호 확인"), { target: { value: "a-long-new-password" } });
+    fireEvent.click(screen.getByRole("button", { name: "새 비밀번호로 변경" }));
+
+    expect((await screen.findByRole("alert")).textContent).toBe("비밀번호 형식을 확인해 주세요.");
+  });
 });
