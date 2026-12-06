@@ -290,7 +290,6 @@ export function DrawingToolComparisonPage() {
                 key={profile.id}
                 data-testid={`drawing-profile-${profile.id}`}
                 data-focused={isFocused ? "true" : undefined}
-                onClick={() => toggleFocusTool(profile.id)}
                 className={
                   isFocused
                     ? "flex flex-col rounded-3xl border border-accent bg-panel/90 p-5 ring-2 ring-accent/40"
@@ -306,11 +305,16 @@ export function DrawingToolComparisonPage() {
                       {pick(profile.engineSummary, locale)}
                     </p>
                   </div>
-                  <span className="rounded-full border border-line bg-panel px-2.5 py-1 text-xs font-bold tabular-nums text-fg-2">
+                  <button
+                    type="button"
+                    aria-pressed={isFocused}
+                    onClick={() => toggleFocusTool(profile.id)}
+                    className="inline-flex min-h-11 items-center rounded-full border border-line bg-panel px-3 py-1 text-xs font-bold tabular-nums text-fg-2 transition-colors hover:border-accent/50 hover:text-accent"
+                  >
                     {locale === "ko"
                       ? `지원 ${stats.supported} · 부분 ${stats.partial}${stats.plugin > 0 ? ` · 외부 ${stats.plugin}` : ""}`
                       : `Full ${stats.supported} · Partial ${stats.partial}${stats.plugin > 0 ? ` · Plugin ${stats.plugin}` : ""}`}
-                  </span>
+                  </button>
                 </div>
 
                 <dl className="mt-4 space-y-2.5 border-t border-line/60 pt-3.5 text-xs leading-5">

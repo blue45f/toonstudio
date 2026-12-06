@@ -19,7 +19,7 @@ afterEach(() => {
 
 describe("EngineeringDeckPage Cue-Sheet CSV", () => {
   it("UTF-8 BOM과 수식 인젝션 방어를 포함해 발표 큐시트 CSV를 생성한다", () => {
-    expect(escapeEngineeringDeckCsvCell("=HYPERLINK(\"x\")")).toBe("'=HYPERLINK(\"x\")");
+    expect(escapeEngineeringDeckCsvCell('=HYPERLINK("x")')).toBe('"\'=HYPERLINK(""x"")"');
     const model = buildDeckTrack("talk", (text) => text.ko, { locale: "ko" });
     const csv = buildEngineeringDeckCueSheetCsv(model.slides, "talk", "ko");
     expect(csv.startsWith("\uFEFF")).toBe(true);

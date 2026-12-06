@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { r3c04StatusText } from "../studio-r3c04-status-i18n";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -6,6 +6,10 @@ import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import { StudioExternalReviewPanel } from "./StudioExternalReviewPanel";
 import { resolveStudioExternalReviewEntry } from "./studio-external-review-entry";
+import {
+  buildProductionHubSafeShareHref,
+  downloadProductionHubSurfacesCsv,
+} from "./studio-production-hub-csv";
 import { resolveStudioProductionScope } from "./studio-production-scope";
 import {
   StudioProductionHubPage as StudioProductionHubPageV2,
@@ -46,6 +50,7 @@ export function StudioProductionHubPage(props: {
 }) {
   const location = useLocation();
   const navigate = useNavigate();
+  const [copiedSurfaceLink, setCopiedSurfaceLink] = useState(false);
   const scopeResolution = useMemo(() => resolveStudioProductionScope(location), [location]);
   const projectRoleKey = scopeResolution.valid ? scopeResolution.scope.key : "draft";
   const externalReviewEntry = useMemo(
@@ -130,7 +135,41 @@ export function StudioProductionHubPage(props: {
         <h1 className="sr-only">검토 및 승인</h1>
       ) : null}
       <StudioProductionHubPageV2 {...props} />
-      <div className="mx-auto max-w-[1920px] px-3 pb-6 sm:px-5">
+      <div className="mx-auto max-w-[1920px] space-y-3 px-3 pb-6 sm:px-5">
+        {scopeResolution.valid ? (
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <button
+              type="button"
+              data-testid="production-hub-copy-link"
+              onClick={() => {
+                const href = buildProductionHubSafeShareHref(
+                  window.location.origin,
+                  location.pathname,
+                  location.search,
+                );
+                void navigator.clipboard?.writeText?.(href);
+                setCopiedSurfaceLink(true);
+              }}
+              className="inline-flex min-h-11 items-center rounded-xl border border-line bg-card px-3.5 py-2 text-xs font-semibold text-fg-2 hover:border-accent/60 hover:text-fg"
+            >
+              {copiedSurfaceLink ? "화면 링크 복사됨" : "현재 화면 링크 복사"}
+            </button>
+            <button
+              type="button"
+              data-testid="production-hub-export-csv"
+              onClick={() =>
+                downloadProductionHubSurfacesCsv({
+                  activeSurface: props.surface,
+                  projectScopeKey: projectRoleKey,
+                  demoMode: preserveDemo,
+                })
+              }
+              className="inline-flex min-h-11 items-center rounded-xl border border-line bg-card px-3.5 py-2 text-xs font-semibold text-fg-2 hover:border-accent/60 hover:text-fg"
+            >
+              제작 허브 표면 CSV
+            </button>
+          </div>
+        ) : null}
         <Suspense fallback={null}>
           <LazyStudioProductionRoleSwitcherSection projectKey={projectRoleKey} />
         </Suspense>

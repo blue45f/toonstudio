@@ -1,18 +1,17 @@
 import { BookOpen, TriangleAlert, X } from "lucide-react";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 
 import {
-  localSpatialImage,
-  nextSpatialPanel,
-  parseSpatialBook,
-  SPATIAL_MAX_AUDIO_BYTES,
-  SPATIAL_MAX_BOOK_BYTES,
-  SPATIAL_MAX_PANELS,
-  type SpatialBook,
-  type SpatialPanel,
+  localSpatialImage, nextSpatialPanel, parseSpatialBook,
+  SPATIAL_MAX_AUDIO_BYTES, SPATIAL_MAX_BOOK_BYTES, SPATIAL_MAX_PANELS,
+  type SpatialBook, type SpatialPanel,
 } from "./spatial-book";
 import { readerChoiceClass, stepRovingChip } from "./spatial-reader-choices";
 import { spatialBookVtt } from "./spatial-book-captions";
+import {
+  buildSpatialReaderShareHref, downloadSpatialBookPanelsCsv,
+  parseSpatialReaderSearch, SPATIAL_CURVATURE_MODES, SPATIAL_GAZE_FOCUSES,
+} from "./spatial-reader-csv";
 import { fallbackPanelImage } from "./spatial-reader-fallback-panel-image";
 import type { SpatialReaderRuntime } from "./spatial-reader-runtime";
 import type { SpatialFocus, SpatialSurface } from "./spatial-reader-surface";
@@ -25,18 +24,6 @@ import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 
-const CURVATURE_MODES = [
-  { id: "cylinder-90deg-canopy", ko: "90° 원통", en: "90° cylinder" },
-  { id: "dome-120deg-cinema", ko: "120° 돔", en: "120° dome" },
-  { id: "floating-panel-stack", ko: "평면 컷", en: "Flat panels" },
-] as const;
-
-const GAZE_FOCUSES = [
-  { id: "pointed-panel", ko: "가리킨 컷 강조", en: "Highlight pointed panel" },
-  { id: "all-panels", ko: "모든 컷 보기", en: "Show all panels" },
-  { id: "current-panel", ko: "현재 컷만 보기", en: "Show current panel only" },
-] as const;
-
 type SpatialReaderFactory = typeof import("./spatial-reader-runtime")["createSpatialReader"];
 
 /** 여러 장을 한 번에 열 때 이미지 데이터 총량 상한(작품 파일 상한보다 여유를 둔다). */
@@ -44,6 +31,7 @@ const MAX_TOTAL_IMAGE_CHARS = 64_000_000;
 const DEFAULT_PANEL_SECONDS = 6;
 const MS_PER_SECOND = 1000;
 const DEFAULT_AR_SCALE = 0.65;
+
 function savedIndex(book: SpatialBook): number {
   try {
     return nextSpatialPanel(Number(localStorage.getItem(`toonstudio-spatial-progress:${book.id}`)) || 0, 0, book.panels.length);
@@ -65,16 +53,20 @@ function errorText(cause: unknown, fallback: string): string {
   return cause instanceof Error && cause.message ? cause.message : fallback;
 }
 
-
 export function StudioSpatialReaderPage() {
   const bt = useBilingual("StudioSpatialReader");
   const lang = useI18n((state) => state.lang);
   const isKo = lang.startsWith("ko");
   const pickLang = (ko: string, en: string) => (isKo ? ko : en);
-  const [curvatureMode, setCurvatureMode] = useState<SpatialSurface>("cylinder-90deg-canopy");
-  const [gazeFocus, setGazeFocus] = useState<SpatialFocus>("pointed-panel");
-  const activeCurvature = CURVATURE_MODES.find((item) => item.id === curvatureMode) ?? CURVATURE_MODES[0];
-  const activeGaze = GAZE_FOCUSES.find((item) => item.id === gazeFocus) ?? GAZE_FOCUSES[0];
+  const initialSearch = useMemo(
+    () => parseSpatialReaderSearch(typeof window === "undefined" ? "" : window.location.search),
+    [],
+  );
+  const [curvatureMode, setCurvatureMode] = useState<SpatialSurface>(initialSearch.curve);
+  const [gazeFocus, setGazeFocus] = useState<SpatialFocus>(initialSearch.gaze);
+  const [copiedPresetLink, setCopiedPresetLink] = useState(false);
+  const activeCurvature = SPATIAL_CURVATURE_MODES.find((item) => item.id === curvatureMode) ?? SPATIAL_CURVATURE_MODES[0];
+  const activeGaze = SPATIAL_GAZE_FOCUSES.find((item) => item.id === gazeFocus) ?? SPATIAL_GAZE_FOCUSES[0];
   const [book, setBook] = useState<SpatialBook | null>(null);
   const [index, setIndex] = useState(0);
   const [view, setView] = useState<SpatialView>("2d");
@@ -105,7 +97,6 @@ export function StudioSpatialReaderPage() {
     "current-panel": null,
   });
   const loadGeneration = useRef(0);
-  // 비동기 파일 읽기가 끝난 시점의 최신 작품(편집 중 다른 작품으로 바뀌었는지 확인용).
   const bookRef = useRef<SpatialBook | null>(book);
   const panel = book?.panels[index];
   const openedBookId = book?.id ?? null;
@@ -114,7 +105,6 @@ export function StudioSpatialReaderPage() {
     bookRef.current = book;
   }, [book]);
 
-  // 새 작품을 열면 이전 깨진 이미지/컷 필터 상태를 초기화하고 감상 영역 제목에 초점을 둔다.
   useEffect(() => {
     setBrokenPanelIds([]);
     setPanelFilter("");
@@ -136,7 +126,6 @@ export function StudioSpatialReaderPage() {
     return () => URL.revokeObjectURL(url);
   }, [book]);
 
-  // 공간 보기를 켤 때 만든 시점의 컷 위치·AR 크기로 3D 장면을 준비한다.
   const createRuntime = useEffectEvent((factory: SpatialReaderFactory, element: HTMLElement, target: SpatialBook) => {
     const created = factory(element, target, index, setIndex, setStatus, (message) => {
       setError(message);
@@ -180,13 +169,10 @@ export function StudioSpatialReaderPage() {
     if (book) {
       try {
         localStorage.setItem(`toonstudio-spatial-progress:${book.id}`, String(index));
-      } catch {
-        /* Reading never depends on browser storage. */
-      }
+      } catch { /* Reading never depends on browser storage. */ }
     }
   }, [book, index]);
 
-  // 자동 넘김 — 컷마다 지정한 감상 시간 뒤 다음 컷으로. 탭이 숨겨지거나 마지막 컷이면 멈춘다.
   useEffect(() => {
     if (!book || !auto) return;
     const seconds = book.panels[index]?.seconds ?? DEFAULT_PANEL_SECONDS;
@@ -276,7 +262,6 @@ export function StudioSpatialReaderPage() {
     };
   }, []);
 
-  // AR/VR 지원 여부는 권한 요청 없이 확인만 한다(세션 요청은 버튼을 누를 때만).
   useEffect(() => {
     let cancelled = false;
     const system = typeof navigator === "undefined" ? undefined : navigator.xr;
@@ -290,12 +275,9 @@ export function StudioSpatialReaderPage() {
     ]).then(([vr, ar]) => {
       if (!cancelled) setXr({ vr, ar });
     });
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, []);
 
-  /** 작품 열기 공통 흐름 — 늦게 끝난 이전 요청이 새 작품을 덮어쓰지 않게 세대를 비교한다. */
   async function openWith(load: () => Promise<{ book: SpatialBook; index: number; message: string } | null>, fallback: string) {
     const version = ++loadGeneration.current;
     setBusy(true);
@@ -337,11 +319,7 @@ export function StudioSpatialReaderPage() {
         });
       }
       const next = parseSpatialBook({ format: "toonstudio-spatial-book", version: 1, id: crypto.randomUUID(), title: bt("나의 공간 웹툰", "My spatial webtoon"), panels });
-      return {
-        book: next,
-        index: 0,
-        message: "",
-      };
+      return { book: next, index: 0, message: "" };
     }, bt("이미지를 열지 못했어요.", "Couldn't open the images."));
   }
 
@@ -374,11 +352,7 @@ export function StudioSpatialReaderPage() {
     };
     void openWith(async () => {
       const next = await createSampleSpatialBook(copy);
-      return {
-        book: next,
-        index: 0,
-        message: "",
-      };
+      return { book: next, index: 0, message: "" };
     }, bt("샘플 작품을 만들지 못했어요.", "Couldn't build the sample work."));
   }
 
@@ -508,6 +482,26 @@ export function StudioSpatialReaderPage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2" data-testid="spatial-reader-studio-bridge">
+            <button
+              type="button"
+              data-testid="spatial-reader-copy-link"
+              onClick={() => {
+                const href = buildSpatialReaderShareHref(window.location.origin, window.location.pathname, curvatureMode, gazeFocus);
+                void navigator.clipboard?.writeText?.(href);
+                setCopiedPresetLink(true);
+              }}
+              className="inline-flex min-h-11 items-center rounded-full border border-line-strong/75 bg-card/90 px-3.5 py-2 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/60 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              {copiedPresetLink ? pickLang("설정 링크 복사됨", "Link copied") : pickLang("설정 링크 복사", "Copy view link")}
+            </button>
+            <button
+              type="button"
+              data-testid="spatial-reader-export-csv"
+              onClick={() => downloadSpatialBookPanelsCsv({ book: viewerBook, curvature: curvatureMode, gaze: gazeFocus, isKo })}
+              className="inline-flex min-h-11 items-center rounded-full border border-line-strong/75 bg-card/90 px-3.5 py-2 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/60 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              {pickLang("컷 큐시트 CSV", "Panel Cue CSV")}
+            </button>
             <Link
               href="/studio"
               className="inline-flex min-h-11 items-center rounded-full border border-line-strong/75 bg-card/90 px-3.5 py-2 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/60 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
@@ -528,17 +522,15 @@ export function StudioSpatialReaderPage() {
           className="mt-3.5 flex flex-wrap items-center gap-2"
         >
           <span className="text-xs font-semibold text-fg-2">{pickLang("곡률 모드:", "Curvature Mode:")}</span>
-          {CURVATURE_MODES.map((item) => (
+          {SPATIAL_CURVATURE_MODES.map((item) => (
             <button
               key={item.id}
-              ref={(node) => {
-                curveChipRefs.current[item.id] = node;
-              }}
+              ref={(node) => { curveChipRefs.current[item.id] = node; }}
               type="button"
               data-testid={`spatial-rea-curve-${item.id}`}
               aria-pressed={curvatureMode === item.id}
               onClick={() => setCurvatureMode(item.id)}
-              onKeyDown={(event) => stepRovingChip(event, CURVATURE_MODES.map((m) => m.id), curvatureMode, setCurvatureMode, curveChipRefs.current)}
+              onKeyDown={(event) => stepRovingChip(event, SPATIAL_CURVATURE_MODES.map((m) => m.id), curvatureMode, setCurvatureMode, curveChipRefs.current)}
               className={readerChoiceClass(curvatureMode === item.id)}
             >
               {pickLang(item.ko, item.en)}
@@ -551,17 +543,15 @@ export function StudioSpatialReaderPage() {
           className="mt-2 flex flex-wrap items-center gap-2"
         >
           <span className="text-xs font-semibold text-fg-2">{pickLang("시선 포커스:", "Gaze Focus:")}</span>
-          {GAZE_FOCUSES.map((item) => (
+          {SPATIAL_GAZE_FOCUSES.map((item) => (
             <button
               key={item.id}
-              ref={(node) => {
-                gazeChipRefs.current[item.id] = node;
-              }}
+              ref={(node) => { gazeChipRefs.current[item.id] = node; }}
               type="button"
               data-testid={`spatial-rea-gaze-${item.id}`}
               aria-pressed={gazeFocus === item.id}
               onClick={() => setGazeFocus(item.id)}
-              onKeyDown={(event) => stepRovingChip(event, GAZE_FOCUSES.map((m) => m.id), gazeFocus, setGazeFocus, gazeChipRefs.current)}
+              onKeyDown={(event) => stepRovingChip(event, SPATIAL_GAZE_FOCUSES.map((m) => m.id), gazeFocus, setGazeFocus, gazeChipRefs.current)}
               className={readerChoiceClass(gazeFocus === item.id)}
             >
               {pickLang(item.ko, item.en)}

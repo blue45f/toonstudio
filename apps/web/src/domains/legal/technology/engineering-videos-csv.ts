@@ -20,7 +20,7 @@ export function escapeEngineeringVideosCsvCell(raw: string): string {
 
 export function buildEngineeringVideosStoryboardCsv(
   scenes: readonly VideoStoryboardScene[],
-  locale: "ko" | "en",
+  locale: string,
 ): string {
   const header =
     locale === "en"
@@ -44,7 +44,7 @@ export function buildEngineeringVideosStoryboardCsv(
 
 export function downloadEngineeringVideosCsv(
   scenes: readonly VideoStoryboardScene[],
-  locale: "ko" | "en",
+  locale: string,
   filename = "toonstudio-engineering-film-storyboard.csv",
 ): void {
   const csv = buildEngineeringVideosStoryboardCsv(scenes, locale);
