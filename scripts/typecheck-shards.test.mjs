@@ -928,6 +928,8 @@ test("영속 워커 세션은 프로그램당 loadFullProgram을 1회만 호출�
     // 실제 stdio 영속 프로세스 풀을 통해 다중 샤드를 검사해도 1개 워커로 완료·verify-snapshot을 통과한다.
     let spawned = 0;
     const pool = createPersistentWorkerPool({ project: context.project, heapMb: 1024, maxBytes: 40 }, context.root, {
+      // This fixture checks reuse; the separate recycling test owns memory pressure.
+      recycleThresholds: null,
       spawnClient: () => {
         spawned += 1;
         return {

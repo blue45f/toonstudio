@@ -1,5 +1,5 @@
 /**
- * Fresh Ideas · 콘티 디렉터 -> 스토리 에디터(`[컷 N]` 캔버스 말풍선·연출선·조명 분위기 시드) 세션 핸드오프 브리지.
+ * Fresh Ideas · 콘티 디렉터 -> 스토리 에디터(`[컷 N]` 캔버스 말풍선·연출선·조명 분위기·사선 프레임 시드) 세션 핸드오프 브리지.
  */
 import type { BubbleReflowLocale } from "./multilingual-bubble-reflow-solver";
 import type { SpeakerAnchorPreset } from "./studio-bubble-viewport-tail-snap";
@@ -7,6 +7,10 @@ import {
   isValidLightingPresetId,
   type CutLightingAtmospherePresetId,
 } from "./studio-cut-lighting-atmosphere-seed";
+import {
+  isValidSlantPresetId,
+  type CutPanelSlantPresetId,
+} from "./studio-cut-panel-slant-gutter-seed";
 import {
   isValidKineticPresetId,
   type CutKineticPresetId,
@@ -32,6 +36,8 @@ export interface PendingStudioScriptSeedPayload {
   readonly autoKineticLines?: boolean;
   readonly lightingPresetByCut?: Readonly<Record<number, CutLightingAtmospherePresetId>>;
   readonly autoLightingAtmosphere?: boolean;
+  readonly slantPresetByCut?: Readonly<Record<number, CutPanelSlantPresetId>>;
+  readonly autoPanelSlantGutter?: boolean;
   readonly speakerAnchorPresetByCut?: Readonly<Record<number, SpeakerAnchorPreset>>;
   readonly locale?: BubbleReflowLocale;
   readonly jaTategaki?: boolean;
@@ -39,6 +45,16 @@ export interface PendingStudioScriptSeedPayload {
 }
 
 let memoryFallbackSeed: PendingStudioScriptSeedPayload | null = null;
+const scopedFallbackSeeds = new Map<string, PendingStudioScriptSeedPayload>();
+const SCOPED_KEY_PREFIX = `${STUDIO_PENDING_SCRIPT_SEED_KEY}:scope:`;
+const publicSeedKey = `${SCOPED_KEY_PREFIX}public`;
+const workSeedKey = (workId: string) => `${SCOPED_KEY_PREFIX}work:${encodeURIComponent(workId)}`;
+const documentTarget = (workId?: string) => {
+  const target = workId?.trim();
+  return target && target !== "active-studio-workspace" ? target : undefined;
+};
+const isExplicitPublic = (seed: PendingStudioScriptSeedPayload) =>
+  !seed.targetWorkId && seed.publicTemplate === true;
 
 const VALID_LOCALES = new Set<string>(["ko", "en", "ja", "es"]);
 
@@ -121,6 +137,7 @@ export function stagePendingStudioScriptSeed(
   const sanitizedPresets = sanitizePresetMap(input.speakerAnchorPresetByCut);
   const sanitizedKinetic = sanitizeCutMap(input.kineticPresetByCut, isValidKineticPresetId);
   const sanitizedLighting = sanitizeCutMap(input.lightingPresetByCut, isValidLightingPresetId);
+  const sanitizedSlant = sanitizeCutMap(input.slantPresetByCut, isValidSlantPresetId);
   const sanitizedLocale = sanitizeLocale(input.locale);
   const sanitizedCutCountOption = sanitizeCutCountOption(input.cutCountOption);
   const sanitizedJaTategaki =
@@ -143,6 +160,10 @@ export function stagePendingStudioScriptSeed(
     ...(typeof input.autoLightingAtmosphere === "boolean"
       ? { autoLightingAtmosphere: input.autoLightingAtmosphere }
       : {}),
+    ...(sanitizedSlant ? { slantPresetByCut: sanitizedSlant } : {}),
+    ...(typeof input.autoPanelSlantGutter === "boolean"
+      ? { autoPanelSlantGutter: input.autoPanelSlantGutter }
+      : {}),
     cutCount: Math.max(1, Math.floor(input.cutCount)),
     dialogueCount: Math.max(0, Math.floor(input.dialogueCount)),
     stagedAtIso: input.stagedAtIso ?? new Date().toISOString(),
@@ -154,8 +175,22 @@ export function stagePendingStudioScriptSeed(
 
   memoryFallbackSeed = payload;
   const targetStorage = getSafeSessionStorage(storage);
+  const scopedKey = targetWorkId && documentTarget(targetWorkId)
+    ? workSeedKey(targetWorkId) : isExplicitPublic(payload) ? publicSeedKey : undefined;
+  const serialized = JSON.stringify(payload);
+  if (scopedKey) {
+    scopedFallbackSeeds.set(scopedKey, payload);
+    try {
+      if (targetStorage) {
+        targetStorage.setItem(scopedKey, serialized);
+        scopedFallbackSeeds.delete(scopedKey);
+      }
+    } catch {
+      // A storage quota error still preserves this work's seed in memory.
+    }
+  }
   try {
-    targetStorage?.setItem(STUDIO_PENDING_SCRIPT_SEED_KEY, JSON.stringify(payload));
+    targetStorage?.setItem(STUDIO_PENDING_SCRIPT_SEED_KEY, serialized);
   } catch {
     // 저장 용량 제한 시 메모리 폴백으로 유지
   }
@@ -167,12 +202,9 @@ export function stagePendingStudioScriptSeed(
   return payload;
 }
 
-export function peekPendingStudioScriptSeed(
-  storage?: Storage | null,
-): PendingStudioScriptSeedPayload | null {
-  const targetStorage = getSafeSessionStorage(storage);
+function readPendingSeed(key: string, targetStorage: Storage | null): PendingStudioScriptSeedPayload | null {
   try {
-    const raw = targetStorage?.getItem(STUDIO_PENDING_SCRIPT_SEED_KEY);
+    const raw = targetStorage?.getItem(key);
     if (raw) {
       const parsed: unknown = JSON.parse(raw);
       if (isValidPayload(parsed)) {
@@ -186,6 +218,8 @@ export function peekPendingStudioScriptSeed(
           autoKineticLines?: unknown;
           lightingPresetByCut?: unknown;
           autoLightingAtmosphere?: unknown;
+          slantPresetByCut?: unknown;
+          autoPanelSlantGutter?: unknown;
           cutCountOption?: unknown;
         };
         const sanitizedPresets = sanitizePresetMap(rawRec.speakerAnchorPresetByCut);
@@ -194,6 +228,7 @@ export function peekPendingStudioScriptSeed(
           rawRec.lightingPresetByCut,
           isValidLightingPresetId,
         );
+        const sanitizedSlant = sanitizeCutMap(rawRec.slantPresetByCut, isValidSlantPresetId);
         const sanitizedLocale = sanitizeLocale(rawRec.locale);
         const sanitizedCutCountOption = sanitizeCutCountOption(rawRec.cutCountOption);
         const sanitizedJaTategaki =
@@ -219,6 +254,10 @@ export function peekPendingStudioScriptSeed(
           ...(typeof rawRec.autoLightingAtmosphere === "boolean"
             ? { autoLightingAtmosphere: rawRec.autoLightingAtmosphere }
             : {}),
+          ...(sanitizedSlant ? { slantPresetByCut: sanitizedSlant } : {}),
+          ...(typeof rawRec.autoPanelSlantGutter === "boolean"
+            ? { autoPanelSlantGutter: rawRec.autoPanelSlantGutter }
+            : {}),
           ...(sanitizedLocale ? { locale: sanitizedLocale } : {}),
           ...(sanitizedJaTategaki !== undefined ? { jaTategaki: sanitizedJaTategaki } : {}),
           ...(sanitizedCutCountOption ? { cutCountOption: sanitizedCutCountOption } : {}),
@@ -228,20 +267,35 @@ export function peekPendingStudioScriptSeed(
   } catch {
     // 손상된 세션 항목은 무시하고 메모리 폴백 확인
   }
-  return memoryFallbackSeed;
+  return null;
+}
+
+export function peekPendingStudioScriptSeed(storage?: Storage | null): PendingStudioScriptSeedPayload | null {
+  return readPendingSeed(STUDIO_PENDING_SCRIPT_SEED_KEY, getSafeSessionStorage(storage)) ?? memoryFallbackSeed;
+}
+
+function notifySeedCleared(): void {
+  if (typeof window !== "undefined" && typeof window.dispatchEvent === "function") {
+    window.dispatchEvent(new CustomEvent(STUDIO_PENDING_SCRIPT_SEED_EVENT, { detail: null }));
+  }
 }
 
 export function clearPendingStudioScriptSeed(storage?: Storage | null): void {
   memoryFallbackSeed = null;
+  scopedFallbackSeeds.clear();
   const targetStorage = getSafeSessionStorage(storage);
   try {
-    targetStorage?.removeItem(STUDIO_PENDING_SCRIPT_SEED_KEY);
+    if (targetStorage) {
+      for (let index = targetStorage.length - 1; index >= 0; index--) {
+        const key = targetStorage.key(index);
+        if (key?.startsWith(SCOPED_KEY_PREFIX)) targetStorage.removeItem(key);
+      }
+      targetStorage.removeItem(STUDIO_PENDING_SCRIPT_SEED_KEY);
+    }
   } catch {
-    // 무시
+    // Storage may be disabled.
   }
-  if (typeof window !== "undefined" && typeof window.dispatchEvent === "function") {
-    window.dispatchEvent(new CustomEvent(STUDIO_PENDING_SCRIPT_SEED_EVENT, { detail: null }));
-  }
+  notifySeedCleared();
 }
 
 export function consumePendingStudioScriptSeed(
@@ -259,10 +313,16 @@ export function peekPendingStudioScriptSeedForWork(
   workId?: string,
   storage?: Storage | null,
 ): PendingStudioScriptSeedPayload | null {
-  const seed = peekPendingStudioScriptSeed(storage);
-  if (!seed) return null;
-  const target = workId?.trim() || undefined;
-  return seed.targetWorkId === target || (!seed.targetWorkId && seed.publicTemplate === true) ? seed : null;
+  const target = documentTarget(workId);
+  const targetStorage = getSafeSessionStorage(storage);
+  const readScoped = (key: string) => scopedFallbackSeeds.get(key) ?? readPendingSeed(key, targetStorage);
+  const own = target ? readScoped(workSeedKey(target)) : null;
+  if (own && own.targetWorkId === target) return own;
+  const legacy = peekPendingStudioScriptSeed(storage);
+  if (target && legacy?.targetWorkId === target) return legacy;
+  const publicSeed = readScoped(publicSeedKey);
+  if (publicSeed && isExplicitPublic(publicSeed)) return publicSeed;
+  return legacy && isExplicitPublic(legacy) ? legacy : null;
 }
 
 export function consumePendingStudioScriptSeedForWork(
@@ -270,6 +330,22 @@ export function consumePendingStudioScriptSeedForWork(
   storage?: Storage | null,
 ): PendingStudioScriptSeedPayload | null {
   const seed = peekPendingStudioScriptSeedForWork(workId, storage);
-  if (seed) clearPendingStudioScriptSeed(storage);
+  if (!seed) return null;
+  const key = seed.targetWorkId ? workSeedKey(seed.targetWorkId) : publicSeedKey;
+  scopedFallbackSeeds.delete(key);
+  // Consuming a replacement must also discard any older legacy copy of this same queue.
+  const isSameQueue = (other: PendingStudioScriptSeedPayload | null) =>
+    other !== null && (seed.targetWorkId ? other.targetWorkId === seed.targetWorkId : isExplicitPublic(other));
+  if (isSameQueue(memoryFallbackSeed)) memoryFallbackSeed = null;
+  const targetStorage = getSafeSessionStorage(storage);
+  try {
+    targetStorage?.removeItem(key);
+    if (isSameQueue(readPendingSeed(STUDIO_PENDING_SCRIPT_SEED_KEY, targetStorage))) {
+      targetStorage?.removeItem(STUDIO_PENDING_SCRIPT_SEED_KEY);
+    }
+  } catch {
+    // In-memory consumption also works when storage is unavailable.
+  }
+  notifySeedCleared();
   return seed;
 }

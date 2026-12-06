@@ -7,6 +7,7 @@ import type { DialoguePageLike } from "../lettering/studio-dialogue-batch";
 import {
   clearPendingStudioScriptSeed,
   consumePendingStudioScriptSeed,
+  consumePendingStudioScriptSeedForWork,
   peekPendingStudioScriptSeed,
   stagePendingStudioScriptSeed,
   STUDIO_PENDING_SCRIPT_SEED_KEY,
@@ -56,10 +57,43 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("Fresh Ideas 720px Konva Balloon Double-Lobe, S-Curve Eye-Flow, Multi-Tail & Story Editor Handoff", () => {
+  it("does not replay the earlier copy after applying a replacement kept in memory", () => {
+    const base = {
+      targetWorkId: "queued-work",
+      scriptText: "[컷 1]\n화자: 예시",
+      cutCount: 1,
+      dialogueCount: 1,
+      sourceLabelKo: "콘티",
+    };
+    stagePendingStudioScriptSeed({ ...base, packetId: "previous" });
+    const limitedStorage = {
+      get length() { return window.sessionStorage.length; },
+      getItem: (key: string) => window.sessionStorage.getItem(key),
+      key: (index: number) => window.sessionStorage.key(index),
+      removeItem: (key: string) => window.sessionStorage.removeItem(key),
+      clear: () => window.sessionStorage.clear(),
+      setItem() { throw new Error("QuotaExceeded"); },
+    } satisfies Storage;
+    stagePendingStudioScriptSeed({ ...base, packetId: "replacement" }, limitedStorage);
+
+    expect(consumePendingStudioScriptSeedForWork("queued-work", limitedStorage)?.packetId).toBe("replacement");
+    expect(consumePendingStudioScriptSeedForWork("queued-work", limitedStorage)).toBeNull();
+  });
+
+  it("keeps queued handoffs for separate works until each is applied", () => {
+    const base = { scriptText: "[컷 1]\n화자: 예시", cutCount: 1, dialogueCount: 1 };
+    stagePendingStudioScriptSeed({ ...base, targetWorkId: "work-in-progress-a", packetId: "a", sourceLabelKo: "첫 콘티" });
+    stagePendingStudioScriptSeed({ ...base, targetWorkId: "work-in-progress-b", packetId: "b", sourceLabelKo: "두 번째 콘티" });
+
+    expect(consumePendingStudioScriptSeedForWork("work-in-progress-a")?.packetId).toBe("a");
+    expect(consumePendingStudioScriptSeedForWork("work-in-progress-b")?.packetId).toBe("b");
+  });
+
   it("renders 375px S-curve eye-flow + two-beat '//' double-lobe balloons, previews 720px doubleBubblePathData + chorus multi-tails + ja(세로) reflow, and executes Story Editor double-lobe merge/split & S-curve stagger", async () => {
     render(
       <StudioFreshIdeasV2WorkbenchCard
         sourceTitle="황궁 서고 1화 · 봉인된 등불"
+        targetWorkId="draft-session:konva-handoff-test"
         sourceSummaryKo="주간 70컷 마감 현장에서 1.35px 선굵기 기준선과 말풍선 여백을 먼저 고정해 반려율을 줄인다."
       />,
     );
@@ -115,10 +149,18 @@ describe("Fresh Ideas 720px Konva Balloon Double-Lobe, S-Curve Eye-Flow, Multi-T
 
     expect(screen.getByTestId("fresh-ideas-canvas-kinetic-toggle").getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByTestId("fresh-ideas-canvas-lighting-toggle").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("fresh-ideas-canvas-slant-toggle").getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(screen.getByTestId("fresh-ideas-cut-1-kinetic-focusLines"));
     fireEvent.click(screen.getByTestId("fresh-ideas-cut-2-kinetic-speedVertical"));
     fireEvent.click(screen.getByTestId("fresh-ideas-cut-1-lighting-night-lantern"));
     fireEvent.click(screen.getByTestId("fresh-ideas-cut-2-lighting-backlight-rim"));
+    fireEvent.click(screen.getByTestId("fresh-ideas-cut-1-slant-dutch-right"));
+    fireEvent.click(screen.getByTestId("fresh-ideas-cut-2-slant-taper-up"));
+    expect(screen.getByTestId("fresh-ideas-konva-frame-poly-1")).toBeTruthy();
+    expect(screen.getByTestId("fresh-ideas-cut-1-gutter-badge").textContent).toContain("여백");
+    expect(
+      screen.getByTestId("fresh-ideas-konva-svg-stage-1").querySelector("clipPath polygon"),
+    ).toBeTruthy();
     expect(
       screen.getByTestId("fresh-ideas-konva-svg-stage-1").querySelector("[data-kinetic-type='focusLines'] line"),
     ).toBeTruthy();
@@ -148,6 +190,9 @@ describe("Fresh Ideas 720px Konva Balloon Double-Lobe, S-Curve Eye-Flow, Multi-T
     expect(peekPendingStudioScriptSeed()?.kineticPresetByCut?.[2]).toBe("speedVertical");
     expect(peekPendingStudioScriptSeed()?.lightingPresetByCut?.[1]).toBe("night-lantern");
     expect(peekPendingStudioScriptSeed()?.lightingPresetByCut?.[2]).toBe("backlight-rim");
+    expect(peekPendingStudioScriptSeed()?.slantPresetByCut?.[1]).toBe("dutch-right");
+    expect(peekPendingStudioScriptSeed()?.slantPresetByCut?.[2]).toBe("taper-up");
+    expect(peekPendingStudioScriptSeed()?.autoPanelSlantGutter).toBe(true);
 
     cleanup();
 
@@ -166,6 +211,7 @@ describe("Fresh Ideas 720px Konva Balloon Double-Lobe, S-Curve Eye-Flow, Multi-T
       <StudioStoryEditorFindReplace
         pages={livePages}
         currentPageId="p-1"
+        projectId="draft-session:konva-handoff-test"
         onApplyPages={onApplyPages}
         onSeedFromScript={onSeedFromScript}
       />,
@@ -183,6 +229,11 @@ describe("Fresh Ideas 720px Konva Balloon Double-Lobe, S-Curve Eye-Flow, Multi-T
     expect(
       livePages[0]!.elements.some(
         (element) => element.type === "draw" && element.kind === "rect" && element.gradient?.type === "radial",
+      ),
+    ).toBe(true);
+    expect(
+      livePages[0]!.elements.some(
+        (element) => element.type === "frame" && (element.points?.length ?? 0) === 8,
       ),
     ).toBe(true);
 
@@ -319,6 +370,28 @@ describe("Fresh Ideas 720px Konva Balloon Double-Lobe, S-Curve Eye-Flow, Multi-T
     expect(livePages[0]!.elements[0]!.type).toBe("frame");
     expect(livePages[0]!.elements[1]!.type).toBe("draw");
     expect(livePages[0]!.elements[1]!.kind).toBe("rect");
+
+    // 1-click panel slant & scroll gutter rhythm
+    livePages = [
+      {
+        ...livePages[0]!,
+        elements: livePages[0]!.elements.map((el) =>
+          el.id === "f-1" ? { ...el, name: "컷 1 · 더치 앵글 액션" } : el,
+        ),
+      },
+    ];
+    rerender(
+      <StudioStoryEditorFindReplace
+        pages={livePages}
+        currentPageId="p-double"
+        onApplyPages={onApplyPages}
+      />,
+    );
+    fireEvent.click(screen.getByTestId("story-editor-autostyle-slant-btn"));
+    expect(screen.getByTestId("story-editor-find-replace-status").textContent).toContain(
+      "사선 폴리곤 프레임 1건",
+    );
+    expect(livePages[0]!.elements[0]!.points).toHaveLength(8);
   });
 
   it("propagates global privacy de-identification into 720px canvas balloon preview and staged Story Editor seed", async () => {
@@ -371,6 +444,7 @@ describe("Fresh Ideas 720px Konva Balloon Double-Lobe, S-Curve Eye-Flow, Multi-T
 
     stagePendingStudioScriptSeed(
       {
+        publicTemplate: true,
         packetId: "pkt-fallback",
         sourceLabelKo: "메모리 폴백 콘티",
         scriptText: "[컷 1]\n민수: 폴백 대사 정상 유지",

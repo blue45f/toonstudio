@@ -110,7 +110,10 @@ export function StudioExpandedToolUiStage({
   const liveCanvas = useStudioLiveCanvasBridge();
   const bt = useBilingual("StudioExpandedToolUiStage");
   const t = useT();
-  const resolvedProjectId = resolveActiveExpandedProjectId(projectId ?? liveCanvas?.projectId);
+  // A mounted canvas owns its document identity; the drawer may only carry a project or fallback id.
+  const resolvedProjectId = resolveActiveExpandedProjectId(
+    loaderId === "story-find-replace-panel" ? liveCanvas?.projectId ?? projectId : projectId ?? liveCanvas?.projectId,
+  );
   const [workspace, setWorkspace] = useState<StudioExpandedLiveWorkspaceState>(() => readExpandedLiveWorkspace(resolvedProjectId));
   const [dialoguePages, setDialoguePages] = useState(() => readDialoguePagesFromLivePlanning(resolvedProjectId));
   const [storyRecord, setStoryRecord] = useState(() => readProjectStoryLivingSpecRecord(resolvedProjectId));
