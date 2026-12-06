@@ -9,19 +9,26 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
-import { useDocumentTitle } from "@/shared/seo/use-document-title";
-import { SharePageButton } from "@/shared/components/share-page-button";
 import { Container } from "@/shared/components/section";
 import { SectionArt } from "@/shared/components/section-art";
-import { StudioPageIntro } from "../page-intro/StudioPageIntro";
+import { SharePageButton } from "@/shared/components/share-page-button";
 import {
   translateBilingualValueForActiveLocale,
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
+import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
+import { StudioPageIntro } from "../page-intro/StudioPageIntro";
 import { describeEnvironmentCapabilities, detectEnvironmentSupport } from "./environment-capabilities";
+import {
+  buildEnvironmentDiagnosticsCsv,
+  downloadEnvironmentCsv,
+  filterEnvironmentCapabilities,
+  parseEnvironmentFilterParam,
+  type EnvironmentFilter,
+} from "./environment-guide-csv";
 import { CapabilityGrid, PwaStatusPanel } from "./EnvironmentStatus";
 import { requestPwaInstallMessage, usePwaInstallSnapshot } from "./pwa-status";
 
@@ -35,14 +42,38 @@ const PRIMARY = `${BUTTON_BASE} border-accent/40 bg-accent text-on-accent hover:
 export function CreatorEnvironmentGuidePage() {
   useBilingualI18nRevision();
   useDocumentTitle(bi("사용 환경 안내", "Environment guide"));
+  const [searchParams, setSearchParams] = useSearchParams();
+  const statusFilter = parseEnvironmentFilterParam(searchParams.get("filter"));
   const support = useMemo(() => detectEnvironmentSupport(), []);
   const capabilities = describeEnvironmentCapabilities(support);
+  const filteredCapabilities = useMemo(
+    () => filterEnvironmentCapabilities(capabilities, statusFilter),
+    [capabilities, statusFilter],
+  );
   const pwa = usePwaInstallSnapshot();
   const [notice, setNotice] = useState<string | null>(null);
   const readyCount = capabilities.filter((item) => item.supported).length;
+  const unsupportedCount = capabilities.length - readyCount;
+
+  const selectFilter = (nextFilter: EnvironmentFilter) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (nextFilter === "all") next.delete("filter");
+        else next.set("filter", nextFilter);
+        return next;
+      },
+      { replace: true },
+    );
+  };
 
   const install = () => {
     void requestPwaInstallMessage().then(setNotice);
+  };
+
+  const exportDiagnosticsCsv = () => {
+    const csv = buildEnvironmentDiagnosticsCsv(filteredCapabilities, pwa.status);
+    downloadEnvironmentCsv("toonstudio-environment-diagnostics.csv", csv);
   };
 
   return (
@@ -67,6 +98,10 @@ export function CreatorEnvironmentGuidePage() {
           <button type="button" className={PRIMARY} disabled={pwa.status === "installed"} onClick={install}>
             <Download size={16} aria-hidden />{pwa.status === "installed" ? bi("앱 설치됨", "App installed") : bi("앱 설치 / 설치 안내", "Install app / help")}
           </button>
+          <button type="button" className={BUTTON} disabled={!filteredCapabilities.length} onClick={exportDiagnosticsCsv}>
+            <Download size={16} aria-hidden />
+            {bi("진단 리포트 CSV", "Export diagnostics CSV")}
+          </button>
           <SharePageButton path="/studio/environment" text={bi("ToonStudio 사용 환경 안내", "ToonStudio environment guide")} description={bi("내 브라우저 기능과 PWA 설치 상태 점검", "Check browser capabilities and PWA install readiness")} label={bi("안내 공유", "Share guide")} className="min-h-11 rounded-xl" />
           <Link to="/product-tour" className={BUTTON}><Clapperboard size={16} aria-hidden />{bi("제품 영상 보기", "Watch product tour")}</Link>
         </div>
@@ -85,8 +120,36 @@ export function CreatorEnvironmentGuidePage() {
             <div><p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">LIVE CHECK</p><h2 id="environment-summary-title" className="mt-1 text-2xl font-bold text-fg">{bi("현재 환경 진단", "Current environment")}</h2></div>
             <span className="rounded-full bg-accent-soft px-3 py-1 text-xs font-bold text-fg">{readyCount}/{capabilities.length} {bi("사용 가능", "ready")}</span>
           </div>
+          <div role="group" aria-label={bi("진단 상태 필터", "Diagnostic status filter")} className="mt-4 flex flex-wrap gap-2">
+            {(
+              [
+                { id: "all", label: `${bi("전체 진단", "All checks")} (${capabilities.length})` },
+                { id: "ready", label: `${bi("사용 가능", "Supported")} (${readyCount})` },
+                { id: "unsupported", label: `${bi("점검 필요", "Needs attention")} (${unsupportedCount})` },
+              ] as const
+            ).map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={statusFilter === item.id}
+                onClick={() => selectFilter(item.id)}
+                className={statusFilter === item.id ? `${BUTTON} border-accent bg-accent-soft text-accent` : BUTTON}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
           <div className="mt-4">
-            <CapabilityGrid capabilities={capabilities} />
+            {filteredCapabilities.length > 0 ? (
+              <CapabilityGrid capabilities={filteredCapabilities} />
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-line bg-panel p-4 text-sm text-fg-2">
+                <span>{bi("선택한 상태에 해당하는 진단 항목이 없어요.", "No diagnostic items match the selected filter.")}</span>
+                <button type="button" className={BUTTON} onClick={() => selectFilter("all")}>
+                  {bi("전체 진단 보기", "Show all checks")}
+                </button>
+              </div>
+            )}
           </div>
         </div>
 

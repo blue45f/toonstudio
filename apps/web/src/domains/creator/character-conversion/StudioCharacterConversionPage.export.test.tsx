@@ -1,0 +1,122 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import {
+  buildCharacterConversionManifestCsv,
+  escapeCharacterConversionCsvCell,
+  parseConversionKindParam,
+  parseConversionQualityParam,
+  parseShapeEngineParam,
+} from "./character-conversion-csv";
+import { DEFAULT_CONVERSION_SETTINGS } from "./conversion-contract";
+import { StudioCharacterConversionPage } from "./StudioCharacterConversionPage";
+
+const copyTextMock = vi.hoisted(() => vi.fn(async () => true));
+
+vi.mock("@/shared/lib/copy-text", () => ({
+  copyText: copyTextMock,
+}));
+
+vi.mock("@/shared/seo/use-document-title", () => ({
+  useDocumentTitle: vi.fn(),
+}));
+
+vi.mock("@/shared/components/section-art", () => ({
+  SectionArt: () => <div data-testid="section-art-stub" />,
+}));
+
+vi.mock("../studio-3d-ui/Studio3dIllustration", () => ({
+  Studio3dIllustration: () => <div data-testid="studio-3d-illustration-stub" />,
+}));
+
+function LocationProbe() {
+  const loc = useLocation();
+  return <output data-testid="loc-probe">{`${loc.pathname}${loc.search}`}</output>;
+}
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+describe("character-conversion-csv", () => {
+  it("prepends UTF-8 BOM, guards formula injection, and parses URL parameters", () => {
+    expect(escapeCharacterConversionCsvCell("@IMPORTXML()")).toBe("'@IMPORTXML()");
+    expect(parseConversionKindParam("image")).toBe("image");
+    expect(parseConversionKindParam("invalid")).toBe("shape");
+    expect(parseShapeEngineParam("trellis")).toBe("trellis");
+    expect(parseConversionQualityParam("detail")).toBe("detail");
+
+    const csv = buildCharacterConversionManifestCsv({
+      kind: "image",
+      engine: "triposr",
+      settings: {
+        ...DEFAULT_CONVERSION_SETTINGS,
+        quality: "detail",
+        prompt: "=위험수식 프롬프트, 테스트",
+      },
+      preparedViews: ["front"],
+      activePass: "cel",
+      ready: false,
+    });
+
+    expect(csv.startsWith("\uFEFF")).toBe(true);
+    expect(csv).toContain("3D모델→2D일러스트");
+    expect(csv).toContain("\"'=위험수식 프롬프트, 테스트\"");
+  });
+});
+
+describe("StudioCharacterConversionPage URL sync & CSV export", () => {
+  it("hydrates ?kind=image&quality=detail, updates URL on switch, copies link, and exports CSV", async () => {
+    const createObjectUrlSpy = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:char-conv");
+    const revokeObjectUrlSpy = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+
+    render(
+      <MemoryRouter initialEntries={["/studio/character-convert?kind=image&quality=detail"]}>
+        <Routes>
+          <Route
+            path="/studio/character-convert"
+            element={
+              <>
+                <StudioCharacterConversionPage />
+                <LocationProbe />
+              </>
+            }
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(
+      screen.getByRole("button", { name: "3D 모델 → 2D / AI 일러스트" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect((screen.getByLabelText("품질") as HTMLSelectElement).value).toBe("detail");
+
+    fireEvent.click(screen.getByRole("button", { name: "2D 원화 → AI 3D" }));
+    expect(screen.getByTestId("loc-probe").textContent).toBe("/studio/character-convert?quality=detail");
+
+    fireEvent.change(screen.getByLabelText("AI 엔진"), { target: { value: "trellis" } });
+    expect(screen.getByTestId("loc-probe").textContent).toBe(
+      "/studio/character-convert?quality=detail&engine=trellis",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "설정 링크 복사" }));
+    await waitFor(() => {
+      expect(copyTextMock).toHaveBeenCalledWith(
+        `${window.location.origin}/studio/character-convert?quality=detail&engine=trellis`,
+      );
+    });
+    expect(screen.getByRole("button", { name: "설정 링크 복사됨" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "변환 설정표 CSV" }));
+    expect(createObjectUrlSpy).toHaveBeenCalledOnce();
+    expect(clickSpy).toHaveBeenCalledOnce();
+
+    createObjectUrlSpy.mockRestore();
+    revokeObjectUrlSpy.mockRestore();
+    clickSpy.mockRestore();
+  });
+});

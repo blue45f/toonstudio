@@ -1,16 +1,42 @@
+import { Download, Link2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
-import { useDocumentTitle } from "@/shared/seo/use-document-title";
+import { Link, useSearchParams } from "react-router-dom";
+
 import { SectionArt } from "@/shared/components/section-art";
+import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { resolveStudioBg3dGlbErrorFromCause } from "../status-i18n/studio-producer-error-i18n-glb";
+import { useDocumentTitle } from "@/shared/seo/use-document-title";
+
 import { formatStudio3dByteLimit, resolveStudio3dUploadLimitPolicy } from "../import-safety/studio-3d-upload-limit-policy";
-import { downloadConversion, prepareCharacterImage } from "./conversion-browser";
-import { CHARACTER_VIEWS, CONVERSION_STYLES, DEFAULT_CONVERSION_SETTINGS, PASS_LABELS, QUALITY_PROFILES, VIEW_LABELS, validateReferenceSet, type CharacterRender, type CharacterView, type ConversionSettings, type PreparedCharacterImage, type RenderPass, type ShapeEngine } from "./conversion-contract";
-import { buildCharacterKit } from "./conversion-kit";
-import { ConversionFilePicker } from "./ConversionFilePicker";
+import { resolveStudioBg3dGlbErrorFromCause } from "../status-i18n/studio-producer-error-i18n-glb";
 import { Studio3dIllustration } from "../studio-3d-ui/Studio3dIllustration";
 import "../studio-3d-ui/studio-3d-illustrated-chrome.css";
+import {
+  buildCharacterConversionManifestCsv,
+  downloadCharacterConversionCsv,
+  parseConversionKindParam,
+  parseConversionQualityParam,
+  parseShapeEngineParam,
+  type ConversionDirection,
+} from "./character-conversion-csv";
+import { downloadConversion, prepareCharacterImage } from "./conversion-browser";
+import {
+  CHARACTER_VIEWS,
+  CONVERSION_STYLES,
+  DEFAULT_CONVERSION_SETTINGS,
+  PASS_LABELS,
+  QUALITY_PROFILES,
+  VIEW_LABELS,
+  validateReferenceSet,
+  type CharacterRender,
+  type CharacterView,
+  type ConversionSettings,
+  type PreparedCharacterImage,
+  type RenderPass,
+  type ShapeEngine,
+} from "./conversion-contract";
+import { buildCharacterKit } from "./conversion-kit";
+import { ConversionFilePicker } from "./ConversionFilePicker";
 
 // 계약 파일의 한글 라벨을 손대지 않고 페이지에서 영문 쌍을 매핑한다.
 const VIEW_LABELS_EN: Record<CharacterView, string> = { front: "Front", left: "Left", back: "Back", right: "Right" };
@@ -34,7 +60,7 @@ const QUALITY_PROFILE_LABELS_EN: Record<keyof typeof QUALITY_PROFILES, string> =
   detail: "Detailed",
 };
 
-const BUTTON = "min-h-11 rounded-xl bg-raised px-4 py-2 text-sm font-semibold ring-1 ring-fg/15 hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-40";
+const BUTTON = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-raised px-4 py-2 text-sm font-semibold ring-1 ring-fg/15 hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-40";
 const FIELD = "mt-1 block min-h-11 w-full rounded-lg bg-bg px-3 py-2 text-sm text-fg ring-1 ring-fg/20";
 const CARD = "studio-character-conversion__card rounded-2xl bg-raised p-5 ring-1 ring-fg/10";
 function PreviewPng({ bytes, label }: { bytes: Uint8Array; label: string }) {
@@ -46,21 +72,51 @@ export function StudioCharacterConversionPage() {
   const bt = useBilingual("StudioCharacterConversionPage");
   const local3dLimitLabel = formatStudio3dByteLimit(resolveStudio3dUploadLimitPolicy().maxLocalModelBytes);
   useDocumentTitle(bt("캐릭터 2D ↔ 3D", "Character 2D ↔ 3D"));
-  const [kind, setKind] = useState<"shape" | "image">("shape");
-  const [engine, setEngine] = useState<ShapeEngine>("triposr");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [kind, setKind] = useState<ConversionDirection>(() => parseConversionKindParam(searchParams.get("kind")));
+  const [engine, setEngine] = useState<ShapeEngine>(() => parseShapeEngineParam(searchParams.get("engine")));
   const [files, setFiles] = useState<Partial<Record<CharacterView, File>>>({});
   const [model, setModel] = useState<File>();
-  const [settings, setSettings] = useState<ConversionSettings>(DEFAULT_CONVERSION_SETTINGS);
+  const [settings, setSettings] = useState<ConversionSettings>(() => ({
+    ...DEFAULT_CONVERSION_SETTINGS,
+    quality: parseConversionQualityParam(searchParams.get("quality")),
+  }));
   const [crop, setCrop] = useState(true); const [fourViews, setFourViews] = useState(false);
   const [camera, setCamera] = useState({ yaw: 0, pitch: 0, animationTime: 0 });
   const [images, setImages] = useState<PreparedCharacterImage[]>([]);
   const [renders, setRenders] = useState<CharacterRender[]>([]); const [modelSha, setModelSha] = useState<string>();
   const [pass, setPass] = useState<RenderPass>("beauty");
+  const [copiedLink, setCopiedLink] = useState(false);
   const [busy, setBusy] = useState(false); const [status, setStatus] = useState(bt("원화 또는 GLB를 선택해 주세요.", "Select original art or a GLB file.")); const [error, setError] = useState<string>();
   const active = useRef<AbortController | null>(null);
   useEffect(() => () => { const previous = active.current; active.current = null; previous?.abort(); }, []);
+
+  function syncUrlParams(patch: {
+    kind?: ConversionDirection;
+    engine?: ShapeEngine;
+    quality?: ConversionSettings["quality"];
+  }) {
+    const nextKind = patch.kind ?? kind;
+    const nextEngine = patch.engine ?? engine;
+    const nextQuality = patch.quality ?? settings.quality;
+    setCopiedLink(false);
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (nextKind === "shape") next.delete("kind"); else next.set("kind", nextKind);
+      if (nextEngine === "triposr") next.delete("engine"); else next.set("engine", nextEngine);
+      if (nextQuality === "balanced") next.delete("quality"); else next.set("quality", nextQuality);
+      return next;
+    }, { replace: true });
+  }
+
   function reset() { setImages([]); setRenders([]); setModelSha(undefined); setError(undefined); setStatus(bt("설정을 확인하고 준비를 실행해 주세요.", "Check the settings and run the preparation.")); }
-  function updateSettings(patch: Partial<ConversionSettings>) { if (patch.quality && patch.quality !== settings.quality) reset(); setSettings((previous) => ({ ...previous, ...patch })); }
+  function updateSettings(patch: Partial<ConversionSettings>) {
+    if (patch.quality && patch.quality !== settings.quality) {
+      reset();
+      syncUrlParams({ quality: patch.quality });
+    }
+    setSettings((previous) => ({ ...previous, ...patch }));
+  }
   async function perform(action: (signal: AbortSignal) => Promise<void>) {
     if (active.current) return;
     const controller = new AbortController(); active.current = controller; setBusy(true); setError(undefined);
@@ -95,6 +151,24 @@ export function StudioCharacterConversionPage() {
     setStatus(bt("AI 실행 키트 저장 완료 · README의 사전 검사 후 로컬에서 추론을 실행해 주세요.", "AI kit saved — run inference locally after the README pre-checks."));
   }
   const ready = kind === "shape" ? images.length > 0 : renders.length > 0;
+  const copyConversionLink = async () => {
+    const suffix = searchParams.toString();
+    const url = `${window.location.origin}/studio/character-convert${suffix ? `?${suffix}` : ""}`;
+    const ok = await copyText(url);
+    setCopiedLink(ok);
+  };
+  const exportManifestCsv = () => {
+    const preparedViews = (Object.keys(files) as CharacterView[]).filter((v) => Boolean(files[v]));
+    const csv = buildCharacterConversionManifestCsv({
+      kind,
+      engine,
+      settings,
+      preparedViews,
+      activePass: pass,
+      ready,
+    });
+    downloadCharacterConversionCsv("toonstudio-character-conversion-manifest.csv", csv);
+  };
   return <section aria-labelledby="character-conversion-title" className="studio-character-conversion min-h-dvh bg-bg px-4 py-8 text-fg sm:px-8">
     <div className="mx-auto max-w-6xl space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
@@ -107,28 +181,40 @@ export function StudioCharacterConversionPage() {
         </div>
         <nav aria-label={bt("관련 스튜디오 도구", "Related studio tools")} className="flex flex-wrap gap-2"><Link className={BUTTON} to="/studio/lift3d">{bt("설치 없이 기하 입체화", "Lift 2D to 3D, no install")}</Link><Link className={BUTTON} to="/studio">{bt("스튜디오로", "To Studio")}</Link></nav>
       </header>
-      <div role="group" aria-label={bt("변환 방향", "Conversion direction")} className="flex flex-wrap gap-2">
-        {([["shape", bt("2D 원화 → AI 3D", "2D art → AI 3D")], ["image", bt("3D 모델 → 2D / AI 일러스트", "3D model → 2D / AI illustration")]] as const).map(([value, label]) => <button key={value} type="button" disabled={busy} aria-pressed={kind === value} className={BUTTON} onClick={() => { setKind(value); reset(); }}>{label}</button>)}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div role="group" aria-label={bt("변환 방향", "Conversion direction")} className="flex flex-wrap gap-2">
+          {([["shape", bt("2D 원화 → AI 3D", "2D art → AI 3D")], ["image", bt("3D 모델 → 2D / AI 일러스트", "3D model → 2D / AI illustration")]] as const).map(([value, label]) => <button key={value} type="button" disabled={busy} aria-pressed={kind === value} className={BUTTON} onClick={() => { setKind(value); syncUrlParams({ kind: value }); reset(); }}>{label}</button>)}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className={BUTTON} onClick={() => void copyConversionLink()}>
+            <Link2 size={14} aria-hidden="true" />
+            {copiedLink ? bt("설정 링크 복사됨", "Copied link") : bt("설정 링크 복사", "Copy config link")}
+          </button>
+          <button type="button" className={BUTTON} onClick={exportManifestCsv}>
+            <Download size={14} aria-hidden="true" />
+            {bt("변환 설정표 CSV", "Export manifest CSV")}
+          </button>
+        </div>
       </div>
       <div className="grid gap-6 lg:grid-cols-[23rem_1fr]">
         <fieldset disabled={busy} className="space-y-4"><legend className="sr-only">{bt("변환 입력과 설정", "Conversion input and settings")}</legend>
           <div className={CARD}><h2 className="mb-4 font-semibold">{bt("1. 원본 준비", "1. Prepare the source")}</h2>
             {kind === "shape" ? <div className="space-y-4">
-              <label className="block text-sm">{bt("AI 엔진", "AI engine")}<select className={FIELD} value={engine} onChange={(event) => { setEngine(event.target.value as ShapeEngine); reset(); }}><option value="triposr">{bt("TripoSR · 정면 1장 · MIT", "TripoSR · front view only · MIT")}</option><option value="trellis">{bt("TRELLIS · 1~4장 · MIT · CUDA 필요", "TRELLIS · 1–4 views · MIT · CUDA required")}</option></select></label>
+              <label className="block text-sm">{bt("AI 엔진", "AI engine")}<select className={FIELD} value={engine} onChange={(event) => { const nextEng = event.target.value as ShapeEngine; setEngine(nextEng); syncUrlParams({ engine: nextEng }); reset(); }}><option value="triposr">{bt("TripoSR · 정면 1장 · MIT", "TripoSR · front view only · MIT")}</option><option value="trellis">{bt("TRELLIS · 1~4장 · MIT · CUDA 필요", "TRELLIS · 1–4 views · MIT · CUDA required")}</option></select></label>
               {(engine === "triposr" ? ["front" as const] : CHARACTER_VIEWS).map((view) => <ConversionFilePicker key={view}
                 label={`${bt(VIEW_LABELS[view], VIEW_LABELS_EN[view])} ${bt("원화", "artwork")} ${view === "front" ? bt("(필수)", "(required)") : bt("(선택)", "(optional)")}`}
                 accept="image/png,image/jpeg,image/webp" fileName={files[view]?.name}
                 hint={bt("PNG · JPEG · WebP / 최대 16MiB", "PNG · JPEG · WebP / up to 16MiB")}
                 onFile={(file) => { setFiles((previous) => ({ ...previous, [view]: file })); reset(); }} />)}
-              <label className="flex gap-2 text-sm"><input type="checkbox" checked={crop} onChange={(event) => { setCrop(event.target.checked); reset(); }} />{bt("투명 영역을 정리하고 10% 여백 보존", "Trim transparent areas and keep a 10% margin")}</label>
+              <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={crop} onChange={(event) => { setCrop(event.target.checked); reset(); }} />{bt("투명 영역을 정리하고 10% 여백 보존", "Trim transparent areas and keep a 10% margin")}</label>
               <p className="text-xs leading-relaxed text-fg-3">{bt("실제 다른 시점 원화를 사용해 주세요. TripoSR은 정면 한 장만 사용하며, 불투명 배경은 자동으로 제거하지 않아요.", "Use real artwork for each view. TripoSR only uses the front view and does not remove opaque backgrounds automatically.")}</p>
             </div> : <div className="space-y-4">
               <ConversionFilePicker label={bt("캐릭터 GLB", "Character GLB")} accept=".glb,model/gltf-binary" fileName={model?.name}
                 hint={bt(`로컬 최대 ${local3dLimitLabel}. 텍스처를 내장한 GLB 2.0을 사용해 주세요. 외부 참조·미지원 압축은 차단해요.`, `Up to ${local3dLimitLabel} locally. Use GLB 2.0 with embedded textures. External references and unsupported compression are rejected.`)}
                 onFile={(file) => { setModel(file); reset(); }} />
-              <label className="flex gap-2 text-sm"><input type="checkbox" checked={fourViews} onChange={(event) => { setFourViews(event.target.checked); reset(); }} />{bt("정면·좌·후면·우 4방향 만들기", "Build front, left, back, and right views")}</label>
-              <label className="block text-sm">{bt("기준 회전", "Base rotation")} {camera.yaw}°<input className="mt-2 w-full" type="range" min={-180} max={180} step={5} value={camera.yaw} onChange={(event) => { setCamera({ ...camera, yaw: Number(event.target.value) }); reset(); }} /></label>
-              <label className="block text-sm">{bt("카메라 높이", "Camera height")} {camera.pitch}°<input className="mt-2 w-full" type="range" min={-60} max={60} step={5} value={camera.pitch} onChange={(event) => { setCamera({ ...camera, pitch: Number(event.target.value) }); reset(); }} /></label>
+              <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={fourViews} onChange={(event) => { setFourViews(event.target.checked); reset(); }} />{bt("정면·좌·후면·우 4방향 만들기", "Build front, left, back, and right views")}</label>
+              <label className="block text-sm">{bt("기준 회전", "Base rotation")} {camera.yaw}°<input className="mt-2 min-h-11 w-full" type="range" min={-180} max={180} step={5} value={camera.yaw} onChange={(event) => { setCamera({ ...camera, yaw: Number(event.target.value) }); reset(); }} /></label>
+              <label className="block text-sm">{bt("카메라 높이", "Camera height")} {camera.pitch}°<input className="mt-2 min-h-11 w-full" type="range" min={-60} max={60} step={5} value={camera.pitch} onChange={(event) => { setCamera({ ...camera, pitch: Number(event.target.value) }); reset(); }} /></label>
               <label className="block text-sm">{bt("첫 애니메이션 시점 (초, 0은 기본 포즈)", "First animation frame (seconds, 0 = default pose)")}<input className={FIELD} type="number" min={0} max={60} step={0.1} value={camera.animationTime} onChange={(event) => { setCamera({ ...camera, animationTime: Number(event.target.value) }); reset(); }} /></label>
             </div>}
           </div>
@@ -137,13 +223,13 @@ export function StudioCharacterConversionPage() {
             <label className="block text-sm">{bt("고정 시드", "Fixed seed")}<input className={FIELD} type="number" min={0} max={2147483647} step={1} value={settings.seed} onChange={(event) => updateSettings({ seed: Number(event.target.value) })} /></label>
             {kind === "image" ? <>
               <label className="block text-sm">{bt("AI 그림 스타일", "AI illustration style")}<select className={FIELD} value={settings.style} onChange={(event) => updateSettings({ style: event.target.value as ConversionSettings["style"] })}>{Object.entries(CONVERSION_STYLES).map(([key, value]) => <option key={key} value={key}>{bt(value.label, CONVERSION_STYLE_LABELS_EN[key as keyof typeof CONVERSION_STYLE_LABELS_EN])}</option>)}</select></label>
-              <label className="block text-sm">{bt("재해석 강도", "Reinterpretation strength")} {settings.strength.toFixed(2)}<input type="range" min={0.15} max={0.75} step={0.05} className="mt-2 w-full" value={settings.strength} onChange={(event) => updateSettings({ strength: Number(event.target.value) })} /></label>
+              <label className="block text-sm">{bt("재해석 강도", "Reinterpretation strength")} {settings.strength.toFixed(2)}<input type="range" min={0.15} max={0.75} step={0.05} className="mt-2 min-h-11 w-full" value={settings.strength} onChange={(event) => updateSettings({ strength: Number(event.target.value) })} /></label>
               <p className="text-xs leading-relaxed text-fg-3">{bt("낮은 강도부터 원본과 비교해 주세요. 높은 강도는 얼굴·의상·실루엣을 바꿀 수 있어요.", "Start low and compare against the original. High strength can change the face, clothes, and silhouette.")}</p>
               <label className="block text-sm">{bt("추가 지시", "Extra instructions")}<textarea className={FIELD} rows={3} maxLength={1200} value={settings.prompt} onChange={(event) => updateSettings({ prompt: event.target.value })} /></label>
               <label className="block text-sm">{bt("제외할 요소", "Elements to exclude")}<textarea className={FIELD} rows={2} maxLength={800} value={settings.negative} onChange={(event) => updateSettings({ negative: event.target.value })} /></label>
               <label className="block text-sm">{bt("설치된 SDXL 체크포인트", "Installed SDXL checkpoint")}<input className={FIELD} value={settings.checkpoint} onChange={(event) => updateSettings({ checkpoint: event.target.value })} spellCheck={false} /></label>
               <label className="block text-sm">{bt("SDXL용 depth ControlNet 파일 (선택)", "Depth ControlNet file for SDXL (optional)")}<input className={FIELD} value={settings.controlNet} onChange={(event) => updateSettings({ controlNet: event.target.value })} placeholder={bt("설치한 .safetensors 파일 이름", "Installed .safetensors file name")} spellCheck={false} /></label>
-              {settings.controlNet ? <label className="block text-sm">{bt("깊이 제어", "Depth control")} {settings.controlStrength.toFixed(1)}<input className="mt-2 w-full" type="range" min={0} max={1.5} step={0.1} value={settings.controlStrength} onChange={(event) => updateSettings({ controlStrength: Number(event.target.value) })} /></label> : null}
+              {settings.controlNet ? <label className="block text-sm">{bt("깊이 제어", "Depth control")} {settings.controlStrength.toFixed(1)}<input className="mt-2 min-h-11 w-full" type="range" min={0} max={1.5} step={0.1} value={settings.controlStrength} onChange={(event) => updateSettings({ controlStrength: Number(event.target.value) })} /></label> : null}
             </> : <p className="text-xs leading-relaxed text-fg-3">{bt("생성한 뒷면·손가락·의상은 검수가 필요해요. TripoSR은 vertex-color GLB, TRELLIS는 텍스처 GLB를 내보내요. 자동 리깅은 제공하지 않아요.", "Generated backs, fingers, and clothes need review. TripoSR exports vertex-color GLB; TRELLIS exports textured GLB. Automatic rigging is not provided.")}</p>}
           </div></div>
         </fieldset>
