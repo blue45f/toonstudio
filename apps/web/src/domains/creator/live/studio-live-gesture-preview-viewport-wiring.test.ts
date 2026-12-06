@@ -101,7 +101,7 @@ describe("Studio live gesture preview viewport wiring", () => {
     const mainLayer = viewportSource;
 
     expect(mainLayer).toContain("studioLiveGesturePreviewRenderPlan.elements.map");
-    expect(mainLayer).toContain("...studioLiveGesturePreviewRenderPlan.elements");
+    expect(mainLayer).toContain("resolveStudioCanvasRenderElements(\n                  studioLiveGesturePreviewRenderPlan.elements,");
     expect(mainLayer).toContain(
       "studioLiveGesturePreviewRenderPlan.previewElementIds.has(el.id)",
     );

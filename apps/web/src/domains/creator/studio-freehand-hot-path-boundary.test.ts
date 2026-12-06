@@ -126,15 +126,14 @@ describe("Studio freehand hot-path boundary", () => {
 
   it("coalesces active cursor draws to one latest-position frame while hover stays immediate", () => {
     const cursorDrawing = functionBody(
-      "function drawBrushCursorLayer(",
+      "function paintBrushCursorLayer(",
       "function hideSmudgeCursor("
     );
 
     expect(cursorDrawing).toContain("if (!deferToFrame)");
     expect(cursorDrawing).toContain("globalThis.cancelAnimationFrame(brushCursorDrawRafRef.current)");
-    expect(cursorDrawing).toContain(
-      "(brushCursorRef.current?.getLayer() ?? strokeGuideRef.current?.getLayer())?.drawScene()"
-    );
+    expect(cursorDrawing).toContain("cursor?.getLayer() ?? strokeGuideRef.current?.getLayer()");
+    expect(cursorDrawing).toContain("layer.drawScene();");
     expect(cursorDrawing).toContain("if (brushCursorDrawRafRef.current !== null) return");
     expect(cursorDrawing).toContain("globalThis.requestAnimationFrame(() =>");
     expect(cursorDrawing).toContain("drawBrushCursorLayer(deferToFrame)");
