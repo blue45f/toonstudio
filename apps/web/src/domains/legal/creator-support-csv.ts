@@ -10,6 +10,10 @@ export interface CreatorSupportProjectCsvRow {
   readonly creatorName: string;
   readonly supportNeeds: readonly string[];
   readonly estimatedBudgetWon: number;
+  readonly story?: string;
+  readonly portfolioUrl?: string;
+  readonly monetarySupportEnabled?: boolean;
+  readonly createdAt?: string;
 }
 
 const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/;

@@ -1,6 +1,7 @@
 import {
   FEEDBACK_PROGRESS,
   isFeedbackKind,
+  type FeedbackEntry,
   type FeedbackKind,
   type FeedbackProgress,
 } from "@toonstudio/core/feedback";
@@ -15,6 +16,11 @@ export interface FeedbackPostCsvRow {
   readonly voteCount: number;
   readonly replyCount: number;
   readonly createdAt: string;
+  readonly status?: FeedbackEntry["status"];
+  readonly text?: string;
+  readonly author?: { readonly id?: string; readonly name: string; readonly avatar?: string };
+  readonly viewerVoted?: boolean;
+  readonly answeredAt?: string | null;
 }
 
 const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/;
