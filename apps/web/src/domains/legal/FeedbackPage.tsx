@@ -59,7 +59,7 @@ export function FeedbackPage() {
   const hydrated = useHydrated();
   const [initialRoute] = useState(() => feedbackRouteState(
     typeof window === "undefined" ? "" : window.location.search,
-    typeof window !== "undefined" && window.matchMedia("(min-width: 761px)").matches,
+    typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(min-width: 761px)").matches,
   ));
   const [kind, setKind] = useState<FeedbackKind>(initialRoute.kind);
   const [filters, setFilters] = useState<FeedbackFilters>(() =>

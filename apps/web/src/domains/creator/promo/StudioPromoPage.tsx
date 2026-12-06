@@ -21,6 +21,7 @@ import {
 } from "./promo-history";
 import { PromoDirectorControls } from "./PromoDirectorControls";
 import { PromoDocumentCuts } from "./PromoDocumentCuts";
+import { PromoGoogleFlowBridge } from "./PromoGoogleFlowBridge";
 import { PromoMicrophoneRecorder } from "./PromoMicrophoneRecorder";
 import { downloadPromoRemotion } from "./promo-downloads";
 import { applyPromoShortPreset, changePromoSeconds, promoSecondsOptions } from "./promo-duration";
@@ -305,6 +306,15 @@ export function StudioPromoPage() {
     panels[index] = neighbor; panels[target] = current;
     patch({ panels });
   };
+  const attachGoogleFlowPanel = (panel: PromoPanel, summary: string) => {
+    if (project.panels.length >= maxPanels) {
+      setError(`${project.seconds}초 영상은 최대 ${maxPanels}컷까지 추가할 수 있어요.`);
+      return;
+    }
+    setError("");
+    patch({ panels: [...project.panels, panel] });
+    setMessage(summary);
+  };
   return (
     <div
       className="promo-studio [&_button]:min-h-11 [&_button]:min-w-11 [&_button]:focus-visible:outline-2 [&_button]:focus-visible:outline-offset-2 [&_button]:focus-visible:outline-accent [&_a]:focus-visible:outline-2 [&_a]:focus-visible:outline-offset-2 [&_a]:focus-visible:outline-accent [&_.promo-button-row_button]:!basis-auto"
@@ -475,6 +485,14 @@ export function StudioPromoPage() {
               <Link href="/cuts" className="promo-link-button min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{bt("숏폼 컷츠 피드 둘러보기", "Browse the Cuts feed")}</Link>
             </div>
           </section>
+          <PromoGoogleFlowBridge
+            project={project}
+            hookArchetype={hookArchetype}
+            maxPanels={maxPanels}
+            disabled={busy}
+            onAttachPanel={attachGoogleFlowPanel}
+            onStatusMessage={(nextMessage) => setMessage(nextMessage)}
+          />
           <details className="promo-card promo-locale-details" onToggle={(event) => setLocaleOpen(event.currentTarget.open)}>
             <summary>{bt("로케일별 자막 일괄 출력 · 음성 미리듣기", "Batch captions by locale · voice preview")}</summary>
             {localeOpen ? (

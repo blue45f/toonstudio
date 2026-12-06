@@ -1,6 +1,7 @@
 import {
   resolveStudioAiProviders,
   studioAiProviderDataTerms,
+  type StudioAiCandidateOptions,
   type StudioAiFreeProviderId,
   type StudioAiProviderDataTerms,
 } from "./studio-ai-provider";
@@ -12,9 +13,10 @@ import {
  * 제공자의 무료 구간에 함께 있는 다른 모달리티를, 신규 키 없이 능력 단위로 등록한다.
  *
  * - transcription: Groq Whisper (기존 Groq 서버 키 재사용)
- * - vision: Groq 비전 모델 (기존 Groq 서버 키 재사용, chat completions 위에서 동작)
- * - image-generation / embedding: Cloudflare Workers AI (기존 계정·토큰 재사용,
+ * - vision: Groq 비전 모델 + Gemini 무료 비전 모델 (기존 서버 키 재사용, chat completions 위에서 동작)
+ * - image-generation: Cloudflare Workers AI (기존 계정·토큰 재사용,
  *   무료 할당 10,000 Neurons/일 안에서 도는 모델만 allowlist)
+ * - embedding: Cloudflare Workers AI + Gemini 무료 임베딩 모델 (기존 서버 키 재사용, allowlist 전용)
  *
  * 무료 경계는 chat과 같은 원칙을 따른다: 운영자 확인 플래그가 켜진 제공자만,
  * 그리고 무료 구간이 공식 문서로 확인된 모델 allowlist 안의 모델만 configured가 된다.
@@ -57,6 +59,7 @@ export interface StudioAiCapabilityStatus {
 }
 
 type EnvLike = Partial<Record<string, string | undefined>>;
+export type StudioAiCapabilityOptions = Pick<StudioAiCandidateOptions, "allowTrainingProviders">;
 
 function boundedText(value: unknown, fallback: string, maxLength: number): string {
   return typeof value === "string" && value.trim()
@@ -91,7 +94,8 @@ export function isGroqVisionModel(model: string): boolean {
 function groqCapabilityConfig(
   capability: "transcription" | "vision",
   env: EnvLike,
-): StudioAiCapabilityConfig {  const [groq] = resolveStudioAiProviders("groq", env);
+): StudioAiCapabilityConfig {
+  const [groq] = resolveStudioAiProviders("groq", env);
   const model = capability === "transcription"
     ? boundedText(
         env.STUDIO_AI_FREE_GROQ_TRANSCRIPTION_MODEL,
@@ -115,6 +119,68 @@ function groqCapabilityConfig(
       : "",
     apiKey: configured ? (groq?.apiKey ?? "") : "",
     dataTerms: studioAiProviderDataTerms("groq"),
+  };
+}
+
+const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/openai";
+
+/**
+ * Gemini 무료 티어 비전(멀티모달 이미지 입력) 허용 모델 목록.
+ * 기존 Gemini 무료 키(`STUDIO_AI_FREE_GEMINI_API_KEY`)와 운영 승인(`STUDIO_AI_FREE_GEMINI_CONFIRMED=true`),
+ * 그리고 원고 보호 동의 경계(`STUDIO_AI_ALLOW_TRAINING_FREE_PROVIDERS=true` 또는 `allowTrainingProviders: true`)를 그대로 재사용한다.
+ * allowlist 밖 모델(예: 유료 전용 Pro 모델)로 env를 바꿔도 유료로 넘어가지 않고 비활성화된다.
+ */
+const GEMINI_VISION_MODELS = new Set(["gemini-3.8-flash", "gemini-2.5-flash"]);
+export const STUDIO_AI_GEMINI_DEFAULT_VISION_MODEL = "gemini-3.8-flash";
+
+export function isGeminiVisionModel(model: string): boolean {
+  return GEMINI_VISION_MODELS.has(model.trim().toLowerCase());
+}
+
+/**
+ * Gemini 무료 티어 다국어 임베딩 허용 모델 목록.
+ * 신규 키나 별도 과금 설정 없이 기존 무료 Gemini 키를 재사용하며 allowlist 밖 모델은 차단한다.
+ */
+const GEMINI_EMBEDDING_MODELS = new Set(["gemini-embedding-001"]);
+export const STUDIO_AI_GEMINI_DEFAULT_EMBEDDING_MODEL = "gemini-embedding-001";
+
+export function isGeminiEmbeddingModel(model: string): boolean {
+  return GEMINI_EMBEDDING_MODELS.has(model.trim().toLowerCase());
+}
+
+function geminiCapabilityConfig(
+  capability: "vision" | "embedding",
+  env: EnvLike,
+  options: StudioAiCapabilityOptions = {},
+): StudioAiCapabilityConfig {
+  const [gemini] = resolveStudioAiProviders("gemini", env, [], options);
+  const model = capability === "vision"
+    ? boundedText(
+        env.STUDIO_AI_FREE_GEMINI_VISION_MODEL,
+        STUDIO_AI_GEMINI_DEFAULT_VISION_MODEL,
+        200,
+      )
+    : boundedText(
+        env.STUDIO_AI_FREE_GEMINI_EMBEDDING_MODEL,
+        STUDIO_AI_GEMINI_DEFAULT_EMBEDDING_MODEL,
+        200,
+      );
+  const modelAllowed = capability === "vision"
+    ? isGeminiVisionModel(model)
+    : isGeminiEmbeddingModel(model);
+  const configured = Boolean(gemini) && modelAllowed;
+  return {
+    provider: "gemini",
+    capability,
+    model,
+    configured,
+    endpoint: configured
+      ? capability === "vision"
+        ? `${GEMINI_API_BASE}/chat/completions`
+        : `${GEMINI_API_BASE}/embeddings`
+      : "",
+    apiKey: configured ? (gemini?.apiKey ?? "") : "",
+    dataTerms: studioAiProviderDataTerms("gemini"),
   };
 }
 
@@ -198,9 +264,12 @@ function cloudflareModelConfig(
   };
 }
 
-function chatCapabilityConfigs(env: EnvLike): StudioAiCapabilityConfig[] {
+function chatCapabilityConfigs(
+  env: EnvLike,
+  options: StudioAiCapabilityOptions = {},
+): StudioAiCapabilityConfig[] {
   // 무료 풀 능력 목록이므로 운영 프리미엄 경로는 빼고 아홉 무료 제공자를 모두 센다.
-  return resolveStudioAiProviders("auto", env, [], { premiumAllowed: false })
+  return resolveStudioAiProviders("auto", env, [], { ...options, premiumAllowed: false })
     .filter((provider) => provider.freePool)
     .map((provider) => ({
       provider: provider.id as StudioAiFreeProviderId,
@@ -220,14 +289,10 @@ function chatCapabilityConfigs(env: EnvLike): StudioAiCapabilityConfig[] {
 export function resolveStudioAiCapabilityProviders(
   capability: StudioAiCapabilityKind,
   env: EnvLike = process.env,
+  options: StudioAiCapabilityOptions = {},
 ): StudioAiCapabilityConfig[] {
-  if (capability === "chat") return chatCapabilityConfigs(env);
-  if (capability === "transcription" || capability === "vision") {
-    const config = groqCapabilityConfig(capability, env);
-    return config.configured ? [config] : [];
-  }
-  const config = cloudflareCapabilityConfig(capability, env);
-  return config.configured ? [config] : [];
+  if (capability === "chat") return chatCapabilityConfigs(env, options);
+  return capabilityCandidateConfigs(capability, env, options).filter((config) => config.configured);
 }
 
 /**
@@ -249,16 +314,17 @@ export function resolveStudioAiReferenceImageProvider(
 /** 상태 응답용으로 비밀값을 제거한 능력 목록. configured가 아닌 능력도 모델·약관 배지와 함께 노출한다. */
 export function studioAiCapabilityStatuses(
   env: EnvLike = process.env,
+  options: StudioAiCapabilityOptions = {},
 ): StudioAiCapabilityStatus[] {
   const statuses: StudioAiCapabilityStatus[] = [];
   for (const capability of STUDIO_AI_CAPABILITY_KINDS) {
     if (capability === "chat") {
-      for (const config of chatCapabilityConfigs(env)) {
+      for (const config of chatCapabilityConfigs(env, options)) {
         statuses.push(toCapabilityStatus(config));
       }
       continue;
     }
-    const candidates = capabilityCandidateConfigs(capability, env);
+    const candidates = capabilityCandidateConfigs(capability, env, options);
     for (const config of candidates) statuses.push(toCapabilityStatus(config));
   }
   return statuses;
@@ -278,9 +344,22 @@ function toCapabilityStatus(config: StudioAiCapabilityConfig): StudioAiCapabilit
 function capabilityCandidateConfigs(
   capability: Exclude<StudioAiCapabilityKind, "chat">,
   env: EnvLike,
+  options: StudioAiCapabilityOptions = {},
 ): StudioAiCapabilityConfig[] {
-  if (capability === "transcription" || capability === "vision") {
-    return [groqCapabilityConfig(capability, env)];
+  if (capability === "transcription") {
+    return [groqCapabilityConfig("transcription", env)];
   }
-  return [cloudflareCapabilityConfig(capability, env)];
+  if (capability === "vision") {
+    return [
+      groqCapabilityConfig("vision", env),
+      geminiCapabilityConfig("vision", env, options),
+    ];
+  }
+  if (capability === "embedding") {
+    return [
+      cloudflareCapabilityConfig("embedding", env),
+      geminiCapabilityConfig("embedding", env, options),
+    ];
+  }
+  return [cloudflareCapabilityConfig("image-generation", env)];
 }

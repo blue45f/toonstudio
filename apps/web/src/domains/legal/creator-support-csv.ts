@@ -1,8 +1,20 @@
 import {
   CREATOR_SUPPORT_CATEGORIES,
   type CreatorSupportCategory,
-  type CreatorSupportProject,
 } from "@toonstudio/core/creator-support";
+
+export interface CreatorSupportProjectCsvRow {
+  readonly id: string;
+  readonly category: CreatorSupportCategory;
+  readonly title: string;
+  readonly creatorName: string;
+  readonly supportNeeds: readonly string[];
+  readonly estimatedBudgetWon: number;
+  readonly story?: string;
+  readonly portfolioUrl?: string;
+  readonly monetarySupportEnabled?: boolean;
+  readonly createdAt?: string;
+}
 
 const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/;
 
@@ -30,7 +42,7 @@ export function parseCreatorSupportQueryParam(raw: string | null): string {
 }
 
 export function buildCreatorSupportProjectsCsv(
-  projects: readonly CreatorSupportProject[],
+  projects: readonly CreatorSupportProjectCsvRow[],
   locale: "ko" | "en",
 ): string {
   const headers =

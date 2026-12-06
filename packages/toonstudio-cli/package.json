@@ -18,6 +18,6 @@
     "./image-header": "./src/image-header.mjs"
   },
   "scripts": {
-    "test": "vitest run src/cli.test.mjs src/gpu-bridge-server.test.mjs src/companion.test.mjs src/stream-pack.test.mjs"
+    "test": "vitest run src/cli.test.mjs src/ai-credits.test.mjs src/gpu-bridge-server.test.mjs src/companion.test.mjs src/stream-pack.test.mjs"
   }
 }

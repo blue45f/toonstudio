@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   isCloudflareEmbeddingModel,
   isCloudflareImageModel,
+  isGeminiEmbeddingModel,
+  isGeminiVisionModel,
   isGroqTranscriptionModel,
   isGroqVisionModel,
   resolveStudioAiCapabilityProviders,
@@ -178,5 +180,119 @@ describe("Studio AI provider 데이터 약관 배지", () => {
     for (const status of statuses) {
       expect(status.dataTermsLabel.length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("Studio AI capability registry — Gemini 무료 멀티모달 확장", () => {
+  const geminiEnv = {
+    NODE_ENV: "production",
+    STUDIO_AI_FREE_POOL_ENABLED: "true",
+    STUDIO_AI_ALLOW_TRAINING_FREE_PROVIDERS: "true",
+    STUDIO_AI_FREE_GEMINI_API_KEY: "gemini-capability-secret-key",
+    STUDIO_AI_FREE_GEMINI_CONFIRMED: "true",
+  };
+
+  it("기존 Gemini 무료 키를 재사용해 신규 키·과금 없이 비전(vision)과 임베딩(embedding)을 등록한다", () => {
+    const visionProviders = resolveStudioAiCapabilityProviders("vision", geminiEnv);
+    expect(visionProviders).toHaveLength(1);
+    expect(visionProviders[0]).toMatchObject({
+      provider: "gemini",
+      capability: "vision",
+      model: "gemini-3.8-flash",
+      configured: true,
+      endpoint: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+    });
+
+    const flash25Providers = resolveStudioAiCapabilityProviders("vision", {
+      ...geminiEnv,
+      STUDIO_AI_FREE_GEMINI_VISION_MODEL: "gemini-2.5-flash",
+    });
+    expect(flash25Providers).toHaveLength(1);
+    expect(flash25Providers[0]).toMatchObject({
+      provider: "gemini",
+      capability: "vision",
+      model: "gemini-2.5-flash",
+      configured: true,
+    });
+
+    const embeddingProviders = resolveStudioAiCapabilityProviders("embedding", geminiEnv);
+    expect(embeddingProviders).toHaveLength(1);
+    expect(embeddingProviders[0]).toMatchObject({
+      provider: "gemini",
+      capability: "embedding",
+      model: "gemini-embedding-001",
+      configured: true,
+      endpoint: "https://generativelanguage.googleapis.com/v1beta/openai/embeddings",
+    });
+
+    expect(isGeminiVisionModel("gemini-3.8-flash")).toBe(true);
+    expect(isGeminiVisionModel("gemini-2.5-flash")).toBe(true);
+    expect(isGeminiVisionModel("gemini-2.5-pro")).toBe(false);
+    expect(isGeminiEmbeddingModel("gemini-embedding-001")).toBe(true);
+    expect(isGeminiEmbeddingModel("text-embedding-004")).toBe(false);
+  });
+
+  it("운영 확인 누락·원고 보호 미동의·allowlist 밖 유료 모델 override 시 fail-closed로 비활성화한다", () => {
+    const { STUDIO_AI_FREE_GEMINI_CONFIRMED: _confirmed, ...withoutConfirm } = geminiEnv;
+    expect(resolveStudioAiCapabilityProviders("vision", withoutConfirm)).toEqual([]);
+    expect(resolveStudioAiCapabilityProviders("embedding", withoutConfirm)).toEqual([]);
+
+    const { STUDIO_AI_ALLOW_TRAINING_FREE_PROVIDERS: _training, ...withoutConsent } = geminiEnv;
+    expect(resolveStudioAiCapabilityProviders("vision", withoutConsent)).toEqual([]);
+    expect(resolveStudioAiCapabilityProviders("embedding", withoutConsent)).toEqual([]);
+    // 명시 opt-in 옵션으로만 허용된다.
+    expect(
+      resolveStudioAiCapabilityProviders("vision", withoutConsent, { allowTrainingProviders: true }),
+    ).toHaveLength(1);
+
+    // 유료 전용 모델 override는 조용히 넘어가지 않고 비활성화한다.
+    expect(
+      resolveStudioAiCapabilityProviders("vision", {
+        ...geminiEnv,
+        STUDIO_AI_FREE_GEMINI_VISION_MODEL: "gemini-2.5-pro",
+      }),
+    ).toEqual([]);
+    expect(
+      resolveStudioAiCapabilityProviders("embedding", {
+        ...geminiEnv,
+        STUDIO_AI_FREE_GEMINI_EMBEDDING_MODEL: "text-embedding-004",
+      }),
+    ).toEqual([]);
+  });
+
+  it("Groq·Cloudflare와 함께 구성돼도 학습 비사용 우선순위를 유지하고 상태 응답에 키를 노출하지 않는다", () => {
+    const combinedEnv = {
+      ...geminiEnv,
+      STUDIO_AI_FREE_GROQ_API_KEY: "groq-combined-key",
+      STUDIO_AI_FREE_GROQ_CONFIRMED: "true",
+      STUDIO_AI_FREE_CLOUDFLARE_ACCOUNT_ID: "0123456789abcdef0123456789abcdef",
+      STUDIO_AI_FREE_CLOUDFLARE_API_TOKEN: "cf-combined-token",
+      STUDIO_AI_FREE_CLOUDFLARE_CONFIRMED: "true",
+    };
+
+    expect(resolveStudioAiCapabilityProviders("vision", combinedEnv).map((item) => item.provider)).toEqual([
+      "groq",
+      "gemini",
+    ]);
+    expect(resolveStudioAiCapabilityProviders("embedding", combinedEnv).map((item) => item.provider)).toEqual([
+      "cloudflare",
+      "gemini",
+    ]);
+
+    const statuses = studioAiCapabilityStatuses(combinedEnv);
+    expect(statuses.find((entry) => entry.provider === "gemini" && entry.capability === "vision")).toMatchObject({
+      model: "gemini-3.8-flash",
+      configured: true,
+      dataUsage: "training",
+    });
+    expect(statuses.find((entry) => entry.provider === "gemini" && entry.capability === "embedding")).toMatchObject({
+      model: "gemini-embedding-001",
+      configured: true,
+      dataUsage: "training",
+    });
+    const serialized = JSON.stringify(statuses);
+    expect(serialized).not.toContain("gemini-capability-secret-key");
+    expect(serialized).not.toContain("groq-combined-key");
+    expect(serialized).not.toContain("cf-combined-token");
   });
 });
