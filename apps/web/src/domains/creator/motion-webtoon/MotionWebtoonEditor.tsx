@@ -782,6 +782,7 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
             onEpisodeChange={update}
             style={captionStyle}
             onStyleChange={setCaptionStyle}
+            aspectRatio={aspectRatio}
           />
         </div>
       </div>

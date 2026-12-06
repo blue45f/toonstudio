@@ -12,6 +12,7 @@ import { useMemo, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { getLang } from "@/shared/lib/i18n-core";
 
+import type { MotionAspectRatioId } from "./motion-webtoon-aspect-safezone";
 import {
   DEFAULT_CAPTION_STYLE,
   buildCaptionTrack,
@@ -26,6 +27,7 @@ import {
 } from "./motion-webtoon-captions";
 import { CAPTION_UI_LABELS } from "./motion-webtoon-labels";
 import type { MotionEpisode } from "./motion-webtoon-model";
+import { MotionWebtoonCaptionImportBar } from "./MotionWebtoonCaptionImportBar";
 import { MotionWebtoonTranscriptionSection } from "./MotionWebtoonTranscriptionSection";
 
 export interface MotionWebtoonCaptionPanelProps {
@@ -33,6 +35,7 @@ export interface MotionWebtoonCaptionPanelProps {
   readonly onEpisodeChange: (episode: MotionEpisode) => void;
   readonly style?: CaptionStyle;
   readonly onStyleChange?: (next: CaptionStyle) => void;
+  readonly aspectRatio?: MotionAspectRatioId;
 }
 
 const CL = CAPTION_UI_LABELS;
@@ -80,7 +83,7 @@ export function MotionWebtoonCaptionPanel(props: MotionWebtoonCaptionPanelProps)
     const content =
       format === "srt"
         ? serializeCaptionsSrt(track, lang)
-        : serializeCaptionsVtt(track, lang, style);
+        : serializeCaptionsVtt(track, lang, style, props.aspectRatio);
     downloadCaptionFile(content, captionFileName(props.episode, format));
   };
 
@@ -200,6 +203,16 @@ export function MotionWebtoonCaptionPanel(props: MotionWebtoonCaptionPanelProps)
       <MotionWebtoonTranscriptionSection
         episode={props.episode}
         onEpisodeChange={props.onEpisodeChange}
+      />
+
+      <MotionWebtoonCaptionImportBar
+        episode={props.episode}
+        style={style}
+        onApplyImport={(applied) => {
+          setDrafts({});
+          updateStyle(applied.style);
+          props.onEpisodeChange(applied.episode);
+        }}
       />
     </section>
   );
