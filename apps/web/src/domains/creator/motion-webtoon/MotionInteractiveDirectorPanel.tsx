@@ -15,6 +15,10 @@ import { useI18n } from "@/shared/lib/i18n";
 import { MotionBranchingPlotTab } from "./MotionBranchingPlotTab";
 import { MotionDubbingCueSheetTab } from "./MotionDubbingCueSheetTab";
 import {
+  createDubbingVoicePreviewController,
+  type DubbingPreviewControllerSnapshot,
+} from "./motion-dubbing-voice-preview";
+import {
   buildMultilingualDubbingPack,
   createDefaultBranchingPlot,
   createInteractivePreviewEpisode,
@@ -22,6 +26,7 @@ import {
   serializeAudioMoodCuesVtt,
   validateBranchingPlotGraph,
   type BranchingPlotGraph,
+  type DubbingCueEntry,
   type DubbingLocale,
   type DubbingVoiceToneId,
 } from "./motion-interactive-director";
@@ -73,12 +78,24 @@ export function MotionInteractiveDirectorPanel(
   const [rateMultiplier, setRateMultiplier] = useState(1.0);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const noticeTimerRef = useRef<number | null>(null);
+  const [previewController] = useState(() => createDubbingVoicePreviewController());
+  const [previewSnapshot, setPreviewSnapshot] = useState<DubbingPreviewControllerSnapshot>(() =>
+    previewController.getSnapshot(),
+  );
 
   useEffect(() => {
     return () => {
       if (noticeTimerRef.current !== null) window.clearTimeout(noticeTimerRef.current);
     };
   }, []);
+
+  useEffect(() => {
+    const unsubscribe = previewController.subscribe(setPreviewSnapshot);
+    return () => {
+      unsubscribe();
+      previewController.dispose();
+    };
+  }, [previewController]);
 
   const isPreviewSeed = props.episode.cuts.length === 0;
   const effectiveEpisode = useMemo(
@@ -150,6 +167,19 @@ export function MotionInteractiveDirectorPanel(
     notify(ko, en);
   };
 
+  const handlePreviewCue = (cue: DubbingCueEntry): void => {
+    previewController.playCue({
+      cue,
+      locale: dubbingLocale,
+      providerHandoffs: dubbingPack.providerHandoffs[dubbingLocale],
+      isKo,
+    });
+  };
+
+  const handleStopPreview = (): void => {
+    previewController.stop();
+  };
+
   const tabItems: readonly {
     readonly id: DirectorTabId;
     readonly labelKo: string;
@@ -167,7 +197,10 @@ export function MotionInteractiveDirectorPanel(
       data-testid="motion-interactive-director-details"
       data-spectrum-domain="market"
       data-ink="panel"
-      className="atelier-surface-card ink-frame mx-auto mb-8 mt-4 max-w-[80rem] shrink-0 rounded-2xl border border-line bg-card px-4"
+      onToggle={(event) => {
+        if (!event.currentTarget.open) previewController.stop();
+      }}
+      className="atelier-surface-card ink-frame mx-auto mb-8 mt-4 min-w-0 max-w-[80rem] shrink-0 rounded-2xl border border-line bg-card px-4"
     >
       <summary className="flex min-h-12 cursor-pointer flex-wrap items-center justify-between gap-2 py-3 text-sm font-semibold text-fg [word-break:keep-all]">
         <span>{pick("오디오 연출 · 다국어 더빙 · 독자 분기 워크벤치", "Audio Mood · Multilingual Dubbing · Branching Plot Workbench")}</span>
@@ -194,7 +227,7 @@ export function MotionInteractiveDirectorPanel(
         data-testid="motion-interactive-director-panel"
         data-own-control-size=""
         aria-label={pick("모션 웹툰 인터랙티브 연출 워크벤치", "Motion Webtoon Interactive Director Workbench")}
-        className="space-y-4 pb-5 pt-2"
+        className="min-w-0 space-y-4 pb-5 pt-2"
       >
         <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
           <div className="flex min-w-0 flex-1 items-start gap-3.5">
@@ -256,7 +289,10 @@ export function MotionInteractiveDirectorPanel(
                 data-testid={`director-tab-${tab.id}`}
                 aria-selected={selected}
                 aria-controls={`director-tabpanel-${tab.id}`}
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => {
+                  if (tab.id !== "dubbing") previewController.stop();
+                  setActiveTab(tab.id);
+                }}
                 className={
                   selected
                     ? `${INTERACTIVE_BTN_BASE} ink-domain-underline bg-card text-fg shadow-xs ring-1 ring-inset ring-line`
@@ -443,10 +479,22 @@ export function MotionInteractiveDirectorPanel(
             voiceToneOverride={voiceToneOverride}
             rateMultiplier={rateMultiplier}
             dubbingPack={dubbingPack}
+            previewSnapshot={previewSnapshot}
             btnClass={INTERACTIVE_BTN_BASE}
-            onChangeLocale={setDubbingLocale}
-            onChangeVoiceTone={setVoiceToneOverride}
-            onChangeRate={setRateMultiplier}
+            onChangeLocale={(nextLocale) => {
+              previewController.stop();
+              setDubbingLocale(nextLocale);
+            }}
+            onChangeVoiceTone={(nextTone) => {
+              previewController.stop();
+              setVoiceToneOverride(nextTone);
+            }}
+            onChangeRate={(nextRate) => {
+              previewController.stop();
+              setRateMultiplier(nextRate);
+            }}
+            onPreviewCue={handlePreviewCue}
+            onStopPreview={handleStopPreview}
             onCopyJson={handleCopyJson}
             onDownloadFile={handleDownloadFile}
           />

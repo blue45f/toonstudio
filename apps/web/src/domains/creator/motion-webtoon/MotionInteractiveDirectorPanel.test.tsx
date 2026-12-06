@@ -8,6 +8,10 @@ import { useI18n } from "@/shared/lib/i18n";
 import { MotionInteractiveDirectorPanel } from "./MotionInteractiveDirectorPanel";
 import { MotionWebtoonPage } from "./MotionWebtoonPage";
 import {
+  UNSUPPORTED_SPEECH_FALLBACK_EN,
+  UNSUPPORTED_SPEECH_FALLBACK_KO,
+} from "./motion-dubbing-voice-preview";
+import {
   defaultCutBgmCue,
   defaultCutDirection,
   type MotionEpisode,
@@ -213,7 +217,145 @@ describe("MotionInteractiveDirectorPanel", () => {
     expect(img?.getAttribute("height")).toBe("90");
     expect(img?.getAttribute("decoding")).toBe("async");
 
-    fireEvent.error(img!);
-    expect(img?.style.display).toBe("none");
+  fireEvent.error(img!);
+  expect(img?.style.display).toBe("none");
+  });
+
+  it("더빙 탭에서 15초·₩0·로컬 캐시 배지, 44px 버튼, 미지원 fallback, 무료 TTS 요청 JSON 복사를 검증한다", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    const setItemSpy = vi.spyOn(Storage.prototype, "setItem");
+
+    render(<MotionInteractiveDirectorPanel episode={makeEpisode()} defaultOpen />);
+    fireEvent.click(screen.getByTestId("director-tab-dubbing"));
+
+    const tabPanel = screen.getByTestId("director-tabpanel-dubbing");
+    for (const button of Array.from(tabPanel.querySelectorAll("button"))) {
+      expect(button.className).toContain("min-h-11");
+      expect(button.className).not.toContain("transition-all");
+    }
+
+    const limitBadge = screen.getByTestId("dubbing-preview-limit-badge");
+    const cacheBadge = screen.getByTestId("dubbing-cache-hit-badge");
+    expect(limitBadge.textContent).toContain("15초 무료 미리듣기");
+    expect(limitBadge.textContent).toContain("₩0");
+    expect(limitBadge.className).toContain("tabular-nums");
+    expect(limitBadge.className).toContain("[word-break:keep-all]");
+    expect(cacheBadge.textContent).toContain("로컬 캐시 적중 0회");
+    expect(cacheBadge.className).toContain("tabular-nums");
+
+    const previewBtn = screen.getByTestId("dubbing-cue-preview-d1");
+    expect(previewBtn.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(previewBtn);
+
+    expect(screen.getByTestId("dubbing-preview-fallback-notice").textContent).toBe(
+      UNSUPPORTED_SPEECH_FALLBACK_KO,
+    );
+    expect(previewBtn.getAttribute("aria-pressed")).toBe("false");
+
+    fireEvent.click(screen.getByTestId("dubbing-copy-free-tts-json"));
+    await waitFor(() => expect(copyText).toHaveBeenCalledTimes(1));
+    const copiedFreeTts = JSON.parse((copyText as ReturnType<typeof vi.fn>).mock.calls[0][0] as string);
+    expect(copiedFreeTts.paidOverageBlocked).toBe(true);
+    expect(copiedFreeTts.additionalBillingKrw).toBe(0);
+    expect(copiedFreeTts.liveApiCallExecuted).toBe(false);
+    expect(copiedFreeTts.requests[0].geminiTts.providerId).toBe("gemini-tts");
+    expect(copiedFreeTts.requests[0].deepgram.endpointPath).toBe("/v2/speak");
+
+    act(() => {
+      useI18n.setState({ lang: "en" });
+    });
+    expect(screen.getByTestId("dubbing-preview-limit-badge").textContent).toContain("15s Free Preview");
+    expect(screen.getByTestId("dubbing-cache-hit-badge").textContent).toContain("Local Cache Hits 0");
+    expect(screen.getByTestId("dubbing-preview-fallback-notice").textContent).toBe(
+      UNSUPPORTED_SPEECH_FALLBACK_EN,
+    );
+
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(setItemSpy).not.toHaveBeenCalled();
+  });
+
+  it("speechSynthesis 모킹 환경에서 KO/EN/JA 미리듣기·정지 aria-pressed 토글과 로컬 캐시 적중을 검증한다", () => {
+    const origSynth = Object.getOwnPropertyDescriptor(window, "speechSynthesis");
+    const origUtterance = Object.getOwnPropertyDescriptor(window, "SpeechSynthesisUtterance");
+    const spoken: { text: string; lang: string; rate: number; pitch: number; onend: (() => void) | null }[] = [];
+    const cancelSpy = vi.fn();
+
+    class MockUtterance {
+      text: string;
+      lang = "";
+      rate = 1;
+      pitch = 1;
+      voice: unknown = null;
+      onend: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      constructor(text: string) {
+        this.text = text;
+      }
+    }
+
+    Object.defineProperty(window, "SpeechSynthesisUtterance", {
+      configurable: true,
+      writable: true,
+      value: MockUtterance,
+    });
+    Object.defineProperty(window, "speechSynthesis", {
+      configurable: true,
+      writable: true,
+      value: {
+        speak: vi.fn((u: MockUtterance) => {
+          spoken.push(u);
+        }),
+        cancel: cancelSpy,
+        getVoices: () => [
+          { lang: "ko-KR", name: "Google 한국의", default: true },
+          { lang: "en-US", name: "Google US English", default: false },
+          { lang: "ja-JP", name: "Kyoko Natural", default: false },
+        ],
+      },
+    });
+
+    try {
+      render(<MotionInteractiveDirectorPanel episode={makeEpisode()} defaultOpen />);
+      fireEvent.click(screen.getByTestId("director-tab-dubbing"));
+
+      const previewBtn = screen.getByTestId("dubbing-cue-preview-d1");
+      fireEvent.click(previewBtn);
+      expect(previewBtn.getAttribute("aria-pressed")).toBe("true");
+      expect(previewBtn.textContent).toContain("정지");
+      expect(spoken).toHaveLength(1);
+      expect(spoken[0].lang).toBe("ko-KR");
+      expect(screen.getByTestId("dubbing-cache-hit-badge").textContent).toContain("로컬 캐시 적중 0회");
+
+      // 정지 클릭 시 cancel 호출 및 aria-pressed false 복귀
+      fireEvent.click(previewBtn);
+      expect(cancelSpy).toHaveBeenCalled();
+      expect(previewBtn.getAttribute("aria-pressed")).toBe("false");
+      expect(previewBtn.textContent).toContain("미리듣기");
+
+      // 동일 대사 재클릭 시 로컬 캐시 적중 1회로 증가
+      fireEvent.click(previewBtn);
+      expect(screen.getByTestId("dubbing-cache-hit-badge").textContent).toContain("로컬 캐시 적중 1회");
+      expect(previewBtn.getAttribute("aria-pressed")).toBe("true");
+
+      // onend 완료 콜백 시 자동 대기 전환
+      act(() => {
+        spoken.at(-1)?.onend?.();
+      });
+      expect(previewBtn.getAttribute("aria-pressed")).toBe("false");
+
+      // EN / JA 전환 후 재생 확인
+      fireEvent.click(screen.getByTestId("dubbing-locale-en"));
+      fireEvent.click(screen.getByTestId("dubbing-cue-preview-d1"));
+      expect(spoken.at(-1)?.lang).toBe("en-US");
+
+      fireEvent.click(screen.getByTestId("dubbing-locale-ja"));
+      fireEvent.click(screen.getByTestId("dubbing-cue-preview-d1"));
+      expect(spoken.at(-1)?.lang).toBe("ja-JP");
+    } finally {
+      if (origSynth) Object.defineProperty(window, "speechSynthesis", origSynth);
+      else Reflect.deleteProperty(window, "speechSynthesis");
+      if (origUtterance) Object.defineProperty(window, "SpeechSynthesisUtterance", origUtterance);
+      else Reflect.deleteProperty(window, "SpeechSynthesisUtterance");
+    }
   });
 });
