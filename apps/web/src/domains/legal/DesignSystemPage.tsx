@@ -1,7 +1,12 @@
-
-import { Command, MapPin, Search, Compass, Sun, Moon } from "lucide-react";
+import { Check, Command, Compass, Download, Link2, MapPin, Moon, Search, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import {
+  buildDesignTokensCsv,
+  downloadDesignSystemCsv,
+  parseDesignTokenQuery,
+  type DesignTokenCsvRow,
+} from "./design-system-csv";
 import { DocumentToneSurface } from "./document-tone-surface";
 
 import { CountUp } from "@/shared/components/count-up";
@@ -16,14 +21,8 @@ import { RatingInline, Stars } from "@/shared/components/ui/stars";
 import { useTheme } from "@/shared/lib/theme";
 import { cn } from "@/shared/lib/utils";
 
-// 살아있는 디자인 시스템 — /design.
-// 이 프로젝트의 실제 토큰(globals.css)과 실제 컴포넌트(components/*)만 보여준다.
-// 새 팔레트·새 컴포넌트를 만들지 않는다. DESIGN.md "활자와 스펙트럼"을 그대로 전시한다.
-
-// ── 색 스와치: 토큰명 + getComputedStyle 로 해석된 실제 OKLCH 값 ──
 function useResolvedToken(variable: string): string {
   const [value, setValue] = useState("");
-  // 테마 토글 시 값이 바뀌므로 data-theme 변화를 구독한다.
   const theme = useTheme((s) => s.theme);
   useEffect(() => {
     const read = () =>
@@ -76,6 +75,11 @@ const SEMANTICS = [
   { token: "--color-bad", label: "Bad · 오류·19금" },
 ];
 
+const ACCENTS = [
+  { token: "--color-accent", label: "Accent" },
+  { token: "--color-accent-2", label: "Accent-2 · hover" },
+];
+
 const NAV = [
   { id: "foundations", label: "파운데이션" },
   { id: "typography", label: "타이포그래피" },
@@ -93,7 +97,6 @@ const TYPE_SCALE = [
   { cls: "eyebrow text-accent", label: "Eyebrow / 0.7rem · uppercase tracking", sample: "GETTING STARTED" },
 ];
 
-// 데모용 정적 데이터(외부 fetch 없음 — 페이지는 자기완결적이어야 한다)
 const DEMO_GENRES = ["로맨스", "판타지", "액션", "스릴러", "일상"];
 const DEMO_DIST: [number, number, number, number, number] = [12, 9, 22, 64, 140];
 
@@ -111,6 +114,10 @@ export function DesignSystemPage() {
   const toggle = useTheme((s) => s.toggle);
   const isDark = theme === "dark";
 
+  const [tokenQuery, setTokenQuery] = useState(() =>
+    typeof window === "undefined" ? "" : parseDesignTokenQuery(window.location.search),
+  );
+  const [copiedLink, setCopiedLink] = useState(false);
   const [seg, setSeg] = useState("rank");
   const [tab, setTab] = useState("all");
   const [platform, setPlatform] = useState("all");
@@ -119,6 +126,57 @@ export function DesignSystemPage() {
   useEffect(() => {
     document.title = "디자인 시스템 · 툰스튜디오";
   }, []);
+
+  const updateTokenQuery = (nextValue: string) => {
+    const cleaned = nextValue.slice(0, 80);
+    setTokenQuery(cleaned);
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (cleaned.trim()) params.set("q", cleaned.trim());
+      else params.delete("q");
+      const qs = params.toString();
+      window.history.replaceState(
+        null,
+        "",
+        `${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`,
+      );
+    }
+  };
+
+  const normalizedQuery = tokenQuery.trim().toLowerCase();
+  const matchToken = (item: { token: string; label: string }) =>
+    !normalizedQuery || `${item.token} ${item.label}`.toLowerCase().includes(normalizedQuery);
+
+  const visibleNeutrals = NEUTRALS.filter(matchToken);
+  const visibleTexts = TEXTS.filter(matchToken);
+  const visibleSemantics = SEMANTICS.filter(matchToken);
+  const visibleAccents = ACCENTS.filter(matchToken);
+
+  const handleCopyDesignLink = async () => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams();
+    if (tokenQuery.trim()) params.set("q", tokenQuery.trim());
+    const qs = params.toString();
+    const shareUrl = `${window.location.origin}${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        setCopiedLink(true);
+      }
+    } catch {
+      setCopiedLink(false);
+    }
+  };
+
+  const handleExportTokensCsv = () => {
+    const rows: DesignTokenCsvRow[] = [
+      ...visibleNeutrals.map((item) => ({ group: "Neutral", ...item })),
+      ...visibleAccents.map((item) => ({ group: "Accent", ...item })),
+      ...visibleTexts.map((item) => ({ group: "Text", ...item })),
+      ...visibleSemantics.map((item) => ({ group: "Semantic", ...item })),
+    ];
+    downloadDesignSystemCsv("toonstudio-design-tokens.csv", buildDesignTokensCsv(rows));
+  };
 
   return (
     <DocumentToneSurface kind="explanation">
@@ -171,12 +229,47 @@ export function DesignSystemPage() {
         <section id="foundations" className="scroll-mt-20 pt-14">
           <h2 className="text-2xl font-bold tracking-tight text-fg">색 · OKLCH 토큰</h2>
           <p className="mt-1.5 max-w-[65ch] text-sm leading-relaxed text-fg-2">
-            중립은 따뜻한 잉크(hue ≈ 64–70)에만 둡니다. <code className="font-display text-fg">#000/#fff</code> 금지.
+            중립은 따뜻한 잉크(hue ≈ 64–70)에만 둡니다. 순수 검정·흰색 HEX 리터럴 사용을 금지합니다.
             persimmon 악센트는 라이브, 액티브, 프라이머리 신호 전용입니다.
           </p>
 
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-line bg-card/60 px-3.5 py-2.5">
+            <label className="relative flex min-w-[200px] flex-1 items-center">
+              <Search size={15} className="pointer-events-none absolute left-3 text-fg-3" aria-hidden="true" />
+              <input
+                type="search"
+                data-testid="design-token-search"
+                value={tokenQuery}
+                onChange={(event) => updateTokenQuery(event.target.value)}
+                placeholder="토큰 검색 (--color-canvas, accent, good…)"
+                aria-label="디자인 토큰 검색"
+                className="min-h-11 w-full rounded-xl border border-line bg-panel pl-9 pr-3 text-sm text-fg outline-none transition-colors focus:border-accent"
+              />
+            </label>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                data-testid="design-copy-link"
+                onClick={() => void handleCopyDesignLink()}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
+              >
+                {copiedLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
+                {copiedLink ? "주소 복사됨" : "토큰 주소 복사"}
+              </button>
+              <button
+                type="button"
+                data-testid="design-export-csv"
+                onClick={handleExportTokensCsv}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
+              >
+                <Download size={14} aria-hidden="true" />
+                OKLCH 토큰 CSV
+              </button>
+            </div>
+          </div>
+
           <div className="mt-6 grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
-            {NEUTRALS.map((s) => (
+            {visibleNeutrals.map((s) => (
               <Swatch key={s.token} {...s} />
             ))}
           </div>
@@ -196,15 +289,16 @@ export function DesignSystemPage() {
                 </div>
               </div>
               <div className="mt-3 grid grid-cols-2 gap-x-6 gap-y-3">
-                <Swatch token="--color-accent" label="Accent" ring />
-                <Swatch token="--color-accent-2" label="Accent-2 · hover" />
+                {visibleAccents.map((item) => (
+                  <Swatch key={item.token} token={item.token} label={item.label} ring={item.token === "--color-accent"} />
+                ))}
               </div>
             </div>
 
             <div className="rounded-2xl border border-line bg-card/40 p-5">
               <p className="eyebrow text-fg-3">텍스트</p>
               <div className="mt-3 grid gap-3">
-                {TEXTS.map((s) => (
+                {visibleTexts.map((s) => (
                   <Swatch key={s.token} {...s} />
                 ))}
               </div>
@@ -214,7 +308,7 @@ export function DesignSystemPage() {
           <div className="mt-6">
             <p className="eyebrow text-fg-3">시맨틱</p>
             <div className="mt-3 grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
-              {SEMANTICS.map((s) => (
+              {visibleSemantics.map((s) => (
                 <Swatch key={s.token} {...s} />
               ))}
             </div>
@@ -456,7 +550,6 @@ export function DesignSystemPage() {
             </StateRow>
           </div>
 
-          {/* 시그니처 컴포넌트 */}
           <h3 className="mt-10 text-base font-semibold text-fg">시그니처</h3>
           <div className="mt-3 grid gap-3 md:grid-cols-2">
             <div className="rounded-2xl border border-line bg-card/40 p-5">
@@ -496,7 +589,6 @@ export function DesignSystemPage() {
           </div>
         </section>
 
-        {/* 푸터 보조 링크 — 주 내비 아님 */}
         <p className="mt-16 border-t border-line pt-6 text-xs text-fg-3">
           이 페이지는 <code className="font-display text-fg-2">src/styles/globals.css</code>와{" "}
           <code className="font-display text-fg-2">DESIGN.md</code>를 단일 출처로 합니다. 디자인 변경은

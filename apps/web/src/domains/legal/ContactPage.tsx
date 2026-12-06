@@ -1,15 +1,26 @@
 import {
   Activity,
   Bug,
+  Check,
   Database,
+  Download,
   HandCoins,
   Handshake,
+  Link2,
   Mail,
   MailCheck,
   MessagesSquare,
   Palette,
+  Search,
 } from "lucide-react";
+import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
+import {
+  buildContactPathsCsv,
+  downloadContactPathsCsv,
+  parseContactQueryParam,
+} from "./contact-paths-csv";
 import { SiteLinkCard } from "./public/site-link-card";
 import { SitePageArt } from "./public/site-page-art";
 import { SitePageHeader } from "./public/site-page-header";
@@ -17,6 +28,7 @@ import { SitePageHeader } from "./public/site-page-header";
 import { Container, Section } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
+import { useI18n } from "@/shared/lib/i18n";
 import {
   translateBilingualValueForActiveLocale,
   useBilingualI18nRevision,
@@ -86,7 +98,64 @@ const TYPES = [
 
 export function ContactPage() {
   useBilingualI18nRevision();
+  const lang = useI18n((state) => state.lang);
+  const locale: "ko" | "en" = lang === "en" ? "en" : "ko";
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [query, setQuery] = useState(() => parseContactQueryParam(searchParams.get("q")));
+  const [copiedLink, setCopiedLink] = useState(false);
+
   useDocumentTitle(bi("문의·제휴 · 함께 만드는 웹툰 창작 환경", "Contact & partnerships · building a better webtoon environment together"));
+
+  const updateQuery = (nextValue: string) => {
+    const cleaned = nextValue.slice(0, 80);
+    setQuery(cleaned);
+    const next = new URLSearchParams(searchParams);
+    if (cleaned.trim()) {
+      next.set("q", cleaned.trim());
+    } else {
+      next.delete("q");
+    }
+    setSearchParams(next, { replace: true });
+  };
+
+  const normalizedQuery = query.trim().toLowerCase();
+  const visibleSupportLinks = normalizedQuery
+    ? SUPPORT_LINKS.filter((link) => `${link.ko.join(" ")} ${link.en.join(" ")} ${link.href}`.toLowerCase().includes(normalizedQuery))
+    : SUPPORT_LINKS;
+  const visibleTypes = normalizedQuery
+    ? TYPES.filter((type) => `${type.ko.join(" ")} ${type.en.join(" ")}`.toLowerCase().includes(normalizedQuery))
+    : TYPES;
+
+  const handleCopyLink = async () => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams();
+    if (query.trim()) params.set("q", query.trim());
+    const qs = params.toString();
+    const shareUrl = `${window.location.origin}${window.location.pathname}${qs ? `?${qs}` : ""}`;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        setCopiedLink(true);
+      }
+    } catch {
+      setCopiedLink(false);
+    }
+  };
+
+  const handleExportCsv = () => {
+    const supportRows = visibleSupportLinks.map((link) => {
+      const [title, body] = locale === "en" ? link.en : link.ko;
+      return { id: link.id, href: link.href, title, body };
+    });
+    const topicRows = visibleTypes.map((type) => {
+      const [title, body] = locale === "en" ? type.en : type.ko;
+      return { id: type.id, title, body };
+    });
+    downloadContactPathsCsv(
+      `toonstudio-contact-paths-${locale}.csv`,
+      buildContactPathsCsv(supportRows, topicRows, locale),
+    );
+  };
 
   return (
     <Container size="wide" className="py-7 sm:py-10 lg:py-12">
@@ -114,7 +183,42 @@ export function ContactPage() {
         }
       />
 
-      <section aria-labelledby="contact-after-title" className="mt-10 rounded-2xl border border-line/80 bg-panel/45 p-5 sm:mt-12 sm:p-6">
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-line bg-card/70 px-3.5 py-2.5">
+        <label className="relative flex min-w-[220px] flex-1 items-center">
+          <Search size={15} className="pointer-events-none absolute left-3 text-fg-3" aria-hidden="true" />
+          <input
+            type="search"
+            data-testid="contact-path-search"
+            value={query}
+            onChange={(event) => updateQuery(event.target.value)}
+            placeholder={bi("문의 경로·주제 검색 (버그, 제휴, 교육…)", "Filter contact paths & topics")}
+            aria-label={bi("문의 경로 및 주제 검색", "Filter contact paths and topics")}
+            className="min-h-11 w-full rounded-xl border border-line bg-panel pl-9 pr-3 text-sm text-fg outline-none transition-colors focus:border-accent"
+          />
+        </label>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            data-testid="contact-copy-link"
+            onClick={() => void handleCopyLink()}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
+          >
+            {copiedLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
+            {copiedLink ? bi("주소 복사됨", "Link copied") : bi("문의 안내 주소 복사", "Copy link")}
+          </button>
+          <button
+            type="button"
+            data-testid="contact-export-csv"
+            onClick={handleExportCsv}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
+          >
+            <Download size={14} aria-hidden="true" />
+            {bi("문의 경로 CSV", "Export paths CSV")}
+          </button>
+        </div>
+      </div>
+
+      <section aria-labelledby="contact-after-title" className="mt-8 rounded-2xl border border-line/80 bg-panel/45 p-5 sm:mt-10 sm:p-6">
         <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">AFTER YOU SEND</p>
         <h2 id="contact-after-title" className="mt-2 font-display text-lg font-bold text-fg">
           {bi("보낸 뒤에는 이렇게 진행돼요", "What happens after you send")}
@@ -155,7 +259,7 @@ export function ContactPage() {
         desc={bi("공개해도 되는 제안과 오류는 제보 보드, 연락처가 담기는 사업 문의는 비공개 센터를 이용해 주세요.", "Use the feedback board for public-safe ideas and bugs, and the private center for business inquiries with contact details.")}
       >
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {SUPPORT_LINKS.map((link) => {
+          {visibleSupportLinks.map((link) => {
             const [title, body] = bi(link.ko, link.en);
             return <SiteLinkCard key={link.id} href={link.href} icon={link.icon} title={title} description={body} cta={bi("열기", "Open")} />;
           })}
@@ -169,7 +273,7 @@ export function ContactPage() {
         desc={bi("아래 주제라면 비즈니스 센터에서 비공개로 제안해 주세요.", "For these topics, send a private proposal through the business center.")}
       >
         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {TYPES.map((type) => {
+          {visibleTypes.map((type) => {
             const [title, body] = bi(type.ko, type.en);
             return (
               <li key={type.id} className="flex gap-3 rounded-2xl border border-line/80 bg-panel/45 p-4">

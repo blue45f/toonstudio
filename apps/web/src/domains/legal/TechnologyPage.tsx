@@ -1,9 +1,15 @@
+import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { useI18n } from "@/shared/lib/i18n";
 import { translateBilingualValueForActiveLocale, useBilingualI18nRevision, formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
 import {
   ArrowRight,
+  Check,
   Clock3,
   Database,
+  Download,
   GitCompareArrows,
+  Link2,
   Play,
   Plug,
   Presentation,
@@ -12,6 +18,11 @@ import {
 } from "lucide-react";
 
 import { AboutSectionNav } from "./AboutSectionNav";
+import {
+  buildTechnologyHubCsv,
+  downloadTechnologyHubCsv,
+  parseTechHubStatusParam,
+} from "./technology-hub-csv";
 import { EngineeringArchitectureDiagram } from "./technology/EngineeringArchitectureDiagram";
 import { EngineeringChapterLibrary } from "./technology/EngineeringChapterLibrary";
 import { EngineeringHubStatusStrip } from "./technology/EngineeringHubStatusStrip";
@@ -51,19 +62,11 @@ import { cx } from "@/shared/lib/cx";
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("TechnologyPage", ko, en);
 
-
 const SHOWN_STATUSES = ["live", "configured", "experimental", "documented"] as const satisfies readonly EngineeringStatus[];
 
-/** 도서관 머리말의 전체 읽기 시간. 제작 스토리 페이지 항목에 고정된 공표값을 그대로 쓴다. */
 const STORY_READING_MINUTES = findEngineeringPage("story").readingMinutes ?? 0;
-
-/** 발표 모드(5단계)의 기본 세미나 트랙 시간. 레지스트리 값이라 글에 숫자를 따로 적지 않는다. */
 const DECK_TALK_MINUTES = findEngineeringPage("deck").talkMinutes ?? 0;
 
-/**
- * "찾아보기" 구역의 나머지 도구. 도감은 위쪽에 따로 크게 소개하므로 빼고, 낯선 말을 가장 먼저 찾는 용어집부터 놓는다.
- * 발표 묶음에 속한 영상은 자료로 함께 보여준다. 자료 묶음에 페이지가 늘면 허브 테스트가 이 목록의 빠짐을 알려 준다.
- */
 const RESOURCE_PAGE_IDS = ["glossary", "drawing-compare", "references", "licenses", "videos"] as const satisfies readonly EngineeringPageId[];
 const RESOURCE_PAGES: readonly EngineeringPageEntry[] = RESOURCE_PAGE_IDS.map((id) => findEngineeringPage(id));
 
@@ -128,11 +131,54 @@ function PathCard({ page, last }: { readonly page: EngineeringPageEntry; readonl
 
 export function TechnologyPage() {
   useBilingualI18nRevision();
+  const lang = useI18n((state) => state.lang);
+  const locale: "ko" | "en" = lang === "en" ? "en" : "ko";
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [activeStatus, setActiveStatus] = useState<"all" | EngineeringStatus>(
+    () => parseTechHubStatusParam(searchParams.get("status")),
+  );
+  const [copiedLink, setCopiedLink] = useState(false);
 
   const statusCounts = ENGINEERING_CHAPTERS.reduce<Partial<Record<EngineeringStatus, number>>>(
     (counts, chapter) => ({ ...counts, [chapter.status]: (counts[chapter.status] ?? 0) + 1 }),
     {},
   );
+
+  const handleToggleStatus = (status: EngineeringStatus) => {
+    const nextStatus = activeStatus === status ? "all" : status;
+    setActiveStatus(nextStatus);
+    const next = new URLSearchParams(searchParams);
+    if (nextStatus === "all") next.delete("status");
+    else next.set("status", nextStatus);
+    setSearchParams(next, { replace: true });
+  };
+
+  const handleCopyHubLink = async () => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams();
+    if (activeStatus !== "all") params.set("status", activeStatus);
+    const qs = params.toString();
+    const shareUrl = `${window.location.origin}${window.location.pathname}${qs ? `?${qs}` : ""}`;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        setCopiedLink(true);
+      }
+    } catch {
+      setCopiedLink(false);
+    }
+  };
+
+  const handleExportHubCsv = () => {
+    const chapters =
+      activeStatus === "all"
+        ? ENGINEERING_CHAPTERS
+        : ENGINEERING_CHAPTERS.filter((ch) => ch.status === activeStatus);
+    downloadTechnologyHubCsv(
+      `toonstudio-technology-hub-${locale}.csv`,
+      buildTechnologyHubCsv(ENGINEERING_PATH_PAGES, chapters, locale),
+    );
+  };
 
   useDocumentTitle(
     bi("ToonStudio 기술 소개 · 읽는 길과 발표 동선", "ToonStudio engineering · Reading routes and talk path"),
@@ -180,6 +226,24 @@ export function TechnologyPage() {
               <Plug size={16} aria-hidden="true" />
               {bi("외부 도구 연결", "Connect other tools")}
             </Link>
+            <button
+              type="button"
+              data-testid="technology-hub-copy-link"
+              onClick={() => void handleCopyHubLink()}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line-strong bg-card/70 px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
+            >
+              {copiedLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
+              {copiedLink ? bi("주소 복사됨", "Link copied") : bi("기술 허브 주소 복사", "Copy hub link")}
+            </button>
+            <button
+              type="button"
+              data-testid="technology-hub-export-csv"
+              onClick={handleExportHubCsv}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line-strong bg-card/70 px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
+            >
+              <Download size={14} aria-hidden="true" />
+              {bi("기술 챕터·동선 CSV", "Export chapters CSV")}
+            </button>
             <p className="text-xs font-bold text-fg-3">
               {formatI18nTemplate(String(bi("챕터 {value0}개 · 전체 읽기 약 {value1}분", "{value0} chapters · about {value1} min in total")), {
                 value0: ENGINEERING_CHAPTERS.length,
@@ -404,15 +468,28 @@ export function TechnologyPage() {
             </p>
           </div>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            {SHOWN_STATUSES.map((status) => (
-              <article key={status} className="rounded-3xl border border-line/70 bg-card/65 p-5">
-                <EngineeringStatusBadge status={status} />
-                <p className="mt-5 font-display text-3xl font-bold tracking-tight text-fg">{statusCounts[status] ?? 0}</p>
-                <p className="mt-2 text-xs leading-6 text-fg-3">
-                  {bi(ENGINEERING_STATUS_META[status].description.ko, ENGINEERING_STATUS_META[status].description.en)}
-                </p>
-              </article>
-            ))}
+            {SHOWN_STATUSES.map((status) => {
+              const selected = activeStatus === status;
+              return (
+                <button
+                  key={status}
+                  type="button"
+                  data-testid={`tech-hub-status-${status}`}
+                  aria-pressed={selected}
+                  onClick={() => handleToggleStatus(status)}
+                  className={cx(
+                    "min-h-11 rounded-3xl border bg-card/65 p-5 text-left transition-colors",
+                    selected ? "border-accent ring-2 ring-accent/40" : "border-line/70 hover:border-line-strong",
+                  )}
+                >
+                  <EngineeringStatusBadge status={status} />
+                  <p className="mt-5 font-display text-3xl font-bold tracking-tight text-fg">{statusCounts[status] ?? 0}</p>
+                  <p className="mt-2 text-xs leading-6 text-fg-3">
+                    {bi(ENGINEERING_STATUS_META[status].description.ko, ENGINEERING_STATUS_META[status].description.en)}
+                  </p>
+                </button>
+              );
+            })}
           </div>
         </div>
       </section>

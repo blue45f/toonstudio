@@ -1,19 +1,32 @@
 import {
   Ban,
+  Check,
   CheckCircle2,
   Database,
+  Download,
   ExternalLink,
   FileSearch,
+  Link2,
   MailQuestion,
+  Search,
   ShieldCheck,
 } from "lucide-react";
+import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
+import {
+  buildCrawlerPolicyCsv,
+  downloadCrawlerPolicyCsv,
+  parseCrawlerPolicyQueryParam,
+  type CrawlerPolicyCsvRow,
+} from "./crawler-policy-csv";
 import { DocumentReadingProgress, LegalDocAnchor, LegalDocOutline, LegalRelatedDocs } from "./LegalDocTools";
 import { DocumentToneSurface } from "./document-tone-surface";
 
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { SectionArt } from "@/shared/components/section-art";
 import { Container } from "@/shared/components/section";
+import { useI18n } from "@/shared/lib/i18n";
 import {
   translateBilingualValueForActiveLocale,
   useBilingualI18nRevision,
@@ -100,7 +113,92 @@ const RIGHTS_COLUMNS = [
 
 export function CrawlerPolicyPage() {
   useBilingualI18nRevision();
+  const lang = useI18n((state) => state.lang);
+  const locale: "ko" | "en" = lang === "en" ? "en" : "ko";
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [query, setQuery] = useState(() => parseCrawlerPolicyQueryParam(searchParams.get("q")));
+  const [copiedLink, setCopiedLink] = useState(false);
+
   useDocumentTitle(bi("크롤러 정책", "Crawler Policy"));
+
+  const updateQuery = (nextValue: string) => {
+    const cleaned = nextValue.slice(0, 80);
+    setQuery(cleaned);
+    const next = new URLSearchParams(searchParams);
+    if (cleaned.trim()) {
+      next.set("q", cleaned.trim());
+    } else {
+      next.delete("q");
+    }
+    setSearchParams(next, { replace: true });
+  };
+
+  const normalizedQuery = query.trim().toLowerCase();
+  const visibleChannels = normalizedQuery
+    ? COLLECTION_CHANNELS.filter((item) => `${item.ko.join(" ")} ${item.en.join(" ")}`.toLowerCase().includes(normalizedQuery))
+    : COLLECTION_CHANNELS;
+  const collectedItems = bi(COLLECTED_FIELDS.ko, COLLECTED_FIELDS.en);
+  const visibleCollected = normalizedQuery
+    ? collectedItems.filter((item) => item.toLowerCase().includes(normalizedQuery))
+    : collectedItems;
+  const neverItems = bi(NEVER_COLLECTED.ko, NEVER_COLLECTED.en);
+  const visibleNever = normalizedQuery
+    ? neverItems.filter((item) => item.toLowerCase().includes(normalizedQuery))
+    : neverItems;
+  const visibleRights = normalizedQuery
+    ? RIGHTS_COLUMNS.filter((col) => `${col.ko.join(" ")} ${col.en.join(" ")}`.toLowerCase().includes(normalizedQuery))
+    : RIGHTS_COLUMNS;
+
+  const handleCopyLink = async () => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams();
+    if (query.trim()) params.set("q", query.trim());
+    const qs = params.toString();
+    const shareUrl = `${window.location.origin}${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        setCopiedLink(true);
+      }
+    } catch {
+      setCopiedLink(false);
+    }
+  };
+
+  const handleExportCsv = () => {
+    const rows: CrawlerPolicyCsvRow[] = [
+      ...visibleChannels.map((item) => {
+        const [title, detail] = locale === "en" ? item.en : item.ko;
+        return {
+          category: locale === "en" ? "Collection Channel" : "수집 채널",
+          title,
+          detail,
+        };
+      }),
+      ...visibleCollected.map((item, idx) => ({
+        category: locale === "en" ? "Verified Public Metadata" : "확인 공개 정보",
+        title: `#${idx + 1}`,
+        detail: item,
+      })),
+      ...visibleNever.map((item, idx) => ({
+        category: locale === "en" ? "Never Collected / Bypassed" : "수집·우회 금지",
+        title: `#${idx + 1}`,
+        detail: item,
+      })),
+      ...visibleRights.map((col) => {
+        const [title, detail] = locale === "en" ? col.en : col.ko;
+        return {
+          category: locale === "en" ? "Rights Separation" : "권리 분리 검토",
+          title,
+          detail,
+        };
+      }),
+    ];
+    downloadCrawlerPolicyCsv(
+      `toonstudio-crawler-policy-${locale}.csv`,
+      buildCrawlerPolicyCsv(rows, locale),
+    );
+  };
 
   const outline = [
     { id: "crawler-section-identity", label: bi("수집 봇 식별 정보", "Crawler identity") },
@@ -133,6 +231,41 @@ export function CrawlerPolicyPage() {
           className="mt-6 aspect-[21/9] w-full rounded-2xl border border-line object-cover"
         />
 
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-line bg-card/70 px-3.5 py-2.5">
+          <label className="relative flex min-w-[200px] flex-1 items-center">
+            <Search size={15} className="pointer-events-none absolute left-3 text-fg-3" aria-hidden="true" />
+            <input
+              type="search"
+              data-testid="crawler-policy-search"
+              value={query}
+              onChange={(event) => updateQuery(event.target.value)}
+              placeholder={bi("정책 항목 검색 (API, robots, ISBN, 쿠키…)", "Filter policy rules (API, robots, ISBN…)")}
+              aria-label={bi("크롤러 정책 항목 검색", "Filter crawler policy rules")}
+              className="min-h-11 w-full rounded-xl border border-line bg-panel pl-9 pr-3 text-sm text-fg outline-none transition-colors focus:border-accent"
+            />
+          </label>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="crawler-policy-copy-link"
+              onClick={() => void handleCopyLink()}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
+            >
+              {copiedLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
+              {copiedLink ? bi("주소 복사됨", "Link copied") : bi("정책 주소 복사", "Copy link")}
+            </button>
+            <button
+              type="button"
+              data-testid="crawler-policy-export-csv"
+              onClick={handleExportCsv}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
+            >
+              <Download size={14} aria-hidden="true" />
+              {bi("정책 기준 CSV", "Export policy CSV")}
+            </button>
+          </div>
+        </div>
+
         <LegalDocOutline sections={outline} />
 
         <section id="crawler-section-identity" className="mt-10 scroll-mt-28 rounded-2xl border border-line bg-panel/50 p-5 sm:p-6">
@@ -162,7 +295,7 @@ export function CrawlerPolicyPage() {
             <LegalDocAnchor id="crawler-section-channels" label={bi("사용하는 수집 채널", "Collection channels we use")} />
           </div>
           <div className="mt-5 grid gap-3 sm:grid-cols-2">
-            {COLLECTION_CHANNELS.map((item) => {
+            {visibleChannels.map((item) => {
               const [title, body] = bi(item.ko, item.en);
               return (
                 <article key={item.id} className="rounded-2xl border border-line bg-card/40 p-5">
@@ -183,7 +316,7 @@ export function CrawlerPolicyPage() {
               <LegalDocAnchor id="crawler-section-collected" label={bi("확인하는 공개 정보", "Public information we verify")} />
             </div>
             <ul className="mt-4 space-y-3 text-sm leading-6 text-fg-2">
-              {bi(COLLECTED_FIELDS.ko, COLLECTED_FIELDS.en).map((item) => <li key={item} className="flex gap-2"><span aria-hidden="true">·</span><span>{item}</span></li>)}
+              {visibleCollected.map((item) => <li key={item} className="flex gap-2"><span aria-hidden="true">·</span><span>{item}</span></li>)}
             </ul>
           </article>
           <article id="crawler-section-never" className="scroll-mt-28 rounded-2xl border border-danger/30 bg-danger/5 p-5">
@@ -193,7 +326,7 @@ export function CrawlerPolicyPage() {
               <LegalDocAnchor id="crawler-section-never" label={bi("수집하거나 우회하지 않는 정보", "Information we never collect or bypass for")} />
             </div>
             <ul className="mt-4 space-y-3 text-sm leading-6 text-fg-2">
-              {bi(NEVER_COLLECTED.ko, NEVER_COLLECTED.en).map((item) => <li key={item} className="flex gap-2"><span aria-hidden="true">·</span><span>{item}</span></li>)}
+              {visibleNever.map((item) => <li key={item} className="flex gap-2"><span aria-hidden="true">·</span><span>{item}</span></li>)}
             </ul>
           </article>
         </section>
@@ -210,7 +343,7 @@ export function CrawlerPolicyPage() {
             )}
           </p>
           <div className="grid gap-3 sm:grid-cols-3">
-            {RIGHTS_COLUMNS.map((column) => {
+            {visibleRights.map((column) => {
               const [title, body] = bi(column.ko, column.en);
               return (
                 <div key={column.id} className="rounded-xl border border-line bg-canvas p-4">

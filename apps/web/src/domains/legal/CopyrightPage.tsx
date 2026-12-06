@@ -1,6 +1,13 @@
 import { BUSINESS_INFO } from "@toonstudio/core/business";
-import { ArrowDown, ArrowRight, Link2 } from "lucide-react";
+import { ArrowDown, ArrowRight, Check, Download, Link2, Search } from "lucide-react";
+import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
+import {
+  buildCopyrightSectionsCsv,
+  downloadCopyrightSectionsCsv,
+  parseCopyrightQueryParam,
+} from "./copyright-sections-csv";
 import { DocumentReadingProgress, LegalDocOutline, LegalRelatedDocs } from "./LegalDocTools";
 import { DocumentToneSurface } from "./document-tone-surface";
 
@@ -9,7 +16,7 @@ import "./copyright-i18n";
 
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useT } from "@/shared/lib/i18n";
+import { useI18n, useT } from "@/shared/lib/i18n";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import {
   translateBilingualValueForActiveLocale,
@@ -24,6 +31,12 @@ const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
 export function CopyrightPage() {
   const t = useT();
   useBilingualI18nRevision();
+  const lang = useI18n((state) => state.lang);
+  const locale: "ko" | "en" = lang === "en" ? "en" : "ko";
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [query, setQuery] = useState(() => parseCopyrightQueryParam(searchParams.get("q")));
+  const [copiedLink, setCopiedLink] = useState(false);
+
   useDocumentTitle(bi("저작권·콘텐츠 안내", "Copyright & Content Notice"));
 
   const sections = [
@@ -60,6 +73,51 @@ export function CopyrightPage() {
     },
   ];
 
+  const updateQuery = (nextValue: string) => {
+    const cleaned = nextValue.slice(0, 80);
+    setQuery(cleaned);
+    const next = new URLSearchParams(searchParams);
+    if (cleaned.trim()) {
+      next.set("q", cleaned.trim());
+    } else {
+      next.delete("q");
+    }
+    setSearchParams(next, { replace: true });
+  };
+
+  const normalizedQuery = query.trim().toLowerCase();
+  const visibleSections = normalizedQuery
+    ? sections.filter((section) => `${section.title} ${section.body} ${section.id}`.toLowerCase().includes(normalizedQuery))
+    : sections;
+
+  const handleCopyLink = async () => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams();
+    if (query.trim()) params.set("q", query.trim());
+    const qs = params.toString();
+    const shareUrl = `${window.location.origin}${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        setCopiedLink(true);
+      }
+    } catch {
+      setCopiedLink(false);
+    }
+  };
+
+  const handleExportCsv = () => {
+    const rows = (visibleSections.length > 0 ? visibleSections : sections).map((section) => ({
+      id: section.id,
+      title: section.title,
+      body: section.body,
+    }));
+    downloadCopyrightSectionsCsv(
+      `toonstudio-copyright-notice-${locale}.csv`,
+      buildCopyrightSectionsCsv(rows, locale),
+    );
+  };
+
   return (
     <DocumentToneSurface kind="legal">
       <Container size="prose" className="py-4 sm:py-7">
@@ -72,12 +130,45 @@ export function CopyrightPage() {
           <Link href="#copyright-section-takedown" className={buttonClass({ size: "sm", className: "min-h-11 gap-1.5" })}>
             {bi("삭제·정정 요청 안내", "Removal and correction requests")} <ArrowDown size={15} aria-hidden="true" />
           </Link>
+          <button
+            type="button"
+            data-testid="copyright-copy-link"
+            onClick={() => void handleCopyLink()}
+            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
+          >
+            {copiedLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
+            {copiedLink ? bi("주소 복사됨", "Link copied") : bi("안내 주소 복사", "Copy link")}
+          </button>
+          <button
+            type="button"
+            data-testid="copyright-export-csv"
+            onClick={handleExportCsv}
+            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
+          >
+            <Download size={14} aria-hidden="true" />
+            {bi("조항 요약 CSV", "Export notice CSV")}
+          </button>
         </nav>
 
-        <LegalDocOutline sections={sections.map((section) => ({ id: section.id, label: section.title }))} />
+        <div className="mt-4">
+          <label className="relative flex items-center">
+            <Search size={15} className="pointer-events-none absolute left-3 text-fg-3" aria-hidden="true" />
+            <input
+              type="search"
+              data-testid="copyright-section-search"
+              value={query}
+              onChange={(event) => updateQuery(event.target.value)}
+              placeholder={bi("조항 키워드 검색 (추정값, 권리, 삭제, 제103조…)", "Search clauses (estimates, rights, takedown…)")}
+              aria-label={bi("저작권 안내 조항 검색", "Search copyright notice clauses")}
+              className="min-h-11 w-full rounded-xl border border-line bg-panel pl-9 pr-3 text-sm text-fg outline-none transition-colors focus:border-accent"
+            />
+          </label>
+        </div>
+
+        <LegalDocOutline sections={visibleSections.map((section) => ({ id: section.id, label: section.title }))} />
 
         <div className="mt-8 space-y-7 text-sm leading-relaxed text-fg-2">
-          {sections.map((section) => (
+          {visibleSections.map((section) => (
             <section key={section.id} id={section.id} aria-labelledby={`${section.id}-heading`} tabIndex={-1} className="scroll-mt-28">
               <div className="group mb-2 flex items-center gap-2">
                 <h2 id={`${section.id}-heading`} className="min-w-0 text-base font-bold text-fg">{section.title}</h2>

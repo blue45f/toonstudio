@@ -7,38 +7,16 @@ import "./ir-interactive-moat.css";
 import { useI18n } from "@/shared/lib/i18n";
 import { translateCurrentStaticSourceText, useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import {
-  ArrowRight,
-  ChevronLeft,
-  ChevronRight,
-  CirclePlay,
-  Cpu,
-  Download,
-  FileText,
-  Handshake,
-  Mail,
-  Maximize,
-  Presentation,
-  ShieldCheck,
-  X,
+  ArrowRight, Check, ChevronLeft, ChevronRight, CirclePlay, Cpu, Download,
+  FileText, Handshake, Link2, Mail, Maximize, Presentation, ShieldCheck, X,
 } from "lucide-react";
 
+import { buildIrPitchSummaryCsv, downloadIrPitchCsv, parseIrPresentSceneParam } from "./ir-pitch-csv";
 import { productTourChapterHref } from "./product-tour-content";
 import {
-  ASKS,
-  BUSINESS_MODEL,
-  CAPABILITIES,
-  FLOW_STEPS,
-  FOUNDER_CAREER,
-  GTM_STEPS,
-  IR_DECK_PDF,
-  IR_DECK_PPTX,
-  IR_DECK_SLIDE_COUNT,
-  IR_DECK_UPDATED_AT,
-  IR_FILM_POSTER,
-  IR_FILM_SRC,
-  LANDSCAPE,
-  PROBLEMS,
-  VALIDATION_GOALS,
+  ASKS, BUSINESS_MODEL, CAPABILITIES, FLOW_STEPS, FOUNDER_CAREER, GTM_STEPS,
+  IR_DECK_PDF, IR_DECK_PPTX, IR_DECK_SLIDE_COUNT, IR_DECK_UPDATED_AT,
+  IR_FILM_POSTER, IR_FILM_SRC, LANDSCAPE, PROBLEMS, VALIDATION_GOALS,
 } from "./ir-pitch-data";
 
 import Link from "@/shared/navigation/router-link";
@@ -51,17 +29,11 @@ import { IrBriefLayout, IrBriefSection } from "./IrBriefLayout";
 import { IrBriefOverview } from "./IrBriefOverview";
 import { resolveIrBriefSection } from "./ir-brief-navigation";
 import { IrInteractiveMoatShowcase } from "./IrInteractiveMoatShowcase";
-import {
-  IrDefenseQaAccordion,
-  IrSoloLicenseIntegrityCard,
-  IrVerifiedSnapshotStrip,
-} from "./IrQaAndLicenseSection";
+import { IrDefenseQaAccordion, IrSoloLicenseIntegrityCard, IrVerifiedSnapshotStrip } from "./IrQaAndLicenseSection";
 
 import { WAVE_IMPLEMENTATION_MILESTONES } from "./business-plan-data";
 
 const SCOPE = "domains.marketing.IrPitchPage";
-
-
 
 export function IrPitchPage() {
   const bi = useBilingualLocalizer(SCOPE);
@@ -72,18 +44,32 @@ export function IrPitchPage() {
 
   useDocumentTitle(bi("ToonStudio IR · 웹툰 제작 OS 투자 소개", "ToonStudio IR · Investor brief for the webtoon production OS"));
 
-  /* 발표 모드: /product-tour 플레이어와 같은 단축키 UX(←/→ 씬 이동, Space 재생·정지/다음, F 전체화면, Esc 종료).
-     ?present=1로 열면 바로 발표 모드로 시작한다. 스크롤 본문은 그대로 두고 씬은 발표용으로 압축한 별도 구성이다. */
+  const SCENE_COUNT = 10;
+  const FILM_SCENE = 1;
   const [presenting, setPresenting] = useState(false);
-  const [scene, setScene] = useState(0);
+  const [scene, setScene] = useState(() => parseIrPresentSceneParam(location.search, SCENE_COUNT));
+  const [copiedIrLink, setCopiedIrLink] = useState(false);
   const overlayRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const presentTriggerRef = useRef<HTMLElement | null>(null);
   const filmRef = useRef<HTMLVideoElement>(null);
 
-  const SCENE_COUNT = 10;
-  const FILM_SCENE = 1;
   const goTo = (next: number) => setScene(Math.min(SCENE_COUNT - 1, Math.max(0, next)));
+
+  const copyIrBriefLink = async () => {
+    try {
+      await navigator.clipboard?.writeText(`${window.location.origin}${location.pathname}${location.search}${location.hash}`);
+      setCopiedIrLink(true);
+      window.setTimeout(() => setCopiedIrLink(false), 1800);
+    } catch {
+      setCopiedIrLink(false);
+    }
+  };
+
+  const exportIrSummaryCsv = () => {
+    const csv = buildIrPitchSummaryCsv(CAPABILITIES, BUSINESS_MODEL, VALIDATION_GOALS, activeLang === "ko");
+    downloadIrPitchCsv("toonstudio-ir-summary.csv", csv);
+  };
 
   const openPresentation = (trigger?: HTMLElement | null) => {
     presentTriggerRef.current =
@@ -95,13 +81,9 @@ export function IrPitchPage() {
   const closePresentation = () => {
     setPresenting(false);
     const trigger = presentTriggerRef.current;
-    if (trigger && document.contains(trigger)) {
-      trigger.focus();
-    }
+    if (trigger && document.contains(trigger)) trigger.focus();
     requestAnimationFrame(() => {
-      if (trigger && document.contains(trigger)) {
-        trigger.focus();
-      }
+      if (trigger && document.contains(trigger)) trigger.focus();
     });
   };
 
@@ -115,8 +97,12 @@ export function IrPitchPage() {
   };
 
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).has("present")) setPresenting(true);
-  }, []);
+    const search = location.search || window.location.search;
+    if (new URLSearchParams(search).has("present")) {
+      setScene(parseIrPresentSceneParam(search, SCENE_COUNT));
+      setPresenting(true);
+    }
+  }, [location.search]);
 
   useEffect(() => {
     if (!presenting) return;
@@ -193,7 +179,6 @@ export function IrPitchPage() {
   const bigTitle = "text-balance font-display text-4xl font-bold leading-tight tracking-tight text-fg sm:text-5xl lg:text-6xl";
   const sceneShell = "mx-auto grid w-full max-w-6xl content-center gap-8 px-6 py-16 sm:px-10";
 
-  /** 발표 씬 10개. 본문 섹션을 발표용 큰 글자·압축 문안으로 다시 구성한 것이라 수치·표기는 본문과 같다. */
   const scenes = [
     (
       <div key="cover" className={sceneShell}>
@@ -365,7 +350,7 @@ export function IrPitchPage() {
           <span className="ir-moat-pill" data-tone="current">{bi("현재 구현 · 2026-11-25 (웨이브 45~49)", "Current Build · 2026-11-25 (Waves 45–49)")}</span>
           <span className="ir-moat-pill" data-tone="target">{bi("매출·고객 목표와 분리", "Separate from Revenue/User Targets")}</span>
         </div>
-        <Link href="/compare/studio" className="ir-moat-btn">
+        <Link href="/compare/studio" className="ir-moat-btn inline-flex min-h-11 items-center">
           {bi("제작 도구 비교 자료", "Studio tool comparison references")}<ArrowRight size={14} aria-hidden="true" />
         </Link>
       </div>
@@ -394,6 +379,26 @@ export function IrPitchPage() {
         <div className="mb-5 grid gap-4">
           <IrVerifiedSnapshotStrip surface="site" lang={activeLang} />
           {renderWaveMilestones(bi("2026-11-25 소스·예제 기록과 남은 검증", "Source examples and verification still required (2026-11-25)"))}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="ir-pitch-copy-link"
+              onClick={() => void copyIrBriefLink()}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
+            >
+              {copiedIrLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
+              {copiedIrLink ? bi("IR 주소 복사됨", "IR link copied") : bi("IR 주소 복사", "Copy IR link")}
+            </button>
+            <button
+              type="button"
+              data-testid="ir-pitch-export-csv"
+              onClick={exportIrSummaryCsv}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
+            >
+              <Download size={14} aria-hidden="true" />
+              {bi("IR 핵심지표 CSV", "Export IR metrics CSV")}
+            </button>
+          </div>
         </div>
       ) : null}
       <IrBriefOverview />
@@ -661,7 +666,7 @@ export function IrPitchPage() {
             </ul>
             <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-semibold text-fg-2">
               <span>toonstudio.cloud</span>
-              <a href="mailto:blue45f@gmail.com" className="inline-flex items-center gap-1.5 text-accent hover:text-accent-2">
+              <a href="mailto:blue45f@gmail.com" className="inline-flex min-h-11 items-center gap-1.5 text-accent hover:text-accent-2">
                 <Mail size={14} aria-hidden="true" />blue45f@gmail.com
               </a>
             </p>
@@ -697,7 +702,7 @@ export function IrPitchPage() {
 
       <IrBriefSection id="downloads">
         <IntroSectionHeading id="ir-downloads-title" eyebrow={eyebrow("DOWNLOADS")} title={bi("최신 발표 검토본 내려받기", "Download the current presentation for review")} />
-        <p className="mt-3 break-keep text-sm leading-6 text-fg-2">{bi(`${IR_DECK_UPDATED_AT} 검토본입니다. 웹 발표의 ${IR_DECK_SLIDE_COUNT}개 주제에 확인된 일정·가격 조건·기능 안내를 반영했습니다.`, `Review edition dated ${IR_DECK_UPDATED_AT}. It covers the web presentation’s ${IR_DECK_SLIDE_COUNT} topics with verified schedules, pricing qualifications and feature descriptions.`)} <Link href="/ir/present" className="font-bold text-accent underline">{bi("최신 웹 발표 보기", "View the current web presentation")}</Link></p>
+        <p className="mt-3 break-keep text-sm leading-6 text-fg-2">{bi(`${IR_DECK_UPDATED_AT} 검토본입니다. 웹 발표의 ${IR_DECK_SLIDE_COUNT}개 주제에 확인된 일정·가격 조건·기능 안내를 반영했습니다.`, `Review edition dated ${IR_DECK_UPDATED_AT}. It covers the web presentation’s ${IR_DECK_SLIDE_COUNT} topics with verified schedules, pricing qualifications and feature descriptions.`)} <Link href="/ir/present" className="inline-flex min-h-11 items-center font-bold text-accent underline">{bi("최신 웹 발표 보기", "View the current web presentation")}</Link></p>
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
           <a href={IR_DECK_PPTX} download className="group rounded-2xl border border-line/70 bg-card/65 p-5 transition-colors hover:border-accent/50 sm:p-6">
             <p className="flex items-center gap-2 font-display text-base font-bold text-fg">

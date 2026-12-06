@@ -1,8 +1,16 @@
+import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { useI18n } from "@/shared/lib/i18n";
 import { translateCurrentStaticSourceText, useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
-import { ArrowLeft, ArrowRight, Boxes, Check, ClipboardCheck, Cpu, FileText, LayoutGrid, Network, Palette, PanelsTopLeft, Presentation, Save, Compass, type LucideIcon } from "lucide-react";
+import { ArrowLeft, ArrowRight, Boxes, Check, ClipboardCheck, Compass, Cpu, Download, FileText, LayoutGrid, Link2, Network, Palette, PanelsTopLeft, Presentation, Save, Search, type LucideIcon } from "lucide-react";
 
 import { DocumentToneSurface } from "./document-tone-surface";
 import { AboutSectionNav } from "./AboutSectionNav";
+import {
+  buildWebtoonWorkflowCsv,
+  downloadWebtoonWorkflowCsv,
+  parseWorkflowQueryParam,
+} from "./webtoon-workflow-csv";
 
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
@@ -38,7 +46,6 @@ const HANDOFF_ICONS: Readonly<Record<(typeof WORKFLOW_HANDOFFS)[number]["id"], L
   edit: ClipboardCheck,
 };
 
-/** 제작 과정을 읽은 뒤 이어 볼 곳: 전체 기능 지도와, 이 흐름을 만든 기술 자료(아키텍처 해설·제작 스토리·발표 모드·도감). */
 const MORE_LINKS = [
   { href: "/features", icon: LayoutGrid, ko: "전체 기능 보기", en: "All features at a glance" },
   { href: "/about/technology/architecture", icon: Network, ko: "기술 아키텍처 해설", en: "Architecture guide" },
@@ -47,7 +54,6 @@ const MORE_LINKS = [
   { href: "/about/technology/atlas", icon: Boxes, ko: "기술 도감", en: "Technology atlas" },
 ] as const;
 
-/** 단계 제목에 초점을 옮긴다 — '다음 단계' 버튼을 누른 키보드·스크린 리더 사용자가 새 단계의 시작으로 이어지게 한다. */
 function focusStageTitle(id: WorkflowStageId) {
   window.requestAnimationFrame(() => document.getElementById(`workflow-stage-title-${id}`)?.focus({ preventScroll: true }));
 }
@@ -69,9 +75,6 @@ function WorkflowStagePanel({ stage, index, api }: {
   };
   return (
     <article id={`workflow-stage-${index + 1}`} className={`grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-center lg:gap-10 ${INTRO_SCROLL_MARGIN} ${clip ? "relative isolate" : ""}`}>
-      {/* 단계 배경 클립: 단계 주제를 그린 생성형 AI 영상이라 실제 제품 화면이
-          아니다. 장식이라 본문 흐름에서 빼고, 움직임 최소화를 선호하면 숨기며,
-          성격은 아래 배지로 밝힌다(다른 장식 영상 표면과 같은 계약). */}
       {clip ? (
         <>
           <video
@@ -106,22 +109,22 @@ function WorkflowStagePanel({ stage, index, api }: {
         <p className="mt-2 max-w-2xl break-keep text-base leading-7 text-fg-2">{copy.body}</p>
         <ul className="mt-4 flex flex-wrap gap-2" aria-label={bi("이 단계의 결과물", "Stage outputs")}>
           {copy.outputs.map((output) => (
-            <li key={output} className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line/70 bg-panel/60 px-3 text-sm font-semibold text-fg-2">
+            <li key={output} className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line/70 bg-panel/60 px-3 text-sm font-semibold text-fg-2">
               <Check size={14} className="text-accent" aria-hidden="true" />{output}
             </li>
           ))}
         </ul>
         <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2">
-          <Link href={stage.href} className={buttonClass({ size: "lg", className: "w-full whitespace-normal text-center sm:w-auto" })}>
+          <Link href={stage.href} className={buttonClass({ size: "lg", className: "min-h-11 w-full whitespace-normal text-center sm:w-auto" })}>
             {copy.cta}<ArrowRight size={17} aria-hidden="true" />
           </Link>
           {previous ? (
-            <button type="button" onClick={() => go(previous)} className={buttonClass({ variant: "quiet", size: "lg", className: "px-3 text-fg-2" })}>
+            <button type="button" onClick={() => go(previous)} className={buttonClass({ variant: "quiet", size: "lg", className: "min-h-11 px-3 text-fg-2" })}>
               <ArrowLeft size={16} aria-hidden="true" />{bi("이전", "Back")}
             </button>
           ) : null}
           {next ? (
-            <button type="button" onClick={() => go(next)} className={buttonClass({ variant: "outline", size: "lg", className: "whitespace-normal text-center" })}>
+            <button type="button" onClick={() => go(next)} className={buttonClass({ variant: "outline", size: "lg", className: "min-h-11 whitespace-normal text-center" })}>
               {bi("다음 단계", "Next stage")}<ArrowRight size={16} aria-hidden="true" />
             </button>
           ) : null}
@@ -139,19 +142,65 @@ function WorkflowStagePanel({ stage, index, api }: {
 
 export function WebtoonWorkflowPage() {
   const bi = useBilingualLocalizer(SCOPE);
+  const lang = useI18n((state) => state.lang);
+  const locale: "ko" | "en" = lang === "en" ? "en" : "ko";
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [query, setQuery] = useState(() => parseWorkflowQueryParam(searchParams.get("q")));
+  const [copiedLink, setCopiedLink] = useState(false);
   const eyebrow = (text: string) => translateCurrentStaticSourceText(SCOPE, "en", text);
 
   useDocumentTitle(bi("웹툰 제작 과정 · 기획부터 저장과 연재까지", "Webtoon production workflow · From planning to release"));
+
+  const updateQuery = (nextValue: string) => {
+    const cleaned = nextValue.slice(0, 80);
+    setQuery(cleaned);
+    const next = new URLSearchParams(searchParams);
+    if (cleaned.trim()) next.set("q", cleaned.trim());
+    else next.delete("q");
+    setSearchParams(next, { replace: true });
+  };
+
+  const handleCopyLink = async () => {
+    if (typeof window === "undefined") return;
+    const next = new URLSearchParams(searchParams);
+    if (query.trim()) next.set("q", query.trim());
+    else next.delete("q");
+    const qs = next.toString();
+    const shareUrl = `${window.location.origin}${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        setCopiedLink(true);
+      }
+    } catch {
+      setCopiedLink(false);
+    }
+  };
+
+  const handleExportCsv = () => {
+    downloadWebtoonWorkflowCsv(
+      `toonstudio-webtoon-workflow-${locale}.csv`,
+      buildWebtoonWorkflowCsv(WORKFLOW_STAGES, WORKFLOW_HANDOFFS, locale),
+    );
+  };
 
   const tabs = WORKFLOW_STAGES.map((stage, index) => ({
     id: stage.id,
     icon: stage.icon,
     label: `${index + 1} · ${bi(stage.ko, stage.en).tab}`,
   }));
-  const handoffs: readonly IntroStep[] = WORKFLOW_HANDOFFS.map((role) => {
-    const copy = bi(role.ko, role.en);
-    return { id: role.id, icon: HANDOFF_ICONS[role.id], title: copy.title, detail: copy.detail };
-  });
+  const normalizedQuery = query.trim().toLowerCase();
+  const handoffs: readonly IntroStep[] = WORKFLOW_HANDOFFS
+    .filter((role) =>
+      !normalizedQuery ||
+      `${role.ko.title} ${role.ko.detail} ${role.en.title} ${role.en.detail}`
+        .toLowerCase()
+        .includes(normalizedQuery),
+    )
+    .map((role) => {
+      const copy = bi(role.ko, role.en);
+      return { id: role.id, icon: HANDOFF_ICONS[role.id], title: copy.title, detail: copy.detail };
+    });
 
   return (
     <DocumentToneSurface kind="explanation">
@@ -169,6 +218,41 @@ export function WebtoonWorkflowPage() {
         />
 
         <AboutSectionNav variant="compact" className="mt-4" />
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-line bg-card/70 px-3.5 py-2.5">
+          <label className="relative flex min-w-[200px] flex-1 items-center">
+            <Search size={15} className="pointer-events-none absolute left-3 text-fg-3" aria-hidden="true" />
+            <input
+              type="search"
+              data-testid="workflow-search"
+              value={query}
+              onChange={(event) => updateQuery(event.target.value)}
+              placeholder={bi("역할·인수인계 검색 (스토리, 콘티, 작화, 편집…)", "Filter role handoffs")}
+              aria-label={bi("제작 과정 인수인계 검색", "Filter workflow handoffs")}
+              className="min-h-11 w-full rounded-xl border border-line bg-panel pl-9 pr-3 text-sm text-fg outline-none transition-colors focus:border-accent"
+            />
+          </label>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="workflow-copy-link"
+              onClick={() => void handleCopyLink()}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
+            >
+              {copiedLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
+              {copiedLink ? bi("주소 복사됨", "Link copied") : bi("제작 과정 주소 복사", "Copy workflow link")}
+            </button>
+            <button
+              type="button"
+              data-testid="workflow-export-csv"
+              onClick={handleExportCsv}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
+            >
+              <Download size={14} aria-hidden="true" />
+              {bi("7단계 공정 CSV", "Export 7-stage CSV")}
+            </button>
+          </div>
+        </div>
 
         <section className="pb-8 pt-8 sm:pb-12 sm:pt-12" aria-labelledby="workflow-all-stages-title">
           <IntroSectionHeading

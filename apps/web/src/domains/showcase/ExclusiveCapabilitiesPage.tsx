@@ -1,20 +1,23 @@
 /**
  * 경쟁사에는 없는 ToonStudio 독자 기술·신기능 전용 페이지 (`/about/technology/exclusive-capabilities`).
- *
- * - 타 트랙 충돌 방지를 위해 `legal.routes.tsx`는 수정하지 않고 독립 페이지 컴포넌트로 export한다.
- * - 단일 상태 데이터(`current` / `in-progress` / `target`)에서 통계·5계층 SVG·카드를 일관 파생한다.
- * - SVG `<title>`/`<desc>` + `sr-only` 목록(`aria-describedby`), 3상태 스타일 맵, 필터 초기화 포커스 복구,
- *   결과 수 `role="status"` 알림, `<dt>` 선행 `<dl>` 구조를 준수한다.
  */
 
-import { ArrowRight, CheckCircle2, Compass, FileCode2, ShieldCheck } from "lucide-react";
+import { ArrowRight, Check, CheckCircle2, Compass, Download, FileCode2, Link2, ShieldCheck } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactElement } from "react";
+import { useLocation, useSearchParams } from "react-router-dom";
 
 import type { BilingualText } from "./competitor-benchmark-data";
 import {
   ECOSYSTEM_STATUS_LABELS,
   type ToonStudioDeliveryStatus,
 } from "./ecosystem-benchmark-data";
+import {
+  buildExclusiveCapabilitiesCsv,
+  downloadExclusiveCapabilitiesCsv,
+  parseExclusiveDomainParam,
+  parseExclusiveStatusParam,
+  type ExclusiveStatusFilter,
+} from "./exclusive-capabilities-csv";
 import {
   EXCLUSIVE_ARCHITECTURE_LAYERS,
   EXCLUSIVE_CAPABILITY_ITEMS,
@@ -36,8 +39,6 @@ import "./ecosystem-benchmark-visuals.css";
 export interface ExclusiveCapabilitiesPageProps {
   readonly localeOverride?: "ko" | "en";
 }
-
-type StatusFilter = "all" | ToonStudioDeliveryStatus;
 
 const LAYER_SVG_STYLE_MAP: Readonly<
   Record<
@@ -70,6 +71,9 @@ const COPY = {
     filterDomainAria: "독자 기술 영역 필터",
     filterStatusAria: "구현 상태 필터",
     statusAll: "전체 상태",
+    copyLink: "필터 주소 복사",
+    copiedLink: "주소 복사됨",
+    exportCsv: "독자 기술 CSV",
     whyUniqueLabel: "경쟁 도구에 없는 독자 구조",
     legacyGapLabel: "기존 멀티 툴 분절 문제",
     coreLabel: "구현 핵심",
@@ -103,6 +107,9 @@ const COPY = {
     filterDomainAria: "Filter exclusive capabilities by domain",
     filterStatusAria: "Filter exclusive capabilities by implementation status",
     statusAll: "All statuses",
+    copyLink: "Copy filter link",
+    copiedLink: "Link copied",
+    exportCsv: "Export CSV",
     whyUniqueLabel: "Why absent in competing tools",
     legacyGapLabel: "Legacy multi-tool fragmentation",
     coreLabel: "Technical core",
@@ -170,33 +177,10 @@ function ExclusiveArchitectureSvg(props: { readonly locale: "ko" | "en"; readonl
           return (
             <g key={layer.id} data-layer-status={layer.status}>
               <title>{`${title} — ${badgeText}: ${detail}`}</title>
-              <rect
-                x={16}
-                y={y}
-                width={width - 32}
-                height={layerHeight}
-                rx={12}
-                fill={style.fill}
-                stroke={style.stroke}
-                strokeWidth={1.4}
-                strokeDasharray={style.dash}
-              />
-              <text x={32} y={y + 21} fill="var(--eb-ink)" fontSize="12.5" fontWeight="700" dominantBaseline="middle">
-                {titleLines[0]}
-              </text>
-              <text x={32} y={y + 40} fill="var(--eb-ink-muted)" fontSize="10.5" fontWeight="600" dominantBaseline="middle">
-                {detail}
-              </text>
-              <rect
-                x={width - 134}
-                y={y + 15}
-                width={104}
-                height={26}
-                rx={13}
-                fill="var(--eb-card)"
-                stroke={style.stroke}
-                strokeWidth={1.1}
-              />
+              <rect x={16} y={y} width={width - 32} height={layerHeight} rx={12} fill={style.fill} stroke={style.stroke} strokeWidth={1.4} strokeDasharray={style.dash} />
+              <text x={32} y={y + 21} fill="var(--eb-ink)" fontSize="12.5" fontWeight="700" dominantBaseline="middle">{titleLines[0]}</text>
+              <text x={32} y={y + 40} fill="var(--eb-ink-muted)" fontSize="10.5" fontWeight="600" dominantBaseline="middle">{detail}</text>
+              <rect x={width - 134} y={y + 15} width={104} height={26} rx={13} fill="var(--eb-card)" stroke={style.stroke} strokeWidth={1.1} />
               <text x={width - 82} y={y + 28} fill={style.textFill} fontSize="10" fontWeight="700" textAnchor="middle" dominantBaseline="middle">
                 {statusGlyph(layer.status)} {badgeText}
               </text>
@@ -219,6 +203,8 @@ function ExclusiveArchitectureSvg(props: { readonly locale: "ko" | "en"; readonl
 export function ExclusiveCapabilitiesPage(
   props: ExclusiveCapabilitiesPageProps = {},
 ): ReactElement {
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
   const storeLang = useI18n((state) => state.lang);
   const locale: "ko" | "en" = props.localeOverride ?? (storeLang === "en" ? "en" : "ko");
   const copy = COPY[locale];
@@ -226,8 +212,9 @@ export function ExclusiveCapabilitiesPage(
   useDocumentTitle(copy.docTitle);
   useMetaDescription(copy.metaDescription);
 
-  const [domainId, setDomainId] = useState<ExclusiveCapabilityDomainId>("all");
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const domainId = parseExclusiveDomainParam(searchParams.get("domain"));
+  const statusFilter = parseExclusiveStatusParam(searchParams.get("status"));
+  const [copiedLink, setCopiedLink] = useState(false);
   const firstDomainBtnRef = useRef<HTMLButtonElement | null>(null);
   const pendingResetFocusRef = useRef(false);
 
@@ -236,6 +223,24 @@ export function ExclusiveCapabilitiesPage(
   const progressCount = EXCLUSIVE_CAPABILITY_ITEMS.filter((item) => item.status === "in-progress").length;
   const targetCount = EXCLUSIVE_CAPABILITY_ITEMS.filter((item) => item.status === "target").length;
   const uniqueEvidenceCount = new Set(EXCLUSIVE_CAPABILITY_ITEMS.flatMap((item) => item.evidencePaths)).size;
+
+  const setDomainParam = (nextDomain: ExclusiveCapabilityDomainId) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (nextDomain === "all") next.delete("domain");
+      else next.set("domain", nextDomain);
+      return next;
+    }, { replace: true });
+  };
+
+  const setStatusParam = (nextStatus: ExclusiveStatusFilter) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (nextStatus === "all") next.delete("status");
+      else next.set("status", nextStatus);
+      return next;
+    }, { replace: true });
+  };
 
   useEffect(() => {
     if (pendingResetFocusRef.current) {
@@ -246,8 +251,28 @@ export function ExclusiveCapabilitiesPage(
 
   const handleResetFilters = () => {
     pendingResetFocusRef.current = true;
-    setDomainId("all");
-    setStatusFilter("all");
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.delete("domain");
+      next.delete("status");
+      return next;
+    }, { replace: true });
+  };
+
+  const handleCopyExclusiveLink = async () => {
+    try {
+      await navigator.clipboard?.writeText(`${window.location.origin}${location.pathname}${location.search}${location.hash}`);
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 1800);
+    } catch {
+      setCopiedLink(false);
+    }
+  };
+
+  const handleExportExclusiveCsv = () => {
+    if (filteredItems.length === 0) return;
+    const csv = buildExclusiveCapabilitiesCsv(filteredItems, locale);
+    downloadExclusiveCapabilitiesCsv("toonstudio-exclusive-capabilities.csv", csv);
   };
 
   const resultStatusText =
@@ -257,20 +282,14 @@ export function ExclusiveCapabilitiesPage(
 
   return (
     <PageShell surfaceKind="explanation">
-      <div
-        data-testid="exclusive-capabilities-page"
-        lang={props.localeOverride}
-        className="eb-root space-y-8 py-4 sm:py-6"
-      >
+      <div data-testid="exclusive-capabilities-page" lang={props.localeOverride} className="eb-root space-y-8 py-4 sm:py-6">
         <header className="eb-shell rounded-2xl p-6 sm:p-8 space-y-6">
           <div className="space-y-3">
             <p className="eb-eyebrow inline-flex items-center gap-2 font-display text-xs font-bold tracking-wide uppercase">
               <Compass size={15} aria-hidden="true" />
               <span>{copy.eyebrow}</span>
             </p>
-            <h1 className="eb-ink max-w-4xl text-2xl font-bold tracking-tight [text-wrap:balance] sm:text-4xl">
-              {copy.title}
-            </h1>
+            <h1 className="eb-ink max-w-4xl text-2xl font-bold tracking-tight [text-wrap:balance] sm:text-4xl">{copy.title}</h1>
             <p className="eb-muted max-w-3xl text-sm leading-7 sm:text-base">{copy.subtitle}</p>
           </div>
 
@@ -296,9 +315,7 @@ export function ExclusiveCapabilitiesPage(
 
         <section aria-labelledby="exclusive-architecture-heading" className="eb-shell rounded-2xl p-5 sm:p-6 space-y-4">
           <div className="space-y-1.5">
-            <h2 id="exclusive-architecture-heading" className="eb-ink text-lg font-bold sm:text-xl">
-              {copy.diagramTitle}
-            </h2>
+            <h2 id="exclusive-architecture-heading" className="eb-ink text-lg font-bold sm:text-xl">{copy.diagramTitle}</h2>
             <p className="eb-muted text-xs leading-6 sm:text-sm">{copy.diagramNote}</p>
           </div>
           {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 좁은 화면에서 가로로 넘치는 아키텍처 SVG를 키보드만으로 스크롤할 수 있어야 한다(WCAG 2.1.1). */}
@@ -318,7 +335,7 @@ export function ExclusiveCapabilitiesPage(
                   type="button"
                   data-testid={`exclusive-domain-${tab.id}`}
                   aria-pressed={isSelected}
-                  onClick={() => setDomainId(tab.id)}
+                  onClick={() => setDomainParam(tab.id)}
                   className={cn(
                     "eb-interactive min-h-11 rounded-lg px-3.5 py-2 text-xs font-bold motion-safe:enabled:active:scale-[0.98] motion-reduce:active:scale-100",
                     isSelected ? "eb-tab-active" : "eb-chip",
@@ -341,7 +358,7 @@ export function ExclusiveCapabilitiesPage(
                     type="button"
                     data-testid={`exclusive-status-${status}`}
                     aria-pressed={isSelected}
-                    onClick={() => setStatusFilter(status)}
+                    onClick={() => setStatusParam(status)}
                     className={cn("eb-interactive min-h-11 rounded-lg px-3 py-1.5 text-xs font-bold", isSelected ? "eb-chip-active" : "eb-chip")}
                   >
                     {label}
@@ -349,9 +366,30 @@ export function ExclusiveCapabilitiesPage(
                 );
               })}
             </div>
-            <p data-testid="exclusive-result-status" role="status" className="eb-subtle text-xs font-semibold tabular-nums">
-              {resultStatusText}
-            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p data-testid="exclusive-result-status" role="status" className="eb-subtle text-xs font-semibold tabular-nums">
+                {resultStatusText}
+              </p>
+              <button
+                type="button"
+                data-testid="exclusive-copy-link"
+                onClick={() => void handleCopyExclusiveLink()}
+                className="eb-outline-btn eb-interactive inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold"
+              >
+                {copiedLink ? <Check size={13} aria-hidden="true" /> : <Link2 size={13} aria-hidden="true" />}
+                <span>{copiedLink ? copy.copiedLink : copy.copyLink}</span>
+              </button>
+              <button
+                type="button"
+                data-testid="exclusive-export-csv"
+                disabled={filteredItems.length === 0}
+                onClick={handleExportExclusiveCsv}
+                className="eb-outline-btn eb-interactive inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold disabled:opacity-50"
+              >
+                <Download size={13} aria-hidden="true" />
+                <span>{copy.exportCsv}</span>
+              </button>
+            </div>
           </div>
         </section>
 
@@ -373,17 +411,13 @@ export function ExclusiveCapabilitiesPage(
               <article key={item.id} data-testid={`exclusive-card-${item.id}`} className="eb-card flex flex-col justify-between gap-4 rounded-2xl p-5 text-xs sm:p-6">
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="eb-linen rounded-full px-3 py-1 font-mono text-xs font-bold eb-ink">
-                      {pick(item.badge, locale)}
-                    </span>
+                    <span className="eb-linen rounded-full px-3 py-1 font-mono text-xs font-bold eb-ink">{pick(item.badge, locale)}</span>
                     <span className={statusClass(item.status)}>
                       <span aria-hidden="true">{statusGlyph(item.status)}</span>
                       {pick(ECOSYSTEM_STATUS_LABELS[item.status], locale)}
                     </span>
                   </div>
-
                   <h3 className="eb-ink text-base font-bold tracking-tight sm:text-lg">{pick(item.title, locale)}</h3>
-
                   <div className="space-y-2.5 leading-6">
                     <p className="eb-muted"><strong className="eb-eyebrow">{copy.whyUniqueLabel}: </strong>{pick(item.whyUnique, locale)}</p>
                     <p className="eb-muted"><strong className="eb-ink">{copy.legacyGapLabel}: </strong>{pick(item.legacyFragmentation, locale)}</p>
@@ -393,7 +427,6 @@ export function ExclusiveCapabilitiesPage(
                     </div>
                   </div>
                 </div>
-
                 <div className="space-y-3 border-t eb-divider pt-3">
                   <div className="space-y-1">
                     <p className="eb-subtle inline-flex items-center gap-1.5 text-xs font-bold">
@@ -406,7 +439,6 @@ export function ExclusiveCapabilitiesPage(
                       ))}
                     </ul>
                   </div>
-
                   <div className="flex justify-end">
                     <Link href={item.relatedRoute} className="eb-outline-btn eb-interactive inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold">
                       <span>{pick(item.relatedRouteLabel, locale)}</span>
