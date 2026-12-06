@@ -1,5 +1,5 @@
 import { summarizeLearningProgress } from "./learning-backup";
-import type { LearningProgress } from "./learning-storage";
+import type { LearningProgress } from "./learning-model";
 
 export type LearningRecordMetricFilter =
   | "all"
@@ -50,12 +50,13 @@ export function buildLearningRecordsSummaryCsv(
     ["요약", "작성한 메모", summary.notes, "-", "-"],
     ["요약", "북마크", summary.bookmarks, "-", "-"],
   ];
+  const bookmarkSet = new Set(progress.bookmarks);
   const lessonRows = Object.entries(progress.lessons).map(([lessonId, item]) => [
     "레슨기록",
     lessonId,
     item.completed ? "완료" : "진행중",
-    item.bookmarked ? "북마크됨" : "아니오",
-    item.note?.trim() ? "있음(로컬전용)" : "없음",
+    bookmarkSet.has(lessonId) ? "북마크됨" : "아니오",
+    item.notes.trim() ? "있음(로컬전용)" : "없음",
   ]);
   const lines = [header, ...overviewRows, ...lessonRows].map((cols) =>
     cols.map(escapeLearningRecordsCsvCell).join(","),
