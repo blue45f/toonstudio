@@ -1,11 +1,21 @@
-import { ArrowRight, Eye, FlipHorizontal2, ImagePlus, Layers3, ShieldCheck } from "lucide-react";
+import { ArrowRight, Download, Eye, FlipHorizontal2, ImagePlus, Layers3, Link2, ShieldCheck } from "lucide-react";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { MotionIllustration, MotionStepFlow, MotionReveal, type MotionIllustrationName } from "@/shared/motion-assets";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
+
+import {
+  buildTracePracticeGuideCsv,
+  downloadTracePracticeCsv,
+  parseTraceFocusParam,
+  parseTraceGuideCheckParam,
+  type TraceFocusId,
+  type TraceGuideCheckId,
+} from "./trace-practice-csv";
 
 const PRACTICE_FOCUS = [
   { id: "gesture", ko: "30초 동세 연습", en: "30-second gesture practice", tipKo: "짧게 연습할 때는 세부 묘사보다 큰 동작을 그려 보세요. 시간은 별도 타이머로 확인하세요.", tipEn: "Focus on the overall gesture rather than details. Use a separate timer to track the time." },
@@ -52,9 +62,58 @@ const STEPS: readonly {
 
 export function TracePracticePage() {
   const t = useBilingual("domains.learn.TracePracticePage");
-  const [practiceFocus, setPracticeFocus] = useState<(typeof PRACTICE_FOCUS)[number]>(PRACTICE_FOCUS[0]);
-  const [guideCheck, setGuideCheck] = useState<(typeof GUIDE_CHECKS)[number]>(GUIDE_CHECKS[1]);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [focusId, setFocusId] = useState<TraceFocusId>(() =>
+    parseTraceFocusParam(searchParams.get("focus")),
+  );
+  const [guideId, setGuideId] = useState<TraceGuideCheckId>(() =>
+    parseTraceGuideCheckParam(searchParams.get("guide")),
+  );
+  const [copiedTraceUrl, setCopiedTraceUrl] = useState(false);
   useDocumentTitle("따라 그리기 연습");
+
+  const practiceFocus = PRACTICE_FOCUS.find((item) => item.id === focusId) ?? PRACTICE_FOCUS[0];
+  const guideCheck = GUIDE_CHECKS.find((item) => item.id === guideId) ?? GUIDE_CHECKS[1];
+
+  const selectFocus = (nextFocus: TraceFocusId) => {
+    setFocusId(nextFocus);
+    setCopiedTraceUrl(false);
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (nextFocus === "gesture") next.delete("focus");
+        else next.set("focus", nextFocus);
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
+  const selectGuide = (nextGuide: TraceGuideCheckId) => {
+    setGuideId(nextGuide);
+    setCopiedTraceUrl(false);
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (nextGuide === "balanced") next.delete("guide");
+        else next.set("guide", nextGuide);
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
+  const handleCopyTraceUrl = async () => {
+    const query = searchParams.toString();
+    const ok = await copyText(`${window.location.origin}/learn/trace${query ? `?${query}` : ""}`);
+    setCopiedTraceUrl(ok);
+  };
+
+  const handleExportTraceCsv = () => {
+    const csv = buildTracePracticeGuideCsv(PRACTICE_FOCUS, GUIDE_CHECKS, focusId, guideId);
+    downloadTracePracticeCsv("toonstudio-trace-practice-guide.csv", csv);
+  };
+
   return <Container size="wide" className="py-7 sm:py-10 lg:py-12">
     <header className="rounded-3xl border border-line bg-panel p-6 sm:p-8">
       <h1 className="mt-3 max-w-3xl text-3xl font-bold tracking-tight sm:text-5xl">참고 이미지는 가이드로, 내 선은 원고에.</h1>
@@ -62,13 +121,28 @@ export function TracePracticePage() {
         {t("연습을 시작해 참고 이미지를 고른 뒤 ‘이 이미지로 따라 그리기’를 누르세요. 이미지를 가이드로 보며 내 원고에 직접 그릴 수 있어요.", "Start practicing, choose a reference image, then select ‘Trace this image’. Draw on your own manuscript while using the image as a guide.")}
       </p>
       <div className="mt-6 flex flex-wrap gap-3">
-        <Link to="/studio/canvas?practice=trace" className={buttonClass({ size: "lg" })}>
+        <Link to="/studio/canvas?practice=trace" className={buttonClass({ size: "lg", className: "min-h-11" })}>
           따라 그리기 시작 <ArrowRight className="size-4" aria-hidden="true" />
         </Link>
-        <Link to="/learn/recipes" className={buttonClass({ size: "lg", variant: "outline" })}>다른 실습 보기</Link>
+        <Link to="/learn/recipes" className={buttonClass({ size: "lg", variant: "outline", className: "min-h-11" })}>다른 실습 보기</Link>
+        <button
+          type="button"
+          onClick={() => void handleCopyTraceUrl()}
+          className={buttonClass({ size: "lg", variant: "outline", className: "min-h-11 gap-1.5" })}
+        >
+          <Link2 className="size-4" aria-hidden="true" />
+          {copiedTraceUrl ? t("실습 안내 주소 복사됨", "Copied link") : t("실습 안내 주소 복사", "Copy practice link")}
+        </button>
+        <button
+          type="button"
+          onClick={handleExportTraceCsv}
+          className={buttonClass({ size: "lg", variant: "outline", className: "min-h-11 gap-1.5" })}
+        >
+          <Download className="size-4" aria-hidden="true" />
+          {t("따라 그리기 가이드 CSV", "Export trace guide CSV")}
+        </button>
       </div>
     </header>
-    {/* 10초 이해 원칙 — 연습 흐름을 한 눈에 보여주는 단계 다이어그램. */}
     <MotionReveal className="mt-6">
       <section className="rounded-3xl border border-line bg-panel p-6 sm:p-8" aria-label="따라 그리기 흐름 요약">
         <MotionStepFlow
@@ -91,14 +165,14 @@ export function TracePracticePage() {
         <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label={t("연습 목표 참고", "Suggested practice focus")}>
           {PRACTICE_FOCUS.map((item) => <button
             key={item.id} type="button" aria-pressed={practiceFocus.id === item.id}
-            onClick={() => setPracticeFocus(item)}
+            onClick={() => selectFocus(item.id)}
             className={`inline-flex min-h-11 items-center rounded-full border px-3 py-2 text-sm font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${practiceFocus.id === item.id ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg-2 hover:border-accent/50"}`}
           >{t(item.ko, item.en)}</button>)}
         </div>
         <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={t("가이드 보기 참고", "Suggested guide checks")}>
           {GUIDE_CHECKS.map((item) => <button
             key={item.id} type="button" aria-pressed={guideCheck.id === item.id}
-            onClick={() => setGuideCheck(item)}
+            onClick={() => selectGuide(item.id)}
             className={`inline-flex min-h-11 items-center rounded-full border px-3 py-2 text-sm font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${guideCheck.id === item.id ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg-2 hover:border-accent/50"}`}
           >{t(item.ko, item.en)}</button>)}
         </div>
@@ -107,30 +181,30 @@ export function TracePracticePage() {
           <p className="mt-2">{t(guideCheck.tipKo, guideCheck.tipEn)}</p>
         </div>
       </section>
-    <MotionReveal className="mt-6">
-    <section className="grid gap-3 lg:grid-cols-3" aria-label="따라 그리기 흐름">
-      {STEPS.map(({ icon: Icon, illustration, title, body, bodyEn }, index) => <article key={title} className="rounded-2xl border border-line bg-card p-5">
-        <div className="flex items-center gap-3">
-          <span className="grid size-10 place-items-center rounded-xl bg-accent-soft text-accent"><Icon size={19} aria-hidden="true" /></span>
-          <MotionIllustration name={illustration} size="md" animated={false} />
+      <MotionReveal className="mt-6">
+        <section className="grid gap-3 lg:grid-cols-3" aria-label="따라 그리기 흐름">
+          {STEPS.map(({ icon: Icon, illustration, title, body, bodyEn }, index) => <article key={title} className="rounded-2xl border border-line bg-card p-5">
+            <div className="flex items-center gap-3">
+              <span className="grid size-10 place-items-center rounded-xl bg-accent-soft text-accent"><Icon size={19} aria-hidden="true" /></span>
+              <MotionIllustration name={illustration} size="md" animated={false} />
+            </div>
+            <p className="mt-4 text-xs font-bold tracking-[0.14em] text-fg-3">STEP {index + 1}</p>
+            <h2 className="mt-2 text-lg font-bold text-fg">{title}</h2>
+            <p className="mt-2 text-sm leading-7 text-fg-2">{t(body, bodyEn)}</p>
+          </article>)}
+        </section>
+      </MotionReveal>
+      <section className="mt-6 rounded-2xl border border-line bg-panel p-5">
+        <div>
+          <h2 className="flex items-center gap-2 text-lg font-bold"><FlipHorizontal2 size={18} className="text-accent" />연습 도구</h2>
+          <ul className="mt-3 space-y-2 text-sm leading-7 text-fg-2">
+            <li>겹쳐 보기와 레퍼런스 창 보기 전환</li>
+            <li>불투명도·흑백·좌우/상하 반전과 배치 잠금</li>
+            <li>원본 숨기기·비교·다시 연습·완료 상태</li>
+            <li>가이드는 결과 이미지·썸네일·타임랩스에서 제외</li>
+          </ul>
         </div>
-        <p className="mt-4 text-xs font-bold tracking-[0.14em] text-fg-3">STEP {index + 1}</p>
-        <h2 className="mt-2 text-lg font-bold text-fg">{title}</h2>
-        <p className="mt-2 text-sm leading-7 text-fg-2">{t(body, bodyEn)}</p>
-      </article>)}
-    </section>
-    </MotionReveal>
-    <section className="mt-6 rounded-2xl border border-line bg-panel p-5">
-      <div>
-        <h2 className="flex items-center gap-2 text-lg font-bold"><FlipHorizontal2 size={18} className="text-accent" />연습 도구</h2>
-        <ul className="mt-3 space-y-2 text-sm leading-7 text-fg-2">
-          <li>겹쳐 보기와 레퍼런스 창 보기 전환</li>
-          <li>불투명도·흑백·좌우/상하 반전과 배치 잠금</li>
-          <li>원본 숨기기·비교·다시 연습·완료 상태</li>
-          <li>가이드는 결과 이미지·썸네일·타임랩스에서 제외</li>
-        </ul>
-      </div>
-    </section>
+      </section>
     </details>
     <section className="mt-6 rounded-2xl border border-line bg-panel p-5">
       <div>

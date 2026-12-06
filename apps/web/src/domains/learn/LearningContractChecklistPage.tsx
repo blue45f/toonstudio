@@ -1,20 +1,71 @@
+import { Download, Link2 } from "lucide-react";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 import { LazyContractReviewChecklist } from "@/shared/components/contract-review/LazyContractReviewChecklist";
+import { buttonClass } from "@/shared/components/ui/button-utils";
+import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
-/**
- * 웹툰 계약서 검토 체크리스트 (/learn/contract-checklist).
- *
- * 문화체육관광부 만화 분야 표준계약서와 해설집이 다루는 항목을 작가가 자기 계약서와 대조한다.
- * 법률 자문이 아니다. 체크리스트 본문(항목·출처·저장)은 제작 관리의 계약·정산 화면과 같은
- * 공용 컴포넌트이며, 답은 이 브라우저에만 저장된다.
- */
+import {
+  buildContractChecklistSummaryCsv,
+  downloadContractChecklistCsv,
+  parseContractClauseParam,
+  parseContractRsRatioParam,
+  type ContractClauseFocus,
+  type ContractRsSplitRatio,
+} from "./learning-contract-checklist-csv";
+
 export function LearningContractChecklistPage() {
   const bt = useBilingual("LearningContractChecklistPage");
-  const [clauseFocus, setClauseFocus] = useState<"mg-recoup-net" | "secondary-ip-split" | "hiatus-welfare">("mg-recoup-net");
-  const [rsSplitRatio, setRsSplitRatio] = useState<"70-30" | "60-40" | "50-50">("70-30");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [clauseFocus, setClauseFocus] = useState<ContractClauseFocus>(() =>
+    parseContractClauseParam(searchParams.get("clause")),
+  );
+  const [rsSplitRatio, setRsSplitRatio] = useState<ContractRsSplitRatio>(() =>
+    parseContractRsRatioParam(searchParams.get("rs")),
+  );
+  const [copiedUrl, setCopiedUrl] = useState(false);
+
+  const selectClauseFocus = (nextClause: ContractClauseFocus) => {
+    setClauseFocus(nextClause);
+    setCopiedUrl(false);
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (nextClause === "mg-recoup-net") next.delete("clause");
+        else next.set("clause", nextClause);
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
+  const selectRsRatio = (nextRatio: ContractRsSplitRatio) => {
+    setRsSplitRatio(nextRatio);
+    setCopiedUrl(false);
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (nextRatio === "70-30") next.delete("rs");
+        else next.set("rs", nextRatio);
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
+  const handleCopyChecklistUrl = async () => {
+    const query = searchParams.toString();
+    const ok = await copyText(`${window.location.origin}/learn/contract-checklist${query ? `?${query}` : ""}`);
+    setCopiedUrl(ok);
+  };
+
+  const handleExportContractCsv = () => {
+    const csv = buildContractChecklistSummaryCsv(clauseFocus, rsSplitRatio);
+    downloadContractChecklistCsv("toonstudio-contract-checklist-summary.csv", csv);
+  };
+
   return (
     <section
       className="mx-auto max-w-4xl space-y-6 px-4 py-8 text-fg sm:px-6 sm:py-10"
@@ -22,10 +73,40 @@ export function LearningContractChecklistPage() {
       data-own-control-size=""
     >
       <header>
-        <p className="text-xs font-bold tracking-[.16em] text-accent">{bt("계약서 읽기", "READING CONTRACTS")}</p>
-        <h1 id="learn-contract-checklist-title" className="mt-3 text-3xl font-bold leading-tight sm:text-4xl">
-          {bt("웹툰 계약서 검토 체크리스트", "Webtoon contract review checklist")}
-        </h1>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="text-xs font-bold tracking-[.16em] text-accent">{bt("계약서 읽기", "READING CONTRACTS")}</p>
+            <h1 id="learn-contract-checklist-title" className="mt-3 text-3xl font-bold leading-tight sm:text-4xl">
+              {bt("웹툰 계약서 검토 체크리스트", "Webtoon contract review checklist")}
+            </h1>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void handleCopyChecklistUrl()}
+              className={buttonClass({
+                variant: "outline",
+                size: "sm",
+                className: "min-h-11 gap-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+              })}
+            >
+              <Link2 className="size-4" aria-hidden="true" />
+              {copiedUrl ? bt("체크리스트 주소 복사됨", "Copied link") : bt("체크리스트 주소 복사", "Copy checklist link")}
+            </button>
+            <button
+              type="button"
+              onClick={handleExportContractCsv}
+              className={buttonClass({
+                variant: "outline",
+                size: "sm",
+                className: "min-h-11 gap-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+              })}
+            >
+              <Download className="size-4" aria-hidden="true" />
+              {bt("계약 조항 요약 CSV", "Export clause CSV")}
+            </button>
+          </div>
+        </div>
         <p className="mt-4 text-base leading-8 text-fg-2">
           {bt(
             "서명하기 전에 내 계약서를 문화체육관광부 표준계약서가 다루는 항목과 하나씩 맞춰 보세요. 마감 지연에 따른 금전적 부담, 2차 저작(영상화·게임화) 권리, 수익 배분(RS), 정산 주기, 해지와 권리 반환까지 — 항목마다 표준계약서의 설명과 내 계약서에서 볼 점을 함께 보여 줘요.",
@@ -72,7 +153,7 @@ export function LearningContractChecklistPage() {
                 type="button"
                 data-testid={`contract-rea-clause-${id}`}
                 aria-pressed={clauseFocus === id}
-                onClick={() => setClauseFocus(id)}
+                onClick={() => selectClauseFocus(id)}
                 className={`inline-flex min-h-11 items-center rounded-lg border px-3.5 py-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${clauseFocus === id ? "border-accent bg-accent text-on-accent" : "border-line bg-panel text-fg-2 hover:border-accent/50"}`}
               >
                 {label}
@@ -86,7 +167,7 @@ export function LearningContractChecklistPage() {
                 type="button"
                 data-testid={`contract-rea-rs-${ratio}`}
                 aria-pressed={rsSplitRatio === ratio}
-                onClick={() => setRsSplitRatio(ratio)}
+                onClick={() => selectRsRatio(ratio)}
                 className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${rsSplitRatio === ratio ? "border-accent bg-accent/15 text-accent" : "border-line bg-panel text-fg-2 hover:border-accent/50"}`}
               >
                 {bt(`RS ${ratio.replace("-", ":")}`, `RS ${ratio.replace("-", ":")}`)}
