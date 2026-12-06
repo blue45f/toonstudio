@@ -25,7 +25,11 @@ beforeEach(() => {
   useI18n.setState({ lang: "ko" });
 });
 
+const savedClipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+
 afterEach(() => {
+  if (savedClipboard) Object.defineProperty(navigator, "clipboard", savedClipboard);
+  else Reflect.deleteProperty(navigator, "clipboard");
   cleanup();
   useI18n.setState({ lang: "ko" });
   vi.restoreAllMocks();
@@ -47,8 +51,19 @@ describe("CreatorRevenueDashboardPage period URL sync & settlement CSV export", 
     fireEvent.click(screen.getByTestId("revenue-period-3m"));
     expect(screen.getByTestId("revenue-url").textContent).toBe("?period=3m");
 
+    Object.assign(navigator, { clipboard: undefined });
+    fireEvent.click(screen.getByTestId("revenue-copy-link"));
+    const copyError = /주소를 복사하지 못했어요|Could not copy the link/u;
+    await screen.findByText(copyError);
+    Object.assign(navigator, { clipboard: { writeText } });
     fireEvent.click(screen.getByTestId("revenue-copy-link"));
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByText(copyError)).toBeNull());
+    const reject = vi.fn().mockRejectedValue(new Error("NotAllowedError"));
+    Object.assign(navigator, { clipboard: { writeText: reject } });
+    fireEvent.click(screen.getByTestId("revenue-copy-link"));
+    await screen.findByText(copyError);
+    expect(reject).toHaveBeenCalledOnce();
     expect(String(writeText.mock.calls[0]?.[0])).toContain("?period=3m");
 
     const csv = buildCreatorRevenueCsv({

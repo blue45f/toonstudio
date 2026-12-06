@@ -25,7 +25,11 @@ const MULTI_PAGE_BETA = {
   ],
 };
 
+const savedClipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+
 afterEach(() => {
+  if (savedClipboard) Object.defineProperty(navigator, "clipboard", savedClipboard);
+  else Reflect.deleteProperty(navigator, "clipboard");
   cleanup();
   useI18n.setState({ lang: "ko" });
   vi.restoreAllMocks();
@@ -56,8 +60,13 @@ describe("CreatorEcosystemViewerPage page stepper, summary copy & bilingual pari
     fireEvent.click(screen.getByTestId("ecosystem-viewer-next-page"));
     expect(screen.getByAltText("다중 페이지 검토본 2페이지 검토 미리보기")).toBeTruthy();
 
+    Object.assign(navigator, { clipboard: undefined });
+    fireEvent.click(screen.getByTestId("ecosystem-viewer-copy-summary"));
+    await screen.findByText(/요약을 복사하지 못했어요\./u);
+    Object.assign(navigator, { clipboard: { writeText } });
     fireEvent.click(screen.getByTestId("ecosystem-viewer-copy-summary"));
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByText(/요약을 복사하지 못했어요\./u)).toBeNull());
     expect(String(writeText.mock.calls[0]?.[0])).toContain("다중 페이지 검토본");
 
     fireEvent.click(screen.getByTestId("ecosystem-viewer-reset"));

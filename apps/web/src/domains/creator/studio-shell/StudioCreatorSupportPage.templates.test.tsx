@@ -17,7 +17,11 @@ beforeEach(() => {
   window.localStorage.clear();
 });
 
+const savedClipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+
 afterEach(() => {
+  if (savedClipboard) Object.defineProperty(navigator, "clipboard", savedClipboard);
+  else Reflect.deleteProperty(navigator, "clipboard");
   cleanup();
   window.localStorage.clear();
   vi.restoreAllMocks();
@@ -44,8 +48,13 @@ describe("StudioCreatorSupportPage URL category deep link, template insertion & 
     expect(summaryInput.value).toContain("판권·2차 사업화 준비");
     expect(screen.queryByRole("status")).toBeNull();
 
+    Object.assign(navigator, { clipboard: undefined });
+    fireEvent.click(screen.getByTestId("support-copy-markdown-btn"));
+    await screen.findByText(/복사하지 못했어요\./u);
+    Object.assign(navigator, { clipboard: { writeText } });
     fireEvent.click(screen.getByTestId("support-copy-markdown-btn"));
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByText(/복사하지 못했어요\./u)).toBeNull());
     expect(String(writeText.mock.calls[0]?.[0])).toContain("# 툰스튜디오 지원 요청 브리프");
     expect(String(writeText.mock.calls[0]?.[0])).toContain("rights");
     expect(screen.queryByRole("status")).toBeNull();
