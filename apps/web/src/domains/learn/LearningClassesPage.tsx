@@ -1,6 +1,6 @@
 import { Download, Link2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 import { useAccountGate } from "@/domains/auth/public/account-gate";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
@@ -55,7 +55,9 @@ function formatEnrolledDate(iso: string): string {
   return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString("ko-KR");
 }
 
-function readInitialLevelFilter(): ClassLevelFilter {
+function readInitialLevelFilter(searchParams: URLSearchParams): ClassLevelFilter {
+  const fromRouter = searchParams.get("level");
+  if (fromRouter !== null) return parseClassLevelFilterParam(fromRouter);
   if (typeof window === "undefined") return "all";
   return parseClassLevelFilterParam(new URLSearchParams(window.location.search).get("level"));
 }
@@ -241,13 +243,16 @@ function lessonTitle(lessonId: string): string | null {
 }
 
 export function LearningClassesPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const { data: session } = useSession();
   const learningStore = useLearningProgress();
   const enrollmentOwnerKey = session?.user?.id ?? "guest";
   const [enrollments, setEnrollments] = useState<ClassEnrollmentState>(() =>
     loadClassEnrollments(browserStorage(), enrollmentOwnerKey),
   );
-  const [levelFilter, setLevelFilter] = useState<ClassLevelFilter>(readInitialLevelFilter);
+  const [levelFilter, setLevelFilter] = useState<ClassLevelFilter>(() =>
+    readInitialLevelFilter(searchParams),
+  );
   const [copiedClassesUrl, setCopiedClassesUrl] = useState(false);
 
   useEffect(() => {
@@ -262,10 +267,15 @@ export function LearningClassesPage() {
   const selectLevelFilter = (nextLevel: ClassLevelFilter) => {
     setLevelFilter(nextLevel);
     setCopiedClassesUrl(false);
-    const url = new URL(window.location.href);
-    if (nextLevel === "all") url.searchParams.delete("level");
-    else url.searchParams.set("level", nextLevel);
-    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (nextLevel === "all") next.delete("level");
+        else next.set("level", nextLevel);
+        return next;
+      },
+      { replace: true },
+    );
   };
 
   const visibleProducts =
@@ -274,7 +284,8 @@ export function LearningClassesPage() {
       : CLASS_PRODUCTS.filter((product) => product.level === levelFilter);
 
   const handleCopyClassesUrl = async () => {
-    const query = window.location.search;
+    const routerQuery = searchParams.toString();
+    const query = routerQuery ? `?${routerQuery}` : window.location.search;
     const ok = await copyText(`${window.location.origin}/learn/classes${query}`);
     setCopiedClassesUrl(ok);
   };

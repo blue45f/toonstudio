@@ -5,7 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { LearningClassesPage } from "./LearningClassesPage";
-import { CLASS_PRODUCTS } from "./learning-classes";
+import { CLASS_PRODUCTS, emptyClassEnrollments } from "./learning-classes";
 import {
   buildLearningClassesCsv,
   escapeLearningClassesCsvCell,
@@ -25,7 +25,7 @@ describe("LearningClassesPage level filter & curriculum CSV", () => {
     expect(parseClassLevelFilterParam("unknown")).toBe("all");
     expect(escapeLearningClassesCsvCell("+커리큘럼")).toBe("'+커리큘럼");
 
-    const csv = buildLearningClassesCsv(CLASS_PRODUCTS, { enrollments: {} }, {});
+    const csv = buildLearningClassesCsv(CLASS_PRODUCTS, emptyClassEnrollments(), {});
     expect(csv.startsWith("\uFEFF")).toBe(true);
     expect(csv).toContain("클래스명");
   });
