@@ -66,6 +66,12 @@ describe("PromoGoogleFlowBridge", () => {
     );
 
     const root = screen.getByTestId("promo-google-flow-bridge");
+    const moodCard = within(root).getByTestId("flow-stage-mood-card");
+    const moodImg = within(moodCard).getByRole("img");
+    expect(moodImg.getAttribute("src")).toBe("/images/atelier-flow-promo-stage.webp");
+    expect(moodImg.getAttribute("width")).toBe("1280");
+    expect(moodImg.getAttribute("height")).toBe("720");
+
     expect(screen.getByTestId("flow-bridge-counts").textContent).toContain("샷 3개");
     expect(screen.getByTestId("flow-bridge-credits").textContent).toContain("예상 30 크레딧");
     expect(screen.getByTestId("flow-bridge-tier-badge").textContent).toContain("무료 일일 50 크레딧 내");
@@ -130,14 +136,22 @@ describe("PromoGoogleFlowBridge", () => {
       "추가 결제 차단 · 일일 무료/보유 크레딧 한도 엄수",
     );
     expect(cliDisclosure.querySelector(".atelier-surface-card.ink-frame")).not.toBeNull();
-    expect(cliDisclosure.textContent).toContain("gflow credits");
-    expect(cliDisclosure.textContent).toContain("gflow character");
-    expect(cliDisclosure.textContent).toContain("gflow image");
+    expect(within(cliDisclosure).getByTestId("flow-cli-auth-notice").textContent).toContain("gflow auth login");
+    expect(within(cliDisclosure).getByTestId("flow-cli-auth-notice").textContent).toContain("0건");
+    expect(cliDisclosure.textContent).toContain("gflow credits list");
+    expect(cliDisclosure.textContent).toContain("gflow character create");
+    expect(cliDisclosure.textContent).toContain("gflow image gen");
+    expect(cliDisclosure.textContent).toContain("gflow download");
 
     fireEvent.click(within(cliDisclosure).getByRole("button", { name: /gflow CLI 명령 복사/u }));
     await waitFor(() => expect(copyTextMock).toHaveBeenCalledTimes(4));
-    expect(String(copyTextMock.mock.calls[3]?.[0] ?? "")).toContain("gflow credits");
+    expect(String(copyTextMock.mock.calls[3]?.[0] ?? "")).toContain("gflow credits list");
+    expect(String(copyTextMock.mock.calls[3]?.[0] ?? "")).toContain("gflow download");
     expect(within(cliDisclosure).getByRole("button", { name: /gflow CLI 명령 복사됨/u })).toBeTruthy();
+
+    // Mood reference image hides cleanly on error without leaving a broken img node
+    fireEvent.error(moodImg);
+    expect(within(moodCard).queryByRole("img")).toBeNull();
 
     createObjectUrlSpy.mockRestore();
     revokeObjectUrlSpy.mockRestore();

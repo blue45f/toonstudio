@@ -19,6 +19,7 @@ import {
   scopedPromoCoalesceKey,
   type PromoHistoryTracker,
 } from "./promo-history";
+import { PromoCardNewsBridge } from "./PromoCardNewsBridge";
 import { PromoDirectorControls } from "./PromoDirectorControls";
 import { PromoDocumentCuts } from "./PromoDocumentCuts";
 import { PromoGoogleFlowBridge } from "./PromoGoogleFlowBridge";
@@ -491,6 +492,12 @@ export function StudioPromoPage() {
             maxPanels={maxPanels}
             disabled={busy}
             onAttachPanel={attachGoogleFlowPanel}
+            onStatusMessage={(nextMessage) => setMessage(nextMessage)}
+          />
+          <PromoCardNewsBridge
+            project={project}
+            hookArchetype={hookArchetype}
+            disabled={busy}
             onStatusMessage={(nextMessage) => setMessage(nextMessage)}
           />
           <details className="promo-card promo-locale-details" onToggle={(event) => setLocaleOpen(event.currentTarget.open)}>

@@ -15,6 +15,13 @@ export const GOOGLE_FLOW_PRO_MONTHLY_CREDITS = 1000;
 export const GOOGLE_FLOW_ULTRA_MONTHLY_CREDITS = 25000;
 export const GOOGLE_FLOW_ALLOWED_VIDEO_MIMES = ["video/mp4", "video/webm"] as const;
 export const GOOGLE_FLOW_CLI_BUDGET_POLICY_KO = "추가 결제 차단 · 일일 무료/보유 크레딧 한도 엄수 (유료 자동 업그레이드 금지)";
+export const GOOGLE_FLOW_STAGE_MOOD_IMAGE = "/images/atelier-flow-promo-stage.webp";
+export const GOOGLE_FLOW_STAGE_MOOD_WIDTH = 1280;
+export const GOOGLE_FLOW_STAGE_MOOD_HEIGHT = 720;
+export const GOOGLE_FLOW_CLI_VERSION = "0.115.0";
+export const GOOGLE_FLOW_CLI_AUTH_COMMAND = "gflow auth login";
+export const GOOGLE_FLOW_CLI_AUTH_NOTE_KO =
+  "로컬 gflow 0.115.0 저장 인증 프로필 0건 — 터미널에서 gflow auth login 으로 직접 로그인한 뒤 실행하세요 (인증 우회 금지)";
 export const ATELIER_ART_DIRECTION_LOCK =
   "Warm sunlit ToonStudio atelier palette: natural cream paper light, calm pine green and oak wood accents, crisp clean ink linework; exclude dark gothic backdrops, purple or cyan neon glow, fantasy crystal orbs, chibi slop, and watermark artifacts";
 
@@ -101,13 +108,17 @@ export interface GoogleFlowProductionPack {
 }
 
 export interface GoogleFlowCliRecipe {
-  id: "credits" | "character" | "image";
+  id: "credits" | "character" | "image" | "download";
   labelKo: string;
   command: string;
   descriptionKo: string;
 }
 
 export interface GoogleFlowCliCommandPlan {
+  cliVersion: string;
+  authProfileCount: 0;
+  authLoginCommand: string;
+  authNoticeKo: string;
   modelPreset: GoogleFlowModelPreset;
   modelLabel: string;
   aspectRatio: PromoRatio;
@@ -116,6 +127,8 @@ export interface GoogleFlowCliCommandPlan {
   creditsCheckCommand: string;
   characterCommand: string;
   imageCommand: string;
+  downloadCommand: string;
+  storyboardBatchCommands: readonly string[];
   recipes: readonly GoogleFlowCliRecipe[];
   combinedScript: string;
 }
@@ -144,13 +157,13 @@ const MODEL_PRESET_META: Record<
     creditsPerShot: 10,
     label: "Veo 3.1 Fast",
     promptEngineLabel: "Veo 3.1 Fast (Scene Builder)",
-    cliImageModel: "imagen-4-fast",
+    cliImageModel: "nano2",
   },
   "veo-3-1-quality": {
     creditsPerShot: 20,
     label: "Veo 3.1 Quality",
     promptEngineLabel: "Veo 3.1 Quality (Cinematic)",
-    cliImageModel: "imagen-4-pro",
+    cliImageModel: "imagen4",
   },
 };
 
@@ -561,42 +574,78 @@ export function buildGoogleFlowCliCommandPlan(
     characterAnchor?.anchorPrompt ?? styleAnchor?.anchorPrompt ?? `${pack.generatedFromTitle} lead character`,
     260,
   );
-  const imagePrompt = cleanSingleLine(
+  const fallbackPrompt = cleanSingleLine(
     pack.shots[0]?.veoPrompt ?? styleAnchor?.anchorPrompt ?? `${pack.generatedFromTitle} editorial key visual`,
     320,
   );
+  const storyboardBatchCommands = (
+    pack.shots.length > 0
+      ? pack.shots.map((shot) => cleanSingleLine(shot.veoPrompt, 320))
+      : [fallbackPrompt]
+  ).map(
+    (prompt) =>
+      `gflow image gen --model ${shellQuoteArg(presetMeta.cliImageModel)} --aspect ${shellQuoteArg(pack.aspectRatio)} --out './flow-renders' ${shellQuoteArg(prompt)}`,
+  );
 
-  const creditsCheckCommand = "gflow credits";
-  const characterCommand = `gflow character --name ${shellQuoteArg(leadCharacterName)} --prompt ${shellQuoteArg(characterPrompt)}`;
-  const imageCommand = `gflow image --model ${shellQuoteArg(presetMeta.cliImageModel)} --aspect ${shellQuoteArg(pack.aspectRatio)} --prompt ${shellQuoteArg(imagePrompt)}`;
+  const creditsCheckCommand = "gflow credits list";
+  const characterCommand = `gflow character create --project 'FLOW_PROJECT_ID' --name ${shellQuoteArg(leadCharacterName)} --face-prompt ${shellQuoteArg(characterPrompt)}`;
+  const imageCommand = storyboardBatchCommands[0] ?? `gflow image gen --model ${shellQuoteArg(presetMeta.cliImageModel)} --aspect ${shellQuoteArg(pack.aspectRatio)} --out './flow-renders' ${shellQuoteArg(fallbackPrompt)}`;
+  const downloadCommand = "gflow download '<MEDIA_ID>' --out './flow-renders'";
   const budgetPolicyNoteKo = `${GOOGLE_FLOW_CLI_BUDGET_POLICY_KO} · 기준 ${presetMeta.label} (${guidance.summaryKo})`;
 
   const recipes: GoogleFlowCliRecipe[] = [
     {
       id: "credits",
-      labelKo: "1. 무료/보유 크레딧 잔액 사전 확인",
+      labelKo: "1. 무료/보유 크레딧 잔액 사전 확인 (gflow credits list)",
       command: creditsCheckCommand,
-      descriptionKo: "실행 전 남은 크레딧을 먼저 확인해 일일 무료·보유 한도를 넘기지 않아요.",
+      descriptionKo: "gflow auth login 으로 연결된 계정의 남은 크레딧을 먼저 확인해 일일 무료·보유 한도를 넘기지 않아요.",
     },
     {
       id: "character",
-      labelKo: "2. 캐릭터 앵커 일관성 고정 (Nano Banana)",
+      labelKo: "2. 캐릭터 앵커 일관성 고정 (gflow character)",
       command: characterCommand,
-      descriptionKo: "주인공 얼굴·복장 기준을 먼저 고정해 샷이 바뀌어도 인물이 흔들리지 않게 해요.",
+      descriptionKo: "주인공 얼굴·복장 기준을 Flow 프로젝트에 고정해 샷이 바뀌어도 인물이 흔들리지 않게 해요.",
     },
     {
       id: "image",
-      labelKo: "3. 대표 16:9 / 9:16 키비주얼 이미지 생성",
-      command: imageCommand,
-      descriptionKo: `${presetMeta.label} 기준 아트 디렉션 잠금을 반영해 첫 컷 기준 이미지를 만들어요.`,
+      labelKo: `3. 스토리보드 컷별 키비주얼 배치 생성 (${storyboardBatchCommands.length}샷)`,
+      command: storyboardBatchCommands.join("\n"),
+      descriptionKo: `${presetMeta.label} 기준 아틀리에 톤을 반영해 컷별 기준 이미지를 순서대로 만들어요.`,
+    },
+    {
+      id: "download",
+      labelKo: "4. 렌더 완료 영상(.mp4) 로컬 내려받기 (gflow download)",
+      command: downloadCommand,
+      descriptionKo: "생성된 영상의 media ID를 지정해 추가 크레딧 소모 없이 로컬로 내려받고 아래에서 자막을 묶어요.",
     },
   ];
 
-  const combinedScript = [`# ${budgetPolicyNoteKo}`, creditsCheckCommand, characterCommand, imageCommand].join("\n");
+  const combinedScript = [
+    `# ${budgetPolicyNoteKo}`,
+    `# ${GOOGLE_FLOW_CLI_AUTH_NOTE_KO}`,
+    `# ${GOOGLE_FLOW_CLI_AUTH_COMMAND}`,
+    creditsCheckCommand,
+    characterCommand,
+    ...storyboardBatchCommands,
+    downloadCommand,
+  ].join("\n");
   return {
-    modelPreset, modelLabel: presetMeta.label, aspectRatio: pack.aspectRatio,
-    paidOverageBlocked: true, budgetPolicyNoteKo,
-    creditsCheckCommand, characterCommand, imageCommand, recipes, combinedScript,
+    cliVersion: GOOGLE_FLOW_CLI_VERSION,
+    authProfileCount: 0,
+    authLoginCommand: GOOGLE_FLOW_CLI_AUTH_COMMAND,
+    authNoticeKo: GOOGLE_FLOW_CLI_AUTH_NOTE_KO,
+    modelPreset,
+    modelLabel: presetMeta.label,
+    aspectRatio: pack.aspectRatio,
+    paidOverageBlocked: true,
+    budgetPolicyNoteKo,
+    creditsCheckCommand,
+    characterCommand,
+    imageCommand,
+    downloadCommand,
+    storyboardBatchCommands,
+    recipes,
+    combinedScript,
   };
 }
 

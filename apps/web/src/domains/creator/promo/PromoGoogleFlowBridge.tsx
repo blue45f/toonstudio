@@ -11,6 +11,9 @@ import {
   buildGoogleFlowProductionPack,
   formatGoogleFlowBytes,
   GOOGLE_FLOW_PACK_FILENAME,
+  GOOGLE_FLOW_STAGE_MOOD_HEIGHT,
+  GOOGLE_FLOW_STAGE_MOOD_IMAGE,
+  GOOGLE_FLOW_STAGE_MOOD_WIDTH,
   GOOGLE_FLOW_URL,
   validateGoogleFlowVideoFile,
   type GoogleFlowModelPreset,
@@ -78,6 +81,7 @@ export function PromoGoogleFlowBridge({
   const [bridgeNotice, setBridgeNotice] = useState("");
   const [importError, setImportError] = useState("");
   const [importedClip, setImportedClip] = useState<ImportedFlowClip | null>(null);
+  const [moodImageFailed, setMoodImageFailed] = useState(false);
 
   const pack = useMemo(
     () =>
@@ -157,8 +161,8 @@ export function PromoGoogleFlowBridge({
     setCopiedText(ok ? cliPlan.combinedScript : null);
     const nextMessage = ok
       ? bt(
-          "gflow CLI 무료 크레딧 실행 명령을 복사했어요. 터미널에서 잔액(gflow credits) 확인 후 순서대로 실행하세요.",
-          "Copied gflow CLI commands. Check credits before running.",
+          "gflow CLI 배치 명령을 복사했어요. 먼저 gflow auth login 로그인 후 gflow credits list 로 잔액을 확인하세요.",
+          "Copied gflow CLI batch commands. Run gflow auth login and gflow credits list first.",
         )
       : bt(
           "CLI 명령을 클립보드에 복사하지 못했어요. 아래 명령을 직접 선택해 복사해 주세요.",
@@ -322,6 +326,42 @@ export function PromoGoogleFlowBridge({
           </p>
         </div>
       </div>
+
+      <figure
+        className="atelier-surface-card ink-frame mt-3 mb-0 flex flex-col gap-3 rounded-xl border border-line bg-card p-3 sm:flex-row sm:items-center"
+        data-testid="flow-stage-mood-card"
+      >
+        {!moodImageFailed ? (
+          <img
+            src={GOOGLE_FLOW_STAGE_MOOD_IMAGE}
+            width={GOOGLE_FLOW_STAGE_MOOD_WIDTH}
+            height={GOOGLE_FLOW_STAGE_MOOD_HEIGHT}
+            loading="lazy"
+            decoding="async"
+            alt={bt(
+              "햇살 드는 웹툰 아틀리에 책상과 6컷 스토리보드 모니터 무드 레퍼런스",
+              "Sunlit ToonStudio atelier desk and 6-panel storyboard monitor mood reference",
+            )}
+            onError={() => setMoodImageFailed(true)}
+            className="aspect-video w-full shrink-0 rounded-lg border border-line object-cover sm:w-44"
+          />
+        ) : (
+          <div className="flex aspect-video w-full shrink-0 items-center justify-center rounded-lg border border-line bg-panel px-2 text-center text-xs font-semibold text-fg-2 sm:w-44">
+            {bt("아틀리에 16:9 무드", "Atelier 16:9 mood")}
+          </div>
+        )}
+        <figcaption className="min-w-0 space-y-1 text-xs leading-relaxed">
+          <strong className="block font-semibold text-fg [word-break:keep-all]">
+            {bt("아틀리에 16:9 기준 무드 · 스타일 앵커", "Atelier 16:9 reference mood · Style anchor")}
+          </strong>
+          <p className="m-0 text-fg-2 [word-break:keep-all]">
+            {bt(
+              "따뜻한 크림 종이광·소나무 그린·오크 우드 톤을 기준 무드로 고정해 Flow 샷 전환 시 색감과 선화 톤이 흔들리지 않게 묶어요.",
+              "Anchors warm cream paper light, pine green, and oak wood tones across Google Flow cuts.",
+            )}
+          </p>
+        </figcaption>
+      </figure>
 
       <ul
         className="promo-chip-row tabular-nums"
@@ -530,6 +570,21 @@ export function PromoGoogleFlowBridge({
                   : bt("gflow CLI 명령 복사", "Copy gflow CLI commands")}
               </span>
             </button>
+          </div>
+
+          <div className="rounded-lg border border-warn/60 bg-panel px-3 py-2 text-xs leading-relaxed text-fg" data-testid="flow-cli-auth-notice">
+            <strong className="block font-semibold tabular-nums [word-break:keep-all]">
+              {bt(
+                `로컬 gflow ${cliPlan.cliVersion} · 저장 인증 프로필 ${cliPlan.authProfileCount}건 (직접 인증 필요)`,
+                `Local gflow ${cliPlan.cliVersion} · ${cliPlan.authProfileCount} saved auth profiles (direct login required)`,
+              )}
+            </strong>
+            <p className="mt-1 mb-0 text-fg-2 [word-break:keep-all]">
+              {bt(cliPlan.authNoticeKo, `Run ${cliPlan.authLoginCommand} directly in your terminal before executing.`)}
+            </p>
+            <code className="mt-1.5 inline-block rounded border border-line bg-canvas px-2 py-1 font-mono text-xs text-fg">
+              {cliPlan.authLoginCommand}
+            </code>
           </div>
 
           <ol className="m-0 grid list-none gap-2.5 p-0">

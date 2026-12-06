@@ -8,12 +8,15 @@ import {
   buildGoogleFlowProductionPack,
   formatGoogleFlowBytes,
   formatGoogleFlowClipboardScript,
+  GOOGLE_FLOW_CLI_AUTH_COMMAND,
   GOOGLE_FLOW_CLI_BUDGET_POLICY_KO,
+  GOOGLE_FLOW_CLI_VERSION,
   GOOGLE_FLOW_DAILY_FREE_CREDITS,
   GOOGLE_FLOW_FALLBACK_KEYFRAME_PNG,
   GOOGLE_FLOW_LABS_URL,
   GOOGLE_FLOW_MAX_VIDEO_BYTES,
   GOOGLE_FLOW_MODELS,
+  GOOGLE_FLOW_STAGE_MOOD_IMAGE,
   GOOGLE_FLOW_URL,
   sanitizeGoogleFlowFilename,
   validateGoogleFlowVideoFile,
@@ -177,7 +180,7 @@ describe("buildGoogleFlowProductionPack", () => {
     expect(unlockedPack.clipboardPromptText).toContain("Atelier Art Direction Lock: OFF");
   });
 
-  it("builds a shell-safe gflow CLI command plan with credits, character, and image recipes", () => {
+  it("builds a shell-safe gflow CLI command plan with auth login notice, credits list, character, storyboard batch image, and download recipes", () => {
     const trickyProject = makeProject(2, {
       title: "별빛's $(whoami)\n검객",
       voiceStudio: {
@@ -193,24 +196,33 @@ describe("buildGoogleFlowProductionPack", () => {
     const pack = buildGoogleFlowProductionPack(trickyProject, { modelPreset: "veo-3-1-fast" });
     const fastPlan = buildGoogleFlowCliCommandPlan(pack, "veo-3-1-fast");
 
+    expect(GOOGLE_FLOW_STAGE_MOOD_IMAGE).toBe("/images/atelier-flow-promo-stage.webp");
+    expect(fastPlan.cliVersion).toBe(GOOGLE_FLOW_CLI_VERSION);
+    expect(fastPlan.authProfileCount).toBe(0);
+    expect(fastPlan.authLoginCommand).toBe(GOOGLE_FLOW_CLI_AUTH_COMMAND);
+    expect(fastPlan.authNoticeKo).toContain("gflow auth login");
     expect(fastPlan.paidOverageBlocked).toBe(true);
     expect(fastPlan.budgetPolicyNoteKo).toContain("추가 결제 차단 · 일일 무료/보유 크레딧 한도 엄수");
     expect(fastPlan.budgetPolicyNoteKo).toContain(GOOGLE_FLOW_CLI_BUDGET_POLICY_KO);
     expect(fastPlan.budgetPolicyNoteKo).toContain("무료 일일 50 크레딧 내");
     expect(fastPlan.budgetPolicyNoteKo).not.toContain("undefined");
-    expect(fastPlan.creditsCheckCommand).toBe("gflow credits");
-    expect(fastPlan.characterCommand).toMatch(/^gflow character --name /u);
+    expect(fastPlan.creditsCheckCommand).toBe("gflow credits list");
+    expect(fastPlan.characterCommand).toMatch(/^gflow character create --project 'FLOW_PROJECT_ID' --name /u);
     expect(fastPlan.characterCommand).toContain("카엘'\\''s");
-    expect(fastPlan.imageCommand).toMatch(/^gflow image --model 'imagen-4-fast' --aspect '9:16' --prompt /u);
+    expect(fastPlan.storyboardBatchCommands).toHaveLength(2);
+    expect(fastPlan.imageCommand).toMatch(/^gflow image gen --model 'nano2' --aspect '9:16' --out '\.\/flow-renders' /u);
     expect(fastPlan.imageCommand).not.toContain("\n");
-    expect(fastPlan.recipes.map((recipe) => recipe.id)).toEqual(["credits", "character", "image"]);
-    expect(fastPlan.combinedScript).toContain("gflow credits");
-    expect(fastPlan.combinedScript).toContain("gflow character");
-    expect(fastPlan.combinedScript).toContain("gflow image");
+    expect(fastPlan.downloadCommand).toBe("gflow download '<MEDIA_ID>' --out './flow-renders'");
+    expect(fastPlan.recipes.map((recipe) => recipe.id)).toEqual(["credits", "character", "image", "download"]);
+    expect(fastPlan.combinedScript).toContain("gflow auth login");
+    expect(fastPlan.combinedScript).toContain("gflow credits list");
+    expect(fastPlan.combinedScript).toContain("gflow character create");
+    expect(fastPlan.combinedScript).toContain("gflow image gen");
+    expect(fastPlan.combinedScript).toContain("gflow download");
 
     const qualityPlan = buildGoogleFlowCliCommandPlan(pack, "veo-3-1-quality");
     expect(qualityPlan.modelLabel).toBe("Veo 3.1 Quality");
-    expect(qualityPlan.imageCommand).toContain("--model 'imagen-4-pro'");
+    expect(qualityPlan.imageCommand).toContain("--model 'imagen4'");
   });
 });
 
