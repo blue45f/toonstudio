@@ -48,7 +48,7 @@ describe("창작 생태계 작업대 장르 URL 동기화 및 설정·번역·�
           transitionReason: "",
         },
       ],
-      [{ previousId: "fact-0", currentId: "fact-1", entity: "=주인공", field: "의상", message: "변경 경고" }],
+      [{ key: "=주인공:의상", previousId: "fact-0", currentId: "fact-1", message: "변경 경고" }],
     );
     expect(continuityCsv.startsWith("\uFEFF기록ID,회차,대상,필드,설정값,변경이유,충돌경고\r\n")).toBe(true);
     expect(continuityCsv).toContain("'=주인공");
@@ -73,6 +73,7 @@ describe("창작 생태계 작업대 장르 URL 동기화 및 설정·번역·�
     const betaCsv = buildBetaFeedbackCsv([
       {
         id: "fb-1",
+        packageId: "pkg-1",
         pageId: "page-1",
         clarity: 5,
         readability: 4,
@@ -102,6 +103,7 @@ describe("창작 생태계 작업대 장르 URL 동기화 및 설정·번역·�
       </MemoryRouter>,
     );
 
+    fireEvent.click(screen.getByRole("tab", { name: "설정 변경" }));
     fireEvent.click(screen.getByRole("button", { name: "설정 기록 추가" }));
     fireEvent.click(screen.getByRole("button", { name: "설정 기록 CSV" }));
     expect(createUrl).toHaveBeenCalledTimes(1);

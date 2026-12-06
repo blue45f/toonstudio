@@ -8,7 +8,7 @@ import {
   downloadCharacterShaperCsv,
   parseShaperLandingSectionParam,
   type ShaperLandingSection,
-} from "./character-shaper-landing-csv";
+} from "./character-shaper/landing/character-studio-landing-csv";
 import {
   CHARACTER_SHAPER_LANDING_PATH,
   characterShaperCanvasLocation,
@@ -75,6 +75,7 @@ export function CharacterShaperLandingPage() {
   };
 
   const syncSectionParam = (nextSection: ShaperLandingSection) => {
+    if (nextSection === activeSection) return;
     setCopiedLink(false);
     setSearchParams(
       (prev) => {

@@ -6,11 +6,11 @@ import { useSearchParams } from "react-router-dom";
 import {
   buildAdminAssetReportsCsv,
   buildAdminCommunityPostsCsv,
-  downloadAdminCommunityCsv,
+  downloadAdminCsv as downloadAdminCommunityCsv,
   parseAdminCommunityScopeParam,
   parseAdminCommunityVisibilityParam,
   type CommunityVisibilityFilter,
-} from "./admin-community-moderation-csv";
+} from "./admin-console-model";
 import { loadAdminI18nLocale } from "./admin-i18n-loader";
 import { adminFetch, type AdminApiError } from "./components/admin-client";
 import { AdminEmptyState, AdminGateFallback } from "./components/admin-ui";
@@ -299,11 +299,15 @@ function ModerationBoard({ uid }: { uid: string }) {
     const timer = setTimeout(() => {
       const trimmed = searchText.trim();
       setQueryText(trimmed);
-      updateFilterUrl({ q: trimmed });
+      setSearchParams((prev) => {
+        const next = new URLSearchParams(prev);
+        if (trimmed) next.set("q", trimmed);
+        else next.delete("q");
+        return next;
+      }, { replace: true });
     }, 250);
     return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchText]);
+  }, [searchText, setSearchParams]);
 
   useEffect(() => {
     let alive = true;
