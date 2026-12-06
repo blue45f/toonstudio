@@ -1,15 +1,22 @@
+import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { useI18n } from "@/shared/lib/i18n";
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import {
   Accessibility,
   ArrowRight,
   Bot,
+  Check,
   CheckCircle2,
   ChevronDown,
+  Download,
   FolderKanban,
   Handshake,
   KeyRound,
+  Link2,
   ListChecks,
   Scale,
+  Search,
   ShieldCheck,
   Workflow,
   type LucideIcon,
@@ -18,6 +25,11 @@ import {
 import { DocumentToneSurface } from "./document-tone-surface";
 import { AboutSectionNav } from "./AboutSectionNav";
 import { PRODUCT_DECISION_CHECKS, PRODUCT_PRINCIPLE_GROUPS, type ProductPrincipleGroup } from "./product-principles";
+import {
+  buildProductPrinciplesCsv,
+  downloadProductPrinciplesCsv,
+  parsePrinciplesQueryParam,
+} from "./product-principles-csv";
 
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
@@ -43,7 +55,6 @@ const GROUP_ICONS: Readonly<Record<GroupId, LucideIcon>> = {
   community: Accessibility,
 };
 
-/** 원칙이 실제 제품 화면에서 어디에 드러나는지 — 문구로만 두지 않고 대표 시작점으로 연결한다. */
 const IMPLEMENTATION_LINKS = [
   {
     href: "/production",
@@ -103,9 +114,24 @@ const IMPLEMENTATION_LINKS = [
   },
 ] as const;
 
-function PrincipleGroupPanel({ group }: { readonly group: ProductPrincipleGroup }) {
+function PrincipleGroupPanel({
+  group,
+  query,
+}: {
+  readonly group: ProductPrincipleGroup;
+  readonly query: string;
+}) {
   const bi = useBilingualLocalizer(SCOPE);
   const copy = bi(group.ko, group.en);
+  const normalized = query.trim().toLowerCase();
+  const visiblePrinciples = normalized
+    ? group.principles.filter((principle) =>
+        `${principle.ko.title} ${principle.ko.body} ${principle.ko.practice} ${principle.en.title} ${principle.en.body} ${principle.en.practice}`
+          .toLowerCase()
+          .includes(normalized),
+      )
+    : group.principles;
+
   return (
     <div id={`principle-group-${group.id}`} className="grid gap-5">
       <div className="max-w-3xl">
@@ -113,7 +139,7 @@ function PrincipleGroupPanel({ group }: { readonly group: ProductPrincipleGroup 
         <p className="mt-2 break-keep text-base leading-7 text-fg-2">{copy.body}</p>
       </div>
       <ol className="grid gap-3 lg:grid-cols-3" aria-label={copy.title}>
-        {group.principles.map((principle) => {
+        {visiblePrinciples.map((principle) => {
           const text = bi(principle.ko, principle.en);
           return (
             <li key={principle.id} id={`principle-${principle.id}`} className="min-w-0 rounded-xl border border-line bg-card p-4 sm:p-5">
@@ -138,8 +164,46 @@ function PrincipleGroupPanel({ group }: { readonly group: ProductPrincipleGroup 
 /** Product decision principles, separate from binding legal terms and privacy policies. */
 export function ProductPrinciplesPage() {
   const bi = useBilingualLocalizer(SCOPE);
+  const lang = useI18n((state) => state.lang);
+  const locale: "ko" | "en" = lang === "en" ? "en" : "ko";
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [query, setQuery] = useState(() => parsePrinciplesQueryParam(searchParams.get("q")));
+  const [copiedLink, setCopiedLink] = useState(false);
 
   useDocumentTitle(bi("ToonStudio 제품 원칙 · 창작자의 흐름과 통제권", "ToonStudio product principles · Creative flow and creator control"));
+
+  const updateQuery = (nextValue: string) => {
+    const cleaned = nextValue.slice(0, 80);
+    setQuery(cleaned);
+    const next = new URLSearchParams(searchParams);
+    if (cleaned.trim()) next.set("q", cleaned.trim());
+    else next.delete("q");
+    setSearchParams(next, { replace: true });
+  };
+
+  const handleCopyLink = async () => {
+    if (typeof window === "undefined") return;
+    const next = new URLSearchParams(searchParams);
+    if (query.trim()) next.set("q", query.trim());
+    else next.delete("q");
+    const qs = next.toString();
+    const shareUrl = `${window.location.origin}${window.location.pathname}${qs ? `?${qs}` : ""}`;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        setCopiedLink(true);
+      }
+    } catch {
+      setCopiedLink(false);
+    }
+  };
+
+  const handleExportCsv = () => {
+    downloadProductPrinciplesCsv(
+      `toonstudio-product-principles-${locale}.csv`,
+      buildProductPrinciplesCsv(PRODUCT_PRINCIPLE_GROUPS, locale),
+    );
+  };
 
   const tabs = PRODUCT_PRINCIPLE_GROUPS.map((group) => ({
     id: group.id,
@@ -177,6 +241,41 @@ export function ProductPrinciplesPage() {
           {bi("이 페이지는 약관이 아니라 제품 의사결정 기준입니다. 법적 권리와 개인정보 처리는 이용약관과 개인정보처리방침에서 확인할 수 있습니다.", "This page is a product decision standard, not a legal agreement. Binding terms and privacy practices live in the Terms of Service and Privacy Policy.")}
         </IntroNote>
 
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-line bg-card/70 px-3.5 py-2.5">
+          <label className="relative flex min-w-[200px] flex-1 items-center">
+            <Search size={15} className="pointer-events-none absolute left-3 text-fg-3" aria-hidden="true" />
+            <input
+              type="search"
+              data-testid="principles-search"
+              value={query}
+              onChange={(event) => updateQuery(event.target.value)}
+              placeholder={bi("원칙 키워드 검색 (AI, 출처, 내보내기, 접근성…)", "Filter principles (AI, rights, export…)")}
+              aria-label={bi("제품 원칙 검색", "Filter product principles")}
+              className="min-h-11 w-full rounded-xl border border-line bg-panel pl-9 pr-3 text-sm text-fg outline-none transition-colors focus:border-accent"
+            />
+          </label>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="principles-copy-link"
+              onClick={() => void handleCopyLink()}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
+            >
+              {copiedLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
+              {copiedLink ? bi("주소 복사됨", "Link copied") : bi("원칙 주소 복사", "Copy link")}
+            </button>
+            <button
+              type="button"
+              data-testid="principles-export-csv"
+              onClick={handleExportCsv}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
+            >
+              <Download size={14} aria-hidden="true" />
+              {bi("12대 원칙 CSV", "Export 12 principles CSV")}
+            </button>
+          </div>
+        </div>
+
         <section className="pb-8 pt-8 sm:pb-12 sm:pt-12" aria-labelledby="principles-groups-title">
           <IntroSectionHeading
             id="principles-groups-title"
@@ -194,7 +293,7 @@ export function ProductPrinciplesPage() {
           >
             {(id) => {
               const group = PRODUCT_PRINCIPLE_GROUPS.find((candidate) => candidate.id === id);
-              return group ? <PrincipleGroupPanel group={group} /> : null;
+              return group ? <PrincipleGroupPanel group={group} query={query} /> : null;
             }}
           </IntroTabs>
         </section>
