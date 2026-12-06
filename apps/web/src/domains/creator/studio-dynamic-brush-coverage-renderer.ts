@@ -128,7 +128,16 @@ import {
 } from "./studio-splatter-origin-anchor";
 
 import type { StudioPaperMediumV1 } from "./brush/studio-paper-media-profile-v1";
+import type { StudioPhysicalMediaProgramPin } from "./brush/studio-physical-media-texture-bridge";
 import { applyStudioTactileReliefToTileContext } from "./brush/studio-tactile-physical-relief-runtime";
+import {
+  applyVividWatercolorEdgeToContext2d,
+  computeSpeedDynamicsSpacingAndAlphaThreshold,
+  getPhysicalMediaBridgeRuntime,
+  isPhysicalMediaBridgePin,
+  preloadPhysicalMediaBridgeRuntime,
+  resolveRecommendedEnhancementsForBrushId,
+} from "./brush/studio-watercolor-and-bristle-enhancements";
 
 export const STUDIO_DYNAMIC_COVERAGE_TILE_PIXEL_SIZE = 256;
 
@@ -391,6 +400,7 @@ export interface StudioDynamicBrushCoverageMarkPlanInput {
     /** 극성 taxonomy상의 상호작용 매체. `model`이 있을 때만 채워진다. */
     readonly medium?: StudioPaperMediumV1;
   }>;
+  readonly physicalMediaProgram?: StudioPhysicalMediaProgramPin;
 }
 
 function isStudioDynamicBrushSegmentedDabVariation(
@@ -585,6 +595,8 @@ export interface StudioDynamicBrushCoverageRenderOptions {
   readonly committedCacheKey?: object | string;
   /** Optional brush identifier for 2.5D tactile relief shading on prepared tiles. */
   readonly brushId?: string;
+  readonly physicalMediaProgram?: StudioPhysicalMediaProgramPin;
+  readonly enablePhysicalMedia?: boolean;
 }
 
 export type StudioDynamicBrushCoverageRenderResult =
@@ -1434,14 +1446,21 @@ export function planStudioDynamicBrushCoverageMarks(
        * density instead of reading as a lighter half-tone of it.
        */
       const kernelTipMaterial = tipIndex === 0 ? dryMediaKernelTipMaterial : null;
-      // 접촉면 깊이는 이 dab의 필압에서 온다. grainAt/paperAcrossFootprint가 읽는다.
       paperContactPressure = clampAlpha(composedDab.opacity * composedDab.flow);
-      const depositionAlpha = kernelTipMaterial
-        ? clampAlpha(linearizeStudioDryMediaKernelDepositionAlpha(
-            kernelTipMaterial,
-            composedDab.opacity * composedDab.flow,
-          ))
+      let depositionAlpha = kernelTipMaterial
+        ? clampAlpha(linearizeStudioDryMediaKernelDepositionAlpha(kernelTipMaterial, composedDab.opacity * composedDab.flow))
         : clampAlpha(composedDab.opacity * composedDab.flow);
+      if (isPhysicalMediaBridgePin(input.physicalMediaProgram)) {
+        const mediaId = input.materialIdentity?.brushCatalogId ?? input.materialIdentity?.brushId ?? "pencil-grain";
+        const rt = getPhysicalMediaBridgeRuntime();
+        if (rt) {
+          const mod = rt.evaluatePhysicalMediaDabModulation({ brushId: mediaId, dabIndex: composedDab.index ?? 0, worldX: composedDab.x, worldY: composedDab.y, strokeDistancePx: composedDab.distanceFromStrokeStart ?? 0, diameterPx: composedDab.size, pressure: depositionAlpha, seed: dynamicSeed });
+          const ext = resolveRecommendedEnhancementsForBrushId(mediaId);
+          depositionAlpha = clampAlpha(computeSpeedDynamicsSpacingAndAlphaThreshold({ baseSpacingPx: 4, velocityPxPerSec: 240, rawAlpha: depositionAlpha * mod.alphaMultiplier, alphaThreshold01: ext.alphaThreshold01 }).thresholdedAlpha);
+        } else {
+          void preloadPhysicalMediaBridgeRuntime();
+        }
+      }
       if (depositionAlpha <= 0) return "ok";
       // Tip flip (studio-brush-tip-flip): every bitmap path below draws the dab's mirrored map.
       const tipAlphaMap = flipStudioBrushTipAlphaMap(kernelTipMaterial
@@ -2491,11 +2510,33 @@ export function studioDynamicCoverageCommittedCacheStats(): Readonly<{
   });
 }
 
+function renderTileMarksToSurfaceContext(
+  surfaceContext: StudioCoverageSurfaceContext, bin: TileBin, plan: TilePlan, marks: readonly StudioDynamicBrushCoverageMark[],
+  factory: StudioCoverageSurfaceFactory, surfacePixels: number, tilePixels: number, bleedPixels: number,
+  options: { readonly brushId?: string; readonly physicalMediaProgram?: StudioPhysicalMediaProgramPin; readonly enablePhysicalMedia?: boolean },
+): void {
+  surfaceContext.setTransform(1, 0, 0, 1, 0, 0);
+  surfaceContext.clearRect(0, 0, surfacePixels, surfacePixels);
+  surfaceContext.globalCompositeOperation = "source-over";
+  surfaceContext.setTransform(plan.scale, 0, 0, plan.scale, bleedPixels - bin.tileX * tilePixels, bleedPixels - bin.tileY * tilePixels);
+  for (const markIndex of bin.markIndexes) renderStudioDynamicBrushCoverageMark(surfaceContext, marks[markIndex]!, 1, factory);
+  const { brushId } = options;
+  if (!brushId) return;
+  const worldOriginX = (bin.tileX * tilePixels - bleedPixels) / plan.scale;
+  const worldOriginY = (bin.tileY * tilePixels - bleedPixels) / plan.scale;
+  applyStudioTactileReliefToTileContext(surfaceContext, { width: surfacePixels, height: surfacePixels, brushIdOrFamily: brushId, worldOriginX, worldOriginY, worldScale: plan.scale });
+  if (options.enablePhysicalMedia || isPhysicalMediaBridgePin(options.physicalMediaProgram)) {
+    const rt = getPhysicalMediaBridgeRuntime();
+    if (rt) rt.applyPhysicalMediaTileToContext2d(surfaceContext, { width: surfacePixels, height: surfacePixels, brushId, worldOriginX, worldOriginY });
+    else void preloadPhysicalMediaBridgeRuntime();
+    const ext = resolveRecommendedEnhancementsForBrushId(brushId);
+    if (ext.vividEdgeStrength01 > 0) applyVividWatercolorEdgeToContext2d(surfaceContext, surfacePixels, surfacePixels, ext.vividEdgeStrength01);
+  }
+}
+
 function prepareTileSurfaces(
-  plan: TilePlan,
-  marks: readonly StudioDynamicBrushCoverageMark[],
-  factory: StudioCoverageSurfaceFactory,
-  brushId?: string,
+  plan: TilePlan, marks: readonly StudioDynamicBrushCoverageMark[], factory: StudioCoverageSurfaceFactory,
+  brushId?: string, physicalOpts?: { readonly physicalMediaProgram?: StudioPhysicalMediaProgramPin; readonly enablePhysicalMedia?: boolean },
 ): readonly PreparedTile[] | null {
   const tilePixels = STUDIO_DYNAMIC_COVERAGE_TILE_PIXEL_SIZE;
   const bleedPixels = STUDIO_DYNAMIC_COVERAGE_TILE_BLEED_PIXELS;
@@ -2505,25 +2546,12 @@ function prepareTileSurfaces(
     for (const bin of plan.bins) {
       const surface = factory(surfacePixels, surfacePixels);
       const context = surface?.getContext("2d", { alpha: true });
-      if (!surface || !context) {
-        releasePreparedTiles(prepared);
-        return null;
-      }
-      context.setTransform(1, 0, 0, 1, 0, 0);
-      context.clearRect(0, 0, surfacePixels, surfacePixels);
-      context.globalCompositeOperation = "source-over";
-      context.setTransform(plan.scale, 0, 0, plan.scale, bleedPixels - bin.tileX * tilePixels, bleedPixels - bin.tileY * tilePixels);
-      for (const markIndex of bin.markIndexes) {
-        renderStudioDynamicBrushCoverageMark(context, marks[markIndex]!, 1, factory);
-      }
-      if (brushId) applyStudioTactileReliefToTileContext(context, { width: surfacePixels, height: surfacePixels, brushIdOrFamily: brushId, worldOriginX: (bin.tileX * tilePixels - bleedPixels) / plan.scale, worldOriginY: (bin.tileY * tilePixels - bleedPixels) / plan.scale, worldScale: plan.scale });
+      if (!surface || !context) { releasePreparedTiles(prepared); return null; }
+      renderTileMarksToSurfaceContext(context, bin, plan, marks, factory, surfacePixels, tilePixels, bleedPixels, { brushId, ...physicalOpts });
       prepared.push({ ...bin, surface });
     }
     return prepared;
-  } catch {
-    releasePreparedTiles(prepared);
-    return null;
-  }
+  } catch { releasePreparedTiles(prepared); return null; }
 }
 
 function compositePreparedTileSurfaces(
@@ -2584,46 +2612,29 @@ type StudioCommittedCoverageStreamingResult =
  * per-dab element opacity is introduced.
  */
 function compositeCommittedCoverageStreaming(
-  context: StudioDynamicBrushCoverageDestinationContext,
-  marks: readonly StudioDynamicBrushCoverageMark[],
-  plan: TilePlan,
-  opacity: number,
-  factory: StudioCoverageSurfaceFactory,
-  brushId?: string,
+  context: StudioDynamicBrushCoverageDestinationContext, marks: readonly StudioDynamicBrushCoverageMark[],
+  plan: TilePlan, opacity: number, factory: StudioCoverageSurfaceFactory, brushId?: string,
+  physicalOpts?: { readonly physicalMediaProgram?: StudioPhysicalMediaProgramPin; readonly enablePhysicalMedia?: boolean },
 ): StudioCommittedCoverageStreamingResult {
   const tilePixels = STUDIO_DYNAMIC_COVERAGE_TILE_PIXEL_SIZE;
   const bleedPixels = STUDIO_DYNAMIC_COVERAGE_TILE_BLEED_PIXELS;
   const surfacePixels = tilePixels + bleedPixels * 2;
   const peakAllocatedBytes = surfacePixels * surfacePixels * 4;
-  let destinationStarted = false;
+  let [destinationStarted, destinationSaved] = [false, false];
   let phase: "surface" | "destination" = "surface";
-  let destinationSaved = false;
   let surface: StudioCoverageSurface | null = null;
   try {
     surface = factory(surfacePixels, surfacePixels);
     const surfaceContext = surface?.getContext("2d", { alpha: true });
-    if (!surface || !surfaceContext) {
-      return { status: "failed", reason: "surface-render-failed" };
-    }
-
+    if (!surface || !surfaceContext) return { status: "failed", reason: "surface-render-failed" };
     phase = "destination";
     context.save();
     destinationSaved = true;
-    const inheritedAlpha = clampAlpha(context.globalAlpha);
-    context.globalAlpha = inheritedAlpha * opacity;
+    context.globalAlpha = clampAlpha(context.globalAlpha) * opacity;
     const tileLogicalSize = tilePixels / plan.scale;
-
     for (const bin of plan.bins) {
       phase = "surface";
-      surfaceContext.setTransform(1, 0, 0, 1, 0, 0);
-      surfaceContext.clearRect(0, 0, surfacePixels, surfacePixels);
-      surfaceContext.globalCompositeOperation = "source-over";
-      surfaceContext.setTransform(plan.scale, 0, 0, plan.scale, bleedPixels - bin.tileX * tilePixels, bleedPixels - bin.tileY * tilePixels);
-      for (const markIndex of bin.markIndexes) {
-        renderStudioDynamicBrushCoverageMark(surfaceContext, marks[markIndex]!, 1, factory);
-      }
-      if (brushId) applyStudioTactileReliefToTileContext(surfaceContext, { width: surfacePixels, height: surfacePixels, brushIdOrFamily: brushId, worldOriginX: (bin.tileX * tilePixels - bleedPixels) / plan.scale, worldOriginY: (bin.tileY * tilePixels - bleedPixels) / plan.scale, worldScale: plan.scale });
-
+      renderTileMarksToSurfaceContext(surfaceContext, bin, plan, marks, factory, surfacePixels, tilePixels, bleedPixels, { brushId, ...physicalOpts });
       phase = "destination";
       destinationStarted = true;
       context.drawImage(surface, bleedPixels, bleedPixels, tilePixels, tilePixels, bin.tileX * tileLogicalSize, bin.tileY * tileLogicalSize, tileLogicalSize, tileLogicalSize);
@@ -2632,24 +2643,11 @@ function compositeCommittedCoverageStreaming(
     destinationSaved = false;
     return { status: "rendered", peakAllocatedBytes };
   } catch {
-    if (destinationSaved) {
-      try {
-        context.restore();
-      } catch {
-        // Preserve the explicit failure result even if the host context rejects restore().
-      }
-    }
-    const reason = phase === "destination"
-      ? "destination-composite-failed"
-      : "surface-render-failed";
-    return destinationStarted
-      ? { status: "partial", reason }
-      : { status: "failed", reason };
+    if (destinationSaved) try { context.restore(); } catch {}
+    const reason = phase === "destination" ? "destination-composite-failed" : "surface-render-failed";
+    return destinationStarted ? { status: "partial", reason } : { status: "failed", reason };
   } finally {
-    if (surface) {
-      surface.width = 1;
-      surface.height = 1;
-    }
+    if (surface) { surface.width = 1; surface.height = 1; }
   }
 }
 
@@ -2706,7 +2704,7 @@ export function renderStudioDynamicBrushCoverage(
         selectedPlan = committedPlan;
         break;
       }
-      const streamed = compositeCommittedCoverageStreaming(context, marks, committedPlan, opacity, factory, options.brushId);
+      const streamed = compositeCommittedCoverageStreaming(context, marks, committedPlan, opacity, factory, options.brushId, options);
       if (streamed.status !== "rendered") {
         return streamed.status === "partial"
           ? { status: "partial", reason: streamed.reason }
@@ -2738,7 +2736,7 @@ export function renderStudioDynamicBrushCoverage(
   }
   if (!selectedPlan) return { status: "rejected", reason: lastFailure };
 
-  const prepared = selectedCacheEntry?.prepared ?? prepareTileSurfaces(selectedPlan, marks, factory, options.brushId);
+  const prepared = selectedCacheEntry?.prepared ?? prepareTileSurfaces(selectedPlan, marks, factory, options.brushId, options);
   if (!prepared) {
     return {
       status: "unavailable",

@@ -49,6 +49,13 @@ import {
 } from "./studio-brush-visual";
 import { isStudioV6BrushCatalogId } from "./studio-brush-v6-id";
 import { STUDIO_BRUSH_LIBRARY_TABS } from "./studio-draw-ux";
+import {
+  buildProceduralBrushMotifPrimitives,
+  listStudioBrushDedupeClustersSummary,
+  resolveStudioBrushDedupeClusterView,
+  synthesizeLazyBrushFingerprintBackdrop,
+} from "./studio-brush-library-dedupe-view";
+import { preloadPhysicalMediaBridgeRuntime } from "./studio-watercolor-and-bristle-enhancements";
 import { StudioBrushPresetIcon } from "./StudioBrushPresetIcon";
 import { StudioNextGenBrushPreview } from "./StudioNextGenBrushPreview";
 import { StudioBrushReferenceInspection, StudioBrushReferenceSample } from "./StudioBrushReferenceSample";
@@ -271,97 +278,33 @@ function StudioProceduralBrushPreviewDetail({
 }): ReactElement | null {
   if (!isStudioBrushPackCatalogId(item.id)) return null;
   const hash = studioBrushPreviewHash(item.id);
-  const phase = (hash % 17) / 17;
-  const ids = item.id;
-
-  if (ids.includes("heart")) {
+  const spec = buildProceduralBrushMotifPrimitives(item.id, hash, (hash % 17) / 17);
+  if (spec.mode === "leaf") {
     return (
-      <g fill={ink} opacity={opacity * 0.72} transform={`translate(${phase * 3} 0)`}>
-        <path d="M72 13 C72 8 80 7 81 13 C83 7 91 8 91 13 C91 19 81 24 81 24 C81 24 72 19 72 13Z" />
-        <path d="M58 19 C58 16 63 15 64 19 C65 15 70 16 70 19 C70 23 64 26 64 26 C64 26 58 23 58 19Z" opacity="0.62" />
-      </g>
-    );
-  }
-  if (ids.includes("footstep")) {
-    return (
-      <g fill={ink} opacity={opacity * 0.72} transform={`rotate(${phase * 8 - 4} 75 17)`}>
-        <ellipse cx="64" cy="20" rx="3.2" ry="6.2" />
-        <circle cx="61" cy="12" r="1.5" /><circle cx="64" cy="10.5" r="1.35" /><circle cx="67" cy="11.5" r="1.2" />
-        <ellipse cx="79" cy="14" rx="3.2" ry="6.2" />
-        <circle cx="76" cy="6" r="1.5" /><circle cx="79" cy="4.5" r="1.35" /><circle cx="82" cy="5.5" r="1.2" />
-      </g>
-    );
-  }
-  if (ids.includes("checker")) {
-    return (
-      <g fill={ink} opacity={opacity * 0.58} transform={`translate(${phase * 2} 0)`}>
-        {Array.from({ length: 12 }, (_, index) => {
-          const column = index % 6;
-          const row = Math.floor(index / 6);
-          if ((column + row) % 2 !== 0) return null;
-          return <rect key={index} x={55 + column * 6} y={10 + row * 6} width="6" height="6" />;
-        })}
-      </g>
-    );
-  }
-  if (ids.includes("leaf") || ids.includes("foliage") || ids.includes("grass") || ids.includes("vine") || ids.includes("willow")) {
-    return (
-      <g fill={ink} stroke={ink} strokeWidth="0.7" opacity={opacity * 0.62}>
-        {Array.from({ length: 6 }, (_, index) => {
-          const x = 53 + index * 7 + ((hash >>> (index % 8)) & 3);
-          const y = 10 + ((hash >>> ((index + 3) % 12)) & 11);
-          const rotation = -38 + ((hash >>> ((index + 5) % 16)) & 63);
-          return (
-            <g key={index} transform={`translate(${x} ${y}) rotate(${rotation})`}>
-              <path d="M0 0 C2.2 -3.4 6.5 -3.1 8 0 C5.9 2.7 2.1 2.9 0 0Z" />
-              <path d="M0 0 H7" fill="none" stroke={ink} opacity="0.48" />
-            </g>
-          );
-        })}
-      </g>
-    );
-  }
-  if (ids.includes("rake") || ids.includes("hair") || ids.includes("stripe") || ids.includes("roller")) {
-    const count = 3 + (hash % 4);
-    return (
-      <g fill="none" stroke={ink} strokeLinecap="round" opacity={opacity * 0.62}>
-        {Array.from({ length: count }, (_, index) => (
-          <path
-            key={index}
-            d={`M50 ${9 + index * (15 / Math.max(1, count - 1))} C62 ${7 + index * 3 + phase * 2}, 74 ${23 - index * 2}, 92 ${10 + index * 2.4}`}
-            strokeWidth={0.65 + ((hash >>> index) & 3) * 0.28}
-            strokeDasharray={ids.includes("rough") || ids.includes("dry") ? `${2 + index} ${1.5 + phase}` : undefined}
-          />
+      <g fill={ink} stroke={ink} strokeWidth="0.7" opacity={opacity * spec.opacityFactor}>
+        {spec.items.map((p, index) => (
+          <g key={index} transform={p.kind === "path" ? p.d : undefined}>
+            <path d="M0 0 C2.2 -3.4 6.5 -3.1 8 0 C5.9 2.7 2.1 2.9 0 0Z" />
+            <path d="M0 0 H7" fill="none" stroke={ink} opacity="0.48" />
+          </g>
         ))}
       </g>
     );
   }
-  if (ids.includes("square") || ids.includes("blade") || ids.includes("flat") || ids.includes("block") || ids.includes("marker")) {
-    return (
-      <g fill={ink} opacity={opacity * 0.5} transform={`rotate(${phase * 18 - 9} 74 17)`}>
-        <rect x="53" y={9 + phase * 3} width={13 + (hash % 9)} height={4 + ((hash >>> 4) % 6)} rx={ids.includes("square") ? 0 : 1.5} />
-        <rect x={72 + phase * 4} y={16 - phase * 3} width={17 - (hash % 5)} height={3 + ((hash >>> 7) % 5)} rx="1" opacity="0.58" />
-      </g>
-    );
-  }
-  if (ids.includes("oval")) {
-    return (
-      <g fill={ink} opacity={opacity * 0.56} transform={`rotate(${phase * 36 - 18} 74 17)`}>
-        <ellipse cx="60" cy="17" rx={4 + (hash % 4)} ry={2 + ((hash >>> 3) % 3)} />
-        <ellipse cx="75" cy="15" rx={6 + ((hash >>> 5) % 4)} ry={2.5 + ((hash >>> 8) % 3)} opacity="0.72" />
-        <ellipse cx="89" cy="19" rx={3 + ((hash >>> 10) % 3)} ry={2 + ((hash >>> 12) % 2)} opacity="0.48" />
-      </g>
-    );
-  }
-
   return (
-    <g fill={ink} opacity={opacity * 0.44}>
-      {Array.from({ length: 8 }, (_, index) => {
-        const x = 51 + index * 5.4 + ((hash >>> (index % 16)) & 3);
-        const y = 9 + ((hash >>> ((index + 5) % 19)) & 15);
-        const radius = 0.7 + ((hash >>> ((index + 9) % 21)) & 3) * 0.45;
-        return <circle key={index} cx={x} cy={y} r={radius} />;
-      })}
+    <g
+      fill={spec.mode === "stroke" ? "none" : ink}
+      stroke={spec.mode === "stroke" ? ink : undefined}
+      strokeLinecap={spec.mode === "stroke" ? "round" : undefined}
+      opacity={opacity * spec.opacityFactor}
+      transform={spec.groupTransform}
+    >
+      {spec.items.map((p, i) =>
+        p.kind === "path" ? <path key={i} d={p.d} opacity={p.opacity} strokeWidth={p.strokeWidth} strokeDasharray={p.strokeDasharray} />
+        : p.kind === "ellipse" ? <ellipse key={i} cx={p.cx} cy={p.cy} rx={p.rx} ry={p.ry} opacity={p.opacity} />
+        : p.kind === "rect" ? <rect key={i} x={p.x} y={p.y} width={p.width} height={p.height} rx={p.rx} opacity={p.opacity} />
+        : <circle key={i} cx={p.cx} cy={p.cy} r={p.r} opacity={p.opacity} />,
+      )}
     </g>
   );
 }
@@ -442,6 +385,7 @@ export function LargeBrushPreview({
   const ink = active ? "currentColor" : item.defaultColor ?? surface.ink;
   const kind = studioBrushCatalogPreviewKind(item);
   const opacity = studioBrushPreviewOpacity(item.defaultOpacity);
+  const fpBackdrop = synthesizeLazyBrushFingerprintBackdrop(item);
 
   let brushSample: ReactElement;
   if (kind === "eraser") {
@@ -726,6 +670,11 @@ export function LargeBrushPreview({
         strokeWidth={0.7}
       />
       <path d={`M5 ${h - 5.5} H${w - 5}`} stroke={active ? "currentColor" : surface.paper} strokeWidth={0.5} opacity={0.35} />
+      <g data-studio-brush-fingerprint-64x32="true" data-studio-brush-fingerprint-uid={fpBackdrop.uid} fill={ink} aria-hidden="true">
+        {fpBackdrop.cells.map((cell, cellIndex) => (
+          <rect key={cellIndex} x={cell.x} y={cell.y} width={cell.width} height={cell.height} rx={0.5} opacity={cell.opacity} />
+        ))}
+      </g>
       {brushSample}
       <StudioProceduralBrushPreviewDetail item={item} ink={ink} opacity={opacity} />
     </svg>
@@ -755,6 +704,8 @@ function StudioBrushProfileCard({
   const nextGen = isStudioV6BrushCatalogId(item.id);
   const kindLabel = studioBrushCatalogKindLabel(item);
   const referenceSample = studioBrushReferenceSample(item.id);
+  const clusterView = resolveStudioBrushDedupeClusterView(item.id);
+  const dedupeSummary = listStudioBrushDedupeClustersSummary();
   const sizeLabel = profile.size.normalized
     ? `기본 ${profile.size.defaultWidth}px · 권장 ${profile.size.recommendedMin}–${profile.size.recommendedMax}px · 원본 ${Math.round(profile.size.sourceWidth)}px 보정`
     : `기본 ${profile.size.defaultWidth}px · 권장 ${profile.size.recommendedMin}–${profile.size.recommendedMax}px · ${profile.size.sizeClassLabel}`;
@@ -864,6 +815,25 @@ function StudioBrushProfileCard({
             </li>
           ))}
         </ol>
+      </details>
+      <details data-studio-brush-dedupe-details={clusterView?.clusterId ?? "catalog-summary"} className="mt-1 rounded-lg border border-line/70 bg-card/60 px-2 py-1 text-xs text-fg-2">
+        <summary className="min-h-7 cursor-pointer select-none py-1 font-bold text-fg">
+          {clusterView ? `유사 변형 ${clusterView.variants.length}종 · ${clusterView.canonicalLabelKo}` : `유사 변형 ${dedupeSummary.totalClusters}클러스터 · 정본 ${dedupeSummary.mergedCanonicalCount}종`}
+        </summary>
+        {clusterView ? (
+          <div className="space-y-1 pb-1">
+            <p className="text-fg-3">{clusterView.noteKo} (RMSE {clusterView.baselineRmse.toFixed(4)})</p>
+            <ul className="flex flex-wrap gap-1">
+              {clusterView.variants.map((variant) => (
+                <li key={variant.id} className="rounded-md border border-line bg-panel px-1.5 py-0.5 text-fg-2" data-studio-brush-variant-fallback={variant.fallbackCanonicalId}>
+                  <span className="font-semibold text-fg">{variant.id}</span> · {variant.relationLabelKo}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <p className="pb-1 text-fg-3">시각 중복 {dedupeSummary.baselineDuplicatePairs}쌍 정본·파라미터 정리 완료 (별칭 ID 100% 호환 유지)</p>
+        )}
       </details>
       {operation === "paint" ? (
         <p
@@ -1139,6 +1109,7 @@ export function StudioBrushLibrarySheet({
     onSelectionLifecycle?.(lifecycle);
     let waitForActivation = false;
     try {
+      void preloadPhysicalMediaBridgeRuntime().catch(() => undefined);
       const selection = await materializeStudioBrushCatalogSelection(item.id);
       if (!requestIsCurrent()) return;
       if (!selection) throw new Error(frozenStatus5Text("studio.frozenStatus5.brushSheet.profileNotFound", "브러시 프로필을 찾을 수 없어요."));

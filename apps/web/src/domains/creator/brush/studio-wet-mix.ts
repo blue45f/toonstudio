@@ -43,6 +43,13 @@ import {
   studioFluidPaintRgbToRyb,
   studioFluidPaintRybToRgb,
 } from "./studio-fluid-paint-reference";
+import {
+  applyVividWatercolorEdgeRgba,
+  computePerBristleColorVariant,
+  computeSpeedDynamicsSpacingAndAlphaThreshold,
+  getPhysicalMediaBridgeRuntime,
+  preloadPhysicalMediaBridgeRuntime,
+} from "./studio-watercolor-and-bristle-enhancements";
 
 import type { StudioWetMixModel } from "./studio-wet-mix-model";
 
@@ -91,6 +98,14 @@ export type WetMixSettings = {
   blurJitter?: number;
   /** 0..1 — 도장마다 혼색율을 무작위로 흔드는 폭(Wetness Jitter). 기본 0. */
   wetnessJitter?: number;
+  /** true 면 Kubelka-Munk 감산 고속 테이블(`mixPigmentsKubelkaMunkFast`)로 혼색한다. */
+  kubelkaMunkFast?: boolean;
+  /** 0..1 — 선명 수채 경계(`Vivid Watercolor Edge`) 후처리 강도. 기본 0(미적용). */
+  vividEdgeStrength?: number;
+  /** 0..1 — 모별 색상 변주(Per-Bristle Color Jitter) 강도. 기본 0(미적용). */
+  perBristleColorJitter?: number;
+  /** 0..1 — 알파 임계값(Alpha Threshold). 기본 0(미적용). */
+  alphaThreshold?: number;
 };
 
 // 표시 px 기준 범위 — DODGE_BURN_RADIUS_RANGE 와 동일 관례(자연 해상도 환산은 호출자 몫).
@@ -512,7 +527,21 @@ export function wetMixStroke(
     let depG = paintG;
     let depB = paintB;
     if (hasWell) {
-      if (spectralMix) {
+      if (settings.kubelkaMunkFast) {
+        const kmRuntime = getPhysicalMediaBridgeRuntime();
+        if (kmRuntime) {
+          const km = kmRuntime.mixColorsKubelkaMunk([paintR, paintG, paintB], [wellR, wellG, wellB], dabWetness);
+          depR = km[0];
+          depG = km[1];
+          depB = km[2];
+        } else {
+          void preloadPhysicalMediaBridgeRuntime();
+          const mixed = mixKm7SpectralSrgb8({ r: paintR, g: paintG, b: paintB }, { r: wellR, g: wellG, b: wellB }, dabWetness);
+          depR = mixed.r;
+          depG = mixed.g;
+          depB = mixed.b;
+        }
+      } else if (spectralMix) {
         const mixed = settings.spectralBands === 7
           ? mixKm7SpectralSrgb8(
               { r: paintR, g: paintG, b: paintB },
@@ -563,12 +592,36 @@ export function wetMixStroke(
         depB = paintB + (wellB - paintB) * dabWetness;
       }
     }
+    const perBristleStrength = clamp01(settings.perBristleColorJitter ?? 0);
+    if (perBristleStrength > 0) {
+      const varied = computePerBristleColorVariant({
+        baseRgb: [depR, depG, depB],
+        bristleIndex: dabIndex,
+        bristleCount: 16,
+        hueJitterDeg: 18 * perBristleStrength,
+        saturationJitter01: 0.2 * perBristleStrength,
+        lightnessJitter01: 0.16 * perBristleStrength,
+        seed: jitterSeed,
+      });
+      depR = varied[0];
+      depG = varied[1];
+      depB = varied[2];
+    }
+    const baseDabStrength = strength * load * feel.coverageScale * dilutionScale;
+    const dabStrength = settings.alphaThreshold && settings.alphaThreshold > 0
+      ? computeSpeedDynamicsSpacingAndAlphaThreshold({
+          baseSpacingPx: step,
+          velocityPxPerSec: resampledSpeeds[dabIndex] ?? 0,
+          rawAlpha: baseDabStrength,
+          alphaThreshold01: settings.alphaThreshold,
+        }).thresholdedAlpha
+      : baseDabStrength;
     applyWetMixDab(
       data, w, h, p,
       { r: depR, g: depG, b: depB },
       safeRadius,
       hardness,
-      strength * load * feel.coverageScale * dilutionScale,
+      dabStrength,
       bristleStreak > 0 || paperGrainDepth > 0
         ? { tangentX, tangentY, bristleStreak, paperGrainDepth }
         : undefined,
@@ -580,6 +633,12 @@ export function wetMixStroke(
     if (depletion > 0 && load > 0) {
       load = Math.max(0, load * (1 - depletion));
     }
+  }
+
+  const vividEdge = clamp01(settings.vividEdgeStrength ?? 0);
+  if (vividEdge > 0) {
+    const edged = applyVividWatercolorEdgeRgba(data, w, h, { strength01: vividEdge });
+    data.set(edged.rgba);
   }
 
   return data;

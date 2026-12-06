@@ -39,6 +39,23 @@ import {
   resolveStudioPaperBrushResponse,
 } from "./brush/studio-paper-brush-response";
 import {
+  createPhysicalMediaBridgePin,
+  evaluateHandedTiltCurve,
+  evaluateIndividualPressureCurve,
+  getPhysicalMediaBridgeRuntime,
+  isPhysicalMediaBridgePin,
+  preloadPhysicalMediaBridgeRuntime,
+  resolveRecommendedEnhancementsForBrushId,
+  type BrushGripHandedness,
+  type IndividualPressureCurveSpec,
+  type RecommendedBrushEnhancementPreset,
+  type StudioPhysicalMediaBridgePinShape,
+} from "./brush/studio-watercolor-and-bristle-enhancements";
+
+import type {
+  RecommendedPhysicalMediaProfile,
+} from "./brush/studio-physical-media-texture-bridge";
+import {
   normalizeStudioPaperSurfaceSettings,
   resolveStudioDocumentPaperSurface,
   studioPaperGranulationIsActive,
@@ -95,6 +112,12 @@ export interface StudioDynamicBrushRenderPlan {
     readonly model?: StudioPaperSubstrateModel;
     /** 극성 taxonomy상의 상호작용 매체. `model`이 있을 때만 채워진다. */
     readonly medium?: StudioPaperMediumV1;
+  }>;
+  /** 옵트인 물리 질감 핀/기본 추천 브러시 매체 프로파일. 미지정 시 기존 저장 획 바이트를 보존한다. */
+  readonly physicalMedia?: Readonly<{
+    readonly programPin: StudioPhysicalMediaBridgePinShape;
+    readonly profile: RecommendedPhysicalMediaProfile | null;
+    readonly enhancements: RecommendedBrushEnhancementPreset;
   }>;
   readonly dabVariations: readonly StudioDynamicBrushSegmentedDabVariation[]
     | readonly (readonly StudioDynamicBrushDab[])[];
@@ -181,6 +204,24 @@ function segmentedDabVariations(
   }));
 }
 
+export interface StudioDynamicBrushRenderPlanOptions {
+  readonly enablePhysicalMediaBridge?: boolean;
+  readonly applyRecommendedDefaultProfile?: boolean;
+}
+
+const DEFAULT_RECOMMENDED_PHYSICAL_BRUSH_IDS = new Set([
+  "oil-paint",
+  "palette-knife-edge",
+  "watercolor",
+  "ink-wash",
+  "pencil-grain",
+  "charcoal-rough",
+  "crayon",
+  "pastel-soft",
+  "blending-stump",
+  "kneaded-eraser",
+]);
+
 /**
  * Produces the exact deposition/budget input formerly embedded in StudioDrawNode.
  *
@@ -193,6 +234,7 @@ export function planStudioDynamicBrushRender(
   dynamicBrushId: string,
   activeDraft: boolean,
   paperSurface?: StudioPaperSurfaceSettings,
+  planOptions?: StudioDynamicBrushRenderPlanOptions,
 ): StudioDynamicBrushRenderPlanResult {
   const sourceDynamics = settingsFor(element, dynamicBrushId);
   const materialIdentity = resolveStudioDynamicBrushMaterialIdentity(
@@ -379,6 +421,25 @@ export function planStudioDynamicBrushRender(
       })
     : undefined;
 
+  const explicitPhysicalPin = (element as DrawEl & { readonly physicalMediaProgram?: unknown }).physicalMediaProgram;
+  const usesPhysicalMedia =
+    isPhysicalMediaBridgePin(explicitPhysicalPin)
+    || planOptions?.enablePhysicalMediaBridge === true
+    || (planOptions?.applyRecommendedDefaultProfile === true
+      && DEFAULT_RECOMMENDED_PHYSICAL_BRUSH_IDS.has(paperBrushId));
+  let physicalMedia: StudioDynamicBrushRenderPlan["physicalMedia"];
+  if (usesPhysicalMedia) {
+    const rt = getPhysicalMediaBridgeRuntime();
+    if (!rt) void preloadPhysicalMediaBridgeRuntime();
+    physicalMedia = Object.freeze({
+      programPin: isPhysicalMediaBridgePin(explicitPhysicalPin)
+        ? explicitPhysicalPin
+        : createPhysicalMediaBridgePin(),
+      profile: (rt?.resolveRecommendedPhysicalMediaProfile(paperBrushId) as RecommendedPhysicalMediaProfile | undefined) ?? null,
+      enhancements: resolveRecommendedEnhancementsForBrushId(paperBrushId),
+    });
+  }
+
   return Object.freeze({
     status: "ready",
     plan: Object.freeze({
@@ -386,6 +447,7 @@ export function planStudioDynamicBrushRender(
       materialIdentity,
       seed,
       ...(paper ? { paper } : {}),
+      ...(physicalMedia ? { physicalMedia } : {}),
       markBudget,
       renderBudget,
       usesCausalDepositPlan,
@@ -397,4 +459,27 @@ export function planStudioDynamicBrushRender(
           ),
     }),
   });
+}
+
+/** 개별 필압 커브·왼손/오른손 기울기 곡선을 입력 샘플 배열에 결정론적으로 적용한다. */
+export function shapeStudioBrushSamplesWithErgonomics(input: {
+  readonly pressures?: readonly number[];
+  readonly tiltXs?: readonly number[];
+  readonly tiltYs?: readonly number[];
+  readonly pressureCurve?: IndividualPressureCurveSpec;
+  readonly handedness?: BrushGripHandedness;
+}): Readonly<{ pressures?: readonly number[]; tiltExpansions?: readonly number[] }> {
+  const pressures = input.pressures && input.pressureCurve
+    ? input.pressures.map((p) => evaluateIndividualPressureCurve(p, input.pressureCurve!))
+    : input.pressures;
+  const tiltExpansions = input.tiltXs && input.tiltYs && input.handedness
+    ? input.tiltXs.map((tx, idx) =>
+        evaluateHandedTiltCurve({
+          tiltXDeg: tx,
+          tiltYDeg: input.tiltYs![idx] ?? 0,
+          handedness: input.handedness!,
+        }).aspectExpandRatio,
+      )
+    : undefined;
+  return Object.freeze({ pressures, tiltExpansions });
 }

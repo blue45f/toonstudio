@@ -9,6 +9,7 @@
  * 기존 혼색(물감 소모 0.06, 희석·결·흐림 0)과 바이트가 같다. React 를 가져오지 않으므로 Worker 번들에 섞여도 가볍다.
  */
 import type { WetMixSettings } from "./studio-wet-mix";
+import { getPhysicalMediaBridgeRuntime, preloadPhysicalMediaBridgeRuntime, resolveRecommendedEnhancementsForBrushId } from "./studio-watercolor-and-bristle-enhancements";
 
 export interface StudioWetMixTexture {
   /** 0..1 — 붓 물감에 물을 섞어 투명하게 하는 양(Dilution → 코어 `solventDilution`). */
@@ -97,4 +98,24 @@ export function studioWetMixTextureSettings(texture: StudioWetMixTexture): Studi
 /** 호스트용: 지금 선택을 혼색 코어 설정으로. */
 export function getStudioWetMixTextureSettings(): StudioWetMixTextureSettings {
   return studioWetMixTextureSettings(current);
+}
+
+/**
+ * 추천/기본 브러시 ID에 맞춰 KM 감산 혼색·선명 수채 경계·모별 변주·알파 임계값 옵션을 파생한다.
+ * 기본 `studioWetMixTextureSettings()` 바이트는 100% 보존된다.
+ */
+export function resolveStudioWetMixPhysicalProfile(brushId: string): Pick<
+  WetMixSettings,
+  "kubelkaMunkFast" | "vividEdgeStrength" | "perBristleColorJitter" | "alphaThreshold"
+> {
+  const physical = getPhysicalMediaBridgeRuntime()?.resolveRecommendedPhysicalMediaProfile(brushId);
+  if (!physical) void preloadPhysicalMediaBridgeRuntime();
+  const enhancements = resolveRecommendedEnhancementsForBrushId(brushId);
+  const kmHint = /oil|impasto|watercolor|wash|sumi|marker|stump|blender/u.test(brushId.toLowerCase());
+  return Object.freeze({
+    kubelkaMunkFast: physical?.enableKubelkaMunkMix ?? kmHint,
+    vividEdgeStrength: enhancements.vividEdgeStrength01,
+    perBristleColorJitter: enhancements.perBristleColorJitter01,
+    alphaThreshold: enhancements.alphaThreshold01,
+  });
 }
