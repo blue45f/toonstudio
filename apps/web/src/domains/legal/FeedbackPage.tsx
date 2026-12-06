@@ -1,6 +1,12 @@
-import { ArrowDown, ArrowUpRight, Bug, Check, Lightbulb, MessageSquarePlus, RefreshCw, Search, Sparkles, X } from "lucide-react";
-import { useCallback, useRef, useState } from "react";
+import { ArrowDown, ArrowUpRight, Bug, Check, Download, Lightbulb, Link2, MessageSquarePlus, RefreshCw, Search, Sparkles, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
+import {
+  buildFeedbackBoardSearch,
+  buildFeedbackPostsCsv,
+  downloadFeedbackPostsCsv,
+  hydrateFeedbackBoardFilters,
+} from "./feedback-board-csv";
 import { FeedbackComposer } from "./feedback/FeedbackComposer";
 import { FeedbackPostCard } from "./feedback/FeedbackPostCard";
 import { useFeedbackFeed } from "./feedback/use-feedback-feed";
@@ -12,6 +18,7 @@ import type { FeedbackFilters } from "./feedback/use-feedback-feed";
 import type { FeedbackEntry, FeedbackKind, FeedbackProgress } from "@toonstudio/core/feedback";
 
 import { Container } from "@/shared/components/container";
+import { useI18n } from "@/shared/lib/i18n";
 import { useApp, useHydrated } from "@/shared/lib/store";
 import { MotionEmptyState } from "@/shared/motion-assets/motion-assets-empty";
 import {
@@ -46,6 +53,8 @@ const INTAKES = [
 ] as const;
 export function FeedbackPage() {
   useBilingualI18nRevision();
+  const lang = useI18n((state) => state.lang);
+  const locale: "ko" | "en" = lang === "en" ? "en" : "ko";
   const userId = useApp((state) => state.userId);
   const hydrated = useHydrated();
   const [initialRoute] = useState(() => feedbackRouteState(
@@ -53,15 +62,58 @@ export function FeedbackPage() {
     typeof window !== "undefined" && window.matchMedia("(min-width: 761px)").matches,
   ));
   const [kind, setKind] = useState<FeedbackKind>(initialRoute.kind);
-  const [filters, setFilters] = useState<FeedbackFilters>(initialRoute.filters);
-  const [search, setSearch] = useState("");
+  const [filters, setFilters] = useState<FeedbackFilters>(() =>
+    hydrateFeedbackBoardFilters(
+      initialRoute.filters,
+      typeof window === "undefined" ? "" : window.location.search,
+    ),
+  );
+  const [search, setSearch] = useState(() =>
+    typeof window === "undefined"
+      ? ""
+      : hydrateFeedbackBoardFilters(initialRoute.filters, window.location.search).query,
+  );
+  const [copiedLink, setCopiedLink] = useState(false);
   const [composerOpen, setComposerOpen] = useState(initialRoute.composerOpen);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [createdNotice, setCreatedNotice] = useState(false);
   const composer = useRef<HTMLDetailsElement | null>(null);
   const board = useRef<HTMLElement | null>(null);
   const feed = useFeedbackFeed(filters, userId);
-  // 보내지 않은 제보·댓글이 있는 입력창. 목록 읽기 실패에 "입력한 내용은 그대로 유지돼요"를 붙일지 정한다.
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const nextSearch = buildFeedbackBoardSearch(window.location.search, filters);
+    if (nextSearch !== window.location.search) {
+      window.history.replaceState(
+        null,
+        "",
+        `${window.location.pathname}${nextSearch}${window.location.hash}`,
+      );
+    }
+  }, [filters]);
+
+  const handleCopyBoardLink = async () => {
+    if (typeof window === "undefined") return;
+    const shareSearch = buildFeedbackBoardSearch("", filters);
+    const shareUrl = `${window.location.origin}${window.location.pathname}${shareSearch}`;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        setCopiedLink(true);
+      }
+    } catch {
+      setCopiedLink(false);
+    }
+  };
+
+  const handleExportBoardCsv = () => {
+    downloadFeedbackPostsCsv(
+      `toonstudio-feedback-${locale}.csv`,
+      buildFeedbackPostsCsv(feed.items, locale),
+    );
+  };
+
   const [draftSources, setDraftSources] = useState<ReadonlySet<string>>(() => new Set());
   const markDraft = useCallback((source: string, hasDraft: boolean) => setDraftSources((previous) => {
     if (previous.has(source) === hasDraft) return previous;
@@ -87,8 +139,6 @@ export function FeedbackPage() {
     board.current?.scrollIntoView({ block: "start" });
   };
   const filtered = filters.category !== "all" || filters.progress !== "all" || !!filters.query || !!filters.tag || filters.mine;
-  // packages/core의 FEEDBACK_KIND_LABELS/FEEDBACK_PROGRESS_LABELS는 코어 파일이라
-  // 건드리지 않고 페이지 레벨에서 이중언어로 감싼다.
   const kindLabels: Record<FeedbackKind, string> = {
     bug: bi(FEEDBACK_KIND_LABELS.bug, "Bug"),
     idea: bi(FEEDBACK_KIND_LABELS.idea, "Idea"),
@@ -121,12 +171,25 @@ export function FeedbackPage() {
     })}</div>
     <div className="fb-layout">
       <section className="fb-board" ref={board} aria-labelledby="fb-board-heading">
-        <div className="fb-board-heading"><h2 id="fb-board-heading">{bi("제보 목록", "Feedback posts")}</h2><button type="button" className="fb-icon-button" onClick={feed.refresh} disabled={feed.loading} aria-label={bi("제보 목록 새로고침", "Reload the feedback list")}><RefreshCw size={17} aria-hidden="true" /></button></div>
-        <form role="search" className="fb-search" onSubmit={(event) => { event.preventDefault(); setFilters((previous) => ({ ...previous, query: search.trim() })); }}><Search size={18} aria-hidden="true" /><label className="sr-only" htmlFor="fb-search-input">{bi("제보 검색", "Search feedback")}</label><input id="fb-search-input" value={search} onChange={(event) => setSearch(event.target.value)} maxLength={200} placeholder={bi("같은 제보가 있는지 먼저 찾아보세요", "Check if a similar report already exists")} type="search" /><button className="fb-button" type="submit">{bi("검색", "Search")}</button></form>
-        <div className="fb-tabs" role="group" aria-label={bi("제보 유형 필터", "Filter by feedback type")}>{(["all", ...FEEDBACK_KINDS] as const).map((value) => <button type="button" key={value} aria-pressed={filters.category === value} onClick={() => setFilters((previous) => ({ ...previous, category: value }))}>{value === "all" ? bi("전체", "All") : kindLabels[value]}</button>)}</div>
-        <div className="fb-filters"><div className="fb-status-filter"><label htmlFor="fb-progress-filter">{bi("처리 상태", "Progress")}</label><select id="fb-progress-filter" value={filters.progress} onChange={(event) => setFilters((previous) => ({ ...previous, progress: event.target.value as FeedbackFilters["progress"] }))}><option value="all">{bi("전체 상태", "All statuses")}</option>{FEEDBACK_PROGRESS.map((value) => <option key={value} value={value}>{progressLabels[value]}</option>)}</select></div><button type="button" className="fb-my-posts" aria-pressed={filters.mine && !!userId} disabled={!userId} title={!userId ? bi("로그인 후 사용할 수 있어요", "Available after sign-in") : undefined} onClick={() => setFilters((previous) => ({ ...previous, mine: !previous.mine }))}><Check size={13} aria-hidden="true" /> {bi("내 제보", "My posts")}</button><span className="fb-caption fb-order">{bi("최신순", "Newest first")}</span></div>
-        {filtered && <div className="fb-active-filters">{filters.query && <span>{bi("검색:", "Search:")} {filters.query}</span>}{filters.tag && <span>{bi("태그:", "Tag:")} #{filters.tag}</span>}<button type="button" className="fb-text-button" onClick={() => { setFilters(EMPTY_FILTERS); setSearch(""); }}>{bi("필터 초기화", "Clear filters")} <X size={13} aria-hidden="true" /></button></div>}
-        {createdNotice && <p className="fb-success fb-confirmation" role="status"><Check size={17} aria-hidden="true" />{bi("제보를 등록했어요. 운영자의 검토와 다른 사용자의 의견을 여기서 확인할 수 있어요.", "Your feedback was posted. Follow the operator's review and other users' opinions right here.")}<button type="button" className="fb-icon-button" aria-label={bi("등록 알림 닫기", "Dismiss the confirmation")} onClick={() => setCreatedNotice(false)}><X size={15} aria-hidden="true" /></button></p>}
+        <div className="fb-board-heading">
+          <h2 id="fb-board-heading">{bi("제보 목록", "Feedback posts")}</h2>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button type="button" data-testid="feedback-copy-link" onClick={() => void handleCopyBoardLink()} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2 hover:border-accent hover:text-fg">
+              {copiedLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
+              {copiedLink ? bi("주소 복사됨", "Link copied") : bi("필터 주소 복사", "Copy filter link")}
+            </button>
+            <button type="button" data-testid="feedback-export-csv" onClick={handleExportBoardCsv} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2 hover:border-accent hover:text-fg">
+              <Download size={14} aria-hidden="true" />
+              {bi("목록 CSV", "Export CSV")}
+            </button>
+            <button type="button" className="fb-icon-button min-h-11 min-w-11" onClick={feed.refresh} disabled={feed.loading} aria-label={bi("제보 목록 새로고침", "Reload the feedback list")}><RefreshCw size={17} aria-hidden="true" /></button>
+          </div>
+        </div>
+        <form role="search" className="fb-search" onSubmit={(event) => { event.preventDefault(); setFilters((previous) => ({ ...previous, query: search.trim() })); }}><Search size={18} aria-hidden="true" /><label className="sr-only" htmlFor="fb-search-input">{bi("제보 검색", "Search feedback")}</label><input id="fb-search-input" value={search} onChange={(event) => setSearch(event.target.value)} maxLength={200} placeholder={bi("같은 제보가 있는지 먼저 찾아보세요", "Check if a similar report already exists")} type="search" /><button className="fb-button min-h-11" type="submit">{bi("검색", "Search")}</button></form>
+        <div className="fb-tabs" role="group" aria-label={bi("제보 유형 필터", "Filter by feedback type")}>{(["all", ...FEEDBACK_KINDS] as const).map((value) => <button type="button" key={value} className="min-h-11" aria-pressed={filters.category === value} onClick={() => setFilters((previous) => ({ ...previous, category: value }))}>{value === "all" ? bi("전체", "All") : kindLabels[value]}</button>)}</div>
+        <div className="fb-filters"><div className="fb-status-filter"><label htmlFor="fb-progress-filter">{bi("처리 상태", "Progress")}</label><select id="fb-progress-filter" className="min-h-11" value={filters.progress} onChange={(event) => setFilters((previous) => ({ ...previous, progress: event.target.value as FeedbackFilters["progress"] }))}><option value="all">{bi("전체 상태", "All statuses")}</option>{FEEDBACK_PROGRESS.map((value) => <option key={value} value={value}>{progressLabels[value]}</option>)}</select></div><button type="button" className="fb-my-posts min-h-11" aria-pressed={filters.mine && !!userId} disabled={!userId} title={!userId ? bi("로그인 후 사용할 수 있어요", "Available after sign-in") : undefined} onClick={() => setFilters((previous) => ({ ...previous, mine: !previous.mine }))}><Check size={13} aria-hidden="true" /> {bi("내 제보", "My posts")}</button><span className="fb-caption fb-order">{bi("최신순", "Newest first")}</span></div>
+        {filtered && <div className="fb-active-filters">{filters.query && <span>{bi("검색:", "Search:")} {filters.query}</span>}{filters.tag && <span>{bi("태그:", "Tag:")} #{filters.tag}</span>}<button type="button" className="fb-text-button min-h-11" onClick={() => { setFilters(EMPTY_FILTERS); setSearch(""); }}>{bi("필터 초기화", "Clear filters")} <X size={13} aria-hidden="true" /></button></div>}
+        {createdNotice && <p className="fb-success fb-confirmation" role="status"><Check size={17} aria-hidden="true" />{bi("제보를 등록했어요. 운영자의 검토와 다른 사용자의 의견을 여기서 확인할 수 있어요.", "Your feedback was posted. Follow the operator's review and other users' opinions right here.")}<button type="button" className="fb-icon-button min-h-11 min-w-11" aria-label={bi("등록 알림 닫기", "Dismiss the confirmation")} onClick={() => setCreatedNotice(false)}><X size={15} aria-hidden="true" /></button></p>}
         <div aria-busy={feed.loading}>
           {feed.loading && (feed.items.length
             ? <p className="fb-caption" role="status">{hasUnsentDraft ? bi("최신 제보를 확인하고 있어요. 작성 중인 내용은 그대로 있어요.", "Fetching the latest feedback. Your draft is preserved.") : bi("최신 제보를 확인하고 있어요.", "Fetching the latest feedback.")}</p>
@@ -138,10 +201,9 @@ export function FeedbackPage() {
               ? bi(`${listError} 아래는 이전에 불러온 목록이에요. 최신 내용을 확인한 뒤 다시 참여할 수 있어요.`, `${listError} Below is the previously loaded list. You can join again after checking for updates.`)
               : listError}
             action={
-              <button type="button" className="fb-button" onClick={feed.refresh}>{bi("다시 불러오기", "Reload")}</button>
+              <button type="button" className="fb-button min-h-11" onClick={feed.refresh}>{bi("다시 불러오기", "Reload")}</button>
             }
           />}
-          {/* Keep this list at a stable position while refreshing; inline drafts must not unmount. */}
           {feed.items.length > 0 && <>
             <p className="fb-list-count" role="status">{bi(`현재 ${feed.items.length}개의 제보를 보고 있어요${feed.hasMore ? " · 더 불러올 수 있어요" : ""}`, `Currently showing ${feed.items.length} posts${feed.hasMore ? " · more available" : ""}`)}</p>
             <ul className="fb-posts">{feed.items.map((post) => <FeedbackPostCard key={`${post.id}:${userId ?? "guest"}`} post={post} userId={userId} canManage={feed.canManage} readOnly={!feed.apiReady} expanded={expandedId === post.id} onToggle={() => setExpandedId((previous) => previous === post.id ? null : post.id)} onUpdated={(patch) => feed.update(post.id, patch)} onTag={(tag) => setFilters((previous) => ({ ...previous, tag }))} onDraftChange={threadDraftChange} />)}</ul>
@@ -153,12 +215,12 @@ export function FeedbackPage() {
               ? bi("다른 검색어나 필터로 찾아보거나 새 제보를 남겨주세요.", "Try different search terms or filters, or leave a new post.")
               : bi("불편했던 순간이나 떠오른 아이디어를 나눠주세요.", "Share a moment of frustration or an idea that came to mind.")}
             action={
-              <button type="button" className="fb-button" onClick={() => chooseKind(kind)}>{bi("새 제보 작성", "Write a new post")}</button>
+              <button type="button" className="fb-button min-h-11" onClick={() => chooseKind(kind)}>{bi("새 제보 작성", "Write a new post")}</button>
             }
           />}
         </div>
         {feed.moreError && <p className="fb-error" role="alert">{withUnsentDraftNotice(feed.moreError, hasUnsentDraft)}</p>}
-        {feed.hasMore && !feed.loading && <button className="fb-button fb-more" type="button" onClick={() => { void feed.loadMore(); }} disabled={feed.loadingMore}>{feed.loadingMore ? bi("불러오는 중…", "Loading…") : feed.moreError ? bi("다음 제보 다시 불러오기", "Reload the next posts") : bi("제보 더보기", "Show more posts")}<ArrowDown size={15} aria-hidden="true" /></button>}
+        {feed.hasMore && !feed.loading && <button className="fb-button fb-more min-h-11" type="button" onClick={() => { void feed.loadMore(); }} disabled={feed.loadingMore}>{feed.loadingMore ? bi("불러오는 중…", "Loading…") : feed.moreError ? bi("다음 제보 다시 불러오기", "Reload the next posts") : bi("제보 더보기", "Show more posts")}<ArrowDown size={15} aria-hidden="true" /></button>}
       </section>
       <aside className="fb-sidebar">
         <details ref={composer} className="fb-composer" open={composerOpen} onToggle={(event) => setComposerOpen(event.currentTarget.open)}>
