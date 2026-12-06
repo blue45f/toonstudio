@@ -1,11 +1,21 @@
 import {
   FEEDBACK_PROGRESS,
   isFeedbackKind,
-  type FeedbackEntry,
+  type FeedbackKind,
   type FeedbackProgress,
 } from "@toonstudio/core/feedback";
 
 import type { FeedbackFilters } from "./feedback/use-feedback-feed";
+
+export interface FeedbackPostCsvRow {
+  readonly id: string;
+  readonly category: FeedbackKind;
+  readonly progress: FeedbackProgress;
+  readonly title: string;
+  readonly voteCount: number;
+  readonly replyCount: number;
+  readonly createdAt: string;
+}
 
 const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/;
 
@@ -63,7 +73,7 @@ export function buildFeedbackBoardSearch(
 }
 
 export function buildFeedbackPostsCsv(
-  items: readonly FeedbackEntry[],
+  items: readonly FeedbackPostCsvRow[],
   locale: "ko" | "en",
 ): string {
   const headers =
