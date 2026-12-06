@@ -163,7 +163,7 @@ export function StudioUnifiedStageInspector({
         : null;
 
   const handleSpawnCatalogEntry = async (entry: StudioStageActorCatalogEntry) => {
-    if (busy) return;
+    if (busy) return false;
     setSpawningActorId(entry.id);
     setStageNotice(null);
     try {
@@ -183,10 +183,12 @@ export function StudioUnifiedStageInspector({
           bt("모델을 배치하지 못했어요. 잠시 후 다시 시도해 주세요.", "Could not place the asset into the scene."),
         );
       }
+      return placed;
     } catch {
       setStageNotice(
         bt("3D 에셋 파일을 불러오지 못했어요. 네트워크나 파일 상태를 확인해 주세요.", "Failed to load the 3D asset file."),
       );
+      return false;
     } finally {
       setSpawningActorId(null);
     }
@@ -548,7 +550,7 @@ export function StudioUnifiedStageInspector({
             h={h}
             busy={busy}
             onNotice={(msg) => setStageNotice(msg)}
-            onSpawnProp={(prop) => void handleSpawnCatalogEntry(prop)}
+            onSpawnProp={handleSpawnCatalogEntry}
             onOpenFilePicker={() => fileInputRef.current?.click()}
           />
         ) : null}

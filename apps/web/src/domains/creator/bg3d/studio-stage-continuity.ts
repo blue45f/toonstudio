@@ -218,18 +218,18 @@ export interface StudioStageRightsBomRecord {
   readonly providerId: "tripo-3d" | "meshy-3d";
   readonly licenseTier: "paid-api-commercial";
   readonly sha256Short: string;
-  readonly taskProvenance: string;
+  readonly sourceTaskId: string | null;
 }
 
 export interface StudioStageRightsBomManifest {
   readonly uniqueAssetCount: number;
-  readonly commercialCleared: boolean;
+  readonly uncataloguedCount: number;
   readonly records: readonly StudioStageRightsBomRecord[];
   readonly summaryKo: string;
   readonly summaryEn: string;
 }
 
-/** 스테이지에 배치된 Tripo·Meshy 에셋의 상업 연재 출고용 권리 명세(Rights BOM) 요약을 생성한다. */
+/** 입력에 포함된 카탈로그 에셋의 출처 정보만 요약한다. 장면의 권리나 내보내기 적합성은 판정하지 않는다. */
 export function buildStudioStageMcpRightsBomManifest(
   spawnedIds: readonly string[],
 ): StudioStageRightsBomManifest {
@@ -248,26 +248,20 @@ export function buildStudioStageMcpRightsBomManifest(
         providerId: found.providerId,
         licenseTier: found.rightsLicenseTier,
         sha256Short: found.sha256.slice(0, 12),
-        taskProvenance: found.meshyTaskId ?? "tripo-studio-verified",
+        sourceTaskId: found.meshyTaskId ?? null,
       }),
     );
   }
 
   const uniqueAssetCount = records.length;
-  const commercialCleared =
-    uniqueAssetCount > 0 && records.every((record) => record.licenseTier === "paid-api-commercial");
-
+  const uncataloguedCount = uniqueIds.length - uniqueAssetCount;
+  const unmatchedKo = uncataloguedCount > 0 ? ` · 카탈로그에 없는 항목 ${uncataloguedCount}종` : "";
+  const unmatchedEn = uncataloguedCount > 0 ? ` · ${uncataloguedCount} not in catalog` : "";
   return Object.freeze({
     uniqueAssetCount,
-    commercialCleared,
+    uncataloguedCount,
     records: Object.freeze(records),
-    summaryKo:
-      uniqueAssetCount === 0
-        ? "출고 권리 명세(Rights BOM) 대기 중"
-        : `상업 연재 권리 검증 완료 · 고유 ${uniqueAssetCount}종 SHA-256 출처 기록됨`,
-    summaryEn:
-      uniqueAssetCount === 0
-        ? "Rights BOM idle"
-        : `Commercial rights cleared · ${uniqueAssetCount} SHA-256 provenance records`,
+    summaryKo: `카탈로그 출처 기록 ${uniqueAssetCount}종${unmatchedKo} · 이번 패널 배치 기록만 표시`,
+    summaryEn: `${uniqueAssetCount} catalog source records${unmatchedEn} · this panel's placement history only`,
   });
 }

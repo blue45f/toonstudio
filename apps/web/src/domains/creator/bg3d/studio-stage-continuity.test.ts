@@ -28,7 +28,7 @@ describe("suggested balloon reading order", () => {
   it("builds deduplicated Rights BOM provenance records for verified MCP stage assets", () => {
     const empty = buildStudioStageMcpRightsBomManifest([]);
     expect(empty.uniqueAssetCount).toBe(0);
-    expect(empty.commercialCleared).toBe(false);
+    expect(empty.uncataloguedCount).toBe(0);
 
     const manifest = buildStudioStageMcpRightsBomManifest([
       "tripo-stage-convenience-store",
@@ -37,9 +37,11 @@ describe("suggested balloon reading order", () => {
       "unknown-asset-id",
     ]);
     expect(manifest.uniqueAssetCount).toBe(2);
-    expect(manifest.commercialCleared).toBe(true);
+    expect(manifest.uncataloguedCount).toBe(1);
     expect(manifest.records).toHaveLength(2);
     expect(manifest.records[0]?.sha256Short).toHaveLength(12);
-    expect(manifest.summaryKo).toContain("고유 2종 SHA-256");
+    expect(manifest.summaryKo).toContain("카탈로그에 없는 항목 1종");
+    expect(manifest.summaryEn).not.toMatch(/rights cleared/i);
+    expect(manifest.records[0]?.sourceTaskId).toBeNull();
   });
 });
