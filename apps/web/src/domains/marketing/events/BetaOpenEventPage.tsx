@@ -5,16 +5,23 @@ import {
   BadgeCheck,
   Brush,
   CalendarClock,
+  Check,
+  Download,
   Gift,
   Infinity as InfinityIcon,
+  Link2,
   Compass,
   UserPlus,
 } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useLocation, useSearchParams } from "react-router-dom";
 
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import Link from "@/shared/navigation/router-link";
 import { Container } from "@/shared/components/container";
+import { normalizeLocaleCode, useI18n } from "@/shared/lib/i18n";
+import { cn } from "@/shared/lib/utils";
 import {
   useDocumentTitle,
   useJsonLd,
@@ -22,6 +29,13 @@ import {
   usePageSocialMeta,
 } from "@/shared/seo/use-document-title";
 
+import {
+  buildBetaOpenEventCsv,
+  downloadBetaOpenEventCsv,
+  filterBetaOpenBenefits,
+  parseBetaBenefitFilterParam,
+  type BetaBenefitFilterId,
+} from "./beta-open-event-csv";
 import { BETA_OPEN_EVENT } from "./event-catalog";
 import { useMarketingEventText } from "./marketing-event-copy";
 import "./beta-open-event.css";
@@ -30,6 +44,12 @@ const BENEFIT_ICONS = [InfinityIcon, UserPlus, Brush] as const;
 
 export function BetaOpenEventPage() {
   const text = useMarketingEventText();
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const benefitFilter = parseBetaBenefitFilterParam(searchParams.get("benefit"));
+  const [copiedLink, setCopiedLink] = useState(false);
+  const lang = useI18n((state) => state.lang);
+  const isKo = normalizeLocaleCode(lang) === "ko";
   const { status, ready } = useSession();
   const authenticated = status === "authenticated";
   const signupMonths = BETA_OPEN_EVENT.signupFreeMonths;
@@ -38,6 +58,10 @@ export function BetaOpenEventPage() {
   const publicDays = BETA_OPEN_EVENT.minimumPublicDays;
   const pageTitle = text({ ko: "베타 오픈 · 최대 1년 무료", en: "Beta Open · Up to 1 year free" });
   const description = text(BETA_OPEN_EVENT.summary);
+  const visibleBenefits = useMemo(
+    () => filterBetaOpenBenefits(BETA_OPEN_EVENT.benefits, benefitFilter),
+    [benefitFilter],
+  );
 
   useDocumentTitle(pageTitle);
   useMetaDescription(description);
@@ -75,6 +99,39 @@ export function BetaOpenEventPage() {
     });
   };
 
+  const benefitFilterOptions: readonly { id: BetaBenefitFilterId; label: string }[] = [
+    { id: "all", label: text({ ko: "전체 혜택", en: "All benefits" }) },
+    { id: "beta-unlimited", label: text({ ko: "베타 무료", en: "Beta free" }) },
+    { id: "signup-six-months", label: text({ ko: "가입 6개월", en: "Signup 6M" }) },
+    { id: "creator-one-year", label: text({ ko: "공개 창작 1년", en: "Creator 1Y" }) },
+  ];
+
+  function handleSelectBenefitFilter(nextFilter: BetaBenefitFilterId) {
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous);
+      if (nextFilter === "all") next.delete("benefit");
+      else next.set("benefit", nextFilter);
+      return next;
+    }, { replace: true });
+  }
+
+  async function handleCopyCampaignLink() {
+    try {
+      await navigator.clipboard?.writeText(
+        `${window.location.origin}${location.pathname}${location.search}${location.hash}`,
+      );
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 1800);
+    } catch {
+      setCopiedLink(false);
+    }
+  }
+
+  function handleExportCampaignCsv() {
+    const csv = buildBetaOpenEventCsv(BETA_OPEN_EVENT, visibleBenefits, isKo);
+    downloadBetaOpenEventCsv("toonstudio-beta-open-benefits.csv", csv);
+  }
+
   return (
     // 캠페인 예외: Beta Open 2026 이벤트 랜딩은 의도적 다크 시네마틱 디자인.
     // 일반 페이지와 달리 라이트모드에서도 다크 유지. QA M5 승인.
@@ -82,11 +139,33 @@ export function BetaOpenEventPage() {
     <div className="campaign-beta-open relative min-h-screen overflow-hidden">
       <div aria-hidden className="campaign-beta-open__glow pointer-events-none absolute inset-0" />
       <Container size="wide" className="relative pb-20 pt-6 sm:pb-28">
-        <nav className="flex items-center justify-between gap-3" aria-label={text({ ko: "이벤트 탐색", en: "Event navigation" })}>
+        <nav className="flex flex-wrap items-center justify-between gap-3" aria-label={text({ ko: "이벤트 탐색", en: "Event navigation" })}>
           <Link href="/events" className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-bold text-on-scrim/85 hover:bg-on-scrim/10 hover:text-on-scrim">
             <ArrowLeft size={16} aria-hidden />{text({ ko: "전체 이벤트", en: "All events" })}
           </Link>
-          <span className="rounded-full border border-on-scrim/20 bg-on-scrim/10 px-3 py-1.5 text-xs font-bold tracking-wide text-on-scrim/90">BETA OPEN 2026</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="beta-open-copy-link"
+              onClick={() => void handleCopyCampaignLink()}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-on-scrim/20 bg-on-scrim/10 px-3 text-xs font-bold text-on-scrim/90 hover:bg-on-scrim/15"
+            >
+              {copiedLink ? <Check size={14} aria-hidden /> : <Link2 size={14} aria-hidden />}
+              {copiedLink
+                ? text({ ko: "링크 복사됨", en: "Link copied" })
+                : text({ ko: "캠페인 링크 복사", en: "Copy link" })}
+            </button>
+            <button
+              type="button"
+              data-testid="beta-open-export-csv"
+              onClick={handleExportCampaignCsv}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-on-scrim/20 bg-on-scrim/10 px-3 text-xs font-bold text-on-scrim/90 hover:bg-on-scrim/15"
+            >
+              <Download size={14} aria-hidden />
+              {text({ ko: "혜택 안내 CSV", en: "Export benefits CSV" })}
+            </button>
+            <span className="rounded-full border border-on-scrim/20 bg-on-scrim/10 px-3 py-1.5 text-xs font-bold tracking-wide text-on-scrim/90">BETA OPEN 2026</span>
+          </div>
         </nav>
 
         <section className="grid min-h-[72vh] items-center gap-12 py-12 lg:grid-cols-[1.15fr_0.85fr] lg:py-20">
@@ -173,15 +252,45 @@ export function BetaOpenEventPage() {
         </section>
 
         <section id="benefits" aria-labelledby="benefits-title" className="scroll-mt-28 border-t border-on-scrim/15 py-16 sm:py-20">
-          <div className="max-w-3xl">
-            <p className="text-xs font-bold tracking-wide text-on-scrim/80">{text({ ko: "초기 창작자 혜택", en: "FOUNDING CREATOR BENEFITS" })}</p>
-            <h2 id="benefits-title" className="mt-3 font-display text-3xl font-bold tracking-[-0.035em] text-on-scrim sm:text-5xl">
-              {text({ ko: "베타에 먼저 온 사람에게 더 오래.", en: "More time for the creators who arrive first." })}
-            </h2>
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="max-w-3xl">
+              <p className="text-xs font-bold tracking-wide text-on-scrim/80">{text({ ko: "초기 창작자 혜택", en: "FOUNDING CREATOR BENEFITS" })}</p>
+              <h2 id="benefits-title" className="mt-3 font-display text-3xl font-bold tracking-[-0.035em] text-on-scrim sm:text-5xl">
+                {text({ ko: "베타에 먼저 온 사람에게 더 오래.", en: "More time for the creators who arrive first." })}
+              </h2>
+            </div>
+            <div
+              role="group"
+              aria-label={text({ ko: "혜택 구분 필터", en: "Benefit category filter" })}
+              data-testid="beta-open-benefit-filter-bar"
+              className="flex flex-wrap items-center gap-2"
+            >
+              {benefitFilterOptions.map((option) => {
+                const active = benefitFilter === option.id;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    aria-pressed={active}
+                    data-testid={`beta-open-benefit-${option.id}`}
+                    onClick={() => handleSelectBenefitFilter(option.id)}
+                    className={cn(
+                      "inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border px-3.5 text-xs font-bold transition-colors",
+                      active
+                        ? "border-on-scrim bg-on-scrim text-scrim"
+                        : "border-on-scrim/20 bg-on-scrim/10 text-on-scrim/90 hover:bg-on-scrim/15",
+                    )}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
           <div className="mt-9 grid gap-4 lg:grid-cols-3">
-            {BETA_OPEN_EVENT.benefits.map((benefit, index) => {
-              const Icon = BENEFIT_ICONS[index] ?? BadgeCheck;
+            {visibleBenefits.map((benefit) => {
+              const originalIndex = BETA_OPEN_EVENT.benefits.findIndex((b) => b.id === benefit.id);
+              const Icon = BENEFIT_ICONS[originalIndex] ?? BadgeCheck;
               return (
                 <article key={benefit.id} className="rounded-[2rem] border border-on-scrim/15 bg-on-scrim/[0.07] p-6 sm:p-7">
                   <span className="grid size-11 place-items-center rounded-2xl bg-on-scrim/12 text-on-scrim"><Icon size={20} aria-hidden /></span>

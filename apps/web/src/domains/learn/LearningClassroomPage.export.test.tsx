@@ -25,7 +25,7 @@ describe("LearningClassroomPage assignment filter & curriculum CSV", () => {
     expect(escapeClassroomCsvCell("=WEEK()")).toBe("'=WEEK()");
 
     const plan = {
-      ...createClassroomPlan("starter-semester"),
+      ...createClassroomPlan("webtoon-foundation"),
       name: "+봄학기 실습반",
     };
     const csv = buildClassroomPlanCsv(plan);
