@@ -1,6 +1,7 @@
 import {
   Bookmark,
   Check,
+  Download,
   ExternalLink,
   Flag,
   Link2,
@@ -8,14 +9,20 @@ import {
   Search,
   Share2,
 } from "lucide-react";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 
 import {
   PROMOTION_KINDS,
   PROMOTION_STAGES,
   safePromotionUrl,
 } from "../../../../../packages/core/src/promotion";
+import {
+  buildPromotionPostSummaryCsv,
+  downloadPromotionPostCsv,
+  filterPromotionComments,
+  parsePromotionCommentQueryParam,
+} from "./promotion-post-csv";
 import { PromotionVideo } from "./PromotionVideo";
 import "./promotion-community.css";
 
@@ -86,7 +93,10 @@ export function PromotionPostPage() {
 function PromotionPost({ id, userId }: { id: string; userId: string | null }) {
   const bt = useBilingual(SCOPE);
   const language = useI18n((state) => state.lang);
-  const dateLocale = normalizeLocaleCode(language) === "ko" ? "ko-KR" : "en-US";
+  const isKo = normalizeLocaleCode(language) === "ko";
+  const dateLocale = isKo ? "ko-KR" : "en-US";
+  const [searchParams, setSearchParams] = useSearchParams();
+  const commentQuery = parsePromotionCommentQueryParam(searchParams.get("commentQuery"));
   const [data, setData] = useState<PromotionDetail | null>(null);
   const [comments, setComments] = useState<PromotionComment[]>([]);
   const [error, setError] = useState("");
@@ -191,6 +201,21 @@ function PromotionPost({ id, userId }: { id: string; userId: string | null }) {
     }
   }
 
+  const visibleComments = useMemo(
+    () => (commentQuery ? filterPromotionComments(comments, commentQuery) : comments),
+    [commentQuery, comments],
+  );
+
+  function setCommentQueryParam(nextValue: string) {
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous);
+      const trimmed = nextValue.trim();
+      if (trimmed) next.set("commentQuery", trimmed);
+      else next.delete("commentQuery");
+      return next;
+    }, { replace: true });
+  }
+
   async function handleCopySpotlightLink() {
     if (!shareable) return;
     try {
@@ -200,6 +225,12 @@ function PromotionPost({ id, userId }: { id: string; userId: string | null }) {
     } catch {
       setLinkCopied(false);
     }
+  }
+
+  function handleExportSummaryCsv() {
+    if (!post || !shareable) return;
+    const csv = buildPromotionPostSummaryCsv(post, visibleComments, isKo);
+    downloadPromotionPostCsv(`promotion-spotlight-${post.id}.csv`, csv);
   }
 
   const readingUrl = post ? safePromotionUrl(post.readingUrl) : null;
@@ -355,6 +386,15 @@ function PromotionPost({ id, userId }: { id: string; userId: string | null }) {
                     {linkCopied ? <Check size={16} aria-hidden /> : <Link2 size={16} aria-hidden />}
                     {linkCopied ? bt("링크 복사됨", "Link copied") : bt("링크 복사", "Copy link")}
                   </button>
+                  <button
+                    className="pc-button inline-flex min-h-11 items-center gap-1.5"
+                    type="button"
+                    data-testid="promotion-post-export-csv"
+                    onClick={handleExportSummaryCsv}
+                  >
+                    <Download size={16} aria-hidden />
+                    {bt("소개 요약 CSV", "Export summary CSV")}
+                  </button>
                   <Suspense fallback={null}>
                     <ShareDialog
                       payload={{
@@ -418,26 +458,51 @@ function PromotionPost({ id, userId }: { id: string; userId: string | null }) {
           </article>
 
           <section aria-label={bt("응원·피드백 댓글", "Cheers and feedback comments")}>
-          <ThreadedCommentSection
-            comments={comments}
-            setComments={setComments}
-            viewerId={userId}
-            canModerate={data.canModerate}
-            disabled={post.hidden || post.archived}
-            allowDeleteWhenDisabled
-            maxLength={1000}
-            maxDepth={4}
-            title={bt("응원·피드백", "Cheers · feedback")}
-            description={bt("작품 피드백과 따뜻한 응원을 구체적으로 나누고, 댓글에도 답해 보세요.", "Share specific feedback and warm support, and reply to comments.")}
-            placeholder={bt("좋았던 장면이나 궁금한 이야기를 나눠 주세요.", "Tell us about a favorite scene or something you're curious about.")}
-            draftStorageKey={`promotion-comment-drafts:${id}:${userId ?? "guest"}`}
-            className="pc-comments"
-            authorHref={(comment) => `/u/${encodeURIComponent(comment.author.id)}`}
-            onCreate={(text, parentId) => promotionClient.comment(id, text, parentId)}
-            onUpdate={(commentId, text) => promotionClient.updateComment(id, commentId, text)}
-            onDelete={(commentId) => promotionClient.deleteComment(id, commentId)}
-            onToggleLike={(commentId) => promotionClient.toggleCommentLike(id, commentId)}
-          />
+            {comments.length > 0 || commentQuery ? (
+              <div className="mb-3 flex flex-wrap items-center gap-2">
+                <label className="sr-only" htmlFor="promotion-comment-query">
+                  {bt("댓글 내용·작성자 검색", "Filter comments by text or author")}
+                </label>
+                <input
+                  id="promotion-comment-query"
+                  type="search"
+                  data-testid="promotion-comment-query-input"
+                  value={commentQuery}
+                  onChange={(event) => setCommentQueryParam(event.target.value)}
+                  placeholder={bt("댓글 내용·작성자 필터", "Filter comments or authors")}
+                  className="min-h-11 flex-1 rounded-xl border border-line bg-card px-3.5 text-sm text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                />
+                {commentQuery ? (
+                  <button
+                    type="button"
+                    onClick={() => setCommentQueryParam("")}
+                    className="pc-button min-h-11"
+                  >
+                    {bt("필터 해제", "Clear filter")}
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+            <ThreadedCommentSection
+              comments={visibleComments}
+              setComments={setComments}
+              viewerId={userId}
+              canModerate={data.canModerate}
+              disabled={post.hidden || post.archived}
+              allowDeleteWhenDisabled
+              maxLength={1000}
+              maxDepth={4}
+              title={bt("응원·피드백", "Cheers · feedback")}
+              description={bt("작품 피드백과 따뜻한 응원을 구체적으로 나누고, 댓글에도 답해 보세요.", "Share specific feedback and warm support, and reply to comments.")}
+              placeholder={bt("좋았던 장면이나 궁금한 이야기를 나눠 주세요.", "Tell us about a favorite scene or something you're curious about.")}
+              draftStorageKey={`promotion-comment-drafts:${id}:${userId ?? "guest"}`}
+              className="pc-comments"
+              authorHref={(comment) => `/u/${encodeURIComponent(comment.author.id)}`}
+              onCreate={(text, parentId) => promotionClient.comment(id, text, parentId)}
+              onUpdate={(commentId, text) => promotionClient.updateComment(id, commentId, text)}
+              onDelete={(commentId) => promotionClient.deleteComment(id, commentId)}
+              onToggleLike={(commentId) => promotionClient.toggleCommentLike(id, commentId)}
+            />
           </section>
 
           {userId ? (

@@ -1,6 +1,6 @@
-import { ArrowLeft, SearchX } from "lucide-react";
-import { lazy, Suspense } from "react";
-import { useParams } from "react-router-dom";
+import { ArrowLeft, Check, Copy, Download, SearchX } from "lucide-react";
+import { lazy, Suspense, useState } from "react";
+import { useLocation, useParams, useSearchParams } from "react-router-dom";
 
 import { MarketNavHeader } from "../components/MarketNavHeader";
 import { MarketProductionFitWorkbench } from "../components/MarketProductionFitWorkbench";
@@ -9,12 +9,20 @@ import { MarketSceneCompletionJourney } from "../components/MarketSceneCompletio
 import { useMarketResourceDetail } from "../hooks/use-market-resource-detail";
 import { useMarketResources } from "../hooks/use-market-resources";
 import { marketResourceJsonLd } from "../models/market-jsonld";
+import {
+  buildMarketResourceDetailCsv,
+  downloadMarketResourceDetailCsv,
+  parseMarketDetailFocusParam,
+  type MarketDetailFocusTab,
+} from "./market-resource-detail-csv";
 
 import { Container } from "@/shared/components/section";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { ErrorState } from "@/shared/components/feedback/error-state";
 import { FriendlyQuickGuide } from "@/shared/components/purpose-experience-stage";
+import { normalizeLocaleCode, useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 import {
   useDocumentTitle,
@@ -29,6 +37,12 @@ const Market3dTurntablePreviewCard = lazy(
 
 export function MarketResourceDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const focusTab = parseMarketDetailFocusParam(searchParams.get("focus"));
+  const [copiedLink, setCopiedLink] = useState(false);
+  const lang = useI18n((state) => state.lang);
+  const isKo = normalizeLocaleCode(lang) === "ko";
   const t = useBilingual("MarketResourceDetailPage");
   const { record, loading, notFound, error, staleSavedAt, reload } = useMarketResourceDetail(id);
   const metaTitle = record?.name ?? (notFound ? t("리소스를 찾을 수 없어요", "Resource not found") : t("리소스 마켓", "Resource Market"));
@@ -66,6 +80,45 @@ export function MarketResourceDetailPage() {
         record.compatibility?.engines?.includes("three") ||
         record.compatibility?.engines?.includes("webgpu")),
   );
+
+  const focusOptions: readonly { id: MarketDetailFocusTab; label: string }[] = [
+    { id: "all", label: t("전체 보기", "All sections") },
+    { id: "fit", label: t("적합성 점검", "Production fit") },
+    { id: "detail", label: t("상세 사양", "Specifications") },
+    { id: "journey", label: t("장면 완성 여정", "Scene journey") },
+  ];
+
+  function handleSelectFocus(nextFocus: MarketDetailFocusTab) {
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous);
+      if (nextFocus === "all") next.delete("focus");
+      else next.set("focus", nextFocus);
+      return next;
+    }, { replace: true });
+  }
+
+  async function handleCopyDetailLink() {
+    try {
+      await navigator.clipboard?.writeText(
+        `${window.location.origin}${location.pathname}${location.search}${location.hash}`,
+      );
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 1800);
+    } catch {
+      setCopiedLink(false);
+    }
+  }
+
+  function handleExportDetailCsv() {
+    if (!record) return;
+    const csv = buildMarketResourceDetailCsv(
+      record,
+      relatedItems.length,
+      publisherItems.length,
+      isKo,
+    );
+    downloadMarketResourceDetailCsv(`market-resource-${record.id}.csv`, csv);
+  }
 
   return (
     <Container size="wide" className="py-7 sm:py-10">
@@ -154,6 +207,61 @@ export function MarketResourceDetailPage() {
               </Link>
             </div>
           </div>
+
+          <div
+            data-testid="market-detail-focus-bar"
+            role="group"
+            aria-label={t("상세 섹션 보기 및 사양 공유", "Detail section focus and spec export")}
+            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-card px-3.5 py-2.5"
+          >
+            <div className="flex flex-wrap items-center gap-1.5">
+              {focusOptions.map((option) => {
+                const active = focusTab === option.id;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    aria-pressed={active}
+                    data-testid={`market-detail-focus-${option.id}`}
+                    onClick={() => handleSelectFocus(option.id)}
+                    className={cn(
+                      "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70",
+                      active
+                        ? "border-accent bg-accent text-on-accent"
+                        : "border-line bg-panel text-fg-2 hover:border-line-strong hover:text-fg",
+                    )}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                data-testid="market-detail-copy-link"
+                onClick={() => void handleCopyDetailLink()}
+                className="inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg-2 transition-colors hover:border-line-strong hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+              >
+                {copiedLink ? (
+                  <Check className="size-3.5 text-good" aria-hidden="true" />
+                ) : (
+                  <Copy className="size-3.5" aria-hidden="true" />
+                )}
+                {copiedLink ? t("주소 복사됨", "Link copied") : t("리소스 주소 복사", "Copy resource link")}
+              </button>
+              <button
+                type="button"
+                data-testid="market-detail-export-csv"
+                onClick={handleExportDetailCsv}
+                className="inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg-2 transition-colors hover:border-line-strong hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+              >
+                <Download className="size-3.5" aria-hidden="true" />
+                {t("사양 요약 CSV", "Export spec CSV")}
+              </button>
+            </div>
+          </div>
+
           <FriendlyQuickGuide
             title={t("이 리소스를 쓰기 전에 3가지만 확인하세요", "Check these 3 things before using this resource")}
             description={t("좋아 보이는 리소스라도 프로젝트 조건과 사용권이 맞아야 안전하게 사용할 수 있어요.", "Even a great-looking resource is only safe to use when it fits your project conditions and license.")}
@@ -177,15 +285,21 @@ export function MarketResourceDetailPage() {
               <Market3dTurntablePreviewCard record={record} />
             </Suspense>
           ) : null}
-          <MarketProductionFitWorkbench record={record} />
-          <MarketResourceDetailArticle
-            record={record}
-            relatedItems={relatedItems}
-            publisherItems={publisherItems}
-            staleSavedAt={staleSavedAt}
-            onRetry={reload}
-          />
-          <MarketSceneCompletionJourney record={record} />
+          {focusTab === "all" || focusTab === "fit" ? (
+            <MarketProductionFitWorkbench record={record} />
+          ) : null}
+          {focusTab === "all" || focusTab === "detail" ? (
+            <MarketResourceDetailArticle
+              record={record}
+              relatedItems={relatedItems}
+              publisherItems={publisherItems}
+              staleSavedAt={staleSavedAt}
+              onRetry={reload}
+            />
+          ) : null}
+          {focusTab === "all" || focusTab === "journey" ? (
+            <MarketSceneCompletionJourney record={record} />
+          ) : null}
         </div>
       )}
     </Container>
