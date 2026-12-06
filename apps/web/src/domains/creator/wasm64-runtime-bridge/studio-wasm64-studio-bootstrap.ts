@@ -48,7 +48,24 @@ type RawFn = (...args: (number | bigint)[]) => number;
 let bootstrappedSuiteRef: StudioWasm64ExtendedSuiteRuntime | null = null;
 let ownedBrushAccel: StudioBrushWasm64Accelerator | null = null;
 let ownedNaturalMedia: StudioBrushNaturalMediaWasm64 | null = null;
+let ownedCumulativeBake: { dispose?: () => void } | null = null;
 let inflightBootstrapPromise: Promise<StudioWasm64BootstrapResult> | null = null;
+
+async function ensureCumulativeBakeWarmed(): Promise<void> {
+  if (ownedCumulativeBake) return;
+  try {
+    const mod = await import("../render/studio-cumulative-layer-bake-bridge");
+    const bridge = new mod.StudioCumulativeLayerBakeBridge();
+    await bridge.preload();
+    ownedCumulativeBake = bridge;
+  } catch {
+    // 타일 베이커 지연 프리로딩 실패 시에도 기본 드로잉/WASM 부트스트랩을 차단하지 않는다.
+  }
+}
+
+export function getStudioCumulativeLayerBakeBridge(): { dispose?: () => void } | null {
+  return ownedCumulativeBake;
+}
 
 function createNaturalMediaAdapterFromSuite(
   suite: StudioWasm64ExtendedSuiteRuntime,
@@ -241,7 +258,10 @@ export async function ensureStudioWasm64SuiteBootstrapped(
     }
     if (inflightBootstrapPromise) return inflightBootstrapPromise;
   }
-  const task = warmStudioWasmDrawingToolsRuntime(options)
+  const task = Promise.all([
+    warmStudioWasmDrawingToolsRuntime(options),
+    ensureCumulativeBakeWarmed(),
+  ])
     .then(() => {
       const suite = getLoadedStudioWasmSuiteRuntime();
       if (suite) adaptAndRegisterSingleSuiteInstance(suite);
@@ -269,6 +289,8 @@ export function resetStudioWasm64SuiteBootstrapForTests(): void {
   ownedBrushAccel = null;
   ownedNaturalMedia?.dispose?.();
   ownedNaturalMedia = null;
+  ownedCumulativeBake?.dispose?.();
+  ownedCumulativeBake = null;
   registerStudioBrushWasm64Accelerator(null);
   registerStudioBrushNaturalMediaWasm64(null);
   bootstrappedSuiteRef = null;

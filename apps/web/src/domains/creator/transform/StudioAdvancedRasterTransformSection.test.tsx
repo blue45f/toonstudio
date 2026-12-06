@@ -171,4 +171,35 @@ describe("StudioAdvancedRasterTransformSection", () => {
     }
     await waitFor(() => expect(runnerMod.runStudioRasterDataUrlProcessor).toHaveBeenCalled());
   });
+
+  it("회전 방향 정렬(OBB) 버튼을 누르면 동적 OBB 엔진으로 이미지를 정렬 커밋한다", async () => {
+    const onCommitImageSrc = vi.fn();
+    vi.spyOn(runnerMod, "runStudioRasterDataUrlProcessor").mockImplementation(
+      async (_src, processor) => {
+        const buf = new Uint8ClampedArray(12 * 12 * 4);
+        for (let y = 3; y < 9; y += 1) {
+          for (let x = 2; x < 10; x += 1) {
+            const idx = (y * 12 + x) * 4;
+            buf[idx] = 40;
+            buf[idx + 3] = 255;
+          }
+        }
+        const out = processor(buf, 12, 12);
+        return `data:image/png;base64,OBB_${out.width}x${out.height}`;
+      },
+    );
+    const { container } = render(
+      <StudioAdvancedRasterTransformSection
+        imageWidth={120}
+        imageHeight={90}
+        imageSrc="data:image/png;base64,SRC"
+        onCommitImageSrc={onCommitImageSrc}
+      />,
+    );
+    openAllDisclosures(container);
+    fireEvent.click(screen.getByRole("button", { name: "회전 방향 정렬" }));
+    await waitFor(() =>
+      expect(onCommitImageSrc).toHaveBeenCalledWith("data:image/png;base64,OBB_12x12"),
+    );
+  });
 });
