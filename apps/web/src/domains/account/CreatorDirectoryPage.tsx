@@ -30,6 +30,7 @@ import { SectionArt } from "@/shared/components/section-art";
 import { ErrorState } from "@/shared/components/feedback/error-state";
 import { Container } from "@/shared/components/section";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
+import { copyText } from "@/shared/lib/copy-text";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { genreBorder, genreTextColor, genreTint, spectrumGradient } from "@/shared/lib/genre-color";
 import { cn } from "@/shared/lib/utils";
@@ -259,6 +260,7 @@ export function CreatorDirectoryPage() {
   const [draft, setDraft] = useState<DirectoryFilters>(() => readDirectoryFiltersFromParams(searchParams));
   const [filters, setFilters] = useState<DirectoryFilters>(() => readDirectoryFiltersFromParams(searchParams));
   const [linkCopied, setLinkCopied] = useState(false);
+  const [linkCopyFailed, setLinkCopyFailed] = useState(false);
   // 검색어는 항상 보이고 상세 조건은 필요한 때 펼친다.
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [result, setResult] = useState<DirectoryQueryState>({ status: "loading" });
@@ -352,13 +354,10 @@ export function CreatorDirectoryPage() {
   };
 
   const copyDirectoryLink = async () => {
-    try {
-      await navigator.clipboard?.writeText(`${window.location.origin}${location.pathname}${location.search}`);
-      setLinkCopied(true);
-      window.setTimeout(() => setLinkCopied(false), 1800);
-    } catch {
-      setLinkCopied(false);
-    }
+    const copied = await copyText(`${window.location.origin}${location.pathname}${location.search}`);
+    setLinkCopied(copied);
+    setLinkCopyFailed(!copied);
+    if (copied) window.setTimeout(() => setLinkCopied(false), 1800);
   };
 
   const activeDraftCount = [draft.role, draft.specialty, draft.collaborationStatus].filter(Boolean).length;
@@ -482,6 +481,11 @@ export function CreatorDirectoryPage() {
                   {linkCopied ? <Check size={14} aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
                   {linkCopied ? t("조건 주소 복사됨", "Link copied") : t("현재 조건 링크 복사", "Copy directory link")}
                 </button>
+                {linkCopyFailed ? (
+                  <span role="alert" className="text-xs text-fg-2">
+                    {t("주소를 복사하지 못했어요. 브라우저 주소창에서 복사해 주세요.", "Could not copy the link. Copy it from your browser’s address bar.")}
+                  </span>
+                ) : null}
                 <button type="button" className={buttonClass({ variant: "quiet", className: "min-h-11" })} onClick={resetFilters}>
                   {t("검색 조건 초기화", "Clear filters")}
                 </button>

@@ -9,6 +9,7 @@ import { useLocation, useSearchParams } from "react-router-dom";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { Container } from "@/shared/components/section";
+import { copyText } from "@/shared/lib/copy-text";
 import { useI18n } from "@/shared/lib/i18n";
 import {
   CREATOR_ESSENTIALS,
@@ -77,24 +78,26 @@ export default function CreatorEssentialsPage() {
   };
 
   async function copyFilteredUrl() {
-    try {
-      await navigator.clipboard?.writeText(`${window.location.origin}${location.pathname}${location.search}`);
-      setLinkCopied(true);
+    const copied = await copyText(`${window.location.origin}${location.pathname}${location.search}`);
+    setLinkCopied(copied);
+    if (copied) {
+      setNotice("");
       window.setTimeout(() => setLinkCopied(false), 1800);
-    } catch {
-      setLinkCopied(false);
+    } else {
+      setNotice(bi("링크를 복사하지 못했어요. 브라우저 주소창에서 주소를 복사해 주세요.", "Could not copy the link. Copy it from your browser’s address bar."));
     }
   }
 
   async function copyCreditSnippet(asset: CreatorEssential) {
     const title = locale === "ko" ? asset.label.ko : asset.label.en;
     const credit = `ToonStudio Creator Essentials — ${title} (${essentialsFormat(asset)}, CC0 1.0)`;
-    try {
-      await navigator.clipboard?.writeText(credit);
-      setCopiedCreditId(asset.id);
+    const copied = await copyText(credit);
+    setCopiedCreditId(copied ? asset.id : null);
+    if (copied) {
+      setNotice("");
       window.setTimeout(() => setCopiedCreditId((prev) => (prev === asset.id ? null : prev)), 1800);
-    } catch {
-      setCopiedCreditId(null);
+    } else {
+      setNotice(`${bi("출처를 복사하지 못했어요. 아래 문구를 직접 복사해 주세요.", "Could not copy the credit. Select and copy the text manually.")} ${credit}`);
     }
   }
 

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { copyText } from "@/shared/lib/copy-text";
 import { creatorSub2StatusText } from "../status-i18n/studio-creator-sub2-status-i18n-r3c13b";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { Container } from "@/shared/components/section";
@@ -121,13 +122,17 @@ export function CreatorEcosystemViewerPage() {
         : loaded.kind === "review"
           ? `[Review Outline] ${loaded.value.title} (${loaded.value.pages.length} sections / ${loaded.value.questions.length} questions)`
           : `[Process Package] ${loaded.value.title} (${loaded.value.checkpoints.length} checkpoints · ${loaded.value.credit})`;
-    try {
-      await navigator.clipboard?.writeText(summaryText);
-      setSummaryCopied(true);
-      window.setTimeout(() => setSummaryCopied(false), 1800);
-    } catch {
-      setSummaryCopied(false);
-    }
+    const copied = await copyText(summaryText);
+    setSummaryCopied(copied);
+    setNotice(
+      copied
+        ? ""
+        : bt(
+            "요약을 복사하지 못했어요. 브라우저의 클립보드 권한을 확인해 주세요.",
+            "Could not copy the summary. Check your browser’s clipboard permissions.",
+          ),
+    );
+    if (copied) window.setTimeout(() => setSummaryCopied(false), 1800);
   };
 
   const exportFeedback = () => {

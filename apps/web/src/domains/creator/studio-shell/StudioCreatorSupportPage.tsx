@@ -22,6 +22,7 @@ import { SectionArt } from "@/shared/components/section-art";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { copyText } from "@/shared/lib/copy-text";
 
 export type SupportCategory =
   | "story"
@@ -63,6 +64,7 @@ export function StudioCreatorSupportPage() {
   const [saved, setSaved] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const [markdownCopied, setMarkdownCopied] = useState(false);
+  const [markdownCopyFailed, setMarkdownCopyFailed] = useState(false);
   const brief = useRef<HTMLDetailsElement>(null), video = useRef<HTMLDetailsElement>(null);
 
   useEffect(() => {
@@ -97,6 +99,7 @@ export function StudioCreatorSupportPage() {
     setSaved(false);
     setSaveFailed(false);
     setMarkdownCopied(false);
+    setMarkdownCopyFailed(false);
   };
 
   const categoryTemplates: Record<SupportCategory, string> = {
@@ -145,13 +148,10 @@ export function StudioCreatorSupportPage() {
       "",
       summary.trim(),
     ];
-    try {
-      await navigator.clipboard?.writeText(lines.join("\n"));
-      setMarkdownCopied(true);
-      window.setTimeout(() => setMarkdownCopied(false), 1800);
-    } catch {
-      setMarkdownCopied(false);
-    }
+    const copied = await copyText(lines.join("\n"));
+    setMarkdownCopied(copied);
+    setMarkdownCopyFailed(!copied);
+    if (copied) window.setTimeout(() => setMarkdownCopied(false), 1800);
   };
 
   const clearStoredDraft = () => {
@@ -326,6 +326,11 @@ export function StudioCreatorSupportPage() {
                 {bt("작성 내용·초안 비우기", "Clear local draft")}
               </button>
             )}
+            {markdownCopyFailed ? (
+              <span role="alert" className="text-xs font-bold text-warning">
+                {bt("복사하지 못했어요. 요청 브리프를 JSON 파일로 내보낼 수 있어요.", "Could not copy. You can export the request as a JSON file instead.")}
+              </span>
+            ) : null}
             {saved ? <span role="status" className="text-xs font-bold text-success">{bt("브라우저에 초안을 저장했어요.", "Draft saved in this browser.")}</span> : null}
             {saveFailed ? <span role="alert" className="text-xs font-bold text-warning">{bt("브라우저에 초안을 저장하지 못했어요. 내보낸 파일을 보관해 주세요.", "Could not save the browser draft. Keep the exported file.")}</span> : null}
           </div>

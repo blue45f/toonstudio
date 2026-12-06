@@ -24,7 +24,11 @@ beforeEach(() => {
   useI18n.getState().setLang("ko");
 });
 
+const savedClipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+
 afterEach(() => {
+  if (savedClipboard) Object.defineProperty(navigator, "clipboard", savedClipboard);
+  else Reflect.deleteProperty(navigator, "clipboard");
   cleanup();
   vi.restoreAllMocks();
 });
@@ -55,8 +59,13 @@ describe("CreatorEssentialsPage 2D/3D dimension pills, filtered link & CC0 credi
     fireEvent.click(screen.getByTestId("essentials-dim-2d"));
     expect(screen.getAllByRole("article")).toHaveLength(expected2dCount);
 
+    Object.assign(navigator, { clipboard: undefined });
+    fireEvent.click(screen.getByTestId("essentials-copy-link"));
+    await screen.findByText(/링크를 복사하지 못했어요\./u);
+    Object.assign(navigator, { clipboard: { writeText } });
     fireEvent.click(screen.getByTestId("essentials-copy-link"));
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByText(/링크를 복사하지 못했어요\./u)).toBeNull());
     expect(String(writeText.mock.calls[0]?.[0])).toContain("dim=2d");
 
     const first2d = CREATOR_ESSENTIALS.find((item) => !item.kind.endsWith("3d"));
@@ -65,6 +74,11 @@ describe("CreatorEssentialsPage 2D/3D dimension pills, filtered link & CC0 credi
       fireEvent.click(screen.getByTestId(`essentials-copy-credit-${first2d.id}`));
       await waitFor(() => expect(writeText).toHaveBeenCalledTimes(2));
       expect(String(writeText.mock.calls[1]?.[0])).toContain("CC0 1.0");
+      const reject = vi.fn().mockRejectedValue(new Error("NotAllowedError"));
+      Object.assign(navigator, { clipboard: { writeText: reject } });
+      fireEvent.click(screen.getByTestId(`essentials-copy-credit-${first2d.id}`));
+      expect((await screen.findByText(/출처를 복사하지 못했어요/u)).textContent).toContain("CC0 1.0");
+      expect(reject).toHaveBeenCalledOnce();
     }
 
     fireEvent.click(screen.getByRole("button", { name: "검색·필터 초기화" }));
