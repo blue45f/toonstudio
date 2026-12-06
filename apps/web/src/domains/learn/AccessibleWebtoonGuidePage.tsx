@@ -1,28 +1,19 @@
-/**
- * 접근성 있는 웹툰 만들기 (`/learn/accessibility`) — 키보드 작업, 말로 대사 입력, 보기 편한 화면,
- * 독자를 위한 대체 텍스트·읽기 순서, 캐릭터 토크 낭독을 한 쪽에 모은 학습 안내.
- *
- * 내용은 `accessible-webtoon-guide.ts`의 정적 데이터이고, 이 컴포넌트는 활성 로케일로 문구를 고르기만
- * 한다. 모든 기능에는 상태(지금 쓸 수 있어요 / 일부만 / 준비 중)를 아이콘과 글자로 함께 표시해,
- * 아직 화면에 연결되지 않은 기능을 현재 기능처럼 읽히지 않게 한다.
- *
- * 접근성: 제목 계층(h1→h2→h3), 목차 nav, 표 캡션·행 머리글, 키 조합은 `<kbd>`, 점검표 진행은
- * aria-live 상태, 새 창으로 열리는 외부 링크는 접근 가능한 이름에 "새 창"을 포함한다.
- */
-
 import {
   ArrowRight,
   CheckCircle2,
   Clock3,
+  Download,
   ExternalLink,
   Info,
+  Link2,
   RotateCcw,
   TriangleAlert,
 } from "lucide-react";
 import { Fragment, useId, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { copyText } from "@/shared/lib/copy-text";
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
@@ -40,6 +31,14 @@ import {
   type GuideSection,
   type GuideStatus,
 } from "./accessible-webtoon-guide";
+import {
+  buildAccessibleChecklistCsv,
+  downloadAccessibleChecklistCsv,
+  parseReadingAidParam,
+  parseVisionSimParam,
+  type ReadingAidId,
+  type VisionSimId,
+} from "./accessible-webtoon-guide-csv";
 
 const SCOPE = "learnAccessibilityGuide";
 
@@ -257,7 +256,17 @@ function LimitsSection() {
   );
 }
 
-function ChecklistSection() {
+function ChecklistSection({
+  visionSim,
+  readingAid,
+  onCopyGuideLink,
+  copiedGuideLink,
+}: {
+  readonly visionSim: VisionSimId;
+  readonly readingAid: ReadingAidId;
+  readonly onCopyGuideLink: () => void;
+  readonly copiedGuideLink: boolean;
+}) {
   const t = useBilingual(SCOPE);
   const [checked, setChecked] = useState<ReadonlySet<string>>(() => new Set());
   const total = GUIDE_CHECKLIST.length;
@@ -269,6 +278,11 @@ function ChecklistSection() {
       else next.add(id);
       return next;
     });
+  };
+
+  const handleExportChecklistCsv = () => {
+    const csv = buildAccessibleChecklistCsv(GUIDE_CHECKLIST, checked, visionSim, readingAid);
+    downloadAccessibleChecklistCsv("toonstudio-accessible-webtoon-checklist.csv", csv);
   };
 
   return (
@@ -319,6 +333,22 @@ function ChecklistSection() {
           <RotateCcw size={14} aria-hidden />
           {t("점검표 처음으로", "Clear the checklist")}
         </button>
+        <button
+          type="button"
+          onClick={onCopyGuideLink}
+          className={buttonClass({ variant: "outline", size: "sm", className: cn("min-h-11 h-auto py-2 gap-1.5", FOCUS_RING) })}
+        >
+          <Link2 size={14} aria-hidden />
+          {copiedGuideLink ? t("안내 링크 복사됨", "Copied guide link") : t("안내 링크 복사", "Copy guide link")}
+        </button>
+        <button
+          type="button"
+          onClick={handleExportChecklistCsv}
+          className={buttonClass({ variant: "outline", size: "sm", className: cn("min-h-11 h-auto py-2 gap-1.5", FOCUS_RING) })}
+        >
+          <Download size={14} aria-hidden />
+          {t("접근성 점검표 CSV", "Export checklist CSV")}
+        </button>
       </div>
     </section>
   );
@@ -357,9 +387,6 @@ function ReferencesSection() {
     </section>
   );
 }
-
-type VisionSimId = "wcag-aa-contrast-45" | "deuteranopia-safe" | "screenreader-alt-script";
-type ReadingAidId = "panel-order-aria-flow" | "sfx-caption-brackets" | "dyslexia-line-height";
 
 const VISION_SIM_OPTIONS: readonly {
   readonly id: VisionSimId;
@@ -428,8 +455,48 @@ export function AccessibleWebtoonGuidePage() {
   const pickLang = (ko: string, en: string) => (isKo ? ko : en);
   const titleId = useId();
   useDocumentTitle(t("접근성 있는 웹툰 만들기 · 툰스튜디오", "Making webtoons accessible · ToonStudio"));
-  const [visionSim, setVisionSim] = useState<VisionSimId>("wcag-aa-contrast-45");
-  const [readingAid, setReadingAid] = useState<ReadingAidId>("panel-order-aria-flow");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [visionSim, setVisionSim] = useState<VisionSimId>(() =>
+    parseVisionSimParam(searchParams.get("vision")),
+  );
+  const [readingAid, setReadingAid] = useState<ReadingAidId>(() =>
+    parseReadingAidParam(searchParams.get("aid")),
+  );
+  const [copiedGuideLink, setCopiedGuideLink] = useState(false);
+
+  const selectVisionSim = (nextVision: VisionSimId) => {
+    setVisionSim(nextVision);
+    setCopiedGuideLink(false);
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (nextVision === "wcag-aa-contrast-45") next.delete("vision");
+        else next.set("vision", nextVision);
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
+  const selectReadingAid = (nextAid: ReadingAidId) => {
+    setReadingAid(nextAid);
+    setCopiedGuideLink(false);
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (nextAid === "panel-order-aria-flow") next.delete("aid");
+        else next.set("aid", nextAid);
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
+  const handleCopyGuideLink = async () => {
+    const query = searchParams.toString();
+    const ok = await copyText(`${window.location.origin}/learn/accessibility${query ? `?${query}` : ""}`);
+    setCopiedGuideLink(ok);
+  };
 
   const activeVision = VISION_SIM_OPTIONS.find((item) => item.id === visionSim) ?? VISION_SIM_OPTIONS[0];
   const activeAid = READING_AID_OPTIONS.find((item) => item.id === readingAid) ?? READING_AID_OPTIONS[0];
@@ -523,7 +590,7 @@ export function AccessibleWebtoonGuidePage() {
                 type="button"
                 data-testid={`a11y-guide-rea-vision-${item.id}`}
                 aria-pressed={active}
-                onClick={() => setVisionSim(item.id)}
+                onClick={() => selectVisionSim(item.id)}
                 className={cn(
                   "inline-flex min-h-11 items-center rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors",
                   FOCUS_RING,
@@ -553,7 +620,7 @@ export function AccessibleWebtoonGuidePage() {
                 type="button"
                 data-testid={`a11y-guide-rea-aid-${item.id}`}
                 aria-pressed={active}
-                onClick={() => setReadingAid(item.id)}
+                onClick={() => selectReadingAid(item.id)}
                 className={cn(
                   "inline-flex min-h-11 items-center rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors",
                   FOCUS_RING,
@@ -569,16 +636,16 @@ export function AccessibleWebtoonGuidePage() {
         </div>
         <details className="mt-3 rounded-xl border border-line bg-panel px-3 py-2">
           <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold text-fg-2">{pickLang("보기 방식의 기준과 설명", "Guidelines for the selected display options")}</summary>
-        <p
-          data-testid="accessible-guide-rea-status"
-          aria-live="polite"
-          className="mt-3 rounded-xl border border-line bg-panel px-3 py-1.5 font-mono text-xs text-fg"
-        >
-          {pickLang(
-            `${activeVision.ko} + ${activeAid.ko} · ${activeVision.detailKo} (${activeAid.detailKo})`,
-            `${activeVision.en} + ${activeAid.en} · ${activeVision.detailEn} (${activeAid.detailEn})`,
-          )}
-        </p>
+          <p
+            data-testid="accessible-guide-rea-status"
+            aria-live="polite"
+            className="mt-3 rounded-xl border border-line bg-panel px-3 py-1.5 font-mono text-xs text-fg"
+          >
+            {pickLang(
+              `${activeVision.ko} + ${activeAid.ko} · ${activeVision.detailKo} (${activeAid.detailKo})`,
+              `${activeVision.en} + ${activeAid.en} · ${activeVision.detailEn} (${activeAid.detailEn})`,
+            )}
+          </p>
         </details>
       </section>
 
@@ -586,7 +653,12 @@ export function AccessibleWebtoonGuidePage() {
         <GuideSectionBlock key={section.id} section={section} />
       ))}
       <LimitsSection />
-      <ChecklistSection />
+      <ChecklistSection
+        visionSim={visionSim}
+        readingAid={readingAid}
+        onCopyGuideLink={() => void handleCopyGuideLink()}
+        copiedGuideLink={copiedGuideLink}
+      />
       <ReferencesSection />
 
       <footer
