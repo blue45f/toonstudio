@@ -14,7 +14,7 @@ export function escapeEngineeringDeckCsvCell(raw: string): string {
 export function buildEngineeringDeckCueSheetCsv(
   slides: readonly DeckSlide[],
   track: DeckTrack,
-  locale: string,
+  locale: "ko" | "en",
 ): string {
   const header =
     locale === "en"
@@ -43,7 +43,7 @@ export function buildEngineeringDeckCueSheetCsv(
 export function downloadEngineeringDeckCsv(
   slides: readonly DeckSlide[],
   track: DeckTrack,
-  locale: string,
+  locale: "ko" | "en",
   filename = `toonstudio-${track}-cue-sheet.csv`,
 ): void {
   const csv = buildEngineeringDeckCueSheetCsv(slides, track, locale);
