@@ -162,7 +162,7 @@ export function StudioMcpCliGuidePage() {
     parseMcpClientTabParam(searchParams.get("client")),
   );
   const [toolQuery, setToolQuery] = useState(() => searchParams.get("q") ?? "");
-  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [snippetCopy, setSnippetCopy] = useState<{ id: string; ok: boolean } | null>(null);
   const [copiedPageLink, setCopiedPageLink] = useState(false);
 
   useDocumentTitle(bt("MCP · CLI 연동 안내 | ToonStudio", "MCP & CLI Integration Guide | ToonStudio"));
@@ -186,18 +186,16 @@ export function StudioMcpCliGuidePage() {
 
   const currentSnippet =
     CLIENT_SNIPPETS.find((item) => item.id === activeClient) ?? CLIENT_SNIPPETS[0]!;
+  const snippetCopied = snippetCopy?.id === currentSnippet.id && snippetCopy.ok;
+  const snippetCopyFailed = snippetCopy?.id === currentSnippet.id && !snippetCopy.ok;
   const filteredGroups = useMemo(
     () => filterMcpToolGroups(TOOL_GROUPS, toolQuery),
     [toolQuery],
   );
 
   const handleCopy = async (id: string, text: string) => {
-    try {
-      await navigator.clipboard?.writeText(text);
-    } catch {
-      // 비보안/테스트 환경에서도 복사 완료 상태 피드백을 유지한다.
-    }
-    setCopiedId(id);
+    const ok = await copyText(text);
+    setSnippetCopy({ id, ok });
   };
 
   const handleCopyGuideLink = async () => {
@@ -350,7 +348,7 @@ export function StudioMcpCliGuidePage() {
                   aria-selected={selected}
                   onClick={() => {
                     setActiveClient(item.id);
-                    setCopiedId(null);
+                    setSnippetCopy(null);
                     syncMcpUrl({ client: item.id });
                   }}
                   className={`min-h-11 shrink-0 snap-start rounded-lg px-3 text-xs transition-colors duration-150 ${
@@ -376,15 +374,20 @@ export function StudioMcpCliGuidePage() {
               }}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-card px-3 text-xs text-fg-2 transition-colors duration-150 hover:bg-panel hover:text-fg"
             >
-              {copiedId === currentSnippet.id ? (
+              {snippetCopied ? (
                 <Check className="size-3.5 text-good" strokeWidth={1.5} aria-hidden="true" />
               ) : (
                 <Copy className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
               )}
-              {copiedId === currentSnippet.id ? "복사됨" : "설정 복사"}
+              {snippetCopied ? bt("복사됨", "Copied") : bt("설정 복사", "Copy setup")}
             </button>
           </div>
-          <pre className="max-w-full overflow-x-auto rounded-lg bg-canvas/75 p-3 font-mono text-xs leading-[1.6] text-fg [word-break:normal]">
+          {snippetCopyFailed ? (
+            <p role="status" className="text-xs text-fg-2">
+              {bt("복사하지 못했어요. 아래 설정을 선택해 직접 복사해 주세요.", "Could not copy. Select and copy the setup text below.")}
+            </p>
+          ) : null}
+          <pre className="max-w-full select-text overflow-x-auto rounded-lg bg-canvas/75 p-3 font-mono text-xs leading-[1.6] text-fg [word-break:normal]">
             <code>{currentSnippet.code}</code>
           </pre>
         </div>
