@@ -18,6 +18,15 @@ import {
   sharpenStoryboardPacingAndCliffhanger,
   StudioFreshIdeasV2WorkbenchCard,
 } from "../public/fresh-ideas-workbench";
+import {
+  applySerializedArcBibleToProjectPlanning,
+  undoFreshIdeasPlanningApply,
+} from "../planning/fresh-ideas-planning-apply-bridge";
+import {
+  ensureStudioProjectPlanning,
+  readStudioProjectPlanning,
+  saveStudioEpisodePlan,
+} from "../planning/studio-planning-store";
 import { generateFiveOrthogonalLenses } from "./fresh-ideas-lenses-engine";
 
 const { database } = vi.hoisted(() => {
@@ -47,6 +56,60 @@ beforeEach(() => {
 });
 
 afterEach(cleanup);
+
+function planningArcFixture() {
+  const sourceTitle = "등불지기의 서약";
+  const bundle = ingestFreshIdeasSources([{ id: "planning-arc", title: sourceTitle, kind: "article", content: "서연이 봉인된 서고 열쇠를 발견해서 길드 감시자를 따돌린다." }]);
+  const lenses = generateFiveOrthogonalLenses(bundle, deconstructFreshIdeasThesis(bundle));
+  const modeC = runFreshIdeasModeCWorkflow({
+    sourceTitle, targetPersonaKo: "웹툰 작가", lenses, seriesPartCount: 3, register: "haeyo",
+  });
+  return buildSerializedArcBiblePack({ modeC, lenses, sourceTitle, register: "haeyo", cutCountOption: 3 });
+}
+
+describe("시즌 아크 기획 반영", () => {
+  it.each(["approved", "locked"] as const)("%s 원본을 보존하고 승인 없는 초안을 추가한다", (status) => {
+    const storage = window.localStorage;
+    const projectId = "arc-protected";
+    const plan = ensureStudioProjectPlanning(storage, projectId).plans[0]!;
+    const canonical = saveStudioEpisodePlan(storage, projectId, {
+      ...plan, title: "확정 1화", status, approvedByAssignmentIds: ["pd-approval"], synopsis: "승인된 원고",
+    }).plans[0]!;
+    const { nextPlanning, undoToken } = applySerializedArcBibleToProjectPlanning({
+      storage, projectId, arcPack: planningArcFixture(),
+    });
+    expect(nextPlanning.plans.find((row) => row.episodeId === canonical.episodeId)).toEqual(canonical);
+    const draft = nextPlanning.plans.find((row) => row.episodeNumber === 1 && row.episodeId !== canonical.episodeId);
+    expect(draft).toMatchObject({ status: "draft", approvedByAssignmentIds: [], narrativeRevisionRef: null });
+    expect(draft?.synopsis).toContain("[컷 1");
+    expect(nextPlanning.season.episodeOrder).toContain(draft?.episodeId);
+    const restored = undoFreshIdeasPlanningApply(storage, undoToken);
+    expect(restored?.plans).toEqual([canonical]);
+    expect(restored?.season.episodeOrder).toEqual([canonical.episodeId]);
+  });
+
+  it("되돌릴 때 해당 반영분만 복구하고 이후 수정한 대상 및 다른 회차는 보존한다", () => {
+    const storage = window.localStorage;
+    const projectId = "arc-intervening-edit";
+    const first = ensureStudioProjectPlanning(storage, projectId).plans[0]!;
+    const second = { ...first, episodeId: "episode-2", episodeNumber: 2, title: "기존 2화", synopsis: "기존 2화 설명" };
+    const unrelated = { ...first, episodeId: "episode-9", episodeNumber: 9, title: "9화 이전 제목" };
+    saveStudioEpisodePlan(storage, projectId, second);
+    saveStudioEpisodePlan(storage, projectId, unrelated);
+    const { nextPlanning, undoToken } = applySerializedArcBibleToProjectPlanning({
+      storage, projectId, arcPack: planningArcFixture(),
+    });
+    const editedFirst = { ...nextPlanning.plans.find((row) => row.episodeId === first.episodeId)!, title: "1화 나중 수정" };
+    saveStudioEpisodePlan(storage, projectId, editedFirst);
+    saveStudioEpisodePlan(storage, projectId, { ...unrelated, title: "9화 나중 수정" });
+    undoFreshIdeasPlanningApply(storage, undoToken);
+    const stored = readStudioProjectPlanning(storage, projectId)!;
+    expect(stored.plans.find((row) => row.episodeId === first.episodeId)?.title).toBe("1화 나중 수정");
+    expect(stored.plans.find((row) => row.episodeId === second.episodeId)?.synopsis).toBe(second.synopsis);
+    expect(stored.plans.find((row) => row.episodeNumber === 9)?.title).toBe("9화 나중 수정");
+    expect(stored.plans.some((row) => row.episodeNumber === 3)).toBe(false);
+  });
+});
 
 describe("Fresh Ideas Storyboard Auto-Sharpen, Serialized Arc Bible & Meeting Pre-Read Suite", () => {
   it("auto-sharpens over-breath balloons and exposition-heavy final cuts to strong-pull (>=82) while preserving [측정 필요]", () => {

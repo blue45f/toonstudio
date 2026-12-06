@@ -43,7 +43,14 @@ function storyLivingSpecStorageKey(projectId: string): string {
 export interface FreshIdeasPlanningUndoToken {
   readonly projectId: string;
   readonly previousPlan: EpisodePlanWithSynopsis | null;
-  readonly previousPlanningState?: StudioProjectPlanningState | null;
+  readonly arcChanges?: {
+    readonly plans: readonly {
+      readonly before: EpisodePlanWithSynopsis | null;
+      readonly after: EpisodePlanWithSynopsis;
+    }[];
+    readonly seasonBefore: StudioProjectPlanningState["season"];
+    readonly seasonAfter: StudioProjectPlanningState["season"];
+  };
   readonly addedBeatIds: readonly string[];
   readonly livingSpecKey: string;
   readonly previousLivingSpecRaw: string | null;
@@ -273,6 +280,9 @@ export function applySerializedArcBibleToProjectPlanning(options: {
   const now = new Date().toISOString();
   const mutablePlans: EpisodePlanWithSynopsis[] = [...currentPlanning.plans];
   const addedEpisodeIds: string[] = [];
+  const planChanges: NonNullable<FreshIdeasPlanningUndoToken["arcChanges"]>["plans"][number][] = [];
+  const isProtected = (plan: EpisodePlanWithSynopsis) =>
+    plan.status === "approved" || plan.status === "locked";
 
   arcPack.episodes.forEach((ep, epIdx) => {
     const firstCutDialogue = ep.packet.cuts[0]?.dialogueDraftKo ?? "";
@@ -282,13 +292,31 @@ export function applySerializedArcBibleToProjectPlanning(options: {
       (cut) => `${cut.cutNumber}컷(${cut.cameraShotCode}·${cut.beatRoleKo}): ${cut.dialogueDraftKo}`,
     );
 
-    const existingIdx = mutablePlans.findIndex((plan) => plan.episodeNumber === ep.partNumber);
-    if (existingIdx >= 0) {
-      const existing = mutablePlans[existingIdx]!;
+    const editableIdx = mutablePlans.findIndex(
+      (plan) => plan.episodeNumber === ep.partNumber && !isProtected(plan),
+    );
+    const existing = editableIdx >= 0
+      ? mutablePlans[editableIdx]
+      : mutablePlans.find((plan) => plan.episodeNumber === ep.partNumber);
+    if (existing) {
       const defaultTitle = `${ep.partNumber}화`;
-      mutablePlans[existingIdx] = {
+      const fork = editableIdx < 0;
+      let revision = existing.revision + 1;
+      let episodeId = existing.episodeId;
+      if (fork) {
+        episodeId = `${existing.episodeId}:arc-draft-${revision}`;
+        while (mutablePlans.some((plan) => plan.episodeId === episodeId)) {
+          revision += 1;
+          episodeId = `${existing.episodeId}:arc-draft-${revision}`;
+        }
+      }
+      const updated: EpisodePlanWithSynopsis = {
         ...existing,
-        revision: existing.revision + 1,
+        ...(fork
+          ? { id: `${episodeId}:plan`, episodeId, status: "draft", approvedByAssignmentIds: [],
+              narrativeRevisionRef: null, createdAt: now }
+          : {}),
+        revision,
         title:
           existing.title.trim() && existing.title.trim() !== defaultTitle
             ? existing.title
@@ -311,12 +339,19 @@ export function applySerializedArcBibleToProjectPlanning(options: {
           : ep.packet.scriptText,
         targetCutCount: Math.max(existing.targetCutCount, ep.packet.cuts.length),
       };
+      if (fork) {
+        addedEpisodeIds.push(episodeId);
+        mutablePlans.push(updated);
+      } else {
+        mutablePlans[editableIdx] = updated;
+      }
+      planChanges.push({ before: fork ? null : existing, after: updated });
       return;
     }
 
     const episodeId = `${projectId}:episode-${ep.partNumber}`;
     addedEpisodeIds.push(episodeId);
-    mutablePlans.push({
+    const added: EpisodePlanWithSynopsis = {
       id: `${projectId}:episode-plan-${ep.partNumber}`,
       projectId,
       seasonId: currentPlanning.season.seasonId,
@@ -346,7 +381,9 @@ export function applySerializedArcBibleToProjectPlanning(options: {
       narrativeRevisionRef: null,
       approvedByAssignmentIds: [],
       createdAt: now,
-    });
+    };
+    mutablePlans.push(added);
+    planChanges.push({ before: null, after: added });
   });
 
   const nextEpisodeOrder = Array.from(
@@ -370,7 +407,10 @@ export function applySerializedArcBibleToProjectPlanning(options: {
         goal: currentPlanning.season.goal.trim() || arcPack.summaryBadgeKo,
         plotArc: mergedPlotArc,
         episodeOrder: nextEpisodeOrder,
-        targetEpisodeCount: Math.max(currentPlanning.season.targetEpisodeCount, mutablePlans.length),
+        targetEpisodeCount: Math.max(
+          currentPlanning.season.targetEpisodeCount,
+          new Set(mutablePlans.map((plan) => plan.episodeNumber)).size,
+        ),
       },
       plans: mutablePlans,
     },
@@ -408,7 +448,11 @@ export function applySerializedArcBibleToProjectPlanning(options: {
     undoToken: {
       projectId,
       previousPlan: null,
-      previousPlanningState: currentPlanning,
+      arcChanges: {
+        plans: planChanges,
+        seasonBefore: currentPlanning.season,
+        seasonAfter: nextPlanning.season,
+      },
       addedBeatIds,
       livingSpecKey: storyLivingSpecStorageKey(projectId),
       previousLivingSpecRaw: null,
@@ -423,8 +467,33 @@ export function undoFreshIdeasPlanningApply(
   eventTarget?: Window,
 ): StudioProjectPlanningState | null {
   let nextPlanning = readStudioProjectPlanning(storage, token.projectId);
-  if (token.previousPlanningState) {
-    nextPlanning = writeStudioProjectPlanning(storage, token.previousPlanningState, eventTarget);
+  if (token.arcChanges && nextPlanning) {
+    const { plans: changes, seasonBefore, seasonAfter } = token.arcChanges;
+    const current = nextPlanning;
+    const removedIds = new Set<string>();
+    let revertedCount = 0;
+    const byId = new Map(changes.map((change) => [change.after.episodeId, change]));
+    const plans = current.plans.flatMap((plan) => {
+      const change = byId.get(plan.episodeId);
+      if (!change || JSON.stringify(plan) !== JSON.stringify(change.after)) return [plan];
+      revertedCount += 1;
+      if (change.before) return [{ ...change.before, revision: plan.revision + 1 }];
+      removedIds.add(plan.episodeId);
+      return [];
+    });
+    const season = current.season;
+    const mayRestoreSeason = revertedCount === changes.length
+      && JSON.stringify(season) === JSON.stringify(seasonAfter);
+    const episodeOrder = season.episodeOrder.filter((id) => !removedIds.has(id));
+    nextPlanning = writeStudioProjectPlanning(storage, {
+      ...current,
+      plans,
+      season: {
+        ...(mayRestoreSeason ? seasonBefore : season),
+        episodeOrder,
+        revision: season.revision + 1,
+      },
+    }, eventTarget);
   } else if (token.previousPlan) {
     nextPlanning = saveStudioEpisodePlan(storage, token.projectId, token.previousPlan, eventTarget);
   }
