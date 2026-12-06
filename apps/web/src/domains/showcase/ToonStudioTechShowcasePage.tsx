@@ -7,9 +7,11 @@ import {
   Code2,
   Contrast,
   Copy,
+  Download,
   Film,
   Gauge,
   Layers,
+  Link2,
   Plug,
   Presentation,
   RefreshCw,
@@ -39,6 +41,12 @@ import {
   type ViewTransitionResult,
 } from "./nextgen-web-platform-enhancer";
 import { TECH_SHOWCASE_PAGE_COPY } from "./showcase-ui-copy";
+import {
+  buildTechShowcaseCsv,
+  downloadTechShowcaseCsv,
+  parseTechShowcaseRecipeParam,
+  parseTechShowcaseTabParam,
+} from "./tech-showcase-csv";
 import {
   TechLlmMcpApiPanel,
   TechResearchPapersAndUxPanel,
@@ -84,34 +92,20 @@ const LAYER_FLOW = [
   },
 ] as const;
 
-const VALID_TECH_TABS: readonly TechTabId[] = [
-  "presentation",
-  "architecture",
-  "remotion",
-  "ai-skills",
-  "chrome-apis",
-  "llm-mcp-api",
-  "papers-rd",
-];
-
-function resolveInitialTab(rawTab: string | null): TechTabId {
-  if (rawTab && (VALID_TECH_TABS as readonly string[]).includes(rawTab)) {
-    return rawTab as TechTabId;
-  }
-  return "architecture";
-}
-
 export function ToonStudioTechShowcasePage() {
   const lang = useI18n((state) => state.lang);
   const locale: "ko" | "en" = lang === "en" ? "en" : "ko";
   const copy = TECH_SHOWCASE_PAGE_COPY[locale];
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [activeTab, setActiveTab] = useState<TechTabId>(
-    () => resolveInitialTab(searchParams.get("tab")),
+    () => parseTechShowcaseTabParam(searchParams.get("tab")),
   );
-  const [selectedRecipeId, setSelectedRecipeId] = useState<string>(REMOTION_CODE_RECIPES[0]!.id);
+  const [selectedRecipeId, setSelectedRecipeId] = useState<string>(
+    () => parseTechShowcaseRecipeParam(searchParams.get("recipe")),
+  );
   const [copyFeedback, setCopyFeedback] = useState<string | null>(null);
+  const [copiedShowcaseLink, setCopiedShowcaseLink] = useState(false);
   const [highContrast, setHighContrast] = useState<boolean>(
     () => readMotionAndContrastPreferences().forcedColors,
   );
@@ -126,6 +120,22 @@ export function ToonStudioTechShowcasePage() {
     setSpeculationStatus(result.status);
   }, []);
 
+  const syncUrlParams = (nextTab: TechTabId, nextRecipeId: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (nextTab === "architecture") {
+      next.delete("tab");
+    } else {
+      next.set("tab", nextTab);
+    }
+    const defaultRecipeId = REMOTION_CODE_RECIPES[0]?.id ?? "";
+    if (!nextRecipeId || nextRecipeId === defaultRecipeId) {
+      next.delete("recipe");
+    } else {
+      next.set("recipe", nextRecipeId);
+    }
+    setSearchParams(next, { replace: true });
+  };
+
   const activeRecipe =
     REMOTION_CODE_RECIPES.find((recipe) => recipe.id === selectedRecipeId) ?? REMOTION_CODE_RECIPES[0]!;
 
@@ -139,7 +149,38 @@ export function ToonStudioTechShowcasePage() {
         setActiveTab(nextTab);
       }
     });
+    syncUrlParams(nextTab, selectedRecipeId);
     setLastTransition(result);
+  };
+
+  const handleSelectRecipe = (recipeId: string) => {
+    setSelectedRecipeId(recipeId);
+    setCopyFeedback(null);
+    syncUrlParams(activeTab, recipeId);
+  };
+
+  const handleCopyShowcaseLink = async () => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams();
+    if (activeTab !== "architecture") params.set("tab", activeTab);
+    if (selectedRecipeId && selectedRecipeId !== REMOTION_CODE_RECIPES[0]?.id) {
+      params.set("recipe", selectedRecipeId);
+    }
+    const query = params.toString();
+    const shareUrl = `${window.location.origin}${window.location.pathname}${query ? `?${query}` : ""}`;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        setCopiedShowcaseLink(true);
+      }
+    } catch {
+      setCopiedShowcaseLink(false);
+    }
+  };
+
+  const handleExportCsv = () => {
+    const csv = buildTechShowcaseCsv(TECH_ARCHITECTURE_CARDS, probe.items, locale);
+    downloadTechShowcaseCsv(`toonstudio-tech-showcase-${locale}.csv`, csv);
   };
 
   const handleTestViewTransition = () => {
@@ -177,6 +218,16 @@ export function ToonStudioTechShowcasePage() {
     { id: "llm-mcp-api", label: copy.tabLlmMcpApi, icon: Plug },
     { id: "papers-rd", label: copy.tabPapersRd, icon: BookOpen },
   ];
+
+  const copyLinkLabel =
+    locale === "en"
+      ? copiedShowcaseLink
+        ? "Link copied"
+        : "Copy showcase link"
+      : copiedShowcaseLink
+        ? "주소 복사됨"
+        : "쇼케이스 주소 복사";
+  const exportCsvLabel = locale === "en" ? "Export tech CSV" : "기술 명세 CSV";
 
   return (
     <Container size="wide" className="py-7 sm:py-10 lg:py-12">
@@ -228,6 +279,26 @@ export function ToonStudioTechShowcasePage() {
                 >
                   <Contrast size={15} aria-hidden="true" />
                   {highContrast ? copy.highContrastOn : copy.highContrastOff}
+                </button>
+                <button
+                  type="button"
+                  data-testid="tech-showcase-copy-link"
+                  onClick={() => {
+                    void handleCopyShowcaseLink();
+                  }}
+                  className={buttonClass({ variant: "outline", size: "md", className: "min-h-11" })}
+                >
+                  <Link2 size={15} aria-hidden="true" />
+                  {copyLinkLabel}
+                </button>
+                <button
+                  type="button"
+                  data-testid="tech-showcase-export-csv"
+                  onClick={handleExportCsv}
+                  className={buttonClass({ variant: "outline", size: "md", className: "min-h-11" })}
+                >
+                  <Download size={15} aria-hidden="true" />
+                  {exportCsvLabel}
                 </button>
               </div>
             </div>
@@ -392,10 +463,7 @@ export function ToonStudioTechShowcasePage() {
                         type="button"
                         data-testid={`remotion-recipe-${recipe.id}`}
                         aria-pressed={activeRecipe.id === recipe.id}
-                        onClick={() => {
-                          setSelectedRecipeId(recipe.id);
-                          setCopyFeedback(null);
-                        }}
+                        onClick={() => handleSelectRecipe(recipe.id)}
                         className={cn(
                           "min-h-11 rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors",
                           activeRecipe.id === recipe.id
