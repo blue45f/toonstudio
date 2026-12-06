@@ -77,6 +77,7 @@ describe("StudioUnifiedStageBuildSection (Tripo × Meshy MCP Stage Integration)"
     fireEvent.click(screen.getByTestId("unified-genre-bundle-rofan-knight-oath"));
     expect(onSpawnProp).toHaveBeenCalledTimes(3);
     expect(screen.getByTestId("unified-stage-mcp-budget-badge").textContent).toContain("3종 배치");
+    expect(screen.getByTestId("unified-stage-rights-bom-summary").textContent).toContain("고유 3종 SHA-256");
 
     // Clicking the same bundle again skips already-spawned assets
     fireEvent.click(screen.getByTestId("unified-genre-bundle-rofan-knight-oath"));
@@ -84,5 +85,6 @@ describe("StudioUnifiedStageBuildSection (Tripo × Meshy MCP Stage Integration)"
 
     fireEvent.click(screen.getByTestId("unified-stage-mcp-budget-reset"));
     expect(screen.getByTestId("unified-stage-mcp-budget-badge").textContent).toContain("150k");
+    expect(screen.queryByTestId("unified-stage-rights-bom-summary")).toBeNull();
   });
 });

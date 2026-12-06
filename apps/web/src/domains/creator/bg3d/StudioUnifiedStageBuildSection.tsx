@@ -1,5 +1,5 @@
 "use no memo";
-import { Layers, RotateCcw, Compass, Upload } from "lucide-react";
+import { Compass, Layers, RotateCcw, ShieldCheck, Upload } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -8,6 +8,7 @@ import {
   STUDIO_STAGE_QUICK_PROP_CATALOG,
   type StudioStageActorCatalogEntry,
 } from "./studio-stage-actor-catalog";
+import { buildStudioStageMcpRightsBomManifest } from "./studio-stage-continuity";
 import {
   evaluateStudioStageMcpPackBudget,
   resolveGenreStarterBundleSpawnPlan,
@@ -42,6 +43,7 @@ export function StudioUnifiedStageBuildSection({
   const bt = useBilingual("StudioUnifiedStageInspector");
   const [spawnedMcpIds, setSpawnedMcpIds] = useState<readonly string[]>([]);
   const mcpBudget = useMemo(() => evaluateStudioStageMcpPackBudget(spawnedMcpIds), [spawnedMcpIds]);
+  const rightsBom = useMemo(() => buildStudioStageMcpRightsBomManifest(spawnedMcpIds), [spawnedMcpIds]);
 
   const handleSpawnMcpAsset = (item: StudioStageVerifiedMcpAssetEntry) => {
     onSpawnProp(item);
@@ -168,6 +170,16 @@ export function StudioUnifiedStageBuildSection({
             </button>
           ) : null}
         </div>
+
+        {rightsBom.uniqueAssetCount > 0 ? (
+          <p
+            data-testid="unified-stage-rights-bom-summary"
+            className="mb-2 flex items-center gap-1.5 rounded-lg border border-accent/30 bg-accent-soft/45 px-2.5 py-1.5 text-xs font-semibold tabular-nums text-fg [word-break:keep-all]"
+          >
+            <ShieldCheck size={12} className="shrink-0 text-accent" aria-hidden />
+            <span>{bt(rightsBom.summaryKo, rightsBom.summaryEn)}</span>
+          </p>
+        ) : null}
 
         <div className="mb-2.5 rounded-lg border border-line/80 bg-panel/60 p-2" data-testid="unified-stage-genre-bundle-grid">
           <div className="mb-1.5 flex items-center justify-between gap-1.5">
