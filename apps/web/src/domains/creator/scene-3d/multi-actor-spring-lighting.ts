@@ -21,6 +21,7 @@ import {
   type SpringPhysicsParams,
   type SpringSimulationResult,
   type StageActor,
+  type StageLightingAtmosphere,
   type ThreePointLightChannel,
   type TorsoCapsule3D,
   type Vec3,
@@ -281,11 +282,59 @@ function sphericalToDirection(azimuthDeg: number, elevationDeg: number): Vec3 {
   return [round3(Math.sin(az) * cosEl), round3(Math.sin(el)), round3(Math.cos(az) * cosEl)];
 }
 
+const STAGE_ATMOSPHERE_BY_MOOD: Readonly<Record<LightingMoodId, StageLightingAtmosphere>> = {
+  "morning-sun": {
+    skyTopHex: "#87C2E8",
+    horizonHex: "#F7DC94",
+    groundHex: "#C7AF88",
+    keyBeamHex: "#FFE7AD",
+    keyBeamOpacity: 0.34,
+    fillWashHex: "#B8DCF4",
+    rimGlowHex: "#FFF4C8",
+    shadowColorHex: "#2E3A46",
+    shadowOpacity: 0.32,
+  },
+  "sunset-backlight": {
+    skyTopHex: "#D66542",
+    horizonHex: "#F5A25D",
+    groundHex: "#69392E",
+    keyBeamHex: "#FF9F54",
+    keyBeamOpacity: 0.42,
+    fillWashHex: "#E88B61",
+    rimGlowHex: "#FFC573",
+    shadowColorHex: "#261614",
+    shadowOpacity: 0.44,
+  },
+  "night-neon": {
+    skyTopHex: "#102438",
+    horizonHex: "#1E667D",
+    groundHex: "#0E1D2B",
+    keyBeamHex: "#5BC8F2",
+    keyBeamOpacity: 0.38,
+    fillWashHex: "#EA885B",
+    rimGlowHex: "#7EE4FF",
+    shadowColorHex: "#08121B",
+    shadowOpacity: 0.48,
+  },
+  "indoor-fluorescent": {
+    skyTopHex: "#C4D3DD",
+    horizonHex: "#DFE6EB",
+    groundHex: "#95A1AA",
+    keyBeamHex: "#EBF5FC",
+    keyBeamOpacity: 0.28,
+    fillWashHex: "#D5E1E8",
+    rimGlowHex: "#D4EBF9",
+    shadowColorHex: "#364047",
+    shadowOpacity: 0.26,
+  },
+};
+
 export function buildCutLightingSync(
   stage: MultiActorStageState,
   moodId: LightingMoodId,
 ): CutLightingSyncResult {
   const spec = LIGHTING_MOOD_SPECS[moodId];
+  const atmosphere = STAGE_ATMOSPHERE_BY_MOOD[moodId];
   const count = Math.max(1, stage.actors.length);
   const stageCentroid: Vec3 = [
     round3(stage.actors.reduce((sum, a) => sum + a.position[0], 0) / count),
@@ -320,6 +369,11 @@ export function buildCutLightingSync(
 
   const shadowAzimuthDeg = ((keyLight.azimuthDeg + 180 + 540) % 360) - 180;
   const shadowLengthRatio = round3(clampNumber(1 / Math.tan(degToRad(Math.max(14, keyLight.elevationDeg))), 0.35, 2.8));
+  const shadowRad = degToRad(shadowAzimuthDeg);
+  const shadowOffsetXRatio = round3(Math.sin(shadowRad) * shadowLengthRatio);
+  const shadowOffsetZRatio = round3(Math.cos(shadowRad) * shadowLengthRatio);
+  const rimSin = Math.sin(degToRad(rimLight.azimuthDeg));
+  const rimSide: "left" | "right" | "center" = Math.abs(rimSin) < 0.14 ? "center" : rimSin > 0 ? "right" : "left";
 
   const actorSync: readonly ActorLightingSyncEntry[] = stage.actors.map((actor) => {
     const relAz = ((keyLight.azimuthDeg - actor.yawDeg + 540) % 360) - 180;
@@ -328,7 +382,10 @@ export function buildCutLightingSync(
       actorId: actor.id,
       shadowAzimuthDeg: round3(shadowAzimuthDeg),
       shadowLengthRatio,
+      shadowOffsetXRatio,
+      shadowOffsetZRatio,
       keyHighlightSide,
+      rimSide,
       rimIntensity: rimLight.intensity,
     };
   });
@@ -340,6 +397,7 @@ export function buildCutLightingSync(
     stageCentroid,
     lights: [keyLight, fillLight, rimLight],
     actorSync,
+    atmosphere,
   };
 }
 

@@ -222,7 +222,7 @@ export function MultiActorPhysicsCompositorPanel({
         "다중 캐릭터 3D 합성 · 스프링 물리 · 조명 비율 스튜디오",
         "Multi-actor 3D stage, spring physics, and lighting studio",
       )}
-      className="flex w-full flex-col gap-3 rounded-2xl border border-line bg-card p-3 shadow-[var(--atelier-elevation-dock)] sm:p-4 [word-break:keep-all]"
+      className="atelier-surface-card flex w-full flex-col gap-3 rounded-2xl border border-line bg-card p-3 shadow-[var(--atelier-elevation-dock)] sm:p-4 [word-break:keep-all]"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2.5">
         <div className="flex flex-col gap-0.5">
@@ -278,7 +278,7 @@ export function MultiActorPhysicsCompositorPanel({
           />
           <div
             data-testid="multi-actor-lighting-readout"
-            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel px-3 py-2 text-xs tabular-nums text-fg-2"
+            className="atelier-surface-card flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-card px-3 py-2 text-xs tabular-nums text-fg-2"
           >
             <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
               <Sun size={14} className="text-warn" aria-hidden />
@@ -295,7 +295,7 @@ export function MultiActorPhysicsCompositorPanel({
             <span className="text-xs font-semibold text-fg-2">
               {pickLang("2인 상호작용 프리셋", "Two-Actor Interaction Presets")}
             </span>
-            <div role="group" aria-label={pickLang("2인 상호작용 포즈 프리셋", "Two-actor interaction presets")} className="flex flex-wrap gap-1.5">
+            <div role="group" aria-label={pickLang("2인 상호작용 포즈 프리셋", "Two-actor interaction presets")} className="fx-swipe-snap-rail min-w-0 max-w-full items-center gap-1.5 pb-0.5 pr-6">
               {INTERACTION_PRESETS.map((preset) => {
                 const active = stage.presetId === preset.id;
                 return (
@@ -305,9 +305,9 @@ export function MultiActorPhysicsCompositorPanel({
                     data-testid={`interaction-preset-${preset.id}`}
                     aria-pressed={active}
                     onClick={() => handleSelectPreset(preset.id)}
-                    className={`min-h-11 rounded-lg border px-2.5 py-1.5 text-xs ${
+                    className={`min-h-11 shrink-0 rounded-lg border px-2.5 py-1.5 text-xs ${
                       active
-                        ? "border-accent bg-accent font-semibold text-on-accent"
+                        ? "!border-accent bg-accent font-semibold text-on-accent"
                         : "border-line bg-card font-medium text-fg-2 hover:border-line-strong hover:text-fg"
                     } ${MOTION_PRESS}`}
                   >
@@ -319,7 +319,7 @@ export function MultiActorPhysicsCompositorPanel({
           </div>
 
           {selectedActor ? (
-            <div className="flex flex-col gap-1.5 rounded-lg border border-line bg-card p-2.5">
+            <div className="atelier-surface-card flex flex-col gap-1.5 rounded-lg border border-line bg-card p-2.5">
               <div className="flex flex-wrap items-center justify-between gap-1.5">
                 <div role="group" aria-label={pickLang("편집 캐릭터 선택", "Select actor")} className="flex flex-wrap gap-1">
                   {stage.actors.map((actor) => {
@@ -366,7 +366,7 @@ export function MultiActorPhysicsCompositorPanel({
             </div>
           ) : null}
 
-          <div className="grid grid-cols-1 gap-2 rounded-lg border border-line bg-card p-2.5 sm:grid-cols-3">
+          <div className="atelier-surface-card grid grid-cols-1 gap-2 rounded-lg border border-line bg-card p-2.5 sm:grid-cols-3">
             <div className="flex flex-col gap-1 text-xs text-fg-2">
               <div className="flex items-center justify-between gap-1">
                 <label htmlFor="multi-actor-wind-speed" className="inline-flex items-center gap-1">
@@ -429,7 +429,7 @@ export function MultiActorPhysicsCompositorPanel({
             <span className="text-xs font-semibold text-fg-2">
               {pickLang("3점 컷 조명 동기화", "3-Point Cut Lighting Mood")}
             </span>
-            <div role="group" aria-label={pickLang("3점 컷 조명 분위기", "3-point lighting mood")} className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+            <div role="group" aria-label={pickLang("3점 컷 조명 분위기", "3-point lighting mood")} className="fx-swipe-snap-rail min-w-0 max-w-full items-center gap-1.5 pb-0.5 pr-6">
               {LIGHTING_MOOD_IDS.map((moodId) => {
                 const spec = LIGHTING_MOOD_SPECS[moodId];
                 const active = lightingMood === moodId;
@@ -440,9 +440,9 @@ export function MultiActorPhysicsCompositorPanel({
                     data-testid={`lighting-mood-${moodId}`}
                     aria-pressed={active}
                     onClick={() => setLightingMood(moodId)}
-                    className={`min-h-11 rounded-lg border px-2 py-1.5 text-xs ${
+                    className={`min-h-11 shrink-0 rounded-lg border px-3 py-1.5 text-xs ${
                       active
-                        ? "border-accent bg-accent-soft font-semibold text-accent"
+                        ? "!border-accent bg-accent-soft font-semibold text-accent"
                         : "border-line bg-card font-medium text-fg-2 hover:border-line-strong hover:text-fg"
                     } ${MOTION_PRESS}`}
                   >

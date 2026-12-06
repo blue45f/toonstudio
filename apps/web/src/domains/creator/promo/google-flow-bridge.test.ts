@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  ATELIER_ART_DIRECTION_LOCK,
   buildGoogleFlowCaptionPairing,
+  buildGoogleFlowCliCommandPlan,
   buildGoogleFlowKeyframePanel,
   buildGoogleFlowProductionPack,
   formatGoogleFlowBytes,
   formatGoogleFlowClipboardScript,
+  GOOGLE_FLOW_CLI_BUDGET_POLICY_KO,
   GOOGLE_FLOW_DAILY_FREE_CREDITS,
   GOOGLE_FLOW_FALLBACK_KEYFRAME_PNG,
   GOOGLE_FLOW_LABS_URL,
@@ -154,6 +157,60 @@ describe("buildGoogleFlowProductionPack", () => {
     const pack = buildGoogleFlowProductionPack(synthetic);
     expect(pack.shots).toHaveLength(8);
     expect(pack.shots.every((shot) => shot.durationSec > 0)).toBe(true);
+  });
+
+  it("applies the ToonStudio Atelier art direction lock by default and allows opting out", () => {
+    const lockedPack = buildGoogleFlowProductionPack(makeProject(2));
+    expect(lockedPack.atelierArtDirectionLocked).toBe(true);
+    expect(lockedPack.shots[0]?.veoPrompt).toContain(ATELIER_ART_DIRECTION_LOCK);
+    expect(lockedPack.shots[0]?.veoPrompt).toContain("pine green");
+    expect(lockedPack.shots[0]?.veoPrompt).toContain("oak wood");
+    expect(lockedPack.shots[0]?.veoPrompt).toContain("exclude dark gothic backdrops, purple or cyan neon glow");
+    expect(lockedPack.ingredients[0]?.anchorPrompt).toContain("natural cream paper light");
+    expect(lockedPack.clipboardPromptText).toContain("Atelier Art Direction Lock: ON");
+
+    const unlockedPack = buildGoogleFlowProductionPack(makeProject(2), {
+      applyAtelierArtDirectionLock: false,
+    });
+    expect(unlockedPack.atelierArtDirectionLocked).toBe(false);
+    expect(unlockedPack.shots[0]?.veoPrompt).not.toContain(ATELIER_ART_DIRECTION_LOCK);
+    expect(unlockedPack.clipboardPromptText).toContain("Atelier Art Direction Lock: OFF");
+  });
+
+  it("builds a shell-safe gflow CLI command plan with credits, character, and image recipes", () => {
+    const trickyProject = makeProject(2, {
+      title: "별빛's $(whoami)\n검객",
+      voiceStudio: {
+        version: 1,
+        captionMode: "scene",
+        speakers: [
+          { id: "spk-1", name: "카엘's", gender: "male", voiceKey: "ko-kr-male-1", presetId: "calm", rate: 1, pitch: 1, volume: 1 },
+        ],
+        clips: [],
+        pronunciations: [],
+      },
+    });
+    const pack = buildGoogleFlowProductionPack(trickyProject, { modelPreset: "veo-3-1-fast" });
+    const fastPlan = buildGoogleFlowCliCommandPlan(pack, "veo-3-1-fast");
+
+    expect(fastPlan.paidOverageBlocked).toBe(true);
+    expect(fastPlan.budgetPolicyNoteKo).toContain("추가 결제 차단 · 일일 무료/보유 크레딧 한도 엄수");
+    expect(fastPlan.budgetPolicyNoteKo).toContain(GOOGLE_FLOW_CLI_BUDGET_POLICY_KO);
+    expect(fastPlan.budgetPolicyNoteKo).toContain("무료 일일 50 크레딧 내");
+    expect(fastPlan.budgetPolicyNoteKo).not.toContain("undefined");
+    expect(fastPlan.creditsCheckCommand).toBe("gflow credits");
+    expect(fastPlan.characterCommand).toMatch(/^gflow character --name /u);
+    expect(fastPlan.characterCommand).toContain("카엘'\\''s");
+    expect(fastPlan.imageCommand).toMatch(/^gflow image --model 'imagen-4-fast' --aspect '9:16' --prompt /u);
+    expect(fastPlan.imageCommand).not.toContain("\n");
+    expect(fastPlan.recipes.map((recipe) => recipe.id)).toEqual(["credits", "character", "image"]);
+    expect(fastPlan.combinedScript).toContain("gflow credits");
+    expect(fastPlan.combinedScript).toContain("gflow character");
+    expect(fastPlan.combinedScript).toContain("gflow image");
+
+    const qualityPlan = buildGoogleFlowCliCommandPlan(pack, "veo-3-1-quality");
+    expect(qualityPlan.modelLabel).toBe("Veo 3.1 Quality");
+    expect(qualityPlan.imageCommand).toContain("--model 'imagen-4-pro'");
   });
 });
 

@@ -19,7 +19,7 @@ export type EffectLinePresetId =
   | "comic-snap-burst" | "tension-tremor-lines" | "calm-warm-halo";
 
 export type EffectLinePattern =
-  | "sparkle-rays" | "flash-burst" | "concentration-lines"
+  | "bokeh-rays" | "flash-burst" | "concentration-lines"
   | "comic-pop" | "vertical-dread-lines" | "soft-atmosphere";
 
 export const KOREAN_SFX_STAMP_TEXTS = ["두근", "콰앙!", "번쩍", "덜덜", "스윽", "탁!"] as const;
@@ -153,7 +153,7 @@ export const KOREAN_SFX_STAMP_CATALOG: Readonly<Record<DialogueEmotionBeat, Kore
 
 export const EFFECT_LINE_PRESET_CATALOG: Readonly<Record<DialogueEmotionBeat, EffectLinePresetRecommendation>> = {
   flutter: {
-    presetId: "flutter-bokeh-rays", beat: "flutter", pattern: "sparkle-rays", labelKo: "설렘 반짝임 광선", labelEn: "Flutter Shimmer Rays",
+    presetId: "flutter-bokeh-rays", beat: "flutter", pattern: "bokeh-rays", labelKo: "설렘 반짝임 광선", labelEn: "Flutter Bokeh Rays",
     lineCount: 18, innerRadiusRatio: 0.62, strokeWidthPx: 1.6, opacity: 0.42, angleDeg: -18, colorOklch: "oklch(0.72 0.12 24)", seed: 104729,
     rationaleKo: "얼굴 바깥 둘레에만 은은한 방사 광선을 배치해 표정을 살려요.", rationaleEn: "Frames the outer perimeter with delicate warm sparkle rays.",
   },
@@ -165,7 +165,7 @@ export const EFFECT_LINE_PRESET_CATALOG: Readonly<Record<DialogueEmotionBeat, Ef
   anger: {
     presetId: "anger-focus-speedlines", beat: "anger", pattern: "concentration-lines", labelKo: "격앙 고속 집중선", labelEn: "High-Energy Focus Speedlines",
     lineCount: 56, innerRadiusRatio: 0.44, strokeWidthPx: 3.1, opacity: 0.88, angleDeg: -12, colorOklch: "oklch(0.22 0.03 32)", seed: 318541,
-    rationaleKo: "굵고 촘촘한 방사 집중선으로 폭발 직전의 압력을 한껏 끌어올려요.", rationaleEn: "Amplifies explosive confrontation with dense tapered speedlines.",
+    rationaleKo: "굵고 촘촘한 방사 집중선으로 폭발 직전의 긴장감을 끌어올려요.", rationaleEn: "Amplifies explosive confrontation with dense tapered speedlines.",
   },
   comic: {
     presetId: "comic-snap-burst", beat: "comic", pattern: "comic-pop", labelKo: "코믹 팝 반응선", labelEn: "Comic Pop Burst",

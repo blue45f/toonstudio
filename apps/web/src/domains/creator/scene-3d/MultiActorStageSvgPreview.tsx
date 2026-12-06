@@ -2,16 +2,19 @@
  * 다중 캐릭터 3D 스테이지 실시간 평면도(Top-Down) 및 정면 비율·스프링 물리(Front Elevation) SVG 프리뷰.
  */
 
-import type { ReactElement } from "react";
+import { useId, type ReactElement } from "react";
 
 import {
   buildActorAnatomyGuide,
+  clampNumber,
   degToRad,
+  type ActorLightingSyncEntry,
   type CutLightingSyncResult,
   type MultiActorStageState,
   type SpringChainKind,
   type SpringSimulationResult,
   type StageActor,
+  type StageLightingAtmosphere,
 } from "./multi-actor-physics-compositor";
 
 export interface MultiActorStageSvgPreviewProps {
@@ -60,7 +63,10 @@ function renderElevationActor(
   isKo: boolean,
   isSelected: boolean,
   anatomyGuideEnabled: boolean,
-  shadowOffsetX: number,
+  actorSync: ActorLightingSyncEntry | undefined,
+  atmosphere: StageLightingAtmosphere,
+  keyAzimuthDeg: number,
+  shadowGradId: string,
   onSelectActor: (actorId: string) => void,
 ): ReactElement {
   const guide = buildActorAnatomyGuide(actor);
@@ -74,6 +80,21 @@ function renderElevationActor(
   const kneeY = toElevY(guide.kneeY);
   const elbowY = toElevY(guide.elbowY);
   const facingSign = actor.yawDeg >= 0 ? 1 : -1;
+
+  const shadowLen = actorSync?.shadowLengthRatio ?? 1.1;
+  const shadowDx = clampNumber((actorSync?.shadowOffsetXRatio ?? -0.68) * 14, -44, 44);
+  const shadowCenterX = roundCoord(cx + shadowDx * 0.52);
+  const shadowRx = roundCoord(shoulderHalf * (0.95 + Math.min(1.45, shadowLen * 0.48)));
+  const shadowRy = roundCoord(3.8 + Math.min(2.6, Math.abs(actorSync?.shadowOffsetZRatio ?? 0.5) * 1.3));
+  const rimSide = actorSync?.rimSide ?? "left";
+  const rimSign = rimSide === "right" ? 1 : -1;
+  const rimIntensity = actorSync?.rimIntensity ?? 0.52;
+  const rimStrokeW = roundCoord(1.4 + Math.min(1.5, rimIntensity * 1.4));
+  const rimOpacity = roundCoord(clampNumber(0.4 + rimIntensity * 0.52, 0.35, 0.96));
+  const keySign = Math.sin(degToRad(keyAzimuthDeg)) >= 0 ? 1 : -1;
+  const headArcPath = rimSide === "center"
+    ? `M ${roundCoord(cx - headR * 0.68)} ${roundCoord(headY - headR * 0.62)} A ${roundCoord(headR * 0.86)} ${roundCoord(headR)} 0 0 1 ${roundCoord(cx + headR * 0.68)} ${roundCoord(headY - headR * 0.62)}`
+    : `M ${roundCoord(cx + rimSign * headR * 0.12)} ${roundCoord(headY - headR)} A ${roundCoord(headR * 0.86)} ${roundCoord(headR)} 0 0 ${rimSign > 0 ? 1 : 0} ${roundCoord(cx + rimSign * headR * 0.16)} ${roundCoord(headY + headR)}`;
 
   const rightArmEndX =
     actor.posture === "reaching"
@@ -112,14 +133,15 @@ function renderElevationActor(
       }}
       className="cursor-pointer focus:outline-none"
     >
-      {/* 바닥 그림자 */}
+      {/* 바닥 투영 그림자 (groundY = ELEV_FLOOR_Y 기준 주광 반대 방향) */}
       <ellipse
-        cx={cx + shadowOffsetX}
-        cy={ELEV_FLOOR_Y + 2}
-        rx={shoulderHalf * 1.05}
-        ry={4.5}
-        fill="var(--ui-palette-line-strong)"
-        opacity={0.28}
+        data-testid={`elevation-cast-shadow-${actor.id}`}
+        cx={shadowCenterX}
+        cy={ELEV_FLOOR_Y + 1.5}
+        rx={shadowRx}
+        ry={shadowRy}
+        fill={`url(#${shadowGradId})`}
+        opacity={atmosphere.shadowOpacity}
       />
       {/* 몸통 실루엣 */}
       <polygon
@@ -172,6 +194,34 @@ function renderElevationActor(
         strokeWidth={2.2}
         strokeLinecap="round"
         strokeLinejoin="round"
+      />
+      {/* 실루엣 역광(Rim) · 주광(Key) 에지 하이라이트 아크 */}
+      <path
+        data-testid={`actor-rim-arc-${actor.id}`}
+        data-rim-side={rimSide}
+        d={headArcPath}
+        fill="none"
+        stroke={atmosphere.rimGlowHex}
+        strokeWidth={rimStrokeW}
+        strokeLinecap="round"
+        opacity={rimOpacity}
+      />
+      <path
+        d={`M ${roundCoord(cx + rimSign * shoulderHalf * 0.42)} ${neckY} L ${cx + rimSign * shoulderHalf} ${neckY} L ${cx + rimSign * pelvisHalf} ${pelvisY}`}
+        fill="none"
+        stroke={atmosphere.rimGlowHex}
+        strokeWidth={Math.max(1.2, roundCoord(rimStrokeW * 0.85))}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        opacity={roundCoord(rimOpacity * 0.86)}
+      />
+      <path
+        d={`M ${roundCoord(cx + keySign * headR * 0.2)} ${roundCoord(headY - headR * 0.92)} A ${roundCoord(headR * 0.84)} ${roundCoord(headR)} 0 0 ${keySign > 0 ? 1 : 0} ${roundCoord(cx + keySign * headR * 0.72)} ${roundCoord(headY + headR * 0.35)}`}
+        fill="none"
+        stroke={atmosphere.keyBeamHex}
+        strokeWidth={1.3}
+        strokeLinecap="round"
+        opacity={0.55}
       />
 
       {anatomyGuideEnabled ? (
@@ -245,12 +295,15 @@ export function MultiActorStageSvgPreview({
   anatomyGuideEnabled,
   onSelectActor,
 }: MultiActorStageSvgPreviewProps): ReactElement {
+  const uid = useId().replace(/[^A-Za-z0-9_-]/gu, "") || "stage";
   const pickLang = (ko: string, en: string) => (isKo ? ko : en);
   const selectedActor =
     stage.actors.find((actor) => actor.id === stage.selectedActorId) ?? stage.actors[0];
   const keyLight = lighting.lights[0];
   const fillLight = lighting.lights[1];
   const rimLight = lighting.lights[2];
+  const { atmosphere } = lighting;
+  const actorSyncById = new Map(lighting.actorSync.map((entry) => [entry.actorId, entry]));
 
   const windRad = degToRad(springPhysics.params.windAngleDeg);
   const windArrowLen = 10 + (springPhysics.params.windSpeedMs / 18) * 18;
@@ -274,15 +327,36 @@ export function MultiActorStageSvgPreview({
   const [fillTopX, fillTopY] = lightNodePoint(fillLight.azimuthDeg, 78);
   const [rimTopX, rimTopY] = lightNodePoint(rimLight.azimuthDeg, 84);
 
-  const shadowOffsetX = Math.round(
-    Math.sin(degToRad(lighting.actorSync[0]?.shadowAzimuthDeg ?? -140)) *
-      Math.min(18, (lighting.actorSync[0]?.shadowLengthRatio ?? 1) * 10),
-  );
+  const keyTopDirX = centroidTopX - keyTopX;
+  const keyTopDirY = centroidTopY - keyTopY;
+  const keyTopDist = Math.hypot(keyTopDirX, keyTopDirY) || 1;
+  const keyPerpX = -keyTopDirY / keyTopDist;
+  const keyPerpY = keyTopDirX / keyTopDist;
+  const topBeamEndX = centroidTopX + (keyTopDirX / keyTopDist) * 56;
+  const topBeamEndY = centroidTopY + (keyTopDirY / keyTopDist) * 56;
+  const topBeamPts = `${keyTopX},${keyTopY} ${roundCoord(topBeamEndX + keyPerpX * 52)},${roundCoord(topBeamEndY + keyPerpY * 52)} ${roundCoord(topBeamEndX - keyPerpX * 52)},${roundCoord(topBeamEndY - keyPerpY * 52)}`;
+
+  const keyAzRad = degToRad(keyLight.azimuthDeg);
+  const keySourceX = roundCoord(clampNumber(ELEV_CENTER_X + Math.sin(keyAzRad) * 132, 24, VIEW_W - 24));
+  const keyElTan = Math.tan(degToRad(clampNumber(keyLight.elevationDeg, 12, 72)));
+  const keySourceY = roundCoord(clampNumber(ELEV_FLOOR_Y - keyElTan * 92, 16, ELEV_FLOOR_Y - 46));
+  const elevTargetX = roundCoord(clampNumber(toElevX(lighting.stageCentroid[0]), 60, VIEW_W - 60));
+  const beamSpread = Math.round(76 + (1 / Math.max(0.35, keyElTan)) * 28);
+  const beamLeftX = roundCoord(clampNumber(elevTargetX - beamSpread, 6, VIEW_W - 6));
+  const beamRightX = roundCoord(clampNumber(elevTargetX + beamSpread, 6, VIEW_W - 6));
+
+  const tdAtmoId = `td-atmo-${uid}`;
+  const tdBeamId = `td-beam-${uid}`;
+  const elevAtmoId = `elev-atmo-${uid}`;
+  const elevHorizonId = `elev-horizon-${uid}`;
+  const elevBeamId = `elev-beam-${uid}`;
+  const elevHaloId = `elev-halo-${uid}`;
+  const elevShadowId = `elev-shadow-${uid}`;
 
   return (
     <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
       {/* 1. 평면 배치도 (Top-Down) */}
-      <figure className="flex flex-col gap-1.5 rounded-xl border border-line bg-panel p-2.5">
+      <figure className="atelier-surface-card flex flex-col gap-1.5 rounded-xl border border-line bg-card p-2.5">
         <figcaption className="flex items-center justify-between gap-2 text-xs font-semibold text-fg-2 [word-break:keep-all]">
           <span>{pickLang("평면 스테이지 배치도 (XZ · m)", "Top-Down Stage Plan (XZ · m)")}</span>
           <span className="font-mono text-xs tabular-nums text-fg-3">
@@ -302,6 +376,19 @@ export function MultiActorStageSvgPreview({
           data-testid="multi-actor-topdown-svg"
           className="h-auto w-full rounded-lg border border-line bg-card"
         >
+          <defs>
+            <radialGradient id={tdAtmoId} cx={roundCoord(keyTopX / VIEW_W)} cy={roundCoord(keyTopY / VIEW_H)} r="0.82">
+              <stop offset="0%" stopColor={atmosphere.horizonHex} stopOpacity={0.18} />
+              <stop offset="65%" stopColor={atmosphere.skyTopHex} stopOpacity={0.1} />
+              <stop offset="100%" stopColor={atmosphere.groundHex} stopOpacity={0.05} />
+            </radialGradient>
+            <linearGradient id={tdBeamId} x1={roundCoord(keyTopX / VIEW_W)} y1={roundCoord(keyTopY / VIEW_H)} x2={roundCoord(centroidTopX / VIEW_W)} y2={roundCoord(centroidTopY / VIEW_H)}>
+              <stop offset="0%" stopColor={atmosphere.keyBeamHex} stopOpacity={atmosphere.keyBeamOpacity} />
+              <stop offset="100%" stopColor={atmosphere.keyBeamHex} stopOpacity={0.02} />
+            </linearGradient>
+          </defs>
+          <rect data-testid="topdown-atmosphere-wash" data-lighting-mood={lighting.moodId} x={0} y={0} width={VIEW_W} height={VIEW_H} fill={`url(#${tdAtmoId})`} />
+          <polygon data-testid="topdown-key-beam-cone" points={topBeamPts} fill={`url(#${tdBeamId})`} />
           {/* 1m 간격 기준 그리드 */}
           {[-1.5, -1, -0.5, 0, 0.5, 1, 1.5].map((m) => (
             <line
@@ -410,7 +497,7 @@ export function MultiActorStageSvgPreview({
             );
           })}
 
-          {/* 다중 캐릭터 평면 풋프린트 */}
+          {/* 다중 캐릭터 평면 풋프린트 + 바닥 그림자 투영 */}
           {stage.actors.map((actor) => {
             const cx = toTopX(actor.position[0]);
             const cy = toTopY(actor.position[2]);
@@ -420,6 +507,9 @@ export function MultiActorStageSvgPreview({
             const yawRad = degToRad(actor.yawDeg);
             const noseX = cx + Math.sin(yawRad) * (rx + 7);
             const noseY = cy + Math.cos(yawRad) * (ry + 7);
+            const sync = actorSyncById.get(actor.id);
+            const shDx = clampNumber((sync?.shadowOffsetXRatio ?? -0.68) * 11, -28, 28);
+            const shDz = clampNumber((sync?.shadowOffsetZRatio ?? -0.55) * 11, -28, 28);
             return (
               <g
                 key={actor.id}
@@ -436,6 +526,16 @@ export function MultiActorStageSvgPreview({
                 }}
                 className="cursor-pointer focus:outline-none"
               >
+                <ellipse
+                  data-testid={`topdown-cast-shadow-${actor.id}`}
+                  cx={roundCoord(cx + shDx)}
+                  cy={roundCoord(cy + shDz)}
+                  rx={roundCoord(rx * 1.05)}
+                  ry={roundCoord(ry * (0.9 + Math.min(0.65, (sync?.shadowLengthRatio ?? 1) * 0.25)))}
+                  transform={`rotate(${sync?.shadowAzimuthDeg ?? 0} ${roundCoord(cx + shDx)} ${roundCoord(cy + shDz)})`}
+                  fill={atmosphere.shadowColorHex}
+                  opacity={roundCoord(atmosphere.shadowOpacity * 0.68)}
+                />
                 <ellipse
                   cx={cx}
                   cy={cy}
@@ -458,7 +558,7 @@ export function MultiActorStageSvgPreview({
       </figure>
 
       {/* 2. 정면 비율 · 스프링 물리 프리뷰 (Front Elevation) */}
-      <figure className="flex flex-col gap-1.5 rounded-xl border border-line bg-panel p-2.5">
+      <figure className="atelier-surface-card flex flex-col gap-1.5 rounded-xl border border-line bg-card p-2.5">
         <figcaption className="flex items-center justify-between gap-2 text-xs font-semibold text-fg-2 [word-break:keep-all]">
           <span>{pickLang("정면 비율 · 스프링 물리 (XY)", "Front Elevation & Spring Physics (XY)")}</span>
           <span className="font-mono text-xs tabular-nums text-fg-3">
@@ -475,6 +575,38 @@ export function MultiActorStageSvgPreview({
           data-testid="multi-actor-elevation-svg"
           className="h-auto w-full rounded-lg border border-line bg-card"
         >
+          <defs>
+            <linearGradient id={elevAtmoId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={atmosphere.skyTopHex} stopOpacity={0.22} />
+              <stop offset="72%" stopColor={atmosphere.horizonHex} stopOpacity={0.3} />
+              <stop offset="88%" stopColor={atmosphere.horizonHex} stopOpacity={0.18} />
+              <stop offset="100%" stopColor={atmosphere.groundHex} stopOpacity={0.18} />
+            </linearGradient>
+            <radialGradient id={elevHorizonId} cx={roundCoord(keySourceX / VIEW_W)} cy="0.88" r="0.68">
+              <stop offset="0%" stopColor={atmosphere.horizonHex} stopOpacity={0.42} />
+              <stop offset="100%" stopColor={atmosphere.horizonHex} stopOpacity={0} />
+            </radialGradient>
+            <linearGradient id={elevBeamId} x1={roundCoord(keySourceX / VIEW_W)} y1={roundCoord(keySourceY / VIEW_H)} x2={roundCoord(elevTargetX / VIEW_W)} y2={roundCoord(ELEV_FLOOR_Y / VIEW_H)}>
+              <stop offset="0%" stopColor={atmosphere.keyBeamHex} stopOpacity={atmosphere.keyBeamOpacity} />
+              <stop offset="75%" stopColor={atmosphere.keyBeamHex} stopOpacity={roundCoord(atmosphere.keyBeamOpacity * 0.34)} />
+              <stop offset="100%" stopColor={atmosphere.keyBeamHex} stopOpacity={0.02} />
+            </linearGradient>
+            <radialGradient id={elevHaloId} cx="0.5" cy="0.5" r="0.5">
+              <stop offset="0%" stopColor={atmosphere.keyBeamHex} stopOpacity={0.78} />
+              <stop offset="100%" stopColor={atmosphere.keyBeamHex} stopOpacity={0} />
+            </radialGradient>
+            <radialGradient id={elevShadowId} cx="0.5" cy="0.5" r="0.5">
+              <stop offset="0%" stopColor={atmosphere.shadowColorHex} stopOpacity={0.92} />
+              <stop offset="100%" stopColor={atmosphere.shadowColorHex} stopOpacity={0.12} />
+            </radialGradient>
+          </defs>
+          {/* 무드별 대기 원근 배경 및 수평선 깊이 그라디언트 */}
+          <rect data-testid="lighting-atmosphere-backdrop" data-lighting-mood={lighting.moodId} x={0} y={0} width={VIEW_W} height={VIEW_H} fill={`url(#${elevAtmoId})`} />
+          <rect x={0} y={ELEV_FLOOR_Y - 38} width={VIEW_W} height={42} fill={`url(#${elevHorizonId})`} />
+          {/* 방향성 주광 빔 콘 & 광원 포인트 */}
+          <polygon data-testid="lighting-key-beam-cone" points={`${keySourceX},${keySourceY} ${beamLeftX},${ELEV_FLOOR_Y} ${beamRightX},${ELEV_FLOOR_Y}`} fill={`url(#${elevBeamId})`} />
+          <circle cx={keySourceX} cy={keySourceY} r={12} fill={`url(#${elevHaloId})`} />
+          <circle data-testid="lighting-key-emitter" cx={keySourceX} cy={keySourceY} r={4.2} fill={atmosphere.keyBeamHex} stroke="var(--ui-palette-line-strong)" strokeWidth={1} />
           {/* 높이 기준선 */}
           {[0.5, 1.0, 1.5, 2.0].map((m) => (
             <g key={`hy-${m}`}>
@@ -524,7 +656,10 @@ export function MultiActorStageSvgPreview({
               isKo,
               actor.id === stage.selectedActorId,
               anatomyGuideEnabled,
-              shadowOffsetX,
+              actorSyncById.get(actor.id),
+              atmosphere,
+              keyLight.azimuthDeg,
+              elevShadowId,
               onSelectActor,
             ),
           )}

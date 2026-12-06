@@ -25,9 +25,9 @@ function resolveRepoRoot(): string {
 describe("studio-stage-mcp-asset-packs", () => {
   const repoRoot = resolveRepoRoot();
 
-  it("verifies all 6 Tripo H3.1/P2.0 stage sets and 14 Meshy AI MCP webtoon props exist on disk with exact SHA-256 and 100/100 GLBForge scores", () => {
+  it("verifies all 6 Tripo H3.1/P2.0 stage sets and 18 Meshy AI MCP webtoon props exist on disk with exact SHA-256 and 100/100 GLBForge scores", () => {
     expect(STUDIO_STAGE_TRIPO_SET_PACK).toHaveLength(6);
-    expect(STUDIO_STAGE_MESHY_PROP_PACK).toHaveLength(14);
+    expect(STUDIO_STAGE_MESHY_PROP_PACK).toHaveLength(18);
 
     for (const entry of [...STUDIO_STAGE_TRIPO_SET_PACK, ...STUDIO_STAGE_MESHY_PROP_PACK]) {
       expect(entry.kind).toBe("stage-prop");
@@ -46,7 +46,7 @@ describe("studio-stage-mcp-asset-packs", () => {
     }
   });
 
-  it("attaches humanoid/surface/floor socket bindings to all 14 Meshy props and deduplicates genre starter bundles with zero orphan props", () => {
+  it("attaches humanoid/surface/floor socket bindings to all 18 Meshy props and deduplicates genre starter bundles with zero orphan props", () => {
     const taskIds = new Set<string>();
     for (const prop of STUDIO_STAGE_MESHY_PROP_PACK) {
       expect(prop.meshyTaskId).toMatch(/^[0-9a-f-]{36}$/);
@@ -57,7 +57,7 @@ describe("studio-stage-mcp-asset-packs", () => {
     }
     expect(taskIds.size).toBe(STUDIO_STAGE_MESHY_PROP_PACK.length);
 
-    expect(STUDIO_STAGE_GENRE_STARTER_BUNDLES).toHaveLength(8);
+    expect(STUDIO_STAGE_GENRE_STARTER_BUNDLES).toHaveLength(10);
     const bundledIds = new Set(STUDIO_STAGE_GENRE_STARTER_BUNDLES.flatMap((bundle) => bundle.assetIds));
     for (const prop of STUDIO_STAGE_MESHY_PROP_PACK) {
       expect(bundledIds.has(prop.id)).toBe(true);
@@ -158,6 +158,33 @@ describe("studio-stage-mcp-asset-packs", () => {
     expect(everydayPropsBudget.selectedCount).toBe(3);
     expect(everydayPropsBudget.totalTriangles).toBe(42_500);
     expect(everydayPropsBudget.grade).toBe("optimal");
+
+    const rooftopPlan = resolveGenreStarterBundleSpawnPlan("rooftop-afterschool-breeze", []);
+    expect(rooftopPlan.map((item) => item.id)).toEqual([
+      "tripo-stage-classroom-kit",
+      "meshy-prop-rooftop-steel-bench",
+      "meshy-prop-fantasy-lantern",
+      "meshy-prop-street-vending-machine",
+    ]);
+
+    const conveniencePlan = resolveGenreStarterBundleSpawnPlan("late-night-convenience", [
+      "tripo-stage-convenience-store",
+    ]);
+    expect(conveniencePlan.map((item) => item.id)).toEqual([
+      "meshy-prop-convenience-counter",
+      "meshy-prop-cafe-bistro-table",
+      "meshy-prop-street-vending-machine",
+    ]);
+
+    const lifestylePropsBudget = evaluateStudioStageMcpPackBudget([
+      "meshy-prop-cafe-bistro-table",
+      "meshy-prop-rooftop-steel-bench",
+      "meshy-prop-fantasy-lantern",
+      "meshy-prop-convenience-counter",
+    ]);
+    expect(lifestylePropsBudget.selectedCount).toBe(4);
+    expect(lifestylePropsBudget.totalTriangles).toBe(61_624);
+    expect(lifestylePropsBudget.grade).toBe("optimal");
 
     expect(resolveGenreStarterBundleSpawnPlan("unknown-bundle", [])).toEqual([]);
   });

@@ -71,10 +71,23 @@ describe("MultiActorPhysicsCompositorPanel & StudioPoserPage integration", () =>
     const afterDisp = Number(screen.getByTestId("spring-chain-hair").getAttribute("data-tip-displacement"));
     expect(afterDisp).toBeGreaterThan(beforeDisp);
 
-    // Lighting mood switcher updates 3-point readout
+    // Lighting mood switcher updates 3-point readout and SVG stage atmosphere/beam/cast-shadow/rim-arc
+    const beforeBackdrop = screen.getByTestId("lighting-atmosphere-backdrop").getAttribute("data-lighting-mood");
+    expect(beforeBackdrop).toBe("morning-sun");
+    const beforeShadowCx = screen.getByTestId("elevation-cast-shadow-actor-1").getAttribute("cx");
+    const beforeBeamPoints = screen.getByTestId("lighting-key-beam-cone").getAttribute("points");
+    expect(screen.getByTestId("actor-rim-arc-actor-1")).toBeTruthy();
+
     fireEvent.click(screen.getByTestId("lighting-mood-sunset-backlight"));
     expect(screen.getByTestId("multi-actor-lighting-readout").textContent).toContain("노을 역광");
     expect(screen.getByTestId("multi-actor-lighting-readout").textContent).toContain("3200K");
+    expect(screen.getByTestId("lighting-atmosphere-backdrop").getAttribute("data-lighting-mood")).toBe("sunset-backlight");
+    expect(screen.getByTestId("lighting-key-beam-cone").getAttribute("points")).not.toBe(beforeBeamPoints);
+    expect(screen.getByTestId("elevation-cast-shadow-actor-1").getAttribute("cx")).not.toBe(beforeShadowCx);
+
+    fireEvent.click(screen.getByTestId("lighting-mood-night-neon"));
+    expect(screen.getByTestId("lighting-atmosphere-backdrop").getAttribute("data-lighting-mood")).toBe("night-neon");
+    expect(screen.getByTestId("actor-rim-arc-actor-1").getAttribute("data-rim-side")).toBe("right");
 
     // Muscle & joint anatomy guide toggle
     expect(screen.queryByTestId("anatomy-guide-overlay-actor-1")).toBeNull();

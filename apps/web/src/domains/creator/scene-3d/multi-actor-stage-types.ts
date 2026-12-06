@@ -182,8 +182,23 @@ export interface ActorLightingSyncEntry {
   readonly actorId: string;
   readonly shadowAzimuthDeg: number;
   readonly shadowLengthRatio: number;
+  readonly shadowOffsetXRatio: number;
+  readonly shadowOffsetZRatio: number;
   readonly keyHighlightSide: "left" | "right" | "center";
+  readonly rimSide: "left" | "right" | "center";
   readonly rimIntensity: number;
+}
+
+export interface StageLightingAtmosphere {
+  readonly skyTopHex: string;
+  readonly horizonHex: string;
+  readonly groundHex: string;
+  readonly keyBeamHex: string;
+  readonly keyBeamOpacity: number;
+  readonly fillWashHex: string;
+  readonly rimGlowHex: string;
+  readonly shadowColorHex: string;
+  readonly shadowOpacity: number;
 }
 
 export interface CutLightingSyncResult {
@@ -193,6 +208,7 @@ export interface CutLightingSyncResult {
   readonly stageCentroid: Vec3;
   readonly lights: readonly [ThreePointLightChannel, ThreePointLightChannel, ThreePointLightChannel];
   readonly actorSync: readonly ActorLightingSyncEntry[];
+  readonly atmosphere: StageLightingAtmosphere;
 }
 
 export interface CroquisTimerPreset {

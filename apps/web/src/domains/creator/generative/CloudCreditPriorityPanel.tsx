@@ -33,7 +33,7 @@ import type { InferenceKind, InferenceRequest } from "./media-inference-client";
 const AI_SETTINGS_HREF = aiStudioSurface("settings").href;
 
 const TACTILE_TRANSITION =
-  "transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none";
+  "transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none";
 
 const PRIMARY_ACTION = cn(
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-sm font-bold text-on-accent shadow-sm hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45",
@@ -166,7 +166,9 @@ export function CloudCreditPriorityPanel({
     <section
       aria-labelledby={headingId}
       data-generative-cloud-priority={plan.activeTier}
-      className="min-w-0 rounded-3xl border border-line bg-card/85 p-4 [word-break:keep-all] sm:p-6"
+      data-spectrum-domain="3d"
+      data-ink="panel"
+      className="atelier-surface-card ink-frame min-w-0 rounded-3xl border border-line bg-card p-4 [word-break:keep-all] sm:p-6"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 max-w-3xl">
@@ -206,18 +208,23 @@ export function CloudCreditPriorityPanel({
 
       <ol
         aria-label={bt("생성 우선순위 단계", "Generative priority tiers")}
+        data-ink-stagger="panel"
         className="mt-4 grid gap-2.5 md:grid-cols-3"
       >
         {plan.tiers.map((tierItem) => {
           const Icon = TIER_ICONS[tierItem.tier];
           const isActive = plan.activeTier === tierItem.tier;
+          const isNeutralSurface =
+            !isActive && tierItem.status !== "exhausted" && tierItem.status !== "setup-required";
           return (
             <li
               key={tierItem.tier}
               aria-current={isActive ? "step" : undefined}
               className={cn(
-                "flex min-w-0 flex-col rounded-2xl border p-3.5",
-                tierCardClass(tierItem.status, isActive),
+                "ink-frame flex min-w-0 flex-col rounded-2xl border p-3.5",
+                isNeutralSurface
+                  ? "atelier-surface-card border-line bg-card"
+                  : tierCardClass(tierItem.status, isActive),
               )}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -226,7 +233,7 @@ export function CloudCreditPriorityPanel({
                     aria-hidden="true"
                     className={cn(
                       "grid size-6 place-items-center rounded-lg",
-                      isActive ? "bg-accent text-on-accent" : "bg-card text-accent",
+                      isActive ? "bg-accent text-on-accent" : "bg-panel text-accent",
                     )}
                   >
                     <Icon size={13} />
@@ -235,7 +242,7 @@ export function CloudCreditPriorityPanel({
                 </span>
                 <span
                   className={cn(
-                    "inline-flex min-h-6 items-center rounded-full border px-2 text-[11px] font-bold",
+                    "inline-flex min-h-6 items-center rounded-full border px-2 text-[11px] font-bold tabular-nums",
                     tierStatusBadgeClass(tierItem.status),
                   )}
                 >
@@ -243,7 +250,7 @@ export function CloudCreditPriorityPanel({
                 </span>
               </div>
 
-              <p className="mt-2 text-xs font-semibold leading-5 text-fg">
+              <p className="mt-2 text-xs font-semibold leading-5 text-fg tabular-nums">
                 {tierItem.providers.join(" · ")}
               </p>
               <p className="mt-1 text-xs leading-5 tabular-nums text-fg-2">
@@ -306,7 +313,7 @@ export function CloudCreditPriorityPanel({
       ) : null}
 
       <div className="mt-4 grid gap-2.5 lg:grid-cols-2">
-        <details className="group rounded-2xl border border-line bg-panel/60 px-3.5 py-1">
+        <details className="ink-frame group rounded-2xl border border-line bg-panel/70 px-3.5 py-1">
           <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-xs font-bold text-fg sm:text-sm">
             <span className="flex min-w-0 items-center gap-2">
               <span>{bt("크레딧 소진 전환·시뮬레이션", "Simulate credit exhaustion")}</span>
@@ -389,7 +396,7 @@ export function CloudCreditPriorityPanel({
           </div>
         </details>
 
-        <details className="group rounded-2xl border border-line bg-panel/60 px-3.5 py-1">
+        <details className="ink-frame group rounded-2xl border border-line bg-panel/70 px-3.5 py-1">
           <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-xs font-bold text-fg sm:text-sm">
             <span className="flex min-w-0 items-center gap-2">
               <span>{bt("프롬프트 미리보기 · 로컬 GPU VRAM 사양", "Prompt preview & local GPU VRAM")}</span>
@@ -425,17 +432,19 @@ export function CloudCreditPriorityPanel({
                     <li
                       key={entry.vramGb}
                       className={cn(
-                        "rounded-xl border p-2.5 text-xs leading-5",
-                        isRecommended ? "border-accent/50 bg-accent-soft/50" : "border-line bg-card",
+                        "ink-frame rounded-xl border p-2.5 text-xs leading-5 tabular-nums",
+                        isRecommended
+                          ? "border-accent/50 bg-accent-soft/50"
+                          : "atelier-surface-card border-line bg-card",
                       )}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-1.5">
                         <strong className="font-bold tabular-nums text-fg">{entry.tierLabel}</strong>
-                        <span className="text-[11px] font-semibold text-fg-2">
+                        <span className="text-[11px] font-semibold text-fg-2 tabular-nums">
                           {entry.engines.join(" · ")}
                         </span>
                       </div>
-                      <p className="mt-1 text-[11px] leading-4 text-fg-3">
+                      <p className="mt-1 text-[11px] leading-4 text-fg-3 tabular-nums">
                         {bt(entry.note.ko, entry.note.en)}
                       </p>
                       <p className="mt-1 text-[11px] text-fg-2">

@@ -55,6 +55,9 @@ export interface CreditCascadePriorityPanelProps {
   readonly className?: string;
 }
 
+const TACTILE_TRANSITION =
+  "transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none";
+
 const ROTATING_SIMULATION_REASONS: readonly CascadeExhaustionReason[] = Object.freeze([
   "http_429",
   "http_402",
@@ -209,8 +212,10 @@ export function CreditCascadePriorityPanel({
       id="ai-credit-cascade"
       data-testid="credit-cascade-priority-panel"
       aria-labelledby="credit-cascade-priority-title"
+      data-spectrum-domain="3d"
+      data-ink="panel"
       className={cn(
-        "min-w-0 rounded-3xl border border-line bg-card/85 p-4 sm:p-6 [word-break:keep-all]",
+        "atelier-surface-card ink-frame min-w-0 rounded-3xl border border-line bg-card p-4 sm:p-6 [word-break:keep-all]",
         className,
       )}
     >
@@ -260,17 +265,17 @@ export function CreditCascadePriorityPanel({
       <div className="mt-4 space-y-3">
         <div
           data-testid="credit-cascade-live-summary"
-          className="flex flex-col gap-2 rounded-2xl border border-line bg-panel/80 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-4"
+          className="ink-frame flex flex-col gap-2 rounded-2xl border border-line bg-panel/80 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-4"
         >
           <div className="min-w-0 space-y-1">
             <p className="text-sm font-bold text-fg">{plan.headlineKo}</p>
-            <p className="text-xs leading-5 text-fg-2">{plan.sublineKo}</p>
+            <p className="text-xs leading-5 text-fg-2 tabular-nums">{plan.sublineKo}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="rounded-lg border border-line bg-card px-2.5 py-1 font-semibold text-fg tabular-nums">
               현재 모델: {plan.activeModelId}
             </span>
-            <span className="rounded-lg bg-raised/80 px-2.5 py-1 font-medium text-fg-2">
+            <span className="rounded-lg bg-raised/80 px-2.5 py-1 font-medium text-fg-2 tabular-nums">
               다음 전환: {plan.nextFallbackLabelKo}
             </span>
             {!serverPoolConnected && plan.activeTier === 2 ? (
@@ -281,7 +286,7 @@ export function CreditCascadePriorityPanel({
           </div>
         </div>
 
-        <ol aria-label="3단계 AI 실행 우선순위" className="grid gap-2.5 md:grid-cols-3">
+        <ol aria-label="3단계 AI 실행 우선순위" data-ink-stagger="panel" className="grid gap-2.5 md:grid-cols-3">
           {plan.tierSummaries.map((item) => {
             const isActive = item.tier === plan.activeTier;
             return (
@@ -290,8 +295,8 @@ export function CreditCascadePriorityPanel({
                 data-testid={`credit-cascade-tier-step-${item.tier}`}
                 data-active={isActive ? "true" : "false"}
                 className={cn(
-                  "flex min-w-0 flex-col justify-between gap-2 rounded-2xl border p-3.5 transition-colors motion-reduce:transition-none",
-                  isActive ? "border-accent/50 bg-accent-soft/45" : "border-line bg-panel/70",
+                  "ink-frame flex min-w-0 flex-col justify-between gap-2 rounded-2xl border p-3.5 transition-colors motion-reduce:transition-none",
+                  isActive ? "border-accent/50 bg-accent-soft/45" : "atelier-surface-card border-line bg-card",
                 )}
               >
                 <div className="flex items-start justify-between gap-2">
@@ -329,7 +334,10 @@ export function CreditCascadePriorityPanel({
                           type="button"
                           data-testid="cascade-open-byok-btn"
                           onClick={onOpenSimpleByokSetup}
-                          className="mt-1 inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-bold text-accent transition-colors hover:bg-raised enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none"
+                          className={cn(
+                            "mt-1 inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-bold text-accent hover:bg-raised",
+                            TACTILE_TRANSITION,
+                          )}
                         >
                           <KeyRound className="size-3.5 shrink-0" aria-hidden="true" />
                           <span>내 API 키 연결하기</span>
@@ -337,7 +345,7 @@ export function CreditCascadePriorityPanel({
                       ) : (
                         <Link
                           href="/settings/ai"
-                          className="mt-1 inline-flex min-h-11 items-center gap-1 text-xs font-bold text-accent underline-offset-4 hover:underline"
+                          className="mt-1 inline-flex min-h-11 items-center gap-1 text-xs font-bold text-accent underline-offset-4 transition-[color,transform] duration-150 hover:underline active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none"
                         >
                           <KeyRound className="size-3.5 shrink-0" aria-hidden="true" />
                           <span>내 API 키 설정 열기 →</span>
@@ -366,7 +374,7 @@ export function CreditCascadePriorityPanel({
         </div>
       ) : null}
 
-      <div className="mt-5 rounded-2xl border border-line bg-panel/70 p-3.5 sm:p-4">
+      <div className="ink-frame mt-5 rounded-2xl border border-line bg-panel/70 p-3.5 sm:p-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0 space-y-0.5">
             <h3 className="text-base font-bold text-fg">
@@ -383,7 +391,10 @@ export function CreditCascadePriorityPanel({
               data-testid="cascade-simulate-next-btn"
               disabled={!nextSimulatableServiceId}
               onClick={handleSimulateNextFailover}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-3.5 text-xs font-bold text-on-accent transition-colors hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-45 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none"
+              className={cn(
+                "inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-3.5 text-xs font-bold text-on-accent hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-45",
+                TACTILE_TRANSITION,
+              )}
             >
               <Zap className="size-3.5 shrink-0" aria-hidden="true" />
               <span>한도 소진 시 다음 전환 테스트</span>
@@ -393,7 +404,10 @@ export function CreditCascadePriorityPanel({
               data-testid="cascade-reset-exhaustion-btn"
               disabled={exhaustedCount === 0}
               onClick={() => handleResetExhaustion()}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-bold text-fg-2 transition-colors hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-45 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none"
+              className={cn(
+                "inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-bold text-fg-2 hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-45",
+                TACTILE_TRANSITION,
+              )}
             >
               <RotateCcw className="size-3.5 shrink-0" aria-hidden="true" />
               <span>소진 상태 초기화</span>
@@ -403,7 +417,10 @@ export function CreditCascadePriorityPanel({
                 type="button"
                 data-testid="cascade-reset-order-btn"
                 onClick={handleResetDefaults}
-                className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none"
+                className={cn(
+                  "inline-flex min-h-11 items-center gap-1 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg",
+                  TACTILE_TRANSITION,
+                )}
               >
                 <span>기본 순서 복원</span>
               </button>
@@ -431,11 +448,11 @@ export function CreditCascadePriorityPanel({
                 data-exhausted={available ? "false" : "true"}
                 data-active={isCurrentActive ? "true" : "false"}
                 className={cn(
-                  "flex flex-col gap-3 rounded-xl border p-3 transition-colors sm:flex-row sm:items-center sm:justify-between motion-reduce:transition-none",
+                  "ink-frame flex flex-col gap-3 rounded-xl border p-3 transition-colors sm:flex-row sm:items-center sm:justify-between motion-reduce:transition-none",
                   isCurrentActive
                     ? "border-accent/50 bg-card"
                     : available
-                      ? "border-line bg-card/75"
+                      ? "atelier-surface-card border-line bg-card"
                       : "border-line bg-raised/55 opacity-80",
                 )}
               >
@@ -469,7 +486,7 @@ export function CreditCascadePriorityPanel({
                         차단선 {pool.safetyCutoffPercent}%
                       </span>
                     </div>
-                    <p className="text-xs leading-5 text-fg-2">
+                    <p className="text-xs leading-5 text-fg-2 tabular-nums">
                       {!available && pool.exhaustedReason
                         ? `${EXHAUSTION_REASON_LABELS_KO[pool.exhaustedReason]} · 추가 과금을 막고 건너뛰어요.`
                         : `${spec.strengthKo} · ${spec.cutoffNoteKo}`}
@@ -481,7 +498,7 @@ export function CreditCascadePriorityPanel({
                   <span
                     data-testid={`cascade-service-status-${serviceId}`}
                     className={cn(
-                      "rounded-full px-2.5 py-1 text-xs font-bold",
+                      "rounded-full px-2.5 py-1 text-xs font-bold tabular-nums",
                       isCurrentActive
                         ? "bg-accent-soft text-accent"
                         : available
@@ -497,7 +514,10 @@ export function CreditCascadePriorityPanel({
                     aria-label={`${spec.labelKo} 우선순위 위로 이동`}
                     disabled={isFirst}
                     onClick={() => handleMoveService(serviceId, "up")}
-                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-line bg-panel text-fg-2 transition-colors hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-35 enabled:active:scale-[0.96] motion-reduce:transition-none motion-reduce:transform-none"
+                    className={cn(
+                      "inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-line bg-panel text-fg-2 hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-35",
+                      TACTILE_TRANSITION,
+                    )}
                   >
                     <ArrowUp className="size-4" aria-hidden="true" />
                   </button>
@@ -507,7 +527,10 @@ export function CreditCascadePriorityPanel({
                     aria-label={`${spec.labelKo} 우선순위 아래로 이동`}
                     disabled={isLast}
                     onClick={() => handleMoveService(serviceId, "down")}
-                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-line bg-panel text-fg-2 transition-colors hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-35 enabled:active:scale-[0.96] motion-reduce:transition-none motion-reduce:transform-none"
+                    className={cn(
+                      "inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-line bg-panel text-fg-2 hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-35",
+                      TACTILE_TRANSITION,
+                    )}
                   >
                     <ArrowDown className="size-4" aria-hidden="true" />
                   </button>

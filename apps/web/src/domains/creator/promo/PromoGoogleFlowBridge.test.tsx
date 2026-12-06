@@ -1,4 +1,7 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -107,9 +110,49 @@ describe("PromoGoogleFlowBridge", () => {
       expect(within(root).getByRole("status").textContent).toContain("클립보드에 복사하지 못했어요");
     });
 
+    // Atelier art direction lock defaults to enabled and updates prompt output when toggled
+    const atelierCheckbox = within(root).getByRole("checkbox", {
+      name: /아틀리에 톤 잠금/u,
+    }) as HTMLInputElement;
+    expect(atelierCheckbox.checked).toBe(true);
+    fireEvent.click(atelierCheckbox);
+    expect(atelierCheckbox.checked).toBe(false);
+    fireEvent.click(within(root).getByRole("button", { name: /Flow 프롬프트 복사/u }));
+    await waitFor(() => expect(copyTextMock).toHaveBeenCalledTimes(3));
+    expect(String(copyTextMock.mock.calls[2]?.[0] ?? "")).toContain("Atelier Art Direction Lock: OFF");
+
+    // Collapsible gflow CLI disclosure renders credits/character/image commands and copies them
+    const cliDisclosure = within(root).getByTestId("flow-cli-disclosure") as HTMLDetailsElement;
+    expect(cliDisclosure.open).toBe(false);
+    const cliSummary = within(cliDisclosure).getByText("gflow CLI · 무료 크레딧 실행 명령");
+    fireEvent.click(cliSummary);
+    expect(within(cliDisclosure).getByTestId("flow-cli-budget-note").textContent).toContain(
+      "추가 결제 차단 · 일일 무료/보유 크레딧 한도 엄수",
+    );
+    expect(cliDisclosure.querySelector(".atelier-surface-card.ink-frame")).not.toBeNull();
+    expect(cliDisclosure.textContent).toContain("gflow credits");
+    expect(cliDisclosure.textContent).toContain("gflow character");
+    expect(cliDisclosure.textContent).toContain("gflow image");
+
+    fireEvent.click(within(cliDisclosure).getByRole("button", { name: /gflow CLI 명령 복사/u }));
+    await waitFor(() => expect(copyTextMock).toHaveBeenCalledTimes(4));
+    expect(String(copyTextMock.mock.calls[3]?.[0] ?? "")).toContain("gflow credits");
+    expect(within(cliDisclosure).getByRole("button", { name: /gflow CLI 명령 복사됨/u })).toBeTruthy();
+
     createObjectUrlSpy.mockRestore();
     revokeObjectUrlSpy.mockRestore();
     clickSpy.mockRestore();
+  });
+
+  it("keeps promo-studio.css select caret high-specificity override and atelier specular rim intact", () => {
+    const promoCss = readFileSync(resolve(__dirname, "./promo-studio.css"), "utf8");
+    expect(promoCss).toContain("box-shadow: var(--atelier-specular-top, none);");
+    expect(promoCss).toContain(":root .promo-studio select:not([multiple]):not([size]):not([data-select-native])");
+    expect(promoCss).toContain("background-position: right 12px center !important;");
+    expect(promoCss).toContain("height: 44px; min-height: 44px; line-height: 1.25;");
+    expect(promoCss).toContain("background-image: none !important;");
+    expect(promoCss).not.toMatch(/\btransition\s*:\s*all\b/iu);
+    expect(promoCss).not.toMatch(/(?<![-\w])backdrop-filter\s*:/iu);
   });
 
   it("validates imported Flow clips, renders preview + paired captions, and extracts a keyframe panel", () => {

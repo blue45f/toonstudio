@@ -175,12 +175,33 @@ describe("StudioIntuitiveWorkflowBar", () => {
     expect(barSource).toContain("[word-break:keep-all]");
     expect(barSource).toContain("tabular-nums");
     expect(barSource).toContain("min-h-11");
+    expect(barSource).toContain("atelier-surface-card");
+    expect(barSource).toContain("ink-frame");
+    expect(barSource).toContain("fx-swipe-snap-rail");
+    expect(barSource).toContain('data-ink="panel"');
+    expect(barSource).toContain("/images/section-studio-lobby.webp");
     expect(barSource).not.toContain("<Sparkles");
     expect(barSource).not.toContain('role="status"');
     expect(barSource).not.toMatch(/\btransition-all\b|\bhover:scale-|\banimate-pulse\b|\bfont-black\b/u);
     expect(barSource).not.toMatch(
       /\b(?:bg|text|border|ring|from|to|via|shadow|accent)-(?:white|black|slate|amber|rose|sky|emerald|violet|fuchsia|red|green|blue|yellow|orange|indigo|purple|pink|cyan|teal|zinc|gray|neutral)(?:-[0-9]{2,3})?(?:\/[0-9]+)?|\b(?:bg|text|border)-\[#[0-9a-fA-F]{3,8}\]/u,
     );
+  });
+
+  it("renders the studio lobby preview thumbnail with explicit dimensions and onError safe fallback", () => {
+    const { container } = renderBar("beginner");
+    const section = screen.getByRole("region", { name: "전 공정 한눈에 시작하기" });
+    expect(section.className).toContain("atelier-surface-card");
+    expect(section.getAttribute("data-ink")).toBe("panel");
+
+    const img = container.querySelector<HTMLImageElement>('img[src="/images/section-studio-lobby.webp"]');
+    expect(img).not.toBeNull();
+    expect(img?.getAttribute("width")).toBe("160");
+    expect(img?.getAttribute("height")).toBe("90");
+    expect(img?.getAttribute("decoding")).toBe("async");
+
+    fireEvent.error(img!);
+    expect(img?.style.display).toBe("none");
   });
 
   it("is wired visibly into /studio (StudioProjectLibraryPage) on active view and hides on archive view", () => {

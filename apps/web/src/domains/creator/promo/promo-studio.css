@@ -41,25 +41,27 @@
 
 .promo-workspace { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 24px; align-items: start; }
 .promo-editing, .promo-output { display: grid; gap: 20px; min-width: 0; }
-.promo-card { min-width: 0; margin: 0; border: 1px solid var(--promo-border); border-radius: 18px; padding: 24px; background: var(--color-panel); scroll-margin-top: var(--site-header-sticky-offset, 5rem); }
+.promo-card { min-width: 0; margin: 0; border: 1px solid var(--promo-border); border-radius: 18px; padding: 24px; background: var(--color-panel); box-shadow: var(--atelier-specular-top, none); scroll-margin-top: var(--site-header-sticky-offset, 5rem); }
 /* fieldset 제목(legend)을 테두리 위가 아닌 카드 안쪽 머리글로 — section 카드의 h2와 같은 모양으로 맞춘다. */
 .promo-card > legend { float: left; width: 100%; padding: 0; margin: 0 0 12px; font-size: 17px; font-weight: 750; word-break: keep-all; text-wrap: balance; }
 .promo-card > legend + * { clear: both; }
 .promo-studio h2 { margin: 0 0 16px; font-size: 17px; font-weight: 750; word-break: keep-all; text-wrap: balance; }
 .promo-studio label { display: block; min-width: 0; font-size: 13px; font-weight: 650; line-height: 1.6; margin: 12px 0 6px; word-break: keep-all; }
 .promo-studio input:not([type=range]), .promo-studio textarea, .promo-studio select { display: block; box-sizing: border-box; width: 100%; max-width: 100%; min-width: 0; min-height: 44px; border: 1px solid var(--promo-border); border-radius: 9px; background-color: var(--color-card); color: var(--promo-text); padding: 10px 12px; font: inherit; font-size: 14px; transition: background-color 150ms var(--ease-out-expo), border-color 150ms var(--ease-out-expo), color 150ms var(--ease-out-expo); }
-/* 네이티브 <select>가 긴 옵션 문구나 화살표 여백으로 여러 줄로 팽창하지 않도록 단일 행 44px와 커스텀 화살표를 고정한다. */
-.promo-studio select:not([multiple]):not([size]) { appearance: none; -webkit-appearance: none; height: max(2.75rem, 44px); min-height: 44px; line-height: 1.35; padding-block: 0.5rem; padding-inline: 0.75rem 2.25rem; white-space: nowrap; overflow: hidden; overflow-wrap: normal; text-overflow: ellipsis; background-color: var(--color-card); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23a3a093' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.75rem center; background-size: 14px; cursor: pointer; }
-.promo-studio select:not([multiple]):not([size]):hover:not(:disabled) { border-color: var(--color-accent); }
-:root[data-theme="light"] .promo-studio select:not([multiple]):not([size]) { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23736c5c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
-:root[dir="rtl"] .promo-studio select:not([multiple]):not([size]) { background-position: left 0.75rem center; }
+/* unified-theme-contract의 `.workspace-task-route-content :where(select)` shorthand `background: ... !important`가
+ * 전역 화살표 배경 이미지를 덮어쓰지 않도록 높은 명시도(0,5,1+)와 개별 배경 속성으로 단일 행 44px·우측 12px 화살표를 고정한다. */
+:root .promo-studio select:not([multiple]):not([size]):not([data-select-native]) { appearance: none; -webkit-appearance: none; height: 44px; min-height: 44px; line-height: 1.25; padding-block: 0.5rem; padding-inline: 0.75rem 2.25rem; white-space: nowrap; overflow: hidden; overflow-wrap: normal; text-overflow: ellipsis; background-color: var(--color-card) !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23a3a093' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: right 12px center !important; background-size: 14px 14px !important; cursor: pointer; }
+:root .promo-studio select:not([multiple]):not([size]):not([data-select-native])::picker-icon { display: none !important; content: none !important; }
+:root .promo-studio select:not([multiple]):not([size]):not([data-select-native]):hover:not(:disabled) { border-color: var(--color-accent) !important; }
+:root:is([data-theme="light"], [data-design-theme="light"], [data-design-theme="aurora"], [data-design-theme="blossom"], [data-design-theme="sepia"]) .promo-studio select:not([multiple]):not([size]):not([data-select-native]) { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23736c5c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important; }
+:root[dir="rtl"] .promo-studio select:not([multiple]):not([size]):not([data-select-native]) { background-position: left 12px center !important; }
 .promo-studio textarea { resize: vertical; }
 .promo-studio input[type=file] { font-size: 12px; padding: 10px; }
 .promo-studio input[type=range] { accent-color: var(--color-accent); width: 100%; min-height: 32px; }
 .promo-studio button { min-height: 44px; padding: 9px 14px; border: 1px solid var(--promo-border); border-radius: 9px; background-color: var(--color-card); color: var(--promo-text); font-size: 13px; line-height: 1.5; font-weight: 650; word-break: keep-all; cursor: pointer; transition: background-color 150ms var(--ease-out-expo), border-color 150ms var(--ease-out-expo), color 150ms var(--ease-out-expo), transform 150ms var(--ease-out-expo); }
 .promo-studio button:hover:not(:disabled) { background-color: var(--color-raised); border-color: var(--color-accent); }
 .promo-studio button:active:not(:disabled) { transform: scale(0.98); }
-.promo-studio :is(button, input, textarea, select, a, summary):focus-visible { outline: 3px solid var(--color-accent); outline-offset: 3px; }
+:root .promo-studio :is(button, input, textarea, select, a, summary):focus-visible { outline: 3px solid var(--color-accent); outline-offset: 3px; }
 .promo-studio :disabled { cursor: not-allowed; opacity: .55; }
 .promo-studio .promo-primary { color: var(--color-on-accent); background-color: var(--color-accent); border-color: var(--color-accent); }
 .promo-studio .promo-primary:hover:not(:disabled) { background-color: var(--color-accent-2, var(--color-accent)); border-color: var(--color-accent-2, var(--color-accent)); }
@@ -167,9 +169,10 @@
 @media (max-width: 860px) { .promo-cloud-voice-grid { grid-template-columns: 1fr; } }
 @media (max-width: 767px) { .promo-studio summary, .promo-voice-subhead button { min-height: 44px; } }
 @media (forced-colors: active) {
-  .promo-studio, .promo-studio :is(.promo-card, .promo-feedback, .promo-error, .promo-empty, .promo-preflight li, .promo-step-link, button, input, select, textarea) { background: Canvas; color: CanvasText; border-color: CanvasText; }
-  .promo-studio select:not([multiple]):not([size]) { -webkit-appearance: auto; appearance: auto; background-image: none; padding-inline-end: 0.75rem; }
-  .promo-studio :focus-visible { outline-color: Highlight; }
+  .promo-studio, .promo-studio :is(.promo-card, .promo-feedback, .promo-error, .promo-empty, .promo-preflight li, .promo-step-link, button, input, select, textarea) { background: Canvas; color: CanvasText; border-color: CanvasText; box-shadow: none; }
+  :root .promo-studio select:not([multiple]):not([size]):not([data-select-native]),
+  :root .promo-studio select:not([multiple]):not([size]):not([data-select-native]):hover:not(:disabled) { -webkit-appearance: auto; appearance: auto; background-color: Canvas !important; background-image: none !important; color: CanvasText !important; border-color: CanvasText !important; padding-inline: 0.75rem; }
+  :root .promo-studio :focus-visible { outline-color: Highlight; }
 }
 
 /* 문서 컷 가져오기 · 로케일별 자막 일괄 출력 — 기존 토큰만 쓰고, 상태는 색과 함께 글자로도 알린다. */

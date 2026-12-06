@@ -207,12 +207,28 @@ describe("multi-actor-physics-compositor engine", () => {
       const sync = buildCutLightingSync(stage, mood);
       expect(sync.lights).toHaveLength(3);
       expect(sync.actorSync).toHaveLength(3);
+      expect(sync.atmosphere.skyTopHex).toMatch(/^#[0-9a-fA-F]{6}$/u);
+      expect(sync.atmosphere.horizonHex).toMatch(/^#[0-9a-fA-F]{6}$/u);
+      expect(sync.atmosphere.keyBeamHex).toMatch(/^#[0-9a-fA-F]{6}$/u);
+      expect(sync.atmosphere.rimGlowHex).toMatch(/^#[0-9a-fA-F]{6}$/u);
+      expect(sync.atmosphere.shadowOpacity).toBeGreaterThan(0.1);
       const uniqueShadows = new Set(sync.actorSync.map((entry) => entry.shadowAzimuthDeg));
       expect(uniqueShadows.size).toBe(1);
+      for (const entry of sync.actorSync) {
+        expect(Number.isFinite(entry.shadowOffsetXRatio)).toBe(true);
+        expect(Number.isFinite(entry.shadowOffsetZRatio)).toBe(true);
+        expect(["left", "right", "center"]).toContain(entry.rimSide);
+      }
       for (const light of sync.lights) {
         expect(light.colorHex).toMatch(/^#[0-9a-f]{6}$/u);
       }
     }
+    const sunsetSync = buildCutLightingSync(stage, "sunset-backlight");
+    const indoorSync = buildCutLightingSync(stage, "indoor-fluorescent");
+    expect(sunsetSync.actorSync[0]?.shadowLengthRatio).toBeGreaterThan(
+      indoorSync.actorSync[0]?.shadowLengthRatio ?? 0,
+    );
+    expect(sunsetSync.atmosphere.horizonHex).not.toBe(indoorSync.atmosphere.horizonHex);
 
     expect(kelvinToHex(3200)).toMatch(/^#[0-9a-f]{6}$/u);
     expect(CROQUIS_TIMER_PRESETS.map((p) => p.seconds)).toEqual([30, 60, 120]);

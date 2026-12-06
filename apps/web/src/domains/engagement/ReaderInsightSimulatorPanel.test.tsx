@@ -1,10 +1,18 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CreatorGrowthLabPage } from "./CreatorGrowthLabPage";
 import { ReaderInsightSimulatorPanel } from "./ReaderInsightSimulatorPanel";
+
+const panelSource = readFileSync(
+  resolve(process.cwd(), "apps/web/src/domains/engagement/ReaderInsightSimulatorPanel.tsx"),
+  "utf8",
+);
 
 afterEach(() => {
   cleanup();
@@ -151,5 +159,28 @@ describe("ReaderInsightSimulatorPanel", () => {
     expect(screen.getByRole("heading", { name: "성장 실험과 독자 퍼널" })).toBeTruthy();
     expect(screen.getByTestId("reader-insight-simulator-panel")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "채팅 대본 호흡 · 독자 반응 시뮬레이터" })).toBeTruthy();
+  });
+
+  it("Calm Atelier 표면 클래스·스냅 레일·썸네일 안전 폴백을 적용하고 Sparkles를 제거한다", () => {
+    expect(panelSource).not.toMatch(/\bSparkles\b/u);
+    const { container } = render(
+      <MemoryRouter initialEntries={["/studio/growth"]}>
+        <ReaderInsightSimulatorPanel />
+      </MemoryRouter>,
+    );
+    const panel = screen.getByTestId("reader-insight-simulator-panel");
+    expect(panel.className).toContain("atelier-surface-card");
+    expect(panel.className).toContain("ink-frame");
+    expect(panel.getAttribute("data-ink")).toBe("panel");
+    expect(panel.querySelector(".fx-swipe-snap-rail")).not.toBeNull();
+
+    const img = container.querySelector<HTMLImageElement>('img[src="/images/onboarding-taste-spectrum.webp"]');
+    expect(img).not.toBeNull();
+    expect(img?.getAttribute("width")).toBe("176");
+    expect(img?.getAttribute("height")).toBe("99");
+    expect(img?.getAttribute("decoding")).toBe("async");
+
+    fireEvent.error(img!);
+    expect(img?.style.display).toBe("none");
   });
 });
