@@ -72,7 +72,7 @@ describe("MarketBrowsePage ?displaySort deep-link init & results CSV export", ()
         {
           ...CREATOR_MARKETPLACE_STARTER_RECORDS[0]!,
           name: "=위험소재",
-          publisher: { id: "p1", name: "@배급사" },
+          publisher: { id: "p1", name: "@배급사", avatar: null },
         },
       ],
       "nameAsc",

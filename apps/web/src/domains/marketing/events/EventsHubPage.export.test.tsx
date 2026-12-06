@@ -28,7 +28,21 @@ vi.mock("@/shared/seo/use-document-title", () => ({
 }));
 
 describe("EventsHubPage ?status & ?q deep-link filter + schedule CSV export", () => {
+  class MockIntersectionObserver implements IntersectionObserver {
+    readonly root: Element | Document | null = null;
+    readonly rootMargin = "0px";
+    readonly scrollMargin = "0px";
+    readonly thresholds: readonly number[] = [0];
+    disconnect(): void {}
+    observe(): void {}
+    takeRecords(): IntersectionObserverEntry[] {
+      return [];
+    }
+    unobserve(): void {}
+  }
+
   beforeEach(() => {
+    vi.stubGlobal("IntersectionObserver", MockIntersectionObserver);
     act(() => {
       useI18n.getState().setLang("ko");
     });
@@ -36,6 +50,7 @@ describe("EventsHubPage ?status & ?q deep-link filter + schedule CSV export", ()
 
   afterEach(() => {
     cleanup();
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
