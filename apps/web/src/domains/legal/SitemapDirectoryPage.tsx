@@ -1,14 +1,19 @@
+import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { formatI18nTemplate, translateCurrentStaticSourceText, translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import {
   ArrowRight,
   Blocks,
+  Check,
   CircleHelp,
+  Compass,
+  Download,
   FlaskConical,
   FolderOpen,
+  Link2,
   Map as MapIcon,
   Palette,
   Search,
-  Compass,
   Target,
   UserRound,
 } from "lucide-react";
@@ -22,6 +27,11 @@ import {
   SITEMAP_DIRECTORY_ENTRIES,
   SITEMAP_EXTENDED_DESTINATION_GROUPS,
 } from "./site-directory-data";
+import {
+  buildSitemapDirectoryCsv,
+  downloadSitemapDirectoryCsv,
+  parseSitemapTierParam,
+} from "./sitemap-directory-csv";
 
 import {
   siteNavigationLocale,
@@ -116,6 +126,29 @@ export function SitemapDirectoryPage() {
   const locale = siteNavigationLocale(language);
   const copy = bi((PAGE_COPY).ko, (PAGE_COPY).en);
   const t = useT();
+  const [searchParams] = useSearchParams();
+  const activeTier = parseSitemapTierParam(searchParams.get("tier"));
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  const handleCopyDirectoryLink = async () => {
+    if (typeof window === "undefined") return;
+    const shareUrl = `${window.location.origin}${window.location.pathname}${window.location.search}${window.location.hash}`;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        setCopiedLink(true);
+      }
+    } catch {
+      setCopiedLink(false);
+    }
+  };
+
+  const handleExportDirectoryCsv = () => {
+    downloadSitemapDirectoryCsv(
+      `toonstudio-sitemap-directory-${locale}.csv`,
+      buildSitemapDirectoryCsv(SITEMAP_DIRECTORY_ENTRIES, locale),
+    );
+  };
 
   return (
     <Container size="wide" className="py-7 sm:py-10 lg:py-12">
@@ -148,6 +181,24 @@ export function SitemapDirectoryPage() {
               <Search size={16} aria-hidden="true" />
               {copy.search}
             </Link>
+            <button
+              type="button"
+              data-testid="sitemap-directory-copy-link"
+              onClick={() => void handleCopyDirectoryLink()}
+              className={buttonClass({ variant: "outline", size: "md", className: "min-h-11 gap-1.5" })}
+            >
+              {copiedLink ? <Check size={15} className="text-good" aria-hidden="true" /> : <Link2 size={15} aria-hidden="true" />}
+              {copiedLink ? bi("주소 복사됨", "Link copied") : bi("디렉터리 주소 복사", "Copy directory link")}
+            </button>
+            <button
+              type="button"
+              data-testid="sitemap-directory-export-csv"
+              onClick={handleExportDirectoryCsv}
+              className={buttonClass({ variant: "outline", size: "md", className: "min-h-11 gap-1.5" })}
+            >
+              <Download size={15} aria-hidden="true" />
+              {bi("전체 경로 CSV", "Export directory CSV")}
+            </button>
           </>
         }
       />
@@ -157,7 +208,6 @@ export function SitemapDirectoryPage() {
       </div>
       <SiteDirectoryPersonalized entries={SITEMAP_DIRECTORY_ENTRIES} locale={locale} />
 
-      {/* 첫 화면에서 디렉터리의 실제 규모가 읽히게 — 수치는 아래 목록과 같은 데이터 원본에서 센다. */}
       <section aria-label={copy.statsLabel} className="mt-8 rounded-2xl border border-line/80 bg-panel/45 p-4 sm:p-5">
         <dl className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-3">
           <div className="min-w-0">
@@ -308,7 +358,6 @@ export function SitemapDirectoryPage() {
         </details>
       </section>
 
-
       <section className="mt-10 sm:mt-14" aria-labelledby="sitemap-levels-title">
         <div className="max-w-3xl">
           <p className="font-display text-xs font-medium tabular-nums text-fg-3">{bi("01 · 제품 계층", "01 · Product layers")}</p>
@@ -341,7 +390,8 @@ export function SitemapDirectoryPage() {
             <Link
               key={tier}
               href={`/sitemap/all?tier=${tier}#sitemap-directory`}
-              className="ink-frame ink-arrow group flex min-h-11 flex-col rounded-2xl border border-line bg-card p-5 transition-colors motion-reduce:transition-none hover:border-line-strong hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus-visible:ring-2 focus-visible:ring-accent/70 sm:min-h-40 max-sm:flex-row max-sm:flex-wrap max-sm:items-center max-sm:gap-3"
+              data-tier-active={activeTier === tier ? "true" : undefined}
+              className={`ink-frame ink-arrow group flex min-h-11 flex-col rounded-2xl border bg-card p-5 transition-colors motion-reduce:transition-none hover:border-line-strong hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus-visible:ring-2 focus-visible:ring-accent/70 sm:min-h-40 max-sm:flex-row max-sm:flex-wrap max-sm:items-center max-sm:gap-3 ${activeTier === tier ? "border-accent ring-2 ring-accent/35" : "border-line"}`}
             >
               <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-line bg-panel text-fg-2 group-hover:text-accent">
                 <Icon size={18} strokeWidth={1.5} aria-hidden="true" />
@@ -456,7 +506,6 @@ export function SitemapDirectoryPage() {
                 <Icon size={17} strokeWidth={1.5} className="shrink-0 text-fg-3 transition-colors group-hover:text-accent" aria-hidden="true" />
                 <span className="min-w-0 flex-1">
                   <span className="block break-words text-fg">{siteNavigationText(item.label, locale)}</span>
-                  {/* 설명을 title 툴팁에만 두면 터치·키보드 사용자는 닿을 수 없다 — 본문에도 보인다. */}
                   <span className="block truncate text-xs font-normal text-fg-3">{siteNavigationText(item.description, locale)}</span>
                   <RouteConditionBadges href={item.href} locale={locale} />
                 </span>

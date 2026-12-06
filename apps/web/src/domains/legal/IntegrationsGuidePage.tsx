@@ -5,12 +5,15 @@ import {
   Check,
   Copy,
   Cpu,
+  Download,
   FileCheck2,
+  Link2,
   ShieldCheck,
   Terminal,
   Watch,
 } from "lucide-react";
 import { useCallback, useId, useState, type KeyboardEvent } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import { PageShell } from "@/shared/components/layout/PageShell";
 import { PageMotionExplainerBanner } from "@/shared/components/PageMotionExplainerBanner";
@@ -18,6 +21,12 @@ import { useI18n } from "@/shared/lib/i18n";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle, useMetaDescription } from "@/shared/seo/use-document-title";
 
+import {
+  buildIntegrationsFormatCsv,
+  downloadIntegrationsCsv,
+  parseIntegrationsClientParam,
+  parseIntegrationsTabParam,
+} from "./integrations-guide-csv";
 import {
   AGENT_SKILL_SNIPPET,
   CLI_QUICKSTART_SNIPPET,
@@ -70,7 +79,7 @@ function CopyableSnippetCard({ snippet, ko, copiedId, onCopy }: CopyableSnippetC
         </div>
         <button
           type="button"
-          className="ig-copy-btn"
+          className="ig-copy-btn min-h-11"
           data-copied={copied ? "true" : "false"}
           data-testid={`copy-snippet-${snippet.id}`}
           onClick={() => onCopy(snippet.id, snippet.code)}
@@ -97,11 +106,45 @@ export function IntegrationsGuidePage() {
   const lang = useI18n((state) => state.lang);
   const ko = lang !== "en";
   const pick = (copy: BilingualCopy) => (ko ? copy.ko : copy.en);
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  const [activeTab, setActiveTab] = useState<IntegrationGuideTabId>("mcp");
-  const [activeMcpClient, setActiveMcpClient] = useState<McpClientSnippetId>("claude-desktop");
+  const [activeTab, setActiveTab] = useState<IntegrationGuideTabId>(
+    () => parseIntegrationsTabParam(searchParams.get("tab")),
+  );
+  const [activeMcpClient, setActiveMcpClient] = useState<McpClientSnippetId>(
+    () => parseIntegrationsClientParam(searchParams.get("client")),
+  );
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [copiedGuideLink, setCopiedGuideLink] = useState(false);
   const tabBaseId = useId();
+
+  const syncUrlParams = useCallback(
+    (nextTab: IntegrationGuideTabId, nextClient: McpClientSnippetId) => {
+      const next = new URLSearchParams(searchParams);
+      if (nextTab === "mcp") next.delete("tab");
+      else next.set("tab", nextTab);
+      if (nextClient === "claude-desktop") next.delete("client");
+      else next.set("client", nextClient);
+      setSearchParams(next, { replace: true });
+    },
+    [searchParams, setSearchParams],
+  );
+
+  const selectTab = useCallback(
+    (nextTab: IntegrationGuideTabId) => {
+      setActiveTab(nextTab);
+      syncUrlParams(nextTab, activeMcpClient);
+    },
+    [activeMcpClient, syncUrlParams],
+  );
+
+  const selectMcpClient = useCallback(
+    (nextClient: McpClientSnippetId) => {
+      setActiveMcpClient(nextClient);
+      syncUrlParams(activeTab, nextClient);
+    },
+    [activeTab, syncUrlParams],
+  );
 
   useDocumentTitle(
     ko
@@ -121,6 +164,28 @@ export function IntegrationsGuidePage() {
     setCopiedId(id);
   }, []);
 
+  const handleCopyGuideLink = async () => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams();
+    if (activeTab !== "mcp") params.set("tab", activeTab);
+    if (activeMcpClient !== "claude-desktop") params.set("client", activeMcpClient);
+    const qs = params.toString();
+    const shareUrl = `${window.location.origin}${window.location.pathname}${qs ? `?${qs}` : ""}`;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        setCopiedGuideLink(true);
+      }
+    } catch {
+      setCopiedGuideLink(false);
+    }
+  };
+
+  const handleExportCsv = () => {
+    const csv = buildIntegrationsFormatCsv(PLUGIN_FORMAT_SPECS, ko);
+    downloadIntegrationsCsv(`toonstudio-integrations-formats-${ko ? "ko" : "en"}.csv`, csv);
+  };
+
   const handleTabKeyDown = useCallback((event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const count = INTEGRATION_GUIDE_TABS.length;
     let nextIndex: number | null = null;
@@ -132,17 +197,16 @@ export function IntegrationsGuidePage() {
     event.preventDefault();
     const target = INTEGRATION_GUIDE_TABS[nextIndex];
     if (!target) return;
-    setActiveTab(target.id);
+    selectTab(target.id);
     const el = document.getElementById(`${tabBaseId}-tab-${target.id}`);
     el?.focus();
-  }, [tabBaseId]);
+  }, [selectTab, tabBaseId]);
 
   const activeSnippet =
     MCP_CLIENT_SNIPPETS.find((item) => item.clientId === activeMcpClient) ?? MCP_CLIENT_SNIPPETS[0];
 
   return (
     <PageShell surfaceKind="explanation" className="ig-page space-y-8 pb-16">
-      {/* Hero */}
       <header className="ig-hero space-y-4">
         <div className="max-w-3xl space-y-3">
           <h1 className="font-display text-2xl font-bold tracking-tight text-fg [text-wrap:balance] sm:text-4xl">
@@ -160,6 +224,26 @@ export function IntegrationsGuidePage() {
           <dt className="font-bold text-fg">{ko ? "준비 중이에요" : "In progress"}</dt>
           <dd>{ko ? "npx 설치, 원격 MCP, 다른 PC의 GPU 빌려 쓰기" : "npx install, remote MCP, borrowing another PC's GPU"}</dd>
         </dl>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            data-testid="integrations-copy-link"
+            onClick={() => void handleCopyGuideLink()}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
+          >
+            {copiedGuideLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
+            {ko ? (copiedGuideLink ? "연동 주소 복사됨" : "연동 주소 복사") : (copiedGuideLink ? "Link copied" : "Copy guide link")}
+          </button>
+          <button
+            type="button"
+            data-testid="integrations-export-csv"
+            onClick={handleExportCsv}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
+          >
+            <Download size={14} aria-hidden="true" />
+            {ko ? "파일 왕복 규격 CSV" : "Export roundtrip CSV"}
+          </button>
+        </div>
       </header>
 
       <PageMotionExplainerBanner
@@ -232,7 +316,6 @@ export function IntegrationsGuidePage() {
         }
       />
 
-      {/* Live status feedback for screen readers & visual toast pill */}
       <div
         role="status"
         aria-live="polite"
@@ -250,7 +333,6 @@ export function IntegrationsGuidePage() {
         ) : null}
       </div>
 
-      {/* Interactive Category Tabs */}
       <section aria-labelledby="integrations-tabs-heading" className="space-y-5">
         <h2 id="integrations-tabs-heading" className="sr-only">
           {ko ? "연동 방식 선택" : "Choose integration guide"}
@@ -259,7 +341,7 @@ export function IntegrationsGuidePage() {
         <IntegrationsTopologyDiagram
           activeTab={activeTab}
           ko={ko}
-          onSelectTab={setActiveTab}
+          onSelectTab={selectTab}
         />
 
         <div
@@ -285,8 +367,8 @@ export function IntegrationsGuidePage() {
                 aria-selected={selected}
                 aria-controls={`${tabBaseId}-panel-${tab.id}`}
                 tabIndex={selected ? 0 : -1}
-                className="ig-tab"
-                onClick={() => setActiveTab(tab.id)}
+                className="ig-tab min-h-11"
+                onClick={() => selectTab(tab.id)}
                 onKeyDown={(event) => handleTabKeyDown(event, index)}
               >
                 <span className="inline-flex items-center gap-2 text-sm font-bold text-fg">
@@ -299,7 +381,6 @@ export function IntegrationsGuidePage() {
           })}
         </div>
 
-        {/* Panel 1: MCP 연동 */}
         {activeTab === "mcp" ? (
           <div
             id={`${tabBaseId}-panel-mcp`}
@@ -327,8 +408,8 @@ export function IntegrationsGuidePage() {
                         key={item.id}
                         type="button"
                         aria-pressed={pressed}
-                        className="ig-pill"
-                        onClick={() => setActiveMcpClient(item.clientId ?? "claude-desktop")}
+                        className="ig-pill min-h-11"
+                        onClick={() => selectMcpClient(item.clientId ?? "claude-desktop")}
                       >
                         {pick(item.label)}
                       </button>
@@ -378,7 +459,6 @@ export function IntegrationsGuidePage() {
           </div>
         ) : null}
 
-        {/* Panel 2: 스킬 & 유저 CLI */}
         {activeTab === "cli" ? (
           <div
             id={`${tabBaseId}-panel-cli`}
@@ -428,7 +508,6 @@ export function IntegrationsGuidePage() {
           </div>
         ) : null}
 
-        {/* Panel 3: 내 PC 유휴 GPU · 로컬 AI · 보조 기기 */}
         {activeTab === "local-gpu" ? (
           <div
             id={`${tabBaseId}-panel-local-gpu`}
@@ -502,7 +581,6 @@ export function IntegrationsGuidePage() {
           </div>
         ) : null}
 
-        {/* Panel 4: 플러그인 & 파일 왕복 */}
         {activeTab === "plugins" ? (
           <div
             id={`${tabBaseId}-panel-plugins`}
@@ -574,7 +652,6 @@ export function IntegrationsGuidePage() {
         ) : null}
       </section>
 
-      {/* Related Destinations */}
       <section aria-labelledby="integrations-links-heading" className="space-y-4">
         <div className="flex items-center gap-2">
           <ShieldCheck size={18} strokeWidth={1.75} className="text-accent" aria-hidden="true" />
