@@ -4,15 +4,15 @@
  * - Calm Atelier 순수 OKLCH 시맨틱 토큰과 명시적 전환 속성만 사용한다(순수 메모리 상태).
  * - 상단 패시브 브라우저 프로브 배너("지금 이 브라우저에서 되는 것") + 정직한 Safari/iPadOS 안내.
  * - 쉬운 순 -> 고급 순 5종 기기 카드 + 가상 풋 페달·MIDI 다이얼 샌드박스 + 실제 하드웨어 커맨드 버스 연동.
- * - VRM ARKit 표정 스냅 · 한국어 바이젬 립싱크 · 페이스락 비율 앵커는 `<details>` 점진적 공개에 수납해
- *   기본 화면 제어 수를 차분하게 유지한다.
  */
 
+import { Download, Link2 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactElement } from "react";
 import { useInRouterContext } from "react-router-dom";
 
 import { PageMotionExplainerBanner } from "@/shared/components/PageMotionExplainerBanner";
 import { Container } from "@/shared/components/section";
+import { copyText } from "@/shared/lib/copy-text";
 import { translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 
@@ -21,16 +21,25 @@ import {
   getStudioHardwareBusSnapshot,
   subscribeStudioHardwareBusState,
 } from "../hardware-command-bus";
-
 import {
   probeBrowserHardwareCapabilities,
   type BrowserHardwareProbeEnv,
   type PeripheralDeviceCardId,
 } from "./browser-hardware-capability-probe";
+import { DeviceWorkflowTopologyBanner } from "./DeviceWorkflowTopologyBanner";
+import { HomeGpuLocalAiOffloadCard } from "./HomeGpuLocalAiOffloadCard";
 import {
   MULTI_DEVICE_GUIDE_CARDS,
   QR_PALETTE_OKLCH_SWATCHES,
+  matchesDeviceFocusGroup,
+  type DeviceFocusGroup,
 } from "./multi-device-guide-catalog";
+import {
+  buildMultiDeviceGuideCsv,
+  downloadMultiDeviceCsv,
+  readMultiDeviceUrlState,
+  syncMultiDeviceUrlState,
+} from "./multi-device-guide-csv";
 import { MultiDeviceTestPadCard } from "./MultiDeviceTestPadCard";
 import {
   DEFAULT_FOOT_PEDAL_KEYMAP,
@@ -63,9 +72,6 @@ import {
   type QrPhonePairingSession,
   type SmartwatchDeadlineHapticTick,
 } from "./peripheral-bus-adapters";
-import { DeviceWorkflowTopologyBanner } from "./DeviceWorkflowTopologyBanner";
-import { HomeGpuLocalAiOffloadCard } from "./HomeGpuLocalAiOffloadCard";
-import { matchesDeviceFocusGroup, type DeviceFocusGroup } from "./multi-device-guide-catalog";
 import { VrmFaceLockPreviewDisclosure } from "./VrmFaceLockPreviewDisclosure";
 
 export interface StudioMultiDeviceGuidePageProps {
@@ -77,7 +83,7 @@ const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
 
 const INITIAL_SESSION_ANCHOR_MS = 1_760_000_000_000;
 const FOCUS_RING = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
-const PRESET_BTN_BASE = `inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg border px-3.5 py-2 text-xs font-semibold [word-break:keep-all] transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none ${FOCUS_RING}`;
+const PRESET_BTN_BASE = `inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-semibold [word-break:keep-all] transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none ${FOCUS_RING}`;
 const PRESET_BTN_ACTIVE = `${PRESET_BTN_BASE} border-accent bg-accent text-on-accent`;
 const PRESET_BTN_IDLE = `${PRESET_BTN_BASE} border-line bg-card text-fg hover:border-line-strong hover:bg-raised`;
 
@@ -95,24 +101,20 @@ const SAMPLE_EINK_STROKES: readonly EinkRedlineStroke[] = Object.freeze([
 ]);
 
 function nowPerfMs(): number {
-  return typeof performance !== "undefined" && typeof performance.now === "function"
-    ? performance.now()
-    : 0;
+  return typeof performance !== "undefined" && typeof performance.now === "function" ? performance.now() : 0;
 }
 
 function resolveRuntimeOrigin(): string {
-  return typeof window !== "undefined" && window.location?.origin
-    ? window.location.origin
-    : "https://www.toonstudio.cloud";
+  return typeof window !== "undefined" && window.location?.origin ? window.location.origin : "https://www.toonstudio.cloud";
 }
 
-export function StudioMultiDeviceGuidePage({
-  probeEnvOverride,
-}: StudioMultiDeviceGuidePageProps): ReactElement {
+export function StudioMultiDeviceGuidePage({ probeEnvOverride }: StudioMultiDeviceGuidePageProps): ReactElement {
   useBilingualI18nRevision();
   const uid = useId();
   const inRouter = useInRouterContext();
+  const initialUrl = readMultiDeviceUrlState(typeof window !== "undefined" ? window.location.search : "");
   const [connectedGamepadCount, setConnectedGamepadCount] = useState(0);
+  const [copiedLink, setCopiedLink] = useState(false);
   const [compactMobile, setCompactMobile] = useState(() =>
     typeof window !== "undefined" && typeof window.matchMedia === "function"
       ? window.matchMedia("(max-width: 639px)").matches
@@ -126,19 +128,16 @@ export function StudioMultiDeviceGuidePage({
     mql.addEventListener("change", sync);
     return () => mql.removeEventListener("change", sync);
   }, []);
-  const report = useMemo(
-    () => probeBrowserHardwareCapabilities(probeEnvOverride),
-    [probeEnvOverride],
-  );
+  const report = useMemo(() => probeBrowserHardwareCapabilities(probeEnvOverride), [probeEnvOverride]);
   const busSnapshot = useSyncExternalStore(
     subscribeStudioHardwareBusState,
     getStudioHardwareBusSnapshot,
     getStudioHardwareBusSnapshot,
   );
 
-  const [activePresetId, setActivePresetId] = useState<PeripheralPresetId>("webtoon-inking");
+  const [activePresetId, setActivePresetId] = useState<PeripheralPresetId>(initialUrl.preset);
   const [bindings, setBindings] = useState<PeripheralActionMap>(
-    () => PERIPHERAL_KEYMAP_PRESETS["webtoon-inking"].bindings,
+    () => PERIPHERAL_KEYMAP_PRESETS[initialUrl.preset].bindings,
   );
   const [litControlIds, setLitControlIds] = useState<readonly string[]>([]);
   const [lastLatencyMs, setLastLatencyMs] = useState<number | null>(null);
@@ -155,15 +154,11 @@ export function StudioMultiDeviceGuidePage({
     return completeQrPhonePairingHandshake(initial, INITIAL_SESSION_ANCHOR_MS + 1000) ?? initial;
   });
   const qrSeqRef = useRef(0);
-  const [selectedSwatchCssOklch, setSelectedSwatchCssOklch] = useState<string>(
-    QR_PALETTE_OKLCH_SWATCHES[0]!.cssOklch,
-  );
+  const [selectedSwatchCssOklch, setSelectedSwatchCssOklch] = useState<string>(QR_PALETTE_OKLCH_SWATCHES[0]!.cssOklch);
   const [lightAzimuthDeg, setLightAzimuthDeg] = useState(30);
   const [lightRigSummaryKo, setLightRigSummaryKo] = useState("3D 조명 각도 30° / 고도 35° (세기 85%)");
 
-  const [footPedalState, setFootPedalState] = useState<FootPedalClutchState>(() =>
-    createFootPedalClutchState("pen"),
-  );
+  const [footPedalState, setFootPedalState] = useState<FootPedalClutchState>(() => createFootPedalClutchState("pen"));
   const footPedalStateRef = useRef(footPedalState);
   footPedalStateRef.current = footPedalState;
   const bindingsRef = useRef(bindings);
@@ -172,133 +167,93 @@ export function StudioMultiDeviceGuidePage({
   const [midiCcValue, setMidiCcValue] = useState(96);
   const [midiBrushOpacity, setMidiBrushOpacity] = useState(77);
   const [midiMappedSummaryKo, setMidiMappedSummaryKo] = useState("MIDI 노브 불투명도 77%");
-  const [gamepadStickOutput, setGamepadStickOutput] = useState<GamepadStickOutput>(() =>
-    processGamepadAnalogStick({ axisX: 0, axisY: 0 }),
-  );
-  const triggerDescriptor = useMemo(
-    () => createAdaptiveTriggerDescriptor("brush-resistance", 0.58, 0.22),
-    [],
-  );
+  const [gamepadStickOutput, setGamepadStickOutput] = useState<GamepadStickOutput>(() => processGamepadAnalogStick({ axisX: 0, axisY: 0 }));
+  const triggerDescriptor = useMemo(() => createAdaptiveTriggerDescriptor("brush-resistance", 0.58, 0.22), []);
 
   const [watchDeadlineHaptic, setWatchDeadlineHaptic] = useState<SmartwatchDeadlineHapticTick | null>(() =>
     createSmartwatchDeadlineHapticTick(15, "주간 원고 마감"),
   );
-  const [deviceFocusGroup, setDeviceFocusGroup] = useState<DeviceFocusGroup>("all");
+  const [deviceFocusGroup, setDeviceFocusGroup] = useState<DeviceFocusGroup>(initialUrl.focus);
   const einkBucketRef = useRef(createEinkBandwidthTokenBucket({ initialNowMs: 0 }));
-  const [einkPacket, setEinkPacket] = useState(() =>
-    encodeEinkStrokeDeltaPacket(SAMPLE_EINK_STROKES, 1),
-  );
+  const [einkPacket, setEinkPacket] = useState(() => encodeEinkStrokeDeltaPacket(SAMPLE_EINK_STROKES, 1));
   const einkUrl = useMemo(
     () => buildEinkRedlineViewUrl({ origin: resolveRuntimeOrigin(), episodeId: "ep-14", pageNumber: 3, allowDevLocalhost: true }),
     [],
   );
 
-  const recordFeedback = (
-    cardId: PeripheralDeviceCardId,
-    messageKo: string,
-    startedAtMs: number,
-    litId?: string,
-  ): void => {
+  const selectDeviceFocusGroup = (nextFocus: DeviceFocusGroup): void => {
+    setDeviceFocusGroup(nextFocus);
+    setCopiedLink(false);
+    syncMultiDeviceUrlState({ preset: activePresetId, focus: nextFocus });
+  };
+
+  const recordFeedback = (cardId: PeripheralDeviceCardId, messageKo: string, startedAtMs: number, litId?: string): void => {
     const elapsed = Math.max(0.1, Math.round((nowPerfMs() - startedAtMs) * 10) / 10);
     setLastLatencyMs(elapsed);
     setCardFeedback((prev) => ({ ...prev, [cardId]: messageKo }));
-    if (litId) {
-      setLitControlIds([litId]);
-    }
+    if (litId) setLitControlIds([litId]);
   };
 
-  // 실제 물리 키보드 풋 페달(F13~F15) 입력 및 window blur / visibilitychange 키 고착 방지
   useEffect(() => {
     if (typeof window === "undefined") return;
-
     const onKeyDown = (event: KeyboardEvent): void => {
       const switchId = resolveFootPedalSwitchByKey(event.key, DEFAULT_FOOT_PEDAL_KEYMAP);
       if (!switchId) return;
       const startedAt = nowPerfMs();
-      const transition = handleFootPedalPress(
-        footPedalStateRef.current,
-        switchId,
-        bindingsRef.current,
-        { repeat: event.repeat },
-      );
+      const transition = handleFootPedalPress(footPedalStateRef.current, switchId, bindingsRef.current, { repeat: event.repeat });
       if (!transition.handled) return;
       setFootPedalState(transition.state);
-      for (const cmd of transition.emittedCommands) {
-        dispatchStudioHardwareCommand(cmd);
-      }
+      for (const cmd of transition.emittedCommands) dispatchStudioHardwareCommand(cmd);
       setLastLatencyMs(Math.max(0.1, Math.round((nowPerfMs() - startedAt) * 10) / 10));
       setCardFeedback((prev) => ({ ...prev, "foot-pedal-clutch": transition.summaryKo }));
     };
-
     const onKeyUp = (event: KeyboardEvent): void => {
       const switchId = resolveFootPedalSwitchByKey(event.key, DEFAULT_FOOT_PEDAL_KEYMAP);
       if (!switchId) return;
       const startedAt = nowPerfMs();
-      const transition = handleFootPedalRelease(
-        footPedalStateRef.current,
-        switchId,
-        bindingsRef.current,
-      );
+      const transition = handleFootPedalRelease(footPedalStateRef.current, switchId, bindingsRef.current);
       if (!transition.handled) return;
       setFootPedalState(transition.state);
-      for (const cmd of transition.emittedCommands) {
-        dispatchStudioHardwareCommand(cmd);
-      }
+      for (const cmd of transition.emittedCommands) dispatchStudioHardwareCommand(cmd);
       setLastLatencyMs(Math.max(0.1, Math.round((nowPerfMs() - startedAt) * 10) / 10));
       setCardFeedback((prev) => ({ ...prev, "foot-pedal-clutch": transition.summaryKo }));
     };
-
     const onForceRelease = (reason: "blur" | "visibilitychange"): void => {
       const transition = releaseAllFootPedalClutches(footPedalStateRef.current, reason);
       if (!transition.handled) return;
       setFootPedalState(transition.state);
-      for (const cmd of transition.emittedCommands) {
-        dispatchStudioHardwareCommand(cmd);
-      }
+      for (const cmd of transition.emittedCommands) dispatchStudioHardwareCommand(cmd);
       setCardFeedback((prev) => ({ ...prev, "foot-pedal-clutch": transition.summaryKo }));
     };
-
     const handleBlur = (): void => onForceRelease("blur");
     const handleVisibility = (): void => {
-      if (typeof document !== "undefined" && document.hidden) {
-        onForceRelease("visibilitychange");
-      }
+      if (typeof document !== "undefined" && document.hidden) onForceRelease("visibilitychange");
     };
-
-    window.addEventListener("keydown", onKeyDown);
-    window.addEventListener("keyup", onKeyUp);
-    window.addEventListener("blur", handleBlur);
     const updateGamepads = (): void => {
       if (typeof navigator === "undefined" || typeof navigator.getGamepads !== "function") return;
       setConnectedGamepadCount(Array.from(navigator.getGamepads() ?? []).filter(Boolean).length);
     };
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", handleBlur);
     updateGamepads();
     window.addEventListener("gamepadconnected", updateGamepads);
     window.addEventListener("gamepaddisconnected", updateGamepads);
-    if (typeof document !== "undefined") {
-      document.addEventListener("visibilitychange", handleVisibility);
-    }
-
+    if (typeof document !== "undefined") document.addEventListener("visibilitychange", handleVisibility);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", handleBlur);
       window.removeEventListener("gamepadconnected", updateGamepads);
       window.removeEventListener("gamepaddisconnected", updateGamepads);
-      if (typeof document !== "undefined") {
-        document.removeEventListener("visibilitychange", handleVisibility);
-      }
+      if (typeof document !== "undefined") document.removeEventListener("visibilitychange", handleVisibility);
     };
   }, []);
 
   useEffect(() => {
     if (typeof BroadcastChannel === "undefined") return;
     let channel: BroadcastChannel;
-    try {
-      channel = new BroadcastChannel(qrSession.channelName);
-    } catch {
-      return;
-    }
+    try { channel = new BroadcastChannel(qrSession.channelName); } catch { return; }
     const onMessage = (event: MessageEvent<unknown>): void => {
       const payload = event.data as Record<string, unknown> | null;
       if (!payload || payload.sessionId !== qrSession.sessionId) return;
@@ -313,10 +268,7 @@ export function StudioMultiDeviceGuidePage({
       }
     };
     channel.addEventListener("message", onMessage);
-    return () => {
-      channel.removeEventListener("message", onMessage);
-      channel.close();
-    };
+    return () => { channel.removeEventListener("message", onMessage); channel.close(); };
   }, [qrSession.channelName, qrSession.sessionId]);
 
   const handleApplyPreset = (presetId: PeripheralPresetId): void => {
@@ -324,7 +276,20 @@ export function StudioMultiDeviceGuidePage({
     const preset = PERIPHERAL_KEYMAP_PRESETS[presetId];
     setActivePresetId(presetId);
     setBindings(preset.bindings);
+    setCopiedLink(false);
+    syncMultiDeviceUrlState({ preset: presetId, focus: deviceFocusGroup });
     recordFeedback("foot-pedal-clutch", `${preset.labelKo} 프리셋 적용 완료`, startedAt);
+  };
+
+  const handleCopyKeymapLink = async (): Promise<void> => {
+    const url = syncMultiDeviceUrlState({ preset: activePresetId, focus: deviceFocusGroup });
+    const ok = await copyText(url || resolveRuntimeOrigin());
+    setCopiedLink(ok);
+  };
+
+  const handleExportKeymapCsv = (): void => {
+    const csv = buildMultiDeviceGuideCsv(report, activePresetId, bindings);
+    downloadMultiDeviceCsv("toonstudio-companion-devices-keymap.csv", csv);
   };
 
   const handleChangeBinding = (slotId: PeripheralControlSlotId, action: PeripheralStudioActionId): void => {
@@ -337,11 +302,7 @@ export function StudioMultiDeviceGuidePage({
   const handleRefreshQr = (): void => {
     const startedAt = nowPerfMs();
     const now = Date.now();
-    const fresh = createQrPhonePairingSession(
-      typeof window !== "undefined" && window.location?.origin ? window.location.origin : "https://www.toonstudio.cloud",
-      now,
-      { allowDevLocalhost: true },
-    );
+    const fresh = createQrPhonePairingSession(resolveRuntimeOrigin(), now, { allowDevLocalhost: true });
     const paired = completeQrPhonePairingHandshake(fresh, now) ?? fresh;
     qrSeqRef.current = 0;
     setQrSession(paired);
@@ -355,15 +316,7 @@ export function StudioMultiDeviceGuidePage({
     const eventTimeMs = qrSession.pairedAtMs !== null ? qrSession.pairedAtMs + nextSeq * 100 : qrSession.createdAtMs + 1000;
     setSelectedSwatchCssOklch(swatch.cssOklch);
     const result = mapQrPhoneRemoteEvent(
-      {
-        kind: "palette-swatch",
-        sessionId: qrSession.sessionId,
-        seq: nextSeq,
-        labelKo: swatch.labelKo,
-        l: swatch.l,
-        c: swatch.c,
-        h: swatch.h,
-      },
+      { kind: "palette-swatch", sessionId: qrSession.sessionId, seq: nextSeq, labelKo: swatch.labelKo, l: swatch.l, c: swatch.c, h: swatch.h },
       qrSession,
       eventTimeMs,
       prevSeq,
@@ -381,14 +334,7 @@ export function StudioMultiDeviceGuidePage({
     const nextAzimuth = ((lightAzimuthDeg + deltaAzimuthDeg + 180) % 360 + 360) % 360 - 180;
     setLightAzimuthDeg(nextAzimuth);
     const result = mapQrPhoneRemoteEvent(
-      {
-        kind: "light-angle",
-        sessionId: qrSession.sessionId,
-        seq: nextSeq,
-        azimuthDeg: nextAzimuth,
-        elevationDeg: 35,
-        intensity: 0.85,
-      },
+      { kind: "light-angle", sessionId: qrSession.sessionId, seq: nextSeq, azimuthDeg: nextAzimuth, elevationDeg: 35, intensity: 0.85 },
       qrSession,
       eventTimeMs,
       prevSeq,
@@ -403,9 +349,7 @@ export function StudioMultiDeviceGuidePage({
     const startedAt = nowPerfMs();
     const transition = handleFootPedalPress(footPedalState, switchId, bindings);
     setFootPedalState(transition.state);
-    for (const cmd of transition.emittedCommands) {
-      dispatchStudioHardwareCommand(cmd);
-    }
+    for (const cmd of transition.emittedCommands) dispatchStudioHardwareCommand(cmd);
     recordFeedback("foot-pedal-clutch", transition.summaryKo, startedAt, switchId);
   };
 
@@ -413,9 +357,7 @@ export function StudioMultiDeviceGuidePage({
     const startedAt = nowPerfMs();
     const transition = handleFootPedalRelease(footPedalState, switchId, bindings);
     setFootPedalState(transition.state);
-    for (const cmd of transition.emittedCommands) {
-      dispatchStudioHardwareCommand(cmd);
-    }
+    for (const cmd of transition.emittedCommands) dispatchStudioHardwareCommand(cmd);
     setLitControlIds([]);
     recordFeedback("foot-pedal-clutch", transition.summaryKo, startedAt);
   };
@@ -424,9 +366,7 @@ export function StudioMultiDeviceGuidePage({
     const startedAt = nowPerfMs();
     const transition = releaseAllFootPedalClutches(footPedalState, "blur");
     setFootPedalState(transition.state);
-    for (const cmd of transition.emittedCommands) {
-      dispatchStudioHardwareCommand(cmd);
-    }
+    for (const cmd of transition.emittedCommands) dispatchStudioHardwareCommand(cmd);
     setLitControlIds([]);
     recordFeedback("foot-pedal-clutch", transition.summaryKo, startedAt);
   };
@@ -434,11 +374,7 @@ export function StudioMultiDeviceGuidePage({
   const handleVirtualMidiDialChange = (rawCcValue: number): void => {
     const startedAt = nowPerfMs();
     setMidiCcValue(rawCcValue);
-    const result = mapWebMidiCcToStudioParameter({
-      rawCcValue,
-      target: "brush-opacity",
-      previousValue: midiBrushOpacity,
-    });
+    const result = mapWebMidiCcToStudioParameter({ rawCcValue, target: "brush-opacity", previousValue: midiBrushOpacity });
     setMidiBrushOpacity(result.mappedValue);
     setMidiMappedSummaryKo(result.summaryKo);
     if (result.busCommand) dispatchStudioHardwareCommand(result.busCommand);
@@ -463,12 +399,7 @@ export function StudioMultiDeviceGuidePage({
     const startedAt = nowPerfMs();
     const result = mapSmartwatchCrownTicks(deltaTicks, 2);
     if (result.busCommand) dispatchStudioHardwareCommand(result.busCommand);
-    recordFeedback(
-      "smartwatch-ble-bridge",
-      result.summaryKo,
-      startedAt,
-      deltaTicks > 0 ? "watch-crown-up" : "watch-crown-down",
-    );
+    recordFeedback("smartwatch-ble-bridge", result.summaryKo, startedAt, deltaTicks > 0 ? "watch-crown-up" : "watch-crown-down");
   };
 
   const handleVirtualWatchDeadlinePulse = (): void => {
@@ -480,10 +411,7 @@ export function StudioMultiDeviceGuidePage({
 
   const handleRunEinkRedlineSample = (): void => {
     const startedAt = nowPerfMs();
-    const packet = encodeEinkStrokeDeltaPacket(SAMPLE_EINK_STROKES, 1, {
-      tokenBucket: einkBucketRef.current,
-      nowMs: startedAt,
-    });
+    const packet = encodeEinkStrokeDeltaPacket(SAMPLE_EINK_STROKES, 1, { tokenBucket: einkBucketRef.current, nowMs: startedAt });
     setEinkPacket(packet);
     recordFeedback(
       "eink-redline-board",
@@ -496,15 +424,9 @@ export function StudioMultiDeviceGuidePage({
   return (
     <div data-route-ready="true" className="min-h-screen bg-canvas py-3 text-fg sm:py-5">
       <Container className="space-y-3 sm:space-y-4">
-        <section
-          aria-labelledby={`${uid}-hero-title`}
-          className="rounded-2xl border border-line bg-card p-3.5 shadow-sm sm:p-5"
-        >
+        <section aria-labelledby={`${uid}-hero-title`} className="rounded-2xl border border-line bg-card p-3.5 shadow-sm sm:p-5">
           <div className="space-y-1.5">
-            <h1
-              id={`${uid}-hero-title`}
-              className="text-xl font-bold tracking-tight text-fg sm:text-3xl [text-wrap:balance] [word-break:keep-all]"
-            >
+            <h1 id={`${uid}-hero-title`} className="text-xl font-bold tracking-tight text-fg sm:text-3xl [text-wrap:balance] [word-break:keep-all]">
               {bi("보조 기기 연결", "Companion devices")}
             </h1>
             <p className="text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
@@ -515,10 +437,7 @@ export function StudioMultiDeviceGuidePage({
             </p>
           </div>
 
-          <div
-            data-devices-capability-card="true"
-            className="mt-3 rounded-xl border border-line bg-panel p-3 sm:p-3.5"
-          >
+          <div data-devices-capability-card="true" className="mt-3 rounded-xl border border-line bg-panel p-3 sm:p-3.5">
             <div className="flex flex-col items-stretch gap-2.5 text-xs text-fg-2 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0 space-y-0.5 sm:flex-1">
                 <p className="font-bold text-fg tabular-nums [word-break:keep-all]">{report.headlineSummaryKo}</p>
@@ -527,47 +446,27 @@ export function StudioMultiDeviceGuidePage({
                 </p>
               </div>
               {inRouter ? (
-                <Link
-                  href="/watch"
-                  className={`${PRESET_BTN_IDLE} w-full justify-center text-center sm:w-auto`}
-                  data-devices-watch-link="true"
-                >
+                <Link href="/watch" className={`${PRESET_BTN_IDLE} w-full justify-center text-center sm:w-auto`} data-devices-watch-link="true">
                   {bi("스마트워치 연결", "Connect a smartwatch")}
                 </Link>
               ) : (
-                <a
-                  href="/watch"
-                  className={`${PRESET_BTN_IDLE} w-full justify-center text-center sm:w-auto`}
-                  data-devices-watch-link="true"
-                >
+                <a href="/watch" className={`${PRESET_BTN_IDLE} w-full justify-center text-center sm:w-auto`} data-devices-watch-link="true">
                   {bi("스마트워치 연결", "Connect a smartwatch")}
                 </a>
               )}
             </div>
 
-            <details
-              open={false}
-              data-devices-capability-disclosure="true"
-              className="mt-2 border-t border-line pt-1.5"
-            >
+            <details open={false} data-devices-capability-disclosure="true" className="mt-2 border-t border-line pt-1.5">
               <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
                 <h2 className="text-sm font-bold text-fg">지금 이 브라우저에서 되는 것</h2>
-                <span className="text-xs font-medium text-fg-3 [word-break:keep-all]">
-                  세부 호환성 펼치기
-                </span>
+                <span className="text-xs font-medium text-fg-3 [word-break:keep-all]">세부 호환성 펼치기</span>
               </summary>
 
               <div className="mt-2.5 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                 {report.capabilityList.map((cap) => (
-                  <div
-                    key={cap.id}
-                    data-capability-id={cap.id}
-                    className="rounded-lg border border-line bg-card p-3"
-                  >
+                  <div key={cap.id} data-capability-id={cap.id} className="rounded-lg border border-line bg-card p-3">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-fg [word-break:keep-all]">
-                        {cap.labelKo}
-                      </span>
+                      <span className="text-xs font-semibold text-fg [word-break:keep-all]">{cap.labelKo}</span>
                       <span className={`shrink-0 rounded-md border px-2 py-0.5 text-xs font-semibold ${cap.status === "ready" ? "border-good bg-good-soft text-good" : cap.status === "tap-to-grant-permission" ? "border-accent bg-accent-soft text-accent" : "border-line bg-warning-soft text-warn"}`}>
                         {cap.badgeTextKo}
                       </span>
@@ -580,30 +479,38 @@ export function StudioMultiDeviceGuidePage({
           </div>
 
           {report.safariLimitationNoticeKo ? (
-            <div
-              role="status"
-              data-safari-notice=""
-              className="mt-2.5 rounded-lg border border-line bg-warning-soft px-3.5 py-2 text-xs font-medium leading-relaxed text-warn [word-break:keep-all]"
-            >
+            <div role="status" data-safari-notice="" className="mt-2.5 rounded-lg border border-line bg-warning-soft px-3.5 py-2 text-xs font-medium leading-relaxed text-warn [word-break:keep-all]">
               {report.safariLimitationNoticeKo}
             </div>
           ) : null}
 
-          <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="추천 단축키 프리셋">
-            {(["webtoon-inking", "coloring-background", "one-hand-accessibility"] as const).map((presetId) => {
-              const preset = PERIPHERAL_KEYMAP_PRESETS[presetId];
-              return (
-                <button
-                  key={presetId}
-                  type="button"
-                  aria-pressed={activePresetId === presetId}
-                  className={activePresetId === presetId ? PRESET_BTN_ACTIVE : PRESET_BTN_IDLE}
-                  onClick={() => handleApplyPreset(presetId)}
-                >
-                  {preset.labelKo}
-                </button>
-              );
-            })}
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="추천 단축키 프리셋">
+              {(["webtoon-inking", "coloring-background", "one-hand-accessibility"] as const).map((presetId) => {
+                const preset = PERIPHERAL_KEYMAP_PRESETS[presetId];
+                return (
+                  <button
+                    key={presetId}
+                    type="button"
+                    aria-pressed={activePresetId === presetId}
+                    className={activePresetId === presetId ? PRESET_BTN_ACTIVE : PRESET_BTN_IDLE}
+                    onClick={() => handleApplyPreset(presetId)}
+                  >
+                    {preset.labelKo}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" className={PRESET_BTN_IDLE} onClick={() => void handleCopyKeymapLink()}>
+                <Link2 size={14} aria-hidden="true" />
+                {copiedLink ? bi("단축키 링크 복사됨", "Copied link") : bi("단축키 링크 복사", "Copy keymap link")}
+              </button>
+              <button type="button" className={PRESET_BTN_IDLE} onClick={handleExportKeymapCsv}>
+                <Download size={14} aria-hidden="true" />
+                {bi("단축키·호환성 CSV", "Export keymap CSV")}
+              </button>
+            </div>
           </div>
         </section>
 
@@ -633,7 +540,7 @@ export function StudioMultiDeviceGuidePage({
           </div>
         </details>
 
-        <DeviceWorkflowTopologyBanner focusGroup={deviceFocusGroup} onSelectGroup={setDeviceFocusGroup} />
+        <DeviceWorkflowTopologyBanner focusGroup={deviceFocusGroup} onSelectGroup={selectDeviceFocusGroup} />
 
         <section id="devices-guide-cards" aria-label="보조 기기 5종 연결 안내" hidden={deviceFocusGroup === "vrm"} className="grid scroll-mt-20 gap-4 xl:grid-cols-2">
           {MULTI_DEVICE_GUIDE_CARDS.map((spec) => (
@@ -664,7 +571,7 @@ export function StudioMultiDeviceGuidePage({
                 <p className="text-sm font-bold text-fg [word-break:keep-all]">카메라 · 립싱크 집중 보기</p>
                 <p className="text-xs text-fg-2 [word-break:keep-all]">표정 스냅 · 대사 입모양 · 작화 비율 미리보기만 펼쳐 보여 주고 있어요.</p>
               </div>
-              <button type="button" className={PRESET_BTN_IDLE} onClick={() => setDeviceFocusGroup("all")}>
+              <button type="button" className={PRESET_BTN_IDLE} onClick={() => selectDeviceFocusGroup("all")}>
                 전체 5종 기기 다시 보기
               </button>
             </div>

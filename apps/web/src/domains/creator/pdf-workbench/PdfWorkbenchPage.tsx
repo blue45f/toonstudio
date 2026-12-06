@@ -16,6 +16,7 @@ import {
   Download,
   FileText,
   FileUp,
+  Link2,
   LoaderCircle,
   RotateCw,
   Scissors,
@@ -31,11 +32,20 @@ import {
 } from "react";
 
 import { Container } from "@/shared/components/section";
+import { copyText } from "@/shared/lib/copy-text";
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 import { downloadBlob } from "../export/studio-export";
+import {
+  buildPdfWorkbenchPlanCsv,
+  downloadPdfWorkbenchCsv,
+  readPdfWorkbenchUrlState,
+  syncPdfWorkbenchUrlState,
+  type PdfInkProfileId,
+  type PdfTrimSpecId,
+} from "./pdf-workbench-csv";
 import {
   PdfWorkbenchLoadError,
   buildMergedPdfBytes,
@@ -66,27 +76,31 @@ import { renderPdfPageThumbnail } from "./pdf-workbench-thumbnails";
 
 const THUMBNAIL_WIDTH = 220;
 
-const TRIM_SPECS = [
+const TRIM_SPECS: readonly { readonly id: PdfTrimSpecId; readonly ko: string; readonly en: string }[] = [
   { id: "b5-manga-bleed3mm", ko: "B5 만화 원고 3mm 도련", en: "B5 Manga 3mm Bleed" },
   { id: "a5-tankobon-spread", ko: "A5 단행본 펼침면", en: "A5 Tankobon Spread" },
   { id: "webtoon-scroll-to-page", ko: "웹툰 스크롤 → 지면 분할", en: "Webtoon Scroll-to-Page" },
-] as const;
+];
 
-const INK_PROFILES = [
+const INK_PROFILES: readonly { readonly id: PdfInkProfileId; readonly ko: string; readonly en: string }[] = [
   { id: "cmyk-japan-color-300pct", ko: "CMYK Japan Color 총잉크 300%", en: "CMYK Japan Color TAC 300%" },
   { id: "monochrome-600dpi-screentone", ko: "흑백 600dpi 망점 보존", en: "Monochrome 600dpi Screentone" },
   { id: "pdfx4-font-outline", ko: "PDF/X-4 폰트 아웃라인", en: "PDF/X-4 Font Outline" },
-] as const;
+];
 
 export function PdfWorkbenchPage() {
   const bt = useBilingual("PdfWorkbenchPage");
   const lang = useI18n((state) => state.lang);
   const isKo = lang.startsWith("ko");
   const pickLang = (ko: string, en: string) => (isKo ? ko : en);
-  const [trimSpec, setTrimSpec] = useState<(typeof TRIM_SPECS)[number]["id"]>("b5-manga-bleed3mm");
-  const [inkProfile, setInkProfile] = useState<(typeof INK_PROFILES)[number]["id"]>("cmyk-japan-color-300pct");
-  const activeTrim = TRIM_SPECS.find((item) => item.id === trimSpec) ?? TRIM_SPECS[0];
-  const activeInk = INK_PROFILES.find((item) => item.id === inkProfile) ?? INK_PROFILES[0];
+  const initialUrlState = readPdfWorkbenchUrlState(
+    typeof window !== "undefined" ? window.location.search : "",
+  );
+  const [trimSpec, setTrimSpec] = useState<PdfTrimSpecId>(initialUrlState.trim);
+  const [inkProfile, setInkProfile] = useState<PdfInkProfileId>(initialUrlState.ink);
+  const [copiedLink, setCopiedLink] = useState(false);
+  const activeTrim = TRIM_SPECS.find((item) => item.id === trimSpec) ?? TRIM_SPECS[0]!;
+  const activeInk = INK_PROFILES.find((item) => item.id === inkProfile) ?? INK_PROFILES[0]!;
   const [wb, setWb] = useState<PdfWorkbenchState>(() => createPdfWorkbenchState());
   const [thumbs, setThumbs] = useState<ReadonlyMap<string, string>>(() => new Map());
   const [adding, setAdding] = useState(false);
@@ -95,9 +109,7 @@ export function PdfWorkbenchPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [splitSpec, setSplitSpec] = useState("");
   const [splitError, setSplitError] = useState<string | null>(null);
-  // 출력 문서 속성 폼(제목·저자·주제·키워드) — 다운로드 시 metadataFromFormValue로 엔진에 넘긴다.
   const [metadataForm, setMetadataForm] = useState<PdfMetadataFormValue>(EMPTY_PDF_METADATA_FORM);
-  // 소스 id → inspect가 읽은 기존 문서 속성. 패널의 소스 속성 표와 "가져오기"가 쓴다.
   const [sourceMetadataById, setSourceMetadataById] = useState<ReadonlyMap<string, PdfSourceMetadata>>(
     () => new Map(),
   );
@@ -113,12 +125,32 @@ export function PdfWorkbenchPage() {
     metadata: sourceMetadataById.get(source.id),
   }));
 
-  // 보이는 순서대로 썸네일을 채운다. 캐시 키에 회전을 포함해 회전하면 다시 그린다.
+  const selectTrimSpec = (nextTrim: PdfTrimSpecId) => {
+    setTrimSpec(nextTrim);
+    setCopiedLink(false);
+    syncPdfWorkbenchUrlState({ trim: nextTrim, ink: inkProfile });
+  };
+
+  const selectInkProfile = (nextInk: PdfInkProfileId) => {
+    setInkProfile(nextInk);
+    setCopiedLink(false);
+    syncPdfWorkbenchUrlState({ trim: trimSpec, ink: nextInk });
+  };
+
+  const handleCopySpecLink = async () => {
+    const url = syncPdfWorkbenchUrlState({ trim: trimSpec, ink: inkProfile });
+    const ok = await copyText(url || window.location.href);
+    setCopiedLink(ok);
+  };
+
+  const handleExportPlanCsv = () => {
+    const csv = buildPdfWorkbenchPlanCsv(wb, trimSpec, inkProfile, metadataForm);
+    downloadPdfWorkbenchCsv("toonstudio-pdf-workbench-plan.csv", csv);
+  };
+
   useEffect(() => {
     let cancelled = false;
-    const missing = wb.pages.filter(
-      (entry) => !thumbs.has(thumbnailKey(entry)),
-    );
+    const missing = wb.pages.filter((entry) => !thumbs.has(thumbnailKey(entry)));
     if (missing.length === 0) return;
     void (async () => {
       for (const entry of missing) {
@@ -135,7 +167,7 @@ export function PdfWorkbenchPage() {
           if (cancelled) return;
           setThumbs((current) => new Map(current).set(thumbnailKey(entry), url));
         } catch {
-          // 썸네일 실패는 카드 자리표시(파일 아이콘+페이지 번호)로 대체한다 — 작업 자체는 계속된다.
+          // 썸네일 실패는 카드 자리표시로 대체한다.
         }
       }
     })();
@@ -163,15 +195,12 @@ export function PdfWorkbenchPage() {
           name: file.name,
           bytes,
         });
-        // 소스 id = 내용 지문. 같은 파일을 다시 넣으면 중복 추가를 막고 앵커 식별자와도 일치한다.
         const sourceId = inspected.fingerprint;
         if (bytesBySourceIdRef.current.has(sourceId)) {
           setNotice(bt(`이미 추가된 파일이에요: ${file.name}`, `Already added: ${file.name}`));
           continue;
         }
         bytesBySourceIdRef.current.set(sourceId, bytes);
-        // 파일 로드 시점에 읽은 소스 속성을 함께 보관해 패널이 표시하게 한다.
-        // 읽기 실패는 엔진이 빈 속성으로 돌려주므로(inspect 내부 처리) 추가 실패 경로는 없다.
         setSourceMetadataById((current) => new Map(current).set(sourceId, inspected.metadata));
         setWb((current) => addPdfSource(current, { ...inspected.source, id: sourceId }));
       }
@@ -225,8 +254,6 @@ export function PdfWorkbenchPage() {
     try {
       const fallbackTitle = baseName.replace(/\.pdf$/iu, "");
       const formMetadata = metadataFromFormValue(metadataForm);
-      // 빈 폼이면 metadata를 넘기지 않아 기존 동작(파일명 제목) 그대로다.
-      // 폼에 제목만 비어 있으면 기존 기본 제목을 채워 넣고 나머지는 입력대로 기록한다.
       const outputMetadata = formMetadata
         ? { ...formMetadata, title: formMetadata.title ?? fallbackTitle }
         : undefined;
@@ -262,7 +289,6 @@ export function PdfWorkbenchPage() {
         bytesBySourceId: bytesBySourceIdRef.current,
         ranges: parsed.ranges,
         baseName,
-        // 빈 폼이면 undefined — 분할 파일에 속성을 찍지 않는 기존 동작을 유지한다.
         metadata: metadataFromFormValue(metadataForm) ?? undefined,
       });
       for (const file of files) {
@@ -287,17 +313,37 @@ export function PdfWorkbenchPage() {
 
   return (
     <Container size="wide" className="space-y-6 break-keep py-6 sm:space-y-8 sm:py-10 lg:py-12">
-      <header className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-widest text-accent">
-          {bt("발행 후단 작업", "After publishing")}
-        </p>
-        <h1 className="text-2xl font-bold sm:text-3xl">{bt("PDF 워크벤치", "PDF Workbench")}</h1>
-        <p className="max-w-2xl text-sm leading-relaxed text-fg-3 sm:text-base">
-          {bt(
-            "발행했거나 받은 PDF를 열어 페이지를 카드처럼 정리해요. 여러 파일을 하나로 합치고, 순서를 바꾸고, 필요한 범위만 나눠서 새 PDF로 내려받아요. 모든 처리는 이 기기 안에서 끝나고 파일은 서버로 가지 않아요.",
-            "Open published or received PDFs and arrange their pages like cards. Merge files, reorder pages, and download the result as a new PDF. Everything happens on this device — files never leave for a server.",
-          )}
-        </p>
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-2">
+          <p className="text-xs font-semibold uppercase tracking-widest text-accent">
+            {bt("발행 후단 작업", "After publishing")}
+          </p>
+          <h1 className="text-2xl font-bold sm:text-3xl">{bt("PDF 워크벤치", "PDF Workbench")}</h1>
+          <p className="max-w-2xl text-sm leading-relaxed text-fg-3 sm:text-base">
+            {bt(
+              "발행했거나 받은 PDF를 열어 페이지를 카드처럼 정리해요. 여러 파일을 하나로 합치고, 순서를 바꾸고, 필요한 범위만 나눠서 새 PDF로 내려받아요. 모든 처리는 이 기기 안에서 끝나고 파일은 서버로 가지 않아요.",
+              "Open published or received PDFs and arrange their pages like cards. Merge files, reorder pages, and download the result as a new PDF. Everything happens on this device — files never leave for a server.",
+            )}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void handleCopySpecLink()}
+            className="inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 py-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <Link2 size={14} aria-hidden="true" />
+            {copiedLink ? bt("규격 링크 복사됨", "Copied link") : bt("규격 링크 복사", "Copy spec link")}
+          </button>
+          <button
+            type="button"
+            onClick={handleExportPlanCsv}
+            className="inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 py-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <Download size={14} aria-hidden="true" />
+            {bt("페이지·인쇄 규격 CSV", "Export page & print CSV")}
+          </button>
+        </div>
       </header>
 
       <details className="shrink-0 rounded-2xl border border-line bg-card px-4"><summary className="min-h-12 cursor-pointer py-3 text-sm font-semibold text-fg">{bt("인쇄·색상 고급 설정", "Advanced print and color settings")}</summary><section
@@ -336,7 +382,7 @@ export function PdfWorkbenchPage() {
               type="button"
               data-testid={`pdf-rea-trim-${item.id}`}
               aria-pressed={trimSpec === item.id}
-              onClick={() => setTrimSpec(item.id)}
+              onClick={() => selectTrimSpec(item.id)}
               className={
                 trimSpec === item.id
                   ? "min-h-11 min-w-11 rounded-xl border border-accent bg-accent-soft px-3.5 py-2 text-xs font-semibold text-accent transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
@@ -361,7 +407,7 @@ export function PdfWorkbenchPage() {
               type="button"
               data-testid={`pdf-rea-ink-${item.id}`}
               aria-pressed={inkProfile === item.id}
-              onClick={() => setInkProfile(item.id)}
+              onClick={() => selectInkProfile(item.id)}
               className={
                 inkProfile === item.id
                   ? "min-h-11 min-w-11 rounded-xl border border-accent bg-accent-soft px-3.5 py-2 text-xs font-semibold text-accent transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
@@ -659,7 +705,6 @@ function thumbnailKey(entry: PdfWorkbenchPageEntry): string {
   return `${entry.id}@${entry.rotationDelta}`;
 }
 
-/** BlobPart가 요구하는 ArrayBuffer 소유 복사본으로 감싼다 (studio-pdf-export와 같은 관용구). */
 function toPdfBlob(bytes: Uint8Array): Blob {
   const copy = new Uint8Array(bytes.length);
   copy.set(bytes);

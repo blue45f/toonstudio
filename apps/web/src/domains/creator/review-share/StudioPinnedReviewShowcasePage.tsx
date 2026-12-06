@@ -1,19 +1,24 @@
-import { Clock3, CloudOff, Images, LoaderCircle, RefreshCw, ShieldCheck } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import type { z } from "zod";
-import { pinnedSharePublicEntrySchema } from "@toonstudio/studio-project-model/pinned-review-share";
+import { Clock3, CloudOff, Download, Images, Link2, LoaderCircle, RefreshCw, Search, ShieldCheck } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import Link from "@/shared/navigation/router-link";
 import { Container } from "@/shared/components/section";
 import { PageEntrance } from "@/shared/components/page-entrance/PageEntrance";
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { copyText } from "@/shared/lib/copy-text";
 import { getCurrentUiLocale, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import {
+  buildPinnedReviewShowcaseCsv,
+  downloadPinnedReviewCsv,
+  filterPinnedReviewItems,
+  parsePinnedDiffModeParam,
+  parseWatermarkPolicyParam,
+  type PinnedDiffModeId,
+  type PinnedReviewEntry,
+  type WatermarkPolicyId,
+} from "./pinned-review-showcase-csv";
 import { listPinnedReviewShowcase, loadPinnedReviewSharePage } from "./studio-pinned-review-share-client";
-
-type Entry = z.infer<typeof pinnedSharePublicEntrySchema>;
-
-type PinnedDiffModeId = "side-by-side-sync" | "onion-skin-50pct" | "pixel-delta-heatmap";
-type WatermarkPolicyId = "c2pa-public-verified" | "reviewer-id-trace" | "clean-press-kit";
 
 const DIFF_MODE_OPTIONS: ReadonlyArray<{
   readonly id: PinnedDiffModeId;
@@ -39,22 +44,15 @@ const WATERMARK_POLICY_OPTIONS: ReadonlyArray<{
   { id: "clean-press-kit", ko: "프레스킷 클린 뷰", en: "Clean Press-Kit View", auditKo: "미디어 공개용 무워터마크 승인 스냅샷", auditEn: "Unwatermarked approved snapshot for press release" },
 ];
 
-/** 날짜 표기는 현재 로케일을 따른다(ko-KR 고정 시 영어 화면에서도 한국식으로 나온다). */
 function formatExpiry(iso: string): string {
   return new Intl.DateTimeFormat(getCurrentUiLocale(), {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(new Date(iso));
 }
-/** 검수·승인 흐름을 로그인 없이 볼 수 있는 샘플 회차 룸. */
 const SAMPLE_REVIEW_ROOM = "/production/projects/sample-project/episodes/episode-12";
 
-/**
- * 목록 카드 커버 — 승인본 첫 페이지를 기존 page 경로로 받아 보여준다.
- * 커버 기술 정보가 없거나(구 서버) 받기에 실패하면 아이콘으로 폴백한다.
- * 상세와 같은 공개 범위(publicId)라 새로 노출되는 정보는 없다.
- */
-function ShowcaseCover({ entry }: { readonly entry: Entry }) {
+function ShowcaseCover({ entry }: { readonly entry: PinnedReviewEntry }) {
   const cover = entry.cover;
   const [url, setUrl] = useState<string | null>(null);
 
@@ -68,9 +66,7 @@ function ShowcaseCover({ entry }: { readonly entry: Entry }) {
         objectUrl = URL.createObjectURL(blob);
         setUrl(objectUrl);
       })
-      .catch(() => {
-        // 커버를 못 받으면 아이콘 폴백을 유지한다.
-      });
+      .catch(() => {});
     return () => {
       live = false;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
@@ -102,16 +98,57 @@ export function StudioPinnedReviewShowcasePage() {
   const bt = useBilingual("StudioPinnedReviewShowcasePage");
   const isKo = getCurrentUiLocale().startsWith("ko");
   const pickLang = (ko: string, en: string) => (isKo ? ko : en);
-  const [diffMode, setDiffMode] = useState<PinnedDiffModeId>("side-by-side-sync");
-  const [watermarkPolicy, setWatermarkPolicy] = useState<WatermarkPolicyId>("c2pa-public-verified");
-  const activeDiffOption = DIFF_MODE_OPTIONS.find((item) => item.id === diffMode) ?? DIFF_MODE_OPTIONS[0];
-  const activeWatermarkOption = WATERMARK_POLICY_OPTIONS.find((item) => item.id === watermarkPolicy) ?? WATERMARK_POLICY_OPTIONS[0];
-  const [items, setItems] = useState<Entry[]>([]);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [diffMode, setDiffMode] = useState<PinnedDiffModeId>(() => parsePinnedDiffModeParam(searchParams.get("diff")));
+  const [watermarkPolicy, setWatermarkPolicy] = useState<WatermarkPolicyId>(() => parseWatermarkPolicyParam(searchParams.get("watermark")));
+  const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
+  const [copiedLink, setCopiedLink] = useState(false);
+  const activeDiffOption = DIFF_MODE_OPTIONS.find((item) => item.id === diffMode) ?? DIFF_MODE_OPTIONS[0]!;
+  const activeWatermarkOption = WATERMARK_POLICY_OPTIONS.find((item) => item.id === watermarkPolicy) ?? WATERMARK_POLICY_OPTIONS[0]!;
+  const [items, setItems] = useState<PinnedReviewEntry[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState(false);
   const generation = useRef<object>({});
+
+  const syncShowcaseUrl = (patch: {
+    diff?: PinnedDiffModeId;
+    watermark?: WatermarkPolicyId;
+    q?: string;
+  }) => {
+    const nextDiff = patch.diff ?? diffMode;
+    const nextWatermark = patch.watermark ?? watermarkPolicy;
+    const nextQuery = patch.q ?? query;
+    setCopiedLink(false);
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (nextDiff === "side-by-side-sync") next.delete("diff");
+        else next.set("diff", nextDiff);
+        if (nextWatermark === "c2pa-public-verified") next.delete("watermark");
+        else next.set("watermark", nextWatermark);
+        if (!nextQuery.trim()) next.delete("q");
+        else next.set("q", nextQuery);
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
+  const filteredItems = useMemo(() => filterPinnedReviewItems(items, query), [items, query]);
+
+  const handleCopyReviewLink = async () => {
+    const suffix = searchParams.toString();
+    const url = `${window.location.origin}/showcase/reviews${suffix ? `?${suffix}` : ""}`;
+    const ok = await copyText(url);
+    setCopiedLink(ok);
+  };
+
+  const handleExportShowcaseCsv = () => {
+    const csv = buildPinnedReviewShowcaseCsv(filteredItems, diffMode, watermarkPolicy);
+    downloadPinnedReviewCsv("toonstudio-pinned-review-showcase.csv", csv);
+  };
 
   const load = async (append = false) => {
     const own = generation.current;
@@ -192,7 +229,7 @@ export function StudioPinnedReviewShowcasePage() {
               type="button"
               data-testid={`pinned-review-rea-diff-${opt.id}`}
               aria-pressed={diffMode === opt.id}
-              onClick={() => setDiffMode(opt.id)}
+              onClick={() => { setDiffMode(opt.id); syncShowcaseUrl({ diff: opt.id }); }}
               className={`min-h-11 min-w-11 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                 diffMode === opt.id
                   ? "border-accent bg-accent/10 text-accent"
@@ -219,7 +256,7 @@ export function StudioPinnedReviewShowcasePage() {
               type="button"
               data-testid={`pinned-review-rea-watermark-${opt.id}`}
               aria-pressed={watermarkPolicy === opt.id}
-              onClick={() => setWatermarkPolicy(opt.id)}
+              onClick={() => { setWatermarkPolicy(opt.id); syncShowcaseUrl({ watermark: opt.id }); }}
               className={`min-h-11 min-w-11 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                 watermarkPolicy === opt.id
                   ? "border-accent bg-accent/10 text-accent"
@@ -243,6 +280,45 @@ export function StudioPinnedReviewShowcasePage() {
       </p>
     </section>
 
+    <div
+      data-own-control-size=""
+      className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-card p-3.5"
+    >
+      <label className="relative flex min-w-56 flex-1 items-center">
+        <Search className="pointer-events-none absolute left-3 size-4 text-fg-3" aria-hidden="true" />
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => {
+            const nextVal = event.target.value;
+            setQuery(nextVal);
+            syncShowcaseUrl({ q: nextVal });
+          }}
+          aria-label={bt("승인본 제목·ID 검색", "Search snapshot title or ID")}
+          placeholder={bt("승인본 제목·ID 검색", "Search snapshot title or ID")}
+          className="min-h-11 w-full rounded-xl border border-line bg-panel pl-9 pr-3 text-sm text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        />
+      </label>
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => void handleCopyReviewLink()}
+          className={buttonClass({ variant: "outline", size: "md", className: "min-h-11 gap-1.5" })}
+        >
+          <Link2 className="size-4" aria-hidden="true" />
+          {copiedLink ? bt("검수 뷰 링크 복사됨", "Copied link") : bt("검수 뷰 링크 복사", "Copy review view link")}
+        </button>
+        <button
+          type="button"
+          onClick={handleExportShowcaseCsv}
+          className={buttonClass({ variant: "outline", size: "md", className: "min-h-11 gap-1.5" })}
+        >
+          <Download className="size-4" aria-hidden="true" />
+          {bt("승인본 목록 CSV", "Export snapshots CSV")}
+        </button>
+      </div>
+    </div>
+
     {loading ? <p className="mt-8 flex items-center justify-center gap-2 rounded-2xl border border-line bg-card p-8 text-sm" role="status"><LoaderCircle className="size-5 animate-spin text-accent motion-reduce:animate-none" aria-hidden="true" />{bt("공개 승인본을 확인하는 중…", "Checking approved snapshots…")}</p> : null}
     {error ? <section data-own-control-size="" className="mt-8 rounded-2xl border border-warn/35 bg-card p-6 sm:p-8" role="alert" aria-labelledby="showcase-reviews-unavailable">
       <CloudOff className="size-7 text-warn" aria-hidden="true" />
@@ -255,14 +331,17 @@ export function StudioPinnedReviewShowcasePage() {
     </section> : null}
 
     {!loading && !error ? <section data-own-control-size="" className="mt-8" aria-label={bt("공개 승인본 목록", "Approved snapshots")}>
-      {items.length ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {items.map((item) => <article key={item.id} className="rounded-2xl border border-line bg-card p-5">
+      {filteredItems.length ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {filteredItems.map((item) => <article key={item.id} className="rounded-2xl border border-line bg-card p-5">
           <ShowcaseCover entry={item} />
           <h2 className="mt-4 break-words text-lg font-semibold">{item.title}</h2>
           <p className="mt-2 text-sm tabular-nums text-fg-2">{bt(`고정 이미지 ${item.pageCount}페이지`, `${item.pageCount} pinned pages`)}</p>
           <p className="mt-2 flex items-center gap-2 text-xs tabular-nums text-fg-3"><Clock3 className="size-4" aria-hidden="true" />{bt("전시 종료", "Showing until")} <time dateTime={item.expiresAt}>{formatExpiry(item.expiresAt)}</time></p>
           <Link href={`/showcase/reviews/${encodeURIComponent(item.id)}`} className={buttonClass({ variant: "solid", size: "md", className: "mt-5 min-h-11 w-full" })}>{bt("승인본 보기", "View snapshot")}</Link>
         </article>)}
+      </div> : items.length > 0 ? <div className="rounded-2xl border border-dashed border-line bg-card p-8 text-center">
+        <p className="font-semibold">{bt("검색어와 일치하는 공개 승인본이 없어요", "No snapshots match your search")}</p>
+        <button type="button" className={buttonClass({ variant: "outline", size: "md", className: "mt-4 min-h-11" })} onClick={() => { setQuery(""); syncShowcaseUrl({ q: "" }); }}>{bt("검색어 비우기", "Clear search")}</button>
       </div> : <div className="rounded-2xl border border-dashed border-line bg-card p-10 text-center">
         <Images className="mx-auto size-10 text-fg-3" aria-hidden="true" />
         <h2 className="mt-4 text-balance break-keep font-semibold">{bt("현재 공개 중인 승인본이 없어요", "No approved snapshots are showing")}</h2>
