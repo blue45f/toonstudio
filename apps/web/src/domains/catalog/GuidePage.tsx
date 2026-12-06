@@ -6,6 +6,7 @@ import type { PlatformId } from "@/shared/lib/types";
 import { Container } from "@/shared/components/section";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { VisualStepGuide, type VisualStepGuideStep } from "@/shared/components/VisualStepGuide";
+import { GuideUxComplexityScorecardCard } from "./GuideUxComplexityScorecardCard";
 import { PLATFORMS } from "@/shared/lib/platforms";
 import { RANK_AXES, PLATFORM_REACH_WEIGHT } from "@/shared/lib/ranking";
 import { useI18n, useT } from "@/shared/lib/i18n";
@@ -539,6 +540,26 @@ export function GuidePage() {
           </div>
         </div>
       </section>
+
+      <details
+        data-testid="guide-ux-complexity-details"
+        className="mt-8 rounded-2xl border border-line bg-panel/40 px-5 py-2"
+      >
+        <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 py-2 text-sm font-semibold text-fg transition-colors hover:text-accent motion-reduce:transition-none">
+          <span>
+            {pickLang(
+              "화면 직관성·사용성·복잡도 점수 진단",
+              "UX intuitiveness, usability & complexity scorecard",
+            )}
+          </span>
+          <span className="font-mono text-xs tabular-nums text-fg-3">
+            {pickLang("실측 5개 화면", "5 audited screens")}
+          </span>
+        </summary>
+        <div className="border-t border-line/60 pb-4">
+          <GuideUxComplexityScorecardCard isKo={isKo} />
+        </div>
+      </details>
 
       <div className="mt-10 flex flex-wrap gap-3">
         <Link

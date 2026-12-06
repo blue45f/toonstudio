@@ -70,7 +70,7 @@ export function PlazaContextPane(props: PlazaContextPaneProps) {
               data-plaza-tab={tab}
               onClick={() => onTabChange(tab)}
               onKeyDown={onKeyDown}
-              className={`relative min-h-12 flex-1 px-3 text-sm tabular-nums transition-colors duration-150 lg:min-h-11 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] ${
+              className={`relative min-h-12 flex-1 px-3 text-sm tabular-nums transition-colors duration-150 motion-reduce:transition-none lg:min-h-11 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] ${
                 selected ? "font-medium text-fg after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:bg-fg" : "text-fg-2 hover:text-fg"
               }`}
             >

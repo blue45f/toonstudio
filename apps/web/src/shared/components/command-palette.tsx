@@ -612,7 +612,7 @@ export function CommandPalette({
         data-slot="dialog-overlay"
         aria-hidden="true"
         onClick={() => { playSfx("close"); onOpenChange(false); }}
-        className="absolute inset-0 bg-scrim/75 backdrop-blur-md transition-opacity"
+        className="absolute inset-0 bg-scrim/75 backdrop-blur-md [-webkit-backdrop-filter:blur(12px)] transition-opacity motion-reduce:transition-none"
         style={{ animation: "fade-up 0.18s ease-out" }}
       />
 

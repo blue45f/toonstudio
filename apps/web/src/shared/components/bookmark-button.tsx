@@ -47,7 +47,7 @@ export function BookmarkButton({
         });
       }}
       className={cn(
-        "grid min-h-11 min-w-11 place-items-center rounded-lg border backdrop-blur-md transition-[background-color,border-color,color,transform] duration-150 ease-out-expo active:scale-90 motion-reduce:transition-none motion-reduce:transform-none",
+        "grid min-h-11 min-w-11 place-items-center rounded-lg border backdrop-blur-md [-webkit-backdrop-filter:blur(12px)] transition-[background-color,border-color,color,transform] duration-150 ease-out-expo active:scale-90 motion-reduce:transition-none motion-reduce:transform-none",
         active
           ? "border-accent/40 bg-accent text-on-accent"
           : "border-[oklch(0.95_0.01_85/0.22)] bg-[oklch(0.16_0.01_70/0.58)] text-[oklch(0.95_0.01_85/0.86)] hover:bg-[oklch(0.22_0.012_68/0.72)] hover:text-fg",

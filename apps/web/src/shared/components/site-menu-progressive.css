@@ -155,6 +155,7 @@
   .site-menu-progressive .site-menu-actions a > svg:last-child { display: none; }
   .site-menu-progressive .site-menu-task small { display: none; }
   .site-menu-progressive .site-menu-task__subgrid { grid-template-columns: minmax(0, 1fr); }
+  .site-menu-utility-links { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .site-menu-progressive .site-menu-actions a,

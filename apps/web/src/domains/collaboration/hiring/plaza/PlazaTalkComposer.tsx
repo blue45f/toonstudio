@@ -167,7 +167,7 @@ export function PlazaTalkComposer({ scope, actor, liveness, primaryId, onSend }:
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+            if (e.key === "Enter" && !e.nativeEvent.isComposing && e.keyCode !== 229 && e.nativeEvent.keyCode !== 229) {
               e.preventDefault();
               send();
             }

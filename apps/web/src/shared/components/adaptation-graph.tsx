@@ -97,7 +97,7 @@ function MediaNode({ media, inView, step }: { media: MediaAdaptation; inView: bo
           <>
             <img src={thumb} alt="" loading="lazy" className="absolute inset-0 size-full object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transform-none" />
             <span className="absolute inset-0 bg-[oklch(0.14_0.02_70/0.32)] transition-colors group-hover:bg-[oklch(0.14_0.02_70/0.12)]" />
-            <span className="relative grid size-7 place-items-center rounded-full bg-[oklch(0.14_0.02_70/0.55)] text-[oklch(0.97_0.01_85)] backdrop-blur-sm">
+            <span className="relative grid size-7 place-items-center rounded-full bg-[oklch(0.14_0.02_70/0.55)] text-[oklch(0.97_0.01_85)] backdrop-blur-sm [-webkit-backdrop-filter:blur(4px)]">
               <Play size={13} className="fill-current" />
             </span>
           </>

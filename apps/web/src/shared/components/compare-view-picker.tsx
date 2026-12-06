@@ -50,7 +50,7 @@ export function Picker({
       <div className="relative">
         <button
           onClick={onClear}
-          className="absolute right-2 top-2 z-10 grid size-7 place-items-center rounded-lg border border-[oklch(0.95_0.01_85/0.22)] bg-[oklch(0.16_0.01_70/0.58)] text-[oklch(0.95_0.01_85/0.82)] backdrop-blur-md transition-colors hover:text-fg pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+          className="absolute right-2 top-2 z-10 grid min-h-11 min-w-11 place-items-center rounded-lg border border-[oklch(0.95_0.01_85/0.22)] bg-[oklch(0.16_0.01_70/0.58)] text-[oklch(0.95_0.01_85/0.82)] backdrop-blur-md [-webkit-backdrop-filter:blur(12px)] transition-colors hover:text-fg motion-reduce:transition-none"
           aria-label="선택 해제"
         >
           <X size={14} />
@@ -93,7 +93,7 @@ export function Picker({
             <button
               key={t.id}
               onClick={() => onPick(t)}
-              className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-raised"
+              className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-raised motion-reduce:transition-none"
             >
               <MiniPoster title={t} className="w-8 shrink-0" />
               <span className="min-w-0 flex-1">

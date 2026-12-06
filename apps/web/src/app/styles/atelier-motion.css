@@ -1,6 +1,6 @@
 /* Starlight Atelier 물리 모션·택타일 상호작용 정본.
  * GPU 합성 속성(scale, translate, rotate, transform, opacity)만 모션에 사용하며
- * 레이아웃 속성(top/left/width/height/margin/padding)과 transition-all을 금지한다.
+ * 레이아웃 속성(top/left/width/height/margin/padding)과 전체 속성 일괄 전이를 금지한다.
  * 첫 프레임 명암비 무결성(Axe WCAG AA)을 위해 <details> 본문·탭 초기 불투명도는 1을 유지한다.
  */
 :root {

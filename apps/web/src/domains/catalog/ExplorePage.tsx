@@ -403,7 +403,7 @@ export function ExplorePage() {
                     <button
                       type="button"
                       onClick={() => setShowAllTags(true)}
-                      className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg transition-colors hover:border-line-strong hover:text-accent"
+                      className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg transition-colors hover:border-line-strong hover:text-accent motion-reduce:transition-none"
                     >
                       {formatI18nTemplate(bt("태그 더 보기 · {v0}개", "Show more tags · {v0}"), { v0: hiddenTagCount })}
                     </button>
@@ -478,7 +478,7 @@ export function ExplorePage() {
               type="button"
               onKeyDown={closeDisclosure}
               onClick={reload}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-md text-sm font-medium text-fg-3 transition-colors duration-150 hover:text-accent"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-md text-sm font-medium text-fg-3 transition-colors duration-150 hover:text-accent motion-reduce:transition-none"
             >
               <RefreshCw size={13} strokeWidth={1.5} aria-hidden="true" />
               {bt("갱신", "Refresh")}
@@ -488,7 +488,7 @@ export function ExplorePage() {
                 href="/explore"
                 onKeyDown={closeDisclosure}
                 onClick={() => setLocalQuery("")}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-md text-sm font-medium text-fg-3 transition-colors duration-150 hover:text-accent"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-md text-sm font-medium text-fg-3 transition-colors duration-150 hover:text-accent motion-reduce:transition-none"
               >
                 <RotateCcw size={13} />
                 {bt("필터 초기화", "Reset filters")}
@@ -587,7 +587,7 @@ export function ExplorePage() {
               <Link
                 href="/explore"
                 onClick={() => setLocalQuery("")}
-                className="relative mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-4 py-2 text-sm font-medium text-fg-2 transition-colors hover:border-accent/50 hover:bg-accent-soft hover:text-accent"
+                className="relative mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-4 py-2 text-sm font-medium text-fg-2 transition-colors hover:border-accent/50 hover:bg-accent-soft hover:text-accent motion-reduce:transition-none"
               >
                 <RotateCcw size={14} />
                 {bt("필터 초기화", "Reset filters")}
@@ -597,14 +597,14 @@ export function ExplorePage() {
                 <button
                   type="button"
                   onClick={reload}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-4 py-2 text-sm font-medium text-fg-2 transition-colors hover:border-accent/50 hover:text-accent"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-4 py-2 text-sm font-medium text-fg-2 transition-colors hover:border-accent/50 hover:text-accent motion-reduce:transition-none"
                 >
                   <RefreshCw size={14} />
                   {bt("다시 시도", "Try again")}
                 </button>
                 <Link
                   href="/discover"
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent/40 bg-accent-soft/60 px-4 py-2 text-sm font-medium text-accent transition-colors hover:border-accent"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent/40 bg-accent-soft/60 px-4 py-2 text-sm font-medium text-accent transition-colors hover:border-accent motion-reduce:transition-none"
                 >
                   {bt("작품 탐색 허브로 이동", "Go to Discover hub")}
                 </Link>
@@ -632,12 +632,12 @@ export function ExplorePage() {
                   ? `/random?genre=${encodeURIComponent(heroGenre)}`
                   : "/random"
               }
-              className="group mt-4 inline-flex min-h-11 items-center gap-1.5 text-xs font-medium text-fg-3 transition-colors hover:text-accent sm:mt-5"
+              className="group mt-4 inline-flex min-h-11 items-center gap-1.5 text-xs font-medium text-fg-3 transition-colors hover:text-accent motion-reduce:transition-none sm:mt-5"
             >
               <Shuffle
                 size={13}
                 aria-hidden="true"
-                className="transition-transform duration-300 ease-out-expo group-hover:rotate-180"
+                className="transition-transform duration-300 ease-out-expo group-hover:rotate-180 motion-reduce:transition-none motion-reduce:group-hover:rotate-0"
               />
               {heroGenre
                 ? formatI18nTemplate(bt("{v0}에서 즉흥으로 한 편", "One spontaneous pick from {v0}"), { v0: heroGenre })

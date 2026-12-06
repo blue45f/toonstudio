@@ -97,7 +97,7 @@ export class ErrorBoundary extends Component<Props, State> {
           <>
             <div className="mx-auto w-full max-w-[1320px] px-4 py-16 sm:px-6">
               <div
-                className="mx-auto max-w-xl rounded-3xl border border-warn/35 bg-warn/10 p-8 text-center shadow-2xl backdrop-blur-md sm:p-10"
+                className="mx-auto max-w-xl rounded-3xl border border-warn/35 bg-warn/10 p-8 text-center shadow-2xl backdrop-blur-md [-webkit-backdrop-filter:blur(12px)] sm:p-10"
                 role="alert"
               >
                 <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-warn/40 bg-warn/15 text-warn">

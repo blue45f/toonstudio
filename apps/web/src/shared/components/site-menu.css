@@ -1,5 +1,5 @@
 /* 전체 메뉴 드로어 및 하단 탭 (2026-11-21 OKLCH 5색 스펙트럼 · 멀티디바이스 고도화).
- * 원시 HEX·transition: all 없이 5단계 창작 여정과 목적 지도를 품격 있는 아틀리에 스펙트럼으로 구분하고,
+ * 원시 HEX·전체 속성 일괄 전이 없이 5단계 창작 여정과 목적 지도를 품격 있는 아틀리에 스펙트럼으로 구분하고,
  * PC·태블릿·모바일 전 구간에서 44×44px 터치 타깃·접근성 대비(>= 4.5:1)·동작 줄이기를 보장한다. */
 .site-menu-navigation {
   overflow-x: clip;
@@ -192,8 +192,8 @@
 .site-menu-utility > svg { flex-shrink: 0; color: var(--color-fg-3); }
 .site-menu-utility:hover > svg { color: var(--color-fg-2); }
 .site-menu-utility > span { min-inline-size: 0; }
-.site-menu-utility strong { display: block; font-size: 0.875rem; font-weight: 600; color: var(--color-fg); }
-.site-menu-utility small { display: block; margin-block-start: 2px; font-size: 0.75rem; color: var(--color-fg-2); }
+.site-menu-utility strong { display: block; font-size: 0.875rem; font-weight: 600; color: var(--color-fg); word-break: keep-all; overflow-wrap: break-word; }
+.site-menu-utility small { display: block; margin-block-start: 2px; font-size: 0.75rem; color: var(--color-fg-2); word-break: keep-all; overflow-wrap: break-word; }
 .site-menu-utility:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
 .site-menu-utility[aria-current="page"] { border-color: var(--color-accent); background: var(--color-raised); color: var(--color-fg); }
 .site-menu-utility[aria-current="page"] > svg { color: var(--color-accent); }
