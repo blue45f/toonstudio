@@ -1011,5 +1011,75 @@ describe("StudioDrawOptionsBar", () => {
     expect(container.querySelector("#studio-draw-advanced")).toBeNull();
     expect(document.activeElement).toBe(toggle);
   });
+
+  it("세부 옵션 그룹을 3개의 접기 패널로 분리하고 44px 촉각 타깃 및 쉬운 한국어 라벨을 유지한다", () => {
+    const pixelRender = render(
+      <StudioDrawOptionsBar
+        drawMode="pixel"
+        brushId="pen"
+        strokeWidth={6}
+        brushOpacity={1}
+        stabilizer={4}
+        color="#112233"
+        quickShapeActive={false}
+        onSelectBrush={vi.fn()}
+        onStrokeWidthChange={vi.fn()}
+        onOpacityChange={vi.fn()}
+        onStabilizerChange={vi.fn()}
+        onColorChange={vi.fn()}
+        onToggleQuickShape={vi.fn()}
+      />
+    );
+    expect(pixelRender.container.textContent).toContain("1px 도트 펜 · 번짐 없음");
+    pixelRender.unmount();
+
+    const { container } = render(
+      <StudioDrawOptionsBar
+        drawMode="pen"
+        brushId="pen"
+        strokeWidth={6}
+        brushOpacity={1}
+        stabilizer={4}
+        stampTuning={{ flow: 0.8, hardness: 0.9, minSize: 0.2 }}
+        onStampTuningChange={vi.fn()}
+        color="#112233"
+        symmetryType="silk"
+        quickShapeActive={false}
+        onSelectBrush={vi.fn()}
+        onStrokeWidthChange={vi.fn()}
+        onOpacityChange={vi.fn()}
+        onStabilizerChange={vi.fn()}
+        onColorChange={vi.fn()}
+        onToggleQuickShape={vi.fn()}
+        onRecallBrushSlot={vi.fn()}
+        onAssignBrushSlot={vi.fn()}
+        onSymmetryTypeChange={vi.fn()}
+      />
+    );
+
+    const toggle = container.querySelector<HTMLButtonElement>('[data-studio-draw-advanced-toggle="true"]');
+    expect(toggle).not.toBeNull();
+    expect(toggle?.className).toContain("min-h-11");
+    fireEvent.click(toggle!);
+
+    const groupIds = [
+      "draw-advanced-group-stabilizer",
+      "draw-advanced-group-symmetry",
+      "draw-advanced-group-slots",
+    ] as const;
+    for (const id of groupIds) {
+      const details = container.querySelector<HTMLDetailsElement>(`[data-testid="${id}"]`);
+      expect(details).not.toBeNull();
+      expect(details?.open).toBe(false);
+      const summary = details?.querySelector("summary");
+      expect(summary?.className).toContain("min-h-11");
+    }
+
+    const advancedRow = container.querySelector<HTMLElement>("#studio-draw-advanced");
+    expect(advancedRow?.textContent).toContain("칠 농도");
+    expect(advancedRow?.textContent).toContain("테두리 선명도");
+    const symmetryGroup = container.querySelector<HTMLDetailsElement>('[data-testid="draw-advanced-group-symmetry"]');
+    expect(symmetryGroup?.textContent).toContain("부드러운 선 · 실크");
+  });
 });
 

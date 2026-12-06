@@ -8,7 +8,7 @@ import {
   STUDIO_PAPER_SURFACE_CATALOG,
 } from "./brush/studio-paper-surface-catalog";
 import { DEFAULT_STUDIO_LIVING_INK_MATERIAL_CONTROLS } from "./studio-living-ink-gpu-protocol";
-import { STUDIO_EASE, STUDIO_FOCUS_RING } from "./studio-panel-ui";
+import { STUDIO_FOCUS_RING } from "./studio-panel-ui";
 import { studioToolHintFromLabel } from "./studio-tool-hints";
 import { StudioToolHintTarget } from "./StudioToolHint";
 
@@ -44,8 +44,7 @@ export interface StudioLivingInkControlsProps {
 }
 
 const buttonClass = cn(
-  "grid size-8 shrink-0 place-items-center rounded-lg border pointer-coarse:size-11",
-  STUDIO_EASE,
+  "grid min-h-11 min-w-11 shrink-0 place-items-center rounded-lg border active:scale-[0.98] transition-colors duration-150 motion-reduce:transition-none",
   STUDIO_FOCUS_RING,
 );
 
@@ -175,7 +174,7 @@ export function StudioLivingInkControls({
           disabled={!ready}
           onChange={(event) => onScopeChange(event.target.value === "selection" ? "selection" : "all")}
           className={cn(
-            "h-8 rounded-lg border border-line bg-card px-1.5 text-xs font-bold text-fg pointer-coarse:h-11",
+            "min-h-11 rounded-lg border border-line bg-card px-2 text-xs font-bold text-fg transition-colors duration-150 motion-reduce:transition-none",
             STUDIO_FOCUS_RING,
           )}
         >
@@ -240,13 +239,13 @@ export function StudioLivingInkControls({
         <summary
           aria-label={`${WASH} 재질 설정`}
           className={cn(
-            "grid size-8 cursor-pointer list-none place-items-center rounded-lg border border-line bg-card text-fg-3 hover:bg-raised hover:text-fg pointer-coarse:size-11",
+            "grid min-h-11 min-w-11 cursor-pointer list-none place-items-center rounded-lg border border-line bg-card text-fg-3 hover:bg-raised hover:text-fg active:scale-[0.98] transition-colors duration-150 motion-reduce:transition-none",
             STUDIO_FOCUS_RING,
           )}
         >
           <Droplets size={14} aria-hidden />
         </summary>
-        <div className="absolute bottom-[calc(100%+0.55rem)] right-0 z-[80] w-64 rounded-xl border border-line bg-panel/98 p-3 shadow-2xl backdrop-blur-xl">
+        <div className="absolute bottom-[calc(100%+0.55rem)] right-0 z-[80] max-h-[65vh] w-[min(21rem,calc(100vw-2rem))] overflow-y-auto rounded-xl border border-line bg-panel/98 p-3 shadow-2xl backdrop-blur-xl">
           <div className="mb-2 flex items-center justify-between gap-2">
             <strong className="text-xs text-fg">물·종이 재질</strong>
             <span role="status" className="text-xs text-fg-3">{stateLabel(state)}</span>
@@ -262,7 +261,7 @@ export function StudioLivingInkControls({
             <p className="mb-1 text-xs leading-snug text-fg-3">
               문서 종이와 같은 카탈로그예요. 수채 중목, 한지, 목탄지 같은 종이가 실제 결 높이에 맞춰져요.
             </p>
-            <div className="grid grid-cols-4 gap-1">
+            <div className="grid grid-cols-3 gap-1.5">
               {STUDIO_PAPER_SURFACE_CATALOG.map((entry) => {
                 const isActive = matchPaperKindFromLivingInkMaterial(material) === entry.id
                   && Math.abs(material.paperFiber - entry.livingInk.paperFiber) < 0.08
@@ -279,7 +278,8 @@ export function StudioLivingInkControls({
                       onMaterialChange(livingInkMaterialPatchForPaper(entry.id))
                     }
                     className={cn(
-                      "h-6 rounded border px-1 text-xs font-medium transition-colors",
+                      "min-h-11 rounded-lg border px-1.5 text-xs font-medium [word-break:keep-all] active:scale-[0.98] transition-colors duration-150 motion-reduce:transition-none",
+                      STUDIO_FOCUS_RING,
                       isActive
                         ? "border-accent bg-accent/15 text-accent font-bold"
                         : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg",
@@ -308,8 +308,8 @@ export function StudioLivingInkControls({
             ["paperTooth", "종이 요철"],
             ["granulation", "과립"],
           ] as const).map(([key, label]) => (
-            <label key={key} className="mb-2 grid grid-cols-[4.7rem_1fr_2rem] items-center gap-2 text-xs text-fg-2">
-              <span>{label}</span>
+            <label key={key} className="mb-1 flex min-h-11 items-center gap-2 text-xs text-fg-2 [word-break:keep-all]">
+              <span className="w-[4.7rem] shrink-0">{label}</span>
               <input
                 type="range"
                 min={0}
@@ -318,16 +318,16 @@ export function StudioLivingInkControls({
                 value={material[key]}
                 disabled={busy || materialLocked}
                 onChange={(event) => onMaterialChange({ [key]: Number(event.target.value) })}
-                className="studio-range min-w-0"
+                className="studio-range min-h-11 min-w-0 flex-1"
                 aria-label={`${WASH} ${label}`}
               />
-              <span className="tabular-nums text-right text-fg-3">{Math.round(material[key] * 100)}</span>
+              <span className="w-8 shrink-0 tabular-nums text-right text-fg-3">{Math.round(material[key] * 100)}</span>
             </label>
           ))}
           <button
             type="button"
             className={cn(
-              "mt-1 h-8 w-full rounded-lg border border-line bg-card text-xs font-bold text-fg-2 hover:bg-raised hover:text-fg",
+              "mt-1 min-h-11 w-full rounded-lg border border-line bg-card px-3 text-xs font-bold text-fg-2 hover:bg-raised hover:text-fg active:scale-[0.98] transition-colors duration-150 motion-reduce:transition-none",
               STUDIO_FOCUS_RING,
             )}
             onClick={() => onMaterialChange(DEFAULT_STUDIO_LIVING_INK_MATERIAL_CONTROLS)}

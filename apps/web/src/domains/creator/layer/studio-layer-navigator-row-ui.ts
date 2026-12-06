@@ -41,7 +41,7 @@ export const STUDIO_LAYER_NAVIGATOR_KIND_ICONS: Record<
 export const STUDIO_LAYER_NAVIGATOR_FOCUS_RING =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-cool";
 export const STUDIO_LAYER_NAVIGATOR_COARSE_TARGET =
-  "max-lg:min-h-11 max-lg:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11";
+  "min-h-11 min-w-11 max-lg:min-h-11 max-lg:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11";
 
 export const STUDIO_LAYER_COLOR_DOT_CLASS: Record<StudioLayerColor, string> = {
   red: "bg-bad",
@@ -79,7 +79,7 @@ export const STUDIO_LAYER_STATUS_CLASSES: Record<StudioLayerPaletteStatusKind, s
 };
 
 export const STUDIO_LAYER_TRIO_BUTTON_BASE_CLASS =
-  "inline-flex h-7 shrink-0 items-center justify-center gap-1 rounded-md border px-1.5 text-[0.62rem] font-semibold [word-break:keep-all] transition-[transform,background-color,border-color,color] duration-150 active:scale-[0.96] disabled:opacity-40 motion-reduce:transition-none motion-reduce:transform-none max-lg:px-2 max-lg:text-[0.68rem] pointer-coarse:px-2 pointer-coarse:text-[0.68rem]";
+  "inline-flex min-h-11 shrink-0 items-center justify-center gap-1 rounded-md border px-2.5 text-xs font-semibold [word-break:keep-all] transition-colors duration-150 active:scale-[0.98] disabled:opacity-40 motion-reduce:transition-none max-lg:px-2.5 max-lg:text-xs pointer-coarse:px-2.5 pointer-coarse:text-xs";
 
 export const STUDIO_LAYER_TRIO_BUTTON_INACTIVE_CLASS =
   "border-line/70 bg-card/85 text-fg-2 hover:bg-raised hover:text-fg";
@@ -98,12 +98,12 @@ export function studioLayerNavigatorItemStatusLabel(
   if (entry.effectivelyHidden) labels.push("숨김");
   if (entry.effectivelyLocked) labels.push("잠김");
   if (entry.item.fillReference) labels.push("채우기 참조");
-  if (entry.item.alphaLocked) labels.push("알파 락");
+  if (entry.item.alphaLocked) labels.push("칠한 부분 보호");
   if (entry.item.masked) {
     labels.push(entry.item.maskEnabled === false ? "마스크 꺼짐" : "마스크");
   }
   if (entry.item.aiGenerated) labels.push("AI 작업");
-  if (entry.item.clipBelow) labels.push("아래 클리핑");
+  if (entry.item.clipBelow) labels.push("아래 레이어에 맞춰 넣기");
   if (entry.item.animated) labels.push("애니메이션");
   return labels.join(", ");
 }

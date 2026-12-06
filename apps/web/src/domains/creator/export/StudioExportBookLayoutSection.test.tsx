@@ -96,4 +96,22 @@ describe("StudioExportBookLayoutSection — 책 구성", () => {
     expect(group.textContent).toContain("일러스트는 첫 페이지로 직접 넣어야 해요");
     expect(group.textContent).toContain("인쇄소 규격이 우선이에요");
   });
+
+  it("인쇄 해상도·도련·재단선 고급 옵션을 접기 패널로 접어두고 쉬운 한국어와 44px 타깃을 유지한다", () => {
+    render(<Harness initial={{ ...DEFAULT_STUDIO_BOOK_LAYOUT_SPEC, enabled: true }} />);
+    const details = screen.getByTestId("export-book-layout-advanced-details") as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    const summary = details.querySelector("summary");
+    expect(summary?.className).toContain("min-h-11");
+
+    expect(screen.getByText("책 재단 크기", { selector: "span" })).toBeTruthy();
+    const boxes = screen.getByTestId("export-book-layout-boxes");
+    expect(within(boxes).getByText("책 재단 크기")).toBeTruthy();
+    expect(within(boxes).getByText("바깥 여백(도련) 포함")).toBeTruthy();
+
+    const trimGroup = screen.getByRole("group", { name: "단행본 판형 프리셋" });
+    for (const btn of within(trimGroup).getAllByRole("button")) {
+      expect(btn.className).toContain("min-h-11");
+    }
+  });
 });

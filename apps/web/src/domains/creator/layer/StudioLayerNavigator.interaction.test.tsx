@@ -525,14 +525,18 @@ describe("StudioLayerNavigator selection interaction", () => {
     render(<SoloHarness />);
 
     fireEvent.click(screen.getByRole("button", { name: "주인공 대사 레이어 작업" }));
-    const solo = screen.getByRole("button", { name: /솔로/ });
+    const solo = screen.getByRole("button", { name: /이 레이어만 보기/ });
     expect(solo.getAttribute("aria-pressed")).toBe("false");
     expect(solo.getAttribute("title")).toContain("협업 문서에는 반영되지 않");
 
     fireEvent.click(solo);
-    const active = screen.getByRole("button", { name: /솔로 해제/ });
+    const active = screen.getByRole("button", { name: /이 레이어만 보기 해제/ });
     expect(active.getAttribute("aria-pressed")).toBe("true");
     expect(active.className).toContain("border-accent/40");
+
+    fireEvent.click(screen.getByRole("button", { name: "배경 채색 레이어 작업" }));
+    const alphaLock = screen.getByRole("button", { name: /칠한 부분 보호/ });
+    expect(alphaLock.className).toContain("min-h-11");
   });
 
   it("+ 새 레이어 및 아티스트 프리셋 버튼이 활성 그리기 대상 레이어 생성을 요청하고 중복 이름을 자동 구분한다", () => {
@@ -551,7 +555,13 @@ describe("StudioLayerNavigator selection interaction", () => {
       />,
     );
 
+    const presetsDetails = screen.getByTestId("layer-quick-presets-details") as HTMLDetailsElement;
+    expect(presetsDetails.open).toBe(false);
+    const helpDetails = screen.getByTestId("layer-navigator-help-details") as HTMLDetailsElement;
+    expect(helpDetails.open).toBe(false);
+
     const quickCreateBtn = screen.getByRole("button", { name: "새 레이어" });
+    expect(quickCreateBtn.className).toContain("min-h-11");
     expect(quickCreateBtn.getAttribute("data-studio-layer-quick-create")).toBe("true");
     fireEvent.click(quickCreateBtn);
     expect(onAction).toHaveBeenLastCalledWith({
@@ -561,6 +571,10 @@ describe("StudioLayerNavigator selection interaction", () => {
       activateForDrawing: true,
     });
 
+    fireEvent.click(presetsDetails.querySelector("summary")!);
+    expect(presetsDetails.open).toBe(true);
+    fireEvent.click(helpDetails.querySelector("summary")!);
+    expect(helpDetails.open).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "배경 레이어 추가" }));
     expect(onAction).toHaveBeenLastCalledWith({
       type: "create-group",

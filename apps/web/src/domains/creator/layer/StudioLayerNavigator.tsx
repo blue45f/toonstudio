@@ -205,8 +205,13 @@ export type FocusTarget =
     };
 
 const compactControl = cn(
-  "inline-flex min-h-8 items-center justify-center gap-1.5 rounded-md border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-40",
+  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 [word-break:keep-all] active:scale-[0.98] transition-colors duration-150 motion-reduce:transition-none hover:bg-raised disabled:cursor-not-allowed disabled:opacity-40",
   coarseTarget,
+  focusRing
+);
+
+const actionSelectClass = cn(
+  "mt-1 min-h-11 w-full rounded-md border border-line bg-card px-2 text-xs text-fg",
   focusRing
 );
 
@@ -283,32 +288,14 @@ export function StudioLayerNavigator({
   const liveOwnershipCacheRef = useRef<LiveOwnershipCache | null>(null);
   let liveOwnershipByItemId = EMPTY_LIVE_LAYER_OWNERSHIP_BY_ITEM_ID;
   if (live.room && livePageId) {
-    const next = reuseOrBuildStudioLiveLayerOwnershipByItemId({
-      pageId: livePageId,
-      elementIds: items.map((item) => item.id),
-      locks: live.locks,
-      selfSessionId: live.room.participant.sessionId,
-      previous: liveOwnershipCacheRef.current,
-    });
-    liveOwnershipCacheRef.current = {
-      fingerprint: next.fingerprint,
-      pageId: next.pageId,
-      selfSessionId: next.selfSessionId,
-      elementKey: next.elementKey,
-      map: next.map,
-    };
+    const next = reuseOrBuildStudioLiveLayerOwnershipByItemId({ pageId: livePageId, elementIds: items.map((item) => item.id), locks: live.locks, selfSessionId: live.room.participant.sessionId, previous: liveOwnershipCacheRef.current });
+    liveOwnershipCacheRef.current = { fingerprint: next.fingerprint, pageId: next.pageId, selfSessionId: next.selfSessionId, elementKey: next.elementKey, map: next.map };
     liveOwnershipByItemId = next.map;
   } else {
     liveOwnershipCacheRef.current = null;
   }
-  const selectionOwnership = summarizeStudioLiveSelectionOwnership({
-    selectedIds,
-    ownershipByItemId: liveOwnershipByItemId,
-  });
-  const selectionEditGate = studioLiveSelectionEditGate({
-    selectedIds,
-    ownershipByItemId: liveOwnershipByItemId,
-  });
+  const selectionOwnership = summarizeStudioLiveSelectionOwnership({ selectedIds, ownershipByItemId: liveOwnershipByItemId });
+  const selectionEditGate = studioLiveSelectionEditGate({ selectedIds, ownershipByItemId: liveOwnershipByItemId });
   const liveSelectionBlocked = selectionEditGate.allowed === false;
   /** Document read-only or peer-held selection — blocks batch and item mutations. */
   const mutationDisabled = readOnly || liveSelectionBlocked;
@@ -334,9 +321,7 @@ export function StudioLayerNavigator({
   const [draggingLabel, setDraggingLabel] = useState<string | null>(null);
   const [dragAnnouncement, setDragAnnouncement] = useState("");
   const [dropIntent, setDropIntent] = useState<StudioLayerDropIntent | null>(null);
-  const [renderLimit, setRenderLimit] = useState(
-    STUDIO_LAYER_NAVIGATOR_INITIAL_RENDER_LIMIT,
-  );
+  const [renderLimit, setRenderLimit] = useState(STUDIO_LAYER_NAVIGATOR_INITIAL_RENDER_LIMIT);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
   const filterTriggerRef = useRef<HTMLButtonElement>(null);
@@ -364,40 +349,26 @@ export function StudioLayerNavigator({
   const results = filterStudioLayerNavigatorItems(displayItems, availableGroups, query, filters);
   const resultIds = [...new Set(results.map((entry) => entry.item.id))];
   const resultIdSet = new Set(resultIds);
-  const nodes = buildStudioLayerNavigatorNodes(results, availableGroups, {
-    filterActive,
-    includeEmptyGroups: true,
-  });
+  const nodes = buildStudioLayerNavigatorNodes(results, availableGroups, { filterActive, includeEmptyGroups: true });
   const renderWindow = windowStudioLayerNavigatorNodes(nodes, renderLimit);
   const renderedNodes = renderWindow.nodes;
-  const hiddenRenderedRowCount = Math.max(
-    0,
-    renderWindow.availableRowCount - renderWindow.renderedRowCount,
-  );
+  const hiddenRenderedRowCount = Math.max(0, renderWindow.availableRowCount - renderWindow.renderedRowCount);
   const selectedIdSet = new Set(selectedIds);
   const selectionCount = selectedIdSet.size;
   const outsideSelectionCount = countStudioLayerSelectionOutsideResults(selectedIds, resultIds);
-  const batchSelectedIds = [...new Set(
-    filterActive ? selectedIds.filter((id) => resultIdSet.has(id)) : selectedIds
-  )].slice(0, 500);
+  const batchSelectedIds = [...new Set(filterActive ? selectedIds.filter((id) => resultIdSet.has(id)) : selectedIds)].slice(0, 500);
   const batchSelectedIdSet = new Set(batchSelectedIds);
   const batchSelectedItems = displayItems.filter((item) => batchSelectedIdSet.has(item.id));
   const availableGroupById = new Map(availableGroups.map((group) => [group.id, group]));
   const storeActiveGroupId = useSyncExternalStore(subscribeStudioActiveDrawingGroupId, getStudioActiveDrawingGroupId, () => null);
   const rawActiveGroupId = activeGroupId !== undefined ? activeGroupId : storeActiveGroupId;
   const effectiveActiveGroupId = rawActiveGroupId && availableGroupById.has(rawActiveGroupId) ? rawActiveGroupId : null;
-  const batchShowIds = batchSelectedItems
-    .filter((item) => !item.groupId || availableGroupById.get(item.groupId)?.hidden !== true)
-    .map((item) => item.id);
-  const batchUnlockIds = batchSelectedItems
-    .filter((item) => !item.groupId || availableGroupById.get(item.groupId)?.locked !== true)
-    .map((item) => item.id);
+  const batchShowIds = batchSelectedItems.filter((item) => !item.groupId || availableGroupById.get(item.groupId)?.hidden !== true).map((item) => item.id);
+  const batchUnlockIds = batchSelectedItems.filter((item) => !item.groupId || availableGroupById.get(item.groupId)?.locked !== true).map((item) => item.id);
   const batchShowBlockedCount = batchSelectedIds.length - batchShowIds.length;
   const batchUnlockBlockedCount = batchSelectedIds.length - batchUnlockIds.length;
   const commonSelectedGroup = commonValue(batchSelectedItems.map((item) => item.groupId));
-  const selectionContainsGroupedItems = batchSelectedItems.some(
-    (item) => item.groupId !== undefined
-  );
+  const selectionContainsGroupedItems = batchSelectedItems.some((item) => item.groupId !== undefined);
   const createGroupUnavailableReason = readOnly
     ? frozenStatus3Text("studio.frozenStatus3.layer.createGroupReadOnly", "읽기 전용 작업공간에서는 그룹을 만들 수 없어요.")
     : groupingDisabled
@@ -521,16 +492,7 @@ export function StudioLayerNavigator({
 
   useEffect(() => {
     setRenderLimit(STUDIO_LAYER_NAVIGATOR_INITIAL_RENDER_LIMIT);
-  }, [
-    filters.color,
-    filters.flags,
-    filters.kind,
-    filters.lock,
-    filters.role,
-    filters.smart,
-    filters.visibility,
-    query,
-  ]);
+  }, [filters.color, filters.flags, filters.kind, filters.lock, filters.role, filters.smart, filters.visibility, query]);
 
   useEffect(() => {
     if (!filterOpen && !actionTarget) return;
@@ -810,7 +772,7 @@ export function StudioLayerNavigator({
       }
       const nextClip = item.clipBelow !== true;
       onAction({ type: "set-item-flag", id: item.id, flag: "clipBelow", value: nextClip });
-      setDragAnnouncement(nextClip ? `${item.label} 아래 레이어 클리핑을 켰어요.` : `${item.label} 아래 레이어 클리핑을 해제했어요.`);
+      setDragAnnouncement(nextClip ? `${item.label} 아래 레이어에 맞춰 넣기를 켰어요.` : `${item.label} 아래 레이어에 맞춰 넣기를 해제했어요.`);
       return;
     }
     const reorderDirection = studioLayerOrderShortcutDirection(event);
@@ -1074,30 +1036,12 @@ export function StudioLayerNavigator({
     updateLayerDropIntent(intent);
   }
 
-  function updateGroupLayerDrop(
-    event: ReactDragEvent<HTMLElement>,
-    groupId: string,
-    targetKey: string,
-    itemIds: readonly string[]
-  ) {
+  function updateGroupLayerDrop(event: ReactDragEvent<HTMLElement>, groupId: string, targetKey: string, itemIds: readonly string[]) {
     const payload = dragPayloadRef.current;
-    if (!payload || filterActive || readOnly) {
-      updateLayerDropIntent(null);
-      return;
-    }
+    if (!payload || filterActive || readOnly) { updateLayerDropIntent(null); return; }
     const rect = event.currentTarget.getBoundingClientRect();
-    const intent = resolveStudioLayerGroupDropIntent({
-      payload,
-      targetKey,
-      targetGroupId: groupId,
-      targetId: itemIds[0] ?? null,
-      relativeY: (event.clientY - rect.top) / Math.max(1, rect.height),
-    });
-    if (!intent) {
-      event.dataTransfer.dropEffect = "none";
-      updateLayerDropIntent(null);
-      return;
-    }
+    const intent = resolveStudioLayerGroupDropIntent({ payload, targetKey, targetGroupId: groupId, targetId: itemIds[0] ?? null, relativeY: (event.clientY - rect.top) / Math.max(1, rect.height) });
+    if (!intent) { event.dataTransfer.dropEffect = "none"; updateLayerDropIntent(null); return; }
     event.preventDefault();
     event.dataTransfer.dropEffect = "move";
     updateLayerDropIntent(intent);
@@ -1208,7 +1152,7 @@ export function StudioLayerNavigator({
         onKeyDown={(event) => handleRenameKeyDown(event, focusKey)}
         onBlur={commitRename}
         className={cn(
-          "min-h-8 min-w-0 flex-1 rounded-md border border-accent bg-card px-2 text-xs font-semibold text-fg",
+          "min-h-11 min-w-0 flex-1 rounded-md border border-accent bg-card px-2.5 text-xs font-semibold text-fg",
           focusRing
         )}
         aria-label={target.kind === "item" ? "레이어 이름 편집" : "그룹 이름 편집"}
@@ -1384,8 +1328,7 @@ export function StudioLayerNavigator({
               aria-describedby={resultStatusId}
               placeholder="이름, 대사, 종류, 그룹 검색"
               className={cn(
-                "min-h-9 w-full rounded-lg border border-line bg-card py-1.5 pl-8 pr-8 text-xs text-fg placeholder:text-fg-3",
-                "max-lg:min-h-11 pointer-coarse:min-h-11",
+                "min-h-11 w-full rounded-lg border border-line bg-card py-2 pl-8 pr-11 text-xs text-fg placeholder:text-fg-3",
                 focusRing
               )}
             />
@@ -1394,7 +1337,7 @@ export function StudioLayerNavigator({
                 type="button"
                 onClick={() => setQuery("")}
                 className={cn(
-                  "absolute right-0 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded text-fg-3 hover:text-fg",
+                  "absolute right-0 top-1/2 grid min-h-11 min-w-11 -translate-y-1/2 place-items-center rounded text-fg-3 hover:text-fg active:scale-[0.98] transition-colors duration-150 motion-reduce:transition-none",
                   coarseTarget,
                   focusRing
                 )}
@@ -1464,37 +1407,53 @@ export function StudioLayerNavigator({
             <button
               type="button"
               onClick={resetFilters}
-              className={cn("ml-auto shrink-0 rounded px-1.5 py-1 text-xs font-semibold text-fg-3 hover:bg-raised hover:text-fg lg:text-xs", coarseTarget, focusRing)}
+              className={cn(
+                "ml-auto min-h-11 shrink-0 rounded-md px-2.5 text-xs font-semibold text-fg-3 hover:bg-raised hover:text-fg active:scale-[0.98] transition-colors duration-150 motion-reduce:transition-none",
+                coarseTarget,
+                focusRing,
+              )}
             >
               모두 지우기
             </button>
           </div>
         ) : null}
-        <p
-          id={dragHelpId}
+        <details
+          data-testid="layer-navigator-help-details"
           data-studio-layer-help={filterActive ? "active" : "idle" /* 끌기 중엔 'idle' 유지: 좁은 화면에서 안내가 나타나 목록이 손가락 아래로 밀리지 않게 */}
-          className={cn(
-            "mt-1.5 flex min-h-5 items-center gap-1 text-xs leading-relaxed",
-            filterActive ? "text-warning" : draggingLabel ? "text-accent" : "text-fg-3"
-          )}
+          className="mt-1.5 rounded-lg border border-line/60 bg-card/60"
         >
-          <GripVertical size={11} aria-hidden />
-          <span className="min-w-0 flex-1 truncate">
-            {filterActive
-              ? "검색·필터를 지우면 끌어서 순서를 바꿀 수 있어요"
-              : draggingLabel
-                ? `${draggingLabel} 이동 중 · 위·아래 선은 순서, 레이어 중앙은 클리핑`
-                : <StudioLayerReorderIdleHint />}
-          </span>
-          <kbd className="shrink-0 rounded border border-line bg-card px-1 py-0.5 font-mono text-xs [@media(pointer:coarse)]:hidden">
-            ⌘[ / ⌘]
-          </kbd>
-        </p>
+          <summary
+            className={cn(
+              "flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2.5 text-xs font-semibold select-none hover:bg-raised hover:text-fg active:scale-[0.98] transition-colors duration-150 motion-reduce:transition-none",
+              filterActive ? "text-warning" : draggingLabel ? "text-accent" : "text-fg-3",
+              focusRing,
+            )}
+          >
+            <span className="inline-flex min-w-0 items-center gap-1.5 [word-break:keep-all]">
+              <GripVertical size={12} aria-hidden />
+              <span className="truncate">
+                {filterActive ? "작업 도움말 · 필터 중 순서 이동 잠김" : draggingLabel ? `작업 도움말 · ${draggingLabel} 이동 중` : "작업 도움말"}
+              </span>
+            </span>
+            <kbd className="shrink-0 rounded border border-line bg-card px-1.5 py-0.5 font-mono text-xs [@media(pointer:coarse)]:hidden">
+              ⌘[ / ⌘]
+            </kbd>
+          </summary>
+          <div className="space-y-1 border-t border-line/50 px-2.5 py-2 text-xs leading-relaxed text-fg-3">
+            <p id={dragHelpId} className={cn(filterActive ? "text-warning" : draggingLabel ? "text-accent" : "text-fg-3")}>
+              {filterActive
+                ? "검색·필터를 지우면 끌어서 순서를 바꿀 수 있어요"
+                : draggingLabel
+                  ? `${draggingLabel} 이동 중 · 위·아래 선은 순서, 레이어 중앙은 아래 레이어에 맞춰 넣기`
+                  : <StudioLayerReorderIdleHint />}
+            </p>
+            <p data-studio-layer-keyboard-help="true">
+              Shift+↑↓로 범위 선택 · 이름을 입력해 레이어로 이동
+            </p>
+          </div>
+        </details>
         <p aria-live="polite" aria-atomic="true" className="sr-only">
           {dragAnnouncement}
-        </p>
-        <p data-studio-layer-keyboard-help="true" className="mt-1 text-xs leading-relaxed text-fg-3">
-          Shift+↑↓로 범위 선택 · 이름을 입력해 레이어로 이동
         </p>
       </div>
 
@@ -1610,7 +1569,7 @@ export function StudioLayerNavigator({
                     STUDIO_LAYER_NAVIGATOR_MAX_RENDER_LIMIT,
                     current + STUDIO_LAYER_NAVIGATOR_RENDER_STEP,
                   ))}
-                  className={cn(compactControl, "min-h-9 flex-1")}
+                  className={cn(compactControl, "flex-1")}
                 >
                   다음 {Math.min(
                     STUDIO_LAYER_NAVIGATOR_RENDER_STEP,
@@ -1631,7 +1590,7 @@ export function StudioLayerNavigator({
                   type="button"
                   data-studio-layer-render-reset="true"
                   onClick={() => setRenderLimit(STUDIO_LAYER_NAVIGATOR_INITIAL_RENDER_LIMIT)}
-                  className={cn(compactControl, "min-h-9")}
+                  className={compactControl}
                 >
                   기본 범위로 접기
                 </button>
@@ -1679,7 +1638,7 @@ export function StudioLayerNavigator({
                 setActionTarget(null);
                 actionTriggerRef.current?.focus();
               }}
-              className={cn("grid size-8 place-items-center rounded text-fg-3 hover:bg-raised hover:text-fg", coarseTarget, focusRing)}
+              className={cn("grid min-h-11 min-w-11 place-items-center rounded text-fg-3 hover:bg-raised hover:text-fg active:scale-[0.98] transition-colors duration-150 motion-reduce:transition-none", coarseTarget, focusRing)}
               aria-label="레이어 작업 닫기"
             >
               <X size={14} />
@@ -1701,7 +1660,7 @@ export function StudioLayerNavigator({
                   onChange={(event) => setSelectedGroup(event.target.value, batchSelectedIds)}
                   aria-label="선택 레이어 그룹"
                   title={groupingDisabled ? frozenStatus3Text("studio.frozenStatus3.layer.groupUnsupportedBare", "현재 작업면은 레이어 그룹을 지원하지 않아요") : filterActive ? frozenStatus3Text("studio.frozenStatus3.layer.groupTitleFilterFirst", "검색·필터를 지운 뒤 그룹을 바꿀 수 있어요") : undefined}
-                  className={cn("mt-1 min-h-9 w-full rounded-md border border-line bg-card px-2 text-xs text-fg max-lg:min-h-11 pointer-coarse:min-h-11", focusRing)}
+                  className={actionSelectClass}
                 >
                   {commonSelectedGroup === "__mixed__" ? <option value="__mixed__" disabled>여러 그룹</option> : null}
                   <option value="">그룹 없음</option>
@@ -1715,7 +1674,7 @@ export function StudioLayerNavigator({
                   disabled={mutationDisabled || batchSelectedIds.length === 0}
                   onChange={(event) => setSelectedRole(event.target.value, batchSelectedIds)}
                   aria-label="선택 레이어 역할"
-                  className={cn("mt-1 min-h-9 w-full rounded-md border border-line bg-card px-2 text-xs text-fg max-lg:min-h-11 pointer-coarse:min-h-11", focusRing)}
+                  className={actionSelectClass}
                 >
                   {commonSelectedRole === "__mixed__" ? <option value="__mixed__" disabled>여러 역할</option> : null}
                   <option value="">역할 없음</option>
@@ -1729,7 +1688,7 @@ export function StudioLayerNavigator({
                   disabled={mutationDisabled || batchSelectedIds.length === 0}
                   onChange={(event) => setSelectedColor(event.target.value, batchSelectedIds)}
                   aria-label="선택 레이어 색 라벨"
-                  className={cn("mt-1 min-h-9 w-full rounded-md border border-line bg-card px-2 text-xs text-fg max-lg:min-h-11 pointer-coarse:min-h-11", focusRing)}
+                  className={actionSelectClass}
                 >
                   {commonSelectedColor === "__mixed__" ? <option value="__mixed__" disabled>여러 색</option> : null}
                   <option value="">색 없음</option>
@@ -1873,7 +1832,7 @@ export function StudioLayerNavigator({
                   aria-pressed={soloLayerId === activeItem.id}
                 >
                   <Crosshair size={13} />
-                  {soloLayerId === activeItem.id ? "솔로 해제" : "솔로"}
+                  {soloLayerId === activeItem.id ? "이 레이어만 보기 해제" : "이 레이어만 보기"}
                 </button>
               ) : null}
               <button
@@ -1889,7 +1848,7 @@ export function StudioLayerNavigator({
               {activeItem.type === "image" ? (
                 <>
                   <button type="button" disabled={mutationDisabled || activeItemEffectivelyLocked} onClick={() => onAction({ type: "set-item-flag", id: activeItem.id, flag: "alphaLocked", value: !activeItem.alphaLocked })} className={compactControl}>
-                    <Grid2X2 size={13} /> {activeItem.alphaLocked ? "알파 락 해제" : "알파 락"}
+                    <Grid2X2 size={13} /> {activeItem.alphaLocked ? "칠한 부분 보호 해제" : "칠한 부분 보호"}
                   </button>
                   <button type="button" disabled={mutationDisabled} onClick={() => onAction({ type: "set-item-flag", id: activeItem.id, flag: "fillReference", value: !activeItem.fillReference })} className={compactControl}>
                     <ScanLine size={13} /> {activeItem.fillReference ? "참조 해제" : "채우기 참조"}
@@ -1923,7 +1882,7 @@ export function StudioLayerNavigator({
                   disabled={mutationDisabled || groupingDisabled || filterActive}
                   onChange={(event) => setSelectedGroup(event.target.value, [activeItem.id])}
                   title={groupingDisabled ? frozenStatus3Text("studio.frozenStatus3.layer.groupUnsupportedBare", "현재 작업면은 레이어 그룹을 지원하지 않아요") : filterActive ? frozenStatus3Text("studio.frozenStatus3.layer.groupTitleFilterFirst", "검색·필터를 지운 뒤 그룹을 바꿀 수 있어요") : undefined}
-                  className={cn("mt-1 min-h-9 w-full rounded-md border border-line bg-card px-2 text-xs text-fg max-lg:min-h-11 pointer-coarse:min-h-11", focusRing)}
+                  className={actionSelectClass}
                 >
                   <option value="">그룹 없음</option>
                   {availableGroups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
@@ -1935,7 +1894,7 @@ export function StudioLayerNavigator({
                   value={activeItem.role ?? ""}
                   disabled={mutationDisabled}
                   onChange={(event) => setSelectedRole(event.target.value, [activeItem.id])}
-                  className={cn("mt-1 min-h-9 w-full rounded-md border border-line bg-card px-2 text-xs text-fg max-lg:min-h-11 pointer-coarse:min-h-11", focusRing)}
+                  className={actionSelectClass}
                 >
                   <option value="">역할 없음</option>
                   {STUDIO_LAYER_ROLES.map((role) => <option key={role} value={role}>{STUDIO_LAYER_ROLE_LABELS[role]}</option>)}
@@ -1947,7 +1906,7 @@ export function StudioLayerNavigator({
                   value={activeItem.color ?? ""}
                   disabled={mutationDisabled}
                   onChange={(event) => setSelectedColor(event.target.value, [activeItem.id])}
-                  className={cn("mt-1 min-h-9 w-full rounded-md border border-line bg-card px-2 text-xs text-fg max-lg:min-h-11 pointer-coarse:min-h-11", focusRing)}
+                  className={actionSelectClass}
                 >
                   <option value="">색 없음</option>
                   {STUDIO_LAYER_COLORS.map((color) => <option key={color} value={color}>{STUDIO_LAYER_COLOR_LABELS[color]}</option>)}

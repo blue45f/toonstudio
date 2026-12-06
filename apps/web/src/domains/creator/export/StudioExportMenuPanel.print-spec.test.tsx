@@ -153,4 +153,22 @@ describe("PDF 인쇄 스펙 연결", () => {
       (screen.getByTestId("export-print-spec-color-cmyk") as HTMLButtonElement).getAttribute("aria-pressed")
     ).toBe("true");
   });
+
+  it("고급 인쇄소용 잉크·색상 설정은 기본 접힘 상태로 시작하고, 사용자 맞춤 값이 있으면 자동으로 펼쳐진다", () => {
+    const first = renderExpandedExportPanel(<StudioExportMenuPanel {...panelProps()} />);
+    fireEvent.click(screen.getByTestId("export-print-spec-enabled"));
+
+    const details = screen.getByTestId("export-print-spec-advanced-details") as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    expect(details.querySelector("summary")?.textContent).toContain("인쇄소용 잉크·색상 설정");
+    expect(details.querySelector("summary")?.className).toContain("min-h-11");
+    expect(screen.getByTestId("export-print-spec-bleed").className).toContain("min-h-11");
+
+    fireEvent.click(screen.getByTestId("export-print-spec-color-cmyk"));
+    first.unmount();
+
+    renderExpandedExportPanel(<StudioExportMenuPanel {...panelProps()} />);
+    const reopenedDetails = screen.getByTestId("export-print-spec-advanced-details") as HTMLDetailsElement;
+    expect(reopenedDetails.open).toBe(true);
+  });
 });

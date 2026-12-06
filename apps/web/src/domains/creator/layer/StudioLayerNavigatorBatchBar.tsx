@@ -49,6 +49,12 @@ export interface StudioLayerNavigatorBatchBarProps {
   ) => void;
 }
 
+const batchActionBtn = cn(
+  "grid min-h-11 min-w-11 shrink-0 place-items-center rounded-lg border border-line bg-card text-fg-3 hover:bg-raised hover:text-fg active:scale-[0.98] transition-colors duration-150 motion-reduce:transition-none",
+  coarseTarget,
+  focusRing,
+);
+
 export function StudioLayerNavigatorBatchBar({
   selectedIds,
   outsideSelectionCount,
@@ -110,11 +116,7 @@ export function StudioLayerNavigatorBatchBar({
           onClick={() =>
             onAction({ type: "reorder-items", ids: batchSelectedIds, direction: "front" })
           }
-          className={cn(
-            "grid size-8 shrink-0 place-items-center rounded border border-line bg-card text-fg-3 hover:bg-raised hover:text-fg",
-            coarseTarget,
-            focusRing
-          )}
+          className={batchActionBtn}
           aria-label={`선택 ${batchSelectedIds.length}개 맨 앞으로`}
         >
           <ChevronsUp size={13} />
@@ -138,11 +140,7 @@ export function StudioLayerNavigatorBatchBar({
           onClick={() =>
             onAction({ type: "reorder-items", ids: batchSelectedIds, direction: "back" })
           }
-          className={cn(
-            "grid size-8 shrink-0 place-items-center rounded border border-line bg-card text-fg-3 hover:bg-raised hover:text-fg",
-            coarseTarget,
-            focusRing
-          )}
+          className={batchActionBtn}
           aria-label={`선택 ${batchSelectedIds.length}개 맨 뒤로`}
         >
           <ChevronsDown size={13} />
@@ -171,11 +169,7 @@ export function StudioLayerNavigatorBatchBar({
           type="button"
           disabled={mutationDisabled || batchShowIds.length === 0}
           onClick={() => onAction({ type: "set-items-hidden", ids: batchShowIds, hidden: false })}
-          className={cn(
-            "grid size-8 shrink-0 place-items-center rounded border border-line bg-card text-fg-3 hover:bg-raised hover:text-fg",
-            coarseTarget,
-            focusRing
-          )}
+          className={batchActionBtn}
           aria-label={`현재 결과의 선택 ${batchShowIds.length}개 표시${
             batchShowBlockedCount > 0 ? `, 숨긴 상위 그룹 ${batchShowBlockedCount}개 제외` : ""
           }`}
@@ -205,11 +199,7 @@ export function StudioLayerNavigatorBatchBar({
           type="button"
           disabled={mutationDisabled || batchSelectedIds.length === 0}
           onClick={() => onAction({ type: "set-items-hidden", ids: batchSelectedIds, hidden: true })}
-          className={cn(
-            "grid size-8 shrink-0 place-items-center rounded border border-line bg-card text-fg-3 hover:bg-raised hover:text-fg",
-            coarseTarget,
-            focusRing
-          )}
+          className={batchActionBtn}
           aria-label={`현재 결과의 선택 ${batchSelectedIds.length}개 숨김`}
         >
           <EyeOff size={13} />
@@ -236,11 +226,7 @@ export function StudioLayerNavigatorBatchBar({
           type="button"
           disabled={mutationDisabled || batchSelectedIds.length === 0}
           onClick={() => onAction({ type: "set-items-locked", ids: batchSelectedIds, locked: true })}
-          className={cn(
-            "grid size-8 shrink-0 place-items-center rounded border border-line bg-card text-fg-3 hover:bg-raised hover:text-fg",
-            coarseTarget,
-            focusRing
-          )}
+          className={batchActionBtn}
           aria-label={`현재 결과의 선택 ${batchSelectedIds.length}개 잠금`}
         >
           <Lock size={13} />
@@ -269,11 +255,7 @@ export function StudioLayerNavigatorBatchBar({
           type="button"
           disabled={mutationDisabled || batchUnlockIds.length === 0}
           onClick={() => onAction({ type: "set-items-locked", ids: batchUnlockIds, locked: false })}
-          className={cn(
-            "grid size-8 shrink-0 place-items-center rounded border border-line bg-card text-fg-3 hover:bg-raised hover:text-fg",
-            coarseTarget,
-            focusRing
-          )}
+          className={batchActionBtn}
           aria-label={`현재 결과의 선택 ${batchUnlockIds.length}개 잠금 해제${
             batchUnlockBlockedCount > 0 ? `, 잠긴 상위 그룹 ${batchUnlockBlockedCount}개 제외` : ""
           }`}
@@ -305,11 +287,7 @@ export function StudioLayerNavigatorBatchBar({
           type="button"
           disabled={mutationDisabled || batchSelectedIds.length < 2}
           onClick={() => onAction({ type: "merge-selected", ids: batchSelectedIds })}
-          className={cn(
-            "grid size-8 shrink-0 place-items-center rounded border border-line bg-card text-fg-3 hover:bg-raised hover:text-fg",
-            coarseTarget,
-            focusRing
-          )}
+          className={batchActionBtn}
           aria-label="선택 레이어 병합"
           aria-describedby={batchMergeFallbackNote ? mergeFallbackNoteId : undefined}
           title={batchMergeFallbackNote ?? undefined}
@@ -337,11 +315,7 @@ export function StudioLayerNavigatorBatchBar({
           type="button"
           disabled={mutationDisabled}
           onClick={() => onAction({ type: "flatten-visible" })}
-          className={cn(
-            "grid size-8 shrink-0 place-items-center rounded border border-line bg-card text-fg-3 hover:bg-raised hover:text-fg",
-            coarseTarget,
-            focusRing
-          )}
+          className={batchActionBtn}
           aria-label="표시 레이어 병합"
           aria-describedby={flattenVisibleFallbackNote ? flattenFallbackNoteId : undefined}
           title={flattenVisibleFallbackNote ?? undefined}
@@ -364,11 +338,7 @@ export function StudioLayerNavigatorBatchBar({
           aria-haspopup="dialog"
           aria-expanded={actionTargetKind === "batch"}
           aria-controls={actionPopoverId}
-          className={cn(
-            "grid size-8 shrink-0 place-items-center rounded border border-line bg-card text-fg-3 hover:bg-raised hover:text-fg",
-            coarseTarget,
-            focusRing
-          )}
+          className={batchActionBtn}
           aria-label="선택 레이어 일괄 작업 더보기"
         >
           <MoreHorizontal size={15} />
