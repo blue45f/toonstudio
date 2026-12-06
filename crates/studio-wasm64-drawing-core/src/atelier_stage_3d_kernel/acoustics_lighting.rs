@@ -251,21 +251,152 @@ fn eval_lighting_4wide(
     out
 }
 
-/// `AtelierStage` 실시간 공간 음향 HRTF 감쇠 + 다중 점광원/방향광원 물리 조도·림라이트를 일괄 평가한다.
-pub fn evaluate_stage_acoustics_and_lighting(
+trait AudioSourceItem {
+    fn to_source(&self) -> AtelierAudioSource;
+}
+
+impl AudioSourceItem for AtelierAudioSource {
+    #[inline(always)]
+    fn to_source(&self) -> AtelierAudioSource {
+        *self
+    }
+}
+
+impl AudioSourceItem for [f32; 7] {
+    #[inline(always)]
+    fn to_source(&self) -> AtelierAudioSource {
+        AtelierAudioSource {
+            position: [self[0], self[1], self[2]],
+            base_gain: self[3],
+            ref_distance: self[4],
+            max_distance: self[5],
+            occlusion_factor: self[6],
+        }
+    }
+}
+
+trait CastSampleItem {
+    fn to_sample(&self) -> AtelierCastSample;
+}
+
+impl CastSampleItem for AtelierCastSample {
+    #[inline(always)]
+    fn to_sample(&self) -> AtelierCastSample {
+        *self
+    }
+}
+
+impl CastSampleItem for [f32; 8] {
+    #[inline(always)]
+    fn to_sample(&self) -> AtelierCastSample {
+        AtelierCastSample {
+            position: [self[0], self[1], self[2]],
+            normal: [self[3], self[4], self[5]],
+            rim_power: self[6],
+            rim_strength: self[7],
+        }
+    }
+}
+
+trait LightItem {
+    fn to_light(&self) -> Result<AtelierStageLight, DrawingCoreError>;
+}
+
+impl LightItem for AtelierStageLight {
+    #[inline(always)]
+    fn to_light(&self) -> Result<AtelierStageLight, DrawingCoreError> {
+        Ok(*self)
+    }
+}
+
+impl LightItem for [f32; 9] {
+    #[inline(always)]
+    fn to_light(&self) -> Result<AtelierStageLight, DrawingCoreError> {
+        if !self[0].is_finite() || (self[0] != 0.0 && self[0] != 1.0) {
+            return Err(DrawingCoreError::InvalidParameter { name: "light" });
+        }
+        let Some(kind) = AtelierLightKind::from_u32(self[0] as u32) else {
+            return Err(DrawingCoreError::InvalidParameter { name: "light" });
+        };
+        Ok(AtelierStageLight {
+            kind,
+            position_or_dir: [self[1], self[2], self[3]],
+            color_rgb: [self[4], self[5], self[6]],
+            intensity: self[7],
+            radius: self[8],
+        })
+    }
+}
+
+trait AudioOutItem {
+    fn write_eval(&mut self, eval: AtelierAudioEval);
+}
+
+impl AudioOutItem for AtelierAudioEval {
+    #[inline(always)]
+    fn write_eval(&mut self, eval: AtelierAudioEval) {
+        *self = eval;
+    }
+}
+
+impl AudioOutItem for [f32; 6] {
+    #[inline(always)]
+    fn write_eval(&mut self, eval: AtelierAudioEval) {
+        self[0] = eval.left_gain;
+        self[1] = eval.right_gain;
+        self[2] = eval.distance_attenuation;
+        self[3] = eval.pan;
+        self[4] = eval.lowpass_cutoff_hz;
+        self[5] = eval.lowpass_damping;
+    }
+}
+
+trait LightingOutItem {
+    fn write_eval(&mut self, eval: AtelierLightingEval);
+}
+
+impl LightingOutItem for AtelierLightingEval {
+    #[inline(always)]
+    fn write_eval(&mut self, eval: AtelierLightingEval) {
+        *self = eval;
+    }
+}
+
+impl LightingOutItem for [f32; 8] {
+    #[inline(always)]
+    fn write_eval(&mut self, eval: AtelierLightingEval) {
+        self[0] = eval.irradiance_rgb[0];
+        self[1] = eval.irradiance_rgb[1];
+        self[2] = eval.irradiance_rgb[2];
+        self[3] = eval.rim_rgb[0];
+        self[4] = eval.rim_rgb[1];
+        self[5] = eval.rim_rgb[2];
+        self[6] = eval.total_illuminance;
+        self[7] = eval.rim_intensity;
+    }
+}
+
+fn evaluate_stage_items_into<S, L, C, OA, OL>(
     listener: &AtelierListenerPose,
-    audio_sources: &[AtelierAudioSource],
-    lights: &[AtelierStageLight],
-    cast_samples: &[AtelierCastSample],
-    out_audio: &mut [AtelierAudioEval],
-    out_lighting: &mut [AtelierLightingEval],
-) -> Result<StageAcousticsLightingStats, DrawingCoreError> {
+    audio_sources: &[S],
+    lights_in: &[L],
+    cast_samples: &[C],
+    out_audio: &mut [OA],
+    out_lighting: &mut [OL],
+) -> Result<StageAcousticsLightingStats, DrawingCoreError>
+where
+    S: AudioSourceItem,
+    L: LightItem,
+    C: CastSampleItem,
+    OA: AudioOutItem,
+    OL: LightingOutItem,
+{
     if audio_sources.len() > MAX_STAGE_AUDIO_SOURCES {
         return Err(DrawingCoreError::InvalidParameter {
             name: "audio_source_count",
         });
     }
-    if lights.len() > MAX_STAGE_LIGHTS {
+    if lights_in.len() > MAX_STAGE_LIGHTS {
         return Err(DrawingCoreError::InvalidParameter {
             name: "light_count",
         });
@@ -302,7 +433,8 @@ pub fn evaluate_stage_acoustics_and_lighting(
             name: "listener_up",
         })?;
 
-    for s in audio_sources {
+    for src_item in audio_sources {
+        let s = src_item.to_source();
         if !bounded_vec3(s.position)
             || !s.base_gain.is_finite()
             || s.base_gain < 0.0
@@ -318,8 +450,17 @@ pub fn evaluate_stage_acoustics_and_lighting(
             });
         }
     }
+    let dummy_light = AtelierStageLight {
+        kind: AtelierLightKind::Point,
+        position_or_dir: [0.0; 3],
+        color_rgb: [0.0; 3],
+        intensity: 0.0,
+        radius: 1.0,
+    };
+    let mut parsed_lights = [dummy_light; MAX_STAGE_LIGHTS];
     let mut light_dirs = [[0.0_f32; 3]; MAX_STAGE_LIGHTS];
-    for (idx, light) in lights.iter().enumerate() {
+    for (idx, light_item) in lights_in.iter().enumerate() {
+        let light = light_item.to_light()?;
         if !bounded_vec3(light.position_or_dir)
             || light.color_rgb.iter().any(|&c| !c.is_finite() || c < 0.0)
             || !light.intensity.is_finite()
@@ -342,8 +483,11 @@ pub fn evaluate_stage_acoustics_and_lighting(
                     .ok_or(DrawingCoreError::InvalidParameter { name: "light_dir" })?;
             }
         }
+        parsed_lights[idx] = light;
     }
-    for sample in cast_samples {
+    let lights = &parsed_lights[..lights_in.len()];
+    for sample_item in cast_samples {
+        let sample = sample_item.to_sample();
         if !bounded_vec3(sample.position)
             || normalize3(sample.normal).is_none()
             || !sample.rim_power.is_finite()
@@ -366,13 +510,12 @@ pub fn evaluate_stage_acoustics_and_lighting(
 
     let log_lpf_ratio = (listener.head_shadow_lpf_hz / OPEN_AIR_LPF_HZ).ln();
     let mut si = 0usize;
-    while si + 4 <= audio_sources.len() {
-        let batch = [
-            audio_sources[si],
-            audio_sources[si + 1],
-            audio_sources[si + 2],
-            audio_sources[si + 3],
-        ];
+    while si < audio_sources.len() {
+        let take = (audio_sources.len() - si).min(4);
+        let mut batch = [audio_sources[si].to_source(); 4];
+        for l in 1..take {
+            batch[l] = audio_sources[si + l].to_source();
+        }
         let res = eval_audio_4wide(
             &batch,
             listener.position,
@@ -381,45 +524,26 @@ pub fn evaluate_stage_acoustics_and_lighting(
             log_lpf_ratio,
             listener.air_absorption_per_m,
         );
-        for l in 0..4 {
-            out_audio[si + l] = res[l];
+        for l in 0..take {
+            out_audio[si + l].write_eval(res[l]);
             stats.peak_audio_gain = stats
                 .peak_audio_gain
                 .max(res[l].left_gain.max(res[l].right_gain));
         }
-        si += 4;
-    }
-    while si < audio_sources.len() {
-        let batch = [audio_sources[si]; 4];
-        let res = eval_audio_4wide(
-            &batch,
-            listener.position,
-            l_fwd,
-            l_right,
-            log_lpf_ratio,
-            listener.air_absorption_per_m,
-        );
-        out_audio[si] = res[0];
-        stats.peak_audio_gain = stats
-            .peak_audio_gain
-            .max(res[0].left_gain.max(res[0].right_gain));
-        si += 1;
+        si += take;
     }
 
     let mut ci = 0usize;
-    while ci + 4 <= cast_samples.len() {
-        let batch = [
-            cast_samples[ci],
-            cast_samples[ci + 1],
-            cast_samples[ci + 2],
-            cast_samples[ci + 3],
-        ];
-        let norms = [
-            normalize3(batch[0].normal).unwrap_or([0.0, 1.0, 0.0]),
-            normalize3(batch[1].normal).unwrap_or([0.0, 1.0, 0.0]),
-            normalize3(batch[2].normal).unwrap_or([0.0, 1.0, 0.0]),
-            normalize3(batch[3].normal).unwrap_or([0.0, 1.0, 0.0]),
-        ];
+    while ci < cast_samples.len() {
+        let take = (cast_samples.len() - ci).min(4);
+        let s0 = cast_samples[ci].to_sample();
+        let mut batch = [s0; 4];
+        let mut norms = [normalize3(s0.normal).unwrap_or([0.0, 1.0, 0.0]); 4];
+        for l in 1..take {
+            let sl = cast_samples[ci + l].to_sample();
+            batch[l] = sl;
+            norms[l] = normalize3(sl.normal).unwrap_or([0.0, 1.0, 0.0]);
+        }
         let res = eval_lighting_4wide(
             &batch,
             &norms,
@@ -427,25 +551,49 @@ pub fn evaluate_stage_acoustics_and_lighting(
             &light_dirs[..lights.len()],
             listener.position,
         );
-        for l in 0..4 {
-            out_lighting[ci + l] = res[l];
+        for l in 0..take {
+            out_lighting[ci + l].write_eval(res[l]);
             stats.peak_illuminance = stats.peak_illuminance.max(res[l].total_illuminance);
         }
-        ci += 4;
-    }
-    while ci < cast_samples.len() {
-        let batch = [cast_samples[ci]; 4];
-        let n0 = normalize3(batch[0].normal).unwrap_or([0.0, 1.0, 0.0]);
-        let res = eval_lighting_4wide(
-            &batch,
-            &[n0; 4],
-            lights,
-            &light_dirs[..lights.len()],
-            listener.position,
-        );
-        out_lighting[ci] = res[0];
-        stats.peak_illuminance = stats.peak_illuminance.max(res[0].total_illuminance);
-        ci += 1;
+        ci += take;
     }
     Ok(stats)
+}
+
+/// `AtelierStage` 실시간 공간 음향 HRTF 감쇠 + 다중 점광원/방향광원 물리 조도·림라이트를 일괄 평가한다.
+pub fn evaluate_stage_acoustics_and_lighting(
+    listener: &AtelierListenerPose,
+    audio_sources: &[AtelierAudioSource],
+    lights: &[AtelierStageLight],
+    cast_samples: &[AtelierCastSample],
+    out_audio: &mut [AtelierAudioEval],
+    out_lighting: &mut [AtelierLightingEval],
+) -> Result<StageAcousticsLightingStats, DrawingCoreError> {
+    evaluate_stage_items_into(
+        listener,
+        audio_sources,
+        lights,
+        cast_samples,
+        out_audio,
+        out_lighting,
+    )
+}
+
+/// C-ABI Strided 음향·광원 제로카피 일괄 평가 커널.
+pub fn evaluate_raw_stage_acoustics_and_lighting(
+    listener: &AtelierListenerPose,
+    sources_raw: &[[f32; 7]],
+    lights_raw: &[[f32; 9]],
+    samples_raw: &[[f32; 8]],
+    out_audio_raw: &mut [[f32; 6]],
+    out_lighting_raw: &mut [[f32; 8]],
+) -> Result<StageAcousticsLightingStats, DrawingCoreError> {
+    evaluate_stage_items_into(
+        listener,
+        sources_raw,
+        lights_raw,
+        samples_raw,
+        out_audio_raw,
+        out_lighting_raw,
+    )
 }

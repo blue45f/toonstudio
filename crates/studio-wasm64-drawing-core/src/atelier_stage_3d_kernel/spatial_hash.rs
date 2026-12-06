@@ -240,13 +240,83 @@ impl SpatialHashGrid3D {
         }
         Ok(out_ids.len())
     }
+}
 
-    /// 공간 해시 그리드로 겹치는 아바타·소품 구체를 탐색해 질량 역수 비례로 침투를 해소한다.
-    pub fn resolve_sphere_overlaps(
+trait SphereRecord {
+    fn pos(&self) -> [f32; 3];
+    fn set_pos(&mut self, p: [f32; 3]);
+    fn radius(&self) -> f32;
+    fn inv_mass(&self) -> f32;
+}
+
+impl SphereRecord for AtelierSphereBody {
+    #[inline(always)]
+    fn pos(&self) -> [f32; 3] {
+        self.pos
+    }
+    #[inline(always)]
+    fn set_pos(&mut self, p: [f32; 3]) {
+        self.pos = p;
+    }
+    #[inline(always)]
+    fn radius(&self) -> f32 {
+        self.radius
+    }
+    #[inline(always)]
+    fn inv_mass(&self) -> f32 {
+        self.inv_mass
+    }
+}
+
+impl SphereRecord for [f32; 5] {
+    #[inline(always)]
+    fn pos(&self) -> [f32; 3] {
+        [self[0], self[1], self[2]]
+    }
+    #[inline(always)]
+    fn set_pos(&mut self, p: [f32; 3]) {
+        self[0] = p[0];
+        self[1] = p[1];
+        self[2] = p[2];
+    }
+    #[inline(always)]
+    fn radius(&self) -> f32 {
+        self[3]
+    }
+    #[inline(always)]
+    fn inv_mass(&self) -> f32 {
+        self[4]
+    }
+}
+
+const MAX_RETAINED_STAGE_BUCKETS: usize = 65_536;
+
+impl SpatialHashGrid3D {
+    fn reconfigure(
         &mut self,
-        bodies: &mut [AtelierSphereBody],
+        cell_size: f32,
+        min_bucket_count: usize,
+    ) -> Result<(), DrawingCoreError> {
+        if !cell_size.is_finite() || !(1e-3..=1.0e4).contains(&cell_size) {
+            return Err(DrawingCoreError::InvalidParameter { name: "cell_size" });
+        }
+        let buckets = min_bucket_count.clamp(64, 1 << 20).next_power_of_two();
+        self.cell_size = cell_size;
+        self.inv_cell_size = 1.0 / cell_size;
+        self.bucket_mask = buckets - 1;
+        if self.bucket_heads.len() != buckets {
+            self.bucket_heads.resize(buckets, u32::MAX);
+        }
+        self.clear();
+        Ok(())
+    }
+
+    fn resolve_records_with_scratch<T: SphereRecord>(
+        &mut self,
+        bodies: &mut [T],
         iterations: u32,
         relaxation: f32,
+        candidates: &mut Vec<u32>,
     ) -> Result<SphereOverlapStats, DrawingCoreError> {
         if iterations == 0 || iterations > 32 {
             return Err(DrawingCoreError::InvalidParameter { name: "iterations" });
@@ -260,12 +330,14 @@ impl SpatialHashGrid3D {
             });
         }
         for b in bodies.iter() {
-            if !bounded_vec3(b.pos)
-                || !b.radius.is_finite()
-                || b.radius < 0.0
-                || b.radius > MAX_STAGE_COORD
-                || !b.inv_mass.is_finite()
-                || b.inv_mass < 0.0
+            let radius = b.radius();
+            let inv_mass = b.inv_mass();
+            if !bounded_vec3(b.pos())
+                || !radius.is_finite()
+                || radius < 0.0
+                || radius > MAX_STAGE_COORD
+                || !inv_mass.is_finite()
+                || inv_mass < 0.0
             {
                 return Err(DrawingCoreError::InvalidParameter {
                     name: "sphere_body",
@@ -281,22 +353,21 @@ impl SpatialHashGrid3D {
             return Ok(stats);
         }
 
-        let mut candidates = Vec::new();
         for iter in 0..iterations {
             self.clear();
             for (idx, b) in bodies.iter().enumerate() {
-                self.insert_sphere(idx as u32, b.pos, b.radius)?;
+                self.insert_sphere(idx as u32, b.pos(), b.radius())?;
             }
             for i in 0..bodies.len() {
-                let (ri, wi) = (bodies[i].radius, bodies[i].inv_mass);
-                self.query_radius(bodies[i].pos, ri, &mut candidates)?;
-                for &j_u32 in &candidates {
+                let (ri, wi) = (bodies[i].radius(), bodies[i].inv_mass());
+                self.query_radius(bodies[i].pos(), ri, candidates)?;
+                for &j_u32 in candidates.iter() {
                     let j = j_u32 as usize;
                     if j <= i {
                         continue;
                     }
-                    let pi = bodies[i].pos;
-                    let (pj, rj, wj) = (bodies[j].pos, bodies[j].radius, bodies[j].inv_mass);
+                    let mut pi = bodies[i].pos();
+                    let (mut pj, rj, wj) = (bodies[j].pos(), bodies[j].radius(), bodies[j].inv_mass());
                     let w_sum = wi + wj;
                     if w_sum <= 0.0 {
                         continue;
@@ -309,7 +380,8 @@ impl SpatialHashGrid3D {
                     }
                     let (nx, ny, nz, pen) = if dist_sq > 1e-12 {
                         let dist = dist_sq.sqrt();
-                        (dx / dist, dy / dist, dz / dist, min_dist - dist)
+                        let inv_d = 1.0 / dist;
+                        (dx * inv_d, dy * inv_d, dz * inv_d, min_dist - dist)
                     } else {
                         let angle = ((i ^ (j.wrapping_mul(2_654_435_761))) as f32) * 0.618_034;
                         let (s, c) = angle.sin_cos();
@@ -319,12 +391,14 @@ impl SpatialHashGrid3D {
                         stats.max_initial_penetration = pen;
                     }
                     let corr = (pen * relaxation) / w_sum;
-                    bodies[i].pos[0] -= nx * corr * wi;
-                    bodies[i].pos[1] -= ny * corr * wi;
-                    bodies[i].pos[2] -= nz * corr * wi;
-                    bodies[j].pos[0] += nx * corr * wj;
-                    bodies[j].pos[1] += ny * corr * wj;
-                    bodies[j].pos[2] += nz * corr * wj;
+                    pi[0] -= nx * corr * wi;
+                    pi[1] -= ny * corr * wi;
+                    pi[2] -= nz * corr * wi;
+                    pj[0] += nx * corr * wj;
+                    pj[1] += ny * corr * wj;
+                    pj[2] += nz * corr * wj;
+                    bodies[i].set_pos(pi);
+                    bodies[j].set_pos(pj);
                     stats.resolved_pairs += 1;
                 }
             }
@@ -332,27 +406,38 @@ impl SpatialHashGrid3D {
 
         self.clear();
         for (idx, b) in bodies.iter().enumerate() {
-            self.insert_sphere(idx as u32, b.pos, b.radius)?;
+            self.insert_sphere(idx as u32, b.pos(), b.radius())?;
         }
         for i in 0..bodies.len() {
-            let (pi, ri, wi) = (bodies[i].pos, bodies[i].radius, bodies[i].inv_mass);
-            self.query_radius(pi, ri, &mut candidates)?;
-            for &j_u32 in &candidates {
+            let (pi, ri, wi) = (bodies[i].pos(), bodies[i].radius(), bodies[i].inv_mass());
+            self.query_radius(pi, ri, candidates)?;
+            for &j_u32 in candidates.iter() {
                 let j = j_u32 as usize;
-                if j <= i || wi + bodies[j].inv_mass <= 0.0 {
+                if j <= i || wi + bodies[j].inv_mass() <= 0.0 {
                     continue;
                 }
-                let pj = bodies[j].pos;
+                let pj = bodies[j].pos();
                 let dist =
                     ((pj[0] - pi[0]).powi(2) + (pj[1] - pi[1]).powi(2) + (pj[2] - pi[2]).powi(2))
                         .sqrt();
-                let pen = (ri + bodies[j].radius) - dist;
+                let pen = (ri + bodies[j].radius()) - dist;
                 if pen > stats.max_residual_penetration {
                     stats.max_residual_penetration = pen;
                 }
             }
         }
         Ok(stats)
+    }
+
+    /// 공간 해시 그리드로 겹치는 아바타·소품 구체를 탐색해 질량 역수 비례로 침투를 해소한다.
+    pub fn resolve_sphere_overlaps(
+        &mut self,
+        bodies: &mut [AtelierSphereBody],
+        iterations: u32,
+        relaxation: f32,
+    ) -> Result<SphereOverlapStats, DrawingCoreError> {
+        let mut candidates = Vec::new();
+        self.resolve_records_with_scratch(bodies, iterations, relaxation, &mut candidates)
     }
 }
 
@@ -376,4 +461,46 @@ pub fn resolve_sphere_overlaps(
         .clamp(64, DEFAULT_SPATIAL_BUCKET_COUNT);
     let mut grid = SpatialHashGrid3D::new(cell_size, buckets)?;
     grid.resolve_sphere_overlaps(bodies, iterations, relaxation)
+}
+
+/// C-ABI strided 구체(`[x, y, z, radius, inv_mass]`) 침투를 내부 스크래치 해시 그리드 재사용으로 제자리 해소한다.
+#[inline(never)]
+pub fn resolve_raw_sphere_overlaps_reused(
+    raw_bodies: &mut [[f32; 5]],
+    cell_size: f32,
+    iterations: u32,
+    relaxation: f32,
+) -> Result<SphereOverlapStats, DrawingCoreError> {
+    let buckets = raw_bodies
+        .len()
+        .saturating_mul(2)
+        .clamp(64, DEFAULT_SPATIAL_BUCKET_COUNT);
+    let mut res = Ok(SphereOverlapStats::default());
+    crate::scratch_arena::with_kernel_scratch(|pool| {
+        let candidates = &mut pool.stage_spatial_candidates;
+        res = match pool.stage_spatial_grid {
+            Some(ref mut g) => g.reconfigure(cell_size, buckets).and_then(|()| {
+                g.resolve_records_with_scratch(raw_bodies, iterations, relaxation, candidates)
+            }),
+            None => match SpatialHashGrid3D::new(cell_size, buckets) {
+                Ok(mut g) => {
+                    let r = g.resolve_records_with_scratch(
+                        raw_bodies,
+                        iterations,
+                        relaxation,
+                        candidates,
+                    );
+                    pool.stage_spatial_grid = Some(g);
+                    r
+                }
+                Err(e) => Err(e),
+            },
+        };
+        if let Some(ref g) = pool.stage_spatial_grid {
+            if g.bucket_heads.capacity() > MAX_RETAINED_STAGE_BUCKETS {
+                pool.stage_spatial_grid = None;
+            }
+        }
+    });
+    res
 }

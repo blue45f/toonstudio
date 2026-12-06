@@ -2,10 +2,8 @@ use super::extended_3d::checked_byte_len;
 use super::*;
 
 use crate::atelier_stage_3d_kernel::{
-    cull_scene_frustum_and_hiz_into, evaluate_stage_acoustics_and_lighting,
-    resolve_sphere_overlaps, AtelierAudioEval, AtelierAudioSource, AtelierCastSample,
-    AtelierLightKind, AtelierLightingEval, AtelierListenerPose, AtelierSphereBody,
-    AtelierStageLight, StageCullingConfig, StageDepthRange, StageObjectAabb,
+    cull_raw_aabbs_frustum_and_hiz_into, evaluate_raw_stage_acoustics_and_lighting,
+    resolve_raw_sphere_overlaps_reused, AtelierListenerPose, StageCullingConfig, StageDepthRange,
     DEFAULT_SPATIAL_CELL_SIZE, MAX_STAGE_AUDIO_SOURCES, MAX_STAGE_CAST_SAMPLES, MAX_STAGE_LIGHTS,
     MAX_STAGE_OBJECTS, MAX_STAGE_OCCLUDERS,
 };
@@ -156,18 +154,8 @@ pub unsafe extern "C" fn wasm_cull_stage_frustum_hiz(
         depth_range,
         max_occluders: MAX_STAGE_OCCLUDERS,
     };
-    let mut objs = Vec::with_capacity(n);
-    for chunk in aabb_raw.as_chunks::<STAGE_CULL_AABB_STRIDE>().0 {
-        if !chunk[6].is_finite() {
-            return FFI_ERR_INVALID_PARAMETER;
-        }
-        objs.push(StageObjectAabb::new(
-            [chunk[0], chunk[1], chunk[2]],
-            [chunk[3], chunk[4], chunk[5]],
-            chunk[6] > 0.5,
-        ));
-    }
-    match cull_scene_frustum_and_hiz_into(&objs, &cfg, out_idx, out_lod) {
+    let (aabb_chunks, _) = aabb_raw.as_chunks::<STAGE_CULL_AABB_STRIDE>();
+    match cull_raw_aabbs_frustum_and_hiz_into(aabb_chunks, &cfg, out_idx, out_lod) {
         Ok(stats) => {
             if !out_stats_ptr.is_null() {
                 // SAFETY: `out_stats_ptr`은 정렬·비중첩 검증 완료된 `u32[4]` 출력 버퍼다.
@@ -210,7 +198,8 @@ pub unsafe extern "C" fn wasm_resolve_stage_sphere_overlaps(
         cell_size
     };
     if n == 0 {
-        return match resolve_sphere_overlaps(&mut [], effective_cell, iterations, relaxation) {
+        return match resolve_raw_sphere_overlaps_reused(&mut [], effective_cell, iterations, relaxation)
+        {
             Ok(_) => 0,
             Err(ref err) => error_to_ffi_code(err),
         };
@@ -226,34 +215,9 @@ pub unsafe extern "C" fn wasm_resolve_stage_sphere_overlaps(
     }
     // SAFETY: null·정렬·오버플로 검증 완료, 호출자가 유효 선형 메모리 범위를 보장한다.
     let raw = unsafe { slice::from_raw_parts_mut(spheres_ptr, f32_len) };
-    let mut bodies = Vec::with_capacity(n);
-    for (idx, c) in raw
-        .as_chunks::<STAGE_SPHERE_BODY_STRIDE>()
-        .0
-        .iter()
-        .enumerate()
-    {
-        bodies.push(AtelierSphereBody::new(
-            idx as u32,
-            [c[0], c[1], c[2]],
-            c[3],
-            c[4],
-        ));
-    }
-    match resolve_sphere_overlaps(&mut bodies, effective_cell, iterations, relaxation) {
-        Ok(stats) => {
-            for (dst, b) in raw
-                .as_chunks_mut::<STAGE_SPHERE_BODY_STRIDE>()
-                .0
-                .iter_mut()
-                .zip(bodies.iter())
-            {
-                dst[0] = b.pos[0];
-                dst[1] = b.pos[1];
-                dst[2] = b.pos[2];
-            }
-            count_to_i32(stats.resolved_pairs)
-        }
+    let (body_chunks, _) = raw.as_chunks_mut::<STAGE_SPHERE_BODY_STRIDE>();
+    match resolve_raw_sphere_overlaps_reused(body_chunks, effective_cell, iterations, relaxation) {
+        Ok(stats) => count_to_i32(stats.resolved_pairs),
         Err(ref err) => error_to_ffi_code(err),
     }
 }
@@ -376,86 +340,19 @@ pub unsafe extern "C" fn wasm_evaluate_stage_acoustics_and_lighting(
         head_shadow_lpf_hz: lp[9],
         air_absorption_per_m: lp[10],
     };
-    let mut sources = Vec::with_capacity(ns);
-    for c in src_raw.as_chunks::<STAGE_AUDIO_SOURCE_STRIDE>().0 {
-        sources.push(AtelierAudioSource {
-            position: [c[0], c[1], c[2]],
-            base_gain: c[3],
-            ref_distance: c[4],
-            max_distance: c[5],
-            occlusion_factor: c[6],
-        });
-    }
-    let mut lights = Vec::with_capacity(nl);
-    for c in lgt_raw.as_chunks::<STAGE_LIGHT_STRIDE>().0 {
-        if !c[0].is_finite() || (c[0] != 0.0 && c[0] != 1.0) {
-            return FFI_ERR_INVALID_PARAMETER;
-        }
-        let Some(kind) = AtelierLightKind::from_u32(c[0] as u32) else {
-            return FFI_ERR_INVALID_PARAMETER;
-        };
-        lights.push(AtelierStageLight {
-            kind,
-            position_or_dir: [c[1], c[2], c[3]],
-            color_rgb: [c[4], c[5], c[6]],
-            intensity: c[7],
-            radius: c[8],
-        });
-    }
-    let mut samples = Vec::with_capacity(nc);
-    for c in smp_raw.as_chunks::<STAGE_CAST_SAMPLE_STRIDE>().0 {
-        samples.push(AtelierCastSample {
-            position: [c[0], c[1], c[2]],
-            normal: [c[3], c[4], c[5]],
-            rim_power: c[6],
-            rim_strength: c[7],
-        });
-    }
-    let mut out_audio = vec![AtelierAudioEval::default(); ns];
-    let mut out_lighting = vec![AtelierLightingEval::default(); nc];
-    match evaluate_stage_acoustics_and_lighting(
-        &listener,
-        &sources,
-        &lights,
-        &samples,
-        &mut out_audio,
-        &mut out_lighting,
+    let (src_chunks, _) = src_raw.as_chunks::<STAGE_AUDIO_SOURCE_STRIDE>();
+    let (lgt_chunks, _) = lgt_raw.as_chunks::<STAGE_LIGHT_STRIDE>();
+    let (smp_chunks, _) = smp_raw.as_chunks::<STAGE_CAST_SAMPLE_STRIDE>();
+    let (oa_chunks, _) = oa_raw.as_chunks_mut::<STAGE_AUDIO_OUT_STRIDE>();
+    let (ol_chunks, _) = ol_raw.as_chunks_mut::<STAGE_LIGHTING_OUT_STRIDE>();
+    match evaluate_raw_stage_acoustics_and_lighting(
+        &listener, src_chunks, lgt_chunks, smp_chunks, oa_chunks, ol_chunks,
     ) {
-        Ok(stats) => {
-            for (dst, a) in oa_raw
-                .as_chunks_mut::<STAGE_AUDIO_OUT_STRIDE>()
-                .0
-                .iter_mut()
-                .zip(out_audio.iter())
-            {
-                dst[0] = a.left_gain;
-                dst[1] = a.right_gain;
-                dst[2] = a.distance_attenuation;
-                dst[3] = a.pan;
-                dst[4] = a.lowpass_cutoff_hz;
-                dst[5] = a.lowpass_damping;
-            }
-            for (dst, g) in ol_raw
-                .as_chunks_mut::<STAGE_LIGHTING_OUT_STRIDE>()
-                .0
-                .iter_mut()
-                .zip(out_lighting.iter())
-            {
-                dst[0] = g.irradiance_rgb[0];
-                dst[1] = g.irradiance_rgb[1];
-                dst[2] = g.irradiance_rgb[2];
-                dst[3] = g.rim_rgb[0];
-                dst[4] = g.rim_rgb[1];
-                dst[5] = g.rim_rgb[2];
-                dst[6] = g.total_illuminance;
-                dst[7] = g.rim_intensity;
-            }
-            count_to_i32(
-                stats
-                    .evaluated_sources
-                    .saturating_add(stats.evaluated_samples),
-            )
-        }
+        Ok(stats) => count_to_i32(
+            stats
+                .evaluated_sources
+                .saturating_add(stats.evaluated_samples),
+        ),
         Err(ref err) => error_to_ffi_code(err),
     }
 }

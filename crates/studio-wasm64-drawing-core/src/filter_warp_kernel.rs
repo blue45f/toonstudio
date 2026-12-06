@@ -42,11 +42,17 @@ fn build_gaussian_kernel_1d(sigma: f32) -> Vec<f32> {
         sum += w;
     }
     if sum > 0.0 {
+        let inv_sum = 1.0 / sum;
         for slot in &mut weights {
-            *slot /= sum;
+            *slot *= inv_sum;
         }
     }
     weights
+}
+
+#[inline(never)]
+fn quantize_u8(v: f32) -> u8 {
+    v.max(0.0).min(255.0).round() as u8
 }
 
 #[derive(Clone, Copy)]
@@ -55,18 +61,23 @@ enum UnmaskedVerticalMode {
     Unsharp { amount: f32, threshold: u8 },
 }
 
-fn premultiply_rgba_to_f32(rgba: &[u8]) -> Vec<f32> {
-    let mut premul = vec![0.0_f32; rgba.len()];
-    let (src_chunks, _) = rgba.as_chunks::<4>();
-    let (dst_chunks, _) = premul.as_chunks_mut::<4>();
+fn premultiply_rgba_to_f32_into(src_rgba: &[u8], dst_f32: &mut [f32]) {
+    const INV_255: f32 = 1.0 / 255.0;
+    let (src_chunks, _) = src_rgba.as_chunks::<4>();
+    let (dst_chunks, _) = dst_f32.as_chunks_mut::<4>();
     for (dst, &src) in dst_chunks.iter_mut().zip(src_chunks.iter()) {
         let a_f = f32::from(src[3]);
-        let a = a_f / 255.0;
+        let a = a_f * INV_255;
         dst[0] = f32::from(src[0]) * a;
         dst[1] = f32::from(src[1]) * a;
         dst[2] = f32::from(src[2]) * a;
         dst[3] = a_f;
     }
+}
+
+fn premultiply_rgba_to_f32(rgba: &[u8]) -> Vec<f32> {
+    let mut premul = vec![0.0_f32; rgba.len()];
+    premultiply_rgba_to_f32_into(rgba, &mut premul);
     premul
 }
 
@@ -81,64 +92,65 @@ fn run_unmasked_separable_pipeline(
 ) -> usize {
     let kernel = build_gaussian_kernel_1d(sigma);
     let radius = kernel.len() / 2;
+    let win_rows = kernel.len();
     let row_stride = w * 4;
-    let premul = premultiply_rgba_to_f32(rgba);
-    let (premul_px, _) = premul.as_chunks::<4>();
-
-    // 수평 패스: 4채널 청크 뷰로 픽셀당 경계 검사를 1회로 축소하고 내부 구간은 클램핑 없이 순회한다.
-    let mut horiz = vec![0.0_f32; rgba.len()];
-    let (horiz_px, _) = horiz.as_chunks_mut::<4>();
+    let mut ring = vec![0.0_f32; win_rows * row_stride];
+    let mut premul_row = vec![0.0_f32; row_stride];
+    let mut row_acc = vec![0.0_f32; row_stride];
     let left_end = radius.min(w);
     let right_start = w.saturating_sub(radius).max(left_end);
-    for y in 0..h {
-        let row_px = y * w;
-        let src_row = &premul_px[row_px..row_px + w];
-        let dst_row = &mut horiz_px[row_px..row_px + w];
-        for (x, dst) in dst_row.iter_mut().enumerate() {
-            let mut acc = [0.0_f32; 4];
-            if x >= left_end && x < right_start {
-                let win = &src_row[x - radius..x - radius + kernel.len()];
-                for (&px, &kw) in win.iter().zip(kernel.iter()) {
-                    acc[0] += px[0] * kw;
-                    acc[1] += px[1] * kw;
-                    acc[2] += px[2] * kw;
-                    acc[3] += px[3] * kw;
-                }
-            } else {
-                for (k_idx, &kw) in kernel.iter().enumerate() {
-                    let offset = k_idx as isize - radius as isize;
-                    let sx = (x as isize + offset).clamp(0, (w - 1) as isize) as usize;
-                    let px = src_row[sx];
-                    acc[0] += px[0] * kw;
-                    acc[1] += px[1] * kw;
-                    acc[2] += px[2] * kw;
-                    acc[3] += px[3] * kw;
-                }
-            }
-            *dst = acc;
-        }
-    }
-
-    // 수직 패스: 스캔라인 누산 버퍼로 행 단위 순차 접근을 유지하고 필요 시 언샤프를 단일 패스로 결합한다.
-    let mut row_acc = vec![0.0_f32; row_stride];
+    let (rgba_px, _) = rgba.as_chunks::<4>();
+    let (out_px_all, _) = out_rgba.as_chunks_mut::<4>();
+    let mut computed_rows = 0usize;
     let mut count = 0usize;
+
     for y in 0..h {
+        let needed_end = (y + radius + 1).min(h);
+        while computed_rows < needed_end {
+            let s_off = computed_rows * row_stride;
+            premultiply_rgba_to_f32_into(&rgba[s_off..s_off + row_stride], &mut premul_row);
+            let slot = (computed_rows % win_rows) * row_stride;
+            let (premul_ro, _) = premul_row.as_chunks::<4>();
+            let (dst_px, _) = ring[slot..slot + row_stride].as_chunks_mut::<4>();
+            for (x, dst) in dst_px.iter_mut().enumerate() {
+                let mut acc = [0.0_f32; 4];
+                if x >= left_end && x < right_start {
+                    for (&px, &kw) in premul_ro[x - radius..x - radius + win_rows]
+                        .iter()
+                        .zip(kernel.iter())
+                    {
+                        for c in 0..4 {
+                            acc[c] += px[c] * kw;
+                        }
+                    }
+                } else {
+                    for (k_idx, &kw) in kernel.iter().enumerate() {
+                        let sx = (x as isize + k_idx as isize - radius as isize)
+                            .clamp(0, (w - 1) as isize) as usize;
+                        let px = premul_ro[sx];
+                        for c in 0..4 {
+                            acc[c] += px[c] * kw;
+                        }
+                    }
+                }
+                *dst = acc;
+            }
+            computed_rows += 1;
+        }
+
         row_acc.fill(0.0);
         for (k_idx, &kw) in kernel.iter().enumerate() {
-            let offset = k_idx as isize - radius as isize;
-            let sy = (y as isize + offset).clamp(0, (h - 1) as isize) as usize;
-            let src_row = &horiz[sy * row_stride..(sy + 1) * row_stride];
-            for (acc, &val) in row_acc.iter_mut().zip(src_row.iter()) {
+            let sy =
+                (y as isize + k_idx as isize - radius as isize).clamp(0, (h - 1) as isize) as usize;
+            let slot = (sy % win_rows) * row_stride;
+            for (acc, &val) in row_acc.iter_mut().zip(ring[slot..slot + row_stride].iter()) {
                 *acc += val * kw;
             }
         }
 
-        let row_base = y * row_stride;
-        let orig_row = &rgba[row_base..row_base + row_stride];
-        let out_row = &mut out_rgba[row_base..row_base + row_stride];
         let (acc_chunks, _) = row_acc.as_chunks::<4>();
-        let (orig_chunks, _) = orig_row.as_chunks::<4>();
-        let (out_chunks, _) = out_row.as_chunks_mut::<4>();
+        let orig_chunks = &rgba_px[y * w..(y + 1) * w];
+        let out_chunks = &mut out_px_all[y * w..(y + 1) * w];
 
         for ((out_px, orig_px), acc_px) in out_chunks
             .iter_mut()
@@ -146,12 +158,12 @@ fn run_unmasked_separable_pipeline(
             .zip(acc_chunks.iter())
         {
             let pa = acc_px[3];
-            let alpha_norm = (pa / 255.0).clamp(0.0, 1.0);
-            let (blur_r, blur_g, blur_b) = if alpha_norm > 1e-4 {
+            let (blur_r, blur_g, blur_b) = if pa > 0.0255 {
+                let inv_a = 255.0 / pa;
                 (
-                    (acc_px[0] / alpha_norm).clamp(0.0, 255.0).round() as u8,
-                    (acc_px[1] / alpha_norm).clamp(0.0, 255.0).round() as u8,
-                    (acc_px[2] / alpha_norm).clamp(0.0, 255.0).round() as u8,
+                    quantize_u8(acc_px[0] * inv_a),
+                    quantize_u8(acc_px[1] * inv_a),
+                    quantize_u8(acc_px[2] * inv_a),
                 )
             } else {
                 (0u8, 0u8, 0u8)
@@ -162,7 +174,7 @@ fn run_unmasked_separable_pipeline(
                     out_px[0] = blur_r;
                     out_px[1] = blur_g;
                     out_px[2] = blur_b;
-                    out_px[3] = pa.clamp(0.0, 255.0).round() as u8;
+                    out_px[3] = quantize_u8(pa);
                     count += 1;
                 }
                 UnmaskedVerticalMode::Unsharp { amount, threshold } => {
@@ -174,7 +186,7 @@ fn run_unmasked_separable_pipeline(
                         let b = f32::from(blurred_rgb[ch]);
                         let diff = o - b;
                         if diff.abs() >= thresh_f {
-                            let sharpened = (o + diff * amount).clamp(0.0, 255.0).round() as u8;
+                            let sharpened = quantize_u8(o + diff * amount);
                             if sharpened != orig_px[ch] {
                                 changed = true;
                             }
@@ -319,16 +331,17 @@ pub fn gaussian_blur_rgba_into(
             } else {
                 premul_px[px_idx]
             };
-            let alpha_norm = (p[3] / 255.0).clamp(0.0, 1.0);
-            let blur = if alpha_norm > 1e-4 {
+            let pa = p[3];
+            let blur = if pa > 0.0255 {
+                let inv_a = 255.0 / pa;
                 [
-                    (p[0] / alpha_norm).clamp(0.0, 255.0),
-                    (p[1] / alpha_norm).clamp(0.0, 255.0),
-                    (p[2] / alpha_norm).clamp(0.0, 255.0),
-                    p[3].clamp(0.0, 255.0),
+                    (p[0] * inv_a).max(0.0).min(255.0),
+                    (p[1] * inv_a).max(0.0).min(255.0),
+                    (p[2] * inv_a).max(0.0).min(255.0),
+                    pa.max(0.0).min(255.0),
                 ]
             } else {
-                [0.0, 0.0, 0.0, p[3].clamp(0.0, 255.0)]
+                [0.0, 0.0, 0.0, pa.max(0.0).min(255.0)]
             };
             if center_mask == 255 {
                 for c in 0..4 {

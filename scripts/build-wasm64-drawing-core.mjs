@@ -65,7 +65,11 @@ function buildCargoEnv() {
   const currentPath = process.env.PATH ?? "";
   const pathParts = currentPath.split(":").filter(Boolean);
   for (const dir of cargoBinCandidates) {
-    if (existsSync(dir) && !pathParts.includes(dir)) {
+    if (existsSync(dir)) {
+      const idx = pathParts.indexOf(dir);
+      if (idx !== -1) {
+        pathParts.splice(idx, 1);
+      }
       pathParts.unshift(dir);
     }
   }

@@ -376,20 +376,18 @@ pub fn apply_impasto_lighting_rgba(
 
     let sample_h = |x: usize, y: usize| -> f32 {
         let v = height_map.get(y * w + x).copied().unwrap_or(0.0);
-        if v.is_finite() {
-            v
-        } else {
-            0.0
-        }
+        if v.is_finite() { v } else { 0.0 }
     };
 
     let mut shaded_pixels = 0usize;
     let mut slope_sum = 0.0_f64;
     let mut peak_specular = 0.0_f32;
+    const INV_255: f32 = 1.0 / 255.0;
 
     for y in 0..h {
         let ym = y.saturating_sub(1);
         let yp = (y + 1).min(h - 1);
+
         for x in 0..w {
             let idx = (y * w + x) * 4;
             let alpha_u8 = rgba[idx + 3];
@@ -411,16 +409,15 @@ pub fn apply_impasto_lighting_rgba(
             let gx = ((-tl + tr) + 2.0 * (-ml + mr) + (-bl + br)) * light.relief_strength;
             let gy = ((-tl - 2.0 * tc - tr) + (bl + 2.0 * bc + br)) * light.relief_strength;
 
-            let nx_raw = -gx;
-            let ny_raw = -gy;
-            let inv_norm = 1.0 / (nx_raw * nx_raw + ny_raw * ny_raw + 1.0).sqrt();
-            let nx = nx_raw * inv_norm;
-            let ny = ny_raw * inv_norm;
+            let grad_sq = gx * gx + gy * gy;
+            let inv_norm = 1.0 / (grad_sq + 1.0).sqrt();
+            let nx = -gx * inv_norm;
+            let ny = -gy * inv_norm;
             let nz = inv_norm;
 
             let ndotl = (nx * lx + ny * ly + nz * lz).max(0.0);
             let ndoth = (nx * hx + ny * hy + nz * hz).max(0.0);
-            let alpha_norm = f32::from(alpha_u8) / 255.0;
+            let alpha_norm = f32::from(alpha_u8) * INV_255;
             let diffuse_factor = (light.ambient + light.diffuse_strength * ndotl).max(0.0);
             let specular_add =
                 light.specular_strength * pow_shininess_f32(ndoth, light.shininess) * alpha_norm;
@@ -432,7 +429,7 @@ pub fn apply_impasto_lighting_rgba(
             }
 
             shaded_pixels += 1;
-            slope_sum += f64::from((gx * gx + gy * gy).sqrt());
+            slope_sum += f64::from(grad_sq.sqrt());
             if specular_add > peak_specular {
                 peak_specular = specular_add;
             }

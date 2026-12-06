@@ -112,6 +112,8 @@ function buildCargoMemory64Env(targetFeatures) {
   const rustupHome = process.env.RUSTUP_HOME ?? join(home, ".rustup");
   const flags = [
     `-C target-feature=${targetFeatures}`,
+    "-Zunstable-options",
+    "-Cpanic=immediate-abort",
     `--remap-path-prefix=${REPO_ROOT}=/toonstudio`,
     `--remap-path-prefix=${cargoHome}=/cargo`,
     `--remap-path-prefix=${rustupHome}=/rustup`,

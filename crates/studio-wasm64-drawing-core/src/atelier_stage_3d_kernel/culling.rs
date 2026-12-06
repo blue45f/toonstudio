@@ -270,9 +270,81 @@ fn select_aabb_lod(aabb: &StageObjectAabb, cam_pos: [f32; 3], lod_sq: [f32; 3]) 
     }
 }
 
-/// 제로 할당 슬라이스 출력용 6평면 프러스텀 + 64×36 Hi-Z 차폐 컬링 커널.
-pub fn cull_scene_frustum_and_hiz_into(
-    objects: &[StageObjectAabb],
+trait StageAabbItem {
+    fn to_aabb(&self) -> Result<StageObjectAabb, DrawingCoreError>;
+}
+
+impl StageAabbItem for StageObjectAabb {
+    #[inline(always)]
+    fn to_aabb(&self) -> Result<StageObjectAabb, DrawingCoreError> {
+        Ok(*self)
+    }
+}
+
+impl StageAabbItem for [f32; 7] {
+    #[inline(always)]
+    fn to_aabb(&self) -> Result<StageObjectAabb, DrawingCoreError> {
+        if !self[6].is_finite() {
+            return Err(DrawingCoreError::InvalidParameter {
+                name: "object_aabb",
+            });
+        }
+        Ok(StageObjectAabb::new(
+            [self[0], self[1], self[2]],
+            [self[3], self[4], self[5]],
+            self[6] > 0.5,
+        ))
+    }
+}
+
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+fn record_frustum_pass(
+    idx: usize,
+    obj: &StageObjectAabb,
+    camera_pos: [f32; 3],
+    max_occ: usize,
+    out_visible_indices: &mut [u32],
+    frustum_pass_count: &mut usize,
+    top_occluders: &mut [(usize, f32); MAX_STAGE_OCCLUDERS],
+    top_count: &mut usize,
+) {
+    out_visible_indices[*frustum_pass_count] = idx as u32;
+    *frustum_pass_count += 1;
+    if !obj.is_occluder || max_occ == 0 {
+        return;
+    }
+    let sx = obj.max[0] - obj.min[0];
+    let sy = obj.max[1] - obj.min[1];
+    let sz = obj.max[2] - obj.min[2];
+    let area_est = sx * sy + sy * sz + sz * sx;
+    let cx = camera_pos[0].clamp(obj.min[0], obj.max[0]);
+    let cy = camera_pos[1].clamp(obj.min[1], obj.max[1]);
+    let cz = camera_pos[2].clamp(obj.min[2], obj.max[2]);
+    let dist = ((camera_pos[0] - cx).powi(2)
+        + (camera_pos[1] - cy).powi(2)
+        + (camera_pos[2] - cz).powi(2))
+    .sqrt()
+    .max(0.25);
+    let score = area_est / (dist * dist);
+    if *top_count < max_occ {
+        top_occluders[*top_count] = (idx, score);
+        *top_count += 1;
+    } else {
+        let mut min_slot = 0usize;
+        for (k, occ) in top_occluders[..max_occ].iter().enumerate().skip(1) {
+            if occ.1 < top_occluders[min_slot].1 {
+                min_slot = k;
+            }
+        }
+        if score > top_occluders[min_slot].1 {
+            top_occluders[min_slot] = (idx, score);
+        }
+    }
+}
+
+fn cull_aabb_items_into<T: StageAabbItem>(
+    objects: &[T],
     config: &StageCullingConfig,
     out_visible_indices: &mut [u32],
     out_visible_lods: &mut [u8],
@@ -316,7 +388,8 @@ pub fn cull_scene_frustum_and_hiz_into(
         });
     }
     let planes = extract_frustum_planes(&config.view_proj, config.depth_range)?;
-    for obj in objects {
+    for item in objects {
+        let obj = item.to_aabb()?;
         if !obj.is_valid() {
             return Err(DrawingCoreError::InvalidParameter {
                 name: "object_aabb",
@@ -334,49 +407,14 @@ pub fn cull_scene_frustum_and_hiz_into(
     let mut top_count = 0usize;
     let max_occ = config.max_occluders;
 
-    let mut record_pass = |idx: usize| {
-        out_visible_indices[frustum_pass_count] = idx as u32;
-        frustum_pass_count += 1;
-        let obj = &objects[idx];
-        if obj.is_occluder {
-            let sx = obj.max[0] - obj.min[0];
-            let sy = obj.max[1] - obj.min[1];
-            let sz = obj.max[2] - obj.min[2];
-            let area_est = sx * sy + sy * sz + sz * sx;
-            let cx = config.camera_pos[0].clamp(obj.min[0], obj.max[0]);
-            let cy = config.camera_pos[1].clamp(obj.min[1], obj.max[1]);
-            let cz = config.camera_pos[2].clamp(obj.min[2], obj.max[2]);
-            let dist = ((config.camera_pos[0] - cx).powi(2)
-                + (config.camera_pos[1] - cy).powi(2)
-                + (config.camera_pos[2] - cz).powi(2))
-            .sqrt()
-            .max(0.25);
-            let score = area_est / (dist * dist);
-            if top_count < max_occ {
-                top_occluders[top_count] = (idx, score);
-                top_count += 1;
-            } else {
-                let mut min_slot = 0usize;
-                for k in 1..max_occ {
-                    if top_occluders[k].1 < top_occluders[min_slot].1 {
-                        min_slot = k;
-                    }
-                }
-                if score > top_occluders[min_slot].1 {
-                    top_occluders[min_slot] = (idx, score);
-                }
-            }
-        }
-    };
-
     let mut i = 0usize;
-    while i + 4 <= n {
-        let a = [
-            &objects[i],
-            &objects[i + 1],
-            &objects[i + 2],
-            &objects[i + 3],
-        ];
+    while i < n {
+        let take = (n - i).min(4);
+        let a0 = objects[i].to_aabb()?;
+        let mut a = [a0; 4];
+        for lane in 1..take {
+            a[lane] = objects[i + lane].to_aabb()?;
+        }
         let mask = test_aabb4_frustum(
             [a[0].min[0], a[1].min[0], a[2].min[0], a[3].min[0]],
             [a[0].min[1], a[1].min[1], a[2].min[1], a[3].min[1]],
@@ -386,39 +424,31 @@ pub fn cull_scene_frustum_and_hiz_into(
             [a[0].max[2], a[1].max[2], a[2].max[2], a[3].max[2]],
             &planes,
         );
-        for (lane, &kept) in mask.iter().enumerate() {
-            if kept {
-                record_pass(i + lane);
+        for lane in 0..take {
+            if mask[lane] {
+                record_frustum_pass(
+                    i + lane,
+                    &a[lane],
+                    config.camera_pos,
+                    max_occ,
+                    out_visible_indices,
+                    &mut frustum_pass_count,
+                    &mut top_occluders,
+                    &mut top_count,
+                );
             } else {
                 stats.frustum_culled_count += 1;
             }
         }
-        i += 4;
-    }
-    while i < n {
-        let obj = &objects[i];
-        let mask = test_aabb4_frustum(
-            [obj.min[0]; 4],
-            [obj.min[1]; 4],
-            [obj.min[2]; 4],
-            [obj.max[0]; 4],
-            [obj.max[1]; 4],
-            [obj.max[2]; 4],
-            &planes,
-        );
-        if mask[0] {
-            record_pass(i);
-        } else {
-            stats.frustum_culled_count += 1;
-        }
-        i += 1;
+        i += take;
     }
 
     let mut hiz = AtelierHiZPyramid::new_clear();
     if top_count > 0 {
         for &(occ_idx, _) in &top_occluders[..top_count] {
+            let occ_aabb = objects[occ_idx].to_aabb()?;
             if hiz.rasterize_occluder_aabb(
-                &objects[occ_idx],
+                &occ_aabb,
                 &config.view_proj,
                 config.camera_pos,
                 config.depth_range,
@@ -435,14 +465,14 @@ pub fn cull_scene_frustum_and_hiz_into(
     let mut write_pos = 0usize;
     for read_pos in 0..frustum_pass_count {
         let obj_idx = out_visible_indices[read_pos] as usize;
-        let obj = &objects[obj_idx];
+        let obj = objects[obj_idx].to_aabb()?;
         if stats.occluders_rasterized > 0
-            && hiz.is_aabb_occluded(obj, &config.view_proj, config.depth_range)
+            && hiz.is_aabb_occluded(&obj, &config.view_proj, config.depth_range)
         {
             stats.occlusion_culled_count += 1;
             continue;
         }
-        let lod = select_aabb_lod(obj, config.camera_pos, lod_sq);
+        let lod = select_aabb_lod(&obj, config.camera_pos, lod_sq);
         out_visible_indices[write_pos] = obj_idx as u32;
         out_visible_lods[write_pos] = lod;
         stats.lod_counts[lod as usize] += 1;
@@ -450,6 +480,26 @@ pub fn cull_scene_frustum_and_hiz_into(
     }
     stats.visible_count = write_pos;
     Ok(stats)
+}
+
+/// 제로 할당 슬라이스 출력용 6평면 프러스텀 + 64×36 Hi-Z 차폐 컬링 커널.
+pub fn cull_scene_frustum_and_hiz_into(
+    objects: &[StageObjectAabb],
+    config: &StageCullingConfig,
+    out_visible_indices: &mut [u32],
+    out_visible_lods: &mut [u8],
+) -> Result<StageCullingStats, DrawingCoreError> {
+    cull_aabb_items_into(objects, config, out_visible_indices, out_visible_lods)
+}
+
+/// C-ABI Strided AABB(`[min_x,min_y,min_z,max_x,max_y,max_z,is_occluder]`) 제로카피 프러스텀+Hi-Z 컬링 커널.
+pub fn cull_raw_aabbs_frustum_and_hiz_into(
+    aabb_chunks: &[[f32; 7]],
+    config: &StageCullingConfig,
+    out_visible_indices: &mut [u32],
+    out_visible_lods: &mut [u8],
+) -> Result<StageCullingStats, DrawingCoreError> {
+    cull_aabb_items_into(aabb_chunks, config, out_visible_indices, out_visible_lods)
 }
 
 /// 6평면 프러스텀 + 64×36 Hi-Z 차폐 컬링 및 LOD 0..3 선택 결과를 반환하는 고수준 진입점.

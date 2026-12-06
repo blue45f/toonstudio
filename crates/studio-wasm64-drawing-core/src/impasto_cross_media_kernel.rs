@@ -152,74 +152,78 @@ pub fn apply_impasto_sobel_relief_rgba(
     let lz = el_rad.sin();
     let h_len = (lx * lx + ly * ly + (lz + 1.0) * (lz + 1.0)).sqrt();
     let (hx, hy, hz) = (lx / h_len, ly / h_len, (lz + 1.0) / h_len);
-    let relief_scale = 2.6 * relief_depth;
+    let relief_scale = (2.6 * relief_depth) as f32;
+    let relief_scale_sq = relief_scale * relief_scale;
+    let (lx_f, ly_f, lz_f) = (lx as f32, ly as f32, lz as f32);
+    let (hx_f, hy_f, hz_f) = (hx as f32, hy as f32, hz as f32);
+    let relief_depth_f = relief_depth as f32;
+    let spec_str_f = specular_strength as f32;
+    let shd_str_f = shadow_strength as f32;
 
-    let w_i = width as isize;
-    let h_i = height as isize;
     let w_u = width as usize;
-    let sample_h = |sx: isize, sy: isize| -> f64 {
-        let cx = sx.clamp(0, w_i - 1) as usize;
-        let cy = sy.clamp(0, h_i - 1) as usize;
-        f64::from(effective_height[cy * w_u + cx])
-    };
+    let h_u = height as usize;
 
     let mut lit_px = 0u32;
     let mut hi_px = 0u32;
     let mut sh_px = 0u32;
-    let mut max_boost = 0.0_f64;
-    let mut max_drop = 0.0_f64;
+    let mut max_boost = 0.0_f32;
+    let mut max_drop = 0.0_f32;
 
-    for y in 0..h_i {
-        let row = (y as usize) * w_u;
-        for x in 0..w_i {
-            let idx = row + (x as usize);
-            let center_h = f64::from(raw_height[idx]);
-            let gx = sample_h(x + 1, y - 1)
-                + 2.0 * sample_h(x + 1, y)
-                + sample_h(x + 1, y + 1)
-                - (sample_h(x - 1, y - 1)
-                    + 2.0 * sample_h(x - 1, y)
-                    + sample_h(x - 1, y + 1));
-            let gy = sample_h(x - 1, y + 1)
-                + 2.0 * sample_h(x, y + 1)
-                + sample_h(x + 1, y + 1)
-                - (sample_h(x - 1, y - 1)
-                    + 2.0 * sample_h(x, y - 1)
-                    + sample_h(x + 1, y - 1));
-            let slope_mag = gx.hypot(gy);
-            if center_h <= 0.002 && slope_mag <= 0.002 {
+    for y in 0..h_u {
+        let ym = y.saturating_sub(1);
+        let yp = (y + 1).min(h_u - 1);
+        let top_h = &effective_height[ym * w_u..ym * w_u + w_u];
+        let mid_h = &effective_height[y * w_u..y * w_u + w_u];
+        let bot_h = &effective_height[yp * w_u..yp * w_u + w_u];
+        let row = y * w_u;
+        let raw_row = &raw_height[row..row + w_u];
+        let rgba_row_off = row * 4;
+        let src_row = &src_rgba[rgba_row_off..rgba_row_off + w_u * 4];
+        let out_row = &mut out_rgba[rgba_row_off..rgba_row_off + w_u * 4];
+        for (x, (sr_px, out_px)) in src_row
+            .chunks_exact(4)
+            .zip(out_row.chunks_exact_mut(4))
+            .enumerate()
+        {
+            let center_h = raw_row[x];
+            let xm = x.saturating_sub(1);
+            let xp = (x + 1).min(w_u - 1);
+            let gx = top_h[xp] + 2.0 * mid_h[xp] + bot_h[xp] - (top_h[xm] + 2.0 * mid_h[xm] + bot_h[xm]);
+            let gy = bot_h[xm] + 2.0 * bot_h[x] + bot_h[xp] - (top_h[xm] + 2.0 * top_h[x] + top_h[xp]);
+            let slope_sq = gx * gx + gy * gy;
+            // slope_mag <= 0.002 동치 임계값으로 평탄 픽셀 제곱근 계산 자체를 건너뛴다.
+            if center_h <= 0.002 && slope_sq <= 4.0e-6 {
                 continue;
             }
 
-            let inv_n =
-                1.0 / ((-gx * relief_scale) * (-gx * relief_scale)
-                    + (-gy * relief_scale) * (-gy * relief_scale)
-                    + 1.0)
-                    .sqrt();
+            let slope_mag = slope_sq.sqrt();
+            let inv_n = 1.0 / (slope_sq * relief_scale_sq + 1.0).sqrt();
             let nx = -gx * relief_scale * inv_n;
             let ny = -gy * relief_scale * inv_n;
-            let diffuse_delta = clamp01(nx * lx + ny * ly + inv_n * lz) - lz;
-            let spec = clamp01(nx * hx + ny * hy + inv_n * hz).powi(22)
-                * specular_strength
-                * clamp01(slope_mag * 1.45)
-                * clamp01(center_h * 1.35 + 0.15);
+            let diffuse_delta = (nx * lx_f + ny * ly_f + inv_n * lz_f).clamp(0.0, 1.0) - lz_f;
+            let ndoth = (nx * hx_f + ny * hy_f + inv_n * hz_f).clamp(0.0, 1.0);
+            let spec = ndoth.powi(22)
+                * spec_str_f
+                * (slope_mag * 1.45).clamp(0.0, 1.0)
+                * (center_h * 1.35 + 0.15).clamp(0.0, 1.0);
             let diff_shift = if diffuse_delta >= 0.0 {
                 diffuse_delta * 68.0
             } else {
-                diffuse_delta * 82.0 * shadow_strength
+                diffuse_delta * 82.0 * shd_str_f
             };
-            let shift = diff_shift * relief_depth + spec * 104.0;
+            let shift = diff_shift * relief_depth_f + spec * 104.0;
 
-            let off = idx * 4;
-            let (sr, sg, sb) = (src_rgba[off], src_rgba[off + 1], src_rgba[off + 2]);
-            let or = js_clamp_byte(f64::from(sr) + shift);
-            let og = js_clamp_byte(f64::from(sg) + shift);
-            let ob = js_clamp_byte(f64::from(sb) + shift);
-            out_rgba[off] = or;
-            out_rgba[off + 1] = og;
-            out_rgba[off + 2] = ob;
+            let (sr, sg, sb) = (sr_px[0], sr_px[1], sr_px[2]);
+            let or = (f32::from(sr) + shift + 0.5).floor().clamp(0.0, 255.0) as u8;
+            let og = (f32::from(sg) + shift + 0.5).floor().clamp(0.0, 255.0) as u8;
+            let ob = (f32::from(sb) + shift + 0.5).floor().clamp(0.0, 255.0) as u8;
+            out_px[0] = or;
+            out_px[1] = og;
+            out_px[2] = ob;
 
-            let luma_diff = pixel_luminance_255(or, og, ob) - pixel_luminance_255(sr, sg, sb);
+            let luma_diff = 0.2126 * (f32::from(or) - f32::from(sr))
+                + 0.7152 * (f32::from(og) - f32::from(sg))
+                + 0.0722 * (f32::from(ob) - f32::from(sb));
             lit_px += 1;
             if luma_diff > 2.5 {
                 hi_px += 1;
@@ -239,8 +243,8 @@ pub fn apply_impasto_sobel_relief_rgba(
         lit_px as f32,
         hi_px as f32,
         sh_px as f32,
-        max_boost as f32,
-        max_drop as f32,
+        max_boost,
+        max_drop,
     ])
 }
 

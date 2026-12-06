@@ -9,6 +9,7 @@
  */
 
 import type { WasmImpastoSobelRawResult } from "./wasm64-extended-suite-natural-media";
+import { createWasmLinearMemoryViewCache } from "./wasm64-tile-scratch-pool";
 import type {
   LoadStudioWasm64ExtendedSuiteOptions,
   StudioWasm64ExtendedSuiteRuntime,
@@ -50,7 +51,7 @@ const telemetryListeners = new Set<(telemetry: StudioWasmDrawingToolsTelemetry) 
 
 interface ImpastoSobelScratch {
   readonly suite: StudioWasm64ExtendedSuiteRuntime;
-  readonly memory: WebAssembly.Memory;
+  readonly viewCache: ReturnType<typeof createWasmLinearMemoryViewCache>;
   readonly isMem64: boolean;
   readonly rawAlloc: (len: number | bigint) => number | bigint;
   readonly rawFree: (ptr: number | bigint, len: number | bigint) => void;
@@ -68,7 +69,7 @@ let impastoScratch: ImpastoSobelScratch | null = null;
 
 interface TonalOpScratch {
   readonly suite: StudioWasm64ExtendedSuiteRuntime;
-  readonly memory: WebAssembly.Memory;
+  readonly viewCache: ReturnType<typeof createWasmLinearMemoryViewCache>;
   readonly isMem64: boolean;
   readonly rawAlloc: (len: number | bigint) => number | bigint;
   readonly rawFree: (ptr: number | bigint, len: number | bigint) => void;
@@ -80,8 +81,6 @@ interface TonalOpScratch {
 }
 
 let tonalScratch: TonalOpScratch | null = null;
-let clarityHBlurScratch = new Float32Array(0);
-let clarityColSumsScratch = new Int32Array(0);
 
 const freeTonalPtr = (s: TonalOpScratch, ptr: number, bytes: number): void => {
   if (ptr > 0 && bytes > 0) s.rawFree(s.isMem64 ? BigInt(ptr) : ptr >>> 0, s.isMem64 ? BigInt(bytes) : bytes >>> 0);
@@ -100,7 +99,7 @@ function releaseTonalOpScratch(): void {
 function growTonalBuf(s: TonalOpScratch, ptr: number, cap: number, need: number, minCap: number): [number, number] {
   if (cap >= need) return [ptr, cap];
   freeTonalPtr(s, ptr, cap);
-  const nextCap = Math.max(need, Math.max(minCap, cap * 2));
+  const nextCap = (Math.max(need, Math.max(minCap, cap * 2)) + 15) & ~15;
   const raw = s.rawAlloc(s.isMem64 ? BigInt(nextCap) : nextCap >>> 0);
   const nextPtr = typeof raw === "bigint" ? Number(raw) : raw >>> 0;
   if (!Number.isSafeInteger(nextPtr) || nextPtr <= 0) throw new Error("tonal scratch alloc failed");
@@ -122,7 +121,7 @@ function ensureTonalOpScratch(
   if (!tonalScratch) {
     tonalScratch = {
       suite,
-      memory: exp.memory,
+      viewCache: createWasmLinearMemoryViewCache(exp.memory),
       isMem64: suite.getMetadata().memory64Active,
       rawAlloc: exp.wasm_alloc as (len: number | bigint) => number | bigint,
       rawFree: exp.wasm_free as (ptr: number | bigint, len: number | bigint) => void,
@@ -167,72 +166,6 @@ function applyFastColorBalanceInPlace(
   return pixelCount;
 }
 
-function applyFastClarityDehazeInPlace(
-  rgba: Uint8Array | Uint8ClampedArray,
-  width: number,
-  height: number,
-  clarityParam: number,
-  dehazeParam: number,
-): number {
-  const out = asClampedView(rgba);
-  const pixelCount = width * height;
-  const len = pixelCount * 4;
-  const clarity = Math.max(-100, Math.min(100, clarityParam));
-  const dehaze = Math.max(0, Math.min(100, dehazeParam));
-  if (clarity !== 0) {
-    const r = 5, win = 2 * r + 1, invWinSq = 1 / (win * win), stride = width * 3, rowLen = width * 4;
-    if (clarityHBlurScratch.length < height * stride) clarityHBlurScratch = new Float32Array(height * stride);
-    if (clarityColSumsScratch.length < stride) clarityColSumsScratch = new Int32Array(stride);
-    const hBlur = clarityHBlurScratch, colSums = clarityColSumsScratch;
-    for (let y = 0; y < height; y += 1) {
-      const srcRow = y * rowLen, dstRow = y * stride;
-      let sr = out[srcRow]! * (r + 1), sg = out[srcRow + 1]! * (r + 1), sb = out[srcRow + 2]! * (r + 1);
-      for (let k = 1; k <= r; k += 1) {
-        const sx = (k < width ? k : width - 1) * 4;
-        sr += out[srcRow + sx]!; sg += out[srcRow + sx + 1]!; sb += out[srcRow + sx + 2]!;
-      }
-      hBlur[dstRow] = sr; hBlur[dstRow + 1] = sg; hBlur[dstRow + 2] = sb;
-      for (let x = 1; x < width; x += 1) {
-        const addOff = srcRow + (x + r < width ? x + r : width - 1) * 4;
-        const subOff = srcRow + (x - r - 1 > 0 ? x - r - 1 : 0) * 4;
-        sr += out[addOff]! - out[subOff]!; sg += out[addOff + 1]! - out[subOff + 1]!; sb += out[addOff + 2]! - out[subOff + 2]!;
-        const o = dstRow + x * 3;
-        hBlur[o] = sr; hBlur[o + 1] = sg; hBlur[o + 2] = sb;
-      }
-    }
-    const amount = clarity / 100, twoOver255 = 2 / 255;
-    for (let j = 0; j < stride; j += 1) colSums[j] = hBlur[j]! * (r + 1);
-    for (let ky = 1; ky <= r; ky += 1) {
-      const sy = (ky < height ? ky : height - 1) * stride;
-      for (let j = 0; j < stride; j += 1) colSums[j]! += hBlur[sy + j]!;
-    }
-    for (let y = 0; y < height; y += 1) {
-      const srcRow = y * rowLen;
-      for (let x = 0, s3 = 0, s4 = 0; x < width; x += 1, s3 += 3, s4 += 4) {
-        const idx = srcRow + s4, rv = out[idx]!, gv = out[idx + 1]!, bv = out[idx + 2]!;
-        const k = amount * (1 - Math.abs((0.299 * rv + 0.587 * gv + 0.114 * bv) * twoOver255 - 1));
-        out[idx] = rv + (rv - colSums[s3]! * invWinSq) * k;
-        out[idx + 1] = gv + (gv - colSums[s3 + 1]! * invWinSq) * k;
-        out[idx + 2] = bv + (bv - colSums[s3 + 2]! * invWinSq) * k;
-      }
-      if (y + 1 < height) {
-        const addRow = (y + r + 1 < height ? y + r + 1 : height - 1) * stride;
-        const subRow = (y - r > 0 ? y - r : 0) * stride;
-        for (let j = 0; j < stride; j += 1) colSums[j]! += hBlur[addRow + j]! - hBlur[subRow + j]!;
-      }
-    }
-  }
-  if (dehaze > 0) {
-    const unit = dehaze / 100, contrast = 1 + unit * 0.6, sat = 1 + unit * 0.3;
-    for (let i = 0; i < len; i += 4) {
-      const r = (out[i]! - 128) * contrast + 128, g = (out[i + 1]! - 128) * contrast + 128, b = (out[i + 2]! - 128) * contrast + 128;
-      const l = 0.299 * r + 0.587 * g + 0.114 * b;
-      out[i] = l + (r - l) * sat; out[i + 1] = l + (g - l) * sat; out[i + 2] = l + (b - l) * sat;
-    }
-  }
-  return pixelCount;
-}
-
 function wrapSuiteTonalRuntime(runtime: StudioWasm64ExtendedSuiteRuntime): StudioWasm64ExtendedSuiteRuntime {
   const origTonal = runtime.wave5.applyTonalColorOpInPlace;
   const origDispose = runtime.dispose;
@@ -243,12 +176,14 @@ function wrapSuiteTonalRuntime(runtime: StudioWasm64ExtendedSuiteRuntime): Studi
       applyTonalColorOpInPlace: (rgba, width, height, opKind, params) => {
         const pxCount = width * height, rgbaBytes = pxCount * 4;
         if (width > 0 && height > 0 && rgba.length >= rgbaBytes) {
-          if (opKind === 0 && params.length >= 10 && pxCount > 4096) return applyFastColorBalanceInPlace(rgba, pxCount, params);
-          if (opKind === 2 && params.length >= 2 && pxCount > 4096) return applyFastClarityDehazeInPlace(rgba, width, height, params[0] ?? 0, params[1] ?? 0);
-          const scratch = ensureTonalOpScratch(runtime, rgbaBytes, Math.max(4, params.length * 4));
+          // 휘도 보존 ColorBalance만 JS LUT가 왕복 복사를 상회하고, NoLum 및 Clarity+Dehaze는 WASM64가 더 빠르다.
+          if (opKind === 0 && params.length >= 10 && pxCount > 4096 && (params[9] ?? 0) >= 0.5) {
+            return applyFastColorBalanceInPlace(rgba, pxCount, params);
+          }
+          const scratch = ensureTonalOpScratch(runtime, rgbaBytes, Math.max(16, params.length * 4));
           if (scratch) {
-            new Uint8Array(scratch.memory.buffer, scratch.rgbaPtr, rgbaBytes).set(rgba.subarray(0, rgbaBytes));
-            new Float32Array(scratch.memory.buffer, scratch.paramsPtr, params.length).set(params);
+            scratch.viewCache.getU8().set(rgba.subarray(0, rgbaBytes), scratch.rgbaPtr);
+            scratch.viewCache.getF32().set(params, scratch.paramsPtr / 4);
             const rc = scratch.fnTonal(
               scratch.isMem64 ? BigInt(scratch.rgbaPtr) : scratch.rgbaPtr >>> 0,
               width >>> 0, height >>> 0, opKind >>> 0,
@@ -256,7 +191,7 @@ function wrapSuiteTonalRuntime(runtime: StudioWasm64ExtendedSuiteRuntime): Studi
               params.length >>> 0,
             );
             if (rc < 0) throw new Error(`wasm_apply_tonal_color_op_rgba failed (${rc})`);
-            rgba.set(new Uint8Array(scratch.memory.buffer, scratch.rgbaPtr, rgbaBytes));
+            rgba.set(scratch.viewCache.getU8().subarray(scratch.rgbaPtr, scratch.rgbaPtr + rgbaBytes));
             return rc;
           }
         }
@@ -292,8 +227,8 @@ function releaseImpastoSobelScratch(): void {
   impastoScratch = null;
   try {
     releaseImpastoPixelBuffers(s);
-    freeImpastoPtr(s, s.metricsPtr, 20);
-    freeImpastoPtr(s, s.paramsPtr, 20);
+    freeImpastoPtr(s, s.metricsPtr, 32);
+    freeImpastoPtr(s, s.paramsPtr, 32);
   } catch {
     // 해제 중 오류는 무시한다.
   }
@@ -330,7 +265,7 @@ function ensureImpastoSobelScratch(
     const isMem64 = suite.getMetadata().memory64Active;
     const s: ImpastoSobelScratch = {
       suite,
-      memory: exp.memory,
+      viewCache: createWasmLinearMemoryViewCache(exp.memory),
       isMem64,
       rawAlloc: exp.wasm_alloc as (len: number | bigint) => number | bigint,
       rawFree: exp.wasm_free as (ptr: number | bigint, len: number | bigint) => void,
@@ -343,14 +278,14 @@ function ensureImpastoSobelScratch(
       paramsPtr: 0,
       metricsPtr: 0,
     };
-    s.paramsPtr = allocImpastoOffset(s, 20);
-    s.metricsPtr = allocImpastoOffset(s, 20);
+    s.paramsPtr = allocImpastoOffset(s, 32);
+    s.metricsPtr = allocImpastoOffset(s, 32);
     impastoScratch = s;
   }
   const s = impastoScratch;
   if (pixels > s.capacityPixels || s.srcPtr === 0) {
     releaseImpastoPixelBuffers(s);
-    const cap = Math.max(pixels, 16384);
+    const cap = (Math.max(pixels, 16384) + 3) & ~3;
     s.srcPtr = allocImpastoOffset(s, cap * 4);
     s.effPtr = allocImpastoOffset(s, cap * 4);
     s.outPtr = allocImpastoOffset(s, cap * 4);
@@ -507,8 +442,6 @@ export async function warmStudioWasmDrawingToolsRuntime(
 export function resetStudioWasmDrawingToolsBridge(): void {
   releaseImpastoSobelScratch();
   releaseTonalOpScratch();
-  clarityHBlurScratch = new Float32Array(0);
-  clarityColSumsScratch = new Int32Array(0);
   if (cachedSuiteRuntime) {
     cachedSuiteRuntime.dispose();
     cachedSuiteRuntime = null;
@@ -745,14 +678,15 @@ export function tryWasmApplyImpastoSobelReliefRgba(
       return res;
     }
     const ptrArg = (p: number): number | bigint => (s.isMem64 ? BigInt(p) : p >>> 0);
-    new Uint8Array(s.memory.buffer, s.srcPtr, rgbaLen).set(srcRgba.subarray(0, rgbaLen));
-    new Float32Array(s.memory.buffer, s.effPtr, px).set(effectiveHeight.subarray(0, px));
+    s.viewCache.getU8().set(srcRgba.subarray(0, rgbaLen), s.srcPtr);
+    s.viewCache.getF32().set(effectiveHeight.subarray(0, px), s.effPtr / 4);
     const actualRawPtr = needSeparateRaw ? s.rawPtr : s.effPtr;
     if (needSeparateRaw) {
-      new Float32Array(s.memory.buffer, actualRawPtr, px).set(rawHeight.subarray(0, px));
+      s.viewCache.getF32().set(rawHeight.subarray(0, px), actualRawPtr / 4);
     }
-    const pView = new Float32Array(s.memory.buffer, s.paramsPtr, 5);
-    for (let i = 0; i < 5; i += 1) pView[i] = params5[i] ?? 0;
+    const pView = s.viewCache.getF32();
+    const pBase = s.paramsPtr / 4;
+    for (let i = 0; i < 5; i += 1) pView[pBase + i] = params5[i] ?? 0;
 
     const rc = s.fnSobel(
       ptrArg(s.srcPtr),
@@ -767,22 +701,25 @@ export function tryWasmApplyImpastoSobelReliefRgba(
     if (rc < 0) {
       throw new Error(`wasm_apply_impasto_sobel_relief_rgba C-ABI 오류 코드: ${rc}`);
     }
-    const outView = new Uint8ClampedArray(s.memory.buffer, s.outPtr, rgbaLen);
+    const u8Out = s.viewCache.getU8().subarray(s.outPtr, s.outPtr + rgbaLen);
     let resultRgba: Uint8ClampedArray;
     if (outTarget && outTarget.length >= rgbaLen) {
-      outTarget.set(outView);
+      outTarget.set(u8Out);
       resultRgba = outTarget;
     } else {
-      resultRgba = outView.slice();
+      const copied = new Uint8ClampedArray(rgbaLen);
+      copied.set(u8Out);
+      resultRgba = copied;
     }
-    const m = new Float32Array(s.memory.buffer, s.metricsPtr, 5);
+    const mView = s.viewCache.getF32();
+    const mBase = s.metricsPtr / 4;
     return {
       rgba: resultRgba,
-      litPixelCount: Math.round(m[0] ?? 0),
-      highlightPixelCount: Math.round(m[1] ?? 0),
-      shadowPixelCount: Math.round(m[2] ?? 0),
-      maxLuminanceBoost: m[3] ?? 0,
-      maxShadowDrop: m[4] ?? 0,
+      litPixelCount: Math.round(mView[mBase] ?? 0),
+      highlightPixelCount: Math.round(mView[mBase + 1] ?? 0),
+      shadowPixelCount: Math.round(mView[mBase + 2] ?? 0),
+      maxLuminanceBoost: mView[mBase + 3] ?? 0,
+      maxShadowDrop: mView[mBase + 4] ?? 0,
     };
   });
 }

@@ -4,36 +4,25 @@
 //!   `studio-channel-mixer.ts`, `studio-lab-color.ts`, `studio-histogram.ts`, `studio-clarity.ts`,
 //!   `studio-image-blur.ts`, `studio-filters.ts` 호환 안전 Rust 커널.
 
+use crate::scratch_arena::{ensure_aligned_slice, with_kernel_scratch};
 use crate::{checked_pixel_count, checked_rgba_len, DrawingCoreError};
 
 const LUMA_R: f64 = 0.299;
 const LUMA_G: f64 = 0.587;
 const LUMA_B: f64 = 0.114;
 
+const LUMA_R_F32: f32 = 0.299;
+const LUMA_G_F32: f32 = 0.587;
+const LUMA_B_F32: f32 = 0.114;
+
 const D65_XN: f64 = 0.95047;
 const D65_YN: f64 = 1.0;
 const D65_ZN: f64 = 1.08883;
 
-#[inline]
-pub(crate) fn clamp_u8_ties_even(v: f64) -> u8 {
-    if !v.is_finite() || v <= 0.0 {
-        return 0;
-    }
-    if v >= 255.0 {
-        return 255;
-    }
-    let f = v.floor();
-    let diff = v - f;
-    let base = f as u8;
-    if diff > 0.5 {
-        base + 1
-    } else if diff < 0.5 {
-        base
-    } else if !base.is_multiple_of(2) {
-        base + 1
-    } else {
-        base
-    }
+#[inline(always)]
+pub(crate) fn clamp_u8_ties_even_f32(v: f32) -> u8 {
+    // trunc_sat(round_ties_even)로 NaN·±Inf 처리와 0..=255 클램프를 4명령어로 축약한다.
+    (v.round_ties_even() as i32).clamp(0, 255) as u8
 }
 
 #[inline]
@@ -85,6 +74,143 @@ pub fn apply_rgb_lut256_in_place(
     Ok(pixels)
 }
 
+#[inline(always)]
+fn fast_luma_idx_u8(r: u8, g: u8, b: u8) -> usize {
+    // 19595 + 38470 + 7471 == 65536 이므로 0..=255 범위가 컴파일 타임에 보장된다.
+    (((19_595u32 * u32::from(r) + 38_470u32 * u32::from(g) + 7_471u32 * u32::from(b) + 32_768)
+        >> 16) as usize)
+        & 255
+}
+
+#[inline(never)]
+fn fill_clarity_horiz_row_u16(src_row: &[u8], w: usize, r: usize, dst: &mut [u16]) {
+    let mut sr = 0u16;
+    let mut sg = 0u16;
+    let mut sb = 0u16;
+    let wi = w as isize;
+    let ri = r as isize;
+    for k in -ri..=ri {
+        let sx = k.clamp(0, wi - 1) as usize * 4;
+        sr += u16::from(src_row[sx]);
+        sg += u16::from(src_row[sx + 1]);
+        sb += u16::from(src_row[sx + 2]);
+    }
+    dst[0] = sr;
+    dst[1] = sg;
+    dst[2] = sb;
+    for x in 1..w {
+        let add = (x + r).min(w - 1) * 4;
+        let sub = x.saturating_sub(r + 1) * 4;
+        sr = sr + u16::from(src_row[add]) - u16::from(src_row[sub]);
+        sg = sg + u16::from(src_row[add + 1]) - u16::from(src_row[sub + 1]);
+        sb = sb + u16::from(src_row[add + 2]) - u16::from(src_row[sub + 2]);
+        let d = x * 3;
+        dst[d] = sr;
+        dst[d + 1] = sg;
+        dst[d + 2] = sb;
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn apply_clarity_dehaze_sliding_in_place(
+    rgba: &mut [u8],
+    w: usize,
+    h: usize,
+    clarity: f32,
+    dehaze: f32,
+) {
+    const R: usize = 5;
+    const WIN_ROWS: usize = 2 * R + 1;
+    const INV_WIN_SQ: f32 = 1.0 / ((WIN_ROWS * WIN_ROWS) as f32);
+    let row_stride_rgba = w * 4;
+    let row_stride_rgb = w * 3;
+
+    let amount = clarity * 0.01;
+    let do_dehaze = dehaze > 0.0;
+    let unit = dehaze * 0.01;
+    let contrast = 1.0 + unit * 0.6;
+    let sat = 1.0 + unit * 0.3;
+
+    with_kernel_scratch(|pool| {
+        let ring = ensure_aligned_slice(&mut pool.u16_a, WIN_ROWS * row_stride_rgb, false);
+        let col_sums = ensure_aligned_slice(&mut pool.i32_a, row_stride_rgb, false);
+
+        col_sums.fill(0);
+        let mut max_computed_y: isize = -1;
+        for ky in -(R as isize)..=(R as isize) {
+            let sy = ky.clamp(0, (h - 1) as isize) as usize;
+            let slot = (sy % WIN_ROWS) * row_stride_rgb;
+            if (sy as isize) > max_computed_y {
+                let s_off = sy * row_stride_rgba;
+                fill_clarity_horiz_row_u16(
+                    &rgba[s_off..s_off + row_stride_rgba],
+                    w,
+                    R,
+                    &mut ring[slot..slot + row_stride_rgb],
+                );
+                max_computed_y = sy as isize;
+            }
+            for (acc, &v) in col_sums.iter_mut().zip(ring[slot..slot + row_stride_rgb].iter()) {
+                *acc += i32::from(v);
+            }
+        }
+        let mut max_computed_y = max_computed_y as usize;
+
+        for y in 0..h {
+            let row_off = y * row_stride_rgba;
+            let row_rgba = &mut rgba[row_off..row_off + row_stride_rgba];
+            for (px, sum3) in row_rgba.chunks_exact_mut(4).zip(col_sums.chunks_exact(3)) {
+                let r = f32::from(px[0]);
+                let g = f32::from(px[1]);
+                let b = f32::from(px[2]);
+                let lum = LUMA_R_F32 * r + LUMA_G_F32 * g + LUMA_B_F32 * b;
+                let mid_w = 1.0 - (lum * (2.0 / 255.0) - 1.0).abs();
+                let k = amount * mid_w;
+                let cr = clamp_u8_ties_even_f32(r + (r - (sum3[0] as f32) * INV_WIN_SQ) * k);
+                let cg = clamp_u8_ties_even_f32(g + (g - (sum3[1] as f32) * INV_WIN_SQ) * k);
+                let cb = clamp_u8_ties_even_f32(b + (b - (sum3[2] as f32) * INV_WIN_SQ) * k);
+                if do_dehaze {
+                    let dr = (f32::from(cr) - 128.0) * contrast + 128.0;
+                    let dg = (f32::from(cg) - 128.0) * contrast + 128.0;
+                    let db = (f32::from(cb) - 128.0) * contrast + 128.0;
+                    let l = LUMA_R_F32 * dr + LUMA_G_F32 * dg + LUMA_B_F32 * db;
+                    px[0] = clamp_u8_ties_even_f32(l + (dr - l) * sat);
+                    px[1] = clamp_u8_ties_even_f32(l + (dg - l) * sat);
+                    px[2] = clamp_u8_ties_even_f32(l + (db - l) * sat);
+                } else {
+                    px[0] = cr;
+                    px[1] = cg;
+                    px[2] = cb;
+                }
+            }
+
+            if y + 1 < h {
+                let sub_y = y.saturating_sub(R);
+                let sub_slot = (sub_y % WIN_ROWS) * row_stride_rgb;
+                let add_y = (y + R + 1).min(h - 1);
+                let add_slot = (add_y % WIN_ROWS) * row_stride_rgb;
+                if add_y > max_computed_y {
+                    let s_off = add_y * row_stride_rgba;
+                    fill_clarity_horiz_row_u16(
+                        &rgba[s_off..s_off + row_stride_rgba],
+                        w,
+                        R,
+                        &mut ring[add_slot..add_slot + row_stride_rgb],
+                    );
+                    max_computed_y = add_y;
+                }
+                for ((acc, &av), &sv) in col_sums
+                    .iter_mut()
+                    .zip(ring[add_slot..add_slot + row_stride_rgb].iter())
+                    .zip(ring[sub_slot..sub_slot + row_stride_rgb].iter())
+                {
+                    *acc += i32::from(av) - i32::from(sv);
+                }
+            }
+        }
+    });
+}
+
 /// 분리형 RGB 박스 블러 (`studio-image-blur.ts` `boxBlurRgb` 4-채널 스트라이드 `f32` 호환).
 pub fn box_blur_rgb_stride4(
     src_rgba_f32: &[f32],
@@ -101,48 +227,67 @@ pub fn box_blur_rgb_stride4(
             actual: dst_rgba_f32.len().min(src_rgba_f32.len()),
         });
     }
-    let w = width as isize;
-    let h = height as isize;
-    let r = (radius.min(128)) as isize;
+    let w = width as usize;
+    let h = height as usize;
+    let r = (radius.min(128)) as usize;
     let inv = 1.0f32 / ((2 * r + 1) as f32);
-    let mut tmp = vec![0.0f32; len];
+    let row_stride = w * 4;
 
-    for y in 0..h {
-        let row = (y * w * 4) as usize;
-        for ch in 0..3usize {
-            let mut sum = 0.0f32;
-            for k in -r..=r {
-                let sx = k.clamp(0, w - 1) as usize;
-                sum += src_rgba_f32[row + sx * 4 + ch];
-            }
-            tmp[row + ch] = sum * inv;
-            for x in 1..w {
-                let add_x = (x + r).min(w - 1) as usize;
-                let sub_x = (x - r - 1).max(0) as usize;
-                sum += src_rgba_f32[row + add_x * 4 + ch] - src_rgba_f32[row + sub_x * 4 + ch];
-                tmp[row + (x as usize) * 4 + ch] = sum * inv;
+    with_kernel_scratch(|pool| {
+        let tmp = ensure_aligned_slice(&mut pool.f32_a, len, false);
+        let col_sums = ensure_aligned_slice(&mut pool.f32_b, row_stride, false);
+
+        for y in 0..h {
+            let row = y * row_stride;
+            let src_row = &src_rgba_f32[row..row + row_stride];
+            let tmp_row = &mut tmp[row..row + row_stride];
+            for ch in 0..3usize {
+                let mut sum = 0.0f32;
+                for k in -(r as isize)..=(r as isize) {
+                    let sx = k.clamp(0, (w - 1) as isize) as usize;
+                    sum += src_row[sx * 4 + ch];
+                }
+                tmp_row[ch] = sum * inv;
+                for x in 1..w {
+                    let add_x = (x + r).min(w - 1);
+                    let sub_x = x.saturating_sub(r + 1);
+                    sum += src_row[add_x * 4 + ch] - src_row[sub_x * 4 + ch];
+                    tmp_row[x * 4 + ch] = sum * inv;
+                }
             }
         }
-    }
 
-    let col_stride = (w * 4) as usize;
-    for x in 0..w {
-        let col = (x * 4) as usize;
-        for ch in 0..3usize {
-            let mut sum = 0.0f32;
-            for k in -r..=r {
-                let sy = k.clamp(0, h - 1) as usize;
-                sum += tmp[sy * col_stride + col + ch];
-            }
-            dst_rgba_f32[col + ch] = sum * inv;
-            for y in 1..h {
-                let add_y = (y + r).min(h - 1) as usize;
-                let sub_y = (y - r - 1).max(0) as usize;
-                sum += tmp[add_y * col_stride + col + ch] - tmp[sub_y * col_stride + col + ch];
-                dst_rgba_f32[(y as usize) * col_stride + col + ch] = sum * inv;
+        // 행 단위 스캔으로 수직 패스 열 스트라이드 캐시 미스를 제거한다.
+        let r1 = (r + 1) as f32;
+        for (acc, &v) in col_sums.iter_mut().zip(tmp[..row_stride].iter()) {
+            *acc = v * r1;
+        }
+        for ky in 1..=r {
+            let sy = ky.min(h - 1) * row_stride;
+            for (acc, &v) in col_sums.iter_mut().zip(tmp[sy..sy + row_stride].iter()) {
+                *acc += v;
             }
         }
-    }
+        for y in 0..h {
+            let out_row = &mut dst_rgba_f32[y * row_stride..(y + 1) * row_stride];
+            for (out_px, acc_px) in out_row.chunks_exact_mut(4).zip(col_sums.chunks_exact(4)) {
+                out_px[0] = acc_px[0] * inv;
+                out_px[1] = acc_px[1] * inv;
+                out_px[2] = acc_px[2] * inv;
+            }
+            if y + 1 < h {
+                let sub_y = y.saturating_sub(r) * row_stride;
+                let add_y = (y + r + 1).min(h - 1) * row_stride;
+                for ((acc, &add_v), &sub_v) in col_sums
+                    .iter_mut()
+                    .zip(tmp[add_y..add_y + row_stride].iter())
+                    .zip(tmp[sub_y..sub_y + row_stride].iter())
+                {
+                    *acc += add_v - sub_v;
+                }
+            }
+        }
+    });
     Ok(pixel_count)
 }
 
@@ -168,36 +313,62 @@ pub fn apply_tonal_color_op_in_place(
             if params.len() < 10 {
                 return Err(DrawingCoreError::InvalidParameter { name: "params" });
             }
-            let (sr, sg, sb) = (f64::from(params[0]), f64::from(params[1]), f64::from(params[2]));
-            let (mr, mg, mb) = (f64::from(params[3]), f64::from(params[4]), f64::from(params[5]));
-            let (hr, hg, hb) = (f64::from(params[6]), f64::from(params[7]), f64::from(params[8]));
             let preserve_lum = params[9] >= 0.5;
-            const SCALE: f64 = 1.275;
-            for p in 0..pixel_count {
-                let i = p * 4;
-                let r = f64::from(rgba[i]);
-                let g = f64::from(rgba[i + 1]);
-                let b = f64::from(rgba[i + 2]);
-                let luma = LUMA_R * r + LUMA_G * g + LUMA_B * b;
-                let t = luma / 255.0;
-                let sw = (1.0 - t) * (1.0 - t);
-                let hw = t * t;
-                let mw = (1.0 - (2.0 * t - 1.0) * (2.0 * t - 1.0)).max(0.0);
-                let mut nr = r + (sw * sr + mw * mr + hw * hr) * SCALE;
-                let mut ng = g + (sw * sg + mw * mg + hw * hg) * SCALE;
-                let mut nb = b + (sw * sb + mw * mb + hw * hb) * SCALE;
-                if preserve_lum {
-                    let shifted = LUMA_R * nr + LUMA_G * ng + LUMA_B * nb;
+            const SCALE: f32 = 1.275;
+            let active = &mut rgba[..rgba_len];
+            let curve_weights = |idx: usize| -> (f32, f32, f32) {
+                let t = (idx as f32) * (1.0 / 255.0);
+                let u = 1.0 - t;
+                let mid = 2.0 * t - 1.0;
+                (u * u, (1.0 - mid * mid).max(0.0), t * t)
+            };
+
+            if !preserve_lum {
+                let mut lut = [[0i32; 3]; 256];
+                for (idx, dst) in lut.iter_mut().enumerate() {
+                    let (sw, mw, hw) = curve_weights(idx);
+                    dst[0] = ((sw * params[0] + mw * params[3] + hw * params[6]) * SCALE * 65_536.0)
+                        .round_ties_even() as i32;
+                    dst[1] = ((sw * params[1] + mw * params[4] + hw * params[7]) * SCALE * 65_536.0)
+                        .round_ties_even() as i32;
+                    dst[2] = ((sw * params[2] + mw * params[5] + hw * params[8]) * SCALE * 65_536.0)
+                        .round_ties_even() as i32;
+                }
+                for px in active.chunks_exact_mut(4) {
+                    let d = lut[fast_luma_idx_u8(px[0], px[1], px[2])];
+                    px[0] = (((i32::from(px[0]) << 16) + d[0] + 32_768) >> 16).clamp(0, 255) as u8;
+                    px[1] = (((i32::from(px[1]) << 16) + d[1] + 32_768) >> 16).clamp(0, 255) as u8;
+                    px[2] = (((i32::from(px[2]) << 16) + d[2] + 32_768) >> 16).clamp(0, 255) as u8;
+                }
+            } else {
+                let mut lut = [[0.0f32; 3]; 256];
+                for (idx, dst) in lut.iter_mut().enumerate() {
+                    let (sw, mw, hw) = curve_weights(idx);
+                    dst[0] = (sw * params[0] + mw * params[3] + hw * params[6]) * SCALE;
+                    dst[1] = (sw * params[1] + mw * params[4] + hw * params[7]) * SCALE;
+                    dst[2] = (sw * params[2] + mw * params[5] + hw * params[8]) * SCALE;
+                }
+                for px in active.chunks_exact_mut(4) {
+                    let r = f32::from(px[0]);
+                    let g = f32::from(px[1]);
+                    let b = f32::from(px[2]);
+                    let luma = LUMA_R_F32 * r + LUMA_G_F32 * g + LUMA_B_F32 * b;
+                    let li = ((luma.round_ties_even() as usize).min(255)) & 255;
+                    let d = lut[li];
+                    let mut nr = r + d[0];
+                    let mut ng = g + d[1];
+                    let mut nb = b + d[2];
+                    let shifted = LUMA_R_F32 * nr + LUMA_G_F32 * ng + LUMA_B_F32 * nb;
                     if shifted > 0.0 {
                         let k = luma / shifted;
                         nr *= k;
                         ng *= k;
                         nb *= k;
                     }
+                    px[0] = clamp_u8_ties_even_f32(nr);
+                    px[1] = clamp_u8_ties_even_f32(ng);
+                    px[2] = clamp_u8_ties_even_f32(nb);
                 }
-                rgba[i] = clamp_u8_ties_even(nr);
-                rgba[i + 1] = clamp_u8_ties_even(ng);
-                rgba[i + 2] = clamp_u8_ties_even(nb);
             }
         }
         1 => {
@@ -205,128 +376,119 @@ pub fn apply_tonal_color_op_in_place(
                 return Err(DrawingCoreError::InvalidParameter { name: "params" });
             }
             let mono = params[12] >= 0.5;
-            let (rr, rg, rb, rc) = (
-                f64::from(params[0]),
-                f64::from(params[1]),
-                f64::from(params[2]),
-                f64::from(params[3]) * 255.0,
-            );
+            let (rr, rg, rb, rc) = (params[0], params[1], params[2], params[3] * 255.0);
             let (gr, gg, gb, gc) = if mono {
                 (rr, rg, rb, rc)
             } else {
-                (
-                    f64::from(params[4]),
-                    f64::from(params[5]),
-                    f64::from(params[6]),
-                    f64::from(params[7]) * 255.0,
-                )
+                (params[4], params[5], params[6], params[7] * 255.0)
             };
             let (br, bg, bb, bc) = if mono {
                 (rr, rg, rb, rc)
             } else {
-                (
-                    f64::from(params[8]),
-                    f64::from(params[9]),
-                    f64::from(params[10]),
-                    f64::from(params[11]) * 255.0,
-                )
+                (params[8], params[9], params[10], params[11] * 255.0)
             };
-            for p in 0..pixel_count {
-                let i = p * 4;
-                let r = f64::from(rgba[i]);
-                let g = f64::from(rgba[i + 1]);
-                let b = f64::from(rgba[i + 2]);
-                rgba[i] = clamp_u8_ties_even(r * rr + g * rg + b * rb + rc);
-                rgba[i + 1] = clamp_u8_ties_even(r * gr + g * gg + b * gb + gc);
-                rgba[i + 2] = clamp_u8_ties_even(r * br + g * bg + b * bb + bc);
+            for px in rgba[..rgba_len].chunks_exact_mut(4) {
+                let r = f32::from(px[0]);
+                let g = f32::from(px[1]);
+                let b = f32::from(px[2]);
+                px[0] = clamp_u8_ties_even_f32(r * rr + g * rg + b * rb + rc);
+                px[1] = clamp_u8_ties_even_f32(r * gr + g * gg + b * gb + gc);
+                px[2] = clamp_u8_ties_even_f32(r * br + g * bg + b * bb + bc);
             }
         }
         2 => {
             if params.len() < 2 {
                 return Err(DrawingCoreError::InvalidParameter { name: "params" });
             }
-            let clarity = f64::from(params[0]).clamp(-100.0, 100.0);
-            let dehaze = f64::from(params[1]).clamp(0.0, 100.0);
+            let clarity = params[0].clamp(-100.0, 100.0);
+            let dehaze = params[1].clamp(0.0, 100.0);
             if clarity != 0.0 {
-                let src_f32: Vec<f32> = rgba[..rgba_len].iter().map(|&v| f32::from(v)).collect();
-                let mut blurred = vec![0.0f32; rgba_len];
-                box_blur_rgb_stride4(&src_f32, &mut blurred, width, height, 5)?;
-                let amount = clarity / 100.0;
-                for p in 0..pixel_count {
-                    let i = p * 4;
-                    let r = f64::from(rgba[i]);
-                    let g = f64::from(rgba[i + 1]);
-                    let b = f64::from(rgba[i + 2]);
-                    let lum = LUMA_R * r + LUMA_G * g + LUMA_B * b;
-                    let mid_w = 1.0 - ((2.0 * lum) / 255.0 - 1.0).abs();
-                    let k = amount * mid_w;
-                    rgba[i] = clamp_u8_ties_even(r + (r - f64::from(blurred[i])) * k);
-                    rgba[i + 1] = clamp_u8_ties_even(g + (g - f64::from(blurred[i + 1])) * k);
-                    rgba[i + 2] = clamp_u8_ties_even(b + (b - f64::from(blurred[i + 2])) * k);
-                }
-            }
-            if dehaze > 0.0 {
-                let unit = dehaze / 100.0;
+                apply_clarity_dehaze_sliding_in_place(
+                    &mut rgba[..rgba_len],
+                    width as usize,
+                    height as usize,
+                    clarity,
+                    dehaze,
+                );
+            } else if dehaze > 0.0 {
+                let unit = dehaze * 0.01;
                 let contrast = 1.0 + unit * 0.6;
                 let sat = 1.0 + unit * 0.3;
-                for p in 0..pixel_count {
-                    let i = p * 4;
-                    let r = (f64::from(rgba[i]) - 128.0) * contrast + 128.0;
-                    let g = (f64::from(rgba[i + 1]) - 128.0) * contrast + 128.0;
-                    let b = (f64::from(rgba[i + 2]) - 128.0) * contrast + 128.0;
-                    let l = LUMA_R * r + LUMA_G * g + LUMA_B * b;
-                    rgba[i] = clamp_u8_ties_even(l + (r - l) * sat);
-                    rgba[i + 1] = clamp_u8_ties_even(l + (g - l) * sat);
-                    rgba[i + 2] = clamp_u8_ties_even(l + (b - l) * sat);
+                for px in rgba[..rgba_len].chunks_exact_mut(4) {
+                    let r = (f32::from(px[0]) - 128.0) * contrast + 128.0;
+                    let g = (f32::from(px[1]) - 128.0) * contrast + 128.0;
+                    let b = (f32::from(px[2]) - 128.0) * contrast + 128.0;
+                    let l = LUMA_R_F32 * r + LUMA_G_F32 * g + LUMA_B_F32 * b;
+                    px[0] = clamp_u8_ties_even_f32(l + (r - l) * sat);
+                    px[1] = clamp_u8_ties_even_f32(l + (g - l) * sat);
+                    px[2] = clamp_u8_ties_even_f32(l + (b - l) * sat);
                 }
             }
         }
         3 => {
-            let shift = f64::from(params.first().copied().unwrap_or(0.0)) * 0.6;
+            let shift = params.first().copied().unwrap_or(0.0) * 0.6;
             if shift != 0.0 {
-                for p in 0..pixel_count {
-                    let i = p * 4;
-                    rgba[i] = clamp_u8_ties_even(f64::from(rgba[i]) + shift);
-                    rgba[i + 2] = clamp_u8_ties_even(f64::from(rgba[i + 2]) - shift);
+                let mut r_lut = [0u8; 256];
+                let mut b_lut = [0u8; 256];
+                for i in 0..256 {
+                    let vf = i as f32;
+                    r_lut[i] = clamp_u8_ties_even_f32(vf + shift);
+                    b_lut[i] = clamp_u8_ties_even_f32(vf - shift);
+                }
+                for px in rgba[..rgba_len].chunks_exact_mut(4) {
+                    px[0] = r_lut[px[0] as usize];
+                    px[2] = b_lut[px[2] as usize];
                 }
             }
         }
         4 => {
-            let a = f64::from(params.first().copied().unwrap_or(0.0)).max(0.0);
+            let a = params.first().copied().unwrap_or(0.0).max(0.0);
             if a > 0.0 && width >= 3 && height >= 3 {
-                let src = rgba[..rgba_len].to_vec();
                 let center = 1.0 + 4.0 * a;
                 let w = width as usize;
                 let h = height as usize;
                 let row_stride = w * 4;
-                for y in 1..h - 1 {
-                    for x in 1..w - 1 {
-                        let i = (y * w + x) * 4;
-                        for c in 0..3usize {
-                            let v = f64::from(src[i + c]) * center
-                                - a * (f64::from(src[i - 4 + c])
-                                    + f64::from(src[i + 4 + c])
-                                    + f64::from(src[i - row_stride + c])
-                                    + f64::from(src[i + row_stride + c]));
-                            rgba[i + c] = clamp_u8_ties_even(v);
+                let active = &mut rgba[..rgba_len];
+                with_kernel_scratch(|pool| {
+                    let prev_row = ensure_aligned_slice(&mut pool.u8_a, row_stride, false);
+                    let curr_row = ensure_aligned_slice(&mut pool.u8_b, row_stride, false);
+                    prev_row.copy_from_slice(&active[..row_stride]);
+                    curr_row.copy_from_slice(&active[row_stride..row_stride * 2]);
+                    for y in 1..h - 1 {
+                        let next_off = (y + 1) * row_stride;
+                        let out_off = y * row_stride;
+                        let (before_next, next_and_after) = active.split_at_mut(next_off);
+                        let out_row = &mut before_next[out_off..out_off + row_stride];
+                        let next_row = &next_and_after[..row_stride];
+                        for x in 1..w - 1 {
+                            let i = x * 4;
+                            for c in 0..3usize {
+                                let v = f32::from(curr_row[i + c]) * center
+                                    - a * (f32::from(curr_row[i - 4 + c])
+                                        + f32::from(curr_row[i + 4 + c])
+                                        + f32::from(prev_row[i + c])
+                                        + f32::from(next_row[i + c]));
+                                out_row[i + c] = clamp_u8_ties_even_f32(v);
+                            }
                         }
+                        prev_row.copy_from_slice(curr_row);
+                        curr_row.copy_from_slice(next_row);
                     }
-                }
+                });
             }
         }
         5 => {
-            let level = f64::from(params.first().copied().unwrap_or(0.5)).min(1.0);
+            let level = params.first().copied().unwrap_or(0.5).min(1.0);
             if level > 0.0 {
                 let cutoff = level * 255.0;
-                for p in 0..pixel_count {
-                    let i = p * 4;
-                    let lum = LUMA_R * f64::from(rgba[i])
-                        + LUMA_G * f64::from(rgba[i + 1])
-                        + LUMA_B * f64::from(rgba[i + 2]);
+                for px in rgba[..rgba_len].chunks_exact_mut(4) {
+                    let lum = LUMA_R_F32 * f32::from(px[0])
+                        + LUMA_G_F32 * f32::from(px[1])
+                        + LUMA_B_F32 * f32::from(px[2]);
                     let v = if lum < cutoff { 0 } else { 255 };
-                    rgba[i] = v;
-                    rgba[i + 1] = v;
-                    rgba[i + 2] = v;
+                    px[0] = v;
+                    px[1] = v;
+                    px[2] = v;
                 }
             }
         }
@@ -334,17 +496,20 @@ pub fn apply_tonal_color_op_in_place(
             if params.len() < 6 {
                 return Err(DrawingCoreError::InvalidParameter { name: "params" });
             }
-            let (lr, lg, lb) = (f64::from(params[0]), f64::from(params[1]), f64::from(params[2]));
-            let (hr, hg, hb) = (f64::from(params[3]), f64::from(params[4]), f64::from(params[5]));
-            for p in 0..pixel_count {
-                let i = p * 4;
-                let t = (LUMA_R * f64::from(rgba[i])
-                    + LUMA_G * f64::from(rgba[i + 1])
-                    + LUMA_B * f64::from(rgba[i + 2]))
-                    / 255.0;
-                rgba[i] = clamp_u8_ties_even(lr + (hr - lr) * t);
-                rgba[i + 1] = clamp_u8_ties_even(lg + (hg - lg) * t);
-                rgba[i + 2] = clamp_u8_ties_even(lb + (hb - lb) * t);
+            let (lr, lg, lb) = (params[0], params[1], params[2]);
+            let (hr, hg, hb) = (params[3], params[4], params[5]);
+            let mut lut = [[0u8; 4]; 256];
+            for (idx, entry) in lut.iter_mut().enumerate() {
+                let t = (idx as f32) * (1.0 / 255.0);
+                entry[0] = clamp_u8_ties_even_f32(lr + (hr - lr) * t);
+                entry[1] = clamp_u8_ties_even_f32(lg + (hg - lg) * t);
+                entry[2] = clamp_u8_ties_even_f32(lb + (hb - lb) * t);
+            }
+            for px in rgba[..rgba_len].chunks_exact_mut(4) {
+                let d = lut[fast_luma_idx_u8(px[0], px[1], px[2])];
+                px[0] = d[0];
+                px[1] = d[1];
+                px[2] = d[2];
             }
         }
         _ => return Err(DrawingCoreError::InvalidParameter { name: "op_kind" }),

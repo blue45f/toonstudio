@@ -91,6 +91,7 @@ export const WASM64_PTR_PARAM_INDICES: Readonly<Record<string, readonly number[]
   wasm_smooth_polyline_around_anchor: [0, 5],
   wasm_smudge_stroke_rgba: [0, 3, 6],
   wasm_solve_ccd_spine_ik_3d: [0, 2, 5],
+  wasm_solve_crowd_avatars_batch_3d: [1, 2, 3, 4, 5, 7, 9, 11],
   wasm_solve_finger_fabrik_chain: [0, 1, 2, 4],
   wasm_solve_two_bone_ik_3d: [0, 2],
   wasm_stabilize_stroke_samples: [0, 4],
