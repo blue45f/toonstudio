@@ -3,13 +3,16 @@ import {
   Bot,
   Boxes,
   Bug,
+  Check,
   CloudCog,
   Code2,
+  Download,
   ExternalLink,
   FileCode2,
   FileText,
   Globe2,
   Layers3,
+  Link2,
   NotebookTabs,
   PlugZap,
   RefreshCw,
@@ -20,6 +23,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import {
   ENGINEERING_FIELD_CATEGORY_META,
@@ -30,6 +34,13 @@ import {
   type EngineeringFieldCategory,
   type EngineeringFieldNote,
 } from "./engineering-field-notes-content";
+import {
+  buildEngineeringFieldNotesCsv,
+  downloadEngineeringFieldNotesCsv,
+  parseFieldNotesCategoryParam,
+  parseFieldNotesQueryParam,
+  type FieldNotesCategoryFilter,
+} from "./engineering-field-notes-csv";
 import { fromArchiveIncident, fromFieldIncident } from "./engineering-incidents";
 import type { EngineeringEvidenceKind } from "./engineering-story-content";
 import { ENGINEERING_TROUBLESHOOTING_CASES as ARCHIVE_INCIDENTS } from "./engineering-story-deep-dive-content";
@@ -51,6 +62,7 @@ import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { cx } from "@/shared/lib/cx";
+import { useI18n } from "@/shared/lib/i18n";
 import {
   formatI18nTemplate,
   getActiveI18nLocale,
@@ -63,7 +75,7 @@ const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
 
 const BODY_ID = "engineering-field-notes-body";
 
-type CategoryFilter = "all" | EngineeringFieldCategory;
+type CategoryFilter = FieldNotesCategoryFilter;
 
 const CATEGORY_FILTERS: readonly { readonly id: CategoryFilter; readonly icon: typeof NotebookTabs; readonly ko: string; readonly en: string }[] = [
   { id: "all", icon: NotebookTabs, ko: "전체", en: "All" },
@@ -107,7 +119,6 @@ const PWA_PIPELINE = [
   { ko: "반복 실패 시 unregister·cache cleanup", en: "Unregister and clean caches after repeated failure" },
 ] as const;
 
-/** 두 장애 기록 묶음을 하나의 목록으로 합친다(원본 형식은 유지). */
 const INCIDENTS = [...FIELD_INCIDENTS.map(fromFieldIncident), ...ARCHIVE_INCIDENTS.map(fromArchiveIncident)];
 
 function ProcessRail({
@@ -251,9 +262,41 @@ function FieldNoteArticle({ note }: { readonly note: EngineeringFieldNote }) {
 
 export function EngineeringFieldNotesPage() {
   useBilingualI18nRevision();
+  const lang = useI18n((state) => state.lang);
+  const locale: "ko" | "en" = lang === "en" ? "en" : "ko";
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [filter, setFilter] = useState<CategoryFilter>(
+    () => parseFieldNotesCategoryParam(searchParams.get("category")),
+  );
+  const [query, setQuery] = useState(() => parseFieldNotesQueryParam(searchParams.get("q")));
+  const [copiedLink, setCopiedLink] = useState(false);
 
-  const [filter, setFilter] = useState<CategoryFilter>("all");
-  const [query, setQuery] = useState("");
+  const syncUrlParams = (nextCategory: CategoryFilter, nextQuery: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (nextCategory === "all") next.delete("category");
+    else next.set("category", nextCategory);
+    if (nextQuery.trim()) next.set("q", nextQuery.trim());
+    else next.delete("q");
+    setSearchParams(next, { replace: true });
+  };
+
+  const handleSelectCategory = (nextCategory: CategoryFilter) => {
+    setFilter(nextCategory);
+    syncUrlParams(nextCategory, query);
+  };
+
+  const handleQueryChange = (nextValue: string) => {
+    const cleaned = nextValue.slice(0, 80);
+    setQuery(cleaned);
+    syncUrlParams(filter, cleaned);
+  };
+
+  const handleResetFilters = () => {
+    setQuery("");
+    setFilter("all");
+    syncUrlParams("all", "");
+  };
+
   const normalizedQuery = query.trim().toLocaleLowerCase(getActiveI18nLocale());
   const notes = useMemo(() => {
     const candidates: readonly EngineeringFieldNote[] = filter === "all"
@@ -271,6 +314,30 @@ export function EngineeringFieldNotesPage() {
       ...note.technologies,
     ].join(" ").toLocaleLowerCase(getActiveI18nLocale()).includes(normalizedQuery));
   }, [filter, normalizedQuery]);
+
+  const handleCopyFieldNotesLink = async () => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams();
+    if (filter !== "all") params.set("category", filter);
+    if (query.trim()) params.set("q", query.trim());
+    const qs = params.toString();
+    const shareUrl = `${window.location.origin}${window.location.pathname}${qs ? `?${qs}` : ""}`;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        setCopiedLink(true);
+      }
+    } catch {
+      setCopiedLink(false);
+    }
+  };
+
+  const handleExportFieldNotesCsv = () => {
+    downloadEngineeringFieldNotesCsv(
+      `toonstudio-field-notes-${locale}.csv`,
+      buildEngineeringFieldNotesCsv(notes, locale),
+    );
+  };
 
   const inventoryCards = [
     { icon: Workflow, value: ENGINEERING_IMPLEMENTATION_INVENTORY.workerEntries, label: bi("전용 Worker 엔트리", "Dedicated worker entries") },
@@ -319,6 +386,28 @@ export function EngineeringFieldNotesPage() {
           "Worker·PWA, 무료 우선 AI·인프라, Blender·3D, Open API의 깊은 기술 노트와, 실제로 겪은 장애를 증상부터 재발 방지까지 기록했습니다.",
           "Deep notes on Workers and PWA, free-first AI and infrastructure, Blender and 3D and Open APIs, plus real incidents traced from symptom to prevention.",
         )}
+        aside={
+          <div className="flex flex-wrap gap-2 lg:flex-col">
+            <button
+              type="button"
+              data-testid="field-notes-copy-link"
+              onClick={() => void handleCopyFieldNotesLink()}
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line-strong bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
+            >
+              {copiedLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
+              {copiedLink ? bi("주소 복사됨", "Link copied") : bi("노트 필터 주소 복사", "Copy notes link")}
+            </button>
+            <button
+              type="button"
+              data-testid="field-notes-export-csv"
+              onClick={handleExportFieldNotesCsv}
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line-strong bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
+            >
+              <Download size={14} aria-hidden="true" />
+              {bi("심화 노트 CSV", "Export notes CSV")}
+            </button>
+          </div>
+        }
       />
 
       <EngineeringKeySummary
@@ -366,7 +455,7 @@ export function EngineeringFieldNotesPage() {
                     id="engineering-field-note-search"
                     type="search"
                     value={query}
-                    onChange={(event) => setQuery(event.currentTarget.value)}
+                    onChange={(event) => handleQueryChange(event.currentTarget.value)}
                     placeholder={bi("예: Worker, MediaPipe, Blender, OPFS", "e.g. Worker, MediaPipe, Blender, OPFS")}
                     className="min-h-11 w-full rounded-2xl border border-line bg-card py-2 pl-10 pr-4 text-sm text-fg outline-none transition-colors placeholder:text-fg-3 focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/40"
                   />
@@ -384,7 +473,7 @@ export function EngineeringFieldNotesPage() {
                       key={item.id}
                       type="button"
                       aria-pressed={active}
-                      onClick={() => setFilter(item.id)}
+                      onClick={() => handleSelectCategory(item.id)}
                       className={cx(
                         "inline-flex min-h-11 items-center gap-2 rounded-2xl border px-4 py-2 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
                         active ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg-2 hover:border-accent/40 hover:text-accent",
@@ -409,7 +498,7 @@ export function EngineeringFieldNotesPage() {
                 >
                   <button
                     type="button"
-                    onClick={() => { setQuery(""); setFilter("all"); }}
+                    onClick={handleResetFilters}
                     className="min-h-11 rounded-xl border border-line px-4 text-sm font-semibold text-fg-2 hover:border-accent/50 hover:text-accent"
                   >
                     {bi("검색·필터 초기화", "Reset search & filters")}

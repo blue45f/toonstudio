@@ -1,41 +1,9 @@
-import {
-  ArrowRight,
-  Copy,
-  Download,
-  Eye,
-  EyeOff,
-  Keyboard,
-  LayoutGrid,
-  MonitorUp,
-  Play,
-  Presentation,
-  Printer,
-  RotateCcw,
-  Undo2,
-  X,
-} from "lucide-react";
-import {
-  Suspense,
-  lazy,
-  useCallback,
-  useEffect,
-  useEffectEvent,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { ArrowRight, Copy, Download, Eye, EyeOff, Keyboard, LayoutGrid, MonitorUp, Play, Presentation, Printer, RotateCcw, Undo2, X } from "lucide-react";
+import { Suspense, lazy, useCallback, useEffect, useEffectEvent, useId, useMemo, useRef, useState } from "react";
 
 import { SlideNavigator, ToolbarButton } from "./EngineeringDeckControls";
 import { EngineeringDeckSlide } from "./EngineeringDeckSlide";
-import {
-  DeckClock,
-  DeckOverview,
-  DeckPresenterPanel,
-  DeckSectionStrip,
-  DeckShortcutList,
-  DeckTimerControls,
-} from "./EngineeringDeckPresenter";
+import { DeckClock, DeckOverview, DeckPresenterPanel, DeckSectionStrip, DeckShortcutList, DeckTimerControls } from "./EngineeringDeckPresenter";
 import { PresentationLayer, PresenterWindow } from "./EngineeringDeckStages";
 import { DeckSlideIndex, EmptyAtlasState, PrintDeck } from "./EngineeringDeckSubSections";
 import { WorkshopModules } from "./EngineeringDeckWorkshop";
@@ -45,6 +13,7 @@ import { EngineeringFreeAiTokenGuide } from "./EngineeringFreeAiTokenGuide";
 import { EngineeringSeminarResources } from "./EngineeringSeminarResources";
 import { EngineeringPageFrame, EngineeringPageIntro } from "./EngineeringStoryUi";
 import { architectureOutline } from "./engineering-architecture-data";
+import { downloadEngineeringDeckCsv } from "./engineering-deck-csv";
 import { buildOfflineEngineeringDeck, downloadOfflineEngineeringDeck } from "./engineering-deck-export";
 import {
   DECK_TRACK_META,
@@ -80,11 +49,7 @@ import "./engineering-deck.css";
 import { ServiceStoryJourney } from "@/shared/components/service-story-journey";
 import Link from "@/shared/navigation/router-link";
 import { cx } from "@/shared/lib/cx";
-import {
-  formatI18nTemplate,
-  translateBilingualValueForLocale,
-  useBilingualI18nRevision,
-} from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, translateBilingualValueForLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
 /** 주소를 위치로 바꿀 때 쓰는 트랙별 슬라이드 수·id(번역 없이 계산된다). 모듈 상수라 렌더마다 새로 만들지 않는다. */
@@ -271,6 +236,14 @@ export function EngineeringDeckPage() {
         value1: scope.slides.length,
       })
       : bi("오프라인 발표본을 만들었습니다. 영상과 외부 링크, 서비스 기능은 넣지 않습니다.", "Offline deck created. Videos, external links and service capabilities are not included."));
+  };
+
+  const downloadDeckCueSheetCsv = (): void => {
+    const filename = scope.section
+      ? `toonstudio-${position.track}-${scope.section.id}-cue-sheet.csv`
+      : `toonstudio-${position.track}-cue-sheet.csv`;
+    downloadEngineeringDeckCsv(scope.slides, position.track, locale, filename);
+    setNotice(bi("현재 트랙 슬라이드 큐시트 CSV를 내려받았습니다.", "Downloaded the current track slide cue-sheet CSV."));
   };
 
   const toggleOverview = useCallback(() => {
@@ -526,6 +499,10 @@ export function EngineeringDeckPage() {
             <button type="button" className={CONTROL_BUTTON} onClick={downloadOfflineDeck} disabled={empty}>
               <Download size={15} aria-hidden="true" />
               {bi("오프라인 발표본", "Offline deck")}
+            </button>
+            <button type="button" data-testid="engineering-deck-export-csv" className={CONTROL_BUTTON} onClick={downloadDeckCueSheetCsv} disabled={empty}>
+              <Download size={15} aria-hidden="true" />
+              {bi("큐시트 CSV", "Cue-sheet CSV")}
             </button>
           </div>
         </div>

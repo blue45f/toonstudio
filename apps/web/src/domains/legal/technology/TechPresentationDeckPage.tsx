@@ -1,21 +1,9 @@
-import {
-  ArrowLeft,
-  ArrowRight,
-  ArrowUpRight,
-  ChevronLeft,
-  ChevronRight,
-  FileText,
-  Film,
-  Maximize2,
-  Minimize2,
-  Pause,
-  Play,
-  Presentation,
-  Printer,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronLeft, ChevronRight, Copy, Download, FileText, Film, Maximize2, Minimize2, Pause, Play, Presentation, Printer } from "lucide-react";
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
+import { useLocation, useSearchParams } from "react-router-dom";
 
 import { TechSlideVisualDiagram } from "./TechSlideVisualDiagram";
+import { downloadTechPresentationDeckCsv, parseInitialPptSlideIndex } from "./tech-presentation-deck-csv";
 import {
   TECH_PRESENTATION_DECK_SLIDES,
   pickDeckText,
@@ -82,7 +70,6 @@ function SlideCardBody({
       data-slide-number={slide.slideNumber}
       className="tech-ppt-stage flex flex-col justify-between gap-4 rounded-3xl p-5 sm:p-7"
     >
-      {/* 슬라이드 상단 바 */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="tech-ppt-badge-current inline-flex items-center rounded-full px-3 py-1 text-xs font-extrabold tracking-wider">
@@ -100,7 +87,6 @@ function SlideCardBody({
         </span>
       </div>
 
-      {/* 슬라이드 본문: 좌측 인터랙티브 SVG 다이어그램 + 우측 요점·지표 */}
       <div className="grid flex-1 items-center gap-5 lg:grid-cols-[1.15fr_0.85fr]">
         <div className="grid gap-3">
           <TechSlideVisualDiagram
@@ -138,7 +124,6 @@ function SlideCardBody({
             </p>
           </div>
 
-          {/* 3개 실측·구분 지표 */}
           <ul
             aria-label={ko ? "슬라이드 핵심 지표" : "Slide key metrics"}
             className="grid gap-2 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3"
@@ -168,7 +153,6 @@ function SlideCardBody({
             ))}
           </ul>
 
-          {/* 3개 핵심 정리 */}
           <ul className="grid gap-2">
             {slide.takeaways.map((item) => (
               <li
@@ -186,12 +170,11 @@ function SlideCardBody({
             ))}
           </ul>
 
-          {/* 실제 서비스 라우트 바로가기 */}
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
             <Link
               href={slide.deepLink.href}
               data-testid={isPrint ? undefined : "tech-ppt-slide-deeplink"}
-              className="tech-ppt-primary-btn inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold transition-colors duration-150 enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none motion-reduce:transform-none"
+              className="tech-ppt-primary-btn inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold transition-colors duration-150 enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
             >
               <span>{pickDeckText(slide.deepLink.label, locale)}</span>
               <ArrowUpRight size={15} aria-hidden="true" />
@@ -201,7 +184,6 @@ function SlideCardBody({
         </div>
       </div>
 
-      {/* 하단 진행 바 */}
       <div className="grid gap-1.5 pt-1">
         <div className="tech-ppt-progress-track h-1.5 w-full overflow-hidden rounded-full">
           <div
@@ -219,15 +201,18 @@ export function TechPresentationDeckPage() {
   const locale: "ko" | "en" = lang === "en" ? "en" : "ko";
   const ko = locale === "ko";
   const reducedMotion = usePrefersReducedMotion();
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const totalSlides = TECH_PRESENTATION_DECK_SLIDES.length;
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const [currentIndex, setCurrentIndex] = useState(() => parseInitialPptSlideIndex(searchParams.get("slide"), totalSlides));
   const [autoAdvance, setAutoAdvance] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
   const [fallbackFullscreen, setFallbackFullscreen] = useState(false);
   const [nativeFullscreen, setNativeFullscreen] = useState(false);
   const [remotionMode, setRemotionMode] = useState(false);
   const [statusNotice, setStatusNotice] = useState("");
+  const [copiedSlide, setCopiedSlide] = useState(false);
 
   const stageWrapRef = useRef<HTMLDivElement>(null);
   const currentSlide = TECH_PRESENTATION_DECK_SLIDES[currentIndex] ?? TECH_PRESENTATION_DECK_SLIDES[0];
@@ -239,21 +224,45 @@ export function TechPresentationDeckPage() {
       : `${SlideCounterLabel(currentSlide.slideNumber, totalSlides)} · ${currentSlide.title.en} · ToonStudio PPT Deck`,
   );
 
+  const syncSlideParam = useCallback(
+    (nextIndex: number) => {
+      const next = new URLSearchParams(searchParams);
+      if (nextIndex <= 0) next.delete("slide");
+      else next.set("slide", String(nextIndex + 1));
+      setSearchParams(next, { replace: true });
+    },
+    [searchParams, setSearchParams],
+  );
+
   const goToSlide = useCallback(
     (nextIndex: number) => {
       const clamped = Math.max(0, Math.min(totalSlides - 1, nextIndex));
       setCurrentIndex(clamped);
+      syncSlideParam(clamped);
     },
-    [totalSlides],
+    [syncSlideParam, totalSlides],
   );
 
   const goPrevious = useCallback(() => {
-    setCurrentIndex((prev) => Math.max(0, prev - 1));
-  }, []);
+    setCurrentIndex((prev) => {
+      const clamped = Math.max(0, prev - 1);
+      syncSlideParam(clamped);
+      return clamped;
+    });
+  }, [syncSlideParam]);
 
   const goNext = useCallback(() => {
-    setCurrentIndex((prev) => Math.min(totalSlides - 1, prev + 1));
-  }, [totalSlides]);
+    setCurrentIndex((prev) => {
+      const clamped = Math.min(totalSlides - 1, prev + 1);
+      syncSlideParam(clamped);
+      return clamped;
+    });
+  }, [syncSlideParam, totalSlides]);
+
+  const copySlideLink = async () => {
+    await navigator.clipboard?.writeText(`${window.location.origin}${location.pathname}${location.search}`);
+    setCopiedSlide(true);
+  };
 
   const toggleAutoAdvance = useCallback(() => {
     setAutoAdvance((prev) => {
@@ -384,7 +393,6 @@ export function TechPresentationDeckPage() {
   return (
     <PageShell surfaceKind="explanation">
       <div className="tech-ppt-root grid gap-5 pb-12">
-        {/* 화면용 헤더 & 내비게이션 */}
         <header className="tech-ppt-screen-only flex flex-wrap items-end justify-between gap-4 rounded-3xl border border-line bg-panel/75 p-5 sm:p-6">
           <div className="grid gap-2">
             <div className="flex flex-wrap items-center gap-2">
@@ -426,7 +434,6 @@ export function TechPresentationDeckPage() {
           </div>
         </header>
 
-        {/* 메인 발표 스테이지 컨테이너 */}
         <div
           ref={stageWrapRef}
           data-tech-ppt-fullscreen={isFullscreen ? "true" : "false"}
@@ -435,7 +442,6 @@ export function TechPresentationDeckPage() {
             fallbackFullscreen && "tech-ppt-stage--fullscreen fixed inset-0 z-50 overflow-y-auto",
           )}
         >
-          {/* 발표자 상단 컨트롤 바 */}
           <div
             role="toolbar"
             aria-label={ko ? "PPT 발표 제어 도구" : "Presentation controls"}
@@ -447,7 +453,7 @@ export function TechPresentationDeckPage() {
                 onClick={goPrevious}
                 disabled={currentIndex === 0}
                 aria-label={ko ? "이전 슬라이드" : "Previous slide"}
-                className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-bold text-fg transition-colors duration-150 hover:border-accent disabled:cursor-not-allowed disabled:opacity-40 enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none motion-reduce:transform-none"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-bold text-fg transition-colors duration-150 hover:border-accent disabled:cursor-not-allowed disabled:opacity-40 enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
               >
                 <ChevronLeft size={16} aria-hidden="true" />
                 <span>{ko ? "이전" : "Prev"}</span>
@@ -458,7 +464,7 @@ export function TechPresentationDeckPage() {
                 onClick={goNext}
                 disabled={currentIndex === totalSlides - 1}
                 aria-label={ko ? "다음 슬라이드" : "Next slide"}
-                className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-bold text-fg transition-colors duration-150 hover:border-accent disabled:cursor-not-allowed disabled:opacity-40 enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none motion-reduce:transform-none"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-bold text-fg transition-colors duration-150 hover:border-accent disabled:cursor-not-allowed disabled:opacity-40 enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
               >
                 <span>{ko ? "다음" : "Next"}</span>
                 <ChevronRight size={16} aria-hidden="true" />
@@ -469,7 +475,7 @@ export function TechPresentationDeckPage() {
                 aria-pressed={autoAdvance}
                 onClick={toggleAutoAdvance}
                 className={cx(
-                  "inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-bold transition-colors duration-150 enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none motion-reduce:transform-none",
+                  "inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-bold transition-colors duration-150 enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none",
                   autoAdvance
                     ? "tech-ppt-primary-btn"
                     : "border-line bg-card text-fg hover:border-accent",
@@ -490,7 +496,7 @@ export function TechPresentationDeckPage() {
                 aria-pressed={remotionMode}
                 onClick={() => setRemotionMode((value) => !value)}
                 className={cx(
-                  "inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-bold transition-colors duration-150 enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none motion-reduce:transform-none",
+                  "inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-bold transition-colors duration-150 enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none",
                   remotionMode
                     ? "tech-ppt-primary-btn"
                     : "border-line bg-card text-fg hover:border-accent",
@@ -505,7 +511,7 @@ export function TechPresentationDeckPage() {
                 aria-pressed={notesOpen}
                 onClick={() => setNotesOpen((open) => !open)}
                 className={cx(
-                  "inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-bold transition-colors duration-150 enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none motion-reduce:transform-none",
+                  "inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-bold transition-colors duration-150 enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none",
                   notesOpen
                     ? "tech-ppt-primary-btn"
                     : "border-line bg-card text-fg hover:border-accent",
@@ -517,8 +523,28 @@ export function TechPresentationDeckPage() {
 
               <button
                 type="button"
+                data-testid="tech-ppt-copy-link"
+                onClick={() => void copySlideLink()}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg transition-colors duration-150 hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                {copiedSlide ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
+                <span>{copiedSlide ? (ko ? "슬라이드 복사됨" : "Slide copied") : (ko ? "슬라이드 링크" : "Slide link")}</span>
+              </button>
+
+              <button
+                type="button"
+                data-testid="tech-ppt-export-csv"
+                onClick={() => downloadTechPresentationDeckCsv(TECH_PRESENTATION_DECK_SLIDES, locale)}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg transition-colors duration-150 hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <Download size={15} aria-hidden="true" />
+                <span>{ko ? "덱 요약 CSV" : "Deck CSV"}</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={handlePrint}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg transition-colors duration-150 hover:border-accent enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none motion-reduce:transform-none"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg transition-colors duration-150 hover:border-accent enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
               >
                 <Printer size={15} aria-hidden="true" />
                 <span>{ko ? "인쇄 · PDF" : "Print · PDF"}</span>
@@ -528,7 +554,7 @@ export function TechPresentationDeckPage() {
                 type="button"
                 aria-pressed={isFullscreen}
                 onClick={toggleFullscreen}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg transition-colors duration-150 hover:border-accent enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none motion-reduce:transform-none"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg transition-colors duration-150 hover:border-accent enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
               >
                 {isFullscreen ? <Minimize2 size={15} aria-hidden="true" /> : <Maximize2 size={15} aria-hidden="true" />}
                 <span>{isFullscreen ? (ko ? "전체 화면 닫기" : "Exit fullscreen") : (ko ? "전체 화면" : "Fullscreen")}</span>
@@ -545,7 +571,6 @@ export function TechPresentationDeckPage() {
             </p>
           ) : null}
 
-          {/* 16:9 슬라이드 카드 또는 Remotion 1920x1080 플레이어 */}
           {remotionMode ? (
             <Suspense
               fallback={(
@@ -564,7 +589,6 @@ export function TechPresentationDeckPage() {
             <SlideCardBody slide={currentSlide} total={totalSlides} locale={locale} />
           )}
 
-          {/* 발표자 노트 드로어 */}
           {notesOpen ? (
             <section
               aria-label={ko ? "발표자 노트" : "Speaker notes"}
@@ -587,7 +611,6 @@ export function TechPresentationDeckPage() {
             </section>
           ) : null}
 
-          {/* 1~10 슬라이드 필름스트립 점프 바 */}
           <nav
             aria-label={ko ? "슬라이드 필름스트립 이동" : "Slide filmstrip navigation"}
             className="grid grid-cols-2 gap-2 sm:grid-cols-5 lg:grid-cols-10"
@@ -601,7 +624,7 @@ export function TechPresentationDeckPage() {
                   aria-current={active ? "step" : undefined}
                   onClick={() => goToSlide(idx)}
                   className={cx(
-                    "flex min-h-14 flex-col items-start justify-between rounded-xl border p-2.5 text-left transition-colors duration-150 enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none motion-reduce:transform-none",
+                    "flex min-h-14 flex-col items-start justify-between rounded-xl border p-2.5 text-left transition-colors duration-150 enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none",
                     active ? "tech-ppt-filmstrip-active" : "tech-ppt-filmstrip-idle",
                   )}
                 >
@@ -617,7 +640,6 @@ export function TechPresentationDeckPage() {
           </nav>
         </div>
 
-        {/* 인쇄·PDF 전용 전체 10슬라이드 덱 */}
         <div
           aria-hidden="true"
           data-tech-ppt-print-deck="true"

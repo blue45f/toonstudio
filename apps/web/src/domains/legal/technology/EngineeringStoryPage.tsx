@@ -1,17 +1,9 @@
-import {
-  CheckCircle2,
-  Code2,
-  ExternalLink,
-  FileCode2,
-  FileText,
-  GitBranch,
-  ListChecks,
-  TestTube2,
-  Workflow,
-} from "lucide-react";
+import { Check, CheckCircle2, Code2, Copy, Download, ExternalLink, FileCode2, FileText, GitBranch, ListChecks, TestTube2, Workflow } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useLocation, useSearchParams } from "react-router-dom";
 
 import { externalLinkForName } from "./engineering-external-links";
+import { downloadEngineeringStoryCsv } from "./engineering-story-csv";
 import { PUBLISHED_ENGINEERING_CHAPTERS } from "./engineering-story-published-content";
 import {
   ENGINEERING_STATUS_META,
@@ -32,9 +24,11 @@ import {
   EngineeringPageIntro,
   EngineeringStatusBadge,
 } from "./EngineeringStoryUi";
+import { useEngineeringLocale } from "./use-engineering-locale";
 
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
+import { cx } from "@/shared/lib/cx";
 import {
   formatI18nTemplate,
   translateBilingualValueForActiveLocale,
@@ -55,11 +49,15 @@ const EVIDENCE_ICONS: Record<EngineeringEvidenceKind, typeof Code2> = {
 
 const LEGEND_STATUSES: readonly EngineeringStatus[] = ["live", "configured", "experimental", "documented"];
 
+function parseStoryStatus(raw: string | null): "all" | EngineeringStatus {
+  if (!raw || raw === "all") return "all";
+  return (LEGEND_STATUSES as readonly string[]).includes(raw) ? (raw as EngineeringStatus) : "all";
+}
+
 const chapterById = new Map<string, EngineeringChapter>(
   PUBLISHED_ENGINEERING_CHAPTERS.map((chapter) => [chapter.id, chapter]),
 );
 
-/** 그룹 순서대로 정렬한 챕터와 읽기 번호(01~). */
 const STORY_SECTIONS = (() => {
   let position = 0;
   return ENGINEERING_STORY_GROUPS.map((group) => ({
@@ -82,10 +80,6 @@ interface AtlasCardRef {
   readonly name: string;
 }
 
-/**
- * 챕터 → 기술 도감 카드 역참조. 도감 데이터(수백 KB)를 이 페이지의 첫 화면 번들에 넣지 않으려고
- * 렌더 뒤에 동적으로 불러오며, 불러오기 전·실패 시에는 링크 줄만 생략된다.
- */
 function useAtlasCardsByChapter(): ReadonlyMap<string, readonly AtlasCardRef[]> | null {
   const [index, setIndex] = useState<ReadonlyMap<string, readonly AtlasCardRef[]> | null>(null);
   useEffect(() => {
@@ -161,7 +155,7 @@ function StoryChapter({
             <Link
               key={card.id}
               href={`/about/technology/atlas#${card.id}`}
-              className="rounded-full border border-accent/35 bg-accent-soft px-3 py-1 font-bold text-accent transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="inline-flex min-h-11 items-center rounded-full border border-accent/35 bg-accent-soft px-3 py-1 font-bold text-accent transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               {card.name}
             </Link>
@@ -236,13 +230,38 @@ function StoryChapter({
 
 export function EngineeringStoryPage() {
   useBilingualI18nRevision();
+  const locale = useEngineeringLocale();
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [statusFilter, setStatusFilter] = useState<"all" | EngineeringStatus>(() => parseStoryStatus(searchParams.get("status")));
+  const [copied, setCopied] = useState(false);
   const atlasByChapter = useAtlasCardsByChapter();
+
+  const updateStatus = (nextStatus: "all" | EngineeringStatus) => {
+    setStatusFilter(nextStatus);
+    const next = new URLSearchParams(searchParams);
+    if (nextStatus === "all") next.delete("status");
+    else next.set("status", nextStatus);
+    setSearchParams(next, { replace: true });
+  };
+
+  const copyFilterLink = async () => {
+    await navigator.clipboard?.writeText(`${window.location.origin}${location.pathname}${location.search}${location.hash}`);
+    setCopied(true);
+  };
+
+  const filteredSections = STORY_SECTIONS.map(({ group, chapters }) => ({
+    group,
+    chapters: statusFilter === "all" ? chapters : chapters.filter((item) => item.chapter.status === statusFilter),
+  })).filter((entry) => entry.chapters.length > 0);
+
+  const visibleChapters = filteredSections.flatMap((entry) => entry.chapters.map((item) => item.chapter));
 
   useDocumentTitle(
     bi("ToonStudio 제작 스토리 · 왜, 어떻게 만들었는지", "ToonStudio engineering story · Why and how it was built"),
   );
 
-  const tocGroups: readonly EngineeringTocGroup[] = STORY_SECTIONS.map(({ group, chapters }) => ({
+  const tocGroups: readonly EngineeringTocGroup[] = filteredSections.map(({ group, chapters }) => ({
     id: group.id,
     label: bi(group.title.ko, group.title.en),
     items: chapters.map(({ chapter, position }) => ({
@@ -265,6 +284,28 @@ export function EngineeringStoryPage() {
           "왜, 어떻게 만들었는지를 문제, 선택, 사용자 가치, 대가의 순서로 읽습니다. 펼치면 코드와 테스트 근거, 다른 프로젝트에 옮기는 순서가 나옵니다.",
           "Read why and how it was built in the order problem → decision → user value → trade-off. Expand a chapter for code and test evidence and a reuse sequence.",
         )}
+        aside={
+          <div className="flex flex-wrap gap-2 lg:justify-end">
+            <button
+              type="button"
+              data-testid="story-copy-link"
+              onClick={() => void copyFilterLink()}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              {copied ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
+              {copied ? bi("링크 복사됨", "Link copied") : bi("상태 링크 복사", "Copy status link")}
+            </button>
+            <button
+              type="button"
+              data-testid="story-export-csv"
+              onClick={() => downloadEngineeringStoryCsv(visibleChapters, locale)}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <Download size={15} aria-hidden="true" />
+              {bi("스토리 CSV", "Story CSV")}
+            </button>
+          </div>
+        }
       />
 
       <EngineeringKeySummary
@@ -291,9 +332,37 @@ export function EngineeringStoryPage() {
         )}
       />
 
+      <div className="mb-6 flex flex-wrap gap-2 print:hidden" role="group" aria-label={bi("챕터 상태 필터", "Chapter status filter")}>
+        <button
+          type="button"
+          aria-pressed={statusFilter === "all"}
+          onClick={() => updateStatus("all")}
+          className={cx(
+            "min-h-11 rounded-full border px-4 py-2 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+            statusFilter === "all" ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg-2 hover:border-accent/40 hover:text-fg",
+          )}
+        >
+          {bi("전체 상태", "All statuses")}
+        </button>
+        {LEGEND_STATUSES.map((status) => (
+          <button
+            key={status}
+            type="button"
+            aria-pressed={statusFilter === status}
+            onClick={() => updateStatus(statusFilter === status ? "all" : status)}
+            className={cx(
+              "min-h-11 rounded-full border px-4 py-2 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+              statusFilter === status ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg-2 hover:border-accent/40 hover:text-fg",
+            )}
+          >
+            {bi(ENGINEERING_STATUS_META[status].label.ko, ENGINEERING_STATUS_META[status].label.en)}
+          </button>
+        ))}
+      </div>
+
       <EngineeringLongformLayout groups={tocGroups} bodyId={BODY_ID} tocLabel={bi("기술 스토리 목차", "Engineering story table of contents")}>
         <div className="grid gap-12">
-          {STORY_SECTIONS.map(({ group, chapters }) => (
+          {filteredSections.map(({ group, chapters }) => (
             <section key={group.id} id={`story-group-${group.id}`} aria-labelledby={`story-group-${group.id}-title`} className="grid gap-4">
               <header className="flex flex-wrap items-end justify-between gap-2 border-b border-line/70 pb-3">
                 <h2 id={`story-group-${group.id}-title`} className="text-xl font-bold tracking-tight text-fg sm:text-2xl">

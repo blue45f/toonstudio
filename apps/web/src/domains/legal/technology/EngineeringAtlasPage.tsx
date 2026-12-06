@@ -1,9 +1,10 @@
-import { ArrowLeft, ArrowRight, Printer, Search } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Copy, Download, Printer, Search } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
 import { EngineeringAtlasCard } from "./EngineeringAtlasCard";
 import { EngineeringAtlasMaps } from "./EngineeringAtlasMaps";
+import { downloadEngineeringAtlasCsv } from "./engineering-atlas-csv";
 import { ENGINEERING_ATLAS_ENTRIES } from "./engineering-atlas-content";
 import { ENGINEERING_ATLAS_CATEGORIES } from "./engineering-atlas-types";
 import { ENGINEERING_MAPS } from "./engineering-map-content";
@@ -69,6 +70,7 @@ export function EngineeringAtlasPage() {
   const categoryId = useId();
   const statusId = useId();
   const [printing, setPrinting] = useState(false);
+  const [copied, setCopied] = useState(false);
   useAtlasPrint(setPrinting);
   const resultsHeading = useRef<HTMLHeadingElement>(null);
   const moveFocus = useRef(false);
@@ -96,12 +98,29 @@ export function EngineeringAtlasPage() {
   const setView = (next: AtlasView) => { if (next === view) return; moveFocus.current = true; update({ view: next }); };
   const changePage = (next: number) => { moveFocus.current = true; update({ page: next }); };
   const reset = () => update({ category: "all", status: "all", query: "", page: 1 }, true);
+  const copyLink = async () => {
+    const href = `${window.location.origin}${window.location.pathname}${window.location.search}${window.location.hash}`;
+    await navigator.clipboard?.writeText(href);
+    setCopied(true);
+  };
 
   return (
     <EngineeringPageFrame pageId="atlas" variant="catalog">
       <EngineeringPageIntro variant="catalog" eyebrow="TECH ATLAS" title={bi("기술 도감", "Technology atlas")}
         description={bi("필요한 기술을 찾아 서비스에서 쓰인 곳과 예제를 볼 수 있습니다.", "Find a technology, where it is used, and its examples.")}
-        aside={<button type="button" className={controlClass} onClick={() => window.print()}><Printer size={16} className="mr-2 inline" aria-hidden="true" />{bi("전체 인쇄", "Print all")}</button>} />
+        aside={
+          <div className="flex flex-wrap gap-2 lg:justify-end">
+            <button type="button" data-testid="atlas-copy-link" className={`${controlClass} inline-flex items-center gap-2`} onClick={() => void copyLink()}>
+              {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
+              {copied ? bi("링크 복사됨", "Link copied") : bi("검색 링크 복사", "Copy filter link")}
+            </button>
+            <button type="button" data-testid="atlas-export-csv" className={`${controlClass} inline-flex items-center gap-2`} onClick={() => downloadEngineeringAtlasCsv(visible, locale)}>
+              <Download size={16} aria-hidden="true" />
+              {bi("도감 CSV", "Atlas CSV")}
+            </button>
+            <button type="button" className={controlClass} onClick={() => window.print()}><Printer size={16} className="mr-2 inline" aria-hidden="true" />{bi("전체 인쇄", "Print all")}</button>
+          </div>
+        } />
 
       <nav aria-label={bi("도감에서 할 일", "Atlas purpose")} className="mb-4 flex gap-4 border-b border-line print:hidden">
         {(["cards", "maps"] as const).map((purpose) => (
@@ -165,24 +184,23 @@ export function EngineeringAtlasPage() {
         </section>
         <EngineeringDisclosure summary={bi("도감 읽는 법과 출처", "How to read the atlas and its sources")}>
           <EngineeringKeySummary
-        points={[
-          bi("기술 이름이 아니라 '어느 기능에서 어떻게 쓰였는가'로 정리했습니다. 카드의 '쓰인 곳'은 사용자가 보는 기능, 그 안에서 맡은 일, 근거 파일 순서로 적었습니다.", "Cards are organized by 'which feature uses it and how', not by technology name: user-facing feature, the job it does there, then evidence files."),
-          bi("샘플 코드는 핵심 아이디어만 남긴 교육용 예제이거나 실제 구현을 줄인 예제입니다. 구문 검증과 타입 검증 테스트를 통과한 것만 실었습니다.", "Sample code is a teaching sample or a simplified real implementation, and only samples that pass syntax and type verification are published."),
-          bi("발표 중 질문을 받으면 검색창에서 기술 이름을 찾고, '발표 보조'의 30초 설명과 예상 질문을 그대로 쓰면 됩니다.", "When a question comes up during the talk, search the technology name and reuse the 30-second pitch and anticipated questions."),
-        ]}
-        meta={(
-          <>
-            <EngineeringMetaChip>{formatI18nTemplate(String(bi("카드 {value0}장", "{value0} cards")), { value0: ENGINEERING_ATLAS_ENTRIES.length })}</EngineeringMetaChip>
-            {ENGINEERING_MAPS.length > 0 ? (
-              <EngineeringMetaChip>{formatI18nTemplate(String(bi("비교 지도 {value0}개", "{value0} maps")), { value0: ENGINEERING_MAPS.length })}</EngineeringMetaChip>
-            ) : null}
-            <EngineeringMetaChip>{formatI18nTemplate(String(bi("샘플 코드 {value0}개", "{value0} samples")), { value0: sampleCount })}</EngineeringMetaChip>
-            <EngineeringMetaChip>{formatI18nTemplate(String(bi("참고 링크 {value0}개", "{value0} references")), { value0: linkCount })}</EngineeringMetaChip>
-            <EngineeringMetaChip>{formatI18nTemplate(String(bi("연결 챕터 {value0}개", "{value0} linked chapters")), { value0: referencedChapters })}</EngineeringMetaChip>
-          </>
-        )}
-      />
-
+            points={[
+              bi("기술 이름이 아니라 '어느 기능에서 어떻게 쓰였는가'로 정리했습니다. 카드의 '쓰인 곳'은 사용자가 보는 기능, 그 안에서 맡은 일, 근거 파일 순서로 적었습니다.", "Cards are organized by 'which feature uses it and how', not by technology name: user-facing feature, the job it does there, then evidence files."),
+              bi("샘플 코드는 핵심 아이디어만 남긴 교육용 예제이거나 실제 구현을 줄인 예제입니다. 구문 검증과 타입 검증 테스트를 통과한 것만 실었습니다.", "Sample code is a teaching sample or a simplified real implementation, and only samples that pass syntax and type verification are published."),
+              bi("발표 중 질문을 받으면 검색창에서 기술 이름을 찾고, '발표 보조'의 30초 설명과 예상 질문을 그대로 쓰면 됩니다.", "When a question comes up during the talk, search the technology name and reuse the 30-second pitch and anticipated questions."),
+            ]}
+            meta={(
+              <>
+                <EngineeringMetaChip>{formatI18nTemplate(String(bi("카드 {value0}장", "{value0} cards")), { value0: ENGINEERING_ATLAS_ENTRIES.length })}</EngineeringMetaChip>
+                {ENGINEERING_MAPS.length > 0 ? (
+                  <EngineeringMetaChip>{formatI18nTemplate(String(bi("비교 지도 {value0}개", "{value0} maps")), { value0: ENGINEERING_MAPS.length })}</EngineeringMetaChip>
+                ) : null}
+                <EngineeringMetaChip>{formatI18nTemplate(String(bi("샘플 코드 {value0}개", "{value0} samples")), { value0: sampleCount })}</EngineeringMetaChip>
+                <EngineeringMetaChip>{formatI18nTemplate(String(bi("참고 링크 {value0}개", "{value0} references")), { value0: linkCount })}</EngineeringMetaChip>
+                <EngineeringMetaChip>{formatI18nTemplate(String(bi("연결 챕터 {value0}개", "{value0} linked chapters")), { value0: referencedChapters })}</EngineeringMetaChip>
+              </>
+            )}
+          />
         </EngineeringDisclosure>
       </div>
     </EngineeringPageFrame>

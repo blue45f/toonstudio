@@ -1,34 +1,16 @@
-import {
-  ArrowRight,
-  Bot,
-  Boxes,
-  Brush,
-  CheckCircle2,
-  Cuboid,
-  Database,
-  ExternalLink,
-  Film,
-  Gauge,
-  Globe2,
-  Layers3,
-  LibraryBig,
-  Presentation,
-  Share2,
-  ShieldCheck,
-  Sparkles,
-  UsersRound,
-  Workflow,
-  Wrench,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowRight, Bot, Boxes, Brush, Check, CheckCircle2, Copy, Cuboid, Database, Download, ExternalLink, Film, Gauge, Globe2, Layers3, LibraryBig, Presentation, Share2, ShieldCheck, Sparkles, UsersRound, Workflow, Wrench, type LucideIcon } from "lucide-react";
+import { useState } from "react";
+import { useLocation, useSearchParams } from "react-router-dom";
 
 import { externalLinkForName } from "./engineering-external-links";
+import { downloadEngineeringPlaybookCsv } from "./engineering-playbook-csv";
 import {
   ENGINEERING_AI_WORKBENCH,
   ENGINEERING_BENCHMARK_GROUPS,
   ENGINEERING_PLAYBOOK_DOSSIERS,
   ENGINEERING_PLAYBOOK_PRINCIPLES,
 } from "./engineering-playbook-content";
+import type { EngineeringStatus } from "./engineering-story-content";
 import {
   EngineeringDisclosure,
   EngineeringKeySummary,
@@ -41,9 +23,11 @@ import {
   EngineeringPageIntro,
   EngineeringStatusBadge,
 } from "./EngineeringStoryUi";
+import { useEngineeringLocale } from "./use-engineering-locale";
 
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
+import { cx } from "@/shared/lib/cx";
 import {
   formatI18nTemplate,
   translateBilingualValueForActiveLocale,
@@ -56,8 +40,18 @@ const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("EngineeringPlaybookPage", ko, en);
 
 const BODY_ID = "engineering-playbook-body";
+const PLAYBOOK_STATUS_FILTERS: readonly { readonly id: "all" | EngineeringStatus; readonly ko: string; readonly en: string }[] = [
+  { id: "all", ko: "전체", en: "All" },
+  { id: "live", ko: "운영", en: "Live" },
+  { id: "configured", ko: "설정 필요", en: "Setup required" },
+  { id: "experimental", ko: "실험", en: "Experimental" },
+];
 
-/** 이름 칩: 외부 링크 레지스트리에 공식 주소가 있으면 새 탭 링크로, 없으면 텍스트로 그린다. */
+function parsePlaybookStatus(raw: string | null): "all" | EngineeringStatus {
+  if (!raw) return "all";
+  return PLAYBOOK_STATUS_FILTERS.some((item) => item.id === raw) ? (raw as "all" | EngineeringStatus) : "all";
+}
+
 function NameChip({ name, className }: { readonly name: string; readonly className: string }) {
   const url = externalLinkForName(name);
   if (!url) return <li className={className}>{name}</li>;
@@ -90,7 +84,6 @@ const DOSSIER_ICONS: Record<string, LucideIcon> = {
   "quality-delivery-promotion": ShieldCheck,
 };
 
-/** 예전 플레이북에 있던 자료는 목적에 맞는 페이지로 옮겼다. 링크로만 이어준다. */
 const RELOCATED = [
   {
     href: "/about/technology/guides#blueprints",
@@ -143,6 +136,28 @@ function SectionHeading({ id, eyebrow, title, description }: { readonly id: stri
 
 export function EngineeringPlaybookPage() {
   useBilingualI18nRevision();
+  const locale = useEngineeringLocale();
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [statusFilter, setStatusFilter] = useState<"all" | EngineeringStatus>(() => parsePlaybookStatus(searchParams.get("status")));
+  const [copied, setCopied] = useState(false);
+
+  const updateStatus = (nextStatus: "all" | EngineeringStatus) => {
+    setStatusFilter(nextStatus);
+    const next = new URLSearchParams(searchParams);
+    if (nextStatus === "all") next.delete("status");
+    else next.set("status", nextStatus);
+    setSearchParams(next, { replace: true });
+  };
+
+  const copyFilterLink = async () => {
+    await navigator.clipboard?.writeText(`${window.location.origin}${location.pathname}${location.search}${location.hash}`);
+    setCopied(true);
+  };
+
+  const visibleDossiers = statusFilter === "all"
+    ? ENGINEERING_PLAYBOOK_DOSSIERS
+    : ENGINEERING_PLAYBOOK_DOSSIERS.filter((item) => item.status === statusFilter);
 
   useDocumentTitle(
     bi("ToonStudio 기술 플레이북 · 설계 원칙과 아키텍처 결정", "ToonStudio engineering playbook · Principles and architecture decisions"),
@@ -156,7 +171,7 @@ export function EngineeringPlaybookPage() {
     {
       id: "dossiers-group",
       label: bi("아키텍처 결정", "Architecture decisions"),
-      items: ENGINEERING_PLAYBOOK_DOSSIERS.map((dossier, index) => ({
+      items: visibleDossiers.map((dossier, index) => ({
         id: `dossier-${dossier.id}`,
         label: bi(dossier.title.ko, dossier.title.en),
         marker: String(index + 1).padStart(2, "0"),
@@ -183,6 +198,28 @@ export function EngineeringPlaybookPage() {
           "패키지 이름보다 먼저 고정한 원칙과, 그 원칙으로 내린 열 가지 아키텍처 결정을 같은 형식으로 정리했습니다. 기술이 바뀌어도 데이터 권위와 검증 순서는 유지됩니다.",
           "The principles fixed before any package choice, and ten architecture decisions made with them, in one consistent format. Data authority and verification order survive technology changes.",
         )}
+        aside={
+          <div className="flex flex-wrap gap-2 lg:justify-end">
+            <button
+              type="button"
+              data-testid="playbook-copy-link"
+              onClick={() => void copyFilterLink()}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              {copied ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
+              {copied ? bi("링크 복사됨", "Link copied") : bi("상태 링크 복사", "Copy status link")}
+            </button>
+            <button
+              type="button"
+              data-testid="playbook-export-csv"
+              onClick={() => downloadEngineeringPlaybookCsv(visibleDossiers, locale)}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <Download size={15} aria-hidden="true" />
+              {bi("플레이북 CSV", "Playbook CSV")}
+            </button>
+          </div>
+        }
       />
 
       <EngineeringKeySummary
@@ -236,15 +273,33 @@ export function EngineeringPlaybookPage() {
                 eyebrow="ARCHITECTURE DECISIONS"
                 title={bi("서비스를 만들며 내린 열 가지 아키텍처 결정", "Ten architecture decisions behind the service")}
               />
-              <Link
-                href="/about/technology/story"
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line-strong bg-card px-4 py-2.5 text-sm font-bold text-fg-2 transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                {bi("전체 기술 챕터", "All engineering chapters")}
-                <ArrowRight size={15} aria-hidden="true" />
-              </Link>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap gap-1.5" role="group" aria-label={bi("결정 상태 필터", "Decision status filter")}>
+                  {PLAYBOOK_STATUS_FILTERS.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      aria-pressed={statusFilter === item.id}
+                      onClick={() => updateStatus(item.id)}
+                      className={cx(
+                        "min-h-11 rounded-xl border px-3 py-2 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                        statusFilter === item.id ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg-2 hover:border-accent/40 hover:text-accent",
+                      )}
+                    >
+                      {bi(item.ko, item.en)}
+                    </button>
+                  ))}
+                </div>
+                <Link
+                  href="/about/technology/story"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line-strong bg-card px-4 py-2.5 text-sm font-bold text-fg-2 transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  {bi("전체 기술 챕터", "All engineering chapters")}
+                  <ArrowRight size={15} aria-hidden="true" />
+                </Link>
+              </div>
             </div>
-            {ENGINEERING_PLAYBOOK_DOSSIERS.map((dossier, index) => {
+            {visibleDossiers.map((dossier, index) => {
               const Icon = DOSSIER_ICONS[dossier.id] ?? Boxes;
               return (
                 <article
