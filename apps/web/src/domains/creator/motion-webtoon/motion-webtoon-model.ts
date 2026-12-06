@@ -113,6 +113,8 @@ export interface CutBgmCue {
   readonly sceneMood: MotionSceneMood;
   /** 이전 BGM에서 전환할 때 크로스페이드(초). */
   readonly crossfadeSeconds: number;
+  /** 대사·전환 브리지 구간에서의 BGM 덕킹 감쇠량(dB, 음수 — 예: -6). */
+  readonly duckingDb?: number;
 }
 
 /** 모션 웹툰 컷. */

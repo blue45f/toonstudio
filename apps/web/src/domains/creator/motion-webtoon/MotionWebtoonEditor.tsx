@@ -27,6 +27,7 @@ import { MotionWebtoonCaptionPanel } from "./MotionWebtoonCaptionPanel";
 import { MotionWebtoonEasingControl } from "./MotionWebtoonEasingControl";
 import { MotionWebtoonExportPanel } from "./MotionWebtoonExportPanel";
 import { MotionWebtoonPlayer } from "./MotionWebtoonPlayer";
+import { MotionWebtoonStudioSeedBanner } from "./MotionWebtoonStudioSeedBanner";
 import { resolveCutEasingPresetId } from "./motion-webtoon-keyframes";
 import {
   autoDirectEpisode,
@@ -166,7 +167,8 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
     update(consumed.episode);
     setSelectedCutId(consumed.episode.cuts[0]?.id ?? null);
     setStudioImportError(null);
-    setStudioImportNotice(`5-Lens 콘티 패킷(${consumed.lensIndexTag} · ${consumed.lensAngleKo}) ${consumed.episode.cuts.length}컷과 SRT 자막을 바로 불러왔어요.`);
+    const bridgeNote = consumed.transitionBridgeCount > 0 ? ` · 전환 브리지 ${consumed.transitionBridgeCount}건` : "";
+    setStudioImportNotice(`5-Lens 콘티 패킷(${consumed.lensIndexTag} · ${consumed.lensAngleKo}) ${consumed.episode.cuts.length}컷${bridgeNote}과 SRT 자막을 바로 불러왔어요.`);
   };
   const importStudioCuts = () => {
     let parsed: unknown;
@@ -401,41 +403,17 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
         </div>
       )}
 
-      {studioImportNotice && (
-        <p className="mw-ai-notice" role="status">{studioImportNotice}</p>
-      )}
-
-      {pendingMotionSeed ? (
-        <section role="status" aria-live="polite" data-testid="motion-webtoon-storyboard-seed-banner" className="mw-panel flex flex-wrap items-center justify-between gap-2 [word-break:keep-all]">
-          <p className="text-xs text-fg">
-            <strong>{pendingMotionSeed.sourceTitleKo}</strong> · {pendingMotionSeed.lensIndexTag} {pendingMotionSeed.lensAngleKo} ({pendingMotionSeed.episode.cuts.length}컷 · 총 {pendingMotionSeed.totalDurationSeconds}초 · SRT 자막 준비됨)
-          </p>
-          <button type="button" data-testid="motion-webtoon-import-5lens-seed-btn" className="mw-btn mw-btn-primary min-h-11" onClick={importPendingMotionSeed}>
-            스튜디오 5-Lens 콘티 패킷 바로 불러오기
-          </button>
-        </section>
-      ) : null}
-
-      <details className="mw-panel" aria-label="스튜디오 컷 가져오기">
-        <summary className="mw-panel-title">스튜디오 컷 가져오기</summary>
-        <p className="mw-panel-desc">
-          스튜디오 컷 목록을 JSON 배열([{`{"id, imageUrl, altKo, dialogues: [{text}]}`}] 형태)로
-          붙여넣으면 모션 회차로 변환해요. 이미지 주소가 없는 컷이 있으면 전체
-          가져오기가 중단돼요.
-        </p>
-        <label className="mw-field">
-          <span>회차 제목</span>
-          <input value={studioImportTitle} onChange={(event) => setStudioImportTitle(event.target.value)} placeholder="스튜디오에서 가져온 회차" />
-        </label>
-        <label className="mw-field">
-          <span>스튜디오 컷 JSON</span>
-          <textarea value={studioImportJson} onChange={(event) => setStudioImportJson(event.target.value)} placeholder='[{"imageUrl": "https://…", "altKo": "컷 1", "dialogues": [{"text": "대사"}]}]' rows={5} />
-        </label>
-        {studioImportError ? <p className="mw-field-error" role="alert">{studioImportError}</p> : null}
-        <button type="button" className="mw-btn mw-btn-primary" onClick={importStudioCuts} disabled={!studioImportJson.trim()}>
-          컷 가져오기
-        </button>
-      </details>
+      <MotionWebtoonStudioSeedBanner
+        pendingMotionSeed={pendingMotionSeed}
+        studioImportTitle={studioImportTitle}
+        studioImportJson={studioImportJson}
+        studioImportError={studioImportError}
+        studioImportNotice={studioImportNotice}
+        onChangeTitle={setStudioImportTitle}
+        onChangeJson={setStudioImportJson}
+        onImportPendingSeed={importPendingMotionSeed}
+        onImportStudioJson={importStudioCuts}
+      />
 
       <div className="mw-editor-grid">
         <div className="mw-editor-left">
@@ -519,6 +497,8 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
                         {t(`컷 ${index + 1}`, `Cut ${index + 1}`)}
                         {" · "}
                         {labelOf(MOTION_SCENE_MOOD_LABELS, cut.bgm.sceneMood)}
+                        {cut.bgm.duckingDb !== undefined ? ` (${cut.bgm.duckingDb}dB)` : ""}
+                        {cut.sfxCues && cut.sfxCues.length > 0 ? ` · SFX ${cut.sfxCues.length}` : ""}
                       </span>
                     </button>
                   </li>

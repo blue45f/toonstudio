@@ -110,4 +110,39 @@ describe("fresh-ideas-timeline-audio-bridge", () => {
       storage.mockRestore();
     }
   });
+
+  it("maps slant presets, gutter pacing (140/340px), and transition bridges into camera moves, CutTransition, BGM ducking, SFX cues, and synchronized SRT captions", () => {
+    const packet4 = createSamplePacket(4);
+    const built = buildMotionEpisodeFromStoryboardPacket(packet4, {
+      autoPanelSlantGutter: true,
+      autoGutterTransition: true,
+      slantPresetByCut: { 1: "action-slash", 2: "dutch-right" },
+      gutterTransitionByCut: { 1: "flash-white", 2: "flashback-mist", 4: "fade-black" },
+    });
+
+    expect(built.transitionBridgeCount).toBeGreaterThanOrEqual(3);
+    expect(built.sfxCueCount).toBeGreaterThanOrEqual(3);
+    expect(built.episode.cuts[0]?.direction.cameraMove).toBe("shake");
+    expect(built.episode.cuts[1]?.direction.cameraMove).toBe("pan-right");
+    // Cut 1 flash-white bridge -> Cut 2 enters with 'flash', -3dB ducking, and 'impact' SFX cue
+    expect(built.episode.cuts[1]?.transitionIn).toBe("flash");
+    expect(built.episode.cuts[1]?.bgm.duckingDb).toBe(-3);
+    expect(built.episode.cuts[1]?.sfxCues?.some((c) => c.kind === "impact")).toBe(true);
+    // Cut 2 flashback-mist bridge -> Cut 3 enters with 'blur' and -6dB ducking
+    expect(built.episode.cuts[2]?.transitionIn).toBe("blur");
+    expect(built.episode.cuts[2]?.bgm.duckingDb).toBe(-6);
+    // Final Cut 4 fade-black cliffhanger bridge -> -9dB ducking + tail 'dark' stinger
+    expect(built.episode.cuts[3]?.bgm.duckingDb).toBe(-9);
+    expect(built.episode.cuts[3]?.sfxCues?.some((c) => c.kind === "dark")).toBe(true);
+
+    const staged = stagePendingMotionTimelineSeed(packet4, "2026-12-06T07:45:00.000Z", {
+      autoPanelSlantGutter: true,
+      autoGutterTransition: true,
+      gutterTransitionByCut: { 1: "flash-white", 4: "fade-black" },
+    });
+    const celPlan = buildCelFrameBeatPlanFromMotionSeed(staged, 2000, 4);
+    expect(celPlan.recommendedFrameDurationsMs.reduce((a, b) => a + b, 0)).toBe(2000);
+    expect(celPlan.transitionCueSummaryKo).toContain("백색 플래시(-3dB·impact)");
+    expect(celPlan.transitionCueSummaryKo).toContain("암전 페이드(-9dB·dark)");
+  });
 });

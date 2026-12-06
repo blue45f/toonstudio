@@ -243,9 +243,18 @@ export function StudioStoryboardCanvasBalloonPreview({
           })),
         }
       : packet;
-    const staged = stagePendingMotionTimelineSeed(effectivePacket);
+    const staged = stagePendingMotionTimelineSeed(effectivePacket, undefined, {
+      slantPresetByCut,
+      autoPanelSlantGutter,
+      gutterTransitionByCut,
+      autoGutterTransition,
+    });
+    const bridgeSuffix =
+      staged.transitionBridgeCount > 0
+        ? ` · 전환 브리지 ${staged.transitionBridgeCount}건 · 효과음 큐 ${staged.sfxCueCount}건`
+        : "";
     setStageNoticeKo(
-      `모션웹툰·사운드트랙 타임라인 전송 예약 완료 (${staged.episode.cuts.length}컷 · 총 ${staged.totalDurationSeconds}초 · SRT 자막 포함)`,
+      `모션웹툰·사운드트랙 타임라인 전송 예약 완료 (${staged.episode.cuts.length}컷 · 총 ${staged.totalDurationSeconds}초${bridgeSuffix} · SRT 자막 포함)`,
     );
   };
 

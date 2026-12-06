@@ -23,22 +23,37 @@ afterEach(() => {
 });
 
 const sampleShare = {
+  kind: "ok" as const,
   workId: "work-1",
+  projectId: "proj-1",
+  artifactId: "art-1",
   workTitle: "=달빛 연대기",
   artifactTitle: "1화 통합본",
   permission: "comment" as const,
   watermark: true,
   snapshot: {
     id: "snap-1",
+    artifactId: "art-1",
     name: "편집부 1차 공유본",
     memo: "@리뷰용 스냅샷",
+    revisionId: "rev-1",
+    rootGraphHash: "abcdef1234567890",
+    revisionKind: "manuscript-save",
+    revisionMessage: "식자 반영",
+    createdBy: "creator-1",
     createdAt: "2026-12-01T09:00:00.000Z",
   },
   revision: {
     id: "rev-1",
+    artifactId: "art-1",
     kind: "manuscript-save",
+    parentIds: [],
     message: "식자 반영",
     rootGraphHash: "abcdef1234567890",
+    operationFirst: 1,
+    operationLast: 10,
+    createdBy: "creator-1",
+    deviceId: "device-1",
     createdAt: "2026-12-01T08:50:00.000Z",
   },
 };

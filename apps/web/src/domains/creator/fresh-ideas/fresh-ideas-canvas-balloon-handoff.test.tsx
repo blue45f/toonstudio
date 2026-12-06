@@ -547,10 +547,14 @@ describe("Fresh Ideas 720px Konva Balloon Double-Lobe, S-Curve Eye-Flow, Multi-T
     expect(stagedSeed?.jaTategaki).toBe(true);
     expect(stagedSeed?.cutCountOption).toBe(4);
 
-    // Stage Motion Webtoon & Soundtrack timeline seed
+    // Stage Motion Webtoon & Soundtrack timeline seed (including transition bridges & SFX cues)
+    fireEvent.click(screen.getByTestId("fresh-ideas-cut-1-transition-flash-white"));
     fireEvent.click(screen.getByTestId("fresh-ideas-stage-motion-timeline-btn"));
     const stagedMotion = peekPendingMotionTimelineSeed();
     expect(stagedMotion?.episode.cuts).toHaveLength(4);
+    expect(stagedMotion?.transitionBridgeCount).toBeGreaterThanOrEqual(2);
+    expect(stagedMotion?.episode.cuts[1]?.transitionIn).toBe("flash");
+    expect(stagedMotion?.episode.cuts[1]?.bgm.duckingDb).toBe(-3);
     expect(stagedMotion?.srtCaptionsKo).toContain("-->");
 
     cleanup();
