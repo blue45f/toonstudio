@@ -3,11 +3,14 @@ import {
   CheckCircle2,
   Contrast,
   Cpu,
+  Download,
   ExternalLink,
+  Link2,
   RefreshCw,
   ShieldCheck,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import { BenchmarkVisualMatrixSection } from "./BenchmarkVisualMatrixSection";
 import {
@@ -35,6 +38,12 @@ import {
   startSafeViewTransition,
 } from "./nextgen-web-platform-enhancer";
 import { BENCHMARK_PAGE_COPY } from "./showcase-ui-copy";
+import {
+  buildStudioBenchmarkMatrixCsv,
+  downloadStudioBenchmarkCsv,
+  parseStudioBenchmarkAxisParam,
+  parseStudioBenchmarkPersonaParam,
+} from "./studio-benchmark-csv";
 import { StudioBrushFilterMatrixSection } from "./StudioBrushFilterMatrixSection";
 import { StudioMarketUpdateBriefSection } from "./StudioMarketUpdateBriefSection";
 import { StudioNextGenInnovationsStrip } from "./StudioNextGenInnovationsStrip";
@@ -73,9 +82,15 @@ export function StudioCompetitorBenchmarkPage() {
   const lang = useI18n((state) => state.lang);
   const locale: "ko" | "en" = lang === "en" ? "en" : "ko";
   const copy = BENCHMARK_PAGE_COPY[locale];
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  const [selectedPersona, setSelectedPersona] = useState<BenchmarkPersonaId>("all");
-  const [selectedAxisId, setSelectedAxisId] = useState<BenchmarkAxisId>("install-device");
+  const [selectedPersona, setSelectedPersona] = useState<BenchmarkPersonaId>(
+    () => parseStudioBenchmarkPersonaParam(searchParams.get("persona")),
+  );
+  const [selectedAxisId, setSelectedAxisId] = useState<BenchmarkAxisId>(
+    () => parseStudioBenchmarkAxisParam(searchParams.get("axis")),
+  );
+  const [copiedMatrixLink, setCopiedMatrixLink] = useState(false);
   const [highContrast, setHighContrast] = useState<boolean>(
     () => readMotionAndContrastPreferences().forcedColors,
   );
@@ -86,6 +101,21 @@ export function StudioCompetitorBenchmarkPage() {
     installSpeculationRulesOnce();
   }, []);
 
+  const syncUrlParams = (personaId: BenchmarkPersonaId, axisId: BenchmarkAxisId) => {
+    const next = new URLSearchParams(searchParams);
+    if (personaId === "all") {
+      next.delete("persona");
+    } else {
+      next.set("persona", personaId);
+    }
+    if (axisId === "install-device") {
+      next.delete("axis");
+    } else {
+      next.set("axis", axisId);
+    }
+    setSearchParams(next, { replace: true });
+  };
+
   const activePersona = getBenchmarkPersona(selectedPersona);
   const visibleAxes = activePersona
     ? BENCHMARK_AXES.filter((axis) => activePersona.priorityAxes.includes(axis.id))
@@ -94,19 +124,47 @@ export function StudioCompetitorBenchmarkPage() {
     visibleAxes.find((axis) => axis.id === selectedAxisId) ?? visibleAxes[0] ?? BENCHMARK_AXES[0]!;
 
   const handleSelectPersona = (personaId: BenchmarkPersonaId) => {
+    const nextPersona = getBenchmarkPersona(personaId);
+    const nextAxisId =
+      nextPersona && nextPersona.priorityAxes.length > 0
+        ? nextPersona.priorityAxes[0]!
+        : selectedAxisId;
     startSafeViewTransition(() => {
       setSelectedPersona(personaId);
-      const nextPersona = getBenchmarkPersona(personaId);
       if (nextPersona && nextPersona.priorityAxes.length > 0) {
-        setSelectedAxisId(nextPersona.priorityAxes[0]!);
+        setSelectedAxisId(nextAxisId);
       }
     });
+    syncUrlParams(personaId, nextAxisId);
   };
 
   const handleSelectAxis = (axisId: BenchmarkAxisId) => {
     startSafeViewTransition(() => {
       setSelectedAxisId(axisId);
     });
+    syncUrlParams(selectedPersona, axisId);
+  };
+
+  const handleCopyMatrixLink = async () => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams();
+    if (selectedPersona !== "all") params.set("persona", selectedPersona);
+    if (activeAxis.id !== "install-device") params.set("axis", activeAxis.id);
+    const query = params.toString();
+    const shareUrl = `${window.location.origin}${window.location.pathname}${query ? `?${query}` : ""}`;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        setCopiedMatrixLink(true);
+      }
+    } catch {
+      setCopiedMatrixLink(false);
+    }
+  };
+
+  const handleExportCsv = () => {
+    const csv = buildStudioBenchmarkMatrixCsv(visibleAxes, BENCHMARK_TOOLS, locale);
+    downloadStudioBenchmarkCsv(`toonstudio-benchmark-matrix-${locale}.csv`, csv);
   };
 
   const handleRefreshProbe = () => {
@@ -120,6 +178,16 @@ export function StudioCompetitorBenchmarkPage() {
       : probe.readinessTier === "progressive"
         ? copy.probeTierProgressive
         : copy.probeTierBaseline;
+
+  const copyMatrixLinkLabel =
+    locale === "en"
+      ? copiedMatrixLink
+        ? "Link copied"
+        : "Copy matrix link"
+      : copiedMatrixLink
+        ? "주소 복사됨"
+        : "비교 주소 복사";
+  const exportCsvLabel = locale === "en" ? "Export 7x9 CSV" : "7종×9축 CSV";
 
   const toolTelemetryRows = BENCHMARK_TOOLS.map((tool) => {
     let strongCount = 0;
@@ -176,6 +244,26 @@ export function StudioCompetitorBenchmarkPage() {
                 >
                   <Contrast size={15} aria-hidden="true" />
                   {highContrast ? copy.highContrastOn : copy.highContrastOff}
+                </button>
+                <button
+                  type="button"
+                  data-testid="studio-benchmark-copy-link"
+                  onClick={() => {
+                    void handleCopyMatrixLink();
+                  }}
+                  className={buttonClass({ variant: "outline", size: "md", className: "min-h-11" })}
+                >
+                  <Link2 size={15} aria-hidden="true" />
+                  {copyMatrixLinkLabel}
+                </button>
+                <button
+                  type="button"
+                  data-testid="studio-benchmark-export-csv"
+                  onClick={handleExportCsv}
+                  className={buttonClass({ variant: "outline", size: "md", className: "min-h-11" })}
+                >
+                  <Download size={15} aria-hidden="true" />
+                  {exportCsvLabel}
                 </button>
               </div>
             </div>
