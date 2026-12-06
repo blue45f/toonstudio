@@ -1,8 +1,10 @@
-import { ArrowUpRight, BookOpen, Briefcase, CalendarDays, GraduationCap, Landmark, MonitorSmartphone, Search, SearchX } from "lucide-react";
+import { ArrowUpRight, BookOpen, Briefcase, CalendarDays, Check, FileSpreadsheet, GraduationCap, Landmark, Link2, MonitorSmartphone, Search, SearchX } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 
 import { CreatorEcosystemLayout } from "./CreatorEcosystemLayout";
+import { buildEducationDirectoryCsv, parseEducationKindParam } from "./education-directory-csv";
+import { copyText } from "@/shared/lib/copy-text";
 import { SectionArt } from "@/shared/components/section-art";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -100,8 +102,48 @@ const EDUCATION_ENTRIES: EducationEntry[] = [
 
 export function EducationHubPage() {
   const bt = useBilingual(SCOPE);
-  const [kind, setKind] = useState<EducationKind>("all");
-  const [query, setQuery] = useState("");
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [kind, setKind] = useState<EducationKind>(() => parseEducationKindParam(searchParams.get("kind")));
+  const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
+  const [copiedEduLink, setCopiedEduLink] = useState(false);
+
+  const syncEducationParams = (nextKind: EducationKind, nextQuery: string) => {
+    setKind(nextKind);
+    setQuery(nextQuery);
+    const next = new URLSearchParams(searchParams);
+    if (nextKind !== "all") next.set("kind", nextKind);
+    else next.delete("kind");
+    if (nextQuery.trim()) next.set("q", nextQuery);
+    else next.delete("q");
+    setSearchParams(next, { replace: true });
+  };
+
+  const handleCopyEduLink = async () => {
+    const next = new URLSearchParams();
+    if (kind !== "all") next.set("kind", kind);
+    if (query.trim()) next.set("q", query.trim());
+    const qs = next.toString();
+    const ok = await copyText(`${window.location.origin}${location.pathname}${qs ? `?${qs}` : ""}`);
+    if (ok) {
+      setCopiedEduLink(true);
+      window.setTimeout(() => setCopiedEduLink(false), 2000);
+    }
+  };
+
+  const handleExportEduCsv = () => {
+    const source = items.length > 0 ? items : EDUCATION_ENTRIES;
+    const csv = buildEducationDirectoryCsv(source);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `toonstudio-education-hub-${kind}.csv`;
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
 
   const kindLabel = (value: EducationKind) => bt(KIND_KO[value], KIND_EN[value]);
 
@@ -139,7 +181,7 @@ export function EducationHubPage() {
           <input
             type="search"
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => syncEducationParams(kind, event.target.value)}
             placeholder={bt("웹툰, 콘티, 취업, AI, 지역 등으로 검색", "Search by webtoon, storyboard, jobs, AI, region…")}
             className="min-h-11 w-full rounded-xl border border-line bg-canvas pl-10 pr-3 text-sm text-fg"
           />
@@ -150,7 +192,7 @@ export function EducationHubPage() {
               key={value}
               type="button"
               aria-pressed={kind === value}
-              onClick={() => setKind(value)}
+              onClick={() => syncEducationParams(value, query)}
               className={kind === value
                 ? "min-h-11 rounded-xl border border-accent bg-accent-soft px-4 text-sm font-bold text-accent"
                 : "min-h-11 rounded-xl border border-line px-4 text-sm font-semibold text-fg-2 hover:bg-raised"}
@@ -158,6 +200,24 @@ export function EducationHubPage() {
               {kindLabel(value)}
             </button>
           ))}
+          <button
+            type="button"
+            data-testid="education-copy-link"
+            onClick={() => { void handleCopyEduLink(); }}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-canvas px-3.5 text-xs font-semibold text-fg-2 hover:bg-raised"
+          >
+            {copiedEduLink ? <Check size={14} aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
+            {copiedEduLink ? bt("검색 주소 복사됨", "Filter link copied") : bt("검색 주소 복사", "Copy filter link")}
+          </button>
+          <button
+            type="button"
+            data-testid="education-export-csv"
+            onClick={handleExportEduCsv}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-canvas px-3.5 text-xs font-semibold text-fg-2 hover:bg-raised"
+          >
+            <FileSpreadsheet size={14} aria-hidden="true" />
+            {bt("교육기관 비교 CSV", "Export directory CSV")}
+          </button>
         </div>
       </section>
 
@@ -222,7 +282,7 @@ export function EducationHubPage() {
           </div>
           <button
             type="button"
-            onClick={() => { setKind("all"); setQuery(""); }}
+            onClick={() => syncEducationParams("all", "")}
             className="inline-flex min-h-11 items-center rounded-xl bg-accent px-5 text-sm font-bold text-on-accent"
           >
             {bt("검색 초기화", "Clear search")}
