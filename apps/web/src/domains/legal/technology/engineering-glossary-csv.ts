@@ -24,7 +24,7 @@ export function escapeEngineeringGlossaryCsvCell(raw: string): string {
 
 export function buildEngineeringGlossaryCsv(
   terms: readonly GlossaryExportTerm[],
-  locale: string,
+  locale: "ko" | "en",
 ): string {
   const header =
     locale === "en"
@@ -52,7 +52,7 @@ export function buildEngineeringGlossaryCsv(
 
 export function downloadEngineeringGlossaryCsv(
   terms: readonly GlossaryExportTerm[],
-  locale: string,
+  locale: "ko" | "en",
   filename = "toonstudio-engineering-glossary.csv",
 ): void {
   const csv = buildEngineeringGlossaryCsv(terms, locale);

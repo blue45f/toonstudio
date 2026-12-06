@@ -12,7 +12,7 @@ export function escapeEngineeringLibrariesCsvCell(raw: string): string {
 
 export function buildEngineeringLibrariesCsv(
   areas: readonly LibraryGuideArea[],
-  locale: string,
+  locale: "ko" | "en",
 ): string {
   const header =
     locale === "en"
@@ -41,7 +41,7 @@ export function buildEngineeringLibrariesCsv(
 
 export function downloadEngineeringLibrariesCsv(
   areas: readonly LibraryGuideArea[],
-  locale: string,
+  locale: "ko" | "en",
   filename = "toonstudio-engineering-libraries.csv",
 ): void {
   const csv = buildEngineeringLibrariesCsv(areas, locale);
