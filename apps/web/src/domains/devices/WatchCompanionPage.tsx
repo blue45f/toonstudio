@@ -3,13 +3,15 @@
  *
  * - Apple Watch / Wear OS / Galaxy Watch (180–260px 원형·라운드 스퀘어 OLED) 전용 손목 UX.
  * - > 320px 일반 브라우저에서는 베젤 프리뷰(라운드 스퀘어 / 원형 전환)와 로컬 동기화 메모 인박스를 함께 제공한다.
- * - AppShell이 전역 main 랜드마크를 단일 소유하므로 이 페이지는 div + section 구조로 구성한다.
+ * - AppShell이 전역 랜드마크를 단일 소유하므로 이 페이지는 div + section 구조로 구성한다.
  */
 
 import {
   CheckCircle2,
   Clock,
+  Download,
   Laptop,
+  Link2,
   Mic,
   NotebookPen,
   Palette,
@@ -28,6 +30,7 @@ import {
 import { useEffect, useId, useState, useSyncExternalStore, type FormEvent, type ReactElement } from "react";
 import { useInRouterContext } from "react-router-dom";
 
+import { copyText } from "@/shared/lib/copy-text";
 import {
   getCreatorContinuityServerSnapshot,
   getCreatorContinuitySnapshot,
@@ -36,6 +39,14 @@ import {
 import { translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 
+import {
+  buildWatchCompanionCsv,
+  downloadWatchCompanionCsv,
+  readWatchCompanionUrlState,
+  syncWatchCompanionUrlState,
+  type WatchBezelShape,
+  type WatchPanelId,
+} from "./watch-companion-csv";
 import {
   WATCH_NOTE_TAGS,
   WATCH_POMODORO_SECONDS,
@@ -55,9 +66,6 @@ import {
 } from "./watch-quick-notes-store";
 
 import "./watch-companion.css";
-
-type WatchPanelId = "quick-note" | "focus-timer" | "studio-status";
-type WatchBezelShape = "rounded-square" | "circular";
 
 interface SpeechRecognitionAlternativeLike {
   readonly transcript: string;
@@ -136,9 +144,12 @@ export function WatchCompanionPage(): ReactElement {
     getCreatorContinuitySnapshot,
     getCreatorContinuityServerSnapshot,
   );
-
-  const [bezelShape, setBezelShape] = useState<WatchBezelShape>("rounded-square");
-  const [activePanel, setActivePanel] = useState<WatchPanelId>("quick-note");
+  const initialUrlState = readWatchCompanionUrlState(
+    typeof window !== "undefined" ? window.location.search : "",
+  );
+  const [bezelShape, setBezelShape] = useState<WatchBezelShape>(initialUrlState.bezel);
+  const [activePanel, setActivePanel] = useState<WatchPanelId>(initialUrlState.panel);
+  const [copiedLink, setCopiedLink] = useState(false);
   const [cutProgress, setCutProgress] = useState<WatchCutProgress>(() => readWatchCutProgress());
   const [notes, setNotes] = useState<readonly WatchQuickNote[]>(() => readWatchQuickNotes());
   const [selectedTag, setSelectedTag] = useState<WatchNoteTag>("대사");
@@ -153,6 +164,29 @@ export function WatchCompanionPage(): ReactElement {
   const [remoteFeedback, setRemoteFeedback] = useState<string>("");
 
   const speechSupported = getSpeechRecognitionCtor() !== null;
+
+  const selectBezelShape = (nextBezel: WatchBezelShape): void => {
+    setBezelShape(nextBezel);
+    setCopiedLink(false);
+    syncWatchCompanionUrlState({ bezel: nextBezel, panel: activePanel });
+  };
+
+  const selectActivePanel = (nextPanel: WatchPanelId): void => {
+    setActivePanel(nextPanel);
+    setCopiedLink(false);
+    syncWatchCompanionUrlState({ bezel: bezelShape, panel: nextPanel });
+  };
+
+  const handleCopyWatchLink = async (): Promise<void> => {
+    const url = syncWatchCompanionUrlState({ bezel: bezelShape, panel: activePanel });
+    const ok = await copyText(url || window.location.href);
+    setCopiedLink(ok);
+  };
+
+  const handleExportWatchCsv = (): void => {
+    const csv = buildWatchCompanionCsv(notes, cutProgress, timerSeconds);
+    downloadWatchCompanionCsv("toonstudio-watch-companion-notes.csv", csv);
+  };
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -181,9 +215,7 @@ export function WatchCompanionPage(): ReactElement {
     return () => window.clearInterval(intervalId);
   }, [timerRunning]);
 
-  const cutRatio = cutProgress.targetCuts > 0
-    ? cutProgress.completedCuts / cutProgress.targetCuts
-    : 0;
+  const cutRatio = cutProgress.targetCuts > 0 ? cutProgress.completedCuts / cutProgress.targetCuts : 0;
   const timerRatio = timerSeconds / WATCH_POMODORO_SECONDS;
   const showingTimerRing = timerRunning || activePanel === "focus-timer";
   const ringRatio = showingTimerRing ? timerRatio : cutRatio;
@@ -192,12 +224,8 @@ export function WatchCompanionPage(): ReactElement {
   const latestRoute = continuity.recent[0]?.href ?? "/studio";
 
   const handleIncrementCut = (): void => {
-    const nextCompleted =
-      cutProgress.completedCuts >= cutProgress.targetCuts ? 0 : cutProgress.completedCuts + 1;
-    const saved = persistWatchCutProgress({
-      ...cutProgress,
-      completedCuts: nextCompleted,
-    });
+    const nextCompleted = cutProgress.completedCuts >= cutProgress.targetCuts ? 0 : cutProgress.completedCuts + 1;
+    const saved = persistWatchCutProgress({ ...cutProgress, completedCuts: nextCompleted });
     setCutProgress(saved);
   };
 
@@ -223,7 +251,7 @@ export function WatchCompanionPage(): ReactElement {
   };
 
   const handleToggleTimer = (): void => {
-    setActivePanel("focus-timer");
+    selectActivePanel("focus-timer");
     if (timerSeconds === 0) {
       setTimerSeconds(WATCH_POMODORO_SECONDS);
       setTimerCompleted(false);
@@ -251,9 +279,7 @@ export function WatchCompanionPage(): ReactElement {
       setDictating(true);
       recognition.onresult = (event) => {
         const transcript = event.results?.[0]?.[0]?.transcript?.trim() ?? "";
-        if (transcript) {
-          setDraftNote(transcript);
-        }
+        if (transcript) setDraftNote(transcript);
       };
       recognition.onerror = () => setDictating(false);
       recognition.onend = () => setDictating(false);
@@ -268,10 +294,7 @@ export function WatchCompanionPage(): ReactElement {
       <div className="watch-companion-layout">
         <section aria-labelledby={`${uid}-watch-title`}>
           <header className="watch-companion-preview-header watch-companion-preview-chrome">
-            <h1
-              id={`${uid}-watch-title`}
-              className="text-2xl font-bold tracking-tight text-fg sm:text-3xl [text-wrap:balance] [word-break:keep-all]"
-            >
+            <h1 id={`${uid}-watch-title`} className="text-2xl font-bold tracking-tight text-fg sm:text-3xl [text-wrap:balance] [word-break:keep-all]">
               {bi("스마트워치 연결", "Smartwatch")}
             </h1>
             <p className="text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
@@ -280,16 +303,12 @@ export function WatchCompanionPage(): ReactElement {
                 "Leave scene notes and run a 25-minute focus timer on Apple Watch, Wear OS or Galaxy Watch. On a watch, it fills the whole screen.",
               )}
             </p>
-            <div
-              className="watch-companion-bezel-controls"
-              role="group"
-              aria-label="워치 화면 모양 미리보기"
-            >
+            <div className="watch-companion-bezel-controls" role="group" aria-label="워치 화면 모양 미리보기">
               <button
                 type="button"
                 className="watch-companion-bezel-btn"
                 aria-pressed={bezelShape === "rounded-square"}
-                onClick={() => setBezelShape("rounded-square")}
+                onClick={() => selectBezelShape("rounded-square")}
               >
                 <Watch size={16} aria-hidden="true" />
                 <span>라운드 스퀘어</span>
@@ -298,7 +317,7 @@ export function WatchCompanionPage(): ReactElement {
                 type="button"
                 className="watch-companion-bezel-btn"
                 aria-pressed={bezelShape === "circular"}
-                onClick={() => setBezelShape("circular")}
+                onClick={() => selectBezelShape("circular")}
               >
                 <Clock size={16} aria-hidden="true" />
                 <span>원형 OLED</span>
@@ -311,11 +330,7 @@ export function WatchCompanionPage(): ReactElement {
           </header>
 
           <div className="watch-companion-bezel-wrap">
-            <div
-              className="watch-companion-bezel"
-              data-bezel-shape={bezelShape}
-              data-watch-surface="true"
-            >
+            <div className="watch-companion-bezel" data-bezel-shape={bezelShape} data-watch-surface="true">
               <span className="watch-companion-crown-nub" aria-hidden="true" />
               <div
                 className="watch-companion-screen"
@@ -324,11 +339,7 @@ export function WatchCompanionPage(): ReactElement {
               >
                 <div className="watch-companion-topbar">
                   <span className="inline-flex items-center gap-1.5">
-                    <span
-                      className="watch-companion-dot"
-                      data-offline={!isOnline ? "true" : "false"}
-                      aria-hidden="true"
-                    />
+                    <span className="watch-companion-dot" data-offline={!isOnline ? "true" : "false"} aria-hidden="true" />
                     <span>툰스튜디오</span>
                   </span>
                   <span aria-label="오늘 마감 컷 진행률">
@@ -336,31 +347,15 @@ export function WatchCompanionPage(): ReactElement {
                   </span>
                 </div>
 
-                {/* 단일 시선 원형 진행 링 */}
                 <div className="watch-companion-ring-wrap" data-watch-progress-ring="true">
-                  {timerRunning ? (
-                    <span
-                      className="watch-companion-pulse-halo"
-                      data-watch-pulse-ring="true"
-                      aria-hidden="true"
-                    />
-                  ) : null}
+                  {timerRunning ? <span className="watch-companion-pulse-halo" data-watch-pulse-ring="true" aria-hidden="true" /> : null}
                   <svg
                     className="watch-companion-ring-svg"
                     viewBox="0 0 120 120"
                     role="img"
-                    aria-label={
-                      showingTimerRing
-                        ? `집중 타이머 남은 시간 ${formatWatchTimer(timerSeconds)}`
-                        : `오늘 원고 컷 진행률 ${ringPercent}%`
-                    }
+                    aria-label={showingTimerRing ? `집중 타이머 남은 시간 ${formatWatchTimer(timerSeconds)}` : `오늘 원고 컷 진행률 ${ringPercent}%`}
                   >
-                    <circle
-                      className="watch-companion-ring-track"
-                      cx="60"
-                      cy="60"
-                      r={RING_RADIUS}
-                    />
+                    <circle className="watch-companion-ring-track" cx="60" cy="60" r={RING_RADIUS} />
                     <circle
                       className="watch-companion-ring-fill"
                       data-mode={showingTimerRing ? "timer" : "cuts"}
@@ -387,13 +382,12 @@ export function WatchCompanionPage(): ReactElement {
                   </div>
                 </div>
 
-                {/* 3대 장갑·손가락 친화 워치 액션 (>= 48x48px) */}
                 <div className="watch-companion-actions" role="group" aria-label="워치 빠른 작업">
                   <button
                     type="button"
                     className="watch-companion-action-btn"
                     aria-pressed={activePanel === "quick-note"}
-                    onClick={() => setActivePanel("quick-note")}
+                    onClick={() => selectActivePanel("quick-note")}
                   >
                     <span className="inline-flex items-center gap-2">
                       <NotebookPen size={18} aria-hidden="true" />
@@ -406,46 +400,32 @@ export function WatchCompanionPage(): ReactElement {
                     type="button"
                     className="watch-companion-action-btn"
                     aria-pressed={activePanel === "focus-timer"}
-                    onClick={() => setActivePanel("focus-timer")}
+                    onClick={() => selectActivePanel("focus-timer")}
                   >
                     <span className="inline-flex items-center gap-2">
                       <Clock size={18} aria-hidden="true" />
                       <span>마감·작업 타이머</span>
                     </span>
-                    <span className="watch-companion-action-meta">
-                      {timerRunning ? formatWatchTimer(timerSeconds) : "25:00"}
-                    </span>
+                    <span className="watch-companion-action-meta">{timerRunning ? formatWatchTimer(timerSeconds) : "25:00"}</span>
                   </button>
 
                   <button
                     type="button"
                     className="watch-companion-action-btn"
                     aria-pressed={activePanel === "studio-status"}
-                    onClick={() => setActivePanel("studio-status")}
+                    onClick={() => selectActivePanel("studio-status")}
                   >
                     <span className="inline-flex items-center gap-2">
                       <CheckCircle2 size={18} aria-hidden="true" />
                       <span>피드백·마감 현황</span>
                     </span>
-                    <span className="watch-companion-action-meta">
-                      {isOnline ? "안전" : "오프라인"}
-                    </span>
+                    <span className="watch-companion-action-meta">{isOnline ? "안전" : "오프라인"}</span>
                   </button>
                 </div>
 
-                {/* 액션 1: 빠른 장면 메모 */}
                 {activePanel === "quick-note" ? (
-                  <form
-                    className="watch-companion-panel"
-                    onSubmit={handleSubmitNoteForm}
-                    aria-label="빠른 장면 메모 입력"
-                  >
-                    <div
-                      className="watch-companion-tag-grid"
-                      data-watch-preserve-grid="true"
-                      role="group"
-                      aria-label="장면 태그 선택"
-                    >
+                  <form className="watch-companion-panel" onSubmit={handleSubmitNoteForm} aria-label="빠른 장면 메모 입력">
+                    <div className="watch-companion-tag-grid" data-watch-preserve-grid="true" role="group" aria-label="장면 태그 선택">
                       {WATCH_NOTE_TAGS.map((tag) => (
                         <button
                           key={tag}
@@ -459,9 +439,7 @@ export function WatchCompanionPage(): ReactElement {
                       ))}
                     </div>
 
-                    <label htmlFor={`${uid}-watch-note-input`} className="sr-only">
-                      짧은 장면 메모
-                    </label>
+                    <label htmlFor={`${uid}-watch-note-input`} className="sr-only">짧은 장면 메모</label>
                     <input
                       id={`${uid}-watch-note-input`}
                       type="text"
@@ -473,64 +451,35 @@ export function WatchCompanionPage(): ReactElement {
                     />
 
                     <div className="watch-companion-row" data-watch-preserve-grid="true">
-                      <button
-                        type="submit"
-                        data-primary="true"
-                        className="watch-companion-action-btn justify-center"
-                      >
+                      <button type="submit" data-primary="true" className="watch-companion-action-btn justify-center">
                         <span>메모 저장</span>
                       </button>
                       {speechSupported ? (
-                        <button
-                          type="button"
-                          className="watch-companion-action-btn justify-center"
-                          aria-pressed={dictating}
-                          onClick={handleStartDictation}
-                        >
+                        <button type="button" className="watch-companion-action-btn justify-center" aria-pressed={dictating} onClick={handleStartDictation}>
                           <Mic size={16} aria-hidden="true" />
                           <span>{dictating ? "듣는 중" : "음성"}</span>
                         </button>
                       ) : (
-                        <button
-                          type="button"
-                          className="watch-companion-action-btn justify-center"
-                          onClick={() => handleSaveQuickNote(selectedTag)}
-                        >
+                        <button type="button" className="watch-companion-action-btn justify-center" onClick={() => handleSaveQuickNote(selectedTag)}>
                           <span>1탭 기록</span>
                         </button>
                       )}
                     </div>
 
                     {noteStatus ? (
-                      <p className="watch-companion-status-note" role="status" aria-live="polite">
-                        {noteStatus}
-                      </p>
+                      <p className="watch-companion-status-note" role="status" aria-live="polite">{noteStatus}</p>
                     ) : null}
                   </form>
                 ) : null}
 
-                {/* 액션 2: 25분 포모도로 컷 집중 타이머 */}
                 {activePanel === "focus-timer" ? (
                   <div className="watch-companion-panel" aria-label="25분 포모도로 컷 집중 타이머">
                     <div className="watch-companion-row" data-watch-preserve-grid="true">
-                      <button
-                        type="button"
-                        data-primary="true"
-                        className="watch-companion-action-btn justify-center"
-                        onClick={handleToggleTimer}
-                      >
-                        {timerRunning ? (
-                          <Pause size={16} aria-hidden="true" />
-                        ) : (
-                          <Play size={16} aria-hidden="true" />
-                        )}
+                      <button type="button" data-primary="true" className="watch-companion-action-btn justify-center" onClick={handleToggleTimer}>
+                        {timerRunning ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
                         <span>{timerRunning ? "일시정지" : "집중 시작"}</span>
                       </button>
-                      <button
-                        type="button"
-                        className="watch-companion-action-btn justify-center"
-                        onClick={handleResetTimer}
-                      >
+                      <button type="button" className="watch-companion-action-btn justify-center" onClick={handleResetTimer}>
                         <RotateCcw size={16} aria-hidden="true" />
                         <span>초기화</span>
                       </button>
@@ -545,60 +494,35 @@ export function WatchCompanionPage(): ReactElement {
                   </div>
                 ) : null}
 
-                {/* 액션 3: 피드백·마감 현황 한눈에 보기 */}
                 {activePanel === "studio-status" ? (
                   <div className="watch-companion-panel" aria-label="원고 마감 및 기기 이어하기 현황">
                     <p className="watch-companion-status-note">
                       <span className="inline-flex items-center gap-1 font-semibold">
-                        {isOnline ? (
-                          <Wifi size={14} aria-hidden="true" />
-                        ) : (
-                          <WifiOff size={14} aria-hidden="true" />
-                        )}
+                        {isOnline ? <Wifi size={14} aria-hidden="true" /> : <WifiOff size={14} aria-hidden="true" />}
                         <span>{isOnline ? "로컬 보관 안전 · 동기화 준비" : "오프라인 로컬 안전 모드"}</span>
                       </span>
                     </p>
-                    <p className="watch-companion-status-note">
-                      마감: {cutProgress.deadlineLabel} · 저장 메모 {notes.length}건
-                    </p>
-                    <button
-                      type="button"
-                      className="watch-companion-action-btn justify-center"
-                      onClick={handleIncrementCut}
-                    >
+                    <p className="watch-companion-status-note">마감: {cutProgress.deadlineLabel} · 저장 메모 {notes.length}건</p>
+                    <button type="button" className="watch-companion-action-btn justify-center" onClick={handleIncrementCut}>
                       <Plus size={16} aria-hidden="true" />
                       <span>완료 컷 +1 ({cutProgress.completedCuts}/{cutProgress.targetCuts})</span>
                     </button>
                     <div className="watch-companion-row" data-watch-preserve-grid="true" role="group" aria-label="스튜디오 손목 원격 제어">
-                      <button
-                        type="button"
-                        className="watch-companion-action-btn justify-center"
-                        onClick={() => handleSendRemoteAction("undo")}
-                      >
+                      <button type="button" className="watch-companion-action-btn justify-center" onClick={() => handleSendRemoteAction("undo")}>
                         <Undo2 size={16} aria-hidden="true" />
                         <span>되돌리기</span>
                       </button>
-                      <button
-                        type="button"
-                        className="watch-companion-action-btn justify-center"
-                        onClick={() => handleSendRemoteAction("save")}
-                      >
+                      <button type="button" className="watch-companion-action-btn justify-center" onClick={() => handleSendRemoteAction("save")}>
                         <Save size={16} aria-hidden="true" />
                         <span>저장</span>
                       </button>
                     </div>
-                    <button
-                      type="button"
-                      className="watch-companion-action-btn justify-center"
-                      onClick={() => handleSendRemoteAction("quick-palette")}
-                    >
+                    <button type="button" className="watch-companion-action-btn justify-center" onClick={() => handleSendRemoteAction("quick-palette")}>
                       <Palette size={16} aria-hidden="true" />
                       <span>대표 잉크 팔레트 호출</span>
                     </button>
                     {remoteFeedback ? (
-                      <p className="watch-companion-status-note" role="status" aria-live="polite">
-                        {remoteFeedback}
-                      </p>
+                      <p className="watch-companion-status-note" role="status" aria-live="polite">{remoteFeedback}</p>
                     ) : null}
                     <SafeAppLink href={latestRoute} className="watch-companion-pill-link">
                       <Laptop size={14} aria-hidden="true" />
@@ -611,17 +535,10 @@ export function WatchCompanionPage(): ReactElement {
           </div>
         </section>
 
-        {/* 데스크톱·모바일 브라우저 프리뷰용 실시간 동기화 메모 인박스 (<= 280px 워치에서는 자동 숨김) */}
-        <aside
-          aria-labelledby={`${uid}-inbox-title`}
-          className="watch-companion-inbox-card"
-        >
+        <aside aria-labelledby={`${uid}-inbox-title`} className="watch-companion-inbox-card">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2
-                id={`${uid}-inbox-title`}
-                className="text-lg font-bold text-fg [word-break:keep-all]"
-              >
+              <h2 id={`${uid}-inbox-title`} className="text-lg font-bold text-fg [word-break:keep-all]">
                 워치에서 보낸 빠른 장면 메모
               </h2>
             </div>
@@ -637,6 +554,25 @@ export function WatchCompanionPage(): ReactElement {
             )}
           </p>
 
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void handleCopyWatchLink()}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 py-2 text-xs font-semibold text-fg transition-[border-color,background-color] duration-150 hover:border-line-strong hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              <Link2 size={14} aria-hidden="true" />
+              <span>{copiedLink ? bi("워치 뷰 링크 복사됨", "Copied link") : bi("워치 뷰 링크 복사", "Copy watch link")}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleExportWatchCsv}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 py-2 text-xs font-semibold text-fg transition-[border-color,background-color] duration-150 hover:border-line-strong hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              <Download size={14} aria-hidden="true" />
+              <span>{bi("장면 메모·진행률 CSV", "Export watch notes CSV")}</span>
+            </button>
+          </div>
+
           {notes.length === 0 ? (
             <div className="rounded-xl bg-raised/65 p-4 text-xs text-fg-2 [word-break:keep-all]">
               아직 기록된 워치 메모가 없습니다. 워치 화면에서 태그를 고르고 &ldquo;메모 저장&rdquo;을 눌러 보세요.
@@ -649,9 +585,7 @@ export function WatchCompanionPage(): ReactElement {
                     <span className="inline-flex rounded-md border border-accent/30 bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent">
                       {note.tag}
                     </span>
-                    <p className="text-sm font-medium text-fg [word-break:keep-all]">
-                      {note.text}
-                    </p>
+                    <p className="text-sm font-medium text-fg [word-break:keep-all]">{note.text}</p>
                   </div>
                   <button
                     type="button"
