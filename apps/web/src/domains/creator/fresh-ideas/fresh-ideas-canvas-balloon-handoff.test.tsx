@@ -66,18 +66,17 @@ describe("Fresh Ideas 720px Konva Balloon Double-Lobe, S-Curve Eye-Flow, Multi-T
       sourceLabelKo: "콘티",
     };
     stagePendingStudioScriptSeed({ ...base, packetId: "previous" });
-    const limitedStorage = {
-      get length() { return window.sessionStorage.length; },
-      getItem: (key: string) => window.sessionStorage.getItem(key),
-      key: (index: number) => window.sessionStorage.key(index),
-      removeItem: (key: string) => window.sessionStorage.removeItem(key),
-      clear: () => window.sessionStorage.clear(),
-      setItem() { throw new Error("QuotaExceeded"); },
-    } satisfies Storage;
-    stagePendingStudioScriptSeed({ ...base, packetId: "replacement" }, limitedStorage);
+    const failedWrite = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("QuotaExceeded");
+    });
+    try {
+      stagePendingStudioScriptSeed({ ...base, packetId: "replacement" });
+    } finally {
+      failedWrite.mockRestore();
+    }
 
-    expect(consumePendingStudioScriptSeedForWork("queued-work", limitedStorage)?.packetId).toBe("replacement");
-    expect(consumePendingStudioScriptSeedForWork("queued-work", limitedStorage)).toBeNull();
+    expect(consumePendingStudioScriptSeedForWork("queued-work")?.packetId).toBe("replacement");
+    expect(consumePendingStudioScriptSeedForWork("queued-work")).toBeNull();
   });
 
   it("keeps queued handoffs for separate works until each is applied", () => {
@@ -85,6 +84,8 @@ describe("Fresh Ideas 720px Konva Balloon Double-Lobe, S-Curve Eye-Flow, Multi-T
     stagePendingStudioScriptSeed({ ...base, targetWorkId: "work-in-progress-a", packetId: "a", sourceLabelKo: "첫 콘티" });
     stagePendingStudioScriptSeed({ ...base, targetWorkId: "work-in-progress-b", packetId: "b", sourceLabelKo: "두 번째 콘티" });
 
+    expect(window.sessionStorage.getItem("toonstudio:pending-script-seed:scope:work:work-in-progress-a")).not.toBeNull();
+    expect(window.localStorage.getItem("toonstudio:pending-script-seed:scope:work:work-in-progress-a")).toBeNull();
     expect(consumePendingStudioScriptSeedForWork("work-in-progress-a")?.packetId).toBe("a");
     expect(consumePendingStudioScriptSeedForWork("work-in-progress-b")?.packetId).toBe("b");
   });
@@ -442,17 +443,21 @@ describe("Fresh Ideas 720px Konva Balloon Double-Lobe, S-Curve Eye-Flow, Multi-T
       length: 0,
     } satisfies Storage;
 
-    stagePendingStudioScriptSeed(
-      {
+    const failedWrite = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("QuotaExceeded");
+    });
+    try {
+      stagePendingStudioScriptSeed({
         publicTemplate: true,
         packetId: "pkt-fallback",
         sourceLabelKo: "메모리 폴백 콘티",
         scriptText: "[컷 1]\n민수: 폴백 대사 정상 유지",
         cutCount: 1,
         dialogueCount: 1,
-      },
-      throwingStorage,
-    );
+      });
+    } finally {
+      failedWrite.mockRestore();
+    }
 
     expect(peekPendingStudioScriptSeed(throwingStorage)?.packetId).toBe("pkt-fallback");
 

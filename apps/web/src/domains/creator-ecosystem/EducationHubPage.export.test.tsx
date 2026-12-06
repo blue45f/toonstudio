@@ -83,4 +83,16 @@ describe("EducationHubPage deep-link filter sync and directory CSV export", () =
     fireEvent.click(exportBtn);
     expect(createObjectURL).toHaveBeenCalledTimes(1);
   });
+  it("does not export the whole directory when the visible search is empty", () => {
+    const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:edu-csv");
+    render(
+      <MemoryRouter initialEntries={["/ecosystem/education?q=no-such-school"]}>
+        <EducationHubPage />
+      </MemoryRouter>,
+    );
+    const exportButton = screen.getByTestId<HTMLButtonElement>("education-export-csv");
+    expect(exportButton.disabled).toBe(true);
+    fireEvent.click(exportButton);
+    expect(createObjectURL).not.toHaveBeenCalled();
+  });
 });
