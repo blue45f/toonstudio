@@ -124,8 +124,8 @@ const EXTERNAL_WEBAPP_CORE_ADOPTION_GUIDES: readonly ExternalAdoptionBlueprint[]
       },
     ],
     failureDrill: bi(
-      "실패 훈련: 베이크 워커 타임아웃 시 live 벡터 슬라이스 드롭 없이 동기 Canvas2D 안전 커밋으로 자동 회귀",
-      "Failure drill: Fall back to synchronous chunked Canvas2D commit if tile worker stalls, never dropping strokes.",
+      "실패 훈련: 베이크 브리지 타일 플러시 지연·예산 초과 시 live 벡터 슬라이스 드롭 없이 동기 Canvas2D 안전 커밋으로 자동 회귀",
+      "Failure drill: Fall back to synchronous chunked Canvas2D commit if tile baking budget exceeds limit, never dropping strokes.",
     ),
     codeTitle: bi("256×256 점진 타일 승격 루프", "256×256 Progressive Tile Promotion Loop"),
     snippet: ADOPTION_SNIPPET_TILE_BAKER,

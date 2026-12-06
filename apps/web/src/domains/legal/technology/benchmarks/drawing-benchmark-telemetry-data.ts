@@ -52,26 +52,26 @@ export const TELEMETRY_CHART_PIGMENTS = {
 } as const;
 
 export const CUMULATIVE_STROKE_STAGES: readonly CumulativeStrokeStageDatum[] = [
-  { strokes: 50, p50Ms: 0.315, p95Ms: 2.521, p95BandMaxMs: 2.522, bakedStrokes: 0, bakerMiB: 0, wasmLinearMiB: 1.06 },
-  { strokes: 250, p50Ms: 0.237, p95Ms: 0.605, p95BandMaxMs: 0.605, bakedStrokes: 60, bakerMiB: 7.76, wasmLinearMiB: 1.06 },
-  { strokes: 500, p50Ms: 0.157, p95Ms: 0.467, p95BandMaxMs: 0.467, bakedStrokes: 143, bakerMiB: 7.79, wasmLinearMiB: 1.06 },
-  { strokes: 1000, p50Ms: 0.180, p95Ms: 0.350, p95BandMaxMs: 0.680, bakedStrokes: 310, bakerMiB: 7.81, wasmLinearMiB: 1.06 },
+  { strokes: 50, p50Ms: 0.315, p95Ms: 2.521, p95BandMaxMs: 2.522, bakedStrokes: 0, bakerMiB: 0, wasmLinearMiB: 4.46 },
+  { strokes: 250, p50Ms: 0.237, p95Ms: 0.605, p95BandMaxMs: 0.605, bakedStrokes: 60, bakerMiB: 7.76, wasmLinearMiB: 4.46 },
+  { strokes: 500, p50Ms: 0.157, p95Ms: 0.467, p95BandMaxMs: 0.467, bakedStrokes: 143, bakerMiB: 7.79, wasmLinearMiB: 4.46 },
+  { strokes: 1000, p50Ms: 0.181, p95Ms: 0.595, p95BandMaxMs: 0.595, bakedStrokes: 310, bakerMiB: 7.81, wasmLinearMiB: 4.46 },
 ];
 
 export const WASM64_FILTER_SPEEDUPS: readonly WasmFilterSpeedDatum[] = [
   {
     id: "cb-1024",
-    label: bi("ColorBalance 1024px", "ColorBalance 1024px"),
-    beforeWasmMs: 19.37,
-    afterWasmMs: 8.10,
+    label: bi("ColorBalance NoLum 1024px", "ColorBalance NoLum 1024px"),
+    beforeWasmMs: 20.99,
+    afterWasmMs: 4.36,
     jsBaselineMs: 11.90,
     linearMemLabel: "60.2→32.96 MiB",
   },
   {
     id: "clarity-1024",
     label: bi("Clarity+Dehaze 1024px", "Clarity+Dehaze 1024px"),
-    beforeWasmMs: 98.75,
-    afterWasmMs: 18.82,
+    beforeWasmMs: 119.30,
+    afterWasmMs: 18.43,
     jsBaselineMs: 57.17,
     linearMemLabel: "60.2→32.96 MiB",
   },
@@ -96,7 +96,7 @@ export const WASM64_FILTER_SPEEDUPS: readonly WasmFilterSpeedDatum[] = [
 export const PIPELINE_READINESS_METRICS: readonly PipelineReadinessDatum[] = [
   {
     id: "brush-dedupe-194",
-    label: bi("194종 브러시 정합 (16→3 클러스터)", "194-Brush Dedupe (16→3 clusters)"),
+    label: bi("감사 세트 194종 브러시 정합 (전체 404종)", "194 Audited Brushes (404 Catalog Total)"),
     summary: bi("이름·질감·64×32 지문 100% 일치, 중복 쌍 46→5", "100% name-to-64×32 fingerprint parity; duplicate pairs 46→5"),
     numerator: 194,
     denominator: 194,

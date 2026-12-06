@@ -290,7 +290,7 @@ export const SHOWCASE_MCP_API_ENDPOINTS: readonly ShowcaseMcpApiEndpoint[] = [
       "Measures 10,000-stroke ring buffer, 1,000-stroke no-reset 256x256 tile bake (p50=0.181ms/p95=0.595ms) & WASM64 (4.36ms/18.43ms).",
     ),
     sampleRequestJson: `{ "tool": "studio_stroke_endurance_bench", "args": { "strokes": 10000, "pointsPerStroke": 32 } }`,
-    sampleDryRunJson: `{ "p95Ms": 0.005, "cum1kP50Ms": 0.18, "cum1kP95RangeMs": "0.350-0.680", "wasm64ColorBalanceMs": 8.1, "wasm64ClarityMs": 18.82, "passed": true }`,
+    sampleDryRunJson: `{ "p95Ms": 0.005, "cum1kP50Ms": 0.181, "cum1kP95Ms": 0.595, "wasm64ColorBalanceNoLumMs": 4.36, "wasm64ClarityMs": 18.43, "passed": true }`,
   },
 ];
 
