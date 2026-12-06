@@ -273,6 +273,34 @@ export const STUDIO_STAGE_GENRE_STARTER_BUNDLES: readonly StudioStageGenreStarte
       "meshy-prop-street-vending-machine",
     ],
   }),
+  Object.freeze({
+    id: "rainy-school-commute",
+    labelKo: "비 오는 날 등하교길",
+    labelEn: "Rainy School Commute",
+    badgeKo: "지하철 + 우산·백팩·폰·아이스컵",
+    badgeEn: "Subway + Umbrella/Bag/Phone/Cup",
+    assetIds: [
+      "tripo-stage-subway-turnstile",
+      "meshy-prop-clear-umbrella",
+      "meshy-prop-school-backpack",
+      "meshy-prop-handheld-smartphone",
+      "meshy-prop-iced-coffee-cup",
+    ],
+  }),
+  Object.freeze({
+    id: "rooftop-band-rehearsal",
+    labelKo: "옥상 밴드 합주",
+    labelEn: "Rooftop Band Rehearsal",
+    badgeKo: "교실 + 일렉 기타·벤치·카타나·음료",
+    badgeEn: "Classroom + Guitar/Bench/Katana/Cup",
+    assetIds: [
+      "tripo-stage-classroom-kit",
+      "meshy-prop-rooftop-steel-bench",
+      "meshy-prop-electric-guitar",
+      "meshy-prop-katana-sheathed",
+      "meshy-prop-iced-coffee-cup",
+    ],
+  }),
 ]);
 
 /** 장르 스타터 번들 클릭 시 아직 배치되지 않은 검증 에셋만 추려 중복 없는 스폰 계획을 반환한다. */
