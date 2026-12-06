@@ -1,11 +1,15 @@
 import {
   Building2,
   CalendarClock,
+  Check,
   CheckCircle2,
+  Download,
   FileText,
   HandCoins,
   Handshake,
+  Link2,
   LockKeyhole,
+  Search,
   Send,
   Sparkles,
 } from "lucide-react";
@@ -19,11 +23,17 @@ import {
   type BusinessInquiryType,
 } from "@toonstudio/core/business-inquiry";
 
+import {
+  buildBusinessInquiryPathsCsv,
+  downloadBusinessInquiryCsv,
+  parseBusinessQueryParam,
+} from "./business-inquiry-csv";
 import { DocumentToneSurface } from "./document-tone-surface";
 import "./legal-story-hero.css";
 
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
+import { useI18n } from "@/shared/lib/i18n";
 import {
   translateBilingualValueForActiveLocale,
   useBilingualI18nRevision,
@@ -91,11 +101,15 @@ const INITIAL_FORM: FormState = {
 
 export function BusinessPage() {
   useBilingualI18nRevision();
+  const lang = useI18n((state) => state.lang);
+  const locale: "ko" | "en" = lang === "en" ? "en" : "ko";
   useDocumentTitle(bi("투자 · 제휴 · 후원 문의", "Investment, partnership & sponsorship inquiries"));
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedType = searchParams.get("type");
   const initialType = isBusinessInquiryType(requestedType) ? requestedType : "partnership";
   const [type, setType] = useState<BusinessInquiryType>(initialType);
+  const [pathQuery, setPathQuery] = useState(() => parseBusinessQueryParam(searchParams.get("q")));
+  const [copiedLink, setCopiedLink] = useState(false);
   const [form, setForm] = useState<FormState>(INITIAL_FORM);
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -113,20 +127,70 @@ export function BusinessPage() {
   };
 
   const selected = TYPE_DETAILS[type];
-  // NOTE: bi() resolves against the active locale at render time, so keep it
-  // out of useMemo — useBilingualI18nRevision() above re-renders on locale change.
   const privacySummary = bi(
     "문의 처리와 회신을 위해 담당자 이름, 이메일, 선택 입력한 기관·웹사이트와 문의 내용을 수집합니다.",
     "We collect the contact name, email, and the optionally provided organization, website and inquiry text to process and respond to the inquiry.",
   );
 
+  const syncSearchParams = (nextType: BusinessInquiryType, nextQuery: string) => {
+    const next = new URLSearchParams(searchParams);
+    next.set("type", nextType);
+    if (nextQuery.trim()) {
+      next.set("q", nextQuery.trim());
+    } else {
+      next.delete("q");
+    }
+    setSearchParams(next, { replace: true });
+  };
+
   const chooseType = (nextType: BusinessInquiryType) => {
     setType(nextType);
     setSuccess(false);
     setError("");
-    const next = new URLSearchParams(searchParams);
-    next.set("type", nextType);
-    setSearchParams(next, { replace: true });
+    syncSearchParams(nextType, pathQuery);
+  };
+
+  const updatePathQuery = (nextValue: string) => {
+    const cleaned = nextValue.slice(0, 80);
+    setPathQuery(cleaned);
+    syncSearchParams(type, cleaned);
+  };
+
+  const normalizedQuery = pathQuery.trim().toLowerCase();
+  const visibleInquiryTypes = normalizedQuery
+    ? BUSINESS_INQUIRY_TYPES.filter((item) => {
+        const detail = TYPE_DETAILS[item];
+        return `${typeLabels[item]} ${detail.ko} ${detail.en} ${item}`.toLowerCase().includes(normalizedQuery);
+      })
+    : BUSINESS_INQUIRY_TYPES;
+
+  const handleCopyInquiryLink = async () => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams();
+    params.set("type", type);
+    if (pathQuery.trim()) params.set("q", pathQuery.trim());
+    const shareUrl = `${window.location.origin}${window.location.pathname}?${params.toString()}`;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        setCopiedLink(true);
+      }
+    } catch {
+      setCopiedLink(false);
+    }
+  };
+
+  const handleExportCsv = () => {
+    const rows = visibleInquiryTypes.map((item) => ({
+      id: item,
+      label: typeLabels[item],
+      summary: locale === "en" ? TYPE_DETAILS[item].en : TYPE_DETAILS[item].ko,
+      href: `/business?type=${item}`,
+    }));
+    downloadBusinessInquiryCsv(
+      `toonstudio-business-paths-${locale}.csv`,
+      buildBusinessInquiryPathsCsv(rows, locale),
+    );
   };
 
   const setField = <K extends keyof FormState>(key: K, value: FormState[K]) => {
@@ -200,8 +264,44 @@ export function BusinessPage() {
               <LockKeyhole size={14} aria-hidden="true" /> {bi("공개 게시판에 게시되지 않습니다.", "Never posted to the public board.")}
             </p>
           </div>
+
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-line bg-card/70 px-3.5 py-2.5">
+            <label className="relative flex min-w-[220px] flex-1 items-center">
+              <Search size={15} className="pointer-events-none absolute left-3 text-fg-3" aria-hidden="true" />
+              <input
+                type="search"
+                data-testid="business-path-search"
+                value={pathQuery}
+                onChange={(event) => updatePathQuery(event.target.value)}
+                placeholder={bi("문의 유형 검색 (IR, 제휴, IP, 스폰서십…)", "Filter inquiry types (IR, partnership, IP…)")}
+                aria-label={bi("문의 유형 검색", "Filter inquiry types")}
+                className="min-h-11 w-full rounded-xl border border-line bg-panel pl-9 pr-3 text-sm text-fg outline-none transition-colors focus:border-accent"
+              />
+            </label>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                data-testid="business-copy-link"
+                onClick={() => void handleCopyInquiryLink()}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
+              >
+                {copiedLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
+                {copiedLink ? bi("문의 주소 복사됨", "Link copied") : bi("문의 주소 복사", "Copy inquiry link")}
+              </button>
+              <button
+                type="button"
+                data-testid="business-export-csv"
+                onClick={handleExportCsv}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
+              >
+                <Download size={14} aria-hidden="true" />
+                {bi("문의 경로 CSV", "Export paths CSV")}
+              </button>
+            </div>
+          </div>
+
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {BUSINESS_INQUIRY_TYPES.map((item) => {
+            {visibleInquiryTypes.map((item) => {
               const detail = TYPE_DETAILS[item];
               const Icon = detail.icon;
               const active = item === type;
@@ -386,7 +486,7 @@ export function BusinessPage() {
               <button
                 type="button"
                 onClick={() => chooseType("sponsorship")}
-                className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-xl border border-line bg-card px-3 text-sm font-semibold text-fg-2 transition-colors hover:border-accent/50 hover:text-accent"
+                className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-card px-3 text-sm font-semibold text-fg-2 transition-colors hover:border-accent/50 hover:text-accent"
               >
                 {bi("후원·스폰서십 문의 선택", "Choose sponsorship inquiry")}
               </button>

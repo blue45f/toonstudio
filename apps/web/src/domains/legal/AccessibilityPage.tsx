@@ -1,6 +1,14 @@
+import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { useI18n } from "@/shared/lib/i18n";
 import { translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
-import { Eye, Keyboard, MousePointer2, Move, Smartphone, Sparkles } from "lucide-react";
+import { Check, Download, Eye, Keyboard, Link2, MousePointer2, Move, Search, Smartphone, Sparkles } from "lucide-react";
 
+import {
+  buildAccessibilityPrinciplesCsv,
+  downloadAccessibilityCsv,
+  parseAccessibilityQueryParam,
+} from "./accessibility-csv";
 import { AccessibilityLab } from "./AccessibilityLab";
 import { LegalRelatedDocs } from "./LegalDocTools";
 
@@ -54,10 +62,57 @@ const ICONS = [Keyboard, MousePointer2, Eye, Move, Smartphone, Sparkles] as cons
 
 export function AccessibilityPage() {
   useBilingualI18nRevision();
-
+  const lang = useI18n((state) => state.lang);
+  const locale: "ko" | "en" = lang === "en" ? "en" : "ko";
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [query, setQuery] = useState(() => parseAccessibilityQueryParam(searchParams.get("q")));
+  const [copiedLink, setCopiedLink] = useState(false);
 
   const copy = bi((COPY).ko, (COPY).en);
   useDocumentTitle(bi("접근성", "Accessibility"));
+
+  const updateQuery = (nextValue: string) => {
+    const cleaned = nextValue.slice(0, 80);
+    setQuery(cleaned);
+    const next = new URLSearchParams(searchParams);
+    if (cleaned.trim()) {
+      next.set("q", cleaned.trim());
+    } else {
+      next.delete("q");
+    }
+    setSearchParams(next, { replace: true });
+  };
+
+  const normalizedQuery = query.trim().toLowerCase();
+  const indexedItems = copy.items
+    .map((entry, index) => ({ entry, index }))
+    .filter(({ entry }) =>
+      normalizedQuery ? `${entry[0]} ${entry[1]}`.toLowerCase().includes(normalizedQuery) : true,
+    );
+
+  const handleCopyLink = async () => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams();
+    if (query.trim()) params.set("q", query.trim());
+    const qs = params.toString();
+    const shareUrl = `${window.location.origin}${window.location.pathname}${qs ? `?${qs}` : ""}`;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        setCopiedLink(true);
+      }
+    } catch {
+      setCopiedLink(false);
+    }
+  };
+
+  const handleExportCsv = () => {
+    const csv = buildAccessibilityPrinciplesCsv(
+      indexedItems.map((item) => item.entry),
+      locale,
+    );
+    downloadAccessibilityCsv(`toonstudio-accessibility-${locale}.csv`, csv);
+  };
 
   return (
     <PageShell surfaceKind="legal">
@@ -72,18 +127,66 @@ export function AccessibilityPage() {
         className="mt-8 aspect-[21/9] w-full rounded-3xl border border-line object-cover"
       />
 
-      <div className="mt-8 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {copy.items.map(([title, body], index) => {
-          const Icon = ICONS[index];
-          return (
-            <section key={title} className="rounded-2xl border border-line bg-card/70 p-5">
-              <span className="grid size-10 place-items-center rounded-xl border border-line bg-panel text-accent"><Icon size={18} aria-hidden="true" /></span>
-              <h2 className="mt-4 text-base font-bold text-fg">{title}</h2>
-              <p className="mt-2 text-sm leading-6 text-fg-3">{body}</p>
-            </section>
-          );
-        })}
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-line bg-card/70 px-3.5 py-2.5">
+        <label className="relative flex min-w-[220px] flex-1 items-center">
+          <Search size={15} className="pointer-events-none absolute left-3 text-fg-3" aria-hidden="true" />
+          <input
+            type="search"
+            data-testid="accessibility-principle-search"
+            value={query}
+            onChange={(event) => updateQuery(event.target.value)}
+            placeholder={bi("접근성 원칙 검색 (키보드, 터치, 대비…)", "Filter principles (keyboard, touch, contrast…)")}
+            aria-label={bi("접근성 원칙 검색", "Filter accessibility principles")}
+            className="min-h-11 w-full rounded-xl border border-line bg-panel pl-9 pr-3 text-sm text-fg outline-none transition-colors focus:border-accent"
+          />
+        </label>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            data-testid="accessibility-copy-link"
+            onClick={() => void handleCopyLink()}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
+          >
+            {copiedLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
+            {copiedLink ? bi("주소 복사됨", "Link copied") : bi("접근성 주소 복사", "Copy link")}
+          </button>
+          <button
+            type="button"
+            data-testid="accessibility-export-csv"
+            onClick={handleExportCsv}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
+          >
+            <Download size={14} aria-hidden="true" />
+            {bi("지원 원칙 CSV", "Export principles CSV")}
+          </button>
+        </div>
       </div>
+
+      {indexedItems.length > 0 ? (
+        <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {indexedItems.map(({ entry: [title, body], index }) => {
+            const Icon = ICONS[index]!;
+            return (
+              <section key={title} className="rounded-2xl border border-line bg-card/70 p-5">
+                <span className="grid size-10 place-items-center rounded-xl border border-line bg-panel text-accent"><Icon size={18} aria-hidden="true" /></span>
+                <h2 className="mt-4 text-base font-bold text-fg">{title}</h2>
+                <p className="mt-2 text-sm leading-6 text-fg-3">{body}</p>
+              </section>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="mt-4 rounded-2xl border border-line bg-card/70 p-5 text-sm text-fg-2">
+          <p>{bi("검색어와 일치하는 접근성 원칙이 없습니다.", "No accessibility principles match your filter.")}</p>
+          <button
+            type="button"
+            onClick={() => updateQuery("")}
+            className="mt-3 inline-flex min-h-11 items-center rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg hover:border-accent"
+          >
+            {bi("전체 원칙 보기", "Show all principles")}
+          </button>
+        </div>
+      )}
 
       <AccessibilityLab />
 
