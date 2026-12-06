@@ -7,6 +7,7 @@ import type { DialoguePageLike } from "../lettering/studio-dialogue-batch";
 import {
   clearPendingStudioScriptSeed,
   consumePendingStudioScriptSeed,
+  consumePendingStudioScriptSeedForWork,
   peekPendingStudioScriptSeed,
   stagePendingStudioScriptSeed,
   STUDIO_PENDING_SCRIPT_SEED_KEY,
@@ -56,10 +57,20 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("Fresh Ideas 720px Konva Balloon Double-Lobe, S-Curve Eye-Flow, Multi-Tail & Story Editor Handoff", () => {
+  it("keeps queued handoffs for separate works until each is applied", () => {
+    const base = { scriptText: "[컷 1]\n화자: 예시", cutCount: 1, dialogueCount: 1 };
+    stagePendingStudioScriptSeed({ ...base, targetWorkId: "work-in-progress-a", packetId: "a", sourceLabelKo: "첫 콘티" });
+    stagePendingStudioScriptSeed({ ...base, targetWorkId: "work-in-progress-b", packetId: "b", sourceLabelKo: "두 번째 콘티" });
+
+    expect(consumePendingStudioScriptSeedForWork("work-in-progress-a")?.packetId).toBe("a");
+    expect(consumePendingStudioScriptSeedForWork("work-in-progress-b")?.packetId).toBe("b");
+  });
+
   it("renders 375px S-curve eye-flow + two-beat '//' double-lobe balloons, previews 720px doubleBubblePathData + chorus multi-tails + ja(세로) reflow, and executes Story Editor double-lobe merge/split & S-curve stagger", async () => {
     render(
       <StudioFreshIdeasV2WorkbenchCard
         sourceTitle="황궁 서고 1화 · 봉인된 등불"
+        targetWorkId="draft-session:konva-handoff-test"
         sourceSummaryKo="주간 70컷 마감 현장에서 1.35px 선굵기 기준선과 말풍선 여백을 먼저 고정해 반려율을 줄인다."
       />,
     );
@@ -177,6 +188,7 @@ describe("Fresh Ideas 720px Konva Balloon Double-Lobe, S-Curve Eye-Flow, Multi-T
       <StudioStoryEditorFindReplace
         pages={livePages}
         currentPageId="p-1"
+        projectId="draft-session:konva-handoff-test"
         onApplyPages={onApplyPages}
         onSeedFromScript={onSeedFromScript}
       />,
@@ -409,6 +421,7 @@ describe("Fresh Ideas 720px Konva Balloon Double-Lobe, S-Curve Eye-Flow, Multi-T
 
     stagePendingStudioScriptSeed(
       {
+        publicTemplate: true,
         packetId: "pkt-fallback",
         sourceLabelKo: "메모리 폴백 콘티",
         scriptText: "[컷 1]\n민수: 폴백 대사 정상 유지",

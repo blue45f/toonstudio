@@ -7,9 +7,10 @@
 import { StudioAppliedFilterPresentation } from "../filter/StudioAppliedFilterPresentation";
 import { StudioColorWorkspaceProvider } from "../color/StudioColorWorkspaceContext";
 import { Maximize2 } from "lucide-react";
+import { StudioDocumentLayoutContext } from "../studio-router/studio-document-layout-context";
 import { StudioLiveCollaborationProviderLazy as StudioLiveCollaborationProvider } from "../live/StudioLiveCollaborationProviderLazy";
 import { STUDIO_ICON_SIZE, STUDIO_ICON_STROKE, studioChromeIconClass } from "../studio-chrome-ui";
-import { lazy, Suspense, useLayoutEffect, useState } from "react";
+import { lazy, Suspense, useContext, useLayoutEffect, useState } from "react";
 import { cancelPendingStudioAllTools } from "../studio-toolbar-channel";
 import { StudioHelpCenterHost } from "../StudioHelpCenterHost";
 import { useStudioDrawingPresentation } from "../studio-drawing-presentation";
@@ -67,8 +68,11 @@ export type { StudioCuttoonEditorViewSession };
 export function StudioCuttoonEditorView(s: StudioCuttoonEditorViewSession) {
   const drawingPresentation = useStudioDrawingPresentation();
   const documentGuide = useStudioDocumentGuideControl(JSON.stringify([s.currentWorkspaceOwnerScope, s.location.pathname, s.workId, s.remixId]));
+  const documentLayout = useContext(StudioDocumentLayoutContext);
   const liveCanvasBridge = {
-    projectId: s.effectiveWorkId ?? s.workId ?? "active-studio-workspace",
+    projectId: s.effectiveWorkId ?? s.workId ?? (documentLayout
+      ? `draft-session:${JSON.stringify([documentLayout.documentKey, documentLayout.instantWorkId])}`
+      : "active-studio-workspace"),
     documentTitleKo: s.title?.trim() || "현재 열린 원고",
     pages: s.pages,
     currentPageId: s.currentPageId,

@@ -31,8 +31,6 @@ import {
   selectPublicCharacterChatProfiles,
 } from "./character-chat-profile";
 import {
-  DEFAULT_PERSONA_TONE,
-  DEFAULT_SPOILER_FENCE,
   PERSONA_TONE_OPTIONS,
   resolvePersonaToneOption,
   resolveSpoilerFenceOption,
