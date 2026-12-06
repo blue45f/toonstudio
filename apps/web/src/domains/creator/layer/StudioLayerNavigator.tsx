@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Crosshair, Eye, EyeOff, FolderMinus, FolderPlus, Ghost, Grid2X2, GripVertical, Layers3, ListChecks, Lock, LockOpen, Palette, ScanLine, Search, SlidersHorizontal, Tags, Trash2, Type as TypeIcon, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Crosshair, Eye, EyeOff, FolderMinus, FolderPlus, Ghost, Grid2X2, GripVertical, Layers3, ListChecks, Lock, LockOpen, Palette, RotateCcw, ScanLine, Search, SlidersHorizontal, Tags, Trash2, Type as TypeIcon, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type DragEvent as ReactDragEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from "react";
 
 import { useStudioLiveCollaboration } from "../live/studio-live-collaboration-context";
@@ -10,8 +10,6 @@ import {
 } from "../live/studio-live-layer-ownership";
 import { useStudioStableHandlers } from "../studio-stable-handlers";
 import { frozenStatus3Text } from "../studio-frozen3-status-i18n";
-
-import { studioLayerSourcesBakeToSingleLayer } from "./studio-layer-merge";
 import {
   findStudioLayerTypeahead,
   selectStudioLayerKeyboardRange,
@@ -71,6 +69,7 @@ import { StudioLayerNavigatorTree } from "./StudioLayerNavigatorTree";
 import { StudioLayerQuickCreateBar } from "./StudioLayerQuickCreateBar";
 import { getStudioActiveDrawingGroupId, subscribeStudioActiveDrawingGroupId } from "./studio-active-layer-target-store";
 import { studioLayerReorderBlockedMessage, studioLayerReorderEdges } from "./studio-layer-reorder-edges";
+import { EMPTY_STUDIO_LAYER_SOLO_STATE, applyLayerSoloToggle, commonLayerFieldValue, computeMergeGroupFallbackNote, createRecentlyDeletedLedger, isLayerRowControlTarget, layerSelectionModeFromPointer, purgeRecentlyDeletedEntry, recordRecentlyDeletedEntry, resolveStudioLayerMaintenanceView, restoreRecentlyDeletedEntry, stableFrontToBackItems, uniqueLayerGroups, type LayerMaintenanceItem, type RecentlyDeletedLedger, type RecentlyDeletedTrashEntry, type StudioLayerSoloState } from "./studio-layer-quick-maintenance";
 import { StudioLayerMoveButtons, StudioLayerReorderIdleHint } from "./StudioLayerReorderControls";
 import { useStudioLayerRowReorderMotion } from "./useStudioLayerRowReorderMotion";
 import type { LayerGroup, LayerItemReorderDirection, LayerSelectionDropSide } from "../studio-layers";
@@ -186,6 +185,12 @@ export interface StudioLayerNavigatorProps {
    */
   soloLayerId?: string | null;
   onToggleLayerSolo?: (id: string) => void;
+  blendModeById?: Readonly<Record<string, string>>;
+  onPreviewBlendMode?: (ids: readonly string[], mode: string | null) => void;
+  onCommitBlendMode?: (ids: readonly string[], mode: string) => void;
+  recentlyDeletedEntries?: readonly RecentlyDeletedTrashEntry[];
+  onRestoreDeletedEntry?: (entry: RecentlyDeletedTrashEntry) => void;
+  onPurgeDeletedEntry?: (entryId: string) => void;
   onSelectionChange: (ids: readonly string[]) => void;
   onAction: (action: StudioLayerNavigatorAction) => void;
 }
@@ -215,59 +220,6 @@ const actionSelectClass = cn(
   focusRing
 );
 
-function uniqueGroups(groups: readonly LayerGroup[]): readonly LayerGroup[] {
-  const seen = new Set<string>();
-  return groups.filter((group) => {
-    if (seen.has(group.id)) return false;
-    seen.add(group.id);
-    return true;
-  });
-}
-
-
-function stableFrontToBack(items: readonly StudioLayerNavigatorItem[]): readonly StudioLayerNavigatorItem[] {
-  return items
-    .map((item, sourceIndex) => ({ item, sourceIndex }))
-    .sort((left, right) => right.item.zIndex - left.item.zIndex || left.sourceIndex - right.sourceIndex)
-    .map(({ item }) => item);
-}
-
-function commonValue<Value extends string>(values: readonly (Value | undefined)[]): Value | "__mixed__" | undefined {
-  if (values.length === 0) return undefined;
-  const first = values[0];
-  return values.every((value) => value === first) ? first : "__mixed__";
-}
-
-function selectionModeFromPointer(
-  event: ReactMouseEvent<HTMLElement>,
-  mobileMultiSelect: boolean
-): StudioLayerSelectionMode {
-  const modifier = event.metaKey || event.ctrlKey;
-  if (event.shiftKey) return modifier ? "add-range" : "range";
-  if (modifier || mobileMultiSelect) return "toggle";
-  return "replace";
-}
-
-function isLayerRowControl(target: EventTarget | null): boolean {
-  return target instanceof Element && target.closest("[data-layer-row-control]") !== null;
-}
-
-/**
- * The host can only bake a merge when every source is an image layer; anything else falls back to a
- * non-destructive group, which *adds* a row. A control called 병합 that grows the layer list is the
- * label lying about what it does, so every merge door reads this before the click and says which of
- * the two outcomes it is actually about to produce.
- *
- * Returns null when the merge really does collapse into one layer.
- */
-function mergeGroupFallbackNote(sources: readonly StudioLayerNavigatorItem[]): string | null {
-  if (sources.length < 2) return null;
-  if (studioLayerSourcesBakeToSingleLayer(sources)) return null;
-  const vectorCount = sources.filter((item) => item.type !== "image").length;
-  return frozenStatus3Text("studio.frozenStatus3.layer.mergeFallbackNote", { count: vectorCount }, "이미지가 아닌 레이어 {count}개가 있어 한 장으로 굽지 못해요. 대신 원본을 지키는 그룹으로 묶여서 레이어 수는 줄지 않아요.");
-}
-
-
 export function StudioLayerNavigator({
   items,
   groups,
@@ -281,6 +233,7 @@ export function StudioLayerNavigator({
   onToggleLocalHidden,
   soloLayerId = null,
   onToggleLayerSolo,
+  blendModeById, onPreviewBlendMode, onCommitBlendMode, recentlyDeletedEntries, onRestoreDeletedEntry, onPurgeDeletedEntry,
   onSelectionChange,
   onAction,
 }: StudioLayerNavigatorProps) {
@@ -313,6 +266,10 @@ export function StudioLayerNavigator({
   }));
   const [filterOpen, setFilterOpen] = useState(false);
   const [mobileMultiSelect, setMobileMultiSelect] = useState(false);
+  const [soloFallback, setSoloFallback] = useState<{ solo: StudioLayerSoloState; hiddenIds: ReadonlySet<string> | null }>({ solo: EMPTY_STUDIO_LAYER_SOLO_STATE, hiddenIds: null });
+  const [trashLedger, setTrashLedger] = useState<RecentlyDeletedLedger>(() => createRecentlyDeletedLedger());
+  const [localBlendById, setLocalBlendById] = useState<Readonly<Record<string, string>>>({});
+  const [previewedBlendMode, setPreviewedBlendMode] = useState<string | null>(null);
   const [selectionAnchorId, setSelectionAnchorId] = useState<string | null>(null);
   const [focusedKey, setFocusedKey] = useState<string | null>(null);
   const [renameTarget, setRenameTarget] = useState<RenameTarget | null>(null);
@@ -336,9 +293,9 @@ export function StudioLayerNavigator({
   const dragPayloadRef = useRef<StudioLayerDragPayload | null>(null);
   const dropIntentRef = useRef<StudioLayerDropIntent | null>(null), dragSelectOnDropRef = useRef<(() => void) | null>(null);
 
-  const displayItems = stableFrontToBack(items);
+  const displayItems = stableFrontToBackItems(items);
   const displayItemById = new Map(displayItems.map((item) => [item.id, item]));
-  const availableGroups = uniqueGroups(groups).map((group) =>
+  const availableGroups = uniqueLayerGroups(groups).map((group) =>
     readOnly && Object.hasOwn(readOnlyCollapsed, group.id)
       ? { ...group, collapsed: readOnlyCollapsed[group.id] }
       : group
@@ -367,7 +324,7 @@ export function StudioLayerNavigator({
   const batchUnlockIds = batchSelectedItems.filter((item) => !item.groupId || availableGroupById.get(item.groupId)?.locked !== true).map((item) => item.id);
   const batchShowBlockedCount = batchSelectedIds.length - batchShowIds.length;
   const batchUnlockBlockedCount = batchSelectedIds.length - batchUnlockIds.length;
-  const commonSelectedGroup = commonValue(batchSelectedItems.map((item) => item.groupId));
+  const commonSelectedGroup = commonLayerFieldValue(batchSelectedItems.map((item) => item.groupId));
   const selectionContainsGroupedItems = batchSelectedItems.some((item) => item.groupId !== undefined);
   const createGroupUnavailableReason = readOnly
     ? frozenStatus3Text("studio.frozenStatus3.layer.createGroupReadOnly", "읽기 전용 작업공간에서는 그룹을 만들 수 없어요.")
@@ -380,24 +337,29 @@ export function StudioLayerNavigator({
           : liveSelectionBlocked
             ? (selectionEditGate.reason ?? frozenStatus3Text("studio.frozenStatus3.layer.otherEditingLayer", "다른 참가자가 편집 중인 레이어예요."))
             : undefined;
-  const commonSelectedRole = commonValue(batchSelectedItems.map((item) => item.role));
-  const commonSelectedColor = commonValue(batchSelectedItems.map((item) => item.color));
+  const commonSelectedRole = commonLayerFieldValue(batchSelectedItems.map((item) => item.role));
+  const commonSelectedColor = commonLayerFieldValue(batchSelectedItems.map((item) => item.color));
 
-  // Merge pre-flight — see `mergeGroupFallbackNote`. Sources mirror the host planners exactly:
-  // merge-selected takes the batch, flatten-visible takes every effectively visible layer, and
-  // merge-down takes the row plus its BACK-side neighbour (displayItems is FRONT→BACK).
+  const batchMergeFallbackNote = computeMergeGroupFallbackNote(batchSelectedItems);
   const effectivelyVisibleItems = displayItems.filter(
     (item) =>
       item.hidden !== true &&
       (!item.groupId || availableGroupById.get(item.groupId)?.hidden !== true)
   );
-  const batchMergeFallbackNote = mergeGroupFallbackNote(batchSelectedItems);
-  const flattenVisibleFallbackNote = mergeGroupFallbackNote(effectivelyVisibleItems);
+  const flattenVisibleFallbackNote = computeMergeGroupFallbackNote(effectivelyVisibleItems);
   function mergeDownFallbackNote(itemId: string): string | null {
     const index = displayItems.findIndex((item) => item.id === itemId);
     const below = index < 0 ? undefined : displayItems[index + 1];
-    return below ? mergeGroupFallbackNote([below, displayItems[index]!]) : null;
+    return below ? computeMergeGroupFallbackNote([below, displayItems[index]!]) : null;
   }
+  const { effectiveSoloLayerId, effectiveLocalHiddenIds, emptyLayerIds, activeBlendMode } = resolveStudioLayerMaintenanceView({ items: displayItems as readonly LayerMaintenanceItem[], soloLayerId, internalSoloState: soloFallback.solo, internalSoloHiddenIds: soloFallback.hiddenIds, localHiddenIds, hasExternalSolo: Boolean(onToggleLayerSolo), primarySelectedId: batchSelectedIds[0] ?? selectedIds[0] ?? null, previewedBlendMode, blendModeById, localBlendById });
+  const effectiveTrashEntries = recentlyDeletedEntries ?? trashLedger.entries;
+  const handleToggleSolo = (targetId: string) => onToggleLayerSolo ? onToggleLayerSolo(targetId) : setSoloFallback((prev) => { const next = applyLayerSoloToggle(prev.solo, targetId, displayItems, prev.hiddenIds ?? localHiddenIds); return { solo: next.state, hiddenIds: next.state.soloId ? next.localHiddenIds : null }; });
+  const handleDeleteWithTrash = (ids: readonly string[], label?: string) => { const deleted = ids.map((id) => displayItemById.get(id)).filter((item): item is StudioLayerNavigatorItem => Boolean(item)); if (deleted.length > 0 && !recentlyDeletedEntries) setTrashLedger((prev) => recordRecentlyDeletedEntry(prev, { kind: "layer", pageKey, items: deleted, label })); onAction({ type: "delete-items", ids }); };
+  const handlePreviewBlend = (mode: string | null) => { setPreviewedBlendMode(mode); onPreviewBlendMode?.(batchSelectedIds, mode); };
+  const handleCommitBlend = (mode: string) => { setPreviewedBlendMode(null); if (!onCommitBlendMode && batchSelectedIds.length > 0) setLocalBlendById((prev) => ({ ...prev, ...Object.fromEntries(batchSelectedIds.map((id) => [id, mode])) })); onCommitBlendMode?.(batchSelectedIds, mode); };
+  const handleRestoreTrash = (entryId: string) => { const entry = effectiveTrashEntries.find((item) => item.entryId === entryId); if (!entry) return; if (!recentlyDeletedEntries) setTrashLedger((prev) => restoreRecentlyDeletedEntry(prev, entryId).nextLedger); if (onRestoreDeletedEntry) { onRestoreDeletedEntry(entry); return; } onAction({ type: "create-group", seedIds: [], name: entry.label, activateForDrawing: true }); };
+  const handlePurgeTrash = (entryId: string) => { if (!recentlyDeletedEntries) setTrashLedger((prev) => purgeRecentlyDeletedEntry(prev, entryId)); onPurgeDeletedEntry?.(entryId); };
 
   const focusTargets: FocusTarget[] = [];
   for (const node of renderedNodes) {
@@ -467,7 +429,7 @@ export function StudioLayerNavigator({
   const activeItemHiddenByGroup = activeItemGroup?.hidden === true && activeItem?.hidden !== true;
   const activeItemLockedByGroup = activeItemGroup?.locked === true && activeItem?.locked !== true;
   const activeItemEffectivelyLocked = activeItem?.locked === true || activeItemGroup?.locked === true;
-  const activeItemLocallyHidden = activeItem ? localHiddenIds.has(activeItem.id) : false;
+  const activeItemLocallyHidden = activeItem ? effectiveLocalHiddenIds.has(activeItem.id) : false;
   const activeItemMergeDownFallbackNote = activeItem ? mergeDownFallbackNote(activeItem.id) : null;
 
   useEffect(() => {
@@ -1110,11 +1072,12 @@ export function StudioLayerNavigator({
       if (target) handleTreeItemKeyDown(event, target);
     },
     onRowClick: (event, itemId) => {
-      if (isLayerRowControl(event.target)) return;
-      applyItemSelection(itemId, selectionModeFromPointer(event, mobileMultiSelect));
+      if (isLayerRowControlTarget(event.target)) return;
+      if (event.altKey) { handleToggleSolo(itemId); return; }
+      applyItemSelection(itemId, layerSelectionModeFromPointer(event, mobileMultiSelect));
     },
     onRowDoubleClick: (event, itemId, label) => {
-      if (isLayerRowControl(event.target)) return;
+      if (isLayerRowControlTarget(event.target)) return;
       beginRename("item", itemId, label);
     },
     onToggleItemHidden: (itemId, hidden) => { onAction({ type: "set-items-hidden", ids: [itemId], hidden }); },
@@ -1181,7 +1144,7 @@ export function StudioLayerNavigator({
         kind={entry.kind}
         groupName={entry.group?.name ?? null}
         effectivelyHidden={entry.effectivelyHidden}
-        locallyHidden={localHiddenIds.has(item.id)}
+        locallyHidden={effectiveLocalHiddenIds.has(item.id)}
         effectivelyLocked={entry.effectivelyLocked}
         statusLabel={itemStatusLabel(entry)}
         selected={selectedIdSet.has(item.id)}
@@ -1452,6 +1415,33 @@ export function StudioLayerNavigator({
             </p>
           </div>
         </details>
+        <details data-testid="layer-navigator-maintenance-details" className="mt-1.5 rounded-lg border border-line/60 bg-card/60">
+          <summary className={cn("flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2.5 text-xs font-semibold text-fg-2 select-none hover:bg-raised [word-break:keep-all]", focusRing)}>
+            <span>빠른 정리 · 휴지통 ({emptyLayerIds.length}/{effectiveTrashEntries.length})</span>
+            {effectiveSoloLayerId ? <span className="rounded bg-accent-soft/50 px-1.5 py-0.5 text-xs text-accent">솔로 중</span> : null}
+          </summary>
+          <div className="space-y-1.5 border-t border-line/50 p-2 text-xs">
+            <div className="flex flex-wrap gap-1.5">
+              <button type="button" disabled={mutationDisabled || emptyLayerIds.length === 0} onClick={() => handleDeleteWithTrash(emptyLayerIds, `빈 레이어 ${emptyLayerIds.length}개`)} className="inline-flex min-h-11 items-center gap-1 rounded-md border border-line bg-card px-2.5 font-semibold text-fg hover:bg-raised disabled:opacity-45 [word-break:keep-all]">
+                <Trash2 size={13} /> 빈 레이어 일괄 삭제 ({emptyLayerIds.length})
+              </button>
+              {effectiveSoloLayerId ? (
+                <button type="button" onClick={() => handleToggleSolo(effectiveSoloLayerId)} className="inline-flex min-h-11 items-center gap-1 rounded-md border border-accent/40 bg-accent-soft/40 px-2.5 font-semibold text-accent [word-break:keep-all]">
+                  <Crosshair size={13} /> 솔로 해제
+                </button>
+              ) : null}
+            </div>
+            {effectiveTrashEntries.length > 0 ? (
+              <ul className="space-y-1">{effectiveTrashEntries.map((entry) => (
+                <li key={entry.entryId} className="flex items-center justify-between gap-1.5 rounded border border-line/70 bg-card px-2 py-1">
+                  <span className="truncate font-medium text-fg">{entry.kind === "manuscript" ? "원고" : "레이어"} · {entry.label}</span>
+                  <button type="button" disabled={mutationDisabled} onClick={() => handleRestoreTrash(entry.entryId)} className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded border border-line px-2 font-semibold text-fg hover:bg-raised"><RotateCcw size={12} /> 복구</button>
+                  <button type="button" onClick={() => handlePurgeTrash(entry.entryId)} className="inline-flex min-h-11 shrink-0 items-center rounded border border-line px-2 text-fg-3 hover:text-bad" aria-label={`${entry.label} 영구 삭제`}><X size={12} /></button>
+                </li>
+              ))}</ul>
+            ) : <p className="text-fg-3">최근 삭제한 레이어·원고 항목이 없어요.</p>}
+          </div>
+        </details>
         <p aria-live="polite" aria-atomic="true" className="sr-only">
           {dragAnnouncement}
         </p>
@@ -1491,6 +1481,10 @@ export function StudioLayerNavigator({
           actionTargetKind={actionTarget?.kind ?? null}
           onAction={onAction}
           onOpenActionMenu={openActionMenu}
+          emptyLayerCount={emptyLayerIds.length} onDeleteEmptyLayers={() => handleDeleteWithTrash(emptyLayerIds, `빈 레이어 ${emptyLayerIds.length}개`)}
+          soloLayerId={effectiveSoloLayerId} onToggleLayerSolo={handleToggleSolo} activeBlendMode={activeBlendMode}
+          onPreviewBlendMode={handlePreviewBlend} onCommitBlendMode={handleCommitBlend}
+          recentlyDeletedEntries={effectiveTrashEntries} onRestoreDeletedEntry={handleRestoreTrash} onPurgeDeletedEntry={handlePurgeTrash}
         />
       ) : null}
 
@@ -1756,7 +1750,7 @@ export function StudioLayerNavigator({
                 type="button"
                 disabled={mutationDisabled || batchSelectedIds.length === 0}
                 onClick={() => {
-                  onAction({ type: "delete-items", ids: batchSelectedIds });
+                  handleDeleteWithTrash(batchSelectedIds);
                   setActionTarget(null);
                   globalThis.requestAnimationFrame?.(() => searchInputRef.current?.focus());
                 }}
@@ -1823,16 +1817,16 @@ export function StudioLayerNavigator({
               {onToggleLayerSolo ? (
                 <button
                   type="button"
-                  onClick={() => onToggleLayerSolo(activeItem.id)}
+                  onClick={() => handleToggleSolo(activeItem.id)}
                   className={cn(
                     compactControl,
-                    soloLayerId === activeItem.id && "border-accent/40 bg-accent-soft/50 text-accent"
+                    effectiveSoloLayerId === activeItem.id && "border-accent/40 bg-accent-soft/50 text-accent"
                   )}
                   title="이 레이어만 내 화면에 남기고 나머지는 임시로 숨겨요 (협업 문서에는 반영되지 않아요)"
-                  aria-pressed={soloLayerId === activeItem.id}
+                  aria-pressed={effectiveSoloLayerId === activeItem.id}
                 >
                   <Crosshair size={13} />
-                  {soloLayerId === activeItem.id ? "이 레이어만 보기 해제" : "이 레이어만 보기"}
+                  {effectiveSoloLayerId === activeItem.id ? "이 레이어만 보기 해제" : "이 레이어만 보기"}
                 </button>
               ) : null}
               <button
@@ -1956,7 +1950,7 @@ export function StudioLayerNavigator({
               <button
                 type="button"
                 disabled={mutationDisabled}
-                onClick={() => onAction({ type: "delete-items", ids: [activeItem.id] })}
+                onClick={() => handleDeleteWithTrash([activeItem.id])}
                 className={cn(compactControl, "col-span-2 text-bad")}
               >
                 <Trash2 size={13} /> 레이어 삭제

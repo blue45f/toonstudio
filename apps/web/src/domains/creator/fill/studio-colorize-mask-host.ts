@@ -470,7 +470,58 @@ export function createStudioColorizeMaskHostCommands(deps: StudioColorizeMaskHos
       } catch (error) {
         return { ok: false, reason: error instanceof Error ? error.message : "선화 이미지를 읽지 못했어요." };
       }
-      const baked = bakeStudioColorizeMaskWithSmartGap({ lineArt, state, smartGap });
+      let baked: StudioColorizeSmartGapBakeResult | null = null;
+      const norm = normalizeColorizeParams(state.params);
+      const mergedGap: StudioColorizeSmartGapOptions = { ...DEFAULT_COLORIZE_SMART_GAP_OPTIONS, ...smartGap };
+      const canTryGpuFlatting = norm.ok && state.hints.length > 0 && mergedGap.enableDiagonalGapSeal
+        && norm.params.gapCloseHintPx > 0 && norm.params.gapCloseHintPx <= 16
+        && mergedGap.fillIsolatedPinholesMaxArea === 0 && norm.params.cleanupPercent < 60
+        && state.hints.every((h) => !h.transparent && isValidColorizeHex(h.colorHex) && h.points.length > 0);
+      if (canTryGpuFlatting && norm.ok) {
+        try {
+          const edgePx = Math.floor(norm.params.edgeDetectionPx);
+          const boundary = buildBoundaryMask(lineArt, mergedGap.lineThreshold, edgePx);
+          let nextSeedId = 1;
+          const seeds = state.hints.flatMap((hint, hIdx) => {
+            const rgba = colorizeHexToRgba(hint.colorHex);
+            if (!rgba) return [];
+            return sampleStrokeSeedPoints(hint, lineArt.width, lineArt.height, boundary).map((pt) => ({
+              id: nextSeedId++,
+              label: hint.id || `hint-${hIdx}`,
+              x: pt.x,
+              y: pt.y,
+              color: rgba,
+            }));
+          });
+          if (seeds.length > 0) {
+            const { executeAutoFlattingWithGapClose } = await import("./webgpu-flatting/webgpu-auto-flatting-engine");
+            const gpuRes = await executeAutoFlattingWithGapClose({
+              lineartRgba: lineArt.data,
+              width: lineArt.width,
+              height: lineArt.height,
+              gapClosePx: Math.max(1, Math.min(16, Math.round(norm.params.gapCloseHintPx))),
+              seeds,
+              inkLuminanceThreshold: 255 - mergedGap.lineThreshold,
+              underStrokeTrapPx: mergedGap.expandPx > 0 ? 1 : 0,
+            });
+            if (!gpuRes.leakedToBorder && gpuRes.filledPixelCount > 0) {
+              const rev = colorizeMaskRevision({ ...state, params: norm.params });
+              baked = {
+                ok: true,
+                imageData: { width: gpuRes.width, height: gpuRes.height, data: gpuRes.flattingRgba },
+                paintedPixelCount: gpuRes.filledPixelCount,
+                paintedRegionCount: gpuRes.regions.length,
+                sealedGapCount: gpuRes.bridgedPixelCount,
+                absorbedPinholeCount: 0,
+                nextMaskState: markColorizeMaskBaked({ ...state, params: norm.params }, rev),
+              };
+            }
+          }
+        } catch {
+          baked = null;
+        }
+      }
+      if (!baked) baked = bakeStudioColorizeMaskWithSmartGap({ lineArt, state, smartGap });
       if (!baked.ok) return baked;
 
       let dataUrl: string;
@@ -658,42 +709,20 @@ export function StudioColorizeMaskHostSection({
     "div",
     { "data-testid": "studio-colorize-mask-host-section", className: "space-y-2 [word-break:keep-all]" },
     createElement(StudioColorizeMaskPanel, {
-      hasMask,
-      state: maskState,
-      enabled,
-      paintActive,
-      activeColorHex: hintColorHex,
-      transparentMode,
-      stale,
-      lastBakeSummary,
-      busy,
-      onAddMask: () => {
-        commands.addMask();
-        setHostMessage("힌트 채색 마스크를 추가했어요. 힌트를 그은 뒤 채색을 실행하세요.");
-      },
+      hasMask, state: maskState, enabled, paintActive, activeColorHex: hintColorHex, transparentMode, stale, lastBakeSummary, busy,
+      onAddMask: () => { commands.addMask(); setHostMessage("힌트 채색 마스크를 추가했어요. 힌트를 그은 뒤 채색을 실행하세요."); },
       onDeleteMask: () => {
-        if (localPaintArmed) {
-          setLocalPaintArmed(false);
-          onArmCanvasHints?.(false);
-        }
-        commands.deleteMask();
-        setLastBakeSummary(null);
-        setHostMessage("힌트 채색 마스크를 삭제했어요. 선화 원본은 그대로 유지돼요.");
+        if (localPaintArmed) { setLocalPaintArmed(false); onArmCanvasHints?.(false); }
+        commands.deleteMask(); setLastBakeSummary(null); setHostMessage("힌트 채색 마스크를 삭제했어요. 선화 원본은 그대로 유지돼요.");
       },
       onToggleEnabled: () => {
         const nextEnabled = commands.toggleEnabled();
-        if (!nextEnabled && localPaintArmed) {
-          setLocalPaintArmed(false);
-          onArmCanvasHints?.(false);
-        }
+        if (!nextEnabled && localPaintArmed) { setLocalPaintArmed(false); onArmCanvasHints?.(false); }
       },
       onTogglePaintActive: handleTogglePaintActive,
       onActiveColorChange: (hex) => setHintColorHex(normalizeHintColorHex(hex)),
       onTransparentModeChange: setTransparentMode,
-      onParamsChange: (patch) => {
-        const updated = commands.updateParams(patch);
-        if (!updated.ok) setHostMessage(updated.reason);
-      },
+      onParamsChange: (patch) => { const updated = commands.updateParams(patch); if (!updated.ok) setHostMessage(updated.reason); },
       onRemoveHintStroke: (strokeId) => commands.removeHintStroke(strokeId),
       onBake: () => void handleBake(),
     }),
@@ -703,19 +732,9 @@ export function StudioColorizeMaskHostSection({
           { className: "rounded-xl border border-line/75 bg-card/55 p-2 text-xs text-fg" },
           createElement(
             "summary",
-            {
-              className: cn(
-                "flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 font-semibold text-fg hover:bg-raised/60",
-                TRANSITION_CLASS,
-                STUDIO_FOCUS_RING,
-              ),
-            },
+            { className: cn("flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 font-semibold text-fg hover:bg-raised/60", TRANSITION_CLASS, STUDIO_FOCUS_RING) },
             createElement("span", null, "8방향 갭 밀폐 · 미세 구멍 보정"),
-            createElement(
-              "span",
-              { className: "tabular-nums text-[0.7rem] text-fg-3" },
-              smartGap.enableDiagonalGapSeal ? "8방향 활성" : "기본",
-            ),
+            createElement("span", { className: "tabular-nums text-[0.7rem] text-fg-3" }, smartGap.enableDiagonalGapSeal ? "8방향 활성" : "기본"),
           ),
           createElement(
             "div",
@@ -724,56 +743,28 @@ export function StudioColorizeMaskHostSection({
               "label",
               { className: "flex min-h-11 cursor-pointer items-center gap-2 text-[0.72rem] text-fg-2" },
               createElement("input", {
-                type: "checkbox",
-                checked: smartGap.enableDiagonalGapSeal,
-                disabled: busy || !enabled,
-                onChange: (event: { target: { checked: boolean } }) =>
-                  setSmartGap((prev) => ({ ...prev, enableDiagonalGapSeal: event.target.checked })),
-                className: "size-4 accent-accent",
+                type: "checkbox", checked: smartGap.enableDiagonalGapSeal, disabled: busy || !enabled, className: "size-4 accent-accent",
+                onChange: (event: { target: { checked: boolean } }) => setSmartGap((prev) => ({ ...prev, enableDiagonalGapSeal: event.target.checked })),
               }),
               createElement("span", null, "45° 대각선 터진 선 갭까지 밀폐"),
             ),
             createElement(
               "label",
               { className: "flex flex-col gap-0.5 text-[0.72rem] text-fg-2" },
-              createElement(
-                "span",
-                { className: "flex justify-between tabular-nums" },
-                createElement("span", null, "미세 구멍 자동 흡수"),
-                createElement("span", { className: "font-semibold text-fg" }, `${smartGap.fillIsolatedPinholesMaxArea}px`),
-              ),
+              createElement("span", { className: "flex justify-between tabular-nums" }, createElement("span", null, "미세 구멍 자동 흡수"), createElement("span", { className: "font-semibold text-fg" }, `${smartGap.fillIsolatedPinholesMaxArea}px`)),
               createElement("input", {
-                type: "range",
-                "aria-label": "미세 구멍 자동 흡수 면적",
-                min: 0,
-                max: 48,
-                step: 2,
-                disabled: busy || !enabled,
-                value: smartGap.fillIsolatedPinholesMaxArea,
-                onChange: (event: { target: { value: string } }) =>
-                  setSmartGap((prev) => ({ ...prev, fillIsolatedPinholesMaxArea: Number(event.target.value) })),
+                type: "range", "aria-label": "미세 구멍 자동 흡수 면적", min: 0, max: 48, step: 2, disabled: busy || !enabled, value: smartGap.fillIsolatedPinholesMaxArea,
+                onChange: (event: { target: { value: string } }) => setSmartGap((prev) => ({ ...prev, fillIsolatedPinholesMaxArea: Number(event.target.value) })),
                 className: "min-h-11 w-full cursor-pointer accent-accent",
               }),
             ),
             createElement(
               "label",
               { className: "flex flex-col gap-0.5 text-[0.72rem] text-fg-2" },
-              createElement(
-                "span",
-                { className: "flex justify-between tabular-nums" },
-                createElement("span", null, "선화 안쪽 확장(장벽 보호)"),
-                createElement("span", { className: "font-semibold text-fg" }, `${smartGap.expandPx}px`),
-              ),
+              createElement("span", { className: "flex justify-between tabular-nums" }, createElement("span", null, "선화 안쪽 확장(장벽 보호)"), createElement("span", { className: "font-semibold text-fg" }, `${smartGap.expandPx}px`)),
               createElement("input", {
-                type: "range",
-                "aria-label": "선화 안쪽 확장 폭",
-                min: 0,
-                max: 4,
-                step: 1,
-                disabled: busy || !enabled,
-                value: smartGap.expandPx,
-                onChange: (event: { target: { value: string } }) =>
-                  setSmartGap((prev) => ({ ...prev, expandPx: Number(event.target.value) })),
+                type: "range", "aria-label": "선화 안쪽 확장 폭", min: 0, max: 4, step: 1, disabled: busy || !enabled, value: smartGap.expandPx,
+                onChange: (event: { target: { value: string } }) => setSmartGap((prev) => ({ ...prev, expandPx: Number(event.target.value) })),
                 className: "min-h-11 w-full cursor-pointer accent-accent",
               }),
             ),
@@ -781,15 +772,7 @@ export function StudioColorizeMaskHostSection({
         )
       : null,
     hostMessage
-      ? createElement(
-          "p",
-          {
-            role: "status",
-            "aria-live": "polite",
-            className: "rounded-lg border border-accent/35 bg-accent-soft px-2.5 py-1.5 text-[0.7rem] text-fg",
-          },
-          hostMessage,
-        )
+      ? createElement("p", { role: "status", "aria-live": "polite", className: "rounded-lg border border-accent/35 bg-accent-soft px-2.5 py-1.5 text-[0.7rem] text-fg" }, hostMessage)
       : null,
   );
 }

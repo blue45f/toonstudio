@@ -19,6 +19,11 @@ import {
 } from "./studio-layer-navigator-row-ui";
 
 import type { StudioLayerNavigatorAction } from "./StudioLayerNavigator";
+import {
+  STUDIO_LAYER_BLEND_MODE_OPTIONS,
+  studioLayerBlendModeLabel,
+  type RecentlyDeletedTrashEntry,
+} from "./studio-layer-quick-maintenance";
 import type { MouseEvent as ReactMouseEvent } from "react";
 
 import { cn } from "@/shared/lib/utils";
@@ -47,6 +52,16 @@ export interface StudioLayerNavigatorBatchBarProps {
     event: ReactMouseEvent<HTMLButtonElement>,
     target: { kind: "batch"; id: "selection" }
   ) => void;
+  emptyLayerCount?: number;
+  onDeleteEmptyLayers?: () => void;
+  soloLayerId?: string | null;
+  onToggleLayerSolo?: (id: string) => void;
+  activeBlendMode?: string;
+  onPreviewBlendMode?: (mode: string | null) => void;
+  onCommitBlendMode?: (mode: string) => void;
+  recentlyDeletedEntries?: readonly RecentlyDeletedTrashEntry[];
+  onRestoreDeletedEntry?: (entryId: string) => void;
+  onPurgeDeletedEntry?: (entryId: string) => void;
 }
 
 const batchActionBtn = cn(
@@ -75,8 +90,20 @@ export function StudioLayerNavigatorBatchBar({
   actionTargetKind,
   onAction,
   onOpenActionMenu,
+  emptyLayerCount = 0,
+  onDeleteEmptyLayers,
+  soloLayerId = null,
+  onToggleLayerSolo,
+  activeBlendMode = "source-over",
+  onPreviewBlendMode,
+  onCommitBlendMode,
+  recentlyDeletedEntries = [],
+  onRestoreDeletedEntry,
+  onPurgeDeletedEntry,
 }: StudioLayerNavigatorBatchBarProps) {
   if (selectedIds.length === 0) return null;
+  const primaryId = batchSelectedIds[0] ?? selectedIds[0] ?? null;
+  const isSoloActive = primaryId !== null && soloLayerId === primaryId;
 
   return (
     <div
@@ -344,6 +371,110 @@ export function StudioLayerNavigatorBatchBar({
           <MoreHorizontal size={15} />
         </button>
       </StudioToolHintTarget>
+
+      <details
+        data-studio-layer-batch-maintenance="true"
+        className="mt-1 w-full rounded-lg border border-line/70 bg-card/70 px-2 py-1 text-xs [word-break:keep-all]"
+      >
+        <summary className={cn("flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded px-1 font-semibold text-fg-2 hover:text-fg", focusRing)}>
+          <span>빠른 정리 · 솔로 · 블렌드 · 휴지통</span>
+          <span className="tabular-nums text-fg-3">
+            빈 {emptyLayerCount} · 휴지통 {recentlyDeletedEntries.length}
+          </span>
+        </summary>
+        <div className="mt-1.5 flex flex-wrap gap-1.5 border-t border-line/50 pt-2">
+          {onDeleteEmptyLayers ? (
+            <button
+              type="button"
+              disabled={mutationDisabled || emptyLayerCount === 0}
+              data-studio-layer-delete-empty-btn="true"
+              onClick={onDeleteEmptyLayers}
+              className={cn(batchActionBtn, "px-2.5 text-xs font-semibold [word-break:keep-all] disabled:opacity-45")}
+            >
+              빈 레이어 {emptyLayerCount}개 삭제
+            </button>
+          ) : null}
+          {onToggleLayerSolo && primaryId ? (
+            <button
+              type="button"
+              aria-pressed={isSoloActive}
+              data-studio-layer-batch-solo-btn="true"
+              onClick={() => onToggleLayerSolo(primaryId)}
+              className={cn(
+                batchActionBtn,
+                "px-2.5 text-xs font-semibold [word-break:keep-all]",
+                isSoloActive && "border-accent bg-accent-soft text-accent",
+              )}
+            >
+              {isSoloActive ? "선택 레이어 단독 보기 해제" : "선택 레이어 단독 보기"}
+            </button>
+          ) : null}
+          {(onPreviewBlendMode || onCommitBlendMode) ? (
+            <details className="w-full rounded border border-line/60 bg-panel/60 p-1.5">
+              <summary className={cn("flex min-h-11 cursor-pointer list-none items-center justify-between px-1.5 text-xs font-semibold text-fg-2", focusRing)}>
+                <span>블렌드 모드 호버 미리보기</span>
+                <span className="text-fg-3">{studioLayerBlendModeLabel(activeBlendMode)}</span>
+              </summary>
+              <div
+                className="mt-1 grid max-h-40 grid-cols-2 gap-1 overflow-y-auto pt-1"
+                onMouseLeave={() => onPreviewBlendMode?.(null)}
+              >
+                {STUDIO_LAYER_BLEND_MODE_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    disabled={mutationDisabled}
+                    aria-pressed={activeBlendMode === opt.id}
+                    data-studio-blend-hover-option={opt.id}
+                    onMouseEnter={() => onPreviewBlendMode?.(opt.id)}
+                    onFocus={() => onPreviewBlendMode?.(opt.id)}
+                    onBlur={() => onPreviewBlendMode?.(null)}
+                    onClick={() => onCommitBlendMode?.(opt.id)}
+                    className={cn(
+                      "min-h-11 rounded border px-2 text-left text-xs font-medium [word-break:keep-all]",
+                      activeBlendMode === opt.id
+                        ? "border-accent bg-accent-soft text-accent"
+                        : "border-line bg-card text-fg-2 hover:bg-raised",
+                    )}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </details>
+          ) : null}
+          {recentlyDeletedEntries.length > 0 && onRestoreDeletedEntry ? (
+            <div className="w-full space-y-1 border-t border-line/50 pt-1.5">
+              <p className="text-xs font-semibold text-fg-3">최근 삭제 복구 휴지통</p>
+              {recentlyDeletedEntries.map((entry) => (
+                <div key={entry.entryId} className="flex items-center justify-between gap-1.5 rounded border border-line/60 bg-panel/70 px-2 py-1">
+                  <span className="min-w-0 truncate text-xs text-fg">
+                    {entry.kind === "manuscript" ? "[원고] " : ""}{entry.label}
+                  </span>
+                  <div className="flex shrink-0 gap-1">
+                    <button
+                      type="button"
+                      onClick={() => onRestoreDeletedEntry(entry.entryId)}
+                      className="min-h-11 rounded border border-accent/45 bg-accent-soft px-2.5 text-xs font-semibold text-accent"
+                    >
+                      복구
+                    </button>
+                    {onPurgeDeletedEntry ? (
+                      <button
+                        type="button"
+                        onClick={() => onPurgeDeletedEntry(entry.entryId)}
+                        className="min-h-11 rounded border border-line bg-card px-2 text-xs text-fg-3 hover:text-bad"
+                      >
+                        영구삭제
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : null}
+        </div>
+      </details>
     </div>
   );
 }
