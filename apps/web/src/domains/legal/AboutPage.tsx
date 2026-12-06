@@ -1,25 +1,39 @@
+import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { useI18n } from "@/shared/lib/i18n";
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import {
   ArrowRight,
   BookOpen,
   Boxes,
+  Check,
   CirclePlay,
   Cpu,
   Database,
+  Download,
   FileOutput,
   Landmark,
   Layers,
   LayoutGrid,
   LifeBuoy,
+  Link2,
   Network,
   PanelsTopLeft,
   Play,
   Presentation,
   Save,
+  Search,
   Sparkles,
   UsersRound,
 } from "lucide-react";
 
+import {
+  buildAboutOverviewCsv,
+  downloadAboutOverviewCsv,
+  parseAboutQueryParam,
+  parseAboutRoleParam,
+  type AboutCsvRow,
+} from "./about-page-csv";
 import { DocumentToneSurface } from "./document-tone-surface";
 import { AboutSectionNav } from "./AboutSectionNav";
 
@@ -114,6 +128,8 @@ const AUDIENCES = [
   { href: "/learn", icon: BookOpen, ko: { title: "처음 배우는 입문자", cta: "제작 배우기" }, en: { title: "Beginners", cta: "Learn creation" } },
 ] as const;
 
+const AUDIENCE_HREFS = AUDIENCES.map((item) => item.href);
+
 /** 영상으로 먼저 보고 싶은 사람을 위한 두 편. 포스터는 저장소에 이미 있는 자산이다. */
 const EXPLORE_FILMS = [
   { href: "/product-tour", poster: "/brand/toonstudio-product-tour-poster.jpg", time: "4:52", ko: { title: "4분 52초 제품 투어", meta: "챕터 10개, 한국어와 영어 자막" }, en: { title: "4-minute 52-second product tour", meta: "10 chapters · KO/EN captions" } },
@@ -140,8 +156,78 @@ const MORE_LINKS = [
 
 export function AboutPage() {
   const bi = useBilingualLocalizer(SCOPE);
+  const lang = useI18n((state) => state.lang);
+  const locale: "ko" | "en" = lang === "en" ? "en" : "ko";
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [resourceQuery, setResourceQuery] = useState(() => parseAboutQueryParam(searchParams.get("q")));
+  const [copiedLink, setCopiedLink] = useState(false);
+  const activeRoleHref = parseAboutRoleParam(searchParams.get("role"), AUDIENCE_HREFS);
 
   useDocumentTitle(bi("ToonStudio 서비스 소개 · 웹툰 제작을 잇는 작업실", "About ToonStudio · A connected webtoon production studio"));
+
+  const updateResourceQuery = (nextValue: string) => {
+    const cleaned = nextValue.slice(0, 80);
+    setResourceQuery(cleaned);
+    const next = new URLSearchParams(searchParams);
+    if (cleaned.trim()) {
+      next.set("q", cleaned.trim());
+    } else {
+      next.delete("q");
+    }
+    setSearchParams(next, { replace: true });
+  };
+
+  const trimmedQuery = resourceQuery.trim().toLowerCase();
+  const visibleMoreLinks = trimmedQuery
+    ? MORE_LINKS.filter((link) => `${link.ko} ${link.en} ${link.href}`.toLowerCase().includes(trimmedQuery))
+    : MORE_LINKS;
+
+  const handleCopyAboutLink = async () => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams();
+    if (resourceQuery.trim()) params.set("q", resourceQuery.trim());
+    if (activeRoleHref) params.set("role", activeRoleHref);
+    const qs = params.toString();
+    const shareUrl = `${window.location.origin}${window.location.pathname}${qs ? `?${qs}` : ""}`;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        setCopiedLink(true);
+      }
+    } catch {
+      setCopiedLink(false);
+    }
+  };
+
+  const handleExportCsv = () => {
+    const rows: AboutCsvRow[] = [
+      ...ABOUT_CORE_FEATURES.map((item) => ({
+        category: locale === "en" ? "Core Feature" : "핵심 기능",
+        title: locale === "en" ? item.en.title : item.ko.title,
+        detail: locale === "en" ? item.en.body : item.ko.body,
+        href: item.href,
+      })),
+      ...HOW_IT_WORKS.map((step) => ({
+        category: locale === "en" ? "Workflow Stage" : "제작 단계",
+        title: locale === "en" ? step.en.title : step.ko.title,
+        detail: locale === "en" ? step.en.output : step.ko.output,
+        href: step.href,
+      })),
+      ...AUDIENCES.map((aud) => ({
+        category: locale === "en" ? "Role Entry" : "역할별 시작점",
+        title: locale === "en" ? aud.en.title : aud.ko.title,
+        detail: locale === "en" ? aud.en.cta : aud.ko.cta,
+        href: aud.href,
+      })),
+      ...visibleMoreLinks.map((link) => ({
+        category: locale === "en" ? "Resource" : "참고 자료",
+        title: locale === "en" ? link.en : link.ko,
+        detail: link.href,
+        href: link.href,
+      })),
+    ];
+    downloadAboutOverviewCsv(`toonstudio-about-overview-${locale}.csv`, buildAboutOverviewCsv(rows, locale));
+  };
 
   return (
     <DocumentToneSurface kind="explanation">
@@ -162,7 +248,7 @@ export function AboutPage() {
                 {VALUE_CHIPS.map((chip) => {
                   const Icon = chip.icon;
                   return (
-                    <li key={chip.en} className="flex min-h-10 min-w-0 items-center gap-2 rounded-lg border border-line bg-card px-3 py-2 text-sm font-semibold leading-5 text-fg-2">
+                    <li key={chip.en} className="flex min-h-11 min-w-0 items-center gap-2 rounded-lg border border-line bg-card px-3 py-2 text-sm font-semibold leading-5 text-fg-2">
                       <Icon size={16} className="shrink-0 text-fg-3" aria-hidden="true" /><span>{bi(chip.ko, chip.en)}</span>
                     </li>
                   );
@@ -173,6 +259,41 @@ export function AboutPage() {
         />
 
         <AboutSectionNav variant="compact" className="mt-4" />
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-line bg-card/70 px-3.5 py-2.5">
+          <label className="relative flex min-w-[220px] flex-1 items-center">
+            <Search size={15} className="pointer-events-none absolute left-3 text-fg-3" aria-hidden="true" />
+            <input
+              type="search"
+              data-testid="about-resource-search"
+              value={resourceQuery}
+              onChange={(event) => updateResourceQuery(event.target.value)}
+              placeholder={bi("기능·기술 자료 검색", "Filter features & resources")}
+              aria-label={bi("더 알아보기 자료 검색", "Filter explore resources")}
+              className="min-h-11 w-full rounded-xl border border-line bg-panel pl-9 pr-3 text-sm text-fg outline-none transition-colors focus:border-accent"
+            />
+          </label>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="about-copy-link"
+              onClick={() => void handleCopyAboutLink()}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
+            >
+              {copiedLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
+              {copiedLink ? bi("소개 주소 복사됨", "Link copied") : bi("소개 주소 복사", "Copy about link")}
+            </button>
+            <button
+              type="button"
+              data-testid="about-export-csv"
+              onClick={handleExportCsv}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
+            >
+              <Download size={14} aria-hidden="true" />
+              {bi("서비스 구성 CSV", "Export overview CSV")}
+            </button>
+          </div>
+        </div>
 
         <nav className="about-overview__jump-nav" aria-label={bi("이 페이지 바로가기", "On this page")}>
           <p className="text-sm font-bold text-fg">{bi("궁금한 내용으로 바로 가기", "Explore what matters to you")}</p>
@@ -234,9 +355,10 @@ export function AboutPage() {
             {AUDIENCES.map((audience) => {
               const Icon = audience.icon;
               const copy = bi(audience.ko, audience.en);
+              const isHighlighted = activeRoleHref === audience.href;
               return (
                 <li key={audience.href} className="min-w-0">
-                  <Link href={audience.href} className="about-overview__audience group flex h-full min-h-16 flex-col items-start gap-3 rounded-xl border border-line bg-card p-3 transition-colors hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 sm:p-4">
+                  <Link href={audience.href} className={`about-overview__audience group flex h-full min-h-16 flex-col items-start gap-3 rounded-xl border bg-card p-3 transition-colors hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 sm:p-4 ${isHighlighted ? "border-accent ring-2 ring-accent/40" : "border-line"}`}>
                     <span className="grid size-10 shrink-0 place-items-center rounded-lg border border-line text-fg-2"><Icon size={19} aria-hidden="true" /></span>
                     <span className="min-w-0">
                       <span className="block break-keep text-sm font-bold text-fg sm:text-base">{copy.title}</span>
@@ -279,10 +401,10 @@ export function AboutPage() {
               );
             })}
           </ul>
-          <details className="about-overview__resources mt-5">
+          <details className="about-overview__resources mt-5" open={trimmedQuery ? true : undefined}>
             <summary>{bi("더 알아보기 · 기능과 기술 자료", "Explore more · features and technical resources")}</summary>
             <ul className="about-overview__resource-links" aria-label={bi("더 알아보기", "Learn more")}>
-              {MORE_LINKS.map((link) => {
+              {visibleMoreLinks.map((link) => {
                 const Icon = link.icon;
                 return (
                   <li key={link.href}>
