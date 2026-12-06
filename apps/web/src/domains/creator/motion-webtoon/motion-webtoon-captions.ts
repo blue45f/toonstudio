@@ -20,6 +20,10 @@ import {
   clampCutDuration,
   type MotionEpisode,
 } from "./motion-webtoon-model";
+import {
+  getMotionAspectRatioPreset,
+  type MotionAspectRatioId,
+} from "./motion-webtoon-aspect-safezone";
 
 /** 자막 언어 — 화자 이름 표기에만 쓰인다 (대사 원문은 단일 언어). */
 export type CaptionLanguage = "ko" | "en";
@@ -186,13 +190,20 @@ function escapeVttText(text: string): string {
     .replace(/>/g, "&gt;");
 }
 
-/** VTT 직렬화. 화자는 voice span으로, 위치 스타일은 cue line 설정으로 반영한다. */
+/** VTT 직렬화. 화자는 voice span으로, 위치 스타일·화면비 세이프존은 cue line 설정으로 반영한다. */
 export function serializeCaptionsVtt(
   track: CaptionTrack,
   lang: CaptionLanguage,
   style: CaptionStyle = DEFAULT_CAPTION_STYLE,
+  aspectRatio?: MotionAspectRatioId,
 ): string {
-  const lineSetting = style.position === "top" ? " line:10%" : " line:90%";
+  const vttPercent = aspectRatio
+    ? getMotionAspectRatioPreset(aspectRatio).vttLinePercent
+    : { top: 10, bottom: 90 };
+  const lineSetting =
+    style.position === "top"
+      ? ` line:${vttPercent.top}%`
+      : ` line:${vttPercent.bottom}%`;
   const blocks = track.cues.map((cue) => {
     const speaker = lang === "ko" ? cue.speakerNameKo : cue.speakerNameEn;
     const escaped = escapeVttText(cue.text);

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { computeSafeZoneRect } from "./motion-webtoon-aspect-safezone";
 import { buildCaptionTrack } from "./motion-webtoon-captions";
 import { defaultCutDirection, type MotionEpisode } from "./motion-webtoon-model";
 import {
@@ -95,5 +96,34 @@ describe("motion-webtoon-subtitle-burnin", () => {
     expect(fillRect).toHaveBeenCalledTimes(1);
     expect(fillText).toHaveBeenCalled();
     expect(String(fillText.mock.calls[0]?.[0])).toContain("서고지기:");
+  });
+
+  it("9:16 릴스·쇼츠 세이프존 지정 시 우측 버튼 레일(15%)과 상·하단 UI 가림 영역 안쪽에 자막 박스를 클램핑한다", () => {
+    const track = buildCaptionTrack(SAMPLE_EPISODE);
+    const active = findActiveCaptionCueAtTime(track, 1.2)!;
+    const safe916 = computeSafeZoneRect(720, 1280, "9:16");
+
+    const bottom916 = computeSubtitleBurnInLayout(
+      active,
+      { position: "bottom", size: "large" },
+      720,
+      1280,
+      "ko",
+      "9:16",
+    )!;
+    expect(bottom916.boxX).toBeGreaterThanOrEqual(safe916.x);
+    expect(bottom916.boxX + bottom916.boxWidth).toBeLessThanOrEqual(safe916.x + safe916.width);
+    expect(bottom916.boxY + bottom916.boxHeight).toBeLessThanOrEqual(safe916.y + safe916.height);
+
+    const top916 = computeSubtitleBurnInLayout(
+      active,
+      { position: "top", size: "large" },
+      720,
+      1280,
+      "ko",
+      "9:16",
+    )!;
+    expect(top916.boxY).toBe(safe916.y);
+    expect(top916.boxX + top916.boxWidth).toBeLessThanOrEqual(720 - safe916.rightInsetPx);
   });
 });

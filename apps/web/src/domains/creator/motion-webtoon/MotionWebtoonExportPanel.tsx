@@ -1,8 +1,8 @@
 /**
  * 모션 웹툰 내보내기 패널.
  *
- * 형식(GIF·MP4·WebM), 프레임레이트, 오디오 트랙 멀티플렉싱, 대사 자막 번인(Burn-in) 및
- * 동반 `.srt`·`.vtt` 사이드카 생성 여부를 선택해 렌더링하고 단건·번들 내려받기를 제공한다.
+ * 형식(GIF·MP4·WebM), 프레임레이트, 숏폼 화면비 프리셋(`9:16`·`3:4`·`1:1`), 오디오 트랙 멀티플렉싱,
+ * 플랫폼 세이프존 기반 대사 자막 번인(Burn-in) 및 동반 `.srt`·`.vtt` 사이드카 생성 여부를 선택해 렌더링한다.
  */
 
 import type { JSX } from "react";
@@ -11,6 +11,13 @@ import { useEffect, useRef, useState } from "react";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { getLang } from "@/shared/lib/i18n-core";
 
+import {
+  DEFAULT_MOTION_ASPECT_RATIO,
+  MOTION_ASPECT_RATIO_IDS,
+  getMotionAspectRatioPreset,
+  resolveMotionExportDimensions,
+  type MotionAspectRatioId,
+} from "./motion-webtoon-aspect-safezone";
 import {
   DEFAULT_CAPTION_STYLE,
   type CaptionLanguage,
@@ -28,6 +35,8 @@ import type { MotionEpisode } from "./motion-webtoon-model";
 export interface MotionWebtoonExportPanelProps {
   readonly episode: MotionEpisode;
   readonly captionStyle?: CaptionStyle;
+  readonly aspectRatio?: MotionAspectRatioId;
+  readonly onAspectRatioChange?: (next: MotionAspectRatioId) => void;
 }
 
 interface ExportDoneState {
@@ -35,6 +44,9 @@ interface ExportDoneState {
   readonly url: string;
   readonly fileName: string;
   readonly plan: MotionExportPlan;
+  readonly aspectRatio: MotionAspectRatioId;
+  readonly width: number;
+  readonly height: number;
   readonly audioMuxed: boolean;
   readonly wavUrl: string | null;
   readonly wavFileName: string | null;
@@ -72,14 +84,31 @@ function triggerAnchorDownload(url: string, fileName: string): void {
 }
 
 export function MotionWebtoonExportPanel(props: MotionWebtoonExportPanelProps): JSX.Element {
-  const { episode, captionStyle = DEFAULT_CAPTION_STYLE } = props;
+  const {
+    episode,
+    captionStyle = DEFAULT_CAPTION_STYLE,
+    aspectRatio: controlledAspectRatio,
+    onAspectRatioChange,
+  } = props;
   const t = useBilingual("motion-webtoon");
   const [format, setFormat] = useState<MotionExportFormat>("mp4");
   const [fps, setFps] = useState(24);
+  const [localAspectRatio, setLocalAspectRatio] = useState<MotionAspectRatioId>(
+    DEFAULT_MOTION_ASPECT_RATIO,
+  );
+  const aspectRatio = controlledAspectRatio ?? localAspectRatio;
+  const setAspectRatio = (next: MotionAspectRatioId) => {
+    setLocalAspectRatio(next);
+    onAspectRatioChange?.(next);
+  };
+
   const [includeAudio, setIncludeAudio] = useState(true);
   const [burnInCaptions, setBurnInCaptions] = useState(true);
   const [status, setStatus] = useState<ExportStatus>({ kind: "idle" });
   const activeUrlsRef = useRef<string[]>([]);
+
+  const targetDims = resolveMotionExportDimensions(format, aspectRatio);
+  const activePreset = getMotionAspectRatioPreset(aspectRatio);
 
   const revokeUrls = (): void => {
     for (const url of activeUrlsRef.current) {
@@ -111,6 +140,7 @@ export function MotionWebtoonExportPanel(props: MotionWebtoonExportPanelProps): 
       const outcome = await exportMotionEpisode(episode, {
         format,
         fps,
+        aspectRatio,
         includeAudio,
         burnInCaptions,
         includeSubtitles: true,
@@ -128,6 +158,9 @@ export function MotionWebtoonExportPanel(props: MotionWebtoonExportPanelProps): 
         url,
         fileName: outcome.fileName,
         plan: outcome.plan,
+        aspectRatio: outcome.aspectRatio,
+        width: outcome.width,
+        height: outcome.height,
         audioMuxed: outcome.audioMuxed,
         wavUrl,
         wavFileName: outcome.wavFileName,
@@ -141,12 +174,18 @@ export function MotionWebtoonExportPanel(props: MotionWebtoonExportPanelProps): 
     } catch (error) {
       setStatus({
         kind: "error",
-        message: error instanceof MotionExportImageError
-          ? formatI18nTemplate(t(
-              "컷 {v0}의 이미지를 불러오지 못했어요. 이 컷의 이미지를 다시 골라 주세요.",
-              "We couldn't load the image for cut {v0}. Choose its image again.",
-            ), { v0: String(error.cutNumber) })
-          : error instanceof Error ? error.message : t(L.exportFailed.titleKo, L.exportFailed.titleEn),
+        message:
+          error instanceof MotionExportImageError
+            ? formatI18nTemplate(
+                t(
+                  "컷 {v0}의 이미지를 불러오지 못했어요. 이 컷의 이미지를 다시 골라 주세요.",
+                  "We couldn't load the image for cut {v0}. Choose its image again.",
+                ),
+                { v0: String(error.cutNumber) },
+              )
+            : error instanceof Error
+              ? error.message
+              : t(L.exportFailed.titleKo, L.exportFailed.titleEn),
       });
     }
   };
@@ -168,9 +207,18 @@ export function MotionWebtoonExportPanel(props: MotionWebtoonExportPanelProps): 
   const noCuts = episode.cuts.length === 0;
 
   return (
-    <section className="mw-panel [word-break:keep-all]" aria-label={t(L.exportTitle.titleKo, L.exportTitle.titleEn)}>
+    <section
+      className="mw-panel [word-break:keep-all]"
+      aria-label={t(L.exportTitle.titleKo, L.exportTitle.titleEn)}
+    >
       <div className="mw-panel-head">
         <h2>{t(L.exportTitle.titleKo, L.exportTitle.titleEn)}</h2>
+        <span
+          data-testid="mw-export-resolution-badge"
+          className="font-mono text-xs font-semibold tabular-nums text-accent"
+        >
+          {activePreset.id} · {targetDims.width}×{targetDims.height}
+        </span>
       </div>
       <p className="mw-export-status">{t(L.exportDesc.titleKo, L.exportDesc.titleEn)}</p>
       <div className="mw-export-row">
@@ -188,6 +236,25 @@ export function MotionWebtoonExportPanel(props: MotionWebtoonExportPanelProps): 
                 {option.label}
               </option>
             ))}
+          </select>
+        </label>
+        <label className="mw-field">
+          <span>{t("화면비", "Aspect")}</span>
+          <select
+            data-testid="mw-export-aspect-select"
+            value={aspectRatio}
+            disabled={working}
+            onChange={(e) => setAspectRatio(e.target.value as MotionAspectRatioId)}
+            className="min-h-11"
+          >
+            {MOTION_ASPECT_RATIO_IDS.map((id) => {
+              const preset = getMotionAspectRatioPreset(id);
+              return (
+                <option key={id} value={id}>
+                  {t(preset.titleKo, preset.titleEn)}
+                </option>
+              );
+            })}
           </select>
         </label>
         <label className="mw-field">
@@ -213,7 +280,9 @@ export function MotionWebtoonExportPanel(props: MotionWebtoonExportPanelProps): 
           disabled={working || noCuts}
           onClick={() => void startExport()}
         >
-          {working ? t(L.exportWorking.titleKo, L.exportWorking.titleEn) : t(L.exportStart.titleKo, L.exportStart.titleEn)}
+          {working
+            ? t(L.exportWorking.titleKo, L.exportWorking.titleEn)
+            : t(L.exportStart.titleKo, L.exportStart.titleEn)}
         </button>
       </div>
 
@@ -248,8 +317,8 @@ export function MotionWebtoonExportPanel(props: MotionWebtoonExportPanelProps): 
         >
           {burnInCaptions
             ? t(
-                "대사 자막 영상 번인(Burn-in) 켜짐 + .srt·.vtt 동반 생성",
-                "Subtitle burn-in ON + .srt/.vtt sidecars",
+                "세이프존 자막 번인(Burn-in) 켜짐 + .srt·.vtt 동반 생성",
+                "Safe-zone subtitle burn-in ON + .srt/.vtt sidecars",
               )
             : t(
                 "대사 자막 번인 끔 (.srt·.vtt 사이드카 파일만 별도 생성)",
@@ -258,7 +327,9 @@ export function MotionWebtoonExportPanel(props: MotionWebtoonExportPanelProps): 
         </button>
       </div>
 
-      {noCuts && <p className="mw-export-status">{t(L.exportNoCuts.titleKo, L.exportNoCuts.titleEn)}</p>}
+      {noCuts && (
+        <p className="mw-export-status">{t(L.exportNoCuts.titleKo, L.exportNoCuts.titleEn)}</p>
+      )}
 
       {status.kind === "working" && (
         <progress
@@ -274,11 +345,15 @@ export function MotionWebtoonExportPanel(props: MotionWebtoonExportPanelProps): 
           <p data-testid="mw-export-done-summary" className="mw-export-status">
             {t(L.exportDone.titleKo, L.exportDone.titleEn)}{" "}
             {t(status.plan.reasonKo, status.plan.reasonEn)}
+            {` · ${status.aspectRatio} (${status.width}×${status.height})`}
             {status.audioMuxed
               ? t(" · 오디오 트랙 멀티플렉싱 완료", " · Audio track multiplexed")
               : ""}
             {status.captionsBurnedIn
-              ? t(` · 자막 ${status.captionCueCount}큐 번인 완료`, ` · ${status.captionCueCount} subtitles burned in`)
+              ? t(
+                  ` · 세이프존 자막 ${status.captionCueCount}큐 번인 완료`,
+                  ` · ${status.captionCueCount} safe-zone subtitles burned in`,
+                )
               : ""}
           </p>
           <a
@@ -296,7 +371,8 @@ export function MotionWebtoonExportPanel(props: MotionWebtoonExportPanelProps): 
               href={status.wavUrl}
               download={status.wavFileName}
             >
-              {t("오디오 마스터(.wav) 내려받기", "Download audio master (.wav)")} — {status.wavFileName}
+              {t("오디오 마스터(.wav) 내려받기", "Download audio master (.wav)")} —{" "}
+              {status.wavFileName}
             </a>
           )}
           {status.srtUrl && status.srtFileName && (
@@ -306,7 +382,8 @@ export function MotionWebtoonExportPanel(props: MotionWebtoonExportPanelProps): 
               href={status.srtUrl}
               download={status.srtFileName}
             >
-              {t("자막 사이드카(.srt) 내려받기", "Download subtitles (.srt)")} — {status.srtFileName}
+              {t("자막 사이드카(.srt) 내려받기", "Download subtitles (.srt)")} —{" "}
+              {status.srtFileName}
             </a>
           )}
           {status.vttUrl && status.vttFileName && (

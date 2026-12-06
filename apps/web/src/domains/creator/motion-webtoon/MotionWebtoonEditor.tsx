@@ -23,12 +23,14 @@ import {
   type PendingMotionTimelineSeedPayload,
 } from "../fresh-ideas/fresh-ideas-timeline-audio-bridge";
 
+import { MotionWebtoonAspectSafeZoneBar } from "./MotionWebtoonAspectSafeZoneBar";
 import { MotionWebtoonCaptionPanel } from "./MotionWebtoonCaptionPanel";
 import { MotionWebtoonCutAudioControls } from "./MotionWebtoonCutAudioControls";
 import { MotionWebtoonEasingControl } from "./MotionWebtoonEasingControl";
 import { MotionWebtoonExportPanel } from "./MotionWebtoonExportPanel";
 import { MotionWebtoonPlayer } from "./MotionWebtoonPlayer";
 import { MotionWebtoonStudioSeedBanner } from "./MotionWebtoonStudioSeedBanner";
+import { DEFAULT_MOTION_ASPECT_RATIO, type MotionAspectRatioId } from "./motion-webtoon-aspect-safezone";
 import { DEFAULT_CAPTION_STYLE, type CaptionStyle } from "./motion-webtoon-captions";
 import { resolveCutEasingPresetId } from "./motion-webtoon-keyframes";
 import {
@@ -142,12 +144,12 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
     props.initialEpisode.cuts[0]?.id ?? null,
   );
   const [aiNotice, setAiNotice] = useState(false);
-  // 샘플 교체 직전 회차 — 자동 저장이 마지막 회차 포인터까지 옮기므로,
-  // 백업이 없으면 기존 작업으로 돌아갈 길이 없다.
   const [sampleBackup, setSampleBackup] = useState<MotionEpisode | null>(null);
   const [bgmEnabled, setBgmEnabled] = useState(true);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [captionStyle, setCaptionStyle] = useState<CaptionStyle>(DEFAULT_CAPTION_STYLE);
+  const [aspectRatio, setAspectRatio] = useState<MotionAspectRatioId>(DEFAULT_MOTION_ASPECT_RATIO);
+  const [showSafeZone, setShowSafeZone] = useState(false);
   // 스튜디오 5-Lens 콘티 패킷 1클릭 수신 + JSON 배열 붙여넣기 폴백
   const [pendingMotionSeed, setPendingMotionSeed] = useState<PendingMotionTimelineSeedPayload | null>(() => peekPendingMotionTimelineSeed());
   const [studioImportJson, setStudioImportJson] = useState("");
@@ -755,15 +757,28 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
             <div className="mw-panel-head">
               <h2>{t(L.previewTitle.titleKo, L.previewTitle.titleEn)}</h2>
             </div>
+            <MotionWebtoonAspectSafeZoneBar
+              aspectRatio={aspectRatio}
+              onAspectRatioChange={setAspectRatio}
+              showSafeZone={showSafeZone}
+              onShowSafeZoneChange={setShowSafeZone}
+            />
             <MotionWebtoonPlayer
               episode={episode}
+              aspectRatio={aspectRatio}
+              showSafeZone={showSafeZone}
               bgmEnabled={bgmEnabled}
               voiceEnabled={voiceEnabled}
               onBgmEnabledChange={setBgmEnabled}
               onVoiceEnabledChange={setVoiceEnabled}
             />
           </section>
-          <MotionWebtoonExportPanel episode={episode} captionStyle={captionStyle} />
+          <MotionWebtoonExportPanel
+            episode={episode}
+            captionStyle={captionStyle}
+            aspectRatio={aspectRatio}
+            onAspectRatioChange={setAspectRatio}
+          />
           <MotionWebtoonCaptionPanel
             episode={episode}
             onEpisodeChange={update}

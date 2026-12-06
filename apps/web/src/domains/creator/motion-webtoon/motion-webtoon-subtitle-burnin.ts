@@ -3,10 +3,15 @@
  *
  * - `CaptionTrack`(`motion-webtoon-captions.ts`)에서 현재 프레임 시각(`atSeconds`)에 활성화된
  *   자막 큐를 찾고, 한국어 어절 단위(`keep-all`) 줄바꿈을 적용한다.
- * - `CaptionStyle`(`position: "bottom" | "top"`, `size: "small" | "medium" | "large"`)을 그대로 반영해
+ * - `CaptionStyle`(`position: "bottom" | "top"`, `size: "small" | "medium" | "large"`)과
+ *   플랫폼 화면비 세이프존(`aspectRatio`: `9:16` 릴스·쇼츠 우측 레일·하단 캡션 바 회피 등)을 반영해
  *   WCAG AA 명도비를 만족하는 반투명 스크림 박스와 자막 텍스트를 오프스크린 2D 캔버스에 합성한다.
  */
 
+import {
+  computeSafeZoneRect,
+  type MotionAspectRatioId,
+} from "./motion-webtoon-aspect-safezone";
 import {
   DEFAULT_CAPTION_STYLE,
   type CaptionCue,
@@ -107,15 +112,20 @@ export function wrapSubtitleKeepAllLines(
   return [lines[0]!, lines[1]!, truncatedThird];
 }
 
-/** 프레임 크기와 자막 스타일에 맞춘 번인 박스·텍스트 좌표를 계산한다. */
+/** 프레임 크기·자막 스타일·플랫폼 세이프존에 맞춘 번인 박스·텍스트 좌표를 계산한다. */
 export function computeSubtitleBurnInLayout(
   cue: CaptionCue,
   style: CaptionStyle = DEFAULT_CAPTION_STYLE,
   frameWidth: number,
   frameHeight: number,
   lang: CaptionLanguage = "ko",
+  aspectRatio?: MotionAspectRatioId,
 ): SubtitleBurnInLayout | null {
-  const speaker = (lang === "en" ? cue.speakerNameEn || cue.speakerNameKo : cue.speakerNameKo || cue.speakerNameEn).trim();
+  const speaker = (
+    lang === "en"
+      ? cue.speakerNameEn || cue.speakerNameKo
+      : cue.speakerNameKo || cue.speakerNameEn
+  ).trim();
   const fullText = speaker ? `${speaker}: ${cue.text}` : cue.text;
   const lines = wrapSubtitleKeepAllLines(fullText, MAX_CHARS_BY_SIZE[style.size]);
   if (lines.length === 0 || !(frameWidth > 0) || !(frameHeight > 0)) return null;
@@ -133,8 +143,34 @@ export function computeSubtitleBurnInLayout(
     frameWidth * 0.86,
     Math.max(fontSizePx * 3, longestChars * fontSizePx * 0.92),
   );
-  const boxWidth = Math.min(Math.round(frameWidth * 0.92), Math.round(estimatedTextWidth + padX * 2));
   const boxHeight = lines.length * lineHeightPx + padY * 2;
+
+  if (aspectRatio) {
+    const safeRect = computeSafeZoneRect(frameWidth, frameHeight, aspectRatio);
+    const boxWidth = Math.min(safeRect.width, Math.round(estimatedTextWidth + padX * 2));
+    const boxX = Math.round(safeRect.x + (safeRect.width - boxWidth) / 2);
+    const boxY =
+      style.position === "top"
+        ? safeRect.y
+        : Math.max(safeRect.y, safeRect.y + safeRect.height - boxHeight);
+
+    return {
+      lines,
+      fontSizePx,
+      lineHeightPx,
+      boxX,
+      boxY,
+      boxWidth,
+      boxHeight,
+      textCenterX: Math.round(boxX + boxWidth / 2),
+      firstLineCenterY: Math.round(boxY + padY + lineHeightPx / 2),
+    };
+  }
+
+  const boxWidth = Math.min(
+    Math.round(frameWidth * 0.92),
+    Math.round(estimatedTextWidth + padX * 2),
+  );
   const boxX = Math.round((frameWidth - boxWidth) / 2);
   const marginY = Math.max(14, Math.round(frameHeight * 0.065));
   const boxY =
@@ -166,9 +202,17 @@ export function drawSubtitleBurnInOverlay(
   frameWidth: number,
   frameHeight: number,
   lang: CaptionLanguage = "ko",
+  aspectRatio?: MotionAspectRatioId,
 ): boolean {
   if (!cue) return false;
-  const layout = computeSubtitleBurnInLayout(cue, style, frameWidth, frameHeight, lang);
+  const layout = computeSubtitleBurnInLayout(
+    cue,
+    style,
+    frameWidth,
+    frameHeight,
+    lang,
+    aspectRatio,
+  );
   if (!layout) return false;
 
   ctx.save();

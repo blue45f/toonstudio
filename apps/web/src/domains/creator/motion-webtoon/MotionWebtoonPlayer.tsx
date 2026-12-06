@@ -17,6 +17,12 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { stripEmotionMarkup } from "@/shared/voice/voice-emotion-markup";
 
 import "./motion-webtoon.css";
+import { MotionWebtoonSafeZoneOverlay } from "./MotionWebtoonAspectSafeZoneBar";
+import {
+  DEFAULT_MOTION_ASPECT_RATIO,
+  getMotionAspectRatioPreset,
+  type MotionAspectRatioId,
+} from "./motion-webtoon-aspect-safezone";
 import { clampDuckingDb } from "./motion-webtoon-ducking-envelope";
 import { motionEasingToCss } from "./motion-webtoon-easing";
 import { PlayerSplashIllustration } from "./motion-webtoon-illustrations";
@@ -35,6 +41,8 @@ import { useMotionWebtoonPlayer } from "./useMotionWebtoonPlayer";
 
 export interface MotionWebtoonPlayerProps {
   readonly episode: MotionEpisode;
+  readonly aspectRatio?: MotionAspectRatioId;
+  readonly showSafeZone?: boolean;
   readonly bgmEnabled?: boolean;
   readonly voiceEnabled?: boolean;
   readonly onBgmEnabledChange?: (enabled: boolean) => void;
@@ -52,11 +60,14 @@ const L = MOTION_WEBTOON_UI_LABELS;
 export function MotionWebtoonPlayer(props: MotionWebtoonPlayerProps): JSX.Element {
   const {
     episode,
+    aspectRatio = DEFAULT_MOTION_ASPECT_RATIO,
+    showSafeZone = false,
     bgmEnabled = true,
     voiceEnabled = true,
     onBgmEnabledChange,
     onVoiceEnabledChange,
   } = props;
+  const aspectPreset = getMotionAspectRatioPreset(aspectRatio);
   const t = useBilingual("motion-webtoon");
   const player = useMotionWebtoonPlayer({ episode, bgmEnabled, voiceEnabled });
   const { state, cutIndex, cut, cutCount, activeDialogue, reducedMotion } = player;
@@ -150,7 +161,11 @@ export function MotionWebtoonPlayer(props: MotionWebtoonPlayerProps): JSX.Elemen
 
   return (
     <section className="mw-player" aria-label={t(L.playerTitle.titleKo, L.playerTitle.titleEn)}>
-      <div className={`mw-stage${isIdle || isEnded ? " mw-letterbox-hidden" : ""}`}>
+      <div
+        data-testid="mw-player-stage"
+        data-aspect-ratio={aspectPreset.id}
+        className={`mw-stage mw-stage-${aspectPreset.slug}${isIdle || isEnded ? " mw-letterbox-hidden" : ""}`}
+      >
         {cut && (
           <div
             key={cut.id}
@@ -184,6 +199,8 @@ export function MotionWebtoonPlayer(props: MotionWebtoonPlayerProps): JSX.Elemen
             <div className="mw-letterbox-bottom" aria-hidden="true" />
           </>
         )}
+
+        {showSafeZone && <MotionWebtoonSafeZoneOverlay aspectRatio={aspectPreset.id} />}
 
         {/* 스플래시 — 핵심 액션 1개 */}
         {isIdle && (

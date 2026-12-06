@@ -1,5 +1,5 @@
 /**
- * 모션 웹툰 내보내기 — GIF·MP4·WebM (+ 오프라인 PCM/WAV 오디오 멀티플렉싱 및 자막 번인·SRT/VTT 번들).
+ * 모션 웹툰 내보내기 — GIF·MP4·WebM (+ 숏폼 화면비 프리셋·세이프존 자막 번인·오프라인 PCM/WAV·SRT/VTT 번들).
  */
 
 import { encodeGif, gifDelayCentiseconds, type GifEncoderFrame } from "../studio-gif-encoder";
@@ -24,6 +24,12 @@ import {
   startWebCodecsMp4Export,
   type Avc1ProbeResult,
 } from "../export/studio-webcodecs-mp4-export";
+import {
+  DEFAULT_MOTION_ASPECT_RATIO,
+  getMotionAspectRatioPreset,
+  resolveMotionExportDimensions,
+  type MotionAspectRatioId,
+} from "./motion-webtoon-aspect-safezone";
 import {
   motionAudioWavFileName,
   synthesizeMotionEpisodeAudio,
@@ -118,8 +124,17 @@ export function motionExportMimeType(format: MotionExportFormat): string {
   }
 }
 
-export function motionExportFileName(title: string, format: MotionExportFormat): string {
-  return `${title.trim() || "toonstudio"}-motion.${format}`;
+export function motionExportFileName(
+  title: string,
+  format: MotionExportFormat,
+  aspectRatio?: MotionAspectRatioId,
+): string {
+  const safeBase = title.trim() || "toonstudio";
+  if (aspectRatio && aspectRatio !== DEFAULT_MOTION_ASPECT_RATIO) {
+    const { slug } = getMotionAspectRatioPreset(aspectRatio);
+    return `${safeBase}-${slug}-motion.${format}`;
+  }
+  return `${safeBase}-motion.${format}`;
 }
 
 // ── 프레임 계획 (순수) ────────────────────────────────────────────────
@@ -234,6 +249,8 @@ export function drawMotionFrame(
 export interface MotionExportOptions {
   readonly format: MotionExportFormat;
   readonly fps?: number;
+  /** 숏폼 타깃 플랫폼 화면비 프리셋(`9:16`·`3:4`·`1:1`). 생략 시 기본 `3:4`(`720×960`/GIF `480×640`). */
+  readonly aspectRatio?: MotionAspectRatioId;
   readonly width?: number;
   readonly height?: number;
   /** true이면 회차 BGM·덕킹·효과음을 오프라인 합성해 MP4/WebM 오디오 트랙에 멀티플렉싱하고 마스터 .wav를 함께 생성한다. */
@@ -251,6 +268,9 @@ export interface MotionExportOutcome {
   readonly blob: Blob;
   readonly plan: MotionExportPlan;
   readonly fileName: string;
+  readonly aspectRatio: MotionAspectRatioId;
+  readonly width: number;
+  readonly height: number;
   readonly audioMuxed: boolean;
   readonly wavBlob: Blob | null;
   readonly wavFileName: string | null;
@@ -320,8 +340,13 @@ export async function exportMotionEpisode(
   options: MotionExportOptions,
 ): Promise<MotionExportOutcome> {
   if (episode.cuts.length === 0) throw new Error("내보낼 컷이 없어요.");
-  const probeWidth = options.width ?? 720;
-  const probeHeight = options.height ?? 960;
+  const effectiveAspectRatio = options.aspectRatio ?? DEFAULT_MOTION_ASPECT_RATIO;
+  const probeDims = resolveMotionExportDimensions(
+    options.format === "gif" ? "gif" : "mp4",
+    effectiveAspectRatio,
+    options.width,
+    options.height,
+  );
   const fps = options.fps ?? (options.format === "gif" ? 12 : 24);
   const framePlan = planMotionExportFrames(episode, fps);
   if (episodeDurationSeconds(episode) <= 0) throw new Error("내보낼 컷이 없어요.");
@@ -329,10 +354,16 @@ export async function exportMotionEpisode(
   const probes =
     options.format === "gif"
       ? { avc: null, vp: null }
-      : await probeMotionExportCodecs(probeWidth, probeHeight, framePlan.fps);
+      : await probeMotionExportCodecs(probeDims.width, probeDims.height, framePlan.fps);
   const plan = resolveMotionExportPlan(options.format, { avc: probes.avc !== null, vp: probes.vp !== null });
-  const width = options.width ?? (plan.format === "gif" ? 480 : 720);
-  const height = options.height ?? (plan.format === "gif" ? 640 : 960);
+  const targetDims = resolveMotionExportDimensions(
+    plan.format,
+    effectiveAspectRatio,
+    options.width,
+    options.height,
+  );
+  const width = targetDims.width;
+  const height = targetDims.height;
 
   const images = new Map<string, HTMLImageElement>();
   for (const [index, cut] of episode.cuts.entries()) {
@@ -364,9 +395,12 @@ export async function exportMotionEpisode(
   const srtFileName = srtBlob ? captionFileName(episode, "srt") : null;
   const vttBlob =
     shouldEmitSidecars && captionTrack
-      ? new Blob([serializeCaptionsVtt(captionTrack, captionLang, captionStyle)], {
-          type: "text/vtt;charset=utf-8",
-        })
+      ? new Blob(
+          [serializeCaptionsVtt(captionTrack, captionLang, captionStyle, options.aspectRatio)],
+          {
+            type: "text/vtt;charset=utf-8",
+          },
+        )
       : null;
   const vttFileName = vttBlob ? captionFileName(episode, "vtt") : null;
   const captionsBurnedIn = Boolean(options.burnInCaptions && captionCueCount > 0);
@@ -402,11 +436,12 @@ export async function exportMotionEpisode(
         canvas.width,
         canvas.height,
         captionLang,
+        options.aspectRatio,
       );
     }
   };
 
-  const fileName = motionExportFileName(episode.titleKo, plan.format);
+  const fileName = motionExportFileName(episode.titleKo, plan.format, options.aspectRatio);
 
   if (plan.pipeline === "gif") {
     const gifFrames: GifEncoderFrame[] = [];
@@ -431,6 +466,9 @@ export async function exportMotionEpisode(
       blob: new Blob([bytes as unknown as BlobPart], { type: "image/gif" }),
       plan,
       fileName,
+      aspectRatio: effectiveAspectRatio,
+      width: canvas.width,
+      height: canvas.height,
       audioMuxed: false,
       wavBlob,
       wavFileName,
@@ -466,6 +504,9 @@ export async function exportMotionEpisode(
       blob: createWebCodecsMp4Blob(result),
       plan,
       fileName,
+      aspectRatio: effectiveAspectRatio,
+      width: canvas.width,
+      height: canvas.height,
       audioMuxed: result.hasAudioTrack,
       wavBlob,
       wavFileName,
@@ -507,6 +548,9 @@ export async function exportMotionEpisode(
       blob: createWebCodecsVideoBlob(result),
       plan,
       fileName,
+      aspectRatio: effectiveAspectRatio,
+      width: canvas.width,
+      height: canvas.height,
       audioMuxed: result.hasAudioTrack,
       wavBlob,
       wavFileName,

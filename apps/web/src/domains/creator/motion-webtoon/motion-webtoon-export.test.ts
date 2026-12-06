@@ -58,8 +58,11 @@ describe("resolveMotionExportPlan — 포맷 선택", () => {
 });
 
 describe("파일명·MIME", () => {
-  it("motionExportFileName은 `<제목>-motion.<확장자>` 규칙이다", () => {
+  it("motionExportFileName은 기본 3:4에서는 `<제목>-motion.<확장자>`, 9:16·1:1에서는 화면비 슬러그를 포함한다", () => {
     expect(motionExportFileName("나의 회차", "mp4")).toBe("나의 회차-motion.mp4");
+    expect(motionExportFileName("나의 회차", "mp4", "3:4")).toBe("나의 회차-motion.mp4");
+    expect(motionExportFileName("나의 회차", "mp4", "9:16")).toBe("나의 회차-9x16-motion.mp4");
+    expect(motionExportFileName("나의 회차", "webm", "1:1")).toBe("나의 회차-1x1-motion.webm");
     expect(motionExportFileName("", "gif")).toBe("toonstudio-motion.gif");
     expect(motionExportMimeType("webm")).toBe("video/webm");
     expect(motionExportMimeType("mp4")).toBe("video/mp4");
@@ -186,6 +189,23 @@ describe("컷 이미지 내보내기", () => {
     expect(urls).toEqual([first.imageUrl, second.imageUrl]);
     expect(drawImage).toHaveBeenCalledTimes(4);
     expect(onProgress).toHaveBeenLastCalledWith(1);
+
+    const reelsOut = await exportMotionEpisode(epWithChar, {
+      format: "gif",
+      fps: 1,
+      aspectRatio: "9:16",
+      width: 144,
+      height: 256,
+      burnInCaptions: true,
+      includeSubtitles: true,
+      captionStyle: { position: "bottom", size: "medium" },
+    });
+    expect(reelsOut.aspectRatio).toBe("9:16");
+    expect(reelsOut.width).toBe(144);
+    expect(reelsOut.height).toBe(256);
+    expect(reelsOut.fileName).toBe("회차-9x16-motion.gif");
+    const reelsVtt = await reelsOut.vttBlob!.text();
+    expect(reelsVtt).toContain("line:76%");
   });
 
   it("drawMotionFrame이 flash·fade 전환 구간 동안 오프스크린 오버레이 사각형을 합성한다", () => {
