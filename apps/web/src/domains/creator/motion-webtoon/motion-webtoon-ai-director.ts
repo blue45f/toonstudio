@@ -208,13 +208,15 @@ export function autoDirectCut(
     durationSeconds: clampCutDuration(
       cut.direction.durationSeconds + cut.dialogues.length * 1.5,
     ),
+    ...(cut.direction.easing ? { easing: cut.direction.easing } : {}),
+    ...(cut.direction.focusStart ? { focusStart: cut.direction.focusStart } : {}),
+    ...(cut.direction.focusEnd ? { focusEnd: cut.direction.focusEnd } : {}),
   };
   const dialogues: DialogueLine[] = cut.dialogues.map((dialogue, index) => {
     const lineEmotion = analyzeDialogueEmotion(dialogue.text);
     const markup = emotionToMarkup(lineEmotion);
     return {
       ...dialogue,
-      // 감정 마크업이 이미 있으면 유지하고, 없을 때만 추천 마크업을 붙인다.
       text: markup && !dialogue.text.includes("[") ? `[${markup}]${dialogue.text}[/${markup}]` : dialogue.text,
       startOffsetSeconds: index * 2.5,
     };
