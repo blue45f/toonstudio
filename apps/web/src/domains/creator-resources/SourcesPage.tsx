@@ -1,6 +1,8 @@
+import { Download, Link2 } from "lucide-react";
 import { useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 
+import { copyText } from "@/shared/lib/copy-text";
 import {
   formatI18nTemplate,
   translateCurrentStaticSourceText,
@@ -16,7 +18,14 @@ import { ResearchSourceCardCover } from "./ResearchSourceCover";
 import {
   isFreeResourceSource, resourceSourceAuthLabel, resourceSourceCostLabel, resourceSourceImportLabel,
   resourceSourceIntegrationLabel, resourceSourceRightsLabel, RESOURCE_SOURCES,
+  type ResourceSourceCommercialStatus,
 } from "./sources";
+import {
+  buildResourceSourcesCsv,
+  COMMERCIAL_STATUS_OPTIONS,
+  parseCommercialStatusParam,
+} from "./sources-directory-csv";
+import { downloadText } from "./workspace";
 
 const SCOPE = "domains.creator.resources.SourcesPage";
 const tx = (source: string): string => translateCurrentStaticSourceText(SCOPE, "ko", source);
@@ -51,18 +60,50 @@ export function SourcesPage() {
   useBilingualI18nRevision();
   useDocumentTitle(tx("자료 출처"));
   const { pathname, hash } = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [copiedLink, setCopiedLink] = useState(false);
   // /about/data는 소개 영역에서 들어오는 데이터 투명성 안내가 본체다 — 같은 목록이라도
   // 리서치 데스크(/insights/resources)와 달리 권리 판정 분포와 검토 기준을 첫 화면에 세운다.
   const isAboutData = pathname.replace(/\/$/u, "") === "/about/data";
-  const [query, setQuery] = useState("");
-  const [freeOnly, setFreeOnly] = useState(false);
-  const [keylessOnly, setKeylessOnly] = useState(false);
-  const [liveOnly, setLiveOnly] = useState(false);
-  const [directImportOnly, setDirectImportOnly] = useState(false);
+  const query = searchParams.get("q") ?? "";
+  const freeOnly = searchParams.get("free") === "1";
+  const keylessOnly = searchParams.get("keyless") === "1";
+  const liveOnly = searchParams.get("live") === "1";
+  const directImportOnly = searchParams.get("direct") === "1";
+  const commercialFilter = parseCommercialStatusParam(searchParams.get("commercial"));
   const [visibleLimit, setVisibleLimit] = useState(INITIAL_VISIBLE);
+
+  const updateFilterParams = (patch: {
+    q?: string;
+    free?: boolean;
+    keyless?: boolean;
+    live?: boolean;
+    direct?: boolean;
+    commercial?: ResourceSourceCommercialStatus | "all";
+  }) => {
+    const nextQ = patch.q ?? query;
+    const nextFree = patch.free ?? freeOnly;
+    const nextKeyless = patch.keyless ?? keylessOnly;
+    const nextLive = patch.live ?? liveOnly;
+    const nextDirect = patch.direct ?? directImportOnly;
+    const nextCommercial = patch.commercial ?? commercialFilter;
+    setCopiedLink(false);
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (nextQ.trim()) next.set("q", nextQ); else next.delete("q");
+      if (nextFree) next.set("free", "1"); else next.delete("free");
+      if (nextKeyless) next.set("keyless", "1"); else next.delete("keyless");
+      if (nextLive) next.set("live", "1"); else next.delete("live");
+      if (nextDirect) next.set("direct", "1"); else next.delete("direct");
+      if (nextCommercial !== "all") next.set("commercial", nextCommercial); else next.delete("commercial");
+      return next;
+    }, { replace: true });
+  };
+
   const normalized = query.toLocaleLowerCase().trim();
   const rows = RESOURCE_SOURCES.filter((source) =>
-    (!freeOnly || isFreeResourceSource(source))
+    (commercialFilter === "all" || source.commercial === commercialFilter)
+    && (!freeOnly || isFreeResourceSource(source))
     && (!keylessOnly || source.freeKeyless === true)
     && (!liveOnly || resourceSourceIntegrationLabel(source) === "운영 연결")
     && (!directImportOnly || resourceSourceImportLabel(source) === "Studio 직접 가져오기")
@@ -70,15 +111,17 @@ export function SourcesPage() {
       .toLocaleLowerCase()
       .includes(normalized),
   );
-  const autoExpand = Boolean(normalized) || freeOnly || keylessOnly || liveOnly || directImportOnly || Boolean(hash);
+  const autoExpand = Boolean(normalized) || commercialFilter !== "all" || freeOnly || keylessOnly || liveOnly || directImportOnly || Boolean(hash);
   const visibleRows = autoExpand ? rows : rows.slice(0, visibleLimit);
   const remainingRows = Math.max(0, rows.length - visibleRows.length);
   const resetFilters = () => {
-    setQuery("");
-    setFreeOnly(false);
-    setKeylessOnly(false);
-    setLiveOnly(false);
-    setDirectImportOnly(false);
+    updateFilterParams({ q: "", free: false, keyless: false, live: false, direct: false, commercial: "all" });
+  };
+  const copyDirectoryLink = async () => {
+    const suffix = searchParams.toString();
+    const url = `${window.location.origin}${pathname}${suffix ? `?${suffix}` : ""}`;
+    const ok = await copyText(url);
+    setCopiedLink(ok);
   };
   // 머리말 한눈에 — 개수는 제공처 원본 데이터에서 직접 세어, 목록과 어긋나지 않게 한다.
   const liveCount = RESOURCE_SOURCES.filter((source) => resourceSourceIntegrationLabel(source) === "운영 연결").length;
@@ -158,17 +201,47 @@ export function SourcesPage() {
       <Link className={RESOURCE_BUTTON} to="/research/open-creation">{tx("무료 창작 재료실 열기")}</Link>
     </section>
     <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5" aria-label={tx("상업 이용 상태 설명")}>
-      {Object.keys(COMMERCIAL_STYLE).map((label) => <div key={label} className={`rounded-xl border p-3 text-center text-xs font-semibold ${COMMERCIAL_STYLE[label]}`}>{tx(label)}</div>)}
+      {COMMERCIAL_STATUS_OPTIONS.map((label) => {
+        const active = commercialFilter === label;
+        return (
+          <button
+            key={label}
+            type="button"
+            aria-pressed={active}
+            onClick={() => updateFilterParams({ commercial: active ? "all" : label })}
+            className={`min-h-11 rounded-xl border p-3 text-center text-xs font-semibold transition-colors ${COMMERCIAL_STYLE[label]} ${active ? "ring-2 ring-accent" : ""}`}
+          >
+            {tx(label)}
+          </button>
+        );
+      })}
     </section>
-    <label htmlFor="resource-source-filter" className="block font-semibold">{tx("제공처·분야·비용·상업 준비 상태 필터")}<input id="resource-source-filter" type="search" className={`${RESOURCE_INPUT} mt-2`} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={tx("예: 무료, 글로벌 판본, 계약 후 이용, 3D")} /></label>
+    <label htmlFor="resource-source-filter" className="block font-semibold">{tx("제공처·분야·비용·상업 준비 상태 필터")}<input id="resource-source-filter" type="search" className={`${RESOURCE_INPUT} mt-2`} value={query} onChange={(event) => updateFilterParams({ q: event.target.value })} placeholder={tx("예: 무료, 글로벌 판본, 계약 후 이용, 3D")} /></label>
     <div className="flex flex-wrap gap-x-6 gap-y-2">
-      <label className="flex min-h-11 cursor-pointer items-center gap-3"><input type="checkbox" className="size-11 shrink-0 cursor-pointer accent-accent" checked={freeOnly} onChange={(event) => setFreeOnly(event.target.checked)} />{tx("무료 제공처만 보기")}</label>
-      <label className="flex min-h-11 cursor-pointer items-center gap-3"><input type="checkbox" className="size-11 shrink-0 cursor-pointer accent-accent" checked={keylessOnly} onChange={(event) => setKeylessOnly(event.target.checked)} />{tx("가입·키 없는 제공처만 보기")}</label>
-      <label className="flex min-h-11 cursor-pointer items-center gap-3"><input type="checkbox" className="size-11 shrink-0 cursor-pointer accent-accent" checked={liveOnly} onChange={(event) => setLiveOnly(event.target.checked)} />{tx("실제 검색 연결만 보기")}</label>
-      <label className="flex min-h-11 cursor-pointer items-center gap-3"><input type="checkbox" className="size-11 shrink-0 cursor-pointer accent-accent" checked={directImportOnly} onChange={(event) => setDirectImportOnly(event.target.checked)} />{tx("Studio 직접 가져오기 후보만 보기")}</label>
+      <label className="flex min-h-11 cursor-pointer items-center gap-3"><input type="checkbox" className="size-11 shrink-0 cursor-pointer accent-accent" checked={freeOnly} onChange={(event) => updateFilterParams({ free: event.target.checked })} />{tx("무료 제공처만 보기")}</label>
+      <label className="flex min-h-11 cursor-pointer items-center gap-3"><input type="checkbox" className="size-11 shrink-0 cursor-pointer accent-accent" checked={keylessOnly} onChange={(event) => updateFilterParams({ keyless: event.target.checked })} />{tx("가입·키 없는 제공처만 보기")}</label>
+      <label className="flex min-h-11 cursor-pointer items-center gap-3"><input type="checkbox" className="size-11 shrink-0 cursor-pointer accent-accent" checked={liveOnly} onChange={(event) => updateFilterParams({ live: event.target.checked })} />{tx("실제 검색 연결만 보기")}</label>
+      <label className="flex min-h-11 cursor-pointer items-center gap-3"><input type="checkbox" className="size-11 shrink-0 cursor-pointer accent-accent" checked={directImportOnly} onChange={(event) => updateFilterParams({ direct: event.target.checked })} />{tx("Studio 직접 가져오기 후보만 보기")}</label>
     </div>
     <p className="text-sm leading-7 text-fg-2">{tx("무료 표시는 API 이용료 기준이에요. 계정·키·승인, 호스팅·전송량, 개별 자료의 저작권·상업 이용 조건은 별도이며, 신청 예정·검토 제공처는 아직 연결된 상태가 아니에요.")}</p>
-    <p role="status" className="text-sm text-fg-2">{formatI18nTemplate(tx("{v0}개 제공처"), { v0: rows.length })}</p>
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <p role="status" className="text-sm text-fg-2">{formatI18nTemplate(tx("{v0}개 제공처"), { v0: rows.length })}</p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className={RESOURCE_BUTTON} onClick={() => void copyDirectoryLink()}>
+          <Link2 size={15} aria-hidden="true" />
+          {copiedLink ? tx("필터 링크 복사됨") : tx("필터 링크 복사")}
+        </button>
+        <button
+          type="button"
+          className={RESOURCE_BUTTON}
+          disabled={!rows.length}
+          onClick={() => downloadText("toonstudio-resource-sources.csv", buildResourceSourcesCsv(rows), "text/csv;charset=utf-8")}
+        >
+          <Download size={15} aria-hidden="true" />
+          {tx("제공처 목록 CSV 내보내기")}
+        </button>
+      </div>
+    </div>
     {rows.length === 0 && <MotionEmptyState
       kind="search"
       title={tx("조건에 맞는 제공처가 없어요")}
