@@ -1,8 +1,20 @@
-import type {
-   BUSINESS_MODEL,
-  CAPABILITIES,
-  VALIDATION_GOALS,
-} from "./ir-pitch-data";
+export interface IrPitchCapabilityCsvItem {
+  readonly href: string;
+  readonly stats: readonly { readonly ko: string; readonly en: string }[];
+  readonly ko: { readonly title: string };
+  readonly en: { readonly title: string };
+}
+
+export interface IrPitchBusinessModelCsvItem {
+  readonly ko: { readonly tier: string; readonly body: string };
+  readonly en: { readonly tier: string; readonly body: string };
+}
+
+export interface IrPitchValidationGoalCsvItem {
+  readonly value: string;
+  readonly ko: string;
+  readonly en: string;
+}
 
 const FORMULA_PREFIX = /^[=+\-@\t\r]/;
 
@@ -29,9 +41,9 @@ export function parseIrPresentSceneParam(
 }
 
 export function buildIrPitchSummaryCsv(
-  capabilities: typeof CAPABILITIES,
-  models: typeof BUSINESS_MODEL,
-  goals: typeof VALIDATION_GOALS,
+  capabilities: readonly IrPitchCapabilityCsvItem[],
+  models: readonly IrPitchBusinessModelCsvItem[],
+  goals: readonly IrPitchValidationGoalCsvItem[],
   isKo: boolean,
 ): string {
   const header = isKo
