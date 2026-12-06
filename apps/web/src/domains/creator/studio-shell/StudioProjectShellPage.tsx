@@ -544,6 +544,10 @@ export function StudioProjectShellPage({ section, focusedWorkflow }: { readonly 
                   href={launchHref(projectSectionHref(displayProjectId, id))}
                   aria-current={active ? "page" : undefined}
                   data-studio-project-secondary-section={id}
+                  onClick={(event) => {
+                    const panel = event.currentTarget.closest("details");
+                    if (panel) panel.open = false;
+                  }}
                   className={cn(
                     "flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold transition-colors",
                     active ? "bg-accent-soft text-accent" : "text-fg-2 hover:bg-raised hover:text-fg",
@@ -582,6 +586,10 @@ export function StudioProjectShellPage({ section, focusedWorkflow }: { readonly 
                   key={view}
                   href={projectViewHref(displayProjectId, section, view, location.search)}
                   aria-current={active ? "page" : undefined}
+                  onClick={(event) => {
+                    const panel = event.currentTarget.closest("details");
+                    if (panel) panel.open = false;
+                  }}
                   className={cn(
                     "flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold transition-colors",
                     active ? "bg-accent-soft text-accent" : "text-fg-2 hover:bg-raised hover:text-fg",

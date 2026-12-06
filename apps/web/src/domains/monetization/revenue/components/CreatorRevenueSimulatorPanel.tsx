@@ -39,8 +39,8 @@ const REVENUE_MIX_OPTIONS: readonly {
   },
   {
     id: "fanbox-patreon-membership",
-    ko: "팬박스·패트리온 구독",
-    en: "Fanbox & Patreon Tiers",
+    ko: "월 정기 멤버십·팬 후원",
+    en: "Recurring Membership & Tips",
     detailKo: "월 정기 멤버십 구독료와 회차별 팬 후원 팁의 실수령 정산 비율을 계산해요.",
     detailEn: "Calculates net creator payout across recurring membership tiers and episode fan tips.",
   },
@@ -177,7 +177,7 @@ export function CreatorRevenueSimulatorPanel({ isKo }: Readonly<{ isKo: boolean 
   return (
     <section
       data-testid="revenue-dashboard-rea-payout-bar"
-      aria-label={pickLang("창작자 수익 정산 벤치마크 워크벤치", "Creator revenue settlement benchmark workbench")}
+      aria-label={pickLang("창작자 수익 정산 계산기", "Creator revenue settlement calculator")}
       className="rev-sim-shell mb-5 break-keep [overflow-wrap:break-word] rounded-2xl border border-line bg-card p-4 sm:p-5"
     >
       <span className="rev-sim-ribbon" aria-hidden="true" />
@@ -186,8 +186,8 @@ export function CreatorRevenueSimulatorPanel({ isKo }: Readonly<{ isKo: boolean 
           <Calculator size={15} strokeWidth={1.5} aria-hidden="true" />
           {pickLang("예상 실수령액 계산해보기 (시뮬레이션)", "Estimate net creator payout (Simulation)")}
         </span>
-        <span className="font-mono text-xs text-fg-3">
-          Patreon · Pixiv Fanbox · Gumroad · Naver PPS · Postype
+        <span className="text-xs text-fg-3">
+          {pickLang("멤버십 · 후원 · 소재 판매 · 판권 기준", "Membership · Tips · Asset sales · IP")}
         </span>
       </div>
 

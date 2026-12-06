@@ -102,9 +102,10 @@ export function CommandPaletteModeTabs({
 
 export function CommandPaletteLeadSections({
   effectiveQuery,
+  isTagPrefix = false,
+  searchError = false,
   showEmptyResult,
   notFoundText,
-  mode,
   activeMode,
   recentSearches,
   recentTitles,
@@ -115,9 +116,10 @@ export function CommandPaletteLeadSections({
   onNavigate,
 }: {
   readonly effectiveQuery: string;
+  readonly isTagPrefix?: boolean;
+  readonly searchError?: boolean;
   readonly showEmptyResult: boolean;
   readonly notFoundText: string;
-  readonly mode: PaletteMode;
   readonly activeMode: PaletteMode;
   readonly recentSearches: readonly string[];
   readonly recentTitles: readonly Title[];
@@ -127,13 +129,77 @@ export function CommandPaletteLeadSections({
   readonly onRemoveRecentSearch: (query: string) => void;
   readonly onNavigate: (href: string, searchRecordQuery?: string) => void;
 }) {
+  const normalizedTagQuery = effectiveQuery.toLowerCase();
+  const matchedTags = isTagPrefix
+    ? TRENDING_TAGS.filter((item) =>
+        !normalizedTagQuery || item.tag.toLowerCase().includes(normalizedTagQuery) || item.label.toLowerCase().includes(normalizedTagQuery),
+      )
+    : [];
+
   return (
     <>
+      {searchError && effectiveQuery && (
+        <div role="alert" className="mx-2 my-2 rounded-xl border border-warn/40 bg-warn/10 px-4 py-3 text-center text-xs text-fg-2 break-keep">
+          <p className="font-semibold text-fg">작품 검색 서버에 잠시 연결하지 못했어요.</p>
+          <p className="mt-1 text-fg-3">명령어·도구·페이지 바로가기는 계속 이용할 수 있어요.</p>
+          <button
+            type="button"
+            onClick={() => onNavigate(isTagPrefix ? `/explore?tags=${encodeURIComponent(effectiveQuery)}` : `/search?q=${encodeURIComponent(effectiveQuery)}`)}
+            className="mt-2.5 inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent/40 bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent hover:bg-accent hover:text-on-accent"
+          >
+            <span>{isTagPrefix ? `'#${effectiveQuery}' 태그 탐색 열기` : "통합 검색 결과 열기"}</span>
+            <ExternalLink size={12} aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
+      {isTagPrefix && (
+        <Command.Group
+          forceMount
+          heading={<div className="px-2 py-1 text-xs font-medium text-fg-3">태그로 작품 찾기</div>}
+        >
+          {effectiveQuery && (
+            <Command.Item
+              forceMount
+              value={`tag-direct-${effectiveQuery}`}
+              onSelect={() => onNavigate(`/explore?tags=${encodeURIComponent(effectiveQuery)}`, `#${effectiveQuery}`)}
+              className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-semibold text-accent transition-colors data-[selected=true]:bg-accent-soft"
+            >
+              <Tag size={14} aria-hidden="true" className="shrink-0" />
+              <span className="min-w-0 flex-1 truncate break-keep">#{effectiveQuery} 태그로 작품 탐색</span>
+              <ExternalLink size={12} aria-hidden="true" className="shrink-0" />
+            </Command.Item>
+          )}
+          {matchedTags.map((item) => (
+            <Command.Item
+              forceMount
+              key={`tag-item-${item.tag}`}
+              value={`tag-item-${item.tag}`}
+              onSelect={() => onNavigate(`/explore?tags=${encodeURIComponent(item.tag)}`, item.tag)}
+              className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs text-fg transition-colors data-[selected=true]:bg-raised"
+            >
+              <Tag size={13} aria-hidden="true" className="shrink-0 text-accent" />
+              <span className="min-w-0 flex-1 truncate font-medium break-keep">{item.label}</span>
+              <span className="text-fg-3">조건 탐색</span>
+            </Command.Item>
+          ))}
+          <Command.Item
+            forceMount
+            value="__all-tags-directory"
+            onSelect={() => onNavigate(effectiveQuery ? `/tags?q=${encodeURIComponent(effectiveQuery)}` : "/tags")}
+            className="flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold text-fg-2 transition-colors data-[selected=true]:bg-raised"
+          >
+            <span>전체 태그 디렉터리 열기</span>
+            <ExternalLink size={12} aria-hidden="true" />
+          </Command.Item>
+        </Command.Group>
+      )}
+
       {showEmptyResult && (
-        <div className="px-4 py-12 text-center text-sm text-fg-3">
+        <div className="px-4 py-12 text-center text-sm text-fg-3 break-keep">
           <p>{notFoundText}</p>
           <p className="mt-1 text-xs text-fg-3">
-            다른 키워드나 접두사(<code>&gt;</code> 명령어, <code>/</code> 도구)를 시도해보세요.
+            다른 키워드나 접두사(<code>&gt;</code> 명령어, <code>/</code> 도구, <code>#</code> 태그)를 시도해보세요.
           </p>
           <button
             type="button"
@@ -141,17 +207,17 @@ export function CommandPaletteLeadSections({
             className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent/40 bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent hover:bg-accent hover:text-on-accent"
           >
             <span>통합 검색 결과 열기</span>
-            <ExternalLink size={12} />
+            <ExternalLink size={12} aria-hidden="true" />
           </button>
         </div>
       )}
 
-      {!effectiveQuery && mode === "all" && (
+      {!effectiveQuery && activeMode === "all" && !isTagPrefix && (
         <>
           <CommandPaletteBeginnerQuickStart onRunTool={onRunStudioTool} />
           <div className="px-3 py-2">
             <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-fg-3">
-              <Tag size={12} className="text-accent" />
+              <Tag size={12} className="text-accent" aria-hidden="true" />
               <span>인기 탐색 태그</span>
             </div>
             <div className="flex flex-wrap gap-1.5">

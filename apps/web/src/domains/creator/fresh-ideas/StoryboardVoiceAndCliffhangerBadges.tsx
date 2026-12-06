@@ -5,7 +5,7 @@
  * 엔딩 컷 클리프행어 견인력 배지, 타임코드 .srt 큐시트 저장 및 1클릭 호흡·클리프행어 자동 보강(+ 복원) 컨트롤.
  */
 import { useMemo, useState } from "react";
-import { RotateCcw, Sparkles, Volume2 } from "lucide-react";
+import { RotateCcw, SlidersHorizontal, Volume2 } from "lucide-react";
 
 import { auditStoryboardCliffhangerPull } from "./fresh-ideas-cliffhanger-pull-audit";
 import { deidentifyInternalDraftText } from "./fresh-ideas-quality-ecosystem";
@@ -125,7 +125,7 @@ export function StoryboardVoiceAndCliffhangerBadges({
           onClick={handleAutoSharpen}
           className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-accent bg-raised px-2.5 py-1 font-sans text-xs font-medium text-fg hover:bg-panel ${MOTION_BTN}`}
         >
-          <Sparkles size={12} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
+          <SlidersHorizontal size={12} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
           <span>호흡·엔딩 자동 보강</span>
         </button>
       )}

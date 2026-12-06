@@ -99,6 +99,13 @@ export const DEMO_EPISODES: ReadonlyArray<EpisodeSource> = [
   },
 ];
 
+const DEMO_CUTS_TITLE_IDS = new Set(DEMO_EPISODES.map((episode) => episode.titleId));
+
+/** 피드 시드용 프로시저럴 데모 에피소드인지 판별한다(카탈로그 /title/:slug 404 방지). */
+export function isDemoCutsTitleId(titleId: string): boolean {
+  return DEMO_CUTS_TITLE_IDS.has(titleId);
+}
+
 /**
  * 피드 초기 시드 클립 — 데모 회차를 변환해 만든다.
  * 시드 클립은 약간의 조회수·좋아요를 미리 가진 것처럼 보인다.

@@ -8,7 +8,7 @@ import {
   Layers,
   PenTool,
   ShieldCheck,
-  Sparkles,
+  SlidersHorizontal,
   UsersRound,
 } from "lucide-react";
 
@@ -116,7 +116,7 @@ export const CAPABILITIES = [
     image: "/brand/product-tour/06-ai.png",
     href: "/studio/ai-lab",
     chapterStart: productTourChapterById("assist").start,
-    icon: Sparkles,
+    icon: SlidersHorizontal,
     stats: [
       { ko: "사용할 AI와 비용 확인", en: "Check the AI provider and costs" },
       { ko: "결과·권리 직접 확인", en: "Review results and rights" },

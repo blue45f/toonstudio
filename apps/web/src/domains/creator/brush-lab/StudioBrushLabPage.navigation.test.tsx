@@ -71,18 +71,19 @@ describe("StudioBrushLabPage — REA 습식 안료 & 스타일러스 커브 워�
     expect(editor.closest("[hidden]")).toBeNull();
   });
 
-  it("벤치마크 배지와 기본 커널·스타일러스 곡선 상태를 표시한다", () => {
+  it("엔진 요약 배지와 기본 커널·스타일러스 곡선 상태를 표시한다", () => {
     renderBrushLab("/studio/brush-lab?brushTask=engine");
     const bar = screen.getByTestId("brush-lab-rea-wetmix-wgsl-bar");
-    expect(bar.textContent).toContain("Procreate Brush Studio · Clip Studio .sut · Krita .kpp · Rebelle 7 Wet Mix");
+    expect(bar.textContent).toContain("듀얼 팁 합성 · 습식 안료 확산");
+    expect(bar.textContent).not.toMatch(/Procreate|Clip Studio|Krita|Rebelle/u);
 
     expect(screen.getByTestId("brush-lab-rea-kernel-dual-tip-multiply").getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByTestId("brush-lab-rea-curve-scurve-soft-ink").getAttribute("aria-pressed")).toBe("true");
 
     const status = screen.getByTestId("brush-lab-rea-status");
     expect(status.getAttribute("aria-live")).toBe("polite");
-    expect(status.textContent).toContain("dual-tip-multiply");
-    expect(status.textContent).toContain("scurve-soft-ink");
+    expect(status.textContent).toContain("듀얼 팁 Multiply 합성");
+    expect(status.textContent).toContain("S-커브 소프트 잉크 필압");
   });
 
   it("커널 모드와 스타일러스 곡선을 전환하면 aria-pressed 와 실시간 상태가 갱신된다", () => {
@@ -91,20 +92,20 @@ describe("StudioBrushLabPage — REA 습식 안료 & 스타일러스 커브 워�
     fireEvent.click(screen.getByTestId("brush-lab-rea-kernel-rebelle-wet-pigment"));
     expect(screen.getByTestId("brush-lab-rea-kernel-rebelle-wet-pigment").getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByTestId("brush-lab-rea-kernel-dual-tip-multiply").getAttribute("aria-pressed")).toBe("false");
-    expect(screen.getByTestId("brush-lab-rea-status").textContent).toContain("rebelle-wet-pigment");
+    expect(screen.getByTestId("brush-lab-rea-status").textContent).toContain("모세관 습식 안료 확산");
 
     fireEvent.click(screen.getByTestId("brush-lab-rea-kernel-gpen-velocity-taper"));
     expect(screen.getByTestId("brush-lab-rea-kernel-gpen-velocity-taper").getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByTestId("brush-lab-rea-status").textContent).toContain("gpen-velocity-taper");
+    expect(screen.getByTestId("brush-lab-rea-status").textContent).toContain("G펜 속도 감응 칼끝 테이퍼");
 
     fireEvent.click(screen.getByTestId("brush-lab-rea-curve-linear-precision"));
     expect(screen.getByTestId("brush-lab-rea-curve-linear-precision").getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByTestId("brush-lab-rea-curve-scurve-soft-ink").getAttribute("aria-pressed")).toBe("false");
-    expect(screen.getByTestId("brush-lab-rea-status").textContent).toContain("linear-precision");
+    expect(screen.getByTestId("brush-lab-rea-status").textContent).toContain("선형 정밀 드로잉 응답");
 
     fireEvent.click(screen.getByTestId("brush-lab-rea-curve-heavy-chisel-tilt"));
     expect(screen.getByTestId("brush-lab-rea-curve-heavy-chisel-tilt").getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByTestId("brush-lab-rea-status").textContent).toContain("heavy-chisel-tilt");
+    expect(screen.getByTestId("brush-lab-rea-status").textContent).toContain("고필압 치즐 기울기 보정");
   });
 
   it("작업별 URL은 기존 문맥과 hash를 유지하고 뒤로가기·포커스와 미저장 편집 인스턴스를 보존한다", () => {
@@ -125,7 +126,7 @@ describe("StudioBrushLabPage — REA 습식 안료 & 스타일러스 커브 워�
     expect(workbench.closest("[hidden]")).toBeNull();
   });
 
-  it("Wave 37/38 플래그십 레시피 키보드(방향키·숫자키 1~6) 전환 및 빠른 선반 고정·순서 복원이 동작한다", async () => {
+  it("대표 6종 레시피 키보드(방향키·숫자키 1~6) 전환 및 빠른 선반 고정·순서 복원이 동작한다", async () => {
     renderBrushLab();
     const firstRecipeBtn = screen.getByTestId("brush-lab-wave37-recipe-csp-real-gpen-aa");
     expect(firstRecipeBtn.tabIndex).toBe(0);
@@ -143,7 +144,7 @@ describe("StudioBrushLabPage — REA 습식 안료 & 스타일러스 커브 워�
       screen.getByTestId("brush-lab-wave37-recipe-calligraphy-barrel-twist-nib").getAttribute("aria-pressed"),
     ).toBe("true");
     expect(screen.getByTestId("brush-lab-wave37-metrics").textContent).toContain(
-      "calligraphy-barrel-twist-nib",
+      "배럴 트위스트 납작 닙",
     );
 
     fireEvent.click(screen.getByTestId("brush-lab-pin-favorites-btn"));

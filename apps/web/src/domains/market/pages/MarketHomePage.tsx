@@ -70,7 +70,6 @@ import {
   useMetaDescription,
   usePageSocialMeta,
 } from "@/shared/seo/use-document-title";
-import { VibrantPageIdentityBanner } from "@/shared/ui/vibrant-identity/VibrantPageIdentityBanner";
 import { VibrantVisualEmptyState } from "@/shared/ui/vibrant-identity/VibrantVisualEmptyState";
 import "./market-home-visual.css";
 
@@ -205,12 +204,16 @@ export function MarketHomePage() {
         return (
           item.license === "cc0-1.0" ||
           item.license === "cc-by-4.0" ||
-          item.license === "cc-by-nc-4.0" ||
-          item.tags?.some((tag) => /cc0|무료|free/iu.test(tag)) === true
+          (!isPaidMode && item.license !== "cc-by-nc-4.0" && item.tags?.some((tag) => /^(?:cc0|무료|free)$/iu.test(tag.trim())) === true)
         );
       }
       if (quickFilterId === "commercial") {
-        return item.license !== "cc-by-nc-4.0";
+        return (
+          item.license === "cc0-1.0" ||
+          item.license === "cc-by-4.0" ||
+          item.license === "toonspectrum-standard" ||
+          item.license === "toonstudio-standard"
+        );
       }
       if (quickFilterId === "no-ai") {
         return item.containsAi === false;
@@ -220,7 +223,7 @@ export function MarketHomePage() {
       }
       return true;
     });
-  }, [activePresetId, latest.items, quickFilterId]);
+  }, [activePresetId, isPaidMode, latest.items, quickFilterId]);
 
   const recentMore = useMobileShowMore(presetFilteredItems.length, MOBILE_RECENT_LIMIT);
 
@@ -600,13 +603,6 @@ export function MarketHomePage() {
                 ) : null}
               </>
             )}
-
-            <VibrantPageIdentityBanner
-              pageId="market"
-              compact
-              activeStep={1}
-              className="mt-8"
-            />
           </Container>
 
           <Container size="wide" className="pb-6">

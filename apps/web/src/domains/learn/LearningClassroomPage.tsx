@@ -274,8 +274,10 @@ export function LearningClassroomPage() {
     const anchor = document.createElement("a");
     anchor.href = url;
     anchor.download = `toonstudio-classroom-${plan.templateId}.json`;
+    document.body.append(anchor);
     anchor.click();
-    URL.revokeObjectURL(url);
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   const allWeeksOpen = plan.weeks.length > 0 && plan.weeks.every((item) => openWeeks.has(item.week));

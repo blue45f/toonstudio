@@ -109,4 +109,16 @@ describe("MeController collection contract", () => {
     )).rejects.toBeInstanceOf(UnauthorizedException);
     expect(updateCollection).not.toHaveBeenCalled();
   });
+
+  it("rejects null, undefined, and array bodies with 400 BadRequestException instead of TypeError", async () => {
+    const updateProfile = vi.fn();
+    const merge = vi.fn();
+    const controller = new MeController({ updateProfile, merge } as unknown as MeService);
+
+    await expect(controller.updateProfile("owner-1", null as never)).rejects.toBeInstanceOf(BadRequestException);
+    await expect(controller.upsertReview("owner-1", undefined as never)).rejects.toBeInstanceOf(BadRequestException);
+    await expect(controller.mergeMe("owner-1", [] as never)).rejects.toBeInstanceOf(BadRequestException);
+    expect(updateProfile).not.toHaveBeenCalled();
+    expect(merge).not.toHaveBeenCalled();
+  });
 });

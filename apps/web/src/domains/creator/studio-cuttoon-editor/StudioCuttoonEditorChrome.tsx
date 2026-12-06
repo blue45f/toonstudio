@@ -13,6 +13,7 @@ import { studioUiDensityAllows } from "../studio-ui-density";
 import { returnFromStudioEditorInBrowser } from "../studio-editor-return-navigation";
 import { LazyStudioMenubarContent } from "../studio-page-modal-lazy-boundaries";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
+import { useI18n } from "@/shared/lib/i18n";
 import { StudioToolBeltContent } from "../StudioToolBeltContent";
 import { StudioToolHintTarget } from "../StudioToolHint";
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -30,6 +31,7 @@ const LazyStudioExportPreflightReturnBanner = lazyRetry(() => import("./StudioEx
 
 export function StudioCuttoonEditorChrome(s: StudioCuttoonEditorViewSession) {
   const clarity = useStudioDrawingClarity();
+  const lang = useI18n((state) => state.lang);
   const {
     activeCatalogBrush, activePage, activeServerAiProviderLabel, activeSurfaceReviewLocked, activeToolbarGroup,
     admittedBg3dOpen, admittedMannequinPoserOpen, admittedCharacterShaperOpen, admittedPoserVrmOpen,
@@ -502,54 +504,30 @@ export function StudioCuttoonEditorChrome(s: StudioCuttoonEditorViewSession) {
 
       {/* 단계 안내는 밀도 정책을 따르며, 집중/단일 드로잉 앱 화면에서는 도구와 캔버스를 먼저 보여 준다. */}
       {!clarity?.active && !drawingAppHeaderActive && !canvasOnlyMode && !mobileImmersive && studioUiDensityAllows(uiDensityMode, "workflow-guide") && workMode && setWorkMode ? (
-        <StudioWorkModeBar
-          mode={workMode}
-          onModeChange={setWorkMode}
-          suggestedMode={suggestedWorkMode ?? null}
-          onDismissSuggestion={dismissWorkModeSuggestion}
-        />
+        <StudioWorkModeBar mode={workMode} lang={lang === "en" ? "en" : "ko"} onModeChange={setWorkMode} suggestedMode={suggestedWorkMode ?? null} onDismissSuggestion={dismissWorkModeSuggestion} />
       ) : null}
       {typeof window !== "undefined" && /(?:[?&])(?:export|focus|returnToExport)/iu.test(window.location.search) ? <Suspense fallback={null}><LazyStudioExportPreflightReturnBanner session={s} /></Suspense> : null}
 
-      <div
-        data-studio-global-status-rail
-        className={cn("relative shrink-0 px-2", mobileImmersive
-          ? "max-h-[min(24dvh,10rem)] overflow-y-auto overscroll-contain [scrollbar-gutter:stable]"
-          : "empty:hidden")}
-      >
-        {densityShowsStatusRail && error ? (
-          <div role="alert" className={cn("my-1 flex flex-wrap items-start justify-between gap-2 rounded-lg border border-bad/40 bg-panel/95 px-2.5 py-1.5 text-xs text-bad shadow-md backdrop-blur-md", !mobileImmersive && "absolute inset-x-2 top-0 z-[60]")}>
-            <span className="min-w-0 flex-1 break-words">{error}</span>
-            <button
-              type="button"
-              data-studio-status-error-dismiss
-              aria-label="오류 메시지 닫기"
-              className="-mr-1 grid size-11 shrink-0 place-items-center rounded transition hover:bg-bad/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-              onClick={() => setError(null)}
-            >
-              <X size={STUDIO_ICON_SIZE.subtab} strokeWidth={2.5} aria-hidden="true" />
-            </button>
-            <StudioProjectOpenRecoveryActions errorMessage={error} projectArchiveBusy={projectArchiveBusy} projectArchiveStatus={projectArchiveStatus} projectArchiveImportInputRef={projectArchiveImportInputRef} projectImportInputRef={projectImportInputRef} />
-          </div>
-        ) : null}
-        {densityShowsStatusRail && studioStatusNotice ? (
-          <div
-            ref={marketplaceCloudSyncStatusRef}
-            data-studio-informational-notice="true"
-            role="status"
-            tabIndex={-1}
-            className={cn("my-1 flex items-start justify-between gap-2 rounded-lg border border-accent/35 bg-panel px-2.5 py-1.5 text-xs text-fg-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent", !mobileImmersive && !error && "absolute inset-x-2 top-0 z-[59]")}
-          >
-            <span className="min-w-0 break-words">{studioStatusNotice}</span>
-            <button
-              type="button"
-              data-studio-status-notice-dismiss
-              aria-label="알림 닫기"
-              className="-mr-1 grid size-8 shrink-0 place-items-center rounded transition hover:bg-accent-soft/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent pointer-coarse:size-11"
-              onClick={() => setStudioStatusNotice(null)}
-            >
-              <X size={STUDIO_ICON_SIZE.subtab} strokeWidth={2.5} aria-hidden="true" />
-            </button>
+      <div data-studio-global-status-rail className={cn("relative shrink-0 px-2", mobileImmersive ? "max-h-[min(24dvh,10rem)] overflow-y-auto overscroll-contain [scrollbar-gutter:stable]" : "empty:hidden")}>
+        {densityShowsStatusRail && (error || studioStatusNotice) ? (
+          <div className={cn("flex flex-col gap-1", !mobileImmersive && "absolute inset-x-2 top-0 z-[60]")}>
+            {error ? (
+              <div role="alert" className="my-0.5 flex flex-wrap items-start justify-between gap-2 rounded-lg border border-bad/40 bg-panel/95 px-2.5 py-1.5 text-xs text-bad shadow-md backdrop-blur-md">
+                <span className="min-w-0 flex-1 break-words">{error}</span>
+                <button type="button" data-studio-status-error-dismiss aria-label="오류 메시지 닫기" className="-mr-1 grid size-11 shrink-0 place-items-center rounded transition hover:bg-bad/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" onClick={() => setError(null)}>
+                  <X size={STUDIO_ICON_SIZE.subtab} strokeWidth={2.5} aria-hidden="true" />
+                </button>
+                <StudioProjectOpenRecoveryActions errorMessage={error} projectArchiveBusy={projectArchiveBusy} projectArchiveStatus={projectArchiveStatus} projectArchiveImportInputRef={projectArchiveImportInputRef} projectImportInputRef={projectImportInputRef} />
+              </div>
+            ) : null}
+            {studioStatusNotice ? (
+              <div ref={marketplaceCloudSyncStatusRef} data-studio-informational-notice="true" role="status" tabIndex={-1} className="my-0.5 flex items-start justify-between gap-2 rounded-lg border border-accent/35 bg-panel px-2.5 py-1.5 text-xs text-fg-2 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+                <span className="min-w-0 break-words">{studioStatusNotice}</span>
+                <button type="button" data-studio-status-notice-dismiss aria-label="알림 닫기" className="-mr-1 grid size-8 shrink-0 place-items-center rounded transition hover:bg-accent-soft/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent pointer-coarse:size-11" onClick={() => setStudioStatusNotice(null)}>
+                  <X size={STUDIO_ICON_SIZE.subtab} strokeWidth={2.5} aria-hidden="true" />
+                </button>
+              </div>
+            ) : null}
           </div>
         ) : null}
         {densityShowsStatusRail && studioMarketplaceCloudSyncRetry ? (

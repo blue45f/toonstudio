@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { type PropsWithChildren } from "react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -91,7 +91,7 @@ describe("MySpaceHubPage 활동·목록 CSV 내보내기 및 주소 복사", () 
     expect(csv).toContain("destination,'@위험제목,/studio,creator | 설명");
   });
 
-  it("현재 필터 주소를 변조 없이 복사하고 활동·목록 CSV를 내려받는다", () => {
+  it("현재 필터 주소를 변조 없이 복사하고 활동·목록 CSV를 내려받는다", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
@@ -116,12 +116,29 @@ describe("MySpaceHubPage 활동·목록 CSV 내보내기 및 주소 복사", () 
     fireEvent.click(copyBtn);
     expect(screen.getByTestId("my-space-loc").textContent).toBe("/my-space?role=creator&q=%EC%86%8C%EC%9E%AC");
     expect(writeText).toHaveBeenCalledTimes(1);
-    expect(copyBtn.textContent).toContain("복사됨");
+    await waitFor(() => expect(copyBtn.textContent).toContain("복사됨"));
 
     fireEvent.click(csvBtn);
     expect(createObjectUrlSpy).toHaveBeenCalledTimes(1);
     const blobArg = createObjectUrlSpy.mock.calls[0]?.[0] as Blob;
     expect(blobArg.type).toBe("text/csv;charset=utf-8;");
     expect(clickSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("클립보드 쓰기가 실패하면 복사됨 상태를 거짓으로 표시하지 않는다", async () => {
+    const writeText = vi.fn().mockRejectedValue(new Error("denied"));
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText },
+    });
+    render(
+      <MemoryRouter initialEntries={["/my-space"]}>
+        <MySpaceHubPage />
+      </MemoryRouter>,
+    );
+    const copyBtn = screen.getByTestId("my-space-copy-view-link");
+    fireEvent.click(copyBtn);
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    expect(copyBtn.textContent).not.toContain("복사됨");
   });
 });

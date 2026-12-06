@@ -195,8 +195,13 @@ export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProp
           setDecoded(next);
           setTab("model");
         })
-        .catch(() => {
+        .catch((error: unknown) => {
           if (sourceRevisionRef.current !== revision) return;
+          setDecoded(null);
+          setResult(null);
+          setDecodeError(error instanceof Error && error.message.trim()
+            ? error.message
+            : "예시 이미지를 불러오지 못했어요. 다시 시도하거나 직접 파일을 선택해 주세요.");
           setBusy(false);
         });
     },
@@ -648,51 +653,49 @@ export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProp
                 배경 3D 편집기의 모델 목록에 바로 올라가요. 파일을 내려받았다가 다시 올릴
                 필요가 없어요.
               </p>
-              {libraryNotice !== null ? (
-                <p role="status" className="mt-2 text-xs leading-relaxed text-fg-2">{libraryNotice}</p>
-              ) : null}
-              <button
-                type="button"
-                onClick={onDownload}
-                disabled={result === null || busy}
-                className={`${SECONDARY_BUTTON_CLASS} mt-3 w-full`}
-              >
+              <div className="mt-2 space-y-2">
+                {libraryNotice !== null ? <p role="status" className="text-xs leading-relaxed text-fg-2">{libraryNotice}</p> : null}
+                {libraryNotice?.includes("등록했어요") ? (
+                  <Link href="/studio/bg3d" data-testid="studio-lift3d-open-bg3d" className={`${SECONDARY_BUTTON_CLASS} w-full`}>배경 3D에서 바로 열기</Link>
+                ) : null}
+              </div>
+              <button type="button" onClick={onDownload} disabled={result === null || busy} className={`${SECONDARY_BUTTON_CLASS} mt-3 w-full`}>
                 GLB 파일로 저장
               </button>
-              {liftError !== null ? (
-                <p role="alert" className="mt-3 text-xs leading-relaxed text-danger">{liftError}</p>
-              ) : null}
-              <div className="mt-3">
-                <WarningList warnings={warnings} />
-              </div>
+              {liftError !== null ? <p role="alert" className="mt-3 text-xs leading-relaxed text-danger">{liftError}</p> : null}
+              <div className="mt-3"><WarningList warnings={warnings} /></div>
             </div>
           </div>
 
           <div className="space-y-3">
-            <div
-              role="tablist"
-              aria-label="미리보기 화면"
-              className="flex flex-wrap gap-1 rounded-lg border border-line bg-card/60 p-1"
-            >
-              {PREVIEW_TABS.map((candidate) => (
+            <div role="tablist" aria-label="미리보기 화면" className="flex flex-wrap gap-1 rounded-lg border border-line bg-card/60 p-1">
+              {PREVIEW_TABS.map((candidate, index) => (
                 <button
                   key={candidate}
+                  id={`lift3d-tab-${candidate}`}
                   type="button"
                   role="tab"
                   aria-selected={tab === candidate}
+                  aria-controls={`lift3d-tabpanel-${candidate}`}
+                  tabIndex={tab === candidate ? 0 : -1}
                   onClick={() => setTab(candidate)}
-                  className={`min-h-11 min-w-11 flex-1 rounded-md px-3 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-                    tab === candidate
-                      ? "bg-[var(--spectrum-pigment-3d)] text-[var(--spectrum-pigment-3d-on)]"
-                      : "text-fg-2 hover:bg-raised"
-                  }`}
+                  onKeyDown={(event) => {
+                    const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+                    const nextIdx = step ? (index + step + PREVIEW_TABS.length) % PREVIEW_TABS.length : event.key === "Home" ? 0 : event.key === "End" ? PREVIEW_TABS.length - 1 : -1;
+                    if (nextIdx < 0) return;
+                    event.preventDefault();
+                    const nextTab = PREVIEW_TABS[nextIdx]!;
+                    setTab(nextTab);
+                    document.getElementById(`lift3d-tab-${nextTab}`)?.focus();
+                  }}
+                  className={`min-h-11 min-w-11 flex-1 rounded-md px-3 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${tab === candidate ? "bg-[var(--spectrum-pigment-3d)] text-[var(--spectrum-pigment-3d-on)]" : "text-fg-2 hover:bg-raised"}`}
                 >
                   {PREVIEW_TAB_LABELS[candidate]}
                 </button>
               ))}
             </div>
 
-            <div className="grid min-h-[24rem] place-items-center overflow-hidden rounded-xl border border-line bg-panel p-3 lg:min-h-[32rem]">
+            <div role="tabpanel" id={`lift3d-tabpanel-${tab}`} aria-labelledby={`lift3d-tab-${tab}`} className="grid min-h-[24rem] place-items-center overflow-hidden rounded-xl border border-line bg-panel p-3 lg:min-h-[32rem]">
               {decoded === null ? (
                 <p className="max-w-[36ch] text-center text-sm leading-relaxed text-fg-3">
                   변환할 원화를 선택하면 실루엣, 깊이, 3D 결과를 여기에서 확인할 수 있어요.

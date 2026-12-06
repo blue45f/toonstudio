@@ -148,7 +148,7 @@ export function createInitialPracticalWorkbenchState(): StudioPracticalWorkbench
           {
             id: "rt-c04-1",
             authorKo: "박서준 PD",
-            noteKo: "참격 궤적 각도를 15도 더 가파르게 올리면 각성 타격감이 극대화돼요.",
+            noteKo: "참격 궤적 각도를 15도 더 가파르게 올리면 각성 타격감이 또렷해져요.",
             resolved: false,
           },
         ],

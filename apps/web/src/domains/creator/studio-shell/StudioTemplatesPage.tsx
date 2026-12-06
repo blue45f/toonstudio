@@ -17,7 +17,6 @@ import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual, type BilingualText } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 import { Container } from "@/shared/components/section";
-import { SectionArt } from "@/shared/components/section-art";
 import { useI18n } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
@@ -115,41 +114,41 @@ function TemplatePreview({
       </div>
 
       <StudioTemplateVisualPreview template={template} locale={locale} showNavigation className="mt-4" />
-      <p className="mt-5 text-xs font-bold uppercase tracking-[0.16em] text-accent">
+      <p className="mt-5 text-xs font-bold uppercase tracking-wide text-accent">
         {bt(CATEGORY_LABELS[template.category].ko, CATEGORY_LABELS[template.category].en)}
       </p>
-      <h2 className="mt-2 text-2xl font-bold tracking-tight text-fg">{title}</h2>
-      <p className="mt-2 text-sm leading-6 text-fg-2">{templateDescription(template, bt)}</p>
+      <h2 className="mt-2 text-2xl font-bold tracking-tight text-fg [word-break:keep-all]">{title}</h2>
+      <p className="mt-2 text-sm leading-6 text-fg-2 [word-break:keep-all]">{templateDescription(template, bt)}</p>
 
       <div className="mt-4 flex flex-wrap gap-2">
         {template.tags.map((tag) => (
-          <span key={tag} className="rounded-full border border-line bg-panel px-2.5 py-1 text-xs font-bold text-fg-2">
+          <span key={tag} className="rounded-full bg-panel px-2.5 py-1 text-xs font-bold text-fg-2">
             {tag}
           </span>
         ))}
       </div>
 
       <dl className="mt-5 grid grid-cols-2 gap-2">
-        <div className="rounded-xl border border-line bg-panel p-3">
+        <div className="rounded-xl bg-panel p-3">
           <dt className="text-xs font-semibold text-fg-3">{bt("페이지", "Pages")}</dt>
           <dd className="mt-1 text-sm font-bold text-fg">{pageCount}</dd>
         </div>
-        <div className="rounded-xl border border-line bg-panel p-3">
+        <div className="rounded-xl bg-panel p-3">
           <dt className="text-xs font-semibold text-fg-3">{bt("컷·구성 영역", "Panels")}</dt>
           <dd className="mt-1 text-sm font-bold text-fg">{panelCount}</dd>
         </div>
-        <div className="rounded-xl border border-line bg-panel p-3">
+        <div className="rounded-xl bg-panel p-3">
           <dt className="text-xs font-semibold text-fg-3">{bt("편집 슬롯", "Editable slots")}</dt>
           <dd className="mt-1 text-sm font-bold text-fg">{template.definition.slots.length}</dd>
         </div>
-        <div className="rounded-xl border border-line bg-panel p-3">
+        <div className="rounded-xl bg-panel p-3">
           <dt className="text-xs font-semibold text-fg-3">{bt("레이어", "Layers")}</dt>
           <dd className="mt-1 text-sm font-bold text-fg">{composition?.layerLabels.length ?? 0}</dd>
         </div>
       </dl>
 
       {composition ? (
-        <div className="mt-4 rounded-xl border border-line bg-panel p-3">
+        <div className="mt-4 rounded-xl bg-panel p-3">
           <p className="text-xs font-bold uppercase tracking-wide text-fg-3">{bt("출력·구조", "Output & structure")}</p>
           <p className="mt-1 text-sm font-bold text-fg">{bt(composition.canvasLabelKo, composition.canvasLabelEn)}</p>
           <p className="mt-1 text-xs text-fg-3">
@@ -157,7 +156,7 @@ function TemplatePreview({
           </p>
           <div className="mt-3 flex flex-wrap gap-1.5">
             {composition.layerLabels.slice(0, 8).map((label) => (
-              <span key={label} className="rounded-full border border-line bg-card px-2 py-1 text-xs font-semibold text-fg-3">
+              <span key={label} className="rounded-full bg-card px-2 py-1 text-xs font-semibold text-fg-2">
                 {label}
               </span>
             ))}
@@ -331,18 +330,15 @@ export function StudioTemplatesPage() {
         </p>
         <header className="flex gap-6">
           <div className="min-w-0 flex-1">
-            <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-accent">
+            <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-accent">
               <Compass size={15} aria-hidden="true" /> TOONSTUDIO TEMPLATES
             </p>
             <h1 className="mt-3 max-w-4xl break-keep text-3xl font-bold tracking-tight text-fg sm:text-5xl">
               {bt("무엇을 만들지 고르세요", "Choose what you want to make")}
             </h1>
-            <p className="mt-3 max-w-3xl text-sm leading-7 text-fg-2 sm:text-base">
+            <p className="mt-3 max-w-3xl text-sm leading-7 text-fg-2 [word-break:keep-all] sm:text-base">
               {bt("웹툰, 일러스트, 홍보물, 발표 자료와 콘티의 전문 구조를 미리 준비했어요. 복잡한 규격과 기본 레이어는 ToonStudio가 정하고, 필요할 때만 세부 설정을 바꿀 수 있어요.", "Professional structures for webtoons, illustration, promotion, presentations and storyboards are prepared in advance. ToonStudio chooses safe defaults while keeping expert controls available.")}
             </p>
-          </div>
-          <div className="hidden w-60 shrink-0 self-center lg:block xl:w-72" aria-hidden="true">
-            <SectionArt image="explore" className="aspect-[16/10] w-full rounded-2xl border border-line object-cover" />
           </div>
         </header>
 

@@ -159,6 +159,7 @@ export function VirtualSpaceStagePopovers(props: VirtualSpaceStagePopoversProps)
           messages={chatSnapshot.chatMessages}
           typingNames={chatTypingNames}
           open={chatOpen}
+          hideClosedTrigger={!touch}
           onOpenChange={setChatOpen}
           onSend={sendSpaceChat}
           onTyping={(scope, typing) => { sendSpaceChatTyping(scope, typing); onChatInputChange(typing); }}
@@ -257,7 +258,7 @@ export function VirtualSpaceStagePopovers(props: VirtualSpaceStagePopoversProps)
 
       {soloBoardOpen ? (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-canvas/55 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-canvas/70 p-4"
           data-space-interactive="true"
           onPointerDown={(event) => {
             if (event.target === event.currentTarget) {
@@ -458,7 +459,7 @@ export function VirtualSpaceStagePopovers(props: VirtualSpaceStagePopoversProps)
 
       {overlays.theaterOpen && socialAndMedia.theaterFeed.stream ? (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-canvas/60 p-6 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-canvas/75 p-6"
           data-space-interactive="true"
           onPointerDown={(event) => {
             if (event.target === event.currentTarget) {

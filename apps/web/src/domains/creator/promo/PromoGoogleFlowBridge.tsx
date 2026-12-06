@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Check, Clapperboard, Copy, Download, ExternalLink, Film, ShieldCheck, Sparkles, Subtitles, X } from "lucide-react";
+import { Check, Clapperboard, Copy, Download, ExternalLink, Film, ShieldCheck, Subtitles, X } from "lucide-react";
 
 import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -283,7 +283,7 @@ export function PromoGoogleFlowBridge({
       <div className="promo-section-head">
         <div className="min-w-0">
           <h2 id={headingId} className="flex items-center gap-2 [word-break:keep-all]">
-            <Sparkles size={16} className="shrink-0 text-accent" aria-hidden="true" />
+            <Clapperboard size={16} className="shrink-0 text-accent" aria-hidden="true" />
             <span>{bt("Google Flow 브리지", "Google Flow Bridge")}</span>
           </h2>
           <p className="promo-muted mt-1 [word-break:keep-all]">

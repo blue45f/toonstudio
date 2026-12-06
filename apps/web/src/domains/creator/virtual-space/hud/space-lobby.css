@@ -341,8 +341,20 @@
   height: min(52vh, 400px);
   animation: space-lobby-character-in .45s ease backwards;
 }
-.space-lobby[data-entry-variant="character-onboarding"] .space-lobby__picker .studio-vspace-character-picker__grid { max-height: 448px; }
+.space-lobby[data-entry-variant="character-onboarding"] .space-lobby__form {
+  max-height: none;
+  overflow-y: visible;
+}
+.space-lobby[data-entry-variant="character-onboarding"] .space-lobby__picker .studio-vspace-character-picker__grid {
+  max-height: clamp(220px, calc(100dvh - 540px), 348px);
+}
 .space-lobby[data-entry-variant="character-onboarding"] .space-lobby__picker .studio-vspace-character-picker__item { min-height: 168px; }
+.space-lobby[data-entry-variant="character-onboarding"] .space-lobby__actions {
+  position: static;
+  bottom: auto;
+  margin-top: 4px;
+  box-shadow: none;
+}
 .space-lobby__onboarding-steps {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

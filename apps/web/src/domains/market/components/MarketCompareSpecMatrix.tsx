@@ -4,7 +4,6 @@ import { useState, type CSSProperties } from "react";
 import { MARKET_COMPARE_MAX_ITEMS } from "../hooks/use-market-compare";
 
 import { MarketNavHeader } from "./MarketNavHeader";
-import { MarketSectionArtBanner } from "./MarketSectionArtBanner";
 
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -126,8 +125,8 @@ export function MarketCompareSpecMatrix({ compareCount }: { readonly compareCoun
       <section
         data-testid="market-compare-rea-spec-matrix-bar"
         aria-label={t(
-          "REA 3D·브러시 멀티시트 라이선스 및 6패스 스펙 비교 매트릭스",
-          "REA 3D/brush multi-seat license & 6-pass spec comparison matrix",
+          "3D·브러시 멀티시트 라이선스 및 6패스 스펙 비교 매트릭스",
+          "3D/brush multi-seat license & 6-pass spec comparison matrix",
         )}
         className="mt-5 rounded-[14px] border border-line bg-card p-4 text-xs"
       >
@@ -233,8 +232,6 @@ export function MarketCompareSpecMatrix({ compareCount }: { readonly compareCoun
                   )}
         </p>
       </section>
-
-      <MarketSectionArtBanner className="mt-5" />
     </SiteDisclosure>
   );
 }

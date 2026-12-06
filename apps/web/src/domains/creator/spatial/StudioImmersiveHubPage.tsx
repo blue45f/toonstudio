@@ -132,7 +132,7 @@ function CapabilityCard({
 function ImmersiveHeroVisual() {
   const bt = useBilingual("StudioImmersiveHubPage.hero");
   return (
-    <div className="relative min-h-72 overflow-hidden rounded-[2rem] border border-line bg-[radial-gradient(circle_at_top_left,color-mix(in_oklch,var(--color-accent)_26%,transparent),transparent_42%),radial-gradient(circle_at_bottom_right,color-mix(in_oklch,var(--color-accent-2)_20%,transparent),transparent_44%),var(--color-panel)] p-5 shadow-xl">
+    <div className="pointer-events-none relative min-h-72 select-none overflow-hidden rounded-[2rem] border border-line bg-[radial-gradient(circle_at_top_left,color-mix(in_oklch,var(--color-accent)_26%,transparent),transparent_42%),radial-gradient(circle_at_bottom_right,color-mix(in_oklch,var(--color-accent-2)_20%,transparent),transparent_44%),var(--color-panel)] p-5 shadow-sm">
       <div className="absolute inset-x-10 top-8 h-36 rounded-[50%] border border-accent/25" aria-hidden />
       <div className="absolute inset-x-16 top-14 h-36 rounded-[50%] border border-accent-2/20" aria-hidden />
       <div className="relative mx-auto mt-4 grid max-w-md grid-cols-[0.72fr_1fr_0.72fr] items-center gap-2" aria-hidden>
@@ -232,16 +232,16 @@ export function StudioImmersiveHubPage() {
     : bt("2D 제작과 감상은 그대로 사용할 수 있으며, 지원되는 기기에서 AR/VR을 추가로 시작해요.", "2D creation and reading remain available; AR/VR is added on supported devices.");
 
   return (
-    <div data-studio-immersive-hub="true" className="min-h-[calc(100vh-4rem)] break-keep bg-bg">
-      <Container size="wide" className="py-7 sm:py-12">
+    <div data-studio-immersive-hub="true" className="min-h-[calc(100vh-4rem)] break-keep bg-canvas">
+      <Container size="wide" className="pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-7 sm:py-12">
         <section className="grid items-center gap-7 lg:grid-cols-[1.05fr_0.95fr]" aria-labelledby="immersive-hub-title">
           <div>
-            <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-accent">
-              <Compass size={14} aria-hidden /> ToonStudio immersive</p>
-            <h1 id="immersive-hub-title" className="mt-3 max-w-3xl text-balance text-4xl font-bold tracking-[-0.035em] text-fg sm:text-5xl">
+            <p className="flex items-center gap-2 text-xs font-bold tracking-wide text-accent">
+              <Compass size={14} aria-hidden /> {bt("툰스튜디오 공간 작업실", "ToonStudio Spatial")}</p>
+            <h1 id="immersive-hub-title" className="mt-3 max-w-3xl text-balance text-4xl font-bold tracking-[-0.035em] text-fg [word-break:keep-all] sm:text-5xl">
               {bt("공간에서 읽고 만들기", "Read and create in space")}
             </h1>
-            <p className="mt-4 max-w-2xl text-base leading-7 text-fg-2 sm:text-lg">
+            <p className="mt-4 max-w-2xl text-base leading-7 text-fg-2 [word-break:keep-all] sm:text-lg">
               {bt("2D 브러시 원고에서 캐릭터, 포즈, 3D 배경, 모션을 거쳐 AR/VR 프리뷰까지 이어지는 제작 동선이에요. 몰입형 기능이 없는 기기에서도 모든 원고를 2D로 열 수 있어요.", "Move from 2D brush artwork through characters, poses, 3D backgrounds and motion to AR/VR previews. Every page remains readable in 2D on devices without immersive support.")}
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
@@ -279,7 +279,7 @@ export function StudioImmersiveHubPage() {
         <section style={taskVisibility("device")} data-immersive-task="device" className="mt-12 rounded-[2rem] border border-line bg-panel/70 p-5 shadow-sm sm:p-7" aria-labelledby="immersive-capability-title">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="text-xs font-bold uppercase tracking-wide text-accent">Device preflight</p>
+              <p className="text-xs font-bold tracking-wide text-accent">{bt("기기 사전 확인", "Device preflight")}</p>
               <h2 id="immersive-capability-title" className="mt-2 text-2xl font-bold text-fg">
                 {bt("권한 없이 먼저 확인했어요", "Checked before asking for permissions")}
               </h2>
@@ -333,7 +333,7 @@ export function StudioImmersiveHubPage() {
         </section>
         <section style={taskVisibility("workflow")} data-immersive-task="workflow" className="mt-14" aria-labelledby="immersive-workflow-title">
           <div className="max-w-3xl">
-            <p className="text-xs font-bold uppercase tracking-wide text-accent">Production flow</p>
+            <p className="text-xs font-bold tracking-wide text-accent">{bt("제작 흐름", "Production flow")}</p>
             <h2 id="immersive-workflow-title" className="mt-2 text-3xl font-bold tracking-tight text-fg">
               {bt("도구 목록이 아니라 하나의 제작 동선", "One production flow, not a pile of tools")}
             </h2>
@@ -388,7 +388,7 @@ export function StudioImmersiveHubPage() {
         <section style={taskVisibility("kits")} data-immersive-task="kits" className="mt-14" aria-labelledby="immersive-kit-title">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="text-xs font-bold uppercase tracking-wide text-accent">Starter content</p>
+              <p className="text-xs font-bold tracking-wide text-accent">{bt("스타터 키트", "Starter content")}</p>
               <h2 id="immersive-kit-title" className="mt-2 text-3xl font-bold tracking-tight text-fg">
                 {bt("빈 화면 대신 제작 목적에서 시작", "Start from an outcome, not a blank screen")}
               </h2>
@@ -466,10 +466,10 @@ export function StudioImmersiveHubPage() {
           )}
         </section>
 
-        <section style={taskVisibility("reader")} data-immersive-task="reader" id="spatial-reader" className="mt-14 scroll-mt-24 rounded-[2rem] border border-accent/25 bg-[linear-gradient(135deg,var(--color-panel),oklch(0.68_0.16_285/0.08))] p-5 shadow-lg sm:p-8" aria-labelledby="spatial-reader-title">
+        <section style={taskVisibility("reader")} data-immersive-task="reader" id="spatial-reader" className="mt-14 scroll-mt-24 rounded-[2rem] border border-line bg-panel p-5 shadow-sm sm:p-8" aria-labelledby="spatial-reader-title">
           <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
             <div>
-              <p className="text-xs font-bold uppercase tracking-wide text-accent">Local spatial preview</p>
+              <p className="text-xs font-bold tracking-wide text-accent">{bt("로컬 공간 미리보기", "Local spatial preview")}</p>
               <h2 id="spatial-reader-title" className="mt-2 text-3xl font-bold tracking-tight text-fg">
                 {bt("내 원고를 업로드 없이 바로 펼치기", "Open your pages in space without uploading")}
               </h2>
@@ -495,7 +495,7 @@ export function StudioImmersiveHubPage() {
 
         <section style={taskVisibility("xr")} data-immersive-task="xr" id="xr-webtoon-studio" className="mt-14 scroll-mt-24" aria-labelledby="xr-webtoon-studio-title">
           <div className="max-w-3xl">
-            <p className="text-xs font-bold uppercase tracking-wide text-accent">XR webtoon studio</p>
+            <p className="text-xs font-bold tracking-wide text-accent">{bt("XR 웹툰 스튜디오", "XR webtoon studio")}</p>
             <h2 id="xr-webtoon-studio-title" className="mt-2 text-3xl font-bold tracking-tight text-fg">
               {bt("웹툰을 입체로 읽고 AR·VR로 감상", "Read webtoons in depth, enjoy in AR and VR")}
             </h2>

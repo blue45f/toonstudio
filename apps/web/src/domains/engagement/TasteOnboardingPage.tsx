@@ -22,9 +22,12 @@ import { ErrorState } from "@/shared/components/feedback/error-state";
 import { PageIntro } from "@/shared/components/page-intro";
 import { useDocumentTitle, useMetaRobots } from "@/shared/seo/use-document-title";
 import { NOINDEX_PRIVATE_ROBOTS } from "@/shared/lib/seo-route-policy";
-import { genreColor } from "@/shared/lib/genre-color";
+import { genreColor, genreTint } from "@/shared/lib/genre-color";
 import { useApp } from "@/shared/lib/store";
 import { cn } from "@/shared/lib/utils";
+import Link from "@/shared/navigation/router-link";
+
+const TASTE_CODES_STORAGE_KEY = "toonstudio:taste-codes:v1";
 
 const AVOID_TAGS = ["폭력", "피폐", "고어", "공포", "괴롭힘", "자해", "성적폭력", "집착"] as const;
 
@@ -86,7 +89,16 @@ export function TasteOnboardingPage() {
   const [popularQuery, setPopularQuery] = useState("");
   const [step, setStep] = useState(1);
   const [selectedGenres, setSelectedGenres] = useState<string[]>([...(existing?.genres ?? [])]);
-  const [selectedCodes, setSelectedCodes] = useState<string[]>([]);
+  const [selectedCodes, setSelectedCodes] = useState<string[]>(() => {
+    try {
+      const raw = window.localStorage.getItem(TASTE_CODES_STORAGE_KEY);
+      if (!raw) return [];
+      const parsed: unknown = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === "string") : [];
+    } catch {
+      return [];
+    }
+  });
   const [selectedTitles, setSelectedTitles] = useState<string[]>([...(existing?.selectedTitleIds ?? [])]);
   const [selectedFormat, setSelectedFormat] = useState<TasteFormat>(existing?.format ?? "all");
   const [selectedStatus, setSelectedStatus] = useState<TasteStatus>(existing?.status ?? "all");
@@ -236,8 +248,23 @@ export function TasteOnboardingPage() {
       contentIntensity,
       completedAt: new Date().toISOString(),
     });
+    try {
+      if (selectedCodes.length > 0) {
+        window.localStorage.setItem(TASTE_CODES_STORAGE_KEY, JSON.stringify(selectedCodes));
+      } else {
+        window.localStorage.removeItem(TASTE_CODES_STORAGE_KEY);
+      }
+    } catch {
+      // 저장소 제한 환경 무시
+    }
     const query = new URLSearchParams();
     if (selectedGenres.length > 0) query.set("taste", selectedGenres.join(","));
+    if (selectedCodes.length > 0) {
+      const codeKeywords = selectedCodes
+        .map((id): string | undefined => TASTE_CODE_OPTIONS.find((opt) => opt.id === id)?.keywords[0])
+        .filter((kw): kw is string => Boolean(kw));
+      if (codeKeywords.length > 0) query.set("tags", codeKeywords.join(","));
+    }
     if (selectedFormat !== "all") query.set("types", selectedFormat);
     if (selectedStatus !== "all") query.set("status", selectedStatus);
     navigate(`/recommend${query.size > 0 ? `?${query.toString()}` : ""}`, { replace: true });
@@ -249,15 +276,18 @@ export function TasteOnboardingPage() {
 
   return (
     <Container size="wide" className="py-8 sm:py-12">
-      <figure className="relative mb-8 overflow-hidden rounded-3xl">
+      <figure className="relative mx-auto mb-8 max-w-3xl overflow-hidden rounded-3xl border border-line bg-panel">
         <img
           src="/images/onboarding-taste-spectrum.webp"
           alt=""
           loading="lazy"
           decoding="async"
-          className="h-44 w-full object-cover sm:h-60"
+          width={1920}
+          height={822}
+          onError={(event) => { event.currentTarget.style.display = "none"; }}
+          className="aspect-[21/9] w-full object-cover"
         />
-        <figcaption className="absolute bottom-3 left-3 rounded-full bg-canvas/80 px-3 py-1.5 text-xs font-bold text-fg backdrop-blur">
+        <figcaption className="absolute bottom-3 left-3 rounded-full border border-line bg-canvas/90 px-3 py-1.5 text-xs font-bold text-fg [word-break:keep-all]">
           장르를 고를 때마다 아래 스펙트럼이 색으로 채워져요
         </figcaption>
       </figure>
@@ -267,8 +297,8 @@ export function TasteOnboardingPage() {
           <Compass size={22} aria-hidden="true" />
         </span>
         <p className="eyebrow mt-4 text-accent">TASTE ONBOARDING</p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">나의 취향 스펙트럼 만들기</h1>
-        <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-fg-2">
+        <h1 className="mt-2 text-3xl font-bold tracking-tight [word-break:keep-all] sm:text-4xl">나의 취향 스펙트럼 만들기</h1>
+        <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-fg-2 [word-break:keep-all]">
           장르와 좋아한 작품을 고르면 추천의 시작점을 만들어요. 아래 회피 태그는 카탈로그에
           같은 태그가 명시된 작품에만 적용하며, 공식 콘텐츠 경고를 대신하지 않아요.
         </p>
@@ -304,7 +334,7 @@ export function TasteOnboardingPage() {
 
         {step === 1 ? (
           <div className="mt-6">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-panel/60 p-3">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-panel/70 p-3">
               <div role="group" aria-label="빠른 취향 프리셋" className="flex flex-wrap items-center gap-2">
                 {TASTE_QUICK_PRESETS.map((preset) => {
                   const active =
@@ -344,8 +374,8 @@ export function TasteOnboardingPage() {
               </button>
             </div>
 
-            <h2 className="font-bold text-fg">좋아하는 장르를 2개 이상 골라 주세요</h2>
-            <p className="mt-1 text-xs leading-5 text-fg-3">고르는 대로 위 스펙트럼 바가 장르 색으로 채워져요.</p>
+            <h2 className="font-bold text-fg [word-break:keep-all]">좋아하는 장르를 2개 이상 골라 주세요</h2>
+            <p className="mt-1 text-xs leading-5 text-fg-3 [word-break:keep-all]">고르는 대로 위 스펙트럼 바가 장르 색으로 채워져요.</p>
             <div role="group" aria-label="선호 장르" className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
               {ONBOARDING_GENRES.map((genre) => {
                 const selected = selectedGenres.includes(genre);
@@ -364,7 +394,7 @@ export function TasteOnboardingPage() {
                     style={{
                       minHeight: "44px",
                       borderColor: selected ? color : undefined,
-                      backgroundColor: selected ? `${color}18` : undefined,
+                      backgroundColor: selected ? genreTint(genre, 0.14) : undefined,
                     }}
                     className={cn(
                       "flex h-12 min-h-11 items-center justify-center rounded-xl border text-sm transition-colors",
@@ -383,8 +413,8 @@ export function TasteOnboardingPage() {
               })}
             </div>
 
-            <h3 className="mt-6 text-sm font-bold text-fg">
-              선호 전개·코드가 있다면 골라 주세요 <span className="font-semibold text-fg-3">(5문항 중 2번 · 선택)</span>
+            <h3 className="mt-6 text-sm font-bold text-fg [word-break:keep-all]">
+              선호 전개·코드가 있다면 골라 주세요 <span className="font-semibold text-fg-3">(1단계 · 선택)</span>
             </h3>
             <div role="group" aria-label="선호 전개 코드" className="mt-2.5 flex flex-wrap gap-2">
               {TASTE_CODE_OPTIONS.map((code) => {
@@ -575,7 +605,7 @@ export function TasteOnboardingPage() {
         {step === 4 ? (
           <div className="mt-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-bold text-fg">취향 스펙트럼이 완성됐어요</h2>
+              <h2 className="font-bold text-fg [word-break:keep-all]">취향 스펙트럼이 완성됐어요</h2>
               <button
                 type="button"
                 data-testid="taste-export-csv"
@@ -588,15 +618,15 @@ export function TasteOnboardingPage() {
               </button>
             </div>
             <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-3">
-              <div className="rounded-2xl border border-line bg-panel p-3">
+              <div className="rounded-2xl bg-panel p-3">
                 <dt className="text-xs font-bold text-fg-3">고른 장르</dt>
-                <dd className="mt-1 font-bold text-fg">{selectedGenres.length > 0 ? selectedGenres.join(" · ") : "없음"}</dd>
+                <dd className="mt-1 font-bold text-fg [word-break:keep-all]">{selectedGenres.length > 0 ? selectedGenres.join(" · ") : "없음"}</dd>
               </div>
-              <div className="rounded-2xl border border-line bg-panel p-3">
+              <div className="rounded-2xl bg-panel p-3">
                 <dt className="text-xs font-bold text-fg-3">감상 강도</dt>
                 <dd className="mt-1 font-bold text-fg">{intensityLabel}</dd>
               </div>
-              <div className="rounded-2xl border border-line bg-panel p-3">
+              <div className="rounded-2xl bg-panel p-3">
                 <dt className="text-xs font-bold text-fg-3">회피 태그</dt>
                 <dd className="mt-1 font-bold text-fg">{avoidTags.length > 0 ? `${avoidTags.length}개` : "없음"}</dd>
               </div>
@@ -614,7 +644,7 @@ export function TasteOnboardingPage() {
                       onClick={() => { touch(); setSelectedFormat(option.value); }}
                       style={{ minHeight: "44px" }}
                       className={cn(
-                        "min-h-11 flex-1 rounded-xl border p-2.5 text-xs font-semibold transition-colors",
+                        "min-h-11 flex-1 rounded-xl border p-2.5 text-xs font-semibold transition-colors [word-break:keep-all]",
                         "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                         selectedFormat === option.value
                           ? "border-accent bg-accent-soft/30 text-accent"
@@ -637,7 +667,7 @@ export function TasteOnboardingPage() {
                       onClick={() => { touch(); setSelectedStatus(option.value); }}
                       style={{ minHeight: "44px" }}
                       className={cn(
-                        "min-h-11 flex-1 rounded-xl border p-2.5 text-xs font-semibold transition-colors",
+                        "min-h-11 flex-1 rounded-xl border p-2.5 text-xs font-semibold transition-colors [word-break:keep-all]",
                         "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                         selectedStatus === option.value
                           ? "border-accent bg-accent-soft/30 text-accent"
@@ -651,19 +681,24 @@ export function TasteOnboardingPage() {
               </div>
             </div>
 
-            <h3 className="mt-6 text-sm font-bold text-fg">
+            <h3 className="mt-6 text-sm font-bold text-fg [word-break:keep-all]">
               {recommendedTitles.matched > 0 ? "고른 장르로 골라 본 추천 작품" : "지금 인기 있는 작품"}
             </h3>
             {recommendedTitles.titles.length > 0 ? (
               <ul className="mt-3 grid gap-3 sm:grid-cols-3">
                 {recommendedTitles.titles.map((title) => (
-                  <li key={title.id} className="flex items-center gap-3 rounded-2xl border border-line bg-panel p-3">
-                    <MiniPoster title={title} className="aspect-[3/4] w-12 shrink-0 rounded shadow-sm" />
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-bold text-fg">{title.title}</p>
-                      <p className="mt-0.5 truncate text-xs text-fg-3">{title.author}</p>
-                      <p className="mt-0.5 truncate text-xs text-fg-3">{title.genres.join(" · ")}</p>
-                    </div>
+                  <li key={title.id} className="min-w-0">
+                    <Link
+                      href={`/title/${encodeURIComponent(title.slug)}`}
+                      className="flex min-h-11 items-center gap-3 rounded-2xl bg-panel p-3 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    >
+                      <MiniPoster title={title} className="aspect-[3/4] w-12 shrink-0 rounded shadow-sm" />
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-bold text-fg">{title.title}</p>
+                        <p className="mt-0.5 truncate text-xs text-fg-3">{title.author}</p>
+                        <p className="mt-0.5 truncate text-xs text-fg-3">{title.genres.join(" · ")}</p>
+                      </div>
+                    </Link>
                   </li>
                 ))}
               </ul>

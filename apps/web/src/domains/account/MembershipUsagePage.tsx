@@ -24,7 +24,6 @@ import { Container } from "@/shared/components/section";
 import { SitePageHeader } from "@/domains/legal/public/site-page-header";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { LoadingState } from "@/shared/components/LoadingState";
-import { SectionArt } from "@/shared/components/section-art";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n-core";
@@ -183,13 +182,6 @@ export function MembershipUsagePage() {
         eyebrow="MEMBERSHIP USAGE"
         title={t("내 멤버십 사용량", "My membership usage")}
         description={t("실제 서버에 저장된 Studio 자산, 오늘 업로드량, 활동 포인트 적립 잔여량을 확인해요. 멤버십이 낮아져 한도를 넘더라도 기존 데이터는 자동 삭제하지 않아요.", "Check your Studio assets stored on the server, today's upload volume, and remaining activity points. Even if your membership drops and you exceed limits, existing data is never deleted automatically.")}
-        aside={
-          <SectionArt
-            image="studio-lobby"
-            className="aspect-[16/10] w-full rounded-2xl border border-line object-cover"
-          />
-        }
-        asideClassName="hidden md:block"
       />
 
       {error ? (

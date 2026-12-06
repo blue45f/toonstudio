@@ -162,7 +162,7 @@ export function SourcesPage() {
   })();
   return <ResourceLayout title={tx("데이터 출처·상업 이용 준비")} intro={tx("구현된 검색 어댑터, 신청 예정 API, 계약 검토 대상과 운영 제외 소스를 구분해요. 연결 상태와 개별 자료 권리는 별도이며, 권리가 확인되지 않은 자료는 Studio 가져오기와 상업 활용을 차단해요.")}
     heroAside={isAboutData ? undefined : <div aria-hidden="true" className="grid grid-cols-2 gap-2">
-      {faceIdentities.map((face) => <img key={face.provider} src={face.src} alt="" width={320} height={240} className="aspect-[4/3] w-full rounded-xl border border-line object-cover" />)}
+      {faceIdentities.map((face) => <img key={face.provider} src={face.src} alt="" width={320} height={240} onError={(event) => { event.currentTarget.style.display = "none"; }} className="aspect-[4/3] w-full rounded-xl border border-line object-cover" />)}
     </div>}
     mastheadArt={isAboutData ? {
       src: "/brand/hero-20261009-wave10/about-data-archive-1680.webp",
@@ -181,7 +181,7 @@ export function SourcesPage() {
     </div>}>
     {isAboutData && <section className="space-y-4 rounded-2xl border border-line bg-panel p-6" aria-labelledby="about-data-transparency-title">
       <p className="text-xs font-semibold text-accent">{tx("서비스 소개 · 데이터 투명성")}</p>
-      <h2 id="about-data-transparency-title" className="text-xl font-bold">{tx("데이터 출처와 권리 판정을 그대로 공개해요")}</h2>
+      <h2 id="about-data-transparency-title" className="break-keep text-xl font-bold">{tx("데이터 출처와 권리 판정을 그대로 공개해요")}</h2>
       <p className="text-sm leading-7 text-fg-2">{formatI18nTemplate(tx("ToonStudio가 연결한 제공처 {v0}곳 전부에 상업 이용 판정을 붙여 공개해요. 권리가 확인되지 않은 자료는 Studio 가져오기와 상업 활용에서 차단해요."), { v0: RESOURCE_SOURCES.length })}</p>
       <ul className="flex flex-wrap gap-2" aria-label={tx("상업 이용 판정 분포")}>
         {commercialCounts.map(({ label, count }) => <li key={label} className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${COMMERCIAL_STYLE[label]}`}>{formatI18nTemplate(tx("{v0} {v1}곳"), { v0: tx(label), v1: count })}</li>)}
@@ -193,13 +193,6 @@ export function SourcesPage() {
         <Link className={RESOURCE_BUTTON} to="/copyright">{tx("저작권 안내")}</Link>
       </div>
     </section>}
-    <section className="space-y-3 rounded-2xl border border-accent/30 bg-accent-soft p-6">
-      <p className="text-xs font-semibold text-accent">{tx("무료 운영 · 공개 API 활용")}</p>
-      <h2 className="text-xl font-bold">{tx("자료를 모으는 데서, 콘텐츠를 만드는 데까지")}</h2>
-      <p className="text-sm leading-7 text-fg-2">{tx("시카고·클리블랜드 미술관 자료와 한국어 배경지식을 검색하고, 기존 저장 자료를 재료 보드로 연결하세요. 콘티·캐릭터·세계관·홍보 구성안·연습 과제·큐레이션 초안을 출처와 함께 만들 수 있어요.")}</p>
-      <p className="text-xs leading-6 text-fg-2">{tx("키 없는 제공처는 가입·API 키·유료 AI 없이 사용해요. 무료 키가 필요한 제공처는 서버에 설정되기 전 호출하지 않으며, 한도 초과 시 유료 전환하지 않아요. 기존 호스팅·도메인·전송량 비용은 별도이며, 무료 공개 자료도 개별 이용조건을 확인해야 해요.")}</p>
-      <Link className={RESOURCE_BUTTON} to="/research/open-creation">{tx("무료 창작 재료실 열기")}</Link>
-    </section>
     <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5" aria-label={tx("상업 이용 상태 설명")}>
       {COMMERCIAL_STATUS_OPTIONS.map((label) => {
         const active = commercialFilter === label;
@@ -218,12 +211,23 @@ export function SourcesPage() {
     </section>
     <label htmlFor="resource-source-filter" className="block font-semibold">{tx("제공처·분야·비용·상업 준비 상태 필터")}<input id="resource-source-filter" type="search" className={`${RESOURCE_INPUT} mt-2`} value={query} onChange={(event) => updateFilterParams({ q: event.target.value })} placeholder={tx("예: 무료, 글로벌 판본, 계약 후 이용, 3D")} /></label>
     <div className="flex flex-wrap gap-x-6 gap-y-2">
-      <label className="flex min-h-11 cursor-pointer items-center gap-3"><input type="checkbox" className="size-11 shrink-0 cursor-pointer accent-accent" checked={freeOnly} onChange={(event) => updateFilterParams({ free: event.target.checked })} />{tx("무료 제공처만 보기")}</label>
-      <label className="flex min-h-11 cursor-pointer items-center gap-3"><input type="checkbox" className="size-11 shrink-0 cursor-pointer accent-accent" checked={keylessOnly} onChange={(event) => updateFilterParams({ keyless: event.target.checked })} />{tx("가입·키 없는 제공처만 보기")}</label>
-      <label className="flex min-h-11 cursor-pointer items-center gap-3"><input type="checkbox" className="size-11 shrink-0 cursor-pointer accent-accent" checked={liveOnly} onChange={(event) => updateFilterParams({ live: event.target.checked })} />{tx("실제 검색 연결만 보기")}</label>
-      <label className="flex min-h-11 cursor-pointer items-center gap-3"><input type="checkbox" className="size-11 shrink-0 cursor-pointer accent-accent" checked={directImportOnly} onChange={(event) => updateFilterParams({ direct: event.target.checked })} />{tx("Studio 직접 가져오기 후보만 보기")}</label>
+      <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm"><input type="checkbox" className="size-5 shrink-0 cursor-pointer accent-accent" checked={freeOnly} onChange={(event) => updateFilterParams({ free: event.target.checked })} />{tx("무료 제공처만 보기")}</label>
+      <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm"><input type="checkbox" className="size-5 shrink-0 cursor-pointer accent-accent" checked={keylessOnly} onChange={(event) => updateFilterParams({ keyless: event.target.checked })} />{tx("가입·키 없는 제공처만 보기")}</label>
+      <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm"><input type="checkbox" className="size-5 shrink-0 cursor-pointer accent-accent" checked={liveOnly} onChange={(event) => updateFilterParams({ live: event.target.checked })} />{tx("실제 검색 연결만 보기")}</label>
+      <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm"><input type="checkbox" className="size-5 shrink-0 cursor-pointer accent-accent" checked={directImportOnly} onChange={(event) => updateFilterParams({ direct: event.target.checked })} />{tx("Studio 직접 가져오기 후보만 보기")}</label>
     </div>
     <p className="text-sm leading-7 text-fg-2">{tx("무료 표시는 API 이용료 기준이에요. 계정·키·승인, 호스팅·전송량, 개별 자료의 저작권·상업 이용 조건은 별도이며, 신청 예정·검토 제공처는 아직 연결된 상태가 아니에요.")}</p>
+    <details className="rounded-2xl border border-accent/30 bg-accent-soft/50 px-5 py-3">
+      <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-bold text-fg">
+        <span>{tx("자료를 모으는 데서, 콘텐츠를 만드는 데까지")}</span>
+        <span className="text-xs font-semibold text-accent">{tx("무료 운영 · 공개 API 활용")}</span>
+      </summary>
+      <div className="space-y-3 border-t border-accent/20 pb-2 pt-3">
+        <p className="text-sm leading-7 text-fg-2">{tx("시카고·클리블랜드 미술관 자료와 한국어 배경지식을 검색하고, 기존 저장 자료를 재료 보드로 연결하세요. 콘티·캐릭터·세계관·홍보 구성안·연습 과제·큐레이션 초안을 출처와 함께 만들 수 있어요.")}</p>
+        <p className="text-xs leading-6 text-fg-2">{tx("키 없는 제공처는 가입·API 키·유료 AI 없이 사용해요. 무료 키가 필요한 제공처는 서버에 설정되기 전 호출하지 않으며, 한도 초과 시 유료 전환하지 않아요. 기존 호스팅·도메인·전송량 비용은 별도이며, 무료 공개 자료도 개별 이용조건을 확인해야 해요.")}</p>
+        <Link className={RESOURCE_BUTTON} to="/research/open-creation">{tx("무료 창작 재료실 열기")}</Link>
+      </div>
+    </details>
     <div className="flex flex-wrap items-center justify-between gap-3">
       <p role="status" className="text-sm text-fg-2">{formatI18nTemplate(tx("{v0}개 제공처"), { v0: rows.length })}</p>
       <div className="flex flex-wrap gap-2">

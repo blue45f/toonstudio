@@ -134,7 +134,7 @@ const COPY = {
       ["메시지", "작품 피드백, 협업 제안과 비공개 문의", "/messages", "account"],
       ["설정", "언어, 기록, 필터, 데이터 가져오기·내보내기", "/settings", "account"],
       ["AI 연결 설정", "캐릭터 토크·스튜디오 보조용 내 AI 키(BYOK) 관리", "/settings/ai", "account"],
-      ["포인트·정산", "소재 구매 포인트 지갑과 판매, 컷츠 리워드 내역", "/asset-points", "creator"],
+      ["포인트·정산", "소재 구매 포인트 지갑과 판매, 컷츠 리워드 내역", "/account/points", "creator"],
       ["창작자 수익·멤버십", "후원, 멤버십, 얼리 액세스, 마켓 수익 집계와 티어 설정", "/creator/revenue", "creator"],
       ["구독 중인 멤버십", "내가 후원·구독 중인 창작자 멤버십과 혜택 관리", "/memberships", "reader"],
       ["뉴스레터 구독·발송", "구독 중인 작가 소식지 관리와 새 화 뉴스레터 발송", "/newsletter", "reader"],
@@ -210,7 +210,7 @@ const COPY = {
       ["Messages", "Private feedback, collaboration proposals and inquiries", "/messages", "account"],
       ["Settings", "Language, history, filters and data import/export", "/settings", "account"],
       ["AI connection", "Manage your own AI keys (BYOK) for Character Talk and Studio", "/settings/ai", "account"],
-      ["Points & rewards", "Asset point wallet, sales and Cuts reward history", "/asset-points", "creator"],
+      ["Points & rewards", "Asset point wallet, sales and Cuts reward history", "/account/points", "creator"],
       ["Creator revenue & tiers", "Track tips, memberships, early access and market revenue", "/creator/revenue", "creator"],
       ["My memberships", "Manage your active creator memberships and supporter perks", "/memberships", "reader"],
       ["Newsletters", "Manage author newsletter subscriptions and send episode updates", "/newsletter", "reader"],
@@ -324,12 +324,21 @@ export function MySpaceHubPage() {
     chipRefs.current.all?.focus();
   }
 
-  function copyViewLink() {
+  async function copyViewLink() {
     const shareUrl = `${window.location.origin}${location.pathname}${location.search}${location.hash}`;
-    void navigator.clipboard?.writeText?.(shareUrl);
-    setCopiedLink(true);
-    window.clearTimeout(copyTimerRef.current);
-    copyTimerRef.current = window.setTimeout(() => setCopiedLink(false), 2200);
+    const writeText = navigator.clipboard?.writeText;
+    if (typeof writeText !== "function") {
+      setCopiedLink(false);
+      return;
+    }
+    try {
+      await writeText.call(navigator.clipboard, shareUrl);
+      setCopiedLink(true);
+      window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => setCopiedLink(false), 2200);
+    } catch {
+      setCopiedLink(false);
+    }
   }
 
   function exportSummaryCsv() {

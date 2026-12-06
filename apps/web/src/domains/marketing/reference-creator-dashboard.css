@@ -54,6 +54,20 @@
   .reference-dashboard *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 
+:root[data-design-theme="contrast"] .reference-dashboard,
+:root[data-contrast="more"] .reference-dashboard {
+  --rd-surface: var(--color-canvas);
+  --rd-panel: var(--color-panel);
+  --rd-card: var(--color-card);
+  --rd-fg: var(--color-fg);
+  --rd-muted: var(--color-fg-2);
+  --rd-border: var(--color-fg);
+  --rd-on-art: var(--color-fg);
+  --rd-on-art-2: var(--color-fg-2);
+  --rd-art-card: var(--color-panel);
+  --rd-art-scrim: var(--color-canvas);
+}
+
 @media (prefers-contrast: more), (forced-colors: active) {
   .reference-dashboard { --rd-surface: Canvas; --rd-panel: Canvas; --rd-fg: CanvasText; --rd-muted: CanvasText; --rd-accent: LinkText; --rd-cyan: Highlight; --rd-border: CanvasText; --rd-on-art: CanvasText; --rd-on-art-2: CanvasText; --rd-art-card: Canvas; }
 }

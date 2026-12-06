@@ -325,7 +325,7 @@ export function MobileHeaderNavigation({
                             : "text-fg-3 group-hover:text-fg-2"
                         }
                       />
-                      <span className="min-w-0 break-words">{label}</span>
+                      <span className="min-w-0 break-keep [overflow-wrap:anywhere]">{label}</span>
                       <span aria-hidden="true" className="ml-auto text-xs text-fg-3">↗</span>
                     </Link>
                   );

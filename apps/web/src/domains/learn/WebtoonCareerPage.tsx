@@ -117,7 +117,7 @@ export function WebtoonCareerPage() {
             직무 살펴보기
           </a>
           <Link className={heroSecondaryLinkClass} to="/learn/process">제작 과정 보기</Link>
-          <Link className={heroSecondaryLinkClass} to="/learn/education">관련 교육 찾기</Link>
+          <Link className={heroSecondaryLinkClass} to="/ecosystem/education">관련 교육 찾기</Link>
         </>
       )}
       heroArt={{
@@ -131,18 +131,18 @@ export function WebtoonCareerPage() {
       }}
     >
       <section className="rounded-3xl border border-line bg-panel p-6 sm:p-8" aria-labelledby="career-use-title">
-        <h2 id="career-use-title" className="mt-2 text-2xl font-bold">직무명보다 내가 반복해서 잘하고 싶은 일을 먼저 찾으세요.</h2>
+        <h2 id="career-use-title" className="mt-2 break-keep text-2xl font-bold">직무명보다 내가 반복해서 잘하고 싶은 일을 먼저 찾으세요.</h2>
         <div className="mt-6 grid gap-4 md:grid-cols-3">
-          <article className="rounded-2xl border border-line bg-canvas p-5"><strong>1. 업무 확인</strong><p className="mt-2 text-sm leading-6 text-fg-2">글·연출·그림·운영 중 에너지를 오래 쓸 수 있는 일을 골라요.</p></article>
-          <article className="rounded-2xl border border-line bg-canvas p-5"><strong>2. 작은 결과물</strong><p className="mt-2 text-sm leading-6 text-fg-2">완성 작품만이 아니라 과정과 판단이 보이는 자료를 남겨요.</p></article>
-          <article className="rounded-2xl border border-line bg-canvas p-5"><strong>3. 교육 목적 설정</strong><p className="mt-2 text-sm leading-6 text-fg-2">입시·데뷔·PD·작화 등 목표가 정해지면 교육기관 비교가 쉬워져요.</p></article>
+          <article className="rounded-2xl bg-raised/70 p-5"><strong>1. 업무 확인</strong><p className="mt-2 text-sm leading-6 text-fg-2">글·연출·그림·운영 중 에너지를 오래 쓸 수 있는 일을 골라요.</p></article>
+          <article className="rounded-2xl bg-raised/70 p-5"><strong>2. 작은 결과물</strong><p className="mt-2 text-sm leading-6 text-fg-2">완성 작품만이 아니라 과정과 판단이 보이는 자료를 남겨요.</p></article>
+          <article className="rounded-2xl bg-raised/70 p-5"><strong>3. 교육 목적 설정</strong><p className="mt-2 text-sm leading-6 text-fg-2">입시·데뷔·PD·작화 등 목표가 정해지면 교육기관 비교가 쉬워져요.</p></article>
         </div>
       </section>
 
       <section id="career-roles" className="scroll-mt-24" aria-labelledby="career-roles-title">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h2 id="career-roles-title" className="mt-2 text-3xl font-bold">웹툰 제작 직무 8가지</h2>
+            <h2 id="career-roles-title" className="mt-2 break-keep text-3xl font-bold">웹툰 제작 직무 8가지</h2>
             <p className="mt-2 max-w-xl text-sm leading-6 text-fg-2">포트폴리오는 결과물의 양보다 맡은 문제·판단·수정 과정을 설명할 수 있는지가 중요해요.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -221,19 +221,19 @@ export function WebtoonCareerPage() {
               </div>
               <div className="flex flex-1 flex-col p-6 sm:p-7">
                 <div className="flex items-start justify-between gap-4">
-                  <h3 className="text-2xl font-bold">{role.title}</h3>
+                  <h3 className="break-keep text-2xl font-bold">{role.title}</h3>
                   <span className="shrink-0 rounded-full bg-accent-soft px-3 py-1 text-xs font-bold text-accent">{EDUCATION_GOAL_LABELS[role.educationGoal]}</span>
                 </div>
                 <p className="mt-4 leading-7 text-fg-2">{role.summary}</p>
 
-                <div className="mt-6 grid gap-4 sm:grid-cols-2">
-                  <div className="rounded-2xl border border-line bg-canvas p-4">
+                <div className="mt-6 grid gap-4 border-t border-line/60 pt-5 sm:grid-cols-2">
+                  <div>
                     <h4 className="font-bold">주요 업무</h4>
                     <ul className="mt-3 space-y-2 text-sm leading-6 text-fg-2">
                       {role.responsibilities.map((item) => <li key={item}>• {item}</li>)}
                     </ul>
                   </div>
-                  <div className="rounded-2xl border border-line bg-canvas p-4">
+                  <div>
                     <h4 className="font-bold">필요 역량</h4>
                     <ul className="mt-3 space-y-2 text-sm leading-6 text-fg-2">
                       {role.skills.map((item) => <li key={item}>• {item}</li>)}

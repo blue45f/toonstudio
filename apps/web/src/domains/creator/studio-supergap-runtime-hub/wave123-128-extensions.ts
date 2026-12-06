@@ -1,10 +1,10 @@
 /**
- * Wave 123~128 초격차 확장 서브시스템 동적 로더 (`wave123-128-extensions`).
+ * Wave 123~128 확장 서브시스템 동적 로더 (`wave123-128-extensions`).
  *
  * - 모든 Wave 123~128 커널을 동적 `import(...)`로만 호출해 `/studio` 초기 진입 번들(`check:studio-eager-graph`)에
  *   0 바이트 영향을 보장한다.
- * - `registerWave123To128Extensions()`를 통해 총 67개 라이브 초격차 엔진(Wave 54~128 + Wave 71 네이티브 데몬)을
- *   단일 `/studio` 초격차 런타임 허브에 통합한다.
+ * - `registerWave123To128Extensions()`를 통해 총 67개 라이브 런타임 엔진(Wave 54~128 + Wave 71 네이티브 데몬)을
+ *   단일 `/studio` 통합 런타임 허브에 통합한다.
  */
 
 import type {
@@ -14,7 +14,7 @@ import type {
 
 const round2 = (value: number): number => Math.round(value * 100) / 100;
 
-/** Wave 123~128 초격차 서브시스템 6종 동적 확장 정의를 생성한다. */
+/** Wave 123~128 확장 서브시스템 6종 동적 확장 정의를 생성한다. */
 export function createWave123To128ExtensionSubsystems(): readonly SupergapExtensionSubsystemDefinition[] {
   return [
     {
@@ -348,7 +348,7 @@ export function createWave123To128ExtensionSubsystems(): readonly SupergapExtens
   ];
 }
 
-/** 기존 초격차 런타임 허브에 Wave 123~128 확장 서브시스템 6종을 일괄 등록한다. */
+/** 기존 통합 런타임 허브에 Wave 123~128 확장 서브시스템 6종을 일괄 등록한다. */
 export function registerWave123To128Extensions(hub: StudioSupergapRuntimeHub): StudioSupergapRuntimeHub {
   for (const ext of createWave123To128ExtensionSubsystems()) {
     hub.registerExtensionSubsystem(ext);

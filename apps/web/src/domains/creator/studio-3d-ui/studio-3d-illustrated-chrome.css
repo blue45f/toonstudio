@@ -273,8 +273,12 @@
 }
 
 /* 밝은 테마와 고대비는 각 테마의 의미 토큰을 사용한다. */
-:root[data-design-theme="contrast"] :is([data-character-shaper], [data-studio-bg3d-workspace], .studio-character-guide, .studio-character-conversion, .studio-character-onboarding) {
+:root[data-design-theme="contrast"] :is([data-character-shaper], [data-studio-bg3d-workspace], [data-studio-mannequin-dialog], .studio-character-guide, .studio-character-conversion, .studio-character-onboarding) {
   --illustrated-3d-edge: var(--color-fg);
+  --illustrated-3d-panel: var(--color-panel);
+  --illustrated-3d-card: var(--color-card);
+  --illustrated-3d-accent: var(--color-accent);
+  --illustrated-3d-cyan: var(--color-accent);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -282,7 +286,7 @@
 }
 
 @media (forced-colors: active) {
-  :is([data-character-shaper], [data-studio-bg3d-workspace], .studio-character-guide, .studio-character-conversion, .studio-character-onboarding) {
+  :is([data-character-shaper], [data-studio-bg3d-workspace], [data-studio-mannequin-dialog], .studio-character-guide, .studio-character-conversion, .studio-character-onboarding) {
     --illustrated-3d-panel: Canvas;
     --illustrated-3d-card: Canvas;
     --illustrated-3d-edge: CanvasText;

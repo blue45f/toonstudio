@@ -156,7 +156,7 @@ describe("MySpaceHubPage next-action center", () => {
     expect(screen.queryByTestId("my-space-filter-status")).toBeNull();
     expect(screen.queryByTestId("my-space-filter-empty")).toBeNull();
     expect(screen.getByRole("link", { name: /AI 연결 설정/ }).getAttribute("href")).toBe("/settings/ai");
-    expect(screen.getByRole("link", { name: /포인트·정산/ }).getAttribute("href")).toBe("/asset-points");
+    expect(screen.getByRole("link", { name: /포인트·정산/ }).getAttribute("href")).toBe("/account/points");
 
     // 역할 필터 선택 시에만 현재 필터 건수가 나타나고 aria-pressed와 표시 카드가 보존된다
     fireEvent.click(screen.getByTestId("my-space-role-filter-account"));

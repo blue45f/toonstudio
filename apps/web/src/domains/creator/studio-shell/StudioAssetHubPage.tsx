@@ -1,15 +1,13 @@
 import { Boxes, Download, Library, Link2, Palette, Search, ShieldCheck, Store } from "lucide-react";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import Link from "@/shared/navigation/router-link";
-import { MarketBrowsePage } from "@/domains/market/public/market-browse-page";
-import { MarketLibraryPage } from "@/domains/market/public/market-cloud-library-page";
-import { MarketManagePage } from "@/domains/market/public/market-owned-resources-page";
 import { Container } from "@/shared/components/section";
 import { copyText } from "@/shared/lib/copy-text";
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 
 import { StudioAssetGovernancePanel } from "./StudioAssetGovernancePanel";
@@ -24,7 +22,10 @@ import {
 import { ASSET_HUB_VIEWS, resolveStudioAssetHubView, type AssetHubView } from "./studio-asset-hub-view";
 import "./studio-illustrated-project-surfaces.css";
 
-const CreatorEssentialsPage = lazy(() => import("./creator-essentials/CreatorEssentialsPage"));
+const CreatorEssentialsPage = lazyRetry(() => import("./creator-essentials/CreatorEssentialsPage"), "CreatorEssentialsPage");
+const LazyMarketBrowsePage = lazyRetry(() => import("@/domains/market/public/market-browse-page").then((mod) => ({ default: mod.MarketBrowsePage })), "MarketBrowsePage");
+const LazyMarketLibraryPage = lazyRetry(() => import("@/domains/market/public/market-cloud-library-page").then((mod) => ({ default: mod.MarketLibraryPage })), "MarketLibraryPage");
+const LazyMarketManagePage = lazyRetry(() => import("@/domains/market/public/market-owned-resources-page").then((mod) => ({ default: mod.MarketManagePage })), "MarketManagePage");
 
 const VIEW_LABELS: Readonly<Record<AssetHubView, Readonly<{ ko: string; en: string }>>> = {
   essentials: { ko: "무료 제작 소재", en: "Creator essentials" },
@@ -194,10 +195,14 @@ export function StudioAssetHubPage() {
       <StudioSpecialistSuiteBar projectId={projectId} />
 
       {view === "overview" ? <StudioAssetsPage /> : null}
-      {view === "overview" ? <details className="mx-3 mb-6 min-w-0 rounded-2xl border border-line sm:mx-6">
-        <summary className="min-h-11 cursor-pointer rounded-2xl px-4 py-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">{bt("소재 선택 가이드와 활용 예시", "Material selection guide and examples")}</summary>
-        <StudioAssetVisualIntro locale={legacyLocale} />
-      </details> : null}
+      {view === "overview" ? (
+        <Container size="wide" className="pb-6">
+          <details className="min-w-0 rounded-2xl border border-line">
+            <summary className="min-h-11 cursor-pointer rounded-2xl px-4 py-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">{bt("소재 선택 가이드와 활용 예시", "Material selection guide and examples")}</summary>
+            <StudioAssetVisualIntro locale={legacyLocale} />
+          </details>
+        </Container>
+      ) : null}
       {view === "essentials" ? <Suspense fallback={<p role="status" className="p-8 text-sm text-fg-2">{bt("제작 소재 준비 중…", "Loading creator essentials…")}</p>}><CreatorEssentialsPage /></Suspense> : null}
       {view === "series-kit" && projectId ? (
         <Container size="wide" className="py-7 sm:py-10">
@@ -205,15 +210,15 @@ export function StudioAssetHubPage() {
         </Container>
       ) : null}
       {view === "series-kit" && !projectId ? <MissingProjectView view="series-kit" /> : null}
-      {view === "library" ? <MarketLibraryPage embedded /> : null}
-      {view === "market" ? <MarketBrowsePage embedded /> : null}
+      {view === "library" ? <Suspense fallback={<p role="status" className="p-8 text-sm text-fg-2">{bt("내 소재를 불러오는 중…", "Loading my assets…")}</p>}><LazyMarketLibraryPage embedded /></Suspense> : null}
+      {view === "market" ? <Suspense fallback={<p role="status" className="p-8 text-sm text-fg-2">{bt("마켓을 불러오는 중…", "Loading market…")}</p>}><LazyMarketBrowsePage embedded /></Suspense> : null}
       {view === "safety" && projectId ? (
         <Container size="wide" className="py-7 sm:py-10">
           <StudioAssetGovernancePanel projectId={projectId} locale={legacyLocale} />
         </Container>
       ) : null}
       {view === "safety" && !projectId ? <MissingProjectView view="safety" /> : null}
-      {view === "seller" ? <MarketManagePage /> : null}
+      {view === "seller" ? <Suspense fallback={<p role="status" className="p-8 text-sm text-fg-2">{bt("배포 관리를 불러오는 중…", "Loading distribution tools…")}</p>}><LazyMarketManagePage /></Suspense> : null}
     </div>
   );
 }

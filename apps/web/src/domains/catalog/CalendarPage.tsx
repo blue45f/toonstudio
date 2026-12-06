@@ -1,5 +1,5 @@
 import "./catalog-page-controls.css";
-import { BookmarkCheck, CalendarDays, CalendarPlus, Check, Link2, RotateCcw } from "lucide-react";
+import { BookmarkCheck, CalendarDays, CalendarPlus, Check, ChevronDown, Link2, RotateCcw } from "lucide-react";
 import { Suspense, useCallback, useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -85,7 +85,10 @@ function buildBmFilterNextState(current: TitleFilterState, bmId: CalendarBmFilte
   if (bmId === "all") return { ...current, pricing: [], status: [], yearRange: null };
   if (bmId === "wait-free") return { ...current, pricing: ["wait-free"], status: [], yearRange: null };
   if (bmId === "free") return { ...current, pricing: ["free"], status: [], yearRange: null };
-  if (bmId === "new") return { ...current, pricing: [], status: ["ongoing"], yearRange: [2025, 2026] };
+  if (bmId === "new") {
+    const currentYear = new Date().getFullYear();
+    return { ...current, pricing: [], status: ["ongoing"], yearRange: [currentYear - 1, currentYear] };
+  }
   return { ...current, pricing: [], status: ["completed"], yearRange: null };
 }
 
@@ -139,7 +142,7 @@ function CalendarCoverTile({
         )}
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute right-2 top-2 rounded-md bg-scrim/80 px-1.5 py-0.5 font-display text-xs font-medium tabular-nums text-on-scrim backdrop-blur-sm [-webkit-backdrop-filter:blur(4px)]"
+          className="pointer-events-none absolute right-2 top-2 rounded-md bg-scrim/85 px-1.5 py-0.5 font-display text-xs font-medium tabular-nums text-on-scrim"
         >
           {String(index + 1).padStart(2, "0")}
         </span>
@@ -519,18 +522,19 @@ export function CalendarPage() {
       {!loading && !error ? (
         <details
           data-testid="calendar-today-pulse-disclosure"
-          className="mb-4 rounded-xl border border-line bg-panel p-3"
+          className="group mb-4 rounded-xl border border-line bg-panel p-3"
           onToggle={(event) => {
             if (event.currentTarget.open) setTodayPulseOpen(true);
           }}
         >
           <summary
             onClick={() => setTodayPulseOpen(true)}
-            className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-xs font-semibold text-fg transition-colors duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-xs font-semibold text-fg transition-colors duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden"
           >
             <span>{bt("오늘의 연재 펄스 · 7요일 컬러 리듬", "Today's release pulse · 7-day color rhythm")}</span>
-            <span className="font-mono text-xs tabular-nums text-fg-3">
-              {todayLabel} · {todayCount.toLocaleString(locale)}{bt("편", "")}
+            <span className="inline-flex items-center gap-1.5 font-mono text-xs tabular-nums text-fg-3">
+              <span>{todayLabel} · {todayCount.toLocaleString(locale)}{bt("편", "")}</span>
+              <ChevronDown size={15} aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
             </span>
           </summary>
           {todayPulseOpen ? (
@@ -579,7 +583,6 @@ export function CalendarPage() {
         </div>
       ) : (
         <>
-          {/* 모든 화면 폭에서 작동하는 슬라이딩 요일 탭 + 선택 요일 표지 그리드 */}
           <div>
             <div
               ref={dayTabListRef}
@@ -637,24 +640,60 @@ export function CalendarPage() {
                 </h2>
               </div>
               {selItems.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-line bg-card/40 px-4 py-10 text-center text-xs text-fg-3">
-                  {formatI18nTemplate(bt("{v0} 연재 없음", "No releases on {v0}"), { v0: selDayLabel })}
-                </p>
+                totalScheduled > 0 ? (
+                <div
+                  data-testid="calendar-empty-day-launcher"
+                  className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-line bg-card/40 px-4 py-10 text-center"
+                >
+                  <p className="text-sm font-medium text-fg [word-break:keep-all]">
+                    {anyFilterActive
+                      ? formatI18nTemplate(bt("적용한 조건에 맞는 {v0} 연재가 없어요.", "No {v0} releases match your current filters."), { v0: selDayLabel })
+                      : formatI18nTemplate(bt("{v0} 연재 없음", "No releases on {v0}"), { v0: selDayLabel })}
+                  </p>
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    {anyFilterActive ? (
+                      <button
+                        type="button"
+                        onClick={resetAllFilters}
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-4 text-xs font-semibold text-on-accent hover:bg-accent-2"
+                      >
+                        <RotateCcw size={13} aria-hidden="true" />
+                        {bt("필터 초기화", "Reset filters")}
+                      </button>
+                    ) : null}
+                    {selDay !== todayIdx ? (
+                      <button
+                        type="button"
+                        onClick={jumpToToday}
+                        className="inline-flex min-h-11 items-center rounded-xl border border-line bg-card px-4 text-xs font-semibold text-fg-2 hover:border-line-strong hover:text-fg"
+                      >
+                        {bt("오늘 연재 보기", "View today's releases")}
+                      </button>
+                    ) : null}
+                    <Link
+                      href="/explore"
+                      className="inline-flex min-h-11 items-center rounded-xl border border-line bg-card px-4 text-xs font-semibold text-fg-2 hover:border-line-strong hover:text-fg"
+                    >
+                      {bt("탐색으로 작품 찾기", "Find stories in Explore")}
+                    </Link>
+                  </div>
+                </div>
+                ) : null
               ) : (
                 <CalendarDayItems key={`${selDay}-${filterIdentity}`} items={selItems} day={days[selDay]?.day ?? ""} />
               )}
             </div>
           </div>
 
-          {/* 데스크톱(xl+): 한눈에 훑는 주간 7열 요약 보드 */}
-          <div className="mt-12 hidden border-t border-line pt-8 xl:block">
-            <div className="mb-3 flex items-baseline justify-between gap-2">
-              <h2 className="text-sm font-semibold text-fg">{bt("주간 전체 시간표", "Full weekly board")}</h2>
-              <span className="numeral text-xs tabular-nums text-fg-3">
-                {totalScheduled.toLocaleString(locale)}{bt("편", " series")}
+          <details className="group mt-10 hidden rounded-2xl border border-line bg-panel p-4 xl:block">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-sm font-semibold text-fg transition-colors hover:bg-raised [&::-webkit-details-marker]:hidden">
+              <span>{bt("주간 전체 시간표 펼쳐 보기 (7요일 한눈에)", "Expand full weekly board (all 7 days)")}</span>
+              <span className="inline-flex items-center gap-1.5 font-mono text-xs tabular-nums text-fg-3">
+                <span>{totalScheduled.toLocaleString(locale)}{bt("편", " series")}</span>
+                <ChevronDown size={15} aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
               </span>
-            </div>
-            <div className="grid gap-3 xl:grid-cols-7">
+            </summary>
+            <div className="mt-4 grid gap-3 border-t border-line pt-4 xl:grid-cols-7">
               {days.map(({ day, items }, index) => {
                 const isToday = index === todayIdx;
                 return (
@@ -665,7 +704,7 @@ export function CalendarPage() {
                       "relative flex scroll-mt-[calc(var(--site-header-sticky-offset,5rem)+5rem)] flex-col overflow-hidden rounded-xl",
                       isToday
                         ? "bg-card shadow-[inset_0_2px_0_var(--color-accent)]"
-                        : "bg-panel/65",
+                        : "bg-canvas/70",
                     )}
                   >
                     <header
@@ -691,7 +730,7 @@ export function CalendarPage() {
                 );
               })}
             </div>
-          </div>
+          </details>
         </>
       )}
 
@@ -703,8 +742,8 @@ export function CalendarPage() {
           {anyFilterActive ? (
             <>
               <div>
-                <p className="text-sm font-medium text-fg">{bt("선택한 조건에 맞는 연재 작품이 없어요.", "No series match the selected filters.")}</p>
-                <p className="mt-1 text-xs text-fg-3">{bt("필터를 초기화하면 전체 연재 일정을 볼 수 있어요.", "Reset the filters to see the full release schedule.")}</p>
+                <p className="text-sm font-medium text-fg [word-break:keep-all]">{bt("선택한 조건에 맞는 연재 작품이 없어요.", "No series match the selected filters.")}</p>
+                <p className="mt-1 text-xs text-fg-3 [word-break:keep-all]">{bt("필터를 초기화하면 전체 연재 일정을 볼 수 있어요.", "Reset the filters to see the full release schedule.")}</p>
               </div>
               <button
                 type="button"
@@ -718,8 +757,8 @@ export function CalendarPage() {
           ) : (
             <>
               <div>
-                <p className="text-sm font-medium text-fg">{bt("연재요일 정보가 있는 작품이 없어요.", "No stories have release-day information.")}</p>
-                <p className="mt-1 text-xs text-fg-3">{bt("다음 카탈로그 수집이 성공하면 DB 스냅샷 기준으로 자동 반영돼요.", "Once the next catalog collection succeeds, this updates automatically from the DB snapshot.")}</p>
+                <p className="text-sm font-medium text-fg [word-break:keep-all]">{bt("연재요일 정보가 있는 작품이 없어요.", "No stories have release-day information.")}</p>
+                <p className="mt-1 text-xs text-fg-3 [word-break:keep-all]">{bt("새 연재 일정이 반영되면 이곳에서 요일별로 바로 확인할 수 있어요.", "Weekly schedules will appear here as soon as updates are reflected.")}</p>
               </div>
               <Link
                 href="/explore"

@@ -3,17 +3,17 @@
  * 포스트잇 파스텔 색상은 라이트/다크 공통으로 어두운 잉크를 사용한다. */
 
 .studio-whiteboard {
-  --wb-surface: #fbf9f4;
-  --wb-ink: #1c1917;
-  --wb-muted: #78716c;
-  --wb-line: rgb(28 25 23 / 0.12);
-  --wb-grid: rgb(28 25 23 / 0.07);
-  --wb-panel: rgb(255 255 255 / 0.82);
-  --wb-panel-solid: #ffffff;
-  --wb-accent: oklch(0.62 0.19 245);
-  --wb-tag-bg: rgb(28 25 23 / 0.82);
-  --wb-tag-ink: #fff;
-  --wb-shadow: 0 12px 32px rgb(28 25 23 / 0.14);
+  --wb-surface: var(--color-canvas);
+  --wb-ink: var(--color-fg);
+  --wb-muted: var(--color-fg-2);
+  --wb-line: var(--color-line);
+  --wb-grid: color-mix(in oklch, var(--color-fg) 8%, transparent);
+  --wb-panel: var(--color-panel);
+  --wb-panel-solid: var(--color-card);
+  --wb-accent: var(--color-accent);
+  --wb-tag-bg: var(--color-fg);
+  --wb-tag-ink: var(--color-canvas);
+  --wb-shadow: 0 12px 32px color-mix(in oklch, var(--color-canvas) 45%, transparent);
   --wb-radius: 1rem;
   display: flex;
   flex-direction: column;
@@ -21,20 +21,7 @@
   height: 100%;
   min-height: 480px;
   color: var(--wb-ink);
-}
-
-[data-theme="dark"] .studio-whiteboard {
-  --wb-surface: #161a24;
-  --wb-ink: #f5f3ee;
-  --wb-muted: #a8a29e;
-  --wb-line: rgb(255 255 255 / 0.14);
-  --wb-grid: rgb(255 255 255 / 0.07);
-  --wb-panel: rgb(30 34 46 / 0.86);
-  --wb-panel-solid: #232836;
-  --wb-accent: oklch(0.70 0.15 215);
-  --wb-tag-bg: rgb(245 243 238 / 0.92);
-  --wb-tag-ink: #1c1917;
-  --wb-shadow: 0 12px 32px rgb(0 0 0 / 0.5);
+  word-break: keep-all;
 }
 
 .studio-whiteboard.is-docked {
@@ -82,16 +69,14 @@
   border: 1px solid var(--wb-line);
   border-radius: 999px;
   background: var(--wb-panel);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
 }
 
 .studio-whiteboard-icon-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2rem;
-  height: 2rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
   border: 1px solid var(--wb-line);
   border-radius: 0.6rem;
   background: var(--wb-panel);
@@ -111,8 +96,8 @@
 }
 
 .studio-whiteboard-icon-btn.is-danger:hover:not(:disabled) {
-  border-color: #ef4444;
-  color: #ef4444;
+  border-color: var(--color-bad);
+  color: var(--color-bad);
 }
 
 .studio-whiteboard-icon-btn:focus-visible,
@@ -120,7 +105,7 @@
 .studio-whiteboard-color:focus-visible,
 .studio-whiteboard-width:focus-visible,
 .studio-whiteboard-pen-settings>summary:focus-visible {
-  outline: 2px solid var(--wb-ink);
+  outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
 
@@ -134,8 +119,6 @@
   border: 1px solid var(--wb-line);
   border-radius: var(--wb-radius);
   background: var(--wb-panel);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
   box-shadow: var(--wb-shadow);
   z-index: 2;
 }
@@ -152,8 +135,9 @@
 .studio-whiteboard-tool {
   display: inline-flex;
   align-items: center;
+  min-height: 2.75rem;
   gap: 0.35rem;
-  padding: 0.42rem 0.7rem;
+  padding: 0.42rem 0.75rem;
   font-size: 0.82rem;
   font-weight: 600;
   border: 1px solid transparent;
@@ -166,12 +150,12 @@
 
 .studio-whiteboard-tool:hover {
   color: var(--wb-ink);
-  background: var(--wb-line);
+  background: var(--color-raised);
 }
 
 .studio-whiteboard-tool.is-active {
   color: var(--wb-ink);
-  background: var(--wb-line);
+  background: var(--color-raised);
   border-color: var(--wb-ink);
 }
 

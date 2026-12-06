@@ -2,7 +2,7 @@ import { Ticket, Plus, Trash2, ToggleLeft, ToggleRight } from "lucide-react";
 import { useState, useEffect, useCallback, useRef } from "react";
 
 import { adminButtonClass, adminFetch, formatDate } from "./admin-client";
-import { AdminEmptyState, AdminSpinner } from "./admin-ui";
+import { AdminDialog, AdminEmptyState, AdminSpinner } from "./admin-ui";
 
 import { useT } from "@/shared/lib/i18n";
 
@@ -130,10 +130,10 @@ export function AdminPromos({ userId }: AdminPromosProps) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card/60 border border-line p-6 rounded-2xl backdrop-blur-xl">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card border border-line p-6 rounded-2xl">
         <div>
           <h2 className="text-xl font-bold text-fg flex items-center gap-2">
-            <Ticket className="w-5 h-5 text-accent" />
+            <Ticket className="w-5 h-5 text-accent" aria-hidden="true" />
             {t("admin.promos.title")}
           </h2>
           <p className="text-sm text-fg-3 mt-1">
@@ -142,10 +142,11 @@ export function AdminPromos({ userId }: AdminPromosProps) {
         </div>
 
         <button
+          type="button"
           onClick={openModal}
-          className="px-4 py-2 bg-accent hover:bg-accent-2 text-on-accent font-medium rounded-xl text-sm transition-[background-color,border-color,color,transform,opacity] flex items-center gap-2 self-start sm:self-auto shadow-lg shadow-accent/20"
+          className="min-h-11 px-4 py-2 bg-accent hover:bg-accent-2 text-on-accent font-medium rounded-xl text-sm transition-[background-color,border-color,color,transform,opacity] flex items-center gap-2 self-start sm:self-auto"
         >
-          <Plus className="w-4 h-4" />
+          <Plus className="w-4 h-4" aria-hidden="true" />
           {t("admin.promos.create")}
         </button>
       </div>
@@ -175,13 +176,13 @@ export function AdminPromos({ userId }: AdminPromosProps) {
             className={adminButtonClass("accent")}
             onClick={openModal}
           >
-            <Plus size={15} /> {t("admin.promos.create")}
+            <Plus size={15} aria-hidden="true" /> {t("admin.promos.create")}
           </button>
         </AdminEmptyState>
       ) : (
-        <div className="bg-card/60 border border-line rounded-2xl overflow-x-auto backdrop-blur-xl">
+        <div className="bg-card border border-line rounded-2xl overflow-x-auto">
           <table className="w-full text-left text-sm text-fg-2">
-            <thead className="bg-canvas/60 text-fg-3 font-medium uppercase text-xs border-b border-line">
+            <thead className="bg-panel text-fg-3 font-medium uppercase text-xs border-b border-line">
               <tr>
                 <th scope="col" className="p-4">{t("admin.promos.thCode")}</th>
                 <th scope="col" className="p-4">{t("admin.promos.thBenefit")}</th>
@@ -221,46 +222,50 @@ export function AdminPromos({ userId }: AdminPromosProps) {
                     {confirmingDeleteId === item.id ? (
                       <div
                         role="alert"
-                        className="flex items-center justify-end gap-2 rounded-xl border border-bad/30 bg-bad/10 p-2"
+                        className="flex flex-wrap items-center justify-end gap-2 rounded-xl border border-bad/30 bg-bad/10 p-2"
                       >
                         <span className="text-xs text-bad">
                           {t("admin.promos.confirmDelete")}
                         </span>
                         <button
+                          type="button"
                           onClick={() => void handleDelete(item.id)}
                           disabled={deleting}
-                          className="px-3 py-1.5 bg-bad hover:bg-bad/90 disabled:opacity-60 text-on-scrim font-medium rounded-lg text-xs transition-colors"
+                          className="min-h-11 px-3 py-1.5 bg-bad hover:bg-bad/90 disabled:opacity-60 text-on-scrim font-medium rounded-lg text-xs transition-colors"
                         >
                           {t("admin.promos.confirmDeleteButton")}
                         </button>
                         <button
+                          type="button"
                           ref={cancelDeleteRef}
                           onClick={() => setConfirmingDeleteId(null)}
                           disabled={deleting}
-                          className="px-3 py-1.5 bg-raised hover:bg-raised/80 text-fg-2 rounded-lg text-xs font-medium transition-colors"
+                          className="min-h-11 px-3 py-1.5 bg-raised hover:bg-raised/80 text-fg-2 rounded-lg text-xs font-medium transition-colors"
                         >
                           {t("admin.plans.cancel")}
                         </button>
                       </div>
                     ) : (
-                      <div className="flex items-center justify-end gap-2">
+                      <div className="flex items-center justify-end gap-1">
                         <button
+                          type="button"
                           onClick={() => void handleToggle(item.id)}
                           aria-label={item.isActive ? t("admin.promos.toggleDeactivate") : t("admin.promos.toggleActivate")}
-                          className="p-2 text-fg-3 hover:text-fg rounded-lg hover:bg-raised transition-colors"
+                          className="inline-flex min-h-11 min-w-11 items-center justify-center text-fg-3 hover:text-fg rounded-lg hover:bg-raised transition-colors"
                         >
                           {item.isActive ? (
-                            <ToggleRight className="w-5 h-5 text-good" />
+                            <ToggleRight className="w-5 h-5 text-good" aria-hidden="true" />
                           ) : (
-                            <ToggleLeft className="w-5 h-5 text-fg-3" />
+                            <ToggleLeft className="w-5 h-5 text-fg-3" aria-hidden="true" />
                           )}
                         </button>
                         <button
+                          type="button"
                           onClick={() => setConfirmingDeleteId(item.id)}
-                          className="p-2 text-bad hover:bg-bad/10 rounded-lg transition-colors"
+                          className="inline-flex min-h-11 min-w-11 items-center justify-center text-bad hover:bg-bad/10 rounded-lg transition-colors"
                           aria-label={t("admin.promos.confirmDelete")}
                         >
-                          <Trash2 className="w-4 h-4" />
+                          <Trash2 className="w-4 h-4" aria-hidden="true" />
                         </button>
                       </div>
                     )}
@@ -272,108 +277,107 @@ export function AdminPromos({ userId }: AdminPromosProps) {
         </div>
       )}
 
-      {showModal && (
-        <div className="fixed inset-0 z-50 bg-canvas/80 backdrop-blur-md flex items-center justify-center p-4">
-          <form
-            onSubmit={(e) => void handleCreate(e)}
-            className="bg-card border border-line p-6 rounded-2xl w-full max-w-md space-y-4 shadow-2xl"
-          >
-            <h3 className="text-lg font-bold text-fg">{t("admin.promos.modalTitle")}</h3>
+      <AdminDialog
+        open={showModal}
+        onClose={() => setShowModal(false)}
+        title={t("admin.promos.modalTitle")}
+        size="sm"
+        busy={submitting}
+      >
+        <form onSubmit={(e) => void handleCreate(e)} className="space-y-4">
+          {modalError && (
+            <div role="alert" className="p-4 bg-bad/10 border border-bad/20 text-bad rounded-xl text-sm">
+              {modalError}
+            </div>
+          )}
 
-            {modalError && (
-              <div role="alert" className="p-4 bg-bad/10 border border-bad/20 text-bad rounded-xl text-sm">
-                {modalError}
-              </div>
-            )}
+          <div>
+            <label htmlFor="promo-code" className="text-xs font-medium text-fg-3 block mb-1">{t("admin.promos.inputCode")}</label>
+            <input
+              id="promo-code"
+              type="text"
+              required
+              value={code}
+              onChange={(e) => setCode(e.target.value.toUpperCase())}
+              placeholder="WELCOME2026"
+              className="min-h-11 w-full bg-canvas border border-line rounded-xl px-3 py-2 text-sm text-fg focus:outline-none focus:border-accent font-mono"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="promo-discount-type" className="text-xs font-medium text-fg-3 block mb-1">{t("admin.promos.inputType")}</label>
+              <select
+                id="promo-discount-type"
+                value={discountType}
+                onChange={(e) => setDiscountType(e.target.value as "percent" | "fixed")}
+                className="min-h-11 w-full bg-canvas border border-line rounded-xl px-3 py-2 text-sm text-fg focus:outline-none focus:border-accent"
+              >
+                <option value="percent">{t("admin.promos.typePercent")}</option>
+                <option value="fixed">{t("admin.promos.typeFixed")}</option>
+              </select>
+            </div>
 
             <div>
-              <label htmlFor="promo-code" className="text-xs font-medium text-fg-3 block mb-1">{t("admin.promos.inputCode")}</label>
+              <label htmlFor="promo-discount-val" className="text-xs font-medium text-fg-3 block mb-1">
+                {discountType === "percent" ? t("admin.promos.inputValuePercent") : t("admin.promos.inputValueFixed")}
+              </label>
               <input
-                id="promo-code"
-                type="text"
+                id="promo-discount-val"
+                type="number"
                 required
-                value={code}
-                onChange={(e) => setCode(e.target.value.toUpperCase())}
-                placeholder="WELCOME2026"
-                className="w-full bg-canvas border border-line rounded-xl p-3 text-sm text-fg focus:outline-none focus:border-accent font-mono"
+                min={1}
+                value={discountValue}
+                onChange={(e) => setDiscountValue(Number(e.target.value))}
+                className="min-h-11 w-full bg-canvas border border-line rounded-xl px-3 py-2 text-sm text-fg focus:outline-none focus:border-accent"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="promo-max-uses" className="text-xs font-medium text-fg-3 block mb-1">{t("admin.promos.inputMaxUses")}</label>
+              <input
+                id="promo-max-uses"
+                type="number"
+                required
+                min={1}
+                value={maxUses}
+                onChange={(e) => setMaxUses(Number(e.target.value))}
+                className="min-h-11 w-full bg-canvas border border-line rounded-xl px-3 py-2 text-sm text-fg focus:outline-none focus:border-accent"
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label htmlFor="promo-discount-type" className="text-xs font-medium text-fg-3 block mb-1">{t("admin.promos.inputType")}</label>
-                <select
-                  id="promo-discount-type"
-                  value={discountType}
-                  onChange={(e) => setDiscountType(e.target.value as "percent" | "fixed")}
-                  className="w-full bg-canvas border border-line rounded-xl p-3 text-sm text-fg focus:outline-none focus:border-accent"
-                >
-                  <option value="percent">{t("admin.promos.typePercent")}</option>
-                  <option value="fixed">{t("admin.promos.typeFixed")}</option>
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="promo-discount-val" className="text-xs font-medium text-fg-3 block mb-1">
-                  {discountType === "percent" ? t("admin.promos.inputValuePercent") : t("admin.promos.inputValueFixed")}
-                </label>
-                <input
-                  id="promo-discount-val"
-                  type="number"
-                  required
-                  min={1}
-                  value={discountValue}
-                  onChange={(e) => setDiscountValue(Number(e.target.value))}
-                  className="w-full bg-canvas border border-line rounded-xl p-3 text-sm text-fg focus:outline-none focus:border-accent"
-                />
-              </div>
+            <div>
+              <label htmlFor="promo-expires-at" className="text-xs font-medium text-fg-3 block mb-1">{t("admin.promos.inputExpiresAt")}</label>
+              <input
+                id="promo-expires-at"
+                type="date"
+                value={expiresAt}
+                onChange={(e) => setExpiresAt(e.target.value)}
+                className="min-h-11 w-full bg-canvas border border-line rounded-xl px-3 py-2 text-sm text-fg focus:outline-none focus:border-accent"
+              />
             </div>
+          </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label htmlFor="promo-max-uses" className="text-xs font-medium text-fg-3 block mb-1">{t("admin.promos.inputMaxUses")}</label>
-                <input
-                  id="promo-max-uses"
-                  type="number"
-                  required
-                  min={1}
-                  value={maxUses}
-                  onChange={(e) => setMaxUses(Number(e.target.value))}
-                  className="w-full bg-canvas border border-line rounded-xl p-3 text-sm text-fg focus:outline-none focus:border-accent"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="promo-expires-at" className="text-xs font-medium text-fg-3 block mb-1">{t("admin.promos.inputExpiresAt")}</label>
-                <input
-                  id="promo-expires-at"
-                  type="date"
-                  value={expiresAt}
-                  onChange={(e) => setExpiresAt(e.target.value)}
-                  className="w-full bg-canvas border border-line rounded-xl p-3 text-sm text-fg focus:outline-none focus:border-accent"
-                />
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setShowModal(false)}
-                className="px-4 py-2 bg-raised text-fg-2 rounded-xl text-sm font-medium hover:bg-raised"
-              >
-                {t("admin.plans.cancel")}
-              </button>
-              <button
-                type="submit"
-                disabled={submitting}
-                className="px-4 py-2 bg-accent hover:bg-accent-2 text-on-accent rounded-xl text-sm font-medium shadow-lg shadow-accent/20"
-              >
-                {submitting ? t("admin.announcements.submitting") : t("admin.promos.submit")}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+          <div className="flex justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => setShowModal(false)}
+              className={adminButtonClass("ghost")}
+            >
+              {t("admin.plans.cancel")}
+            </button>
+            <button
+              type="submit"
+              disabled={submitting}
+              className={adminButtonClass("accent")}
+            >
+              {submitting ? t("admin.announcements.submitting") : t("admin.promos.submit")}
+            </button>
+          </div>
+        </form>
+      </AdminDialog>
     </div>
   );
 }

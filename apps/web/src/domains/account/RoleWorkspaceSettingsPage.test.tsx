@@ -73,9 +73,9 @@ describe("내 직군 · 작업환경 설정 (R-3)", () => {
     renderPage();
     expect(screen.getByText("로그인이 필요해요")).toBeTruthy();
     expect(screen.getByRole("link", { name: "로그인하기" }).getAttribute("href")).toBe("/auth/login");
-    expect(screen.getByTestId("role-workspace-rea-ergonomics-bar").textContent).toContain(
-      "15개 세부직무 인지부하 47~58% 절감",
-    );
+    expect(screen.queryByTestId("role-workspace-rea-ergonomics-bar")).toBeNull();
+    expect(screen.queryByText(/Affinity|Procreate|CSP·Krita/u)).toBeNull();
+    expect(screen.getByRole("link", { name: "스튜디오 캔버스 열기" }).getAttribute("href")).toBe("/studio/canvas");
     expect(getMyProfile).not.toHaveBeenCalled();
   });
 
@@ -136,7 +136,7 @@ describe("내 직군 · 작업환경 설정 (R-3)", () => {
     expect(profileTab.className).toContain("min-h-11");
     expect(profileTab.className).toContain("focus-visible:ring-2");
 
-    const canvasLink = screen.getByRole("link", { name: /스튜디오 캔버스에서 바로 열기/ });
+    const canvasLink = screen.getByRole("link", { name: /스튜디오 캔버스 열기/ });
     expect(canvasLink.className).toContain("min-h-11");
     expect(canvasLink.className).toContain("focus-visible:outline-2");
 

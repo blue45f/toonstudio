@@ -663,7 +663,7 @@ export function StudioUploadPublish({ workId: routeWorkId }: StudioUploadPublish
         if (sharedMetaSnapshot.role === "owner" && status === "published") {
           navigate(creatorWorkHref(saved.workId));
         } else {
-          setSuccessMessage(frozenStatus2Text("studio.frozenStatus2.upload.sharedSaved", { revision: saved.revision ?? sharedMetaSnapshot.revision }, "공동 변경사항을 revision {revision}로 저장했어요."));
+          setSuccessMessage(frozenStatus2Text("studio.frozenStatus2.upload.sharedSaved", { revision: saved.revision ?? sharedMetaSnapshot.revision }, "공동 변경사항을 버전 {revision}로 저장했어요."));
         }
       } else {
         navigate(creatorWorkHref(saved.workId));

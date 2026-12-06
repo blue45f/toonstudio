@@ -74,13 +74,13 @@ describe("pinned-review-showcase-csv", () => {
 });
 
 describe("StudioPinnedReviewShowcasePage search, URL sync & CSV export", () => {
-  it("filters snapshots via ?q=, syncs diff/watermark URL, copies link, and exports CSV", async () => {
+  it("filters snapshots via ?q=, syncs search URL, copies link, and exports CSV", async () => {
     const createObjectUrlSpy = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:pinned-csv");
     const revokeObjectUrlSpy = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
     const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
 
     render(
-      <MemoryRouter initialEntries={["/showcase/reviews?diff=onion-skin-50pct&q=외전"]}>
+      <MemoryRouter initialEntries={["/showcase/reviews?q=외전"]}>
         <Routes>
           <Route
             path="/showcase/reviews"
@@ -97,12 +97,13 @@ describe("StudioPinnedReviewShowcasePage search, URL sync & CSV export", () => {
 
     expect(await screen.findByRole("heading", { name: "최종 외전 검수본" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "승인된 1화 스페셜" })).toBeNull();
-    expect(
-      screen.getByTestId("pinned-review-rea-diff-onion-skin-50pct").getAttribute("aria-pressed"),
-    ).toBe("true");
+    expect(screen.queryByTestId("pinned-review-rea-ab-diff-bar")).toBeNull();
 
-    fireEvent.click(screen.getByTestId("pinned-review-rea-watermark-clean-press-kit"));
-    expect(screen.getByTestId("loc-probe").textContent).toContain("watermark=clean-press-kit");
+    fireEvent.change(screen.getByRole("searchbox", { name: "승인본 제목·ID 검색" }), {
+      target: { value: "스페셜" },
+    });
+    expect(screen.getByRole("heading", { name: "승인된 1화 스페셜" })).toBeTruthy();
+    expect(screen.getByTestId("loc-probe").textContent).toContain("q=");
 
     fireEvent.click(screen.getByRole("button", { name: "검수 뷰 링크 복사" }));
     await waitFor(() => {

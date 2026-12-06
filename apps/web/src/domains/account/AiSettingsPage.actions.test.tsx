@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -53,7 +53,7 @@ describe("AiSettingsPage 섹션 딥링크·주소 복사·CSV 내보내기", () 
     expect(csv).toContain("context,activeSection,assist,Selected section");
   });
 
-  it("source 파라미터를 보존한 채 section 딥링크를 전환하고 주소를 복사한다", () => {
+  it("source 파라미터를 보존한 채 section 딥링크를 전환하고 주소를 복사한다", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
@@ -77,7 +77,7 @@ describe("AiSettingsPage 섹션 딥링크·주소 복사·CSV 내보내기", () 
     fireEvent.click(copyBtn);
     expect(writeText).toHaveBeenCalledTimes(1);
     expect(String(writeText.mock.calls[0]?.[0])).toContain("/settings/ai?source=studio&section=assist");
-    expect(copyBtn.textContent).toContain("주소 복사됨");
+    await waitFor(() => expect(copyBtn.textContent).toContain("주소 복사됨"));
   });
 
   it("연결 점검표 CSV 버튼을 누르면 UTF-8 CSV 다운로드를 실행한다", () => {

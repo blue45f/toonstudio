@@ -153,6 +153,9 @@ describe("작품 상세 중첩 접기 평탄화 및 단일 탭 전환", () => {
 
     expect(container.querySelectorAll("details details")).toHaveLength(0);
     expect(screen.queryByTestId("title-creator-direct-bridge")).toBeNull();
+    const promoted = screen.getByTestId("title-where-to-read-highlight");
+    expect(promoted.closest("details")).toBeNull();
+    expect(within(promoted).getByTestId("title-promoted-three-cut-cta").getAttribute("href")).toContain("/studio/");
 
     const secondary = screen.getByTestId("title-detail-secondary-tools") as HTMLDetailsElement;
     const related = screen.getByTestId("title-detail-related-tools") as HTMLDetailsElement;

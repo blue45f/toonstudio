@@ -117,7 +117,7 @@ export default function CreatorEssentialsPage() {
   }
   return <Container size="wide" className="py-7 sm:py-10" data-testid="creator-essentials">
     <header className="rounded-3xl border border-line bg-panel p-5 sm:p-8">
-      <p className="text-xs font-bold tracking-widest text-accent">CREATOR ESSENTIALS · CC0</p>
+      <p className="text-xs font-bold tracking-wide text-accent">CREATOR ESSENTIALS · CC0</p>
       <h1 className="mt-3 text-3xl font-bold tracking-tight text-fg sm:text-4xl">{bi("바로 꺼내 쓰는 무료 제작 소재", "Free construction assets, ready to use")}</h1>
       <p className="mt-3 max-w-3xl text-sm leading-7 text-fg-2">{formatI18nTemplate(String(bi("{value0}개의 원본 SVG·GLB. 말풍선과 효과, 2D 포즈 시트, 3D 데생 인형·소품을 저장해 내 편집기에서 활용하세요. 회원가입이나 유료 생성 API가 필요하지 않아요.", "{value0} original SVG and GLB assets: balloons, effects, 2D pose sheets, 3D mannequins and props. Download for your editor, without an account or paid generation API.")), { value0: CREATOR_ESSENTIALS.length })}</p>
       <p className="mt-2 text-xs leading-6 text-fg-3">{bi("인형은 이름이 붙은 부품으로 구성한 데생 참고 모델이에요. 자동 2D→3D 복원, 스킨·본 리깅 또는 애니메이션이 포함되지 않아요. 다운로드만으로 현재 원고가 변경되지는 않아요.", "Mannequins are named-part drawing references, not automated 2D-to-3D reconstruction, skinned rigs or animations. Downloads never replace your current document.")}</p>

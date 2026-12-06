@@ -167,14 +167,15 @@ export function OpenDataLabPage() {
           alt=""
           aria-hidden="true"
           fetchPriority="high"
+          onError={(event) => { event.currentTarget.style.display = "none"; }}
           className="absolute inset-0 size-full object-cover motion-safe:animate-fade-up"
         />
       ) : null}
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-[linear-gradient(to_top,oklch(0.08_0.02_265/0.95)_0%,oklch(0.08_0.02_265/0.78)_44%,oklch(0.08_0.02_265/0.28)_78%,oklch(0.08_0.02_265/0.4)_100%)]"
+        className="absolute inset-0 bg-gradient-to-t from-scrim/95 via-scrim/70 to-scrim/35"
       />
-      <div className="relative flex min-h-[26rem] flex-col justify-end gap-4 p-6 sm:p-8">
+      <div className="relative flex min-h-[18rem] flex-col justify-end gap-3.5 p-6 sm:min-h-[20rem] sm:p-8">
         <Link
           to="/research"
           className="inline-flex min-h-11 items-center self-start text-xs font-medium text-on-scrim/85 transition-colors hover:text-on-scrim focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-scrim"
@@ -182,23 +183,23 @@ export function OpenDataLabPage() {
           ← 리서치 데스크
         </Link>
         <p className="eyebrow text-on-scrim/80">{tx("창작자 공개 데이터")}</p>
-        <h1 className="text-4xl font-bold tracking-tight text-on-scrim sm:text-5xl">{tx("공개 데이터 창작실")}</h1>
-        <p className="max-w-2xl text-base leading-7 text-on-scrim/85">
+        <h1 className="break-keep text-3xl font-bold tracking-tight text-on-scrim sm:text-4xl">{tx("공개 데이터 창작실")}</h1>
+        <p className="max-w-2xl break-keep text-base leading-7 text-on-scrim/90">
           {tx("국내외 공식 Open API를 장면·고증·대사·생물·음악·역사 자료로 검색하고, 출처와 이용 범위를 보존한 채 하나의 제작 보드에 저장하세요.")}
         </p>
-        <p className="text-sm text-on-scrim/70">{tx("공식 제공처만 사용해요. 가입·키 없이 바로 검색하거나, 무료 서버 키로 연결하세요.")}</p>
+        <p className="text-sm text-on-scrim/75">{tx("공식 제공처만 사용해요. 가입·키 없이 바로 검색하거나, 무료 서버 키로 연결하세요.")}</p>
         <div className="mt-1 flex flex-wrap items-center gap-2">
           {stats.map((stat) => (
             <span
               key={stat.label}
-              className="inline-flex items-baseline gap-2 rounded-full border border-on-scrim/25 bg-on-scrim/10 px-3.5 py-1.5 backdrop-blur-sm"
+              className="inline-flex items-baseline gap-2 rounded-full border border-on-scrim/25 bg-scrim/70 px-3.5 py-1.5"
             >
               <span className="numeral text-lg font-bold text-on-scrim">{stat.value}</span>
-              <span className="text-xs font-medium text-on-scrim/85">{stat.label}</span>
+              <span className="text-xs font-medium text-on-scrim/90">{stat.label}</span>
             </span>
           ))}
           <span className="ms-auto flex flex-wrap items-center gap-3">
-            <span className="text-xs text-on-scrim/65">
+            <span className="text-xs text-on-scrim/75">
               {tx("대표 제공처")} · {heroIdentity.name}
             </span>
             <Link

@@ -212,7 +212,7 @@ export function CutsRewardsPage() {
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
-    URL.revokeObjectURL(objectUrl);
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
   };
 
   const handleCopySummary = async () => {
@@ -242,75 +242,15 @@ export function CutsRewardsPage() {
           {t("창작자 수익·정산 대시보드", "Creator revenue dashboard")}
         </Link>
       </nav>
-      <h1>
+      <h1 className="break-keep">
         <Coins size={24} aria-hidden="true" /> {t("리워드 펀드 정산", "Reward fund settlement")}
       </h1>
-      <p className="cuts-rewards__intro">
+      <p className="cuts-rewards__intro break-keep">
         {t(
           "컷츠 조회가 쌓이면 월간 펀드가 조회 비율대로 나뉘어 작가에게 돌아가요. 절반 이상 본 조회만 세고, 팬 리믹스의 조회는 만든 팬 70%·원작자 30%로 갈라요.",
           "Monthly fund payouts follow qualified views on your Cuts. Only views past the halfway mark count, and fan remix views split 70% to the fan and 30% to the original creator.",
         )}
       </p>
-
-      <section
-        aria-label={t("REA 숏폼 멀티플랫폼 RPM 및 팬 리믹스 정산 시뮬레이터", "REA Short-Form Multi-Platform RPM & Remix Split Simulator")}
-        data-testid="cuts-rewards-rea-rpm-simulator"
-        className="mb-5 rounded-2xl border border-line bg-card/85 p-4"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-extrabold text-fg">
-            {t("ToonStudio 70:30 · TikTok Creator Rewards · YouTube Shorts · Super Like 정산 시뮬레이터", "ToonStudio 70:30 / TikTok Creator Rewards / YouTube Shorts / Super Like Payout Simulator")}
-          </span>
-          <span data-testid="cuts-rewards-rea-rpm-status" className="rounded-full bg-accent/15 px-2.5 py-0.5 font-mono text-xs font-bold text-accent">
-            {payoutModel === "toonstudio-70-30"
-              ? t(`팬 리믹스 70% · 원작자 30% 자동 귀속 (${retentionTier === "qualified-50" ? "50%+ 적격 조회 ×1.0" : retentionTier === "completion-75" ? "75%+ 완주 부스트 ×1.35" : "100% 루프 리플레이 ×1.60"})`, `Fan 70% · Original 30% split (${retentionTier})`)
-              : payoutModel === "tiktok-creator-rewards"
-                ? t(`TikTok Creator Rewards 60초+ 고보존율 RPM 가중치 (${retentionTier})`, `TikTok Creator Rewards 60s+ retention RPM (${retentionTier})`)
-                : payoutModel === "youtube-shorts-rpm"
-                  ? t(`YouTube Shorts 크리에이터 풀 + 음원/더빙 라이선스 분배 (${retentionTier})`, `YouTube Shorts Creator Pool + Audio Split (${retentionTier})`)
-                  : t(`Webtoon Super Like 후원 + 본편 미리보기 전환 보너스 +28% (${retentionTier})`, `Webtoon Super Like + Fast-Pass Conversion Bonus +28% (${retentionTier})`)}
-          </span>
-        </div>
-        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("정산 모델 프리셋", "Payout model presets")}>
-            {([
-              ["toonstudio-70-30", t("ToonStudio 70:30 리믹스 표준", "ToonStudio 70:30 Remix")],
-              ["tiktok-creator-rewards", t("TikTok Creator Rewards RPM", "TikTok Creator Rewards RPM")],
-              ["youtube-shorts-rpm", t("YouTube Shorts 음원 풀 정산", "YouTube Shorts Audio Pool")],
-              ["webtoon-superlike", t("Super Like · 본편 전환 보너스", "Super Like · Episode Bonus")],
-            ] as const).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                data-testid={`cuts-rewards-rea-model-${id}`}
-                aria-pressed={payoutModel === id}
-                onClick={() => setPayoutModel(id)}
-                className={`inline-flex min-h-11 items-center rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors ${payoutModel === id ? "border-accent bg-accent text-on-accent" : "border-line bg-panel text-fg-2 hover:border-accent/50"}`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t("시청 유지율 구간", "View retention tier")}>
-            {([
-              ["qualified-50", t("50%+ 적격", "50%+ Qualified")],
-              ["completion-75", t("75%+ 완주(×1.35)", "75%+ Complete (×1.35)")],
-              ["loop-100", t("100% 루프(×1.6)", "100% Loop (×1.6)")],
-            ] as const).map(([tierId, tierLabel]) => (
-              <button
-                key={tierId}
-                type="button"
-                data-testid={`cuts-rewards-rea-tier-${tierId}`}
-                aria-pressed={retentionTier === tierId}
-                onClick={() => setRetentionTier(tierId)}
-                className={`inline-flex min-h-11 items-center rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors ${retentionTier === tierId ? "border-accent bg-accent/15 text-accent" : "border-line bg-panel text-fg-3"}`}
-              >
-                {tierLabel}
-              </button>
-            ))}
-          </div>
-        </div>
-      </section>
 
       {!actorId ? (
         <div className="cuts-studio__notice cuts-rewards__guest" role="note">
@@ -613,6 +553,79 @@ export function CutsRewardsPage() {
           </p>
         </>
       ) : null}
+
+      <details className="mt-6 rounded-2xl border border-line bg-panel p-4">
+        <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-bold text-fg">
+          <span>{t("정산 방식·유지율 가중치 미리 계산해 보기", "Preview payout split & retention weights")}</span>
+          <span className="text-xs font-medium text-fg-3">{t("참고용 시뮬레이터", "Reference simulator")}</span>
+        </summary>
+        <section
+          aria-label={t("숏폼 분배 기준 및 시청 유지율 시뮬레이터", "Short-form payout split and retention simulator")}
+          data-testid="cuts-rewards-rea-rpm-simulator"
+          className="mt-3 border-t border-line/70 pt-3"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="break-keep text-xs font-bold text-fg">
+              {t("리믹스 분배 · 시청 유지율별 가중치 비교", "Compare remix splits & view-retention multipliers")}
+            </span>
+            <span data-testid="cuts-rewards-rea-rpm-status" className="rounded-full bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent">
+              {(() => {
+                const tierText = retentionTier === "qualified-50"
+                  ? t("50%+ 적격 조회 ×1.0", "50%+ qualified ×1.0")
+                  : retentionTier === "completion-75"
+                    ? t("75%+ 완주 부스트 ×1.35", "75%+ complete ×1.35")
+                    : t("100% 반복 시청 ×1.60", "100% loop replay ×1.60");
+                return payoutModel === "toonstudio-70-30"
+                  ? t(`팬 리믹스 70% · 원작자 30% 자동 귀속 (${tierText})`, `Fan 70% · Original 30% split (${tierText})`)
+                  : payoutModel === "tiktok-creator-rewards"
+                    ? t(`60초+ 장편 클립 고보존율 가중 정산 (${tierText})`, `60s+ long-clip retention RPM (${tierText})`)
+                    : payoutModel === "youtube-shorts-rpm"
+                      ? t(`음원·더빙 협업 크리에이터 풀 분배 (${tierText})`, `Audio & voice collaboration pool split (${tierText})`)
+                      : t(`본편 유입 전환 보너스 +28% 가산 (${tierText})`, `Main episode conversion bonus +28% (${tierText})`);
+              })()}
+            </span>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("정산 모델 프리셋", "Payout model presets")}>
+              {([
+                ["toonstudio-70-30", t("70:30 리믹스 표준", "70:30 Remix standard")],
+                ["tiktok-creator-rewards", t("60초+ 고보존율 가중", "60s+ high-retention")],
+                ["youtube-shorts-rpm", t("음원·더빙 협업 풀", "Audio & voice pool")],
+                ["webtoon-superlike", t("본편 전환 보너스", "Episode conversion bonus")],
+              ] as const).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  data-testid={`cuts-rewards-rea-model-${id}`}
+                  aria-pressed={payoutModel === id}
+                  onClick={() => setPayoutModel(id)}
+                  className={`inline-flex min-h-11 items-center rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors ${payoutModel === id ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg-2 hover:border-accent/50"}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t("시청 유지율 구간", "View retention tier")}>
+              {([
+                ["qualified-50", t("50%+ 적격", "50%+ Qualified")],
+                ["completion-75", t("75%+ 완주(×1.35)", "75%+ Complete (×1.35)")],
+                ["loop-100", t("100% 반복(×1.6)", "100% Loop (×1.6)")],
+              ] as const).map(([tierId, tierLabel]) => (
+                <button
+                  key={tierId}
+                  type="button"
+                  data-testid={`cuts-rewards-rea-tier-${tierId}`}
+                  aria-pressed={retentionTier === tierId}
+                  onClick={() => setRetentionTier(tierId)}
+                  className={`inline-flex min-h-11 items-center rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors ${retentionTier === tierId ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2"}`}
+                >
+                  {tierLabel}
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+      </details>
     </div>
   );
 }

@@ -1445,7 +1445,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
           >
             {mobileClarity ? <span id={`${scrollDescriptionId}-pen-retap`} hidden>{bt("다시 누르면 브러시 설정", "Tap again for brush settings")}</span> : null}
             <div role="toolbar" aria-label={label.drawingTools} data-studio-mobile-primary-actions="true"
-              className={cn("grid min-w-0 items-stretch gap-1 [&>span>button]:w-full [&>button]:w-full", mobileClarity ? "grid-cols-7" : "grid-cols-6")}>
+              className={cn("grid min-w-0 items-stretch [&>span>button]:w-full [&>button]:w-full", mobileClarity ? "grid-cols-7 gap-0.5" : "grid-cols-6 gap-1")}>
               <StudioDockButton
                 ref={mobileBrushDockButtonRef}
                 swatch={mobileClarity && penModeActive ? <span className="relative inline-flex"><StudioToolArtwork tool="pen" variant="glyph" /><ChevronUp aria-hidden size={12} strokeWidth={2.5} data-studio-pen-retap-cue="true" className="absolute -right-3.5 top-0" /></span> : <StudioToolArtwork tool="pen" variant="glyph" />}
@@ -1824,8 +1824,10 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                     type="button"
                     onClick={() => setZoom((z) => clampZoom(z - 0.25))}
                     disabled={zoom <= ZOOM_MIN}
+                    title={zoom <= ZOOM_MIN ? bt("최소 배율에 도달했어요.", "Minimum zoom reached.") : bt("축소", "Zoom out")}
+                    data-unavailable-reason={zoom <= ZOOM_MIN ? bt("최소 배율에 도달했어요.", "Minimum zoom reached.") : undefined}
                     className="grid size-11 place-items-center rounded-lg text-fg-2 transition-colors hover:bg-raised disabled:opacity-40"
-                    aria-label="축소"
+                    aria-label={bt("축소", "Zoom out")}
                   >
                     <Minus size={16} aria-hidden />
                   </button>
@@ -1833,7 +1835,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                     type="button"
                     onClick={fitCanvasToWidth}
                     className="min-h-11 min-w-11 flex-1 rounded-lg px-1 py-2 text-center text-xs font-semibold tabular-nums text-fg transition-colors hover:bg-raised"
-                    aria-label="화면 폭에 맞춤"
+                    aria-label={bt("화면 폭에 맞춤", "Fit to screen width")}
                   >
                     {Math.round(zoom * 100)}%
                   </button>
@@ -1841,8 +1843,10 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                     type="button"
                     onClick={() => setZoom((z) => clampZoom(z + 0.25))}
                     disabled={zoom >= ZOOM_MAX}
+                    title={zoom >= ZOOM_MAX ? bt("최대 배율에 도달했어요.", "Maximum zoom reached.") : bt("확대", "Zoom in")}
+                    data-unavailable-reason={zoom >= ZOOM_MAX ? bt("최대 배율에 도달했어요.", "Maximum zoom reached.") : undefined}
                     className="grid size-11 place-items-center rounded-lg text-fg-2 transition-colors hover:bg-raised disabled:opacity-40"
-                    aria-label="확대"
+                    aria-label={bt("확대", "Zoom in")}
                   >
                     <Plus size={16} aria-hidden />
                   </button>

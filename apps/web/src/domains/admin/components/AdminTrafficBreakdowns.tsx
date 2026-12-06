@@ -63,7 +63,7 @@ export function TrafficMetricCard({
         </div>
         {live ? (
           <span className="inline-flex items-center gap-1 rounded-full border border-good/30 px-2 py-0.5 text-xs font-semibold text-good">
-            <span className="size-1.5 animate-pulse rounded-full bg-good" />
+            <span className="size-1.5 rounded-full bg-good" aria-hidden="true" />
             LIVE
           </span>
         ) : null}

@@ -1,11 +1,11 @@
 {
   "schema": "toonstudio.naming-hygiene-ratchet/1",
   "note": "scripts/check-naming-hygiene.mjs 의 기능 중심 네이밍 래칫 기준선이다. legacyFiles 와 legacyDirectories 는 기준선 생성 시점의 기존 레거시 목록이며 절대 늘릴 수 없다. 레거시를 기능 중심 이름으로 정리한 뒤 `node scripts/check-naming-hygiene.mjs --tighten` 으로만 낮춘다.",
-  "totalLegacyFiles": 1088,
+  "totalLegacyFiles": 1083,
   "totalLegacyDirectories": 207,
   "categoryCounts": {
     "history-version": 792,
-    "competitor-brand": 512
+    "competitor-brand": 507
   },
   "ruleCounts": {
     "canva": 2,
@@ -20,7 +20,7 @@
     "photoshop": 24,
     "plotr": 26,
     "procreate": 13,
-    "shaper": 282,
+    "shaper": 277,
     "sketchup": 21,
     "tooning": 8,
     "version-suffix": 282,
@@ -421,7 +421,6 @@
     "apps/web/src/domains/creator/character-platform/document/character-document-v3-repository.ts",
     "apps/web/src/domains/creator/character-platform/document/character-document-v3.test.ts",
     "apps/web/src/domains/creator/character-platform/document/character-document-v3.ts",
-    "apps/web/src/domains/creator/character-platform/groom/character-shaper-hair-hybrid-spline.ts",
     "apps/web/src/domains/creator/character-platform/pose-v3/CharacterPoseV3Panel.test.tsx",
     "apps/web/src/domains/creator/character-platform/pose-v3/CharacterPoseV3Panel.tsx",
     "apps/web/src/domains/creator/character-platform/pose-v3/character-pose-v3.test.ts",
@@ -429,7 +428,6 @@
     "apps/web/src/domains/creator/character-platform/pose/character-pose-v2.test.ts",
     "apps/web/src/domains/creator/character-platform/pose/character-pose-v2.ts",
     "apps/web/src/domains/creator/character-platform/surface-ink/character-shaper-barycentric-pen-line.test.ts",
-    "apps/web/src/domains/creator/character-platform/surface-ink/character-shaper-barycentric-pen-line.ts",
     "apps/web/src/domains/creator/character-shaper-learn-clips.ts",
     "apps/web/src/domains/creator/character-shaper-unified/CharacterShaperAuditTab.tsx",
     "apps/web/src/domains/creator/character-shaper-unified/CharacterShaperSilhouettePreview.tsx",
@@ -533,7 +531,6 @@
     "apps/web/src/domains/creator/character-shaper/character-shaper-framing.test.ts",
     "apps/web/src/domains/creator/character-shaper/character-shaper-framing.ts",
     "apps/web/src/domains/creator/character-shaper/character-shaper-gen3d-bridge.test.ts",
-    "apps/web/src/domains/creator/character-shaper/character-shaper-gen3d-bridge.ts",
     "apps/web/src/domains/creator/character-shaper/character-shaper-gestures.ts",
     "apps/web/src/domains/creator/character-shaper/character-shaper-grade-bridge.test.ts",
     "apps/web/src/domains/creator/character-shaper/character-shaper-grade-bridge.ts",
@@ -555,7 +552,6 @@
     "apps/web/src/domains/creator/character-shaper/character-shaper-lt-capture.ts",
     "apps/web/src/domains/creator/character-shaper/character-shaper-mask-scope.test.ts",
     "apps/web/src/domains/creator/character-shaper/character-shaper-mask-scope.ts",
-    "apps/web/src/domains/creator/character-shaper/character-shaper-mtoon-uniforms.ts",
     "apps/web/src/domains/creator/character-shaper/character-shaper-palette-extract.test.ts",
     "apps/web/src/domains/creator/character-shaper/character-shaper-palette-extract.ts",
     "apps/web/src/domains/creator/character-shaper/character-shaper-performance.test.ts",
@@ -604,7 +600,6 @@
     "apps/web/src/domains/creator/character-shaper/landing/character-shaper-landing-copy.ts",
     "apps/web/src/domains/creator/character-shaper/landing/use-character-shaper-editor-entry.ts",
     "apps/web/src/domains/creator/character-shaper/shaper-pro-ik-pose-engine.test.ts",
-    "apps/web/src/domains/creator/character-shaper/shaper-pro-ik-pose-engine.ts",
     "apps/web/src/domains/creator/character-shaper/shaper-pro-ik-pose-presets.ts",
     "apps/web/src/domains/creator/character-shaper/studio-character-shaper-psd.worker.test.ts",
     "apps/web/src/domains/creator/character-shaper/studio-character-shaper-psd.worker.ts",

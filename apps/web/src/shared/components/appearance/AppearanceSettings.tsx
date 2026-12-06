@@ -1,4 +1,4 @@
-import { Check, Monitor, Palette, RotateCcw } from "lucide-react";
+import { Check, Monitor, Moon, Palette, RotateCcw, Sun } from "lucide-react";
 import { useId, useState } from "react";
 
 import { CreatorExperienceModeSwitch } from "@/shared/components/CreatorExperienceModeSwitch";
@@ -24,6 +24,7 @@ export function AppearanceSettings({ initialScope = "site" }: { initialScope?: A
   const setPreference = useTheme((state) => state.setPreference);
   const setStudioPreference = useTheme((state) => state.setStudioPreference);
   const resetScope = useTheme((state) => state.resetScope);
+  const toggleBrightness = useTheme((state) => state.toggle);
   const storageAvailable = useTheme((state) => state.storageAvailable);
   const systemDark = useTheme((state) => state.systemDark);
   const systemContrast = useTheme((state) => state.systemContrast);
@@ -35,6 +36,25 @@ export function AppearanceSettings({ initialScope = "site" }: { initialScope?: A
   const resolvedLabel = korean ? resolvedPreset.ko : resolvedPreset.en;
   // 씬 아트 전경 배경은 기본 끔(opt-in) — BLUEPRINT §6.3 "조용한 스펙터클".
   const [sceneArtEnabled, setSceneArtEnabled] = useState<boolean>(() => readWorkspaceSceneArtEnabled());
+  const [failedSceneSrcs, setFailedSceneSrcs] = useState<ReadonlySet<string>>(() => new Set());
+  const markSceneFailed = (src: string) => {
+    setFailedSceneSrcs((current) => {
+      if (current.has(src)) return current;
+      const next = new Set(current);
+      next.add(src);
+      return next;
+    });
+  };
+  const studioDiverged = studioPreference !== "inherit";
+  const studioResolvedLabel = (() => {
+    const preset = getThemePreset(resolveDesignTheme(
+      { preference, studioPreference }, "studio", systemDark, systemContrast,
+    ));
+    return korean ? preset.ko : preset.en;
+  })();
+  const quickToggleLabel = resolvedPreset.mode === "dark"
+    ? (korean ? "밝은 화면으로 전환" : "Switch to Light")
+    : (korean ? "어두운 화면으로 전환" : "Switch to Dark");
   const toggleSceneArt = (enabled: boolean) => {
     setWorkspaceSceneArtEnabled(enabled);
     setSceneArtEnabled(enabled);
@@ -96,7 +116,32 @@ export function AppearanceSettings({ initialScope = "site" }: { initialScope?: A
               : resolvedPreset.mode === "light"
                 ? korean ? "밝은 화면" : "Light appearance"
                 : korean ? "어두운 화면" : "Dark appearance"}</small>
+        <button
+          type="button"
+          data-testid="appearance-quick-brightness-toggle"
+          onClick={toggleBrightness}
+          className="ml-auto inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-line-strong bg-card px-3 text-xs font-semibold text-fg [word-break:keep-all] hover:border-accent hover:bg-raised"
+        >
+          {resolvedPreset.mode === "dark" ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
+          <span>{quickToggleLabel}</span>
+        </button>
       </div>
+      {studioDiverged && (
+        <div className="appearance-experience-mode" data-testid="appearance-scope-sync-notice">
+          <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+            {korean
+              ? `스튜디오가 별도 테마(${studioResolvedLabel})로 설정되어 있어 사이트와 이동할 때 화면 분위기가 달라져요.`
+              : `Studio uses a separate theme (${studioResolvedLabel}), so the palette changes when switching between site and Studio.`}
+          </p>
+          <button
+            type="button"
+            className="min-h-11 shrink-0 rounded-lg border border-line-strong bg-card px-3 text-xs font-semibold text-fg hover:border-accent"
+            onClick={() => setStudioPreference("inherit")}
+          >
+            {korean ? "전체 테마 하나로 맞추기" : "Sync site & Studio"}
+          </button>
+        </div>
+      )}
       <p id={`${id}-hint`} className="appearance-hint">
         {scope === "studio"
           ? korean ? "스튜디오 도구와 패널에만 적용해요. 원고와 브러시 색상, 내보내기 결과는 바뀌지 않아요." : "Changes Studio tools and panels only. Artwork, brush colors and exported files stay unchanged."
@@ -134,6 +179,7 @@ export function AppearanceSettings({ initialScope = "site" }: { initialScope?: A
                   {presets.map((preset) => {
                     const label = korean ? preset.ko : preset.en;
                     const scene = getThemeSceneAsset(preset.id);
+                    const sceneFailed = failedSceneSrcs.has(scene.src);
                     return (
                       <label
                         className="appearance-card"
@@ -146,15 +192,18 @@ export function AppearanceSettings({ initialScope = "site" }: { initialScope?: A
                         <input className="sr-only" type="radio" name={`${id}-theme`} aria-label={label}
                           checked={selected === preset.id} onChange={() => choose(preset.id)} />
                         <span className="appearance-preview" data-appearance-preview={preset.id} aria-hidden="true">
-                          <img
-                            className="appearance-preview-scene"
-                            src={scene.src}
-                            width={1200}
-                            height={800}
-                            loading="lazy"
-                            decoding="async"
-                            alt=""
-                          />
+                          {!sceneFailed && (
+                            <img
+                              className="appearance-preview-scene"
+                              src={scene.src}
+                              width={1200}
+                              height={800}
+                              loading="lazy"
+                              decoding="async"
+                              alt=""
+                              onError={() => markSceneFailed(scene.src)}
+                            />
+                          )}
                           <span className="appearance-preview-toolbar"><i /><i /><i /></span>
                           <span className="appearance-preview-rail"><i /><i /><i /></span>
                           <span className="appearance-preview-paper"><i /><i /><i /></span>

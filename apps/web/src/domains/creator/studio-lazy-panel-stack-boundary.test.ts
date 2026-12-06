@@ -307,27 +307,28 @@ describe("Studio lazy panel stack boundary", () => {
     const stack = `${rootStack}\n${previewStack}`;
 
     for (const condition of [
-      "poserVrmOpen ? (",
-      "bg3dOpen ? (",
-      "timelapseOpen ? (",
-      "storyboardGridOpen ? (",
-      "pageReviewOpen ? (",
-      "commentsPanelMounted ? (",
-      "teamPanelOpen ? (",
-      "continuityOpen ? (",
-      "scrollPreviewOpen ? (",
-      "scenarioOpen ? (",
-      "publicationOperationsOpen ? (",
-      "publishPackageOpen && publishPackagePlan ? (",
-      "aiProvenanceOpen ? (",
-      "writerRoomOpen ? (",
-      "characterBibleOpen ? (",
-      "autoActionsOpen ? (",
-      "checkpointPanelOpen ? (",
-      "referencePanelOpen ? (",
-      "colorWheelOpen ? (",
+      "poserVrmOpen",
+      "bg3dOpen",
+      "timelapseOpen",
+      "storyboardGridOpen",
+      "pageReviewOpen",
+      "commentsPanelMounted",
+      "teamPanelOpen",
+      "continuityOpen",
+      "scrollPreviewOpen",
+      "scenarioOpen",
+      "publicationOperationsOpen",
+      "publishPackageOpen && publishPackagePlan",
+      "aiProvenanceOpen",
+      "writerRoomOpen",
+      "characterBibleOpen",
+      "autoActionsOpen",
+      "checkpointPanelOpen",
+      "referencePanelOpen",
+      "colorWheelOpen",
     ] as const) {
-      expect(stack).toContain(condition);
+      const escaped = condition.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      expect(stack).toMatch(new RegExp(`${escaped}\\s*\\?\\s*(?:\\(|guardPanel\\()`, "u"));
     }
     expect(rootStack).toContain("<StudioCommentsPanelSession");
     expect(commentsSession).toContain("<StudioCommentsPanel");
@@ -341,8 +342,8 @@ describe("Studio lazy panel stack boundary", () => {
     const previewStack = moduleEdges("./StudioThreeDPreviewPanelStack.tsx").source;
     const commentsSession = moduleEdges("./StudioCommentsPanelSession.tsx").source;
     const firstPreview = stack.indexOf("<StudioThreeDPreviewPanelStack");
-    const comments = stack.indexOf("commentsPanelMounted ? (");
-    const continuity = stack.indexOf("continuityOpen ? (");
+    const comments = stack.search(/commentsPanelMounted\s*\?\s*(?:\(|guardPanel\()/u);
+    const continuity = stack.search(/continuityOpen\s*\?\s*(?:\(|guardPanel\()/u);
     const secondPreview = stack.indexOf("<StudioScrollScenarioPreviewPanelStack");
 
     expect(firstPreview).toBeGreaterThan(-1);

@@ -116,12 +116,12 @@ export function StudioVirtualDynamicSpriteWorkspace({
       {/* 1. 상단 헤더: 다중프레임 스프라이트 요약 + 팀 콤보 + FPS/일시정지 + 마감 피버 각성 */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
         <div>
-          <h3 className="flex items-center gap-2 text-sm font-bold text-fg">
+          <h3 className="flex items-center gap-2 text-sm font-bold text-fg [word-break:keep-all]">
             <Wand2 className="h-4 w-4 text-accent" />
-            ✨ 다채로운 소두(5.8등신) 다중프레임 캐릭터 스프라이트 · 특수효과(VFX) · 실무 협업 스튜디오
+            다채로운 소두(5.8등신) 다중프레임 캐릭터 스프라이트 · 특수효과(VFX) · 실무 협업 스튜디오
           </h3>
-          <p className="mt-0.5 text-xs text-fg-2">
-            정적인 이미지 대신 작은 얼굴 비율에 10종 표정 · 10종 8프레임 역동적 동작 · 8종 화려한 특수효과(VFX)를 갖춘 8인 개성파 캐릭터가 실시간으로 업무 협업을 수행해요.
+          <p className="mt-0.5 text-xs text-fg-2 [word-break:keep-all]">
+            정적인 이미지 대신 작은 얼굴 비율에 10종 표정 · 10종 8프레임 역동적 동작 · 8종 특수효과(VFX)를 갖춘 8인 개성파 캐릭터가 실시간으로 업무 협업을 수행해요.
           </p>
         </div>
 
@@ -130,7 +130,7 @@ export function StudioVirtualDynamicSpriteWorkspace({
             data-testid="dynamic-workspace-team-combo"
             className="rounded-full border border-accent bg-accent-soft px-2.5 py-1 font-mono text-xs font-extrabold text-accent"
           >
-            ⚡ TEAM COMBO ×{ws.teamComboCount}
+            TEAM COMBO ×{ws.teamComboCount}
           </span>
 
           {(
@@ -145,7 +145,7 @@ export function StudioVirtualDynamicSpriteWorkspace({
               type="button"
               data-testid={`dynamic-workspace-fps-${fpsVal}-btn`}
               onClick={() => setWs((prev) => ({ ...prev, globalFps: fpsVal }))}
-              className={`rounded-lg border px-2 py-1 font-mono text-xs font-semibold transition ${
+              className={`min-h-11 rounded-lg border px-2.5 py-1 font-mono text-xs font-semibold transition-colors ${
                 ws.globalFps === fpsVal
                   ? "border-accent bg-accent-soft text-accent"
                   : "border-line bg-panel text-fg-2"
@@ -166,7 +166,7 @@ export function StudioVirtualDynamicSpriteWorkspace({
                 animationPaused: !prev.animationPaused,
               }))
             }
-            className="inline-flex items-center gap-1 rounded-lg border border-line bg-panel px-2.5 py-1 text-xs font-semibold text-fg hover:border-accent"
+            className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 py-1 text-xs font-semibold text-fg hover:border-accent"
           >
             {ws.animationPaused ? (
               <>
@@ -190,7 +190,7 @@ export function StudioVirtualDynamicSpriteWorkspace({
               setWs(next);
               onBannerChange?.(next.lastCollabEventKo);
             }}
-            className={`inline-flex items-center gap-1 rounded-xl border px-3 py-1 text-xs font-bold shadow-xs transition ${
+            className={`inline-flex min-h-11 items-center gap-1 rounded-xl border px-3 py-1 text-xs font-bold shadow-xs transition-colors ${
               ws.feverAwakeningActive
                 ? "border-warn bg-raised text-warn"
                 : "border-accent bg-accent-soft text-accent hover:opacity-95"
@@ -198,8 +198,8 @@ export function StudioVirtualDynamicSpriteWorkspace({
           >
             <Flame className="h-3.5 w-3.5" />
             {ws.feverAwakeningActive
-              ? "🔥 전 팀원 마감 피버 각성 중 (24fps)"
-              : "🔥 전 팀원 마감 피버 각성 발동"}
+              ? "전 팀원 마감 피버 각성 중 (24fps)"
+              : "전 팀원 마감 피버 각성 발동"}
           </button>
         </div>
       </div>
@@ -209,9 +209,9 @@ export function StudioVirtualDynamicSpriteWorkspace({
         role="status"
         aria-live="polite"
         data-testid="dynamic-workspace-event-banner"
-        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel px-3 py-1.5 text-xs text-fg-2"
+        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel px-3 py-1.5 text-xs text-fg-2 [word-break:keep-all]"
       >
-        <span>✨ {ws.lastCollabEventKo}</span>
+        <span>{ws.lastCollabEventKo}</span>
         <span className="font-mono text-xs text-accent">
           선택 캐릭터: {activePersona.characterNameKo} ({activeUnit.headTallUnits.toFixed(1)}등신 소두 · {activeUnit.expressionId} · {activeUnit.actionId})
         </span>

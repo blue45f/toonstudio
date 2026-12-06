@@ -559,19 +559,19 @@ export function StudioBg3dWebtoonBackgroundPicker({
 
             <div
               data-testid="bg3d-varco3d-diorama-catalog-section"
-              className="mt-2 space-y-1.5 rounded-lg border border-line/60 bg-card/90 p-2 shadow-[0px_2px_4px_-1px_rgba(0,0,0,0.22)] backdrop-blur-[15px]"
+              className="mt-2 space-y-1.5 rounded-lg border border-line/60 bg-card/90 p-2 shadow-sm"
             >
               <label className="block text-xs font-semibold text-fg-3">
                 <span className="flex items-center justify-between gap-1.5">
                   <span>
-                    VARCO 3D 아이소메트릭 디오라마 ({STUDIO_ASSET3D_ISOMETRIC_DIORAMA_SCENES.length}종)
+                    아이소메트릭 디오라마 ({STUDIO_ASSET3D_ISOMETRIC_DIORAMA_SCENES.length}종)
                   </span>
-                  <span className="rounded-[4px] bg-[rgba(84,231,250,0.1)] px-[5px] py-[2px] text-xs font-semibold leading-none text-[#54e7fa]">
+                  <span className="rounded bg-accent-soft px-1.5 py-0.5 text-xs font-semibold leading-none text-accent">
                     FOV {selectedDioramaPlan.diorama.cameraFovDeg}° · {selectedDioramaPlan.diorama.ambientKelvin}K
                   </span>
                 </span>
                 <select
-                  aria-label="VARCO 3D 아이소메트릭 디오라마 선택"
+                  aria-label="아이소메트릭 디오라마 선택"
                   data-testid="bg3d-varco3d-diorama-select"
                   disabled={disabled}
                   value={selectedDioramaId}
@@ -600,7 +600,7 @@ export function StudioBg3dWebtoonBackgroundPicker({
               <div
                 className="flex max-h-20 flex-wrap gap-1 overflow-y-auto rounded border border-line/50 bg-panel/60 p-1"
                 role="group"
-                aria-label="VARCO 3D 한국 웹툰 소품 선택"
+                aria-label="한국 웹툰 소품 선택"
               >
                 {STUDIO_ASSET3D_WEBTOON_PROP_ASSETS.map((prop) => {
                   const active = selectedVarcoPropIds.includes(prop.id);
@@ -614,7 +614,7 @@ export function StudioBg3dWebtoonBackgroundPicker({
                       onClick={() => toggleVarcoProp(prop.id)}
                       className={`rounded border px-1.5 py-0.5 text-xs transition-colors ${
                         active
-                          ? "border-[#338FFF] bg-[#338FFF]/20 font-semibold text-fg"
+                          ? "border-accent bg-accent-soft font-semibold text-fg"
                           : "border-line bg-card text-fg-3"
                       }`}
                     >
@@ -633,14 +633,14 @@ export function StudioBg3dWebtoonBackgroundPicker({
                   disabled={disabled}
                   data-testid="bg3d-varco3d-diorama-build-btn"
                   onClick={buildVarcoDioramaAndProps}
-                  className="shrink-0 rounded-md border border-[#338FFF]/70 bg-gradient-to-l from-[#1f83ff] via-[#47c5ff] to-[#33ccff] px-2.5 py-1 text-xs font-bold text-on-scrim shadow-[0px_3.75px_7.5px_-1.25px_rgba(0,0,0,0.18)] transition-opacity hover:opacity-95 disabled:opacity-45"
+                  className="shrink-0 rounded-md border border-accent bg-accent px-2.5 py-1 text-xs font-bold text-on-accent shadow-sm transition-opacity hover:opacity-95 disabled:opacity-45"
                 >
-                  선택 VARCO 디오라마·소품 장면에 배치
+                  선택 디오라마·소품 장면에 배치
                 </button>
               </div>
             </div>
 
-            {/* Tripo 3D 배경 키트 (8종) & REA 유사 서비스 역공학 프리셋 (8종) */}
+            {/* 3D 배경 스타일 프리셋 (8종) & 배경 키트 (17종) */}
             <div
               data-testid="bg3d-tripo-and-rea-catalog-section"
               className="mt-2 space-y-1.5 rounded-lg border border-line/60 bg-card/90 p-2"
@@ -648,14 +648,14 @@ export function StudioBg3dWebtoonBackgroundPicker({
               <label className="block text-xs font-semibold text-fg-3">
                 <span className="flex items-center justify-between gap-1.5">
                   <span>
-                    REA 유사 서비스 역공학 프리셋 ({STUDIO_BG3D_REA_COMPETITOR_PROFILES.length}종)
+                    웹툰 3D 배경 스타일 프리셋 ({STUDIO_BG3D_REA_COMPETITOR_PROFILES.length}종)
                   </span>
-                  <span className="rounded bg-accent/15 px-1.5 py-0.5 text-xs font-semibold text-accent">
+                  <span className="rounded bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent">
                     외곽선 {activeReaCompetitor.toonRenderProfile.silhouetteLineMm}mm · {activeReaCompetitor.toonRenderProfile.shadowRampSteps}단 톤
                   </span>
                 </span>
                 <select
-                  aria-label="REA 역공학 유사 서비스 프리셋 선택"
+                  aria-label="웹툰 3D 배경 스타일 프리셋 선택"
                   data-testid="bg3d-rea-competitor-select"
                   disabled={disabled}
                   value={selectedReaCompetitorId}

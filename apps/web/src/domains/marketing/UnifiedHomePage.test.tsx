@@ -37,15 +37,9 @@ describe("통합 홈(/)의 로그인 동선", () => {
     expect(screen.getByText("사이트 홈")).toBeTruthy();
   });
 
-  it("세션을 확인하는 동안에는 준비 화면을 유지한다", () => {
+  it("세션 확인 전(ready=false)에도 비로그인 첫 방문자를 스켈레톤으로 차단하지 않고 사이트 홈을 즉시 렌더한다", () => {
     const { container } = renderHome({ data: null, ready: false, status: "unauthenticated", update: async () => null });
-    expect(container.querySelector("[aria-busy='true']")).not.toBeNull();
-    expect(screen.queryByText("사이트 홈")).toBeNull();
-  });
-
-  it("세션 게이트는 라우트 폴백과 같은 사이트 홈 실루엣을 재사용한다", () => {
-    const { container } = renderHome({ data: null, ready: false, status: "unauthenticated", update: async () => null });
-    expect(container.querySelector("[data-route-silhouette='site-home']")).not.toBeNull();
-    expect(screen.getByRole("status", { name: "창작 공간을 준비하고 있어요." })).toBeTruthy();
+    expect(screen.getByText("사이트 홈")).toBeTruthy();
+    expect(container.querySelector("[data-route-silhouette='site-home']")).toBeNull();
   });
 });

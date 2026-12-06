@@ -21,7 +21,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import { useCallback, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { BrowserReadinessDiagnostics } from "./BrowserReadinessDiagnostics";
@@ -229,7 +229,11 @@ export function HelpCenterPage() {
   const related = searching
     ? rankRelatedScreens(SITEMAP_DIRECTORY_ENTRIES, tokens, new Set(filtered.map((topic) => topic.href)))
     : [];
+  const [faqOpenOverrides, setFaqOpenOverrides] = useState<Record<string, boolean>>({});
   const faqFiltered = matchedQuestions.length > 0;
+  useEffect(() => {
+    setFaqOpenOverrides({});
+  }, [faqFiltered]);
   const questions = faqFiltered ? matchedQuestions : QUESTIONS;
   const nothingFound = searching && filtered.length === 0 && related.length === 0 && matchedQuestions.length === 0 && manualResults.length === 0 && courseResults.length === 0;
   const searchLabel = bt("도움말 검색", "Search help");
@@ -584,19 +588,32 @@ export function HelpCenterPage() {
         }
       >
         <div className="divide-y divide-line border-y border-line">
-          {questions.map((entry) => (
-            <details key={entry.href} open={faqFiltered || undefined} className="group py-5">
-              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-1 text-sm font-semibold text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 [&::-webkit-details-marker]:hidden">
-                {bt(...entry.question)}
-                <span aria-hidden="true" className="text-accent transition-transform motion-reduce:transition-none group-open:rotate-90">›</span>
-              </summary>
-              <p className="mt-3 max-w-3xl text-sm leading-7 text-fg-2">{bt(...entry.answer)}</p>
-              <Link href={entry.href} className="mt-2 inline-flex min-h-11 min-w-11 items-center gap-2 rounded-lg px-1 text-xs font-bold text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70">
-                {bt(...entry.link)}
-                <ArrowRight size={14} aria-hidden="true" />
-              </Link>
-            </details>
-          ))}
+          {questions.map((entry) => {
+            const isOpen = faqOpenOverrides[entry.href] ?? faqFiltered;
+            return (
+              <details
+                key={entry.href}
+                open={isOpen}
+                onToggle={(event) => {
+                  const nextOpen = event.currentTarget.open;
+                  setFaqOpenOverrides((prev) =>
+                    prev[entry.href] === nextOpen ? prev : { ...prev, [entry.href]: nextOpen },
+                  );
+                }}
+                className="group py-5"
+              >
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-1 text-sm font-semibold text-fg [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 [&::-webkit-details-marker]:hidden">
+                  {bt(...entry.question)}
+                  <span aria-hidden="true" className="text-accent transition-transform motion-reduce:transition-none group-open:rotate-90">›</span>
+                </summary>
+                <p className="mt-3 max-w-3xl text-sm leading-7 text-fg-2 [word-break:keep-all]">{bt(...entry.answer)}</p>
+                <Link href={entry.href} className="mt-2 inline-flex min-h-11 min-w-11 items-center gap-2 rounded-lg px-1 text-xs font-bold text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70">
+                  {bt(...entry.link)}
+                  <ArrowRight size={14} aria-hidden="true" />
+                </Link>
+              </details>
+            );
+          })}
         </div>
       </Section>
 

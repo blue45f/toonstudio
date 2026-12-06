@@ -84,7 +84,7 @@ export function StudioBg3dAtmosphericBokehDofCard({
           data-testid="bg3d-blender-bokeh-fstop-badge"
           className="inline-flex items-center gap-2 rounded-md border border-line bg-raised px-2 py-1 font-mono text-xs font-medium tabular-nums text-fg"
         >
-          <span className="size-2 rounded-full bg-[#4cc38a]" aria-hidden />
+          <span className="size-2 rounded-full bg-good" aria-hidden />
           f/{evaluation.recommendedApertureFStop.toFixed(1)} · CoC{" "}
           {evaluation.foregroundCocDiameterPx.toFixed(1)}px
         </span>
@@ -98,7 +98,7 @@ export function StudioBg3dAtmosphericBokehDofCard({
             loading="lazy"
             width={48}
             height={48}
-            className="size-12 shrink-0 rounded-md bg-[#141415] object-cover [mask-image:radial-gradient(closest-side,#000_84%,transparent)]"
+            className="size-12 shrink-0 rounded-md bg-card object-cover"
           />
           <div className="min-w-0 flex-1">
             <span className="inline-flex items-center gap-2 font-medium text-fg">

@@ -152,7 +152,7 @@ function UsageCard({ usage }: { usage: WorkspaceUsageResponse }) {
     <div><dt>{bt("구성원·초대 예약", "Members & pending invites")}</dt><dd>{usage.counters.members} + {usage.counters.pendingInvites} / {usage.policy.membersPerWorkspace}</dd></div>
   </dl><p className="mt-4 text-sm text-fg-2">{usage.operationMode === "free" ? bt("지금은 무료로 운영 중이에요.", "Currently on the free plan.") : bt("유료 운영 정책이 적용돼 있어요. 실제 결제는 아직 지원하지 않아요.", "A paid policy is in effect. Actual billing is not available yet.")} {bt("한도를 넘어도 기존 자료를 자동으로 지우지 않아요.", "Exceeding a limit never auto-deletes your existing data.")}</p>
   <p className="mt-2 text-sm text-fg-2">{bt("원고 저장량과 서버 변환량 측정은 준비 중이에요. 측정하지 않은 사용량을 0으로 표시하지 않아요. 외부 유료 AI는 제공하지 않아요.", "Manuscript storage metering and server conversion tracking are coming soon. Unmetered usage is not shown as zero. External paid AI is not offered.")}</p>
-  <p className="mt-2 text-xs text-fg-3">{bt(`정책 ${usage.policy.version} / revision ${usage.policyRevision} · 기존 작품 권한은 그대로예요.`, `Policy ${usage.policy.version} / revision ${usage.policyRevision} · existing project permissions are kept.`)}</p></Card>;
+  <p className="mt-2 text-xs text-fg-3">{bt(`정책 ${usage.policy.version} · 기준판 ${usage.policyRevision} · 기존 작품 권한은 그대로예요.`, `Policy ${usage.policy.version} · edition ${usage.policyRevision} · existing project permissions are kept.`)}</p></Card>;
 }
 function SignedOutTeamIntro() {
   const bt = useBilingual("TeamWorkspacePage");
@@ -174,8 +174,7 @@ export function TeamWorkspacePage() {
   const { workspaceId } = useParams<{ workspaceId: string }>();
   const [searchParams] = useSearchParams();
   const onboardKey = searchParams.get("onboard") ?? "";
-  const presetKey = searchParams.get("rolePreset") ?? "";
-  return <TeamWorkspaceConsole key={`${userId ?? "signed-out"}:${workspaceId ?? "list"}:${onboardKey}:${presetKey}`} userId={userId} />;
+  return <TeamWorkspaceConsole key={`${userId ?? "signed-out"}:${workspaceId ?? "list"}:${onboardKey}`} userId={userId} />;
 }
 function TeamWorkspaceConsole({ userId }: { userId: string | null }) {
   const bt = useBilingual("TeamWorkspacePage");

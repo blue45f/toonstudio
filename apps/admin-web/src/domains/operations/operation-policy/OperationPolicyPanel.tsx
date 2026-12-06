@@ -63,7 +63,11 @@ function countDraftDiffs(base: OperationPolicyDraft, current: OperationPolicyDra
   return diffs;
 }
 
-export function OperationPolicyPanel() {
+export function OperationPolicyPanel({
+  onUnauthorized,
+}: {
+  readonly onUnauthorized?: (message: string) => void;
+} = {}) {
   const [data, setData] = useState<OperationPolicyAdminView | null>(null);
   const [draft, setDraft] = useState<OperationPolicyDraft | null>(null);
   const [tab, setTab] = useState<OperatingMode>("free");
@@ -78,14 +82,16 @@ export function OperationPolicyPanel() {
 
   const reportFailure = useCallback((cause: unknown, fallback: string) => {
     const status = cause instanceof AdminApiError ? cause.status : null;
+    const message = cause instanceof Error ? cause.message : fallback;
     setFailureStatus(status);
-    setError(cause instanceof Error ? cause.message : fallback);
+    setError(message);
     if (status === 401 || status === 403) {
       setData(null);
       setDraft(null);
       setImpact(null);
+      onUnauthorized?.(message);
     }
-  }, []);
+  }, [onUnauthorized]);
 
   useEffect(() => {
     let current = true;
@@ -176,18 +182,25 @@ export function OperationPolicyPanel() {
     }
   }
 
+  const shortcutRef = useRef<{ busy: boolean; canPrepare: boolean; prepare: () => Promise<void> }>({
+    busy,
+    canPrepare: Boolean(draft && data),
+    prepare,
+  });
+  shortcutRef.current = { busy, canPrepare: Boolean(draft && data), prepare };
+
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (event.altKey && (event.key === "p" || event.key === "P")) {
         event.preventDefault();
-        if (!busy && draft && data) {
-          void prepare();
+        if (!shortcutRef.current.busy && shortcutRef.current.canPrepare) {
+          void shortcutRef.current.prepare();
         }
       }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  });
+  }, []);
 
   const draftDiffCount = useMemo(() => {
     if (!data || !draft) return 0;

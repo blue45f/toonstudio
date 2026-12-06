@@ -154,14 +154,27 @@ describe("theme runtime", () => {
     useTheme.getState().toggle();
     expect(useTheme.getState().preference).toBe("dark");
   });
-  it("스튜디오의 빠른 전환은 사이트 선택을 보존한다", async () => {
+  it("스튜디오와 사이트를 오가며 빠른 전환을 써도 테마가 갑자기 뒤집히지 않는다", async () => {
     const { useTheme, setAppearanceScope } = await import("./theme");
     useTheme.getState().setPreference("sepia");
     setAppearanceScope("studio");
     useTheme.getState().toggle();
-    expect(useTheme.getState()).toMatchObject({ preference: "sepia", studioPreference: "dark", resolvedTheme: "dark" });
+    expect(useTheme.getState()).toMatchObject({ preference: "dark", studioPreference: "inherit", resolvedTheme: "dark" });
+    setAppearanceScope("site");
+    expect(useTheme.getState()).toMatchObject({ preference: "dark", studioPreference: "inherit", resolvedTheme: "dark" });
+    expect(document.documentElement.dataset.designTheme).toBe("dark");
+
+    // 스튜디오에 별도 테마가 지정된 상태에서 사이트 빠른 전환을 눌러도 이동 시 다시 뒤집히지 않는다.
+    useTheme.getState().setStudioPreference("graphite");
+    useTheme.getState().toggle();
+    expect(useTheme.getState()).toMatchObject({ preference: "light", studioPreference: "inherit", resolvedTheme: "light" });
+    setAppearanceScope("studio");
+    expect(useTheme.getState().resolvedTheme).toBe("light");
+    expect(document.documentElement.dataset.designTheme).toBe("light");
+
+    useTheme.getState().setStudioPreference("sepia");
     useTheme.getState().resetScope("studio");
-    expect(useTheme.getState()).toMatchObject({ preference: "sepia", studioPreference: "inherit", resolvedTheme: "sepia" });
+    expect(useTheme.getState()).toMatchObject({ preference: "light", studioPreference: "inherit", resolvedTheme: "light" });
     useTheme.getState().resetScope("site");
     expect(useTheme.getState()).toMatchObject({ preference: "dark", studioPreference: "inherit", resolvedTheme: "dark" });
   });

@@ -29,7 +29,7 @@ describe("pricing page contracts", () => {
   it("derives plan numbers from the membership policy source, not hardcoded copies", () => {
     const pageSource = readSource(PAGE_SOURCE);
     expect(pageSource).toContain("MEMBERSHIP_PLAN_POLICIES");
-    expect(pageSource).toContain("packages/core/src/membership-wallet");
+    expect(pageSource).toContain("@toonstudio/core/membership-wallet");
     expect(pageSource).toContain("MEMBERSHIP_ECONOMY_POLICY.paymentsEnabled");
   });
 

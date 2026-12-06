@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { BadgeCheck, Check, ChevronDown, Minus } from "lucide-react";
 
-import { MEMBERSHIP_ECONOMY_POLICY, MEMBERSHIP_PLAN_POLICIES } from "../../../../../packages/core/src/membership-wallet";
+import { MEMBERSHIP_ECONOMY_POLICY, MEMBERSHIP_PLAN_POLICIES } from "@toonstudio/core/membership-wallet";
 
 import { CountUp, PulseCta, TiltCard } from "@/domains/marketing/PricingPolish";
 import { PricingWorkstyleMatcher } from "@/domains/marketing/PricingWorkstyleMatcher";
@@ -209,9 +209,16 @@ export function PricingPage() {
   useMetaDescription(description);
   usePageSocialMeta({ canonicalPath: "/pricing", title: t(COPY.eyebrow), description });
 
-  const featureRows = planFeatures(t, MEMBERSHIP_PLAN_POLICIES.free).map((_, rowIndex) => ({
-    label: planFeatures(t, MEMBERSHIP_PLAN_POLICIES.free)[rowIndex].label,
-    cells: PLAN_ORDER.map((id) => planFeatures(t, MEMBERSHIP_PLAN_POLICIES[id])[rowIndex]),
+  const featuresByPlan = PLAN_ORDER.reduce<Record<(typeof PLAN_ORDER)[number], readonly PlanFeature[]>>(
+    (acc, id) => {
+      acc[id] = planFeatures(t, MEMBERSHIP_PLAN_POLICIES[id]);
+      return acc;
+    },
+    {} as Record<(typeof PLAN_ORDER)[number], readonly PlanFeature[]>,
+  );
+  const featureRows = featuresByPlan.free.map((row, rowIndex) => ({
+    label: row.label,
+    cells: PLAN_ORDER.map((id) => featuresByPlan[id][rowIndex]!),
   }));
 
   return (
@@ -225,7 +232,7 @@ export function PricingPage() {
       }
     >
       {!MEMBERSHIP_ECONOMY_POLICY.paymentsEnabled ? (
-        <p className="mt-8 flex items-start gap-2.5 rounded-xl border border-line bg-panel p-4 text-sm leading-6 text-fg-2" role="note">
+        <p className="mt-8 flex items-start gap-2.5 rounded-xl border border-line bg-panel p-4 text-sm leading-6 text-fg-2 [word-break:keep-all]" role="note">
           <BadgeCheck size={16} strokeWidth={1.5} aria-hidden="true" className="mt-1 shrink-0 text-accent" />
           <span>{t(COPY.betaNotice)}</span>
         </p>
@@ -237,10 +244,10 @@ export function PricingPage() {
           match={workstyleMatch}
           onChangeInput={setMatcherInput}
         />
-        <div role="group" aria-label={t(COPY.eyebrow)} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div role="group" aria-label={t(COPY.eyebrow)} className="grid gap-6 sm:grid-cols-2 sm:gap-5 xl:grid-cols-4 xl:gap-4">
           {PLAN_ORDER.map((id) => {
             const plan = MEMBERSHIP_PLAN_POLICIES[id];
-            const features = planFeatures(t, plan);
+            const features = featuresByPlan[id];
             const isPro = plan.id === "pro";
             const isMatched = workstyleMatch.planId === plan.id;
             return (
@@ -272,15 +279,15 @@ export function PricingPage() {
                     ) : null}
                   </div>
                   <p className="mt-1 min-h-10 text-[0.8125rem] leading-5 text-fg-2 [word-break:keep-all]">{planDescription(t, plan.id)}</p>
-                  <p className="mt-4 text-2xl font-extrabold tracking-tight text-fg">
+                  <p className="mt-4 text-2xl font-extrabold tracking-tight text-fg [word-break:keep-all]">
                     {plan.id === "free" ? t(COPY.freePrice) : t(COPY.betaFreePrice)}
                   </p>
-                  <p className="mt-1 text-xs text-fg-3">{t(COPY.officialPriceLater)}</p>
+                  <p className="mt-1 text-xs text-fg-3 [word-break:keep-all]">{t(COPY.officialPriceLater)}</p>
                   <ul className="mt-5 flex-1 space-y-2.5 border-t border-line pt-5 text-sm">
                     {features.map((feature) => (
                       <li key={feature.label} className="flex items-center justify-between gap-3">
-                        <span className="text-fg-2">{feature.label}</span>
-                        <span className="inline-flex items-center gap-1.5 font-semibold text-fg tabular-nums">
+                        <span className="text-fg-2 [word-break:keep-all]">{feature.label}</span>
+                        <span className="inline-flex shrink-0 items-center gap-1.5 font-semibold text-fg tabular-nums">
                           {feature.included
                             ? <Check size={14} aria-hidden="true" className="text-accent" />
                             : <Minus size={14} aria-hidden="true" className="text-fg-3" />}
@@ -305,8 +312,33 @@ export function PricingPage() {
         spacing="compact"
         className="mx-auto max-w-4xl"
       >
+        {/* 모바일(<640px): 가로 스크롤 없이 항목별 4등급 수치를 카드 리스트로 직관 비교 */}
+        <ul aria-label={t(COPY.compareTitle)} className="space-y-3 sm:hidden">
+          {featureRows.map((row) => (
+            <li key={row.label} className="rounded-2xl border border-line bg-panel p-4">
+              <p className="text-sm font-bold text-fg [word-break:keep-all]">{row.label}</p>
+              <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
+                {row.cells.map((feature, cellIndex) => {
+                  const planId = PLAN_ORDER[cellIndex]!;
+                  return (
+                    <div key={planId} className="flex items-center justify-between gap-2 rounded-lg bg-card px-2.5 py-2">
+                      <dt className="font-semibold text-fg-3">{MEMBERSHIP_PLAN_POLICIES[planId].label}</dt>
+                      <dd className="inline-flex items-center gap-1 font-semibold text-fg tabular-nums">
+                        {feature.included
+                          ? <Check size={13} aria-hidden="true" className="text-accent" />
+                          : <Minus size={13} aria-hidden="true" className="text-fg-3" />}
+                        {feature.value}
+                      </dd>
+                    </div>
+                  );
+                })}
+              </dl>
+            </li>
+          ))}
+        </ul>
+
         {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 가로로 넘치는 비교 표를 키보드만으로 읽을 수 있어야 하므로 스크롤 영역에 포커스가 필요하다(WCAG 2.1.1). */}
-        <div tabIndex={0} role="region" aria-label={t(COPY.compareTitle)} className="overflow-x-auto rounded-2xl border border-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+        <div tabIndex={0} role="region" aria-label={t(COPY.compareTitle)} className="hidden overflow-x-auto rounded-2xl border border-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:block">
           <table className="w-full min-w-[34rem] border-collapse bg-panel text-sm">
             <caption className="sr-only">{t(COPY.compareTitle)}</caption>
             <thead>
@@ -322,11 +354,11 @@ export function PricingPage() {
             <tbody>
               {featureRows.map((row) => (
                 <tr key={row.label} className="border-b border-line/60 last:border-0">
-                  <th scope="row" className="px-4 py-3 text-left font-medium text-fg-2">
+                  <th scope="row" className="px-4 py-3 text-left font-medium text-fg-2 [word-break:keep-all]">
                     {row.label}
                   </th>
                   {row.cells.map((feature, cellIndex) => (
-                    <td key={PLAN_ORDER[cellIndex]} className="px-4 py-3 text-center font-semibold text-fg">
+                    <td key={PLAN_ORDER[cellIndex]} className="px-4 py-3 text-center font-semibold text-fg tabular-nums">
                       <span className="inline-flex items-center justify-center gap-1.5">
                         {feature.included
                           ? <Check size={14} aria-hidden="true" className="text-accent" />

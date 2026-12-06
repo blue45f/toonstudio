@@ -173,23 +173,17 @@ export function PostsTab({ userId }: { userId: string }) {
   }
   if (works.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-line bg-card/40 p-12 text-center">
-        <img
-          src="/images/empty-library.webp"
-          alt=""
-          aria-hidden="true"
-          loading="lazy"
-          decoding="async"
-          className="mx-auto mb-4 h-28 w-full max-w-xs rounded-2xl border border-line/60 object-cover"
-        />
-        <PenLine size={26} className="mx-auto mb-3 text-fg-3" />
-        <p className="text-sm font-medium text-fg">{t("account.posts.emptyTitle")}</p>
-        <p className="mt-1 text-xs text-fg-3">{t("account.posts.emptyMessage")}</p>
+      <div className="rounded-2xl border border-dashed border-line bg-card/40 p-10 text-center">
+        <span className="mx-auto mb-3 grid size-12 place-items-center rounded-2xl border border-line bg-panel text-fg-3">
+          <PenLine size={22} aria-hidden="true" />
+        </span>
+        <p className="text-sm font-medium text-fg [word-break:keep-all]">{t("account.posts.emptyTitle")}</p>
+        <p className="mt-1 text-xs text-fg-3 [word-break:keep-all]">{t("account.posts.emptyMessage")}</p>
         <Link
           href="/studio"
-          className={buttonClass({ size: "sm", variant: "outline", className: "mt-4 gap-1.5" })}
+          className={buttonClass({ size: "sm", variant: "outline", className: "mt-4 min-h-11 gap-1.5" })}
         >
-          <PenLine size={14} />
+          <PenLine size={14} aria-hidden="true" />
           {t("account.posts.cta")}
         </Link>
       </div>
@@ -262,21 +256,15 @@ export function ActivityTab() {
 
   if (empty) {
     return (
-      <div className="rounded-2xl border border-dashed border-line bg-card/40 p-12 text-center">
-        <img
-          src="/images/empty-generic.webp"
-          alt=""
-          aria-hidden="true"
-          loading="lazy"
-          decoding="async"
-          className="mx-auto mb-4 h-28 w-full max-w-xs rounded-2xl border border-line/60 object-cover"
-        />
-        <Star size={26} className="mx-auto mb-3 text-fg-3" />
-        <p className="text-sm font-medium text-fg">{t("account.activity.emptyTitle")}</p>
-        <p className="mt-1 text-xs text-fg-3">{t("account.activity.emptyMessage")}</p>
+      <div className="rounded-2xl border border-dashed border-line bg-card/40 p-10 text-center">
+        <span className="mx-auto mb-3 grid size-12 place-items-center rounded-2xl border border-line bg-panel text-fg-3">
+          <Star size={22} aria-hidden="true" />
+        </span>
+        <p className="text-sm font-medium text-fg [word-break:keep-all]">{t("account.activity.emptyTitle")}</p>
+        <p className="mt-1 text-xs text-fg-3 [word-break:keep-all]">{t("account.activity.emptyMessage")}</p>
         <Link
           href="/ranking"
-          className={buttonClass({ size: "sm", variant: "outline", className: "mt-4 gap-1.5" })}
+          className={buttonClass({ size: "sm", variant: "outline", className: "mt-4 min-h-11 gap-1.5" })}
         >
           {t("account.activity.viewTitlesCta")}
         </Link>
@@ -495,7 +483,7 @@ export function DeleteAccountDialog({
         type="button"
         aria-label={t("settings.data.cancel")}
         onClick={onCancel}
-        className="absolute inset-0 cursor-default bg-canvas/80 backdrop-blur-sm"
+        className="absolute inset-0 cursor-default bg-scrim/65"
       />
       <div
         ref={dialogRef}

@@ -1,16 +1,56 @@
-/** 섹션 키 비주얼 — AI 생성 일러스트(`/images/section-*.webp`)를 lazy 로딩으로 렌더링.
- *  다크+네온+persimmon 톤의 브랜드 아트. 기본은 장식용(alt="")이며,
- *  의미를 전달해야 할 때만 alt를 전달한다. */
-const SECTION_ART_SRC = {
-  explore: "/images/section-explore.webp",
-  market: "/images/section-market.webp",
-  learn: "/images/section-learn.webp",
-  community: "/images/section-community.webp",
-  fortune: "/images/section-fortune.webp",
-  "studio-lobby": "/images/section-studio-lobby.webp",
-} as const;
+import { useState, type CSSProperties } from "react";
 
-export type SectionArtImage = keyof typeof SECTION_ART_SRC;
+import { cn } from "@/shared/lib/utils";
+
+/** 섹션 키 비주얼 — 가로 배너 비율·초점·안전 폴백을 일관되게 보장하는 공통 일러스트 컴포넌트.
+ *  기본은 장식용(alt="")이며, 의미를 전달해야 할 때만 alt를 전달한다. */
+interface SectionArtAsset {
+  readonly src: string;
+  readonly width: number;
+  readonly height: number;
+  readonly objectPosition: string;
+}
+
+const SECTION_ART_ASSETS = {
+  explore: {
+    src: "/images/section-explore.webp",
+    width: 1280,
+    height: 720,
+    objectPosition: "58% 55%",
+  },
+  market: {
+    src: "/images/section-market.webp",
+    width: 1280,
+    height: 720,
+    objectPosition: "50% 56%",
+  },
+  learn: {
+    src: "/images/section-learn.webp",
+    width: 1280,
+    height: 720,
+    objectPosition: "54% 55%",
+  },
+  community: {
+    src: "/images/section-community.webp",
+    width: 1280,
+    height: 720,
+    objectPosition: "50% 56%",
+  },
+  fortune: {
+    src: "/images/section-fortune.webp",
+    width: 1280,
+    height: 720,
+    objectPosition: "52% 54%",
+  },
+  "studio-lobby": {
+    src: "/images/section-studio-lobby.webp",
+    width: 1280,
+    height: 720,
+    objectPosition: "54% 55%",
+  },
+} as const satisfies Record<string, SectionArtAsset>;
+
+export type SectionArtImage = keyof typeof SECTION_ART_ASSETS;
 
 export function SectionArt({
   image,
@@ -24,15 +64,37 @@ export function SectionArt({
   readonly eager?: boolean;
   readonly className?: string;
 }) {
+  const [failedImage, setFailedImage] = useState<SectionArtImage | null>(null);
+  const asset = SECTION_ART_ASSETS[image];
+  const decorative = alt === "";
+
+  if (failedImage === image) {
+    return (
+      <span
+        data-section-art-fallback={image}
+        role={decorative ? undefined : "img"}
+        aria-label={decorative ? undefined : alt}
+        aria-hidden={decorative ? true : undefined}
+        className={cn("block border border-line/70 bg-panel", className)}
+      />
+    );
+  }
+
   return (
     <img
-      src={SECTION_ART_SRC[image]}
+      src={asset.src}
+      width={asset.width}
+      height={asset.height}
       alt={alt}
-      aria-hidden={alt === "" ? true : undefined}
+      aria-hidden={decorative ? true : undefined}
+      data-section-art={image}
       loading={eager ? "eager" : "lazy"}
       fetchPriority={eager ? "high" : "auto"}
       decoding="async"
-      className={className}
+      draggable={false}
+      style={{ objectPosition: asset.objectPosition } as CSSProperties}
+      onError={() => setFailedImage(image)}
+      className={cn("section-art block object-cover select-none", className)}
     />
   );
 }

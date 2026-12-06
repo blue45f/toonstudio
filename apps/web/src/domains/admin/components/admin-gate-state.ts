@@ -1,6 +1,7 @@
 import {
   createContext,
   createElement,
+  useCallback,
   useContext,
   useEffect,
   useState,
@@ -15,12 +16,25 @@ export type AdminGate =
   | { kind: "loading" }
   | { kind: "guest" }
   | { kind: "forbidden" }
-  | { kind: "error"; message: string }
+  | { kind: "error"; message: string; retry?: () => void }
   | { kind: "admin"; me: AdminMe };
 
 export interface AdminGateState {
   gate: AdminGate;
   uid: string | undefined;
+}
+
+const VALID_ADMIN_ROLES = new Set(["admin", "operator"]);
+
+function isValidAdminMe(value: unknown): value is AdminMe {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as Partial<AdminMe>;
+  return (
+    typeof candidate.id === "string"
+    && candidate.id.trim().length > 0
+    && typeof candidate.role === "string"
+    && VALID_ADMIN_ROLES.has(candidate.role.toLowerCase())
+  );
 }
 
 const AdminGateOverrideContext = createContext<AdminGateState | null>(null);
@@ -45,6 +59,10 @@ export function useAdminGate(): AdminGateState {
   const { data: session, status } = useSession();
   const uid = session?.user?.id;
   const [gate, setGate] = useState<AdminGate>({ kind: "loading" });
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => {
+    setAttempt((value) => value + 1);
+  }, []);
 
   useEffect(() => {
     if (override) return;
@@ -61,20 +79,25 @@ export function useAdminGate(): AdminGateState {
     setGate({ kind: "loading" });
     adminFetch<AdminMe>("/me", uid)
       .then((me) => {
-        if (alive) setGate({ kind: "admin", me });
+        if (!alive) return;
+        if (!isValidAdminMe(me)) {
+          setGate({ kind: "forbidden" });
+          return;
+        }
+        setGate({ kind: "admin", me });
       })
       .catch((error: AdminApiError) => {
         if (!alive) return;
         if (error.status === 401 || error.status === 403) {
           setGate({ kind: "forbidden" });
         } else {
-          setGate({ kind: "error", message: error.message });
+          setGate({ kind: "error", message: error.message, retry });
         }
       });
     return () => {
       alive = false;
     };
-  }, [override, status, uid]);
+  }, [attempt, override, retry, status, uid]);
 
   return override ?? { gate, uid };
 }

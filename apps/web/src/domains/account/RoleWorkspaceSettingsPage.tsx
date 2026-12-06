@@ -69,54 +69,28 @@ export function RoleWorkspaceSettingsPage() {
             "Your role is not a permission gate — it is a preset that tunes default views, shortcuts and notification levels to your work. Every feature stays available either way.",
           )}
           aside={
-            <Link
-              to="/settings"
-              className={buttonClass({
-                variant: "outline",
-                className: "min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-              })}
-            >
-              {bi("설정으로 돌아가기", "Back to settings")}
-            </Link>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                to="/studio/canvas"
+                className={buttonClass({
+                  variant: "outline",
+                  className: "min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                })}
+              >
+                {bi("스튜디오 캔버스 열기", "Open Studio Canvas")}
+              </Link>
+              <Link
+                to="/settings"
+                className={buttonClass({
+                  variant: "outline",
+                  className: "min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                })}
+              >
+                {bi("설정으로 돌아가기", "Back to settings")}
+              </Link>
+            </div>
           }
         />
-
-        <div
-          data-own-control-size=""
-          data-testid="role-workspace-rea-ergonomics-bar"
-          className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-accent/25 bg-panel px-4 py-2.5 text-xs text-fg-2"
-        >
-          <div className="flex flex-wrap items-center gap-2">
-            <img
-              src="/assets/site-experience/site-art-v1/motion-previews/atelier-pipeline-motion-640.webp"
-              alt=""
-              aria-hidden="true"
-              loading="lazy"
-              decoding="async"
-              width={56}
-              height={32}
-              className="h-8 w-14 shrink-0 rounded-md border border-line object-cover"
-            />
-            <span className="rounded-md bg-accent/15 px-2 py-0.5 font-bold text-fg">
-              {bi("15개 세부직무 인지부하 47~58% 절감", "15 Sub-Role Cognitive Load -47~58%")}
-            </span>
-            <span className="rounded-full border border-line bg-panel px-2.5 py-0.5 font-medium text-fg">
-              {bi("Affinity 페르소나 (캔버스 76%)", "Affinity Persona (76% Canvas)")}
-            </span>
-            <span className="rounded-full border border-line bg-panel px-2.5 py-0.5 font-medium text-fg">
-              {bi("Procreate Zen 몰입 (캔버스 86%)", "Procreate Zen Focus (86% Canvas)")}
-            </span>
-            <span className="rounded-full border border-line bg-panel px-2.5 py-0.5 font-medium text-fg">
-              {bi("CSP·Krita 풀 도크 (캔버스 68%)", "CSP/Krita Full Dock (68% Canvas)")}
-            </span>
-          </div>
-          <Link
-            to="/studio/canvas"
-            className="inline-flex min-h-11 items-center rounded-lg px-2 font-semibold text-accent underline underline-offset-4 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          >
-            {bi("스튜디오 캔버스에서 바로 열기 →", "Open in Studio Canvas →")}
-          </Link>
-        </div>
 
         <SiteSectionTabs
           tabs={[

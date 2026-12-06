@@ -71,7 +71,7 @@ export function StudioModeWorkspacePreview({
     >
       <div className="flex min-w-0 items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-accent">
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-accent">
             <Icon size={13} aria-hidden="true" />
             {studioModeLabel(profile, locale)} workspace
           </p>
@@ -83,7 +83,7 @@ export function StudioModeWorkspacePreview({
         </span>
       </div>
 
-      <div className={cn("mt-3 grid min-h-28 overflow-hidden rounded-xl border border-line bg-bg", SHELL_GRID[profile.shell])}>
+      <div className={cn("mt-3 grid min-h-28 overflow-hidden rounded-xl border border-line bg-canvas", SHELL_GRID[profile.shell])}>
         <div className="border-r border-line bg-card/80 p-2">
           <span className="text-xs font-bold tracking-wide text-fg-3">{panelLabels[0]}</span>
           <div className="mt-2 space-y-1.5">

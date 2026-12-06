@@ -169,7 +169,7 @@ function ArchiveAttestationLoadingDialog({
         aria-hidden="true"
         data-studio-modal-backdrop="true"
         onClick={onCancel}
-        className="absolute inset-0 cursor-default bg-[oklch(0.08_0.01_70/0.84)] backdrop-blur-sm"
+        className="absolute inset-0 cursor-default bg-scrim/85"
       />
       <section
         ref={dialogRef}

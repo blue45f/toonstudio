@@ -92,7 +92,7 @@ export function StudioVrmPoserDialog({ h }: { h: StudioVrmPoserHost }) {
       aria-modal="true"
       aria-labelledby={dialogTitleId}
       aria-describedby={dialogDescriptionId}
-      className="fixed inset-0 z-[80] isolate overflow-hidden overscroll-none bg-[oklch(0.08_0.01_70/0.86)] p-2 text-fg backdrop-blur-sm pointer-coarse:[&_button]:min-h-11 pointer-coarse:[&_button]:min-w-11 pointer-coarse:[&_input:not([type=range]):not([type=checkbox]):not([type=color])]:min-h-11 pointer-coarse:[&_input[type=range]]:h-11 pointer-coarse:[&_select]:min-h-11 pointer-coarse:[&_summary]:min-h-11 sm:p-4"
+      className="fixed inset-0 z-[80] isolate overflow-hidden overscroll-none bg-scrim/85 p-2 text-fg pointer-coarse:[&_button]:min-h-11 pointer-coarse:[&_button]:min-w-11 pointer-coarse:[&_input:not([type=range]):not([type=checkbox]):not([type=color])]:min-h-11 pointer-coarse:[&_input[type=range]]:h-11 pointer-coarse:[&_select]:min-h-11 pointer-coarse:[&_summary]:min-h-11 sm:p-4"
       data-studio-vrm-dialog="true"
       data-studio-3d-reference="tooncraft"
       data-studio-vrm-recent-persistence={recentPreferencesSnapshot.state}
@@ -112,7 +112,7 @@ export function StudioVrmPoserDialog({ h }: { h: StudioVrmPoserHost }) {
           "relative mx-auto flex h-full min-h-0 max-h-full flex-col overflow-hidden bg-panel",
           broadcastPreviewActive
             ? "max-w-none rounded-none border-0 shadow-none"
-            : "max-w-[1480px] rounded-2xl border border-line shadow-[0_24px_80px_oklch(0.05_0.01_70/0.55)]",
+            : "max-w-[1480px] rounded-2xl border border-line shadow-2xl",
         )}
       >
         <header

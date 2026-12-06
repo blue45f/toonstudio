@@ -228,6 +228,19 @@ export function PdfWorkbenchPage() {
 
   const removeSource = (sourceId: string, name: string) => {
     bytesBySourceIdRef.current.delete(sourceId);
+    const removedPageIds = new Set(
+      wb.pages.filter((page) => page.sourceId === sourceId).map((page) => page.id),
+    );
+    if (removedPageIds.size > 0) {
+      setThumbs((current) => {
+        const next = new Map<string, string>();
+        for (const [key, url] of current.entries()) {
+          const pageId = key.split("@")[0] ?? "";
+          if (!removedPageIds.has(pageId)) next.set(key, url);
+        }
+        return next;
+      });
+    }
     setSourceMetadataById((current) => {
       const next = new Map(current);
       next.delete(sourceId);
@@ -315,7 +328,7 @@ export function PdfWorkbenchPage() {
     <Container size="wide" className="space-y-6 break-keep py-6 sm:space-y-8 sm:py-10 lg:py-12">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-widest text-accent">
+          <p className="text-xs font-semibold uppercase tracking-wide text-accent">
             {bt("발행 후단 작업", "After publishing")}
           </p>
           <h1 className="text-2xl font-bold sm:text-3xl">{bt("PDF 워크벤치", "PDF Workbench")}</h1>
@@ -350,7 +363,7 @@ export function PdfWorkbenchPage() {
         data-testid="pdf-workbench-rea-cmyk-bleed-bar"
         data-own-control-size=""
         aria-label={pickLang("PDF 워크벤치 인쇄 도련 및 CMYK 프로파일 점검", "PDF Workbench Print Bleed & CMYK Profile Preflight")}
-        className="mb-5 rounded-2xl border border-line bg-card p-4"
+        className="border-t border-line pb-4 pt-3"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -365,7 +378,7 @@ export function PdfWorkbenchPage() {
             </p>
           </div>
           <span className="rounded-lg border border-line bg-panel px-3 py-1.5 font-mono text-xs text-fg-2">
-            Clip Studio EX Multi-Page · Affinity Publisher · Adobe InDesign Print Preflight
+            PDF/X-4 · 3mm Bleed · CMYK 300% · 600dpi Print Preflight
           </span>
         </div>
         <div
@@ -450,7 +463,7 @@ export function PdfWorkbenchPage() {
       >
         <div className="flex flex-wrap items-center gap-3">
           <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent">
-            {adding ? <LoaderCircle className="animate-spin" size={22} aria-hidden="true" /> : <FileUp size={22} aria-hidden="true" />}
+            {adding ? <LoaderCircle className="animate-spin motion-reduce:animate-none" size={22} aria-hidden="true" /> : <FileUp size={22} aria-hidden="true" />}
           </span>
           <div className="min-w-0 flex-1">
             <p className="font-semibold">{bt("PDF를 끌어다 놓거나 골라서 추가", "Drop PDFs here or browse")}</p>
@@ -646,7 +659,7 @@ export function PdfWorkbenchPage() {
                 onClick={() => void downloadMerged()}
                 className="inline-flex min-h-11 min-w-11 items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
               >
-                {building ? <LoaderCircle className="animate-spin" size={16} aria-hidden="true" /> : <Download size={16} aria-hidden="true" />}
+                {building ? <LoaderCircle className="animate-spin motion-reduce:animate-none" size={16} aria-hidden="true" /> : <Download size={16} aria-hidden="true" />}
                 {bt("합친 PDF 내려받기", "Download merged PDF")}
               </button>
             </div>

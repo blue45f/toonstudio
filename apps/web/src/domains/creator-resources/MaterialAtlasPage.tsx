@@ -37,8 +37,8 @@ import { resourceStatusText } from "./resource-status-i18n";
 import { ResourceLayout } from "./ResourceLayout";
 
 const CATALOG = parseMaterialCatalog(catalogData);
-const PAGE_SIZE = 24;
-const TRENDING = CATALOG ? buildTrendingMaterials(CATALOG.assets, 8) : [];
+const PAGE_SIZE = 12;
+const TRENDING = CATALOG ? buildTrendingMaterials(CATALOG.assets, 6) : [];
 
 const SHADER_PASS_OPTIONS: readonly {
   readonly id: AtlasShaderPassId;
@@ -227,110 +227,8 @@ function MaterialAtlasWorkspace({ catalog }: { catalog: MaterialCatalog }) {
   };
   return <ResourceLayout title="무료 배경·소품 소재 도감" intro="Poly Haven과 ambientCG의 공개 API 자료로 만든 작은 CC0 소재 카탈로그예요. 재질, 3D 소품, 빛과 환경을 한글로 찾아 장면별 소재 목록과 출처 명세서로 정리하세요.">
     <MaterialAdvantageBanner assetCount={catalog.assets.length} providerCount={Object.keys(MATERIAL_PROVIDERS).length} />
-    <section
-      data-testid="material-atlas-rea-pbr-toon-bar"
-      aria-label={pickLang("PBR-툰 셰이더·타일 해상도 워크벤치", "PBR-to-toon shader and tile resolution workbench")}
-      className="mb-5 rounded-2xl border border-line bg-card p-4"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-accent">
-          {pickLang("REA PBR-툰 셰이더 패스 · 타일 배율 시뮬레이터", "REA PBR-to-Toon Shader & Tile Scale Simulator")}
-        </span>
-        <span className="rounded-lg border border-line bg-panel px-3 py-1.5 font-mono text-xs text-fg-3">
-          Poly Haven · AmbientCG · Quixel Megascans · Clip Studio Material
-        </span>
-      </div>
-      <div
-        className="mt-3 flex flex-wrap items-center gap-2"
-        role="group"
-        aria-label={pickLang("툰 셰이더 변환 패스", "Toon shader conversion pass")}
-      >
-        <span className="text-xs font-semibold text-fg-2">
-          {pickLang("셰이더 패스", "Shader Pass")}
-        </span>
-        {SHADER_PASS_OPTIONS.map((item) => {
-          const active = item.id === shaderPass;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              data-testid={`material-rea-pass-${item.id}`}
-              aria-pressed={active}
-              onClick={() => selectShaderPass(item.id)}
-              className={
-                active
-                  ? "inline-flex min-h-11 items-center rounded-lg border border-accent bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent"
-                  : "inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg-2"
-              }
-            >
-              {pickLang(item.ko, item.en)}
-            </button>
-          );
-        })}
-      </div>
-      <div
-        className="mt-2 flex flex-wrap items-center gap-2"
-        role="group"
-        aria-label={pickLang("타일 해상도 배율", "Tile resolution scale")}
-      >
-        <span className="text-xs font-semibold text-fg-2">
-          {pickLang("타일 배율", "Tile Scale")}
-        </span>
-        {TILE_SCALE_OPTIONS.map((item) => {
-          const active = item.id === tileScale;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              data-testid={`material-rea-scale-${item.id}`}
-              aria-pressed={active}
-              onClick={() => selectTileScale(item.id)}
-              className={
-                active
-                  ? "inline-flex min-h-11 items-center rounded-lg border border-accent bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent"
-                  : "inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg-2"
-              }
-            >
-              {pickLang(item.ko, item.en)}
-            </button>
-          );
-        })}
-      </div>
-      <p
-        data-testid="material-atlas-rea-status"
-        aria-live="polite"
-        className="mt-3 rounded-xl border border-line bg-panel px-3 py-1.5 font-mono text-xs text-fg"
-      >
-        {pickLang(
-          `${activePass.ko} + ${activeScale.ko} · ${activePass.detailKo} (${activeScale.detailKo})`,
-          `${activePass.en} + ${activeScale.en} · ${activePass.detailEn} (${activeScale.detailEn})`,
-        )}
-      </p>
-    </section>
-    <section className="grid gap-4 rounded-2xl border border-line bg-panel p-5 md:grid-cols-[minmax(0,1fr)_auto]" aria-labelledby="material-free-title">
-      <div className="min-w-0"><h2 id="material-free-title" className="text-lg font-bold">{pickLang("확인 시점의 선별 목록", "A curated snapshot")}</h2>
-        <p className="mt-2 text-sm leading-7 text-fg-2">{pickLang(
-          `실시간 전체 검색이 아니라 확인 시점에 고른 목록이에요. 제작 가이드 ${MATERIAL_STUDIES.length}종이 함께 있고, 검색·선택·문서 내보내기는 브라우저에서 처리해요.`,
-          `Not a live search of every source — a list picked on the check date, with ${MATERIAL_STUDIES.length} making guides. Search, picking and document export run in your browser.`,
-        )}</p>
-        <p className="mt-2 text-xs leading-6 text-fg-3">{pickLang("자료 확인", "Checked")}: <time dateTime={catalog.fetchedAt}>{catalog.fetchedAt.slice(0, 10)} UTC</time> · {pickLang("가입·API 키·카드 등록 없이 써요", "No sign-up, API key or card needed")}</p></div>
-      <div className="flex flex-wrap items-center gap-2 md:flex-col md:items-stretch"><a className={RESOURCE_BUTTON} href="#material-board">{pickLang("장면 소재 목록", "Scene material list")} {selected.length}/{MAX_MATERIAL_SELECTION}</a><Link className={RESOURCE_BUTTON} to="/insights/resources">{pickLang("전체 출처·이용 조건", "All sources and terms")}</Link></div>
-    </section>
-    <MaterialTrendingCarousel assets={TRENDING} onSelect={(asset) => { saveRecentMaterialSearch(asset.title); changeParams({ q: asset.title, study: "" }); document.querySelector("#material-search")?.scrollIntoView?.({ behavior: "smooth", block: "start" }); }} />
-    <MaterialFirstVisitGuide />
-    <section aria-labelledby="material-studies-title" className="space-y-4">
-      <h2 id="material-studies-title" className="text-xl font-bold">소재를 콘텐츠로 바꾸는 제작 가이드</h2>
-      <p className="text-sm leading-7 text-fg-2">가이드를 선택하면 관련 소재만 모아 봐요. 아래 내용은 ToonStudio의 고정 연습 안내이며, 이미지 분석이나 AI 생성 결과가 아니에요.</p>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{MATERIAL_STUDIES.map((candidate) => <button type="button" key={candidate.id} aria-pressed={study?.id === candidate.id}
-        className={`rounded-2xl border p-4 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${study?.id === candidate.id ? "border-accent bg-accent-soft" : "border-line bg-panel hover:bg-raised"}`}
-        onClick={() => changeParams({ study: candidate.id, q: "", provider: "", kind: "" })}>
-        <span className="block font-bold">{candidate.title}</span><span className="mt-2 block text-xs leading-6 text-fg-2">{candidate.intro}</span>
-      </button>)}</div>
-      {study ? <article className="rounded-2xl border border-accent/30 bg-panel p-5"><div className="flex flex-wrap items-center justify-between gap-3"><h3 className="text-lg font-bold">{study.title}</h3><button type="button" className={RESOURCE_BUTTON} onClick={() => changeParams({ study: "" })}>가이드 필터 해제</button></div>
-        <ol className="mt-4 list-decimal space-y-2 pl-6 text-sm leading-7 text-fg-2">{study.steps.map((step) => <li key={step}>{step}</li>)}</ol></article> : null}
-    </section>
     <section id="material-search" aria-labelledby="material-search-title" className="scroll-mt-24 space-y-4 rounded-2xl border border-line bg-panel p-5">
-      <h2 id="material-search-title" className="text-xl font-bold">선별 카탈로그 검색</h2>
+      <h2 id="material-search-title" className="break-keep text-xl font-bold">선별 카탈로그 검색</h2>
       <MaterialSearchAutocomplete value={query} assets={catalog.assets}
         onChange={(value) => changeParams({ q: value })}
         onSubmitSearch={submitSearch} />
@@ -366,7 +264,7 @@ function MaterialAtlasWorkspace({ catalog }: { catalog: MaterialCatalog }) {
         <div className="md-empty-suggest" aria-label="추천 검색어">{TRENDING_MATERIAL_KEYWORDS.slice(0, 8).map((word) => <button key={word} type="button" className={RESOURCE_BUTTON} onClick={() => { saveRecentMaterialSearch(word); changeParams({ q: word, provider: "", kind: "", study: "", picked: "" }); }}>{word}</button>)}</div></div>}
     <nav className="flex flex-wrap items-center justify-center gap-3" aria-label="소재 결과 페이지"><button type="button" className={RESOURCE_BUTTON} disabled={page <= 1} onClick={() => changeParams({ page: String(page - 1) }, false)}>이전</button><span className="text-sm">{page}/{totalPages}</span><button type="button" className={RESOURCE_BUTTON} disabled={page >= totalPages} onClick={() => changeParams({ page: String(page + 1) }, false)}>다음</button></nav>
     <section id="material-board" aria-labelledby="material-board-title" className="scroll-mt-24 space-y-4 rounded-3xl border border-accent/30 bg-panel p-5 sm:p-7">
-      <h2 id="material-board-title" className="text-xl font-bold">장면 소재 목록 {selected.length}/{MAX_MATERIAL_SELECTION}</h2>
+      <h2 id="material-board-title" className="break-keep text-xl font-bold">장면 소재 목록 {selected.length}/{MAX_MATERIAL_SELECTION}</h2>
       <p className="text-sm leading-7 text-fg-2">선택 목록은 주소에 유지돼요. 메모는 현재 화면에만 있으며 새로고침·페이지 이동 시 사라져요. 보드 JSON을 내려받아 보관하면 메모와 목록을 다시 불러올 수 있어요. 계정·서버로 전송하지 않아요.</p>
       {selected.length ? <ul className="space-y-2">{selected.map((asset) => <li key={asset.id} className="flex items-center justify-between gap-3 rounded-xl border border-line p-3"><div className="min-w-0"><p className="break-words font-semibold">{asset.title}</p><p className="text-xs text-fg-3">{MATERIAL_PROVIDERS[asset.provider].name} · {MATERIAL_KINDS[asset.kind]} · CC0</p></div><div className="flex shrink-0 flex-wrap gap-2"><Link className={RESOURCE_BUTTON} to="/studio/new" onClick={() => sendToStudio(asset)}>스튜디오로 보내기</Link><button type="button" className={RESOURCE_BUTTON} aria-label={`${asset.title} 목록에서 해제`} onClick={() => toggleSelected(asset.id)}>해제</button></div></li>)}</ul> : <p className="text-sm text-fg-3">위의 소재 담기 버튼으로 이번 장면에 필요한 자료를 모으세요.</p>}
       <label htmlFor="material-note" className="block text-sm font-semibold">내 제작 메모<textarea id="material-note" className={`${RESOURCE_INPUT} mt-2 min-h-32 resize-y`} value={note} maxLength={MAX_MATERIAL_NOTE} onChange={(event) => setNote(event.target.value)} placeholder="예: 3컷의 왼쪽 벽에 벽돌 질감, 7컷에는 같은 소품을 재사용" /></label>
@@ -376,10 +274,134 @@ function MaterialAtlasWorkspace({ catalog }: { catalog: MaterialCatalog }) {
       {shareUrl ? <label htmlFor="material-share" className="block text-sm font-semibold">메모를 제외한 소재 공유 링크<input id="material-share" className={`${RESOURCE_INPUT} mt-2`} readOnly value={shareUrl} onFocus={(event) => event.target.select()} /></label> : null}
       <p role="status" aria-live="polite" className="text-sm leading-7 text-fg-2">{status}</p>{error ? <p role="alert" className="text-sm leading-7 text-danger">{error}</p> : null}
     </section>
-    <section aria-labelledby="material-source-title" className="space-y-4"><h2 id="material-source-title" className="text-xl font-bold">제공처와 무료 이용 범위</h2>
-      <div className="grid gap-4 sm:grid-cols-2">{Object.entries(MATERIAL_PROVIDERS).map(([id, source]) => <article key={id} className="space-y-3 rounded-2xl border border-line bg-panel p-5"><h3 className="font-bold">{source.name}</h3><p className="text-sm leading-7 text-fg-2">공개 API에서 확인한 선별 자산 메타데이터를 사용해요. CC0 표기는 제공처의 공개 자산 정책을 근거로 하며, 실제 사용 시 원문과 제3자 권리를 다시 확인하세요.</p><div className="flex flex-wrap gap-2"><a className={RESOURCE_BUTTON} href={source.api} target="_blank" rel="noopener noreferrer">공식 API ↗</a><a className={RESOURCE_BUTTON} href={source.license} target="_blank" rel="noopener noreferrer">자료 라이선스 ↗</a><a className={RESOURCE_BUTTON} href={source.policy} target="_blank" rel="noopener noreferrer">API 이용 안내 ↗</a></div></article>)}</div>
-      <p className="text-xs leading-7 text-fg-3">이 도감은 두 제공처의 공식·제휴 제품이 아니에요. 추가 유료 AI, API 인증키, 데이터베이스, 예약 수집 작업은 사용하지 않아요. 기존 사이트의 호스팅·도메인·전송량 한도까지 무제한 무료라는 뜻은 아니에요.</p>
-    </section>
+    <details open={Boolean(study)} className="rounded-2xl border border-line bg-panel p-4">
+      <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-bold text-fg">
+        <span>{pickLang("인기 추천 소재 · 제작 가이드 펼쳐 보기", "Expand trending materials & making guides")}</span>
+        <span className="text-xs font-medium text-fg-3">{pickLang(`트렌딩 ${TRENDING.length}종 · 가이드 ${MATERIAL_STUDIES.length}종`, `${TRENDING.length} trending · ${MATERIAL_STUDIES.length} guides`)}</span>
+      </summary>
+      <div className="mt-4 space-y-6 border-t border-line/70 pt-4">
+        <MaterialTrendingCarousel assets={TRENDING} onSelect={(asset) => { saveRecentMaterialSearch(asset.title); changeParams({ q: asset.title, study: "" }); document.querySelector("#material-search")?.scrollIntoView?.({ behavior: "smooth", block: "start" }); }} />
+        <section aria-labelledby="material-studies-title" className="space-y-4">
+          <h2 id="material-studies-title" className="break-keep text-xl font-bold">소재를 콘텐츠로 바꾸는 제작 가이드</h2>
+          <p className="text-sm leading-7 text-fg-2">가이드를 선택하면 관련 소재만 모아 봐요. 아래 내용은 ToonStudio의 고정 연습 안내이며, 이미지 분석이나 AI 생성 결과가 아니에요.</p>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{MATERIAL_STUDIES.map((candidate) => <button type="button" key={candidate.id} aria-pressed={study?.id === candidate.id}
+            className={`rounded-2xl border p-4 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${study?.id === candidate.id ? "border-accent bg-accent-soft" : "border-line bg-card hover:bg-raised"}`}
+            onClick={() => changeParams({ study: candidate.id, q: "", provider: "", kind: "" })}>
+            <span className="block font-bold">{candidate.title}</span><span className="mt-2 block text-xs leading-6 text-fg-2">{candidate.intro}</span>
+          </button>)}</div>
+          {study ? <article className="rounded-2xl border border-accent/30 bg-card p-5"><div className="flex flex-wrap items-center justify-between gap-3"><h3 className="text-lg font-bold">{study.title}</h3><button type="button" className={RESOURCE_BUTTON} onClick={() => changeParams({ study: "" })}>가이드 필터 해제</button></div>
+            <ol className="mt-4 list-decimal space-y-2 pl-6 text-sm leading-7 text-fg-2">{study.steps.map((step) => <li key={step}>{step}</li>)}</ol></article> : null}
+        </section>
+      </div>
+    </details>
+    <details className="rounded-2xl border border-line bg-card p-4">
+      <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-bold text-fg">
+        <span>{pickLang("PBR-툰 셰이더 패스 · 타일 해상도 내보내기 설정", "PBR-to-Toon Shader Pass & Tile Resolution Options")}</span>
+        <span className="text-xs font-medium text-fg-3">{pickLang("CSV 내보내기 반영", "Included in CSV export")}</span>
+      </summary>
+      <section
+        data-testid="material-atlas-rea-pbr-toon-bar"
+        aria-label={pickLang("PBR-툰 셰이더·타일 해상도 워크벤치", "PBR-to-toon shader and tile resolution workbench")}
+        className="mt-3 border-t border-line/70 pt-3"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-accent">
+            {pickLang("PBR-툰 셰이더 패스 · 타일 배율 설정", "PBR-to-Toon Shader & Tile Scale Presets")}
+          </span>
+          <span className="rounded-lg border border-line bg-panel px-3 py-1.5 font-mono text-xs text-fg-3">
+            Poly Haven · ambientCG · CC0 PBR
+          </span>
+        </div>
+        <div
+          className="mt-3 flex flex-wrap items-center gap-2"
+          role="group"
+          aria-label={pickLang("툰 셰이더 변환 패스", "Toon shader conversion pass")}
+        >
+          <span className="text-xs font-semibold text-fg-2">
+            {pickLang("셰이더 패스", "Shader Pass")}
+          </span>
+          {SHADER_PASS_OPTIONS.map((item) => {
+            const active = item.id === shaderPass;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                data-testid={`material-rea-pass-${item.id}`}
+                aria-pressed={active}
+                onClick={() => selectShaderPass(item.id)}
+                className={
+                  active
+                    ? "inline-flex min-h-11 items-center rounded-lg border border-accent bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent"
+                    : "inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg-2"
+                }
+              >
+                {pickLang(item.ko, item.en)}
+              </button>
+            );
+          })}
+        </div>
+        <div
+          className="mt-2 flex flex-wrap items-center gap-2"
+          role="group"
+          aria-label={pickLang("타일 해상도 배율", "Tile resolution scale")}
+        >
+          <span className="text-xs font-semibold text-fg-2">
+            {pickLang("타일 배율", "Tile Scale")}
+          </span>
+          {TILE_SCALE_OPTIONS.map((item) => {
+            const active = item.id === tileScale;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                data-testid={`material-rea-scale-${item.id}`}
+                aria-pressed={active}
+                onClick={() => selectTileScale(item.id)}
+                className={
+                  active
+                    ? "inline-flex min-h-11 items-center rounded-lg border border-accent bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent"
+                    : "inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg-2"
+                }
+              >
+                {pickLang(item.ko, item.en)}
+              </button>
+            );
+          })}
+        </div>
+        <p
+          data-testid="material-atlas-rea-status"
+          aria-live="polite"
+          className="mt-3 rounded-xl border border-line bg-panel px-3 py-1.5 font-mono text-xs text-fg"
+        >
+          {pickLang(
+            `${activePass.ko} + ${activeScale.ko} · ${activePass.detailKo} (${activeScale.detailKo})`,
+            `${activePass.en} + ${activeScale.en} · ${activePass.detailEn} (${activeScale.detailEn})`,
+          )}
+        </p>
+      </section>
+    </details>
+    <details className="rounded-2xl border border-line bg-panel p-4">
+      <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-bold text-fg">
+        <span>{pickLang("도감 안내 · 제공처와 무료 이용 범위", "Catalog guide, providers & free-use terms")}</span>
+        <span className="text-xs font-medium text-fg-3">{pickLang("CC0 출처 확인", "CC0 source terms")}</span>
+      </summary>
+      <div className="mt-4 space-y-5 border-t border-line/70 pt-4">
+        <MaterialFirstVisitGuide />
+        <section className="grid gap-4 rounded-2xl border border-line bg-card p-5 md:grid-cols-[minmax(0,1fr)_auto]" aria-labelledby="material-free-title">
+          <div className="min-w-0"><h2 id="material-free-title" className="text-lg font-bold">{pickLang("확인 시점의 선별 목록", "A curated snapshot")}</h2>
+            <p className="mt-2 text-sm leading-7 text-fg-2">{pickLang(
+              `실시간 전체 검색이 아니라 확인 시점에 고른 목록이에요. 제작 가이드 ${MATERIAL_STUDIES.length}종이 함께 있고, 검색·선택·문서 내보내기는 브라우저에서 처리해요.`,
+              `Not a live search of every source — a list picked on the check date, with ${MATERIAL_STUDIES.length} making guides. Search, picking and document export run in your browser.`,
+            )}</p>
+            <p className="mt-2 text-xs leading-6 text-fg-3">{pickLang("자료 확인", "Checked")}: <time dateTime={catalog.fetchedAt}>{catalog.fetchedAt.slice(0, 10)} UTC</time> · {pickLang("가입·API 키·카드 등록 없이 써요", "No sign-up, API key or card needed")}</p></div>
+          <div className="flex flex-wrap items-center gap-2 md:flex-col md:items-stretch"><a className={RESOURCE_BUTTON} href="#material-board">{pickLang("장면 소재 목록", "Scene material list")} {selected.length}/{MAX_MATERIAL_SELECTION}</a><Link className={RESOURCE_BUTTON} to="/insights/resources">{pickLang("전체 출처·이용 조건", "All sources and terms")}</Link></div>
+        </section>
+        <section aria-labelledby="material-source-title" className="space-y-4"><h2 id="material-source-title" className="text-xl font-bold">제공처와 무료 이용 범위</h2>
+          <div className="grid gap-4 sm:grid-cols-2">{Object.entries(MATERIAL_PROVIDERS).map(([id, source]) => <article key={id} className="space-y-3 rounded-2xl border border-line bg-card p-5"><h3 className="font-bold">{source.name}</h3><p className="text-sm leading-7 text-fg-2">공개 API에서 확인한 선별 자산 메타데이터를 사용해요. CC0 표기는 제공처의 공개 자산 정책을 근거로 하며, 실제 사용 시 원문과 제3자 권리를 다시 확인하세요.</p><div className="flex flex-wrap gap-2"><a className={RESOURCE_BUTTON} href={source.api} target="_blank" rel="noopener noreferrer">공식 API ↗</a><a className={RESOURCE_BUTTON} href={source.license} target="_blank" rel="noopener noreferrer">자료 라이선스 ↗</a><a className={RESOURCE_BUTTON} href={source.policy} target="_blank" rel="noopener noreferrer">API 이용 안내 ↗</a></div></article>)}</div>
+          <p className="text-xs leading-7 text-fg-3">이 도감은 두 제공처의 공식·제휴 제품이 아니에요. 추가 유료 AI, API 인증키, 데이터베이스, 예약 수집 작업은 사용하지 않아요. 기존 사이트의 호스팅·도메인·전송량 한도까지 무제한 무료라는 뜻은 아니에요.</p>
+        </section>
+      </div>
+    </details>
   </ResourceLayout>;
 }
 export function MaterialAtlasPage() {

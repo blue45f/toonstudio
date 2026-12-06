@@ -140,13 +140,11 @@ describe("CommunityPage 대화 우선 배치", () => {
     expect(hrefs.has("/community/reviews")).toBe(false);
     expect(hrefs.has("/community/timelapse")).toBe(false);
   });
-  it("홍보 구성 예시의 네 트랙을 모두 선택할 수 있다", () => {
-    page();fireEvent.click(screen.getByRole("button",{name:"작품 홍보 · 예고편"}));
-    for (const id of ["skeb-vgen-commission","tumblbug-fantia-tier","comiket-booth-cut","c2pa-nightshade-shield"]) {
-      const button = screen.getByTestId(`community-rea-track-${id}`); fireEvent.click(button);
-      expect(button.getAttribute("aria-pressed")).toBe("true");
-      expect(screen.getByTestId("community-rea-active-track-summary").textContent).toContain("예시");
-    }
+  it("홍보 구역에서 미연결 예시 시뮬레이터 없이 실제 창작 지원 링크만 제공한다", () => {
+    page();
+    fireEvent.click(screen.getByRole("button", { name: "작품 홍보 · 예고편" }));
+    expect(screen.queryByTestId("community-rea-interactive-workbench")).toBeNull();
+    expect(screen.getByTestId("community-rea-creator-showcase-bar")).toBeTruthy();
   });
   it("추가된 탐색·접기·리그·쇼케이스 문구가 영어 useT 경로에서도 한글 누출 없이 동작한다", () => {
     i18n.locale = "en";page();

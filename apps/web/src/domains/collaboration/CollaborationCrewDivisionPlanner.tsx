@@ -261,30 +261,17 @@ export function CollaborationCrewDivisionPlanner({
         className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-raised/75 px-4 py-3 text-xs text-fg-2"
       >
         <div className="flex flex-wrap items-center gap-1.5">
-          <img
-            src="/assets/site-experience/site-art-v1/motion-previews/atelier-pipeline-motion-640.webp"
-            alt=""
-            aria-hidden="true"
-            loading="lazy"
-            decoding="async"
-            width={56}
-            height={32}
-            className="h-8 w-14 shrink-0 rounded-md border border-line object-cover"
-          />
-          <span className="font-extrabold text-accent">
-            {bt("KITSU · FTRACK · LINEAR · FIGJAM · 크레페(CREPE) · 크몽 · 라우드소싱 · MAGMA SLA:", "KITSU · FTRACK · LINEAR · FIGJAM · CREPE · KMONG · LOUDSOURCING · MAGMA SLA:")}
+          <span className="font-bold text-accent">
+            {bt("분업 인계 기준:", "Division handoff standards:")}
           </span>
           <span className="rounded-full border border-line bg-panel px-2.5 py-1 text-xs font-semibold">
             {bt("18개 레이어 RBAC 잠금 보호", "18-Layer RBAC Lock Guard")}
           </span>
           <span className="rounded-full border border-line bg-panel px-2.5 py-1 text-xs font-semibold">
-            {bt("동시 분업 레이어 충돌 0건 검증", "Zero-Conflict Parallel Layer Check")}
+            {bt("동시 분업 레이어 충돌 방지", "Parallel Layer Conflict Guard")}
           </span>
           <span className="rounded-full border border-line bg-panel px-2.5 py-1 text-xs font-semibold">
-            {bt("크레페 커미션 슬롯 · 크몽 3단 외주 에스크로 · 라우드소싱 시안 비교", "CREPE Commission Slots · Kmong 3-Tier Escrow · Loudsourcing Briefs")}
-          </span>
-          <span className="rounded-full border border-line bg-panel px-2.5 py-1 text-xs font-semibold">
-            {bt("8단계 공정 핀포인트 레드라인 검수", "8-Stage Pinpoint Redline Review")}
+            {bt("8단계 공정 핀포인트 검수", "8-Stage Pinpoint Review")}
           </span>
         </div>
         <span className="font-mono text-xs font-bold text-good">

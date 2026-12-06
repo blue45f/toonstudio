@@ -1,6 +1,6 @@
 .creator-experience .clp {
-  --clp-dark: #192821;
-  --clp-dark-muted: #c4d0c8;
+  --clp-dark: var(--color-panel);
+  --clp-dark-muted: var(--color-fg-2);
   position: relative;
   margin: 28px 0 106px;
   padding: 42px;
@@ -8,13 +8,8 @@
   border: 1px solid var(--ce-line);
   border-radius: 26px;
   background:
-    linear-gradient(135deg, color-mix(in srgb, var(--ce-paper) 94%, var(--ce-mint)) 0%, var(--ce-paper) 48%, color-mix(in srgb, var(--ce-paper) 92%, var(--ce-violet)) 100%);
+    linear-gradient(135deg, color-mix(in oklch, var(--ce-paper) 94%, var(--ce-mint)) 0%, var(--ce-paper) 48%, color-mix(in oklch, var(--ce-paper) 92%, var(--color-accent-soft)) 100%);
   box-shadow: var(--ce-shadow);
-}
-
-html[data-theme="dark"] .creator-experience .clp {
-  --clp-dark: #0e1714;
-  --clp-dark-muted: #b9c8bf;
 }
 
 .creator-experience .clp::before {
@@ -200,11 +195,12 @@ html[data-theme="dark"] .creator-experience .clp {
   position: relative;
   overflow: hidden;
   padding: 25px;
+  border: 1px solid var(--color-line-strong);
   border-radius: 17px;
-  color: #fffdf8;
+  color: var(--color-fg);
   background:
-    radial-gradient(circle at 92% 15%, rgba(216, 243, 154, 0.18), transparent 13rem),
-    linear-gradient(145deg, var(--clp-dark), #203a30);
+    radial-gradient(circle at 92% 15%, color-mix(in oklch, var(--color-accent) 14%, transparent), transparent 13rem),
+    var(--clp-dark);
 }
 
 .creator-experience .clp-recommendation::after {
@@ -212,7 +208,7 @@ html[data-theme="dark"] .creator-experience .clp {
   position: absolute;
   right: -23px;
   bottom: -54px;
-  color: rgba(216, 243, 154, 0.12);
+  color: color-mix(in oklch, var(--color-accent) 12%, transparent);
   font-size: 170px;
   line-height: 1;
   pointer-events: none;
@@ -241,9 +237,9 @@ html[data-theme="dark"] .creator-experience .clp {
 
 .creator-experience .clp-recommendation-top span:last-child {
   padding: 5px 8px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid var(--color-line);
   border-radius: 999px;
-  color: #f7f8ef;
+  color: var(--color-fg);
   letter-spacing: 0;
   text-transform: none;
 }
@@ -274,10 +270,10 @@ html[data-theme="dark"] .creator-experience .clp {
   align-items: flex-start;
   min-width: 0;
   padding: 11px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--color-line);
   border-radius: 11px;
-  color: #e7eee8;
-  background: rgba(255, 255, 255, 0.045);
+  color: var(--color-fg-2);
+  background: var(--color-card);
   font-size: 0.75rem;
   line-height: 1.55;
   word-break: keep-all;
@@ -285,7 +281,7 @@ html[data-theme="dark"] .creator-experience .clp {
 
 .creator-experience .clp-recommendation li span {
   flex: none;
-  color: var(--ce-lime);
+  color: var(--color-accent);
   font-family: var(--font-display, sans-serif);
   font-size: 0.75rem;
   font-weight: 800;
@@ -308,10 +304,10 @@ html[data-theme="dark"] .creator-experience .clp {
   align-items: center;
   justify-content: center;
   padding: 10px 13px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  border: 1px solid var(--color-line-strong);
   border-radius: 11px;
-  color: #f8f8f0;
-  background: transparent;
+  color: var(--color-fg);
+  background: var(--color-card);
   cursor: pointer;
   font: inherit;
   font-size: 0.75rem;
@@ -320,9 +316,9 @@ html[data-theme="dark"] .creator-experience .clp {
 }
 
 .creator-experience .clp-actions a {
-  border-color: var(--ce-lime);
-  color: #21301f;
-  background: var(--ce-lime);
+  border-color: var(--color-accent);
+  color: var(--color-on-accent);
+  background: var(--color-accent);
 }
 
 .creator-experience .clp-actions :is(a, button):hover {
@@ -344,7 +340,7 @@ html[data-theme="dark"] .creator-experience .clp {
 .creator-experience .clp-privacy svg {
   flex: none;
   margin-top: 2px;
-  color: var(--ce-lime);
+  color: var(--color-accent);
 }
 
 .creator-experience .clp-side {
@@ -483,13 +479,9 @@ html[data-theme="dark"] .creator-experience .clp {
 }
 
 .creator-experience .clp-statuses .is-ready {
-  border-color: color-mix(in srgb, #51926b 35%, var(--ce-line));
-  color: color-mix(in srgb, #26704a 82%, var(--ce-ink));
-  background: color-mix(in srgb, var(--ce-mint) 42%, var(--ce-paper));
-}
-
-html[data-theme="dark"] .creator-experience .clp-statuses .is-ready {
-  color: #c9efda;
+  border-color: color-mix(in oklch, var(--color-good) 38%, var(--ce-line));
+  color: var(--color-good);
+  background: color-mix(in oklch, var(--color-good) 12%, var(--ce-paper));
 }
 
 .creator-experience .clp-statuses .is-warning {

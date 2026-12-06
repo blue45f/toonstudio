@@ -751,20 +751,20 @@ function ProposalList({
             {mode === "inbox" && ["new", "reviewing"].includes(item.status) ? (
               <div className="mt-4 flex flex-wrap gap-2">
                 {item.status === "new" ? (
-                  <button className={BUTTON} disabled={busy === item.id} onClick={() => void onStatus(item.id, "reviewing")}>
+                  <button type="button" className={BUTTON} disabled={busy === item.id} onClick={() => void onStatus(item.id, "reviewing")}>
                     {bt("검토 시작", "Start review")}
                   </button>
                 ) : null}
-                <button className={`${BUTTON} border-good/50`} disabled={busy === item.id} onClick={() => void onStatus(item.id, "accepted")}>
+                <button type="button" className={`${BUTTON} border-good/50`} disabled={busy === item.id} onClick={() => void onStatus(item.id, "accepted")}>
                   <CheckCircle2 size={15} className="mr-1" aria-hidden="true" />{bt("수락", "Accept")}
                 </button>
-                <button className={BUTTON} disabled={busy === item.id} onClick={() => void onStatus(item.id, "declined")}>
+                <button type="button" className={BUTTON} disabled={busy === item.id} onClick={() => void onStatus(item.id, "declined")}>
                   {bt("거절", "Decline")}
                 </button>
               </div>
             ) : null}
             {mode === "sent" && ["new", "reviewing"].includes(item.status) ? (
-              <button className={`${BUTTON} mt-4`} disabled={busy === item.id} onClick={() => void onStatus(item.id, "withdrawn")}>
+              <button type="button" className={`${BUTTON} mt-4`} disabled={busy === item.id} onClick={() => void onStatus(item.id, "withdrawn")}>
                 {bt("제안 철회", "Withdraw proposal")}
               </button>
             ) : null}

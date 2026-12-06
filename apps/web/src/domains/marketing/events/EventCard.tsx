@@ -63,22 +63,18 @@ export function EventCard({ event }: { event: MarketingEvent }) {
             />
             {/* 배지 행 — 상태 칩 + 카운트다운 글로우 배지 */}
             <div className="absolute left-4 top-4 flex flex-wrap items-center gap-2 sm:left-6 sm:top-6">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-on-scrim/25 bg-scrim/55 px-3 py-1 text-xs font-bold text-on-scrim backdrop-blur-sm">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-on-scrim/25 bg-scrim/80 px-3 py-1 text-xs font-bold text-on-scrim">
                 <Gift size={13} aria-hidden="true" />
                 {t(EVENT_STATUS_I18N_KEY[status])}
               </span>
               {countdown ? (
-                <motion.span
+                <span
                   className={cx(
                     "inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold",
                     countdown.urgent
                       ? "bg-warn text-on-accent shadow-[0_0_20px_3px_var(--color-warning-soft)]"
-                      : "border border-on-scrim/25 bg-scrim/55 text-on-scrim backdrop-blur-sm",
+                      : "border border-on-scrim/25 bg-scrim/80 text-on-scrim",
                   )}
-                  animate={
-                    countdown.urgent && animated ? { scale: [1, 1.1, 1] } : undefined
-                  }
-                  transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
                 >
                   {countdown.isToday
                     ? t("page.events.countdown.today")
@@ -88,9 +84,9 @@ export function EventCard({ event }: { event: MarketingEvent }) {
                       {t("page.events.countdown.urgentLabel")}
                     </span>
                   )}
-                </motion.span>
+                </span>
               ) : (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-on-scrim/25 bg-scrim/55 px-3 py-1 text-xs font-semibold text-on-scrim/90 backdrop-blur-sm">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-on-scrim/25 bg-scrim/80 px-3 py-1 text-xs font-semibold text-on-scrim">
                   <CalendarDays size={13} aria-hidden="true" />
                   {event.endsAt
                     ? t("page.events.card.limited")

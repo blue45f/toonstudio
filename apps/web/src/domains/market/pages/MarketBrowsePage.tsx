@@ -36,7 +36,7 @@ import { MarketResourceCard } from "../components/MarketResourceCard";
 import { StaleNoticeBar } from "../components/StaleNoticeBar";
 import { useMarketResources } from "../hooks/use-market-resources";
 import { marketBrowseJsonLd } from "../models/market-jsonld";
-import { MARKET_LICENSES, marketKindMeta } from "../models/market-kind";
+import { MARKET_LICENSE_GUIDE, marketKindMeta } from "../models/market-kind";
 import {
   marketResourceFamilyForKind,
   type MarketResourceFamily,
@@ -629,7 +629,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
                       className="h-12 min-h-12 rounded-[9px] border border-line bg-card pl-3 pr-9 py-2 text-base leading-snug text-fg sm:text-sm"
                     >
                       <option value="">{t("전체 라이선스", "All licenses")}</option>
-                      {MARKET_LICENSES.map((license) => <option key={license.license} value={license.license}>{license.label}</option>)}
+                      {MARKET_LICENSE_GUIDE.map((license) => <option key={license.license} value={license.license}>{license.label}</option>)}
                     </select>
                   </label>
                 </div>
@@ -690,7 +690,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
             <ul className="mt-1.5 list-disc space-y-1 pl-5 text-xs leading-relaxed">
               {parsedUrlQuery.issues.map((issue) => <li key={`${issue.param}-${issue.code}`}>{issue.message}</li>)}
             </ul>
-            <button type="button" onClick={() => { cancelPendingSearchCommit(); const patch = Object.fromEntries([...new Set(parsedUrlQuery.issues.map((issue) => issue.param))].map((param) => [param, null])); if ("q" in patch) setDraftSearch(""); patchParams(patch); }} className={buttonClass({ variant: "outline", size: "sm", className: "mt-3" })}>
+            <button type="button" onClick={() => { cancelPendingSearchCommit(); const patch = Object.fromEntries([...new Set(parsedUrlQuery.issues.map((issue) => issue.param))].map((param) => [param, null])); if ("q" in patch) setDraftSearch(""); patchParams(patch); }} className={buttonClass({ variant: "outline", size: "sm", className: "mt-3 min-h-11" })}>
               {t("잘못된 조건 제거", "Remove invalid conditions")}
             </button>
           </div>
@@ -703,7 +703,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
             <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-warn/10 text-warn"><AlertTriangle className="size-6" aria-hidden="true" /></div>
             <h2 className="mt-4 text-base font-bold text-fg">{t("리소스를 불러올 수 없어요", "Resources could not be loaded")}</h2>
             <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-fg-2">{t("일시적인 네트워크 문제이거나 서버에 장애가 발생했을 수 있어요. 현재 조건은 유지되므로 다시 시도해도 돼요.", "This may be a temporary network issue or a server problem. Your current filters are kept, so feel free to try again.")}</p>
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-3"><button type="button" onClick={page.reload} className={buttonClass({ variant: "solid", size: "sm" })}><RefreshCw className="mr-1.5 size-3.5" aria-hidden="true" />{t("다시 시도", "Try again")}</button><Link href="/studio" className={buttonClass({ variant: "outline", size: "sm" })}>{t("Studio로 이동", "Go to Studio")}</Link></div>
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3"><button type="button" onClick={page.reload} className={buttonClass({ variant: "solid", size: "sm", className: "min-h-11" })}><RefreshCw className="mr-1.5 size-3.5" aria-hidden="true" />{t("다시 시도", "Try again")}</button><Link href="/studio" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}>{t("Studio로 이동", "Go to Studio")}</Link></div>
           </div>
         ) : null}
 
@@ -763,11 +763,11 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
             <div className="market-browse-menu-body space-y-3">
               <MarketNavHeader />
               <nav aria-label={t("원고와 리서치 도구", "Manuscript and research tools")} className="flex flex-wrap gap-2">
-                <Link href="/studio/assets" className={buttonClass({ variant: "outline", size: "sm" })}>{t("원고의 작품 재료", "Manuscript assets")}</Link>
-                <Link href="/studio/brushes" className={buttonClass({ variant: "outline", size: "sm" })}>{t("브러시 만들기", "Create brushes")}</Link>
-                <Link href="/research" className={buttonClass({ variant: "outline", size: "sm" })}>{t("리서치 데스크", "Research desk")}</Link>
-                <Link href="/learn/paths/visual-finish" className={buttonClass({ variant: "outline", size: "sm" })}>{t("선화·채색 실습", "Line-art & coloring practice")}</Link>
-                <Link href="/research/3d-assets" className={buttonClass({ variant: "outline", size: "sm" })}>{t("무료 CC0 재료 찾기", "Find free CC0 materials")}</Link>
+                <Link href="/studio/assets" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}>{t("원고의 작품 재료", "Manuscript assets")}</Link>
+                <Link href="/studio/brushes" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}>{t("브러시 만들기", "Create brushes")}</Link>
+                <Link href="/research" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}>{t("리서치 데스크", "Research desk")}</Link>
+                <Link href="/learn/paths/visual-finish" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}>{t("선화·채색 실습", "Line-art & coloring practice")}</Link>
+                <Link href="/research/3d-assets" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}>{t("무료 CC0 재료 찾기", "Find free CC0 materials")}</Link>
               </nav>
             </div>
           </details>

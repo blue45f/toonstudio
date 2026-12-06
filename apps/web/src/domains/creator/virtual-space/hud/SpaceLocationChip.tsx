@@ -36,7 +36,7 @@ export const SpaceLocationChip = memo(function SpaceLocationChip({
   readonly connection?: SpaceConnectionStatus | null;
   readonly pulse?: StudioAtelierPulseSnapshot | null;
   readonly compact?: boolean;
-  readonly onExit: () => void;
+  readonly onExit?: () => void;
   readonly onQuickAction?: () => void;
   readonly onOpenSearch?: () => void;
 }) {
@@ -48,10 +48,10 @@ export const SpaceLocationChip = memo(function SpaceLocationChip({
   // 위치 칩 바로 아래에 서비스 상태 자리를 둔다(전역 상태 배너가 하단 프롬프트를 덮지 않도록 여기로 들어온다).
   return <><div className="space-location" data-compact={compact || undefined} data-space-interactive="true"
     style={{ "--space-zone-tone": tone } as CSSProperties}>
-    <button type="button" className="space-icon-button space-location__exit" onClick={onExit}
+    {onExit ? <button type="button" className="space-icon-button space-location__exit" onClick={onExit}
       aria-label={bt("가상 스튜디오 나가기", "Leave the virtual studio")} title={bt("나가기", "Leave")}>
       <ArrowLeft size={18} aria-hidden />
-    </button>
+    </button> : null}
     <div className="space-location__text">
       {compact ? null : <span className="space-location__space">{spaceName}</span>}
       <strong className="space-location__zone">

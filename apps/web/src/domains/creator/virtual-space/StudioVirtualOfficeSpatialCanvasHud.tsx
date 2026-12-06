@@ -210,7 +210,7 @@ export function StudioVirtualOfficeSpatialCanvasHud({
       data-joystick-collision-free={String(hudSafeOffset.collisionFree)}
       data-reduced-motion={String(reducedMotion)}
       style={hudSectionStyle}
-      className="space-y-3 rounded-xl border border-line bg-card/90 p-3.5 shadow-sm backdrop-blur-md transition-colors duration-200 motion-reduce:transition-none"
+      className="space-y-3 rounded-xl border border-line bg-card p-3.5 shadow-sm transition-colors duration-200 motion-reduce:transition-none [word-break:keep-all]"
     >
       <StudioVirtualSpacePomodoroRoomBar
         seats={pomodoroSeats}
@@ -595,7 +595,7 @@ export function StudioVirtualOfficeSpatialCanvasHud({
         <div
           role="toolbar"
           aria-label="가상 오피스 플로팅 퀵 컨트롤 독"
-          className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel/90 px-3 py-2 text-xs text-fg backdrop-blur-md"
+          className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel px-3 py-2 text-xs text-fg"
         >
           <div className="flex flex-wrap items-center gap-1.5">
             <button

@@ -115,7 +115,6 @@ export function HeaderPrimaryNavigationEntry({
         if (event.relatedTarget instanceof Element && event.relatedTarget.closest('[data-app-tooltip-layer="true"]')) return;
         if (!event.currentTarget.contains(event.currentTarget.ownerDocument.activeElement)) setOpen(false);
       }}
-      onFocus={() => { if (!escapeClosedRef.current) setOpen(true); }}
       onBlur={(event) => {
         if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
         escapeClosedRef.current = false;
@@ -133,7 +132,7 @@ export function HeaderPrimaryNavigationEntry({
       >
         <div id={submenuId} className="site-header__panel-body">
           {groups.map((group) => (
-            <section key={group.id} className="site-header__panel-group" aria-label={wide ? undefined : label}>
+            <div key={group.id} className="site-header__panel-group">
               {wide ? <p className="site-header__panel-heading">{siteNavigationText(group.label, locale)}</p> : null}
               <ul aria-label={wide ? siteNavigationText(group.label, locale) : label}>
                 {group.children.map((child) => {
@@ -165,7 +164,7 @@ export function HeaderPrimaryNavigationEntry({
                   );
                 })}
               </ul>
-            </section>
+            </div>
           ))}
         </div>
       </div>

@@ -76,7 +76,7 @@ export function StudioVirtualSpaceJoystick({
   return <div
     ref={padRef}
     data-testid="space-joystick-pad"
-    className="studio-vspace-joystick relative size-28 touch-none select-none rounded-full border border-line bg-panel/90 shadow-lg backdrop-blur-md"
+    className="studio-vspace-joystick relative size-28 touch-none select-none rounded-full border border-line bg-panel shadow-lg"
     role="application"
     aria-label={bt("캐릭터 이동 조이스틱", "Character movement joystick")}
     data-studio-virtual-joystick="true"

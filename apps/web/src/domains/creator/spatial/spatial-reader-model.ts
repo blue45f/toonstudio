@@ -1,7 +1,7 @@
 /** Pure editorial settings. Never persist room poses, camera frames, or image URLs. */
 export type SpatialReaderLayout = "focus" | "arc" | "wall";
 export type SpatialReaderDirection = "ltr" | "rtl";
-export type SpatialReaderTheme = "night" | "paper" | "sepia";
+export type SpatialReaderTheme = "auto" | "night" | "paper" | "sepia";
 export type SpatialReaderQuality = "battery" | "balanced" | "sharp";
 export interface SpatialReaderSettings {
   layout: SpatialReaderLayout; direction: SpatialReaderDirection;
@@ -13,7 +13,7 @@ export interface SpatialImageSize { width: number; height: number }
 export interface SpatialReaderCrop { y: number; height: number; width: number }
 export type SpatialReaderCommand = "previous" | "next" | "first" | "last" | "nearer" | "farther" | "smaller" | "larger" | "recenter" | "exit";
 export const SPATIAL_READER_DEFAULTS: Readonly<SpatialReaderSettings> = Object.freeze({
-  layout: "focus", direction: "ltr", theme: "night", quality: "balanced",
+  layout: "focus", direction: "ltr", theme: "auto", quality: "balanced",
   distance: 2, scale: 1, segments: true, dwell: false,
 });
 export const SPATIAL_READER_QUALITY = Object.freeze({
@@ -32,7 +32,7 @@ export function normalizeSpatialReaderSettings(value: unknown): SpatialReaderSet
   return {
     layout: s.layout === "arc" || s.layout === "wall" ? s.layout : "focus",
     direction: s.direction === "rtl" ? "rtl" : "ltr",
-    theme: s.theme === "paper" || s.theme === "sepia" ? s.theme : "night",
+    theme: s.theme === "night" || s.theme === "paper" || s.theme === "sepia" ? s.theme : "auto",
     quality: s.quality === "battery" || s.quality === "sharp" ? s.quality : "balanced",
     distance: finite(s.distance, 2, 1, 5), scale: finite(s.scale, 1, 0.5, 1.8),
     segments: typeof s.segments === "boolean" ? s.segments : true,

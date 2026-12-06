@@ -671,7 +671,7 @@ export function buildCutDependencyPerspectivesAndBrief(params: {
     energyState === "fried"
       ? en ? "Low bandwidth mode: apply the 1-click DO NOW buffer preset now rather than re-planning all 6 stages." : "방전 보호 모드: 6개 공정을 전부 다시 짜지 말고 원클릭 DO NOW 버퍼 회복안만 먼저 적용하세요."
       : energyState === "sharp"
-        ? en ? "Peak focus mode: lock Storyboard & 3D BG split early to maximize parallel branch savings." : "몰입 여유 모드: 콘티 확정과 3D 배경 분기 구성을 지금 잠가 병렬 단축 효과를 극대화하세요."
+        ? en ? "Peak focus mode: lock Storyboard & 3D BG split early to maximize parallel branch savings." : "몰입 여유 모드: 콘티 확정과 3D 배경 분기 구성을 지금 잠가 병렬 단축 효과를 높이세요."
         : en ? "Steady rhythm mode: keep slack >= +10h and share the DAG schedule note with crew." : "안정 리듬 모드: 마감 여유 +10h 이상을 유지하고 공정별 합류 시각 메모를 공유하세요.";
 
   const memoHeadline = en

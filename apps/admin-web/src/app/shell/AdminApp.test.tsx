@@ -4,6 +4,10 @@ import { afterEach, expect, it, vi } from "vitest";
 
 import { AdminApp } from "./AdminApp";
 
+const identityMock = vi.hoisted(() => ({ load: vi.fn() }));
+vi.mock("../../platform/http/admin-identity", () => ({
+  loadAdminIdentity: identityMock.load,
+}));
 vi.mock("../../domains/operations/operation-policy/OperationPolicyPanel", () => ({ OperationPolicyPanel: () => <h1>운영 모드와 라이선스</h1> }));
 vi.mock("./CiQualityAccess", () => ({ CiQualityAccess: ({ view }: { view?: string }) => <p role="status" data-view={view}>관리자 권한 확인 중</p> }));
 vi.mock("./OpsOverviewAccess", () => ({ OpsOverviewAccess: () => <p role="status">운영·배포 원장 권한 확인 중</p> }));
@@ -14,6 +18,7 @@ vi.mock("./WorkspaceAccess", () => ({ WorkspaceAccess: () => <p role="status">�
 vi.mock("./ProductionChangeAccess", () => ({ ProductionChangeAccess: () => <p role="status">제작 변경 권한 확인 중</p> }));
 afterEach(() => {
   cleanup();
+  identityMock.load.mockReset();
   window.history.replaceState(null, "", "/");
 });
 
@@ -38,21 +43,29 @@ it.each(["/admin/growth/business-plan", "/admin/growth/business-plan/", "/admin/
   expect(screen.queryByRole("heading", { name: "운영 모드와 라이선스" })).toBeNull();
 });
 
-it("identifies the actual policy surface and links back to existing web management", () => {
+it("identifies the actual policy surface behind AdminAccess and links back to existing web management", async () => {
+  identityMock.load.mockResolvedValue({ id: "admin-1", role: "admin" });
   render(<AdminApp />);
-  expect(screen.getByRole("heading", { name: "운영 모드와 라이선스" })).toBeTruthy();
+  const heading = await screen.findByRole("heading", { name: "운영 모드와 라이선스" });
+  expect(heading).toBeTruthy();
   expect(screen.getByText(/다른 업무는 웹 관리자에서/)).toBeTruthy();
   const otherWork = screen.getByText("다른 관리 업무로 이동").closest("details");
   expect(otherWork?.open).toBe(false);
   if (!otherWork) throw new Error("다른 관리 업무 입구가 없습니다.");
-  expect(screen.getByRole("heading", { name: "운영 모드와 라이선스" }).compareDocumentPosition(otherWork)
-    & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(heading.compareDocumentPosition(otherWork) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   fireEvent.click(screen.getByText("다른 관리 업무로 이동"));
   expect(otherWork.open).toBe(true);
   expect(screen.getByRole("link", { name: "웹 관리자 · 운영 정책으로 돌아가기" }).getAttribute("href")).toBe("https://www.toonstudio.cloud/admin/platform/operations?view=policy");
   expect(screen.queryByText("Edge Gate 보호")).toBeNull();
   expect(screen.getByRole("link", { name: "운영 모드·라이선스" }).getAttribute("aria-current")).toBe("page");
   expect(screen.getByRole("link", { name: "운영 모드·라이선스" }).getAttribute("href")).toBe("/admin/platform/operations?view=policy");
+});
+
+it("운영 정책 화면도 서버 관리자 인증이 거절되면 fail-closed로 차단한다", async () => {
+  identityMock.load.mockRejectedValue(new Error("관리자만 접근할 수 있습니다."));
+  render(<AdminApp />);
+  expect(await screen.findByText("관리자만 접근할 수 있습니다.")).toBeTruthy();
+  expect(screen.queryByRole("heading", { name: "운영 모드와 라이선스" })).toBeNull();
 });
 
 it.each(["/admin/platform/quality", "/admin/platform/quality/", "/admin/platform/quality/?view=dependency-review"])("검증 화면 %s 진입에서 권한 확인과 현재 메뉴를 유지한다", (pathname) => {

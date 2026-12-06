@@ -90,7 +90,7 @@ export function StudioBg3dDuoOtsCommandCard({
         >
           <span
             className={`size-2 rounded-full ${
-              evaluation.axis180Compliant ? "bg-[#4cc38a]" : "bg-[#e5484d]"
+              evaluation.axis180Compliant ? "bg-good" : "bg-bad"
             }`}
             aria-hidden
           />
@@ -106,7 +106,7 @@ export function StudioBg3dDuoOtsCommandCard({
             loading="lazy"
             width={44}
             height={44}
-            className="size-11 shrink-0 rounded-md bg-[#141415] object-cover [mask-image:radial-gradient(closest-side,#000_84%,transparent)]"
+            className="size-11 shrink-0 rounded-md bg-card object-cover"
           />
           <div className="min-w-0 flex-1">
             <span className="block truncate font-medium text-fg">
@@ -194,7 +194,7 @@ export function StudioBg3dDuoOtsCommandCard({
             className={`inline-flex min-h-7 items-center gap-1.5 rounded-md border px-2.5 py-0.5 font-mono text-xs font-medium tabular-nums ${
               cameraAxisSide === "same-side-safe"
                 ? "border-line bg-card text-fg-2 hover:bg-raised"
-                : "border-[#e5484d] bg-raised text-fg"
+                : "border-bad bg-raised text-fg"
             } disabled:cursor-not-allowed disabled:opacity-45 ${MOTION_PRESS}`}
           >
             <GitCommitHorizontal size={16} strokeWidth={1.5} aria-hidden />

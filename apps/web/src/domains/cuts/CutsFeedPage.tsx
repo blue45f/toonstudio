@@ -27,7 +27,7 @@ import { CutsRemixBadge } from "./CutsRemixBadge";
 import { countFanRemixes, isClipRemixAllowed, resolveRemixAllowed, selectFanRemixes } from "./cuts-remix";
 import { getCutsRhythmPreset, type CutsRhythmPresetId } from "./cuts-rhythm-director";
 import { isRewardEligibleClip } from "./cuts-rewards";
-import { buildSeedClips, DEMO_EPISODES } from "./cuts-seed";
+import { buildSeedClips, DEMO_EPISODES, isDemoCutsTitleId } from "./cuts-seed";
 import { formatCutsCount, useCutsHydrated, useCutsStore } from "./cuts-store";
 import { formatClipDuration } from "./cuts-clip-builder";
 import type { CutsClip } from "./cuts-types";
@@ -84,12 +84,21 @@ function CutsFeedItem({
   }, [clip.id, actorId, toggleLike]);
 
   const [shareNotice, setShareNotice] = useState<"copied" | "failed" | null>(null);
+  const shareTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (shareTimerRef.current !== null) window.clearTimeout(shareTimerRef.current);
+    };
+  }, []);
+
+  const flashShareNotice = useCallback((state: "copied" | "failed") => {
+    setShareNotice(state);
+    if (shareTimerRef.current !== null) window.clearTimeout(shareTimerRef.current);
+    shareTimerRef.current = window.setTimeout(() => setShareNotice(null), 2400);
+  }, []);
 
   const handleShare = useCallback(async () => {
-    if (!actorId) {
-      requestAuthModalOpen({ reason: "protected-action", source: "cuts-share" });
-      return;
-    }
     const shareUrl = `${window.location.origin}/cuts?clip=${encodeURIComponent(clip.id)}`;
     const shareData = {
       title: `${clip.title} ${clip.episodeNumber}화 컷츠`,
@@ -100,31 +109,33 @@ function CutsFeedItem({
     try {
       if (typeof navigator.share === "function") {
         await navigator.share(shareData);
-      } else if (navigator.clipboard) {
+      } else if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(shareUrl);
-        setShareNotice("copied");
+        flashShareNotice("copied");
       } else {
-        setShareNotice("failed");
+        flashShareNotice("failed");
       }
     } catch (error) {
-      // 사용자가 공유를 취소한 경우(AbortError)만 조용히 넘어간다.
-      // 클립보드 거부 등 실제 실패는 무반응으로 두지 않는다.
       if (!(error instanceof DOMException && error.name === "AbortError")) {
-        setShareNotice("failed");
+        flashShareNotice("failed");
       }
     }
-  }, [actorId, clip.id, clip.title, clip.episodeNumber, clip.episodeTitle]);
+  }, [clip.id, clip.title, clip.episodeNumber, clip.episodeTitle, flashShareNotice]);
 
   const rhythmPresetId = resolveClipRhythmPreset(clip);
   const rhythmPreset = getCutsRhythmPreset(rhythmPresetId);
   const rewardEligible = isRewardEligibleClip(clip);
+  const isDemoSample = isDemoCutsTitleId(clip.titleId);
+  const titleHref = isDemoSample
+    ? `/cuts/studio?fromTitle=${encodeURIComponent(clip.titleId)}&ep=${clip.episodeNumber}`
+    : `/title/${encodeURIComponent(clip.titleId)}`;
 
   const playerOverlay = (
     <div className="cuts-item__overlay">
       <div className="cuts-item__meta">
         <div className="cuts-item__title-row">
           <h2>
-            <Link href={`/title/${clip.titleId}`} className="cuts-item__title-link">
+            <Link href={titleHref} className="cuts-item__title-link">
               {clip.title}
             </Link>
           </h2>
@@ -627,26 +638,51 @@ export function CutsFeedPage() {
         </div>
       ) : visibleClips.length === 0 ? (
         <div className="cuts-feed__empty">
-          <ActionableEmptyState
-            icon={Shuffle}
-            art="none"
-            title={t("아직 이 작품의 팬 리믹스가 없어요.", "No fan remixes of this title yet.")}
-            description={t(
-              "원작의 장면을 골라 나만의 순서로 다시 편집한 리믹스를 만들 수 있어요.",
-              "Pick scenes from the original and re-edit them into your own remix.",
-            )}
-            primary={
-              fanOfEpisode && resolveRemixAllowed(fanOfEpisode, remixPolicyOverrides)
-                ? {
-                    href: `/cuts/studio?remixOf=${fanOfEpisode.titleId}:${fanOfEpisode.episodeNumber}`,
-                    label: t("첫 리믹스 만들기", "Create the first remix"),
-                  }
-                : {
-                    href: "/cuts",
-                    label: t("전체 피드 보기", "View full feed"),
-                  }
-            }
-          />
+          {fanOf ? (
+            <ActionableEmptyState
+              icon={Shuffle}
+              art="none"
+              title={t("아직 이 작품의 팬 리믹스가 없어요.", "No fan remixes of this title yet.")}
+              description={t(
+                "원작의 장면을 골라 나만의 순서로 다시 편집한 리믹스를 만들 수 있어요.",
+                "Pick scenes from the original and re-edit them into your own remix.",
+              )}
+              primary={
+                fanOfEpisode && resolveRemixAllowed(fanOfEpisode, remixPolicyOverrides)
+                  ? {
+                      href: `/cuts/studio?remixOf=${fanOfEpisode.titleId}:${fanOfEpisode.episodeNumber}`,
+                      label: t("첫 리믹스 만들기", "Create the first remix"),
+                    }
+                  : {
+                      href: "/cuts",
+                      label: t("전체 피드 보기", "View full feed"),
+                    }
+              }
+            />
+          ) : (
+            <ActionableEmptyState
+              icon={Clapperboard}
+              art="none"
+              title={t("선택한 필터에 맞는 클립이 없어요.", "No clips match this filter yet.")}
+              description={t(
+                "전체 필터로 돌아가거나 직접 새 컷츠 클립을 만들어 보세요.",
+                "Reset to all clips or create a new Cuts clip.",
+              )}
+              primary={{
+                href: "/cuts/studio",
+                label: t("새 클립 만들기", "Create a clip"),
+              }}
+            >
+              <button
+                type="button"
+                data-testid="cuts-empty-reset-filter"
+                onClick={() => setFeedCategory("all")}
+                className="inline-flex min-h-11 items-center rounded-xl border border-line bg-card px-4 text-sm font-semibold text-fg hover:border-accent hover:text-accent"
+              >
+                {t("전체 클립 보기", "Show all clips")}
+              </button>
+            </ActionableEmptyState>
+          )}
         </div>
       ) : (
         visibleClips.map((clip) => (

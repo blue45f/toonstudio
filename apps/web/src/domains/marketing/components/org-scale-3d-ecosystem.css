@@ -1,27 +1,24 @@
 /*
  * 4단계 조직 규모별 3D 에셋·세계관 공유 생태계 & 멀티-툴 3D 파이프라인 스타일.
  *
- * Calm Atelier 디자인 토큰:
- * - Alabaster (#FAF8F3) -> Warm Linen (#F3F0E8) -> Pure Card (#FFFFFF)
- * - Soft Forest Border rgba(34, 62, 48, 0.12) & Botanical Forest (#1F4435)
- * - 다크 테마, 고대비(prefers-contrast / forced-colors), 인쇄, 모션 축소 대응
+ * 전역 OKLCH 의미 토큰(--color-*)만 사용해 라이트·다크·고대비 전 테마에서 일관된 대비를 유지한다.
  */
 
 .ose-root {
-  --ose-canvas: #FAF8F3;
-  --ose-linen: #F3F0E8;
-  --ose-card: #FFFFFF;
-  --ose-border: rgba(34, 62, 48, 0.12);
-  --ose-border-strong: rgba(34, 62, 48, 0.28);
-  --ose-forest: #1F4435;
-  --ose-forest-soft: rgba(31, 68, 53, 0.10);
-  --ose-on-forest: #FFFFFF;
-  --ose-ink: #1C2923;
-  --ose-ink-muted: #4A5A52;
-  --ose-ink-subtle: #5C6D64;
-  --ose-amber: #8A5A00;
-  --ose-amber-soft: rgba(138, 90, 0, 0.12);
-  --ose-shadow: 0 2px 10px rgba(28, 41, 35, 0.04);
+  --ose-canvas: var(--color-canvas);
+  --ose-linen: var(--color-panel);
+  --ose-card: var(--color-card);
+  --ose-border: var(--color-line);
+  --ose-border-strong: var(--color-line-strong);
+  --ose-forest: var(--color-accent);
+  --ose-forest-soft: var(--color-accent-soft);
+  --ose-on-forest: var(--color-on-accent);
+  --ose-ink: var(--color-fg);
+  --ose-ink-muted: var(--color-fg-2);
+  --ose-ink-subtle: var(--color-fg-3);
+  --ose-amber: var(--color-warn);
+  --ose-amber-soft: color-mix(in oklch, var(--color-warn) 14%, var(--color-card));
+  --ose-shadow: 0 2px 10px color-mix(in oklch, var(--color-scrim) 6%, transparent);
 
   word-break: keep-all;
   font-variant-numeric: tabular-nums;
@@ -29,21 +26,8 @@
 }
 
 :root[data-theme="dark"] .ose-root,
-:root[data-design-theme="starlight"] .ose-root,
-:root[data-design-theme="midnight"] .ose-root {
-  --ose-canvas: var(--color-canvas);
-  --ose-linen: var(--color-panel);
-  --ose-card: var(--color-card);
-  --ose-border: var(--color-line);
-  --ose-border-strong: var(--color-line-strong);
-  --ose-forest: var(--color-good);
-  --ose-forest-soft: color-mix(in oklch, var(--color-good) 16%, var(--color-card));
-  --ose-on-forest: var(--color-canvas);
-  --ose-ink: var(--color-fg);
-  --ose-ink-muted: var(--color-fg-2);
-  --ose-ink-subtle: var(--color-fg-3);
-  --ose-amber: var(--color-warn);
-  --ose-amber-soft: color-mix(in oklch, var(--color-warn) 15%, var(--color-card));
+:root[data-design-theme="contrast"] .ose-root,
+:root[data-contrast="more"] .ose-root {
   --ose-shadow: none;
 }
 
@@ -201,7 +185,7 @@
   .ose-card-featured,
   .ose-svg-frame {
     box-shadow: none !important;
-    background-color: #FFFFFF !important;
-    border-color: #1C2923 !important;
+    background-color: Canvas !important;
+    border-color: CanvasText !important;
   }
 }

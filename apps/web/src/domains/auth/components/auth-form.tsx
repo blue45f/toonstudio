@@ -967,7 +967,7 @@ export function AuthForm({
               <div className="flex flex-col gap-2">
                 {providerStatus === "loading" && (
                   <div
-                    className="flex h-12 animate-pulse items-center justify-center rounded-xl border border-line bg-card text-xs font-medium text-fg-3"
+                    className="flex h-12 items-center justify-center rounded-xl border border-line bg-panel text-xs font-medium text-fg-3"
                     role="status"
                   >
                     {authFormCopy(

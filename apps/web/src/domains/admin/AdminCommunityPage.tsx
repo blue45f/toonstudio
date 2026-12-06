@@ -12,8 +12,8 @@ import {
   type CommunityVisibilityFilter,
 } from "./admin-console-model";
 import { loadAdminI18nLocale } from "./admin-i18n-loader";
-import { adminFetch, type AdminApiError } from "./components/admin-client";
-import { AdminEmptyState, AdminGateFallback } from "./components/admin-ui";
+import { adminButtonClass, adminFetch, type AdminApiError } from "./components/admin-client";
+import { AdminDialog, AdminEmptyState, AdminGateFallback } from "./components/admin-ui";
 import { useAdminGate } from "./components/admin-gate-state";
 import { CreatorMarketplaceModerationBoard } from "./components/CreatorMarketplaceModerationBoard";
 
@@ -267,6 +267,12 @@ function ModerationBoard({ uid }: { uid: string }) {
   const [refreshTick, setRefreshTick] = useState(0);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [pendingConfirm, setPendingConfirm] = useState<
+    | { kind: "clearAttachments"; post: ModerationPost }
+    | { kind: "deletePost"; post: ModerationPost }
+    | null
+  >(null);
   const t = useT();
 
   const updateFilterUrl = (patch: {
@@ -304,6 +310,8 @@ function ModerationBoard({ uid }: { uid: string }) {
     const timer = setTimeout(() => {
       setSearchDraft(null);
       setSearchParams((prev) => {
+        const currentQ = prev.get("q") ?? "";
+        if (currentQ === q) return prev;
         const next = new URLSearchParams(prev);
         if (q) next.set("q", q); else next.delete("q");
         return next;
@@ -333,6 +341,7 @@ function ModerationBoard({ uid }: { uid: string }) {
     if (busyId) return;
     setBusyId(postId);
     setActionError(null);
+    setActionNotice(null);
     try {
       await action();
     } catch (e) {
@@ -343,28 +352,35 @@ function ModerationBoard({ uid }: { uid: string }) {
   }
 
   function toggleHidden(post: ModerationPost) {
+    const nextHidden = !post.hidden;
     void run(post.id, async () => {
       await adminFetch(`/content/fan_post/${encodeURIComponent(post.id)}/visibility`, uid, {
         method: "POST",
-        body: JSON.stringify({ hidden: !post.hidden }),
+        body: JSON.stringify({ hidden: nextHidden }),
       });
-      setPosts((current) => current.map((item) => (item.id === post.id ? { ...item, hidden: !post.hidden } : item)));
+      setPosts((current) => current.map((item) => (item.id === post.id ? { ...item, hidden: nextHidden } : item)));
+      setActionNotice(
+        nextHidden
+          ? `“${post.title}” 게시글을 숨김 처리했어요.`
+          : `“${post.title}” 게시글 숨김을 해제했어요.`,
+      );
     });
   }
 
-  function clearAttachments(post: ModerationPost) {
-    if (!globalThis.confirm(`${post.imageCount}`)) return;
-    void run(post.id, async () => {
-      await adminFetch(`/community/posts/${encodeURIComponent(post.id)}/attachments/clear`, uid, { method: "POST" });
-      setPosts((current) => current.map((item) => (item.id === post.id ? { ...item, imageCount: 0 } : item)));
-    });
-  }
-
-  function deletePost(post: ModerationPost) {
-    if (!globalThis.confirm(`"${post.title}"`)) return;
-    void run(post.id, async () => {
-      await adminFetch(`/community/posts/${encodeURIComponent(post.id)}`, uid, { method: "DELETE" });
-      setPosts((current) => current.filter((item) => item.id !== post.id));
+  async function confirmDestructiveAction() {
+    if (!pendingConfirm || busyId) return;
+    const { kind, post } = pendingConfirm;
+    await run(post.id, async () => {
+      if (kind === "clearAttachments") {
+        await adminFetch(`/community/posts/${encodeURIComponent(post.id)}/attachments/clear`, uid, { method: "POST" });
+        setPosts((current) => current.map((item) => (item.id === post.id ? { ...item, imageCount: 0 } : item)));
+        setActionNotice(`“${post.title}” 게시글의 첨부 이미지 ${post.imageCount}개를 제거했어요.`);
+      } else {
+        await adminFetch(`/community/posts/${encodeURIComponent(post.id)}`, uid, { method: "DELETE" });
+        setPosts((current) => current.filter((item) => item.id !== post.id));
+        setActionNotice(`“${post.title}” 게시글을 영구 삭제했어요.`);
+      }
+      setPendingConfirm(null);
     });
   }
 
@@ -390,7 +406,7 @@ function ModerationBoard({ uid }: { uid: string }) {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
         <div className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-canvas/40 px-3 text-xs">
-          <Search size={14} />
+          <Search size={14} aria-hidden="true" />
           <input
             type="search"
             value={searchText}
@@ -460,10 +476,16 @@ function ModerationBoard({ uid }: { uid: string }) {
             onClick={() => setRefreshTick((tick) => tick + 1)}
             className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-line px-3 text-xs text-fg-3 transition-colors hover:bg-raised hover:text-fg"
           >
-            <RefreshCw size={13} className={cn(loading && "animate-spin motion-reduce:animate-none")} /> {t("admin.members.refresh")}
+            <RefreshCw size={13} aria-hidden="true" className={cn(loading && "animate-spin motion-reduce:animate-none")} /> {t("admin.members.refresh")}
           </button>
         </div>
       </div>
+
+      {actionNotice && (
+        <p role="status" className="rounded-lg border border-good/35 bg-good/10 px-3 py-2 text-xs font-medium text-good">
+          {actionNotice}
+        </p>
+      )}
 
       {(error || actionError) && (
         <p role="alert" className="rounded-lg border border-bad/40 bg-bad/10 px-3 py-2 text-xs text-bad">{error ?? actionError}</p>
@@ -496,7 +518,7 @@ function ModerationBoard({ uid }: { uid: string }) {
                   </span>
                   {post.hidden && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-warn/15 px-2 py-0.5 font-medium text-warn">
-                      <EyeOff size={10} /> {t("admin.community.hidePost")}
+                      <EyeOff size={10} aria-hidden="true" /> {t("admin.community.hidePost")}
                     </span>
                   )}
                   {post.imageCount > 0 && (
@@ -531,27 +553,27 @@ function ModerationBoard({ uid }: { uid: string }) {
                     disabled={busy}
                     className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-3 text-xs font-medium text-fg-2 transition-colors hover:border-accent/45 hover:text-accent disabled:opacity-45"
                   >
-                    {post.hidden ? <Eye size={13} /> : <EyeOff size={13} />}
+                    {post.hidden ? <Eye size={13} aria-hidden="true" /> : <EyeOff size={13} aria-hidden="true" />}
                     {post.hidden ? t("admin.community.unhidePost") : t("admin.community.hidePost")}
                   </button>
                   {post.imageCount > 0 && (
                     <button
                       type="button"
-                      onClick={() => clearAttachments(post)}
+                      onClick={() => setPendingConfirm({ kind: "clearAttachments", post })}
                       disabled={busy}
                       className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-3 text-xs font-medium text-fg-2 transition-colors hover:border-warn/45 hover:text-warn disabled:opacity-45"
                     >
-                      <ImageOff size={13} />
+                      <ImageOff size={13} aria-hidden="true" />
                       {t("admin.community.clearAttachments")}
                     </button>
                   )}
                   <button
                     type="button"
-                    onClick={() => deletePost(post)}
+                    onClick={() => setPendingConfirm({ kind: "deletePost", post })}
                     disabled={busy}
                     className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-3 text-xs font-medium text-fg-3 transition-colors hover:border-bad/45 hover:text-bad disabled:opacity-45"
                   >
-                    <Trash2 size={13} />
+                    <Trash2 size={13} aria-hidden="true" />
                     {t("admin.community.deletePost")}
                   </button>
                 </div>
@@ -560,6 +582,47 @@ function ModerationBoard({ uid }: { uid: string }) {
           })}
         </ul>
       )}
+
+      <AdminDialog
+        open={Boolean(pendingConfirm)}
+        onClose={() => setPendingConfirm(null)}
+        title={
+          pendingConfirm?.kind === "clearAttachments"
+            ? t("admin.community.clearAttachments")
+            : t("admin.community.deletePost")
+        }
+        description={
+          pendingConfirm?.kind === "clearAttachments"
+            ? `“${pendingConfirm.post.title}” 게시글에 첨부된 이미지 ${pendingConfirm.post.imageCount}개를 모두 제거합니다. 제거된 첨부 이미지는 되돌릴 수 없어요.`
+            : pendingConfirm
+              ? `“${pendingConfirm.post.title}” 게시글과 연결된 댓글을 영구 삭제합니다. 삭제 후에는 복구할 수 없어요.`
+              : undefined
+        }
+        size="sm"
+        busy={Boolean(busyId)}
+        footer={
+          <>
+            <button
+              type="button"
+              disabled={Boolean(busyId)}
+              onClick={() => setPendingConfirm(null)}
+              className={adminButtonClass("ghost")}
+            >
+              {t("admin.plans.cancel")}
+            </button>
+            <button
+              type="button"
+              disabled={Boolean(busyId)}
+              onClick={() => void confirmDestructiveAction()}
+              className={adminButtonClass("danger")}
+            >
+              {pendingConfirm?.kind === "clearAttachments"
+                ? t("admin.community.clearAttachments")
+                : t("admin.community.deletePost")}
+            </button>
+          </>
+        }
+      />
     </div>
   );
 }

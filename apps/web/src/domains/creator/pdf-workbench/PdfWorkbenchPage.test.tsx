@@ -24,7 +24,7 @@ describe("PdfWorkbenchPage — REA 단행본 인쇄 도련 & CMYK 프리플라�
     expect(advanced.open).toBe(false);
     fireEvent.click(advanced.querySelector("summary")!);
     expect(advanced.open).toBe(true);
-    expect(bar.textContent).toContain("Clip Studio EX Multi-Page · Affinity Publisher · Adobe InDesign Print Preflight");
+    expect(bar.textContent).toContain("PDF/X-4 · 3mm Bleed · CMYK 300% · 600dpi Print Preflight");
 
     expect(screen.getByTestId("pdf-rea-trim-b5-manga-bleed3mm").getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByTestId("pdf-rea-ink-cmyk-japan-color-300pct").getAttribute("aria-pressed")).toBe("true");

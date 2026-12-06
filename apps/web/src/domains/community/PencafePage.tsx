@@ -342,9 +342,6 @@ export function PencafePage() {
             {pickLang("팬덤 등급 · 라이브 워치파티 구성", "Fandom Tier & Live Watch-Party Setup")}
           </span>
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="rounded-md border border-line bg-card px-2.5 py-1 font-mono text-xs text-fg-3">
-              Naver Cafe · Weverse · Discord Stage · Chzzk Watch Party
-            </span>
             <button
               type="button"
               data-testid="pencafe-copy-deeplink-btn"

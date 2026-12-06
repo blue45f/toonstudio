@@ -62,13 +62,15 @@
 .play-content-card:hover { border-color: var(--color-line-strong); transform: translateY(-3px); }
 .play-card-open { display: flex; flex-direction: column; text-align: left; width: 100%; height: 100%; }
 .play-card-open:focus-visible { outline-offset: -3px !important; }
-.play-card-art { position: relative; overflow: hidden; width: 100%; aspect-ratio: 1.8; border-bottom: 1px solid var(--color-line); background-color: var(--color-scrim); }
+.play-card-art { position: relative; overflow: hidden; width: 100%; aspect-ratio: 1.8; border-bottom: 1px solid var(--color-line); background: linear-gradient(135deg, var(--color-raised), var(--color-panel)); }
 .play-card-art .play-artwork { width: 100%; height: 100%; object-fit: contain; transition: transform 200ms; }
 .play-content-card:hover .play-card-art .play-artwork { transform: scale(1.025); }
-.play-card-index { position: absolute; top: 12px; left: 14px; padding: 2px 7px; border-radius: 6px; background: color-mix(in oklch, var(--color-scrim) 84%, transparent); font: 700 12px/1.3 var(--font-display), sans-serif; font-variant-numeric: tabular-nums; color: var(--color-on-scrim); }
-.play-local-badge { position: absolute; bottom: 11px; left: 14px; padding: 4px 8px; border: 1px solid var(--color-scrim-line); border-radius: 6px; color: var(--color-on-scrim); background: color-mix(in oklch, var(--color-scrim) 88%, transparent); font: 600 12px/1.25 var(--font-sans), sans-serif; letter-spacing: .02em; }
-.play-card-favorite { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--color-scrim-line); border-radius: 50%; color: var(--color-on-scrim); background: color-mix(in oklch, var(--color-scrim) 88%, transparent); }
+.play-card-index { position: absolute; top: 12px; left: 14px; padding: 2px 7px; border: 1px solid var(--color-line); border-radius: 6px; background: var(--color-panel); font: 700 12px/1.3 var(--font-display), sans-serif; font-variant-numeric: tabular-nums; color: var(--color-fg-2); }
+.play-local-badge { position: absolute; bottom: 11px; left: 14px; padding: 4px 8px; border: 1px solid var(--color-line); border-radius: 6px; color: var(--color-fg); background: var(--color-panel); font: 600 12px/1.25 var(--font-sans), sans-serif; letter-spacing: .02em; }
+.play-card-favorite { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--color-line-strong); border-radius: 50%; color: var(--color-fg-2); background: var(--color-panel); }
 .play-card-favorite[aria-pressed="true"] { color: var(--spectrum-pigment-character, var(--color-accent)); border-color: var(--spectrum-pigment-character, var(--color-accent)); }
+.play-page .comic-bubble { border-color: var(--color-line-strong); background: var(--color-panel); color: var(--color-fg); }
+.play-page .comic-dialogue[data-aside="true"] .comic-bubble { background: var(--color-raised); }
 .play-card-body { display: flex; flex: 1; flex-direction: column; width: 100%; padding: 21px; }
 .play-card-category { display: flex; justify-content: space-between; gap: 8px; color: var(--color-fg-2); font-size: 12px; }
 .play-card-category span { display: inline-flex; gap: 5px; align-items: center; }

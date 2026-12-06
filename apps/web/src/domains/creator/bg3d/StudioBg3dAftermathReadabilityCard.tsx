@@ -109,7 +109,7 @@ export function StudioBg3dAftermathReadabilityCard({
         >
           <span
             className={`size-2 rounded-full ${
-              evaluation.allFourChannelsReady ? "bg-[#4cc38a]" : "bg-[#e5484d]"
+              evaluation.allFourChannelsReady ? "bg-good" : "bg-bad"
             }`}
             aria-hidden
           />
@@ -127,7 +127,7 @@ export function StudioBg3dAftermathReadabilityCard({
             loading="lazy"
             width={48}
             height={48}
-            className="size-12 shrink-0 rounded-md bg-[#141415] object-cover [mask-image:radial-gradient(closest-side,#000_84%,transparent)]"
+            className="size-12 shrink-0 rounded-md bg-card object-cover"
           />
           <div className="min-w-0 flex-1">
             <span className="inline-flex items-center gap-2 font-medium text-fg">
@@ -234,7 +234,7 @@ export function StudioBg3dAftermathReadabilityCard({
           >
             <span
               className={`size-2 rounded-full ${
-                step.passed ? "bg-[#4cc38a]" : "bg-[#e5484d]"
+                step.passed ? "bg-good" : "bg-bad"
               }`}
               aria-hidden
             />
@@ -267,7 +267,7 @@ export function StudioBg3dAftermathReadabilityCard({
       {showVttPreview ? (
         <pre
           data-testid="bg3d-blender-v26-vtt-preview"
-          className="max-h-40 overflow-y-auto rounded-lg border border-line bg-[#141415] p-3 font-mono text-xs tabular-nums text-fg-2"
+          className="max-h-40 overflow-y-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs tabular-nums text-fg"
         >
           {evaluation.vttContentString}
         </pre>

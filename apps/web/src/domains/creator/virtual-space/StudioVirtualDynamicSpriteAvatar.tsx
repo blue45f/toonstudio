@@ -171,7 +171,7 @@ export function StudioVirtualDynamicSpriteAvatar({
       {statusBubbleKo ? (
         <div
           data-testid={`dynamic-sprite-bubble-${personaId}`}
-          className="mb-1 max-w-44 truncate rounded-full border border-accent bg-panel/95 px-2.5 py-0.5 text-xs font-semibold text-fg shadow-xs backdrop-blur-xs"
+          className="mb-1 max-w-44 truncate rounded-full border border-accent bg-panel px-2.5 py-0.5 text-xs font-semibold text-fg shadow-xs"
         >
           {statusBubbleKo}
         </div>

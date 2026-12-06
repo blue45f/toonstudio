@@ -1,10 +1,10 @@
 /**
- * Wave 68 · 69 · 70 초격차 확장 서브시스템 동적 로더 (`wave68-70-extensions`).
+ * Wave 68 · 69 · 70 확장 서브시스템 동적 로더 (`wave68-70-extensions`).
  *
  * - 모든 Wave 68~70 커널을 동적 `import(...)`로만 호출해 `/studio` 초기 진입 번들(`check:studio-eager-graph`)에
  *   0 바이트 영향을 보장한다.
  * - `createFullStudioSupergapRuntimeHub()`로 Wave 54~67 기본 8종 + Wave 68~70 확장 3종(총 11개 라이브 엔진)을
- *   단일 `/studio` 초격차 런타임 허브에 통합한다.
+ *   단일 `/studio` 통합 런타임 허브에 통합한다.
  */
 
 import {
@@ -205,7 +205,7 @@ export function createWave68To70ExtensionSubsystems(): readonly SupergapExtensio
   ];
 }
 
-/** 기존 초격차 런타임 허브 인스턴스에 Wave 68·69·70 확장 서브시스템을 일괄 등록한다. */
+/** 기존 통합 런타임 허브 인스턴스에 Wave 68·69·70 확장 서브시스템을 일괄 등록한다. */
 export function registerWave68To70Extensions(hub: StudioSupergapRuntimeHub): StudioSupergapRuntimeHub {
   for (const ext of createWave68To70ExtensionSubsystems()) {
     hub.registerExtensionSubsystem(ext);

@@ -19,7 +19,7 @@ import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { Container } from "@/shared/components/section";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, getCurrentUiLocale, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 
 /** 한 번에 가져오는 리뷰 수 — 무제한 렌더 방지용 페이지 크기. */
@@ -36,7 +36,7 @@ interface FollowingPages {
 
 function ReviewFeedSkeleton() {
   return (
-    <div className="columns-1 gap-4 sm:columns-2 xl:columns-3 [&>*]:mb-4 [&>*]:break-inside-avoid" aria-hidden="true">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
       {Array.from({ length: SKELETON_CARD_COUNT }, (_, index) => (
         <div key={index} className="rounded-2xl border border-line bg-card/75 p-5">
           <span className="skeleton mb-3 block h-4 w-28 rounded-md" />
@@ -56,6 +56,7 @@ export function ReviewsPage() {
   const [searchParams] = useSearchParams();
   const location = useLocation();
   const t = useBilingual("domains.community.ReviewsPage");
+  const uiLocale = getCurrentUiLocale();
   const sort = parseReviewSort(searchParams.get("sort"));
   const rating = parseReviewRating(searchParams.get("rating"));
   const spoilerHidden = searchParams.get("spoiler") === "hide";
@@ -76,6 +77,7 @@ export function ReviewsPage() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [keyword, setKeyword] = useState("");
   const [copiedLink, setCopiedLink] = useState(false);
+  const [copyLinkFailed, setCopyLinkFailed] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const loadingMoreRef = useRef(false);
@@ -106,13 +108,16 @@ export function ReviewsPage() {
   const moreFailed = data !== null && moreFailedFor === data;
 
   const copyReviewsLink = async () => {
+    setCopyLinkFailed(false);
     try {
+      if (!navigator.clipboard?.writeText) throw new Error("clipboard-unavailable");
       await navigator.clipboard.writeText(`${window.location.origin}${location.pathname}${location.search}${location.hash}`);
       setCopiedLink(true);
       if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
       copyTimerRef.current = window.setTimeout(() => setCopiedLink(false), 2200);
     } catch {
       setCopiedLink(false);
+      setCopyLinkFailed(true);
     }
   };
 
@@ -223,11 +228,11 @@ export function ReviewsPage() {
             <div className="mb-4 flex min-h-11 flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
               {data ? (
                 <h2 className="text-sm font-normal text-fg-3" aria-live="polite">
-                  <span className="font-medium tabular-nums text-fg-2">{data.total.toLocaleString("ko-KR")}</span>
+                  <span className="font-medium tabular-nums text-fg-2">{data.total.toLocaleString(uiLocale)}</span>
                   <span className="ml-1">{t("개의 리뷰", "reviews")}</span>
                   {visibleFeed.length < data.total ? (
                     <span className="ml-1.5 tabular-nums">
-                      · {formatI18nTemplate(t("{v0}개 표시", "showing {v0}"), { v0: visibleFeed.length.toLocaleString("ko-KR") })}
+                      · {formatI18nTemplate(t("{v0}개 표시", "showing {v0}"), { v0: visibleFeed.length.toLocaleString(uiLocale) })}
                     </span>
                   ) : null}
                 </h2>
@@ -249,6 +254,11 @@ export function ReviewsPage() {
                   {copiedLink ? <Check size={14} aria-hidden="true" className="text-good" /> : <Link2 size={14} aria-hidden="true" />}
                   {copiedLink ? t("리뷰 링크 복사됨", "Reviews link copied") : t("리뷰 링크 복사", "Copy reviews link")}
                 </button>
+                {copyLinkFailed ? (
+                  <span role="status" className="text-xs text-fg-2">
+                    {t("복사하지 못했어요. 주소를 직접 복사해 주세요.", "Could not copy. Copy the URL manually.")}
+                  </span>
+                ) : null}
                 <button
                   type="button"
                   onClick={reload}
@@ -311,7 +321,7 @@ export function ReviewsPage() {
                 ) : (
                   <div
                     key={`${sort}-${rating}-${String(spoilerHidden)}`}
-                    className="ink-cascade columns-1 gap-4 sm:columns-2 lg:columns-2 xl:columns-3 [&>*]:mb-4 [&>*]:break-inside-avoid"
+                    className="ink-cascade grid grid-cols-1 items-start gap-4 md:grid-cols-2 lg:grid-cols-3"
                   >
                     {visibleFeed.map((review) => (
                       <ReviewCard key={review.id} review={review} title={review.title} showTitle />

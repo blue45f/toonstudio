@@ -56,14 +56,14 @@ function Bg3DRetainedLoadingOverlay({ onReturnTo2d }: { readonly onReturnTo2d?: 
       aria-live="polite"
       aria-busy="true"
       data-testid="studio-bg3d-startup-gate"
-      className="fixed inset-0 z-[75] grid place-items-center max-lg:overflow-x-hidden max-lg:overflow-y-auto max-lg:overscroll-contain lg:overflow-hidden bg-[oklch(0.08_0.01_70/0.96)] p-3 text-fg backdrop-blur-md sm:p-5"
+      className="fixed inset-0 z-[75] grid place-items-center max-lg:overflow-x-hidden max-lg:overflow-y-auto max-lg:overscroll-contain lg:overflow-hidden bg-canvas/95 p-3 text-fg sm:p-5"
     >
-      <div aria-hidden="true" className="absolute inset-4 grid grid-cols-[minmax(10rem,0.26fr)_minmax(0,1fr)_minmax(12rem,0.3fr)] gap-2 opacity-35 sm:inset-8 sm:gap-3">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-4 grid grid-cols-[minmax(10rem,0.26fr)_minmax(0,1fr)_minmax(12rem,0.3fr)] gap-2 opacity-35 sm:inset-8 sm:gap-3">
         <div className="rounded-2xl border border-line bg-panel/70 p-3"><div className="h-7 rounded-lg bg-raised" /><div className="mt-3 h-12 rounded-xl bg-card" /><div className="mt-2 h-12 rounded-xl bg-card" /><div className="mt-2 h-12 rounded-xl bg-card" /></div>
-        <div className="relative overflow-hidden rounded-2xl border border-line bg-gradient-to-b from-panel to-raised"><div className="absolute inset-x-0 bottom-0 h-2/3 bg-[linear-gradient(rgba(255,255,255,.06)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.06)_1px,transparent_1px)] bg-[size:42px_42px] [transform:perspective(480px)_rotateX(62deg)_scale(1.45)]" /></div>
+        <div className="relative overflow-hidden rounded-2xl border border-line bg-gradient-to-b from-panel to-raised"><div className="absolute inset-x-0 bottom-0 h-2/3 bg-[linear-gradient(color-mix(in_oklch,var(--color-line)_45%,transparent)_1px,transparent_1px),linear-gradient(90deg,color-mix(in_oklch,var(--color-line)_45%,transparent)_1px,transparent_1px)] bg-[size:42px_42px] [transform:perspective(480px)_rotateX(62deg)_scale(1.45)]" /></div>
         <div className="rounded-2xl border border-line bg-panel/70 p-3"><div className="h-8 rounded-lg bg-raised" /><div className="mt-3 h-24 rounded-xl bg-card" /><div className="mt-2 h-24 rounded-xl bg-card" /></div>
       </div>
-      <section className="relative w-[min(31rem,calc(100vw-1.5rem))] overflow-hidden rounded-3xl border border-accent/30 bg-panel/95 p-5 shadow-2xl backdrop-blur-xl sm:p-6">
+      <section className="relative w-[min(31rem,calc(100vw-1.5rem))] overflow-hidden rounded-3xl border border-accent/30 bg-panel p-5 shadow-xl sm:p-6">
         <span aria-hidden="true" className="absolute -right-16 -top-20 size-56 rounded-full border border-accent/20" />
         <div className="relative flex items-start gap-3">
           <span className="grid size-11 shrink-0 place-items-center rounded-2xl border border-accent/25 bg-accent-soft text-accent"><Boxes size={19} aria-hidden /></span>

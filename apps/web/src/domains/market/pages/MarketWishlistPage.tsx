@@ -10,7 +10,6 @@ import { useSearchParams } from "react-router-dom";
 import "../components/market-library-experience.css";
 
 import { MarketNavHeader } from "../components/MarketNavHeader";
-import { MarketSectionArtBanner } from "../components/MarketSectionArtBanner";
 
 import { MarketWishlistMoodboardPanel } from "../components/MarketWishlistMoodboardPanel";
 import { MarketWishlistResource } from "../components/MarketWishlistResource";
@@ -153,8 +152,6 @@ export function MarketWishlistPage() {
   return (
     <Container size="wide" className="market-library-page py-7 sm:py-10">
       <MarketNavHeader />
-
-      <MarketSectionArtBanner />
 
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-6">
         <div>

@@ -143,7 +143,7 @@ export function StudioPublishResultReceipt({
           <dd className="mt-0.5 break-all font-mono font-semibold text-fg">{workId}</dd>
         </div>
         <div>
-          <dt className="text-fg-3">저장 revision</dt>
+          <dt className="text-fg-3">저장 버전</dt>
           <dd className="numeral mt-0.5 font-semibold text-fg">{revision ?? r3c07StatusText("studio.panelStatus.r3c07.publishReceipt.checking", "확인 중")}</dd>
         </div>
         <div>
@@ -164,7 +164,7 @@ export function StudioPublishResultReceipt({
         ) : null}
         {details?.source?.revisionId ? (
           <div className="min-w-0 sm:col-span-2">
-            <dt className="text-fg-3">원본 revision</dt>
+            <dt className="text-fg-3">원본 버전</dt>
             <dd className="mt-0.5 break-all font-mono font-semibold text-fg">{details.source.revisionId}</dd>
           </div>
         ) : null}

@@ -57,7 +57,17 @@ export function StudioAssetVisualIntro({ locale }: { readonly locale: string }) 
           transition={{ duration: .5, ease: [0.16, 1, 0.3, 1] }}
         >
           <picture>
-            <img src="/brand/illustrated-20260928/character-blue.webp" alt={copy.heroAlt} loading="eager" decoding="async" />
+            <img
+              src="/brand/atelier-editorial/hero-sunlit-atelier.webp"
+              alt={copy.heroAlt}
+              width={1280}
+              height={715}
+              loading="eager"
+              decoding="async"
+              onError={(event) => {
+                event.currentTarget.style.display = "none";
+              }}
+            />
           </picture>
           <div className="studio-asset-visual-intro__chips">
             {copy.chips.map((label, index) => {
@@ -89,7 +99,17 @@ export function StudioAssetVisualIntro({ locale }: { readonly locale: string }) 
             transition={{ duration: .4, delay: index * .06, ease: [0.16, 1, 0.3, 1] }}
           >
             <Link href={href}>
-              <span className="studio-asset-visual-intro__scene-media" aria-hidden="true"><img src={image} alt="" loading="lazy" decoding="async" /></span>
+              <span className="studio-asset-visual-intro__scene-media" aria-hidden="true">
+                <img
+                  src={image}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  onError={(event) => {
+                    event.currentTarget.style.display = "none";
+                  }}
+                />
+              </span>
               <span className="studio-asset-visual-intro__scene-copy"><strong>{title}</strong><small>{body}</small></span>
               <ArrowRight size={16} aria-hidden="true" />
             </Link>

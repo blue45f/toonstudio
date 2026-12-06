@@ -279,7 +279,7 @@ export function StudioVirtualOfficePracticalWorkbenchSection({
               backgroundPosition: "center",
             }}
           >
-            <div className="absolute inset-0 bg-card/55 backdrop-blur-[1px]" />
+            <div className="absolute inset-0 bg-card/60" />
 
             {/* Clickable Episode Cut Desks on the 2.5D Floor */}
             {engineState.cutDesks.map((desk) => {

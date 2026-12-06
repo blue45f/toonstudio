@@ -39,13 +39,18 @@ export function SiteArtwork({ image, purpose, alt, view = "art", priority = fals
   const workflowCopy = purpose ? WORKFLOW_VISUAL_COPY[purpose] : null;
   const illustrated = theme === "starlight" && failedSource !== illustratedSource;
   const src = showWorkflow && workflowSource ? workflowSource : illustrated ? illustratedSource : `/brand/atelier-${image}-960.webp`;
+  const [imgWidth, imgHeight] = showWorkflow
+    ? [960, 600]
+    : illustrated
+      ? (study.artwork === "character-blue" || study.artwork === "character-pink" ? [960, 1200] : [677, 674])
+      : [1536, 1024];
   return (
     <div className="site-artwork" data-artwork={image} data-artwork-view={view}
       data-visual-purpose={showWorkflow ? purpose : undefined}
       data-artwork-collection={showWorkflow ? "workflow-20260928" : illustrated ? "illustrated-20260928" : "atelier"}>
       {src && !failedFallback ? (
         <img src={src} srcSet={showWorkflow && purpose ? workflowIllustrationSources(purpose) : illustrated ? undefined : artworkSources(image)} sizes={sizes}
-          width={1536} height={1024} alt={showWorkflow && workflowCopy && alt ? (korean ? workflowCopy.ko : workflowCopy.en) : illustrated && alt ? korean ? study.ko : study.en : alt}
+          width={imgWidth} height={imgHeight} alt={showWorkflow && workflowCopy && alt ? (korean ? workflowCopy.ko : workflowCopy.en) : illustrated && alt ? korean ? study.ko : study.en : alt}
           loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"} decoding="async"
           onError={() => {
             if (showWorkflow) setFailedWorkflow(workflowSource);

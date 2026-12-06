@@ -116,11 +116,11 @@ export const useTheme = create<ThemeState>((set, get) => {
     ...initialPreferences,
     ...resolveAppearance(initialPreferences),
     storageAvailable: true,
-    setTheme: (theme) => update({ preference: theme }),
+    setTheme: (theme) => update({ preference: theme, studioPreference: "inherit" }),
     toggle: () => {
-      // 빠른 밝기 전환은 페이퍼와 잉크 사이를 오간다.
+      // 빠른 밝기 전환은 페이퍼와 잉크 사이를 오가며 사이트·스튜디오 테마를 하나로 맞춰 이동 시 테마 튐을 막는다.
       const next = get().theme === "dark" ? "light" : BRAND_DARK_THEME;
-      update(activeScope === "studio" ? { studioPreference: next } : { preference: next });
+      update({ preference: next, studioPreference: "inherit" });
     },
     setPreference: (preference) => update({ preference }),
     setStudioPreference: (studioPreference) => update({ studioPreference }),

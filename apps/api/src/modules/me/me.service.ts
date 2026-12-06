@@ -228,6 +228,13 @@ export function normalizeMergePayload(payload: MergePayload): NormalizedMergePay
   return { ratings, reads, subscriptions, reviews, likedReviews, collections };
 }
 
+function requirePayloadObject<T extends object>(payload: unknown): T {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    throw new BadRequestException("요청 본문(JSON 객체)이 필요해요.");
+  }
+  return payload as T;
+}
+
 @Injectable()
 export class MeService {
   constructor(
@@ -239,7 +246,8 @@ export class MeService {
     return loadMe(uid);
   }
 
-  async updateProfile(uid: string, payload: ProfilePayload) {
+  async updateProfile(uid: string, rawPayload: ProfilePayload) {
+    const payload = requirePayloadObject<ProfilePayload>(rawPayload);
     const input: UpdateProfileInput = {};
     if (typeof payload.name === "string") input.name = payload.name;
     if (typeof payload.bio === "string") input.bio = payload.bio;
@@ -287,7 +295,8 @@ export class MeService {
     return result;
   }
 
-  async upsertReview(uid: string, payload: ReviewPayload) {
+  async upsertReview(uid: string, rawPayload: ReviewPayload) {
+    const payload = requirePayloadObject<ReviewPayload>(rawPayload);
     const titleId = toValidTitleId(payload.titleId);
     const rating = parseFiniteRating(payload.rating);
     const dbRating = toDb(rating);
@@ -311,13 +320,15 @@ export class MeService {
     return { ok: true };
   }
 
-  async deleteReview(uid: string, payload: ReviewPayload) {
+  async deleteReview(uid: string, rawPayload: ReviewPayload) {
+    const payload = requirePayloadObject<ReviewPayload>(rawPayload);
     const titleId = toValidTitleId(payload.titleId);
     await db.delete(reviews).where(and(eq(reviews.userId, uid), eq(reviews.titleId, titleId)));
     return { ok: true };
   }
 
-  async toggleReviewLike(uid: string, payload: ReviewLikePayload) {
+  async toggleReviewLike(uid: string, rawPayload: ReviewLikePayload) {
+    const payload = requirePayloadObject<ReviewLikePayload>(rawPayload);
     const reviewId = String(payload.reviewId ?? "").trim();
     if (!reviewId) throw new BadRequestException("reviewId 필요");
 
@@ -336,7 +347,8 @@ export class MeService {
     return { ok: true, liked: true };
   }
 
-  async upsertRating(uid: string, payload: RatingPayload) {
+  async upsertRating(uid: string, rawPayload: RatingPayload) {
+    const payload = requirePayloadObject<RatingPayload>(rawPayload);
     const titleId = toValidTitleId(payload.titleId);
     if (payload.value == null) {
       await db.delete(ratings).where(and(eq(ratings.userId, uid), eq(ratings.titleId, titleId)));
@@ -355,7 +367,8 @@ export class MeService {
     return { ok: true };
   }
 
-  async upsertRead(uid: string, payload: ReadPayload) {
+  async upsertRead(uid: string, rawPayload: ReadPayload) {
+    const payload = requirePayloadObject<ReadPayload>(rawPayload);
     const titleId = toValidTitleId(payload.titleId);
     const state = String(payload.state ?? "").trim();
     const validStates = ["want", "reading", "paused", "hiatus", "done", "dropped", ""];
@@ -373,7 +386,8 @@ export class MeService {
     return { ok: true };
   }
 
-  async toggleSubscription(uid: string, payload: SubscriptionPayload) {
+  async toggleSubscription(uid: string, rawPayload: SubscriptionPayload) {
+    const payload = requirePayloadObject<SubscriptionPayload>(rawPayload);
     const titleId = toValidTitleId(payload.titleId);
 
     const [existing] = await db

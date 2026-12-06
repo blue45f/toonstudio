@@ -31,11 +31,11 @@ describe("tags page progressive directory", () => {
     render(<MemoryRouter initialEntries={["/tags"]}><TagsPage /></MemoryRouter>);
     expect(screen.getByRole("navigation", { name: "작품 탐색 · 큐레이션" })).toBeDefined();
     const tagList = screen.getByRole("list", { name: "태그 목록" });
-    expect(within(tagList).getAllByRole("link")).toHaveLength(120);
-    expect(screen.getByRole("status").textContent).toContain("130개 태그 중 120개 표시");
-    fireEvent.click(screen.getByRole("button", { name: "다음 10개 태그 보기" }));
-    expect(within(tagList).getAllByRole("link")).toHaveLength(130);
-    expect(screen.getByRole("status").textContent).toContain("130개 태그 중 130개 표시");
+    expect(within(tagList).getAllByRole("link")).toHaveLength(24);
+    expect(screen.getByRole("status").textContent).toContain("130개 태그 중 24개 표시");
+    fireEvent.click(screen.getByRole("button", { name: "다음 48개 태그 보기" }));
+    expect(within(tagList).getAllByRole("link")).toHaveLength(72);
+    expect(screen.getByRole("status").textContent).toContain("130개 태그 중 72개 표시");
   });
 
   it("restores search and sort conditions from the URL", () => {

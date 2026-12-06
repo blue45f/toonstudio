@@ -5,12 +5,12 @@ import {
   CheckCircle2,
   CircleDot,
   ClipboardCheck,
+  Compass,
   Download,
   Factory,
   Layers3,
   Link2,
   ShieldCheck,
-  Sparkles,
   Users,
   Workflow,
   type LucideIcon,
@@ -83,7 +83,7 @@ const GUIDE_VIEWS: readonly {
   { id: "lifecycle", label: "작품 생애주기", summary: "권리 확인부터 시즌 종료까지", icon: Workflow },
   { id: "episode", label: "회차 제작", summary: "브리프부터 공개 후 회고까지", icon: Layers3 },
   { id: "rolling", label: "병렬 연재 운영", summary: "여러 회차·게이트·버퍼 관리", icon: CalendarClock },
-  { id: "onboarding", label: "내 제작 트랙", summary: "현재 상태에서 프로젝트 생성", icon: Sparkles },
+  { id: "onboarding", label: "내 제작 트랙", summary: "현재 상태에서 프로젝트 생성", icon: Compass },
 ] as const;
 
 function SectionHeading({
@@ -637,7 +637,7 @@ export function WebtoonProcessPage() {
         </div>
         <div className="mt-5 grid gap-3 md:grid-cols-2">
           {WEBTOON_PROCESS_REFERENCES.map((reference) => (
-            <a key={reference.href} href={reference.href} target="_blank" rel="noreferrer" className="min-h-11 rounded-2xl border border-line bg-canvas p-4 hover:border-accent/40 hover:bg-raised">
+            <a key={reference.href} href={reference.href} target="_blank" rel="noopener noreferrer" className="min-h-11 rounded-2xl border border-line bg-canvas p-4 hover:border-accent/40 hover:bg-raised">
               <strong className="text-sm">{reference.label}</strong>
               <p className="mt-2 text-xs leading-5 text-fg-2">{reference.description}</p>
             </a>

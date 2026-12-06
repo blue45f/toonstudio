@@ -47,6 +47,16 @@
   --des-guide-safe: oklch(0.46 0.15 232);
 }
 
+:root[data-design-theme="contrast"] .des-workbench {
+  --des-surface: var(--color-panel);
+  --des-card: var(--color-card);
+  --des-raised: var(--color-raised);
+  --des-fg: var(--color-fg);
+  --des-fg-2: var(--color-fg);
+  --des-line: var(--color-line-strong);
+  --des-accent: var(--color-accent);
+}
+
 .des-num {
   font-variant-numeric: tabular-nums;
 }

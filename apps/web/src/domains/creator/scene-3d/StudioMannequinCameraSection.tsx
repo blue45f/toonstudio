@@ -4,7 +4,7 @@
  * `StudioMannequinPoserPanel.tsx`에서 분리한 표시 섹션이다(r4frz 줄 수 기준선 <= 262줄 준수).
  */
 
-import { Camera, FlipHorizontal2, Hand, Loader2, Lock, RotateCcw, ScanFace, Unlock, Video } from "lucide-react";
+import { Camera, FlipHorizontal2, Hand, Loader2, Lock, RotateCcw, Unlock, Video } from "lucide-react";
 import type { ReactElement } from "react";
 
 import { frozenStatus2Text } from "../status-i18n/studio-frozen2-status-i18n";
@@ -44,8 +44,6 @@ export function StudioMannequinCameraSection({
   onToggleHandTracking,
   handTrackingLoading = false,
   handTrackingError = null,
-  facialTracking = true,
-  onToggleFacialTracking,
   quadView = false,
   onToggleQuadView,
   cameraFovDeg = STUDIO_MANNEQUIN_FOV_DEFAULT_DEG,
@@ -74,8 +72,6 @@ export function StudioMannequinCameraSection({
   onToggleHandTracking?: () => void;
   handTrackingLoading?: boolean;
   handTrackingError?: string | null;
-  facialTracking?: boolean;
-  onToggleFacialTracking?: () => void;
   quadView?: boolean;
   onToggleQuadView?: (next: boolean) => void;
   cameraFovDeg?: number;
@@ -160,7 +156,7 @@ export function StudioMannequinCameraSection({
               aria-pressed={handTracking}
               aria-busy={handTrackingLoading}
               title={frozenStatus2Text("studio.frozenStatus2.mannequin.handTrackingTitle", "웹캠에서 손을 인식해 손목 방향을 실시간으로 반영해요. 손 인식 엔진 준비에 실패해도 신체 동작 인식은 계속돼요.")}
-              className={buttonClass({ size: "sm", variant: handTracking ? "solid" : "quiet", className: "justify-center gap-1 text-xs pointer-coarse:min-h-11" })}
+              className={buttonClass({ size: "sm", variant: handTracking ? "solid" : "quiet", className: "col-span-2 justify-center gap-1 text-xs pointer-coarse:min-h-11" })}
             >
               {handTrackingLoading ? <Loader2 size={13} className="animate-spin" aria-hidden /> : <Hand size={13} aria-hidden />}
               {handTrackingLoading
@@ -168,15 +164,6 @@ export function StudioMannequinCameraSection({
                 : handTracking
                   ? "라이브 손 트래킹 ON"
                   : "라이브 손 트래킹"}
-            </button>
-            <button
-              type="button"
-              onClick={onToggleFacialTracking}
-              aria-pressed={facialTracking}
-              className={buttonClass({ size: "sm", variant: facialTracking ? "solid" : "quiet", className: "justify-center gap-1 text-xs pointer-coarse:min-h-11" })}
-            >
-              <ScanFace size={13} aria-hidden />
-              {facialTracking ? "표정 맵핑 ON" : "표정 맵핑"}
             </button>
           </div>
         )}

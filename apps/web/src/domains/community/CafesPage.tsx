@@ -375,16 +375,6 @@ export function CafesPage() {
                 {copiedLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
                 <span>{copiedLink ? t(COPY.linkCopied) : t(COPY.copyLink)}</span>
               </button>
-              <img
-                src="/brand/toonstudio-premium-icons/community.webp"
-                alt=""
-                width={36}
-                height={36}
-                loading="lazy"
-                decoding="async"
-                aria-hidden="true"
-                className="size-9 rounded-lg border border-line object-cover"
-              />
               <Link href="/community" className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11 gap-1.5 rounded-lg" })}>
                 <UsersRound size={15} aria-hidden="true" />
                 {t(COPY.linkUnified)}

@@ -16,7 +16,6 @@ import {
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { LoadingState } from "@/shared/components/LoadingState";
 import { Container } from "@/shared/components/section";
-import { SectionArt } from "@/shared/components/section-art";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -407,20 +406,17 @@ export function MessagesPage() {
   if (!authenticated) {
     return (
       <Container size="prose" className="py-16 sm:py-24">
-        <div className="overflow-hidden rounded-3xl border border-line bg-card shadow-sm">
-          <SectionArt image="community" className="h-28 w-full object-cover sm:h-36" />
-          <div className="p-8 text-center sm:p-12">
-            <Mail size={36} className="mx-auto text-accent" />
-            <h1 className="mt-4 text-2xl font-bold">로그인 후 메시지를 확인할 수 있어요.</h1>
-            <p className="mt-2 text-sm leading-relaxed text-fg-2">로그인하면 작품 피드백과 협업 제안을 안전하게 주고받을 수 있어요.</p>
-            <button
-              type="button"
-              onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "messages", mode: "login" })}
-              className={buttonClass({ size: "md", variant: "solid", className: "mt-6 min-h-11" })}
-            >
-              로그인하기
-            </button>
-          </div>
+        <div className="rounded-3xl border border-line bg-card p-8 text-center shadow-sm sm:p-12">
+          <Mail size={36} className="mx-auto text-accent" aria-hidden="true" />
+          <h1 className="mt-4 text-2xl font-bold [word-break:keep-all]">로그인 후 메시지를 확인할 수 있어요.</h1>
+          <p className="mt-2 text-sm leading-relaxed text-fg-2 [word-break:keep-all]">로그인하면 작품 피드백과 협업 제안을 안전하게 주고받을 수 있어요.</p>
+          <button
+            type="button"
+            onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "messages", mode: "login" })}
+            className={buttonClass({ size: "md", variant: "solid", className: "mt-6 min-h-11" })}
+          >
+            로그인하기
+          </button>
         </div>
       </Container>
     );
@@ -535,9 +531,9 @@ export function MessagesPage() {
               <ActionableEmptyState
                 icon={MessageSquareText}
                 art="notifications"
-                title="대화를 선택해 주세요."
+                title={bt("대화를 선택해 주세요.", "Select a conversation.")}
                 description={t("messages.status.page.noThreadSelectedDescription", "왼쪽 목록에서 대화를 고르면 여기서 이어서 이야기할 수 있어요. 메시지 요청은 수락하기 전까지 추가 메시지가 오지 않아요.")}
-                primary={{ href: "/messages/new", label: "새 메시지 쓰기" }}
+                primary={{ href: "/creators", label: bt("창작자 찾아 메시지 보내기", "Find a creator to message") }}
                 className="w-full max-w-lg"
               />
             </div>
@@ -546,7 +542,7 @@ export function MessagesPage() {
           ) : detailError && !detail ? (
             <div className="grid min-h-[620px] place-items-center p-8 text-center">
               <div>
-                <ShieldAlert size={34} className="mx-auto text-danger" />
+                <ShieldAlert size={34} className="mx-auto text-danger" aria-hidden="true" />
                 <p className="mt-3 text-sm text-danger">{detailError}</p>
                 <button type="button" onClick={() => void refreshDetail()} className={buttonClass({ size: "sm", variant: "outline", className: "mt-4 min-h-11" })}>{t("messages.status.page.retry", "다시 시도")}</button>
               </div>
@@ -570,7 +566,7 @@ export function MessagesPage() {
                   <p className="mt-1 text-xs text-fg-2">수락한 뒤에만 서로 추가 메시지를 보낼 수 있어요.</p>
                   <div className="mt-3 flex gap-2">
                     <button type="button" onClick={() => void acceptRequest()} disabled={Boolean(busy)} className={buttonClass({ size: "sm", variant: "solid", className: "min-h-11 gap-1.5" })}>
-                      <Check size={14} /> 수락
+                      <Check size={14} aria-hidden="true" /> 수락
                     </button>
                     <button type="button" onClick={() => void declineRequest()} disabled={Boolean(busy)} className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11" })}>거절</button>
                   </div>
@@ -579,7 +575,7 @@ export function MessagesPage() {
 
               {selectedThread.blocked && (
                 <div className="flex items-center gap-2 border-b border-danger/20 bg-danger-soft px-4 py-2 text-xs text-danger">
-                  <BellOff size={14} /> {t("messages.status.page.blockedBanner", "차단 관계에서는 새 메시지를 보낼 수 없어요.")}
+                  <BellOff size={14} aria-hidden="true" /> {t("messages.status.page.blockedBanner", "차단 관계에서는 새 메시지를 보낼 수 없어요.")}
                 </div>
               )}
 
@@ -587,7 +583,7 @@ export function MessagesPage() {
                 {detail.nextBefore ? (
                   <div className="flex justify-center pb-1">
                     <button type="button" onClick={() => void loadOlderMessages()} disabled={olderLoading} className={buttonClass({ size: "sm", variant: "quiet", className: "min-h-11 gap-1.5" })}>
-                      {olderLoading ? <LoaderCircle size={14} className="animate-spin" /> : <RefreshCw size={14} />}
+                      {olderLoading ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <RefreshCw size={14} aria-hidden="true" />}
                       이전 메시지 불러오기
                     </button>
                   </div>
@@ -611,6 +607,7 @@ export function MessagesPage() {
                     onChange={(event) => setText(event.target.value.slice(0, 2_000))}
                     disabled={!selectedThread.canReply || Boolean(busy)}
                     rows={2}
+                    aria-label={bt("메시지 입력", "Message input")}
                     placeholder={selectedThread.state === "pending" ? "요청이 수락되면 답장할 수 있어요." : selectedThread.blocked ? t("messages.status.page.blockedPlaceholder", "차단 관계에서는 메시지를 보낼 수 없어요.") : "메시지를 입력하세요."}
                     className="min-h-11 flex-1 resize-none bg-transparent px-2 py-2 text-sm outline-none placeholder:text-fg-3 disabled:cursor-not-allowed"
                   />
@@ -620,7 +617,7 @@ export function MessagesPage() {
                     className="grid size-11 shrink-0 place-items-center rounded-xl bg-accent text-on-accent transition hover:bg-accent-2 disabled:cursor-not-allowed disabled:opacity-40"
                     aria-label="메시지 보내기"
                   >
-                    {busy === "send" ? <LoaderCircle size={17} className="animate-spin" /> : <Send size={17} />}
+                    {busy === "send" ? <LoaderCircle size={17} className="animate-spin" aria-hidden="true" /> : <Send size={17} aria-hidden="true" />}
                   </button>
                 </div>
                 <div className="mt-1.5 flex justify-between px-1 text-xs text-fg-3">
@@ -637,7 +634,7 @@ export function MessagesPage() {
 
       {blockConfirmTarget && (
         <div
-          className="fixed inset-0 z-50 grid place-items-center bg-canvas/80 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 grid place-items-center bg-canvas/80 p-4"
           role="presentation"
           onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) setBlockConfirmTarget(null); }}
         >
@@ -650,7 +647,7 @@ export function MessagesPage() {
                 </h2>
               </div>
               <button type="button" disabled={busy === "block"} onClick={() => setBlockConfirmTarget(null)} className="grid size-11 shrink-0 place-items-center rounded-xl hover:bg-raised" aria-label={bt("차단 확인 창 닫기", "Close block confirmation")}>
-                <X size={17} />
+                <X size={17} aria-hidden="true" />
               </button>
             </div>
             <p className="mt-3 text-sm leading-relaxed text-fg-2 break-keep">
@@ -661,7 +658,7 @@ export function MessagesPage() {
                 {bt("취소", "Cancel")}
               </button>
               <button type="button" data-testid="messages-block-confirm" disabled={busy === "block"} onClick={() => void confirmBlockOtherUser()} className={buttonClass({ size: "sm", variant: "solid", className: "min-h-11 gap-1.5" })}>
-                {busy === "block" ? <LoaderCircle size={14} className="animate-spin" /> : <CircleSlash2 size={14} />}
+                {busy === "block" ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <CircleSlash2 size={14} aria-hidden="true" />}
                 {bt("차단하기", "Block user")}
               </button>
             </div>
@@ -670,11 +667,15 @@ export function MessagesPage() {
       )}
 
       {reportTarget && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-canvas/80 p-4 backdrop-blur-sm" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setReportTarget(null); }}>
+        <div
+          className="fixed inset-0 z-50 grid place-items-center bg-canvas/80 p-4"
+          role="presentation"
+          onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) setReportTarget(null); }}
+        >
           <form onSubmit={submitReport} className="w-full max-w-md rounded-2xl border border-line bg-card p-5 shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="message-report-title">
             <div className="flex items-center justify-between">
               <h2 id="message-report-title" className="text-lg font-bold">메시지 신고</h2>
-              <button type="button" onClick={() => setReportTarget(null)} className="grid size-11 place-items-center rounded-xl hover:bg-raised" aria-label="신고 창 닫기"><X size={17} /></button>
+              <button type="button" disabled={busy === "report"} onClick={() => setReportTarget(null)} className="grid size-11 place-items-center rounded-xl hover:bg-raised" aria-label="신고 창 닫기"><X size={17} aria-hidden="true" /></button>
             </div>
             <p className="mt-2 text-xs leading-relaxed text-fg-2">신고한 메시지와 주변 대화가 운영 검토용 증거로 안전하게 보관돼요.</p>
             <label className="mt-4 block text-sm font-medium">
@@ -688,9 +689,9 @@ export function MessagesPage() {
               <textarea value={reportDetails} onChange={(event) => setReportDetails(event.target.value.slice(0, 1_000))} rows={4} className="mt-2 w-full resize-none rounded-xl border border-line bg-bg px-3 py-2 text-sm outline-none focus:border-accent" />
             </label>
             <div className="mt-5 flex justify-end gap-2">
-              <button type="button" onClick={() => setReportTarget(null)} className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11" })}>취소</button>
+              <button type="button" disabled={busy === "report"} onClick={() => setReportTarget(null)} className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11" })}>취소</button>
               <button type="submit" disabled={busy === "report"} className={buttonClass({ size: "sm", variant: "solid", className: "min-h-11 gap-1.5" })}>
-                {busy === "report" ? <LoaderCircle size={14} className="animate-spin" /> : <Flag size={14} />} 신고 접수
+                {busy === "report" ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Flag size={14} aria-hidden="true" />} 신고 접수
               </button>
             </div>
           </form>

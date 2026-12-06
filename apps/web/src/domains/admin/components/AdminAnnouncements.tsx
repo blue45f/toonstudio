@@ -342,7 +342,7 @@ export function AdminAnnouncements({ userId }: AdminAnnouncementsProps) {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl border border-line bg-card/60 p-6 backdrop-blur-xl">
+      <section className="rounded-2xl border border-line bg-card p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="flex items-center gap-2 text-xl font-bold text-fg">
@@ -734,7 +734,7 @@ export function AdminAnnouncements({ userId }: AdminAnnouncementsProps) {
                             : current,
                         )
                       }
-                      className="h-10 rounded-xl border border-line bg-canvas px-3 text-sm text-fg [color-scheme:dark]"
+                      className="min-h-11 rounded-xl border border-line bg-canvas px-3 text-sm text-fg"
                     />
                   </label>
                   <label className="flex flex-col gap-1.5">
@@ -751,7 +751,7 @@ export function AdminAnnouncements({ userId }: AdminAnnouncementsProps) {
                             : current,
                         )
                       }
-                      className="h-10 rounded-xl border border-line bg-canvas px-3 text-sm text-fg [color-scheme:dark]"
+                      className="min-h-11 rounded-xl border border-line bg-canvas px-3 text-sm text-fg"
                     />
                   </label>
                 </div>

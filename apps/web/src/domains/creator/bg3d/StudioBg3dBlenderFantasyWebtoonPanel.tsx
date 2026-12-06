@@ -351,7 +351,7 @@ export function StudioBg3dBlenderFantasyWebtoonPanel({
     <div
       data-testid="bg3d-blender-fantasy-webtoon-panel"
       data-darkroom-proofing={darkroomProofingEnabled ? "true" : "false"}
-      className={`flex flex-col gap-3 p-3 text-xs text-fg ${darkroomProofingEnabled ? "rounded-2xl bg-[#141415] text-[#f2f2f3]" : ""}`}
+      className={`flex flex-col gap-3 p-3 text-xs text-fg ${darkroomProofingEnabled ? "rounded-2xl bg-scrim text-on-scrim" : ""}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel px-3 py-2.5">
         <div className="inline-flex items-center gap-2 text-sm font-semibold text-fg">

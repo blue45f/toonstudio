@@ -76,7 +76,7 @@ export function StudioBg3dEpisodeMacroScenarioBar({
           data-testid="bg3d-blender-v30-genre-count-badge"
           className="inline-flex min-h-7 items-center gap-2 rounded-md bg-raised px-2 py-0.5 font-mono text-xs font-medium tabular-nums text-fg"
         >
-          <span className="size-2 rounded-full bg-[#4cc38a]" aria-hidden />
+          <span className="size-2 rounded-full bg-good" aria-hidden />
           공통 기준선 {evaluation.totalSupportedGenres}대 장르 호환 · 실행{" "}
           {evaluation.executedRunCount}회
         </span>
@@ -90,7 +90,7 @@ export function StudioBg3dEpisodeMacroScenarioBar({
             loading="lazy"
             width={44}
             height={44}
-            className="size-11 shrink-0 rounded-md bg-[#141415] object-cover [mask-image:radial-gradient(closest-side,#000_84%,transparent)]"
+            className="size-11 shrink-0 rounded-md bg-card object-cover"
           />
           <div className="min-w-0 flex-1">
             <span className="block truncate font-medium text-fg">

@@ -148,7 +148,7 @@ export function evaluateAdvisoryPanelReview(params: {
               stance: "for",
               stanceLabelKo: "찬성",
               rationaleKo: mask(
-                `단발성 원고 소모에 그치지 않고 [${lens.labelKo}] 관점을 시리즈 자산으로 축적하면 6개월 뒤 독보적인 에디토리얼 해자가 만들어져요.`,
+                `단발성 원고 소모에 그치지 않고 [${lens.labelKo}] 관점을 시리즈 자산으로 축적하면 6개월 뒤 분명한 편집 색깔과 강점이 만들어져요.`,
               ),
             };
 

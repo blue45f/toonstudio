@@ -22,6 +22,7 @@ describe("맥락 메뉴의 수평 1클릭 리본과 현재 위치 표시", () =>
     const nav = screen.getByRole("navigation", { name: "작품 탐색 · 큐레이션" });
     const primaryList = nav.querySelector(".site-contextual-subnav__list--primary");
     expect(primaryList).not.toBeNull();
+    expect(Array.from(primaryList?.children ?? []).every((el) => el.tagName === "LI")).toBe(true);
     expect(primaryList?.querySelector('a[href="/calendar"]')).not.toBeNull();
     expect(nav.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
     expect(nav.querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/recommend");
@@ -65,11 +66,13 @@ describe("맥락 메뉴의 수평 1클릭 리본과 현재 위치 표시", () =>
     expect(current[0]?.getAttribute("href")).toBe(href);
   });
 
-  it("모바일 폭에서 가로 스크롤 링크 트랙과 더보기 트리거를 분리된 행으로 배치해 겹침을 원천 차단한다", () => {
+  it("모바일 폭에서 가로 스크롤 링크 트랙과 더보기 트리거를 분리된 행으로 배치해 겹침을 원천 차단하고 허브 위치 라벨을 유지한다", () => {
     const css = readFileSync(resolve(__dirname, "./site-contextual-subnav.css"), "utf8");
     expect(css).toContain("min-width: 0;");
     expect(css).toContain("flex-shrink: 0;");
     expect(css).toContain("white-space: nowrap;");
+    expect(css).toContain('.site-contextual-subnav__link[aria-current="page"]::before');
+    expect(css).not.toMatch(/@media \(max-width: 639px\)[\s\S]*\.site-contextual-subnav__hub-chip\s*\{\s*display:\s*none/u);
     expect(css).toMatch(/@media \(max-width: 767px\)[\s\S]*\.site-contextual-subnav__ribbon\s*\{[\s\S]*flex-direction:\s*column/u);
     expect(css).toMatch(/@media \(max-width: 767px\)[\s\S]*\.site-contextual-subnav__more\s*\{[\s\S]*width:\s*100%/u);
   });

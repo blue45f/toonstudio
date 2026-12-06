@@ -335,10 +335,11 @@ function StudioDrawingClarityDesktopBar({
         <button type="button" data-studio-workflow-stage="story" data-spectrum-domain="character" data-studio-allow-press-feedback="true" className="studio-drawing-workflow-step" aria-pressed={clarity.panel === "pages"} onClick={(event) => {
           const trigger = event.currentTarget;
           runStageViewTransition(() => clarity.open("pages", trigger));
-        }}>
+        }} data-tooltip={bt("1 콘티 · 페이지 구성", "1 Story & pages")} data-tooltip-description={bt("컷 순서와 페이지 구성을 정리해요.", "Organize cuts and episode page flow.")}>
           <span>{bt("1 콘티", "1 Story")}</span>
         </button>
-        <button type="button" data-studio-workflow-stage="bg3d" data-spectrum-domain="3d" data-studio-allow-press-feedback="true" className="studio-drawing-workflow-step" aria-pressed={Boolean(s.bg3dOpen)} onClick={() => runStageViewTransition(() => s.studioLeftToolRailHandlers?.toggleBg3dEditor?.())}>
+        <button type="button" data-studio-workflow-stage="bg3d" data-spectrum-domain="3d" data-studio-allow-press-feedback="true" className="studio-drawing-workflow-step" aria-pressed={Boolean(s.bg3dOpen)} onClick={() => runStageViewTransition(() => s.studioLeftToolRailHandlers?.toggleBg3dEditor?.())}
+          data-tooltip={bt("2 3D/배경 스테이지", "2 3D & backgrounds")} data-tooltip-description={bt("3D 배경과 구도를 잡아 컷에 넣어요.", "Compose 3D scenes and insert into the cut.")}>
           <span>{bt("2 3D/배경", "2 3D")}</span>
         </button>
         <button type="button" data-studio-workflow-stage="draw" data-spectrum-domain="draw" data-studio-allow-press-feedback="true" className="studio-drawing-workflow-step" disabled={drawingBlocked} aria-pressed={s.tool === "draw"} onClick={() => runStageViewTransition(() => s.activatePrimaryCanvasTool?.("draw", "pen"))}
@@ -347,13 +348,14 @@ function StudioDrawingClarityDesktopBar({
           data-tooltip={bt("작화·채색", "Draw")} data-tooltip-description={drawingBlocked ? undefined : bt("작화·채색 도구로 바꿔요.", "Switches to drawing and coloring tools.")}>
           <span>{bt("3 작화/채색", "3 Draw")}</span>
         </button>
-        <button type="button" data-studio-workflow-stage="lettering" data-spectrum-domain="market" data-studio-allow-press-feedback="true" className="studio-drawing-workflow-step" aria-pressed={s.menu === "bubble"} onClick={() => runStageViewTransition(() => { preloadStudioBubbleToolPopoverBody(); s.setMenu("bubble"); })}>
+        <button type="button" data-studio-workflow-stage="lettering" data-spectrum-domain="market" data-studio-allow-press-feedback="true" className="studio-drawing-workflow-step" aria-pressed={s.menu === "bubble"} onClick={() => runStageViewTransition(() => { preloadStudioBubbleToolPopoverBody(); s.setMenu("bubble"); })}
+          data-tooltip={bt("4 식자 · 말풍선", "4 Bubbles & lettering")} data-tooltip-description={bt("말풍선과 대사·효과음을 넣어요.", "Add speech bubbles, dialogue, and SFX.")}>
           <span>{bt("4 식자", "4 Text")}</span>
         </button>
         <button type="button" data-studio-workflow-stage="export" data-spectrum-domain="collab" data-studio-allow-press-feedback="true" className="studio-drawing-workflow-step" aria-pressed={Boolean(s.exportMenuOpen)} onClick={(event) => {
           const trigger = event.currentTarget;
           runStageViewTransition(() => { onExportTrigger(trigger); s.setExportMenuOpen(true); });
-        }}>
+        }} data-tooltip={bt("5 검수/출고", "5 Review & export")} data-tooltip-description={bt("규격 검수, 이미지 저장, 회차 게시를 열어요.", "Run preflight checks, export files, or publish.")}>
           <span>{bt("5 검수/출고", "5 Export")}</span>
         </button>
         <StudioWorkflowStageCompassPopover
@@ -381,12 +383,18 @@ function StudioDrawingClarityDesktopBar({
         />
       </div> : null}
       <div className="studio-drawing-header-utility-cluster" role="group" data-studio-header-zone="utilities" aria-label={bt("빠른 검색과 미리보기", "Quick search and preview")}>
-        {working ? <button type="button" data-studio-clarity-omnibox="true" data-studio-clarity-find-tools="true" className="studio-drawing-omnibox"
-          aria-label={bt("도구나 기능 찾기", "Find a tool or feature")} aria-keyshortcuts="Control+K Meta+K" aria-haspopup="dialog"
-          data-tooltip={bt("도구나 기능 찾기", "Find a tool or feature")} data-tooltip-shortcut="⌘K" data-tooltip-description={bt("이름이나 하고 싶은 일로 찾아 바로 실행해요.", "Search by name or task and run it.")}
-          onClick={(event) => openSearch(event.currentTarget)}>
-          <StudioToolArtwork tool="search" /><span className="studio-drawing-omnibox-placeholder">{bt("도구나 기능 찾기", "Find a tool or feature")}</span><kbd aria-hidden="true">⌘K</kbd>
-        </button> : null}
+        {working ? (() => {
+          const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/iu.test(navigator.platform || navigator.userAgent);
+          const quickKey = isMac ? "⌘K" : "Ctrl+K";
+          return (
+            <button type="button" data-studio-clarity-omnibox="true" data-studio-clarity-find-tools="true" className="studio-drawing-omnibox"
+              aria-label={bt("도구나 기능 찾기", "Find a tool or feature")} aria-keyshortcuts="Control+K Meta+K F1" aria-haspopup="dialog"
+              data-tooltip={bt("도구나 기능 찾기", "Find a tool or feature")} data-tooltip-shortcut={`${quickKey} · F1`} data-tooltip-description={bt("이름이나 하고 싶은 일로 찾아 바로 실행해요.", "Search by name or task and run it.")}
+              onClick={(event) => openSearch(event.currentTarget)}>
+              <StudioToolArtwork tool="search" /><span className="studio-drawing-omnibox-placeholder">{bt("도구나 기능 찾기", "Find a tool or feature")}</span><kbd aria-hidden="true">{quickKey}</kbd>
+            </button>
+          );
+        })() : null}
         {extras ? <button
           type="button"
           data-studio-clarity-preview-btn="true"
