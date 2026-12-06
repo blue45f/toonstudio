@@ -4,7 +4,7 @@ import { Check, Copy, Download, Send } from "lucide-react";
 import { useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
-import { downloadCreateGalleryViewCsv } from "./create-gallery-csv";
+import { downloadCreateGalleryViewCsv } from "./publishing/create-gallery-csv";
 import { GalleryToolbar } from "./publishing/GalleryControls";
 import { GalleryTabPanel } from "./publishing/GalleryTabPanels";
 import { parseGalleryView, patchSearchParams } from "./publishing/gallery-query";

@@ -77,7 +77,7 @@ afterEach(() => {
 
 describe("TitleReaderPage CSV & URL comfort override", () => {
   it("UTF-8 BOM과 수식 인젝션 방어를 적용해 회차 목록 CSV를 생성하고 URL 보기 설정을 파싱한다", () => {
-    expect(escapeTitleReaderCsvCell("=SUM(1,2)")).toBe("'=SUM(1,2)");
+    expect(escapeTitleReaderCsvCell("=SUM(1,2)")).toBe('"\'=SUM(1,2)"');
     expect(parseReaderComfortSearch("?theme=sepia&width=wide")).toEqual({
       theme: "sepia",
       width: "wide",

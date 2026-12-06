@@ -3,9 +3,9 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { CreateGalleryPage } from "./CreateGalleryPage";
+import { CreateGalleryPage } from "../CreateGalleryPage";
 import { buildCreateGalleryViewCsv, escapeCreateGalleryCsvCell } from "./create-gallery-csv";
-import { parseGalleryView } from "./publishing/gallery-query";
+import { parseGalleryView } from "./gallery-query";
 
 vi.mock("@/platform/creator-client", () => ({
   listWorks: vi.fn().mockResolvedValue([]),
