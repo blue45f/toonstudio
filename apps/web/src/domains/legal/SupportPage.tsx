@@ -7,9 +7,11 @@ import {
   ChevronDown,
   Clipboard,
   Copyright,
+  Download,
   HardDriveDownload,
   KeyRound,
   LifeBuoy,
+  Link2,
   MessageCircleQuestion,
   PackageCheck,
   Search,
@@ -17,18 +19,25 @@ import {
   Wrench,
 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import "./support-center.css";
 
 import { SiteShowMoreButton } from "./public/site-rail";
 import { useMobileShowMore } from "./public/site-show-more";
 import { CustomerSupportChat } from "./CustomerSupportChat";
+import {
+  buildSupportPathsCsv,
+  downloadSupportPathsCsv,
+  parseSupportQueryParam,
+} from "./support-page-csv";
 
 import Link from "@/shared/navigation/router-link";
 import { SectionArt } from "@/shared/components/section-art";
 import { Container } from "@/shared/components/container";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { MotionEmptyState } from "@/shared/motion-assets/motion-assets-empty";
+import { useI18n } from "@/shared/lib/i18n";
 import {
   translateBilingualValueForActiveLocale,
   useBilingualI18nRevision,
@@ -136,7 +145,6 @@ const SUPPORT_PATHS = [
   },
 ] as const;
 
-/** 휴대폰에서 처음 보여 주는 해결 경로 수 — 나머지는 "더 보기"로 펼친다(넓은 화면은 모두 보임). */
 const MOBILE_PATH_LIMIT = 3;
 const COPIED_RESET_MS = 2_500;
 
@@ -161,10 +169,24 @@ function supportDiagnostic(): string {
 
 export function SupportPage() {
   useBilingualI18nRevision();
+  const lang = useI18n((state) => state.lang);
+  const locale: "ko" | "en" = lang === "en" ? "en" : "ko";
   useDocumentTitle(bi("이용 문의 · 문제 해결과 지원 경로", "Support · troubleshooting and help paths"));
 
-  const [query, setQuery] = useState("");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [query, setQuery] = useState(() => parseSupportQueryParam(searchParams.get("q")));
   const [copied, setCopied] = useState(false);
+  const [copiedShareLink, setCopiedShareLink] = useState(false);
+
+  const updateQuery = (nextValue: string) => {
+    const cleaned = nextValue.slice(0, 120);
+    setQuery(cleaned);
+    const next = new URLSearchParams(searchParams);
+    if (cleaned.trim()) next.set("q", cleaned.trim());
+    else next.delete("q");
+    setSearchParams(next, { replace: true });
+  };
+
   const matches = useMemo(() => {
     const terms = normalized(query).split(" ").filter(Boolean);
     if (!terms.length) return SUPPORT_PATHS;
@@ -176,6 +198,7 @@ export function SupportPage() {
     });
   }, [query]);
   const mobilePaths = useMobileShowMore(matches.length, MOBILE_PATH_LIMIT, query);
+
   const copyDiagnostic = async () => {
     try {
       await navigator.clipboard.writeText(supportDiagnostic());
@@ -184,6 +207,38 @@ export function SupportPage() {
     } catch {
       setCopied(false);
     }
+  };
+
+  const copySupportShareLink = async () => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams();
+    if (query.trim()) params.set("q", query.trim());
+    const qs = params.toString();
+    const shareUrl = `${window.location.origin}${window.location.pathname}${qs ? `?${qs}` : ""}`;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        setCopiedShareLink(true);
+      }
+    } catch {
+      setCopiedShareLink(false);
+    }
+  };
+
+  const exportPathsCsv = () => {
+    const rows = matches.map((item) => {
+      const c = locale === "en" ? item.en : item.ko;
+      return {
+        id: item.id,
+        title: c.title,
+        description: c.description,
+        links: c.links.map(([, href]) => href).join(" | "),
+      };
+    });
+    downloadSupportPathsCsv(
+      `toonstudio-support-paths-${locale}.csv`,
+      buildSupportPathsCsv(rows, locale),
+    );
   };
 
   return (
@@ -217,9 +272,31 @@ export function SupportPage() {
         <label className="support-center__search">
           <span className="sr-only">{bi("지원 항목 검색", "Search support topics")}</span>
           <Search size={19} aria-hidden="true" />
-          <input type="search" value={query} onChange={(event) => setQuery(event.target.value.slice(0, 120))} placeholder={bi("예: 저장 복구, 로그인, 브러시, 소재 설치", "e.g. save recovery, login, brush, asset install")} />
+          <input type="search" value={query} onChange={(event) => updateQuery(event.target.value)} placeholder={bi("예: 저장 복구, 로그인, 브러시, 소재 설치", "e.g. save recovery, login, brush, asset install")} />
         </label>
-        <p className="support-center__result-count" role="status">{bi(`${matches.length}개의 해결 경로`, `${matches.length} resolution paths`)}</p>
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+          <p className="support-center__result-count" role="status">{bi(`${matches.length}개의 해결 경로`, `${matches.length} resolution paths`)}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="support-copy-link"
+              onClick={() => void copySupportShareLink()}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 hover:border-accent hover:text-fg"
+            >
+              {copiedShareLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
+              {copiedShareLink ? bi("주소 복사됨", "Link copied") : bi("해결 경로 주소 복사", "Copy topic link")}
+            </button>
+            <button
+              type="button"
+              data-testid="support-export-csv"
+              onClick={exportPathsCsv}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 hover:border-accent hover:text-fg"
+            >
+              <Download size={14} aria-hidden="true" />
+              {bi("해결 경로 CSV", "Export paths CSV")}
+            </button>
+          </div>
+        </div>
         {matches.length ? (
           <>
             <div className="support-center__path-grid">
@@ -250,7 +327,7 @@ export function SupportPage() {
             action={
               <button
                 type="button"
-                onClick={() => setQuery("")}
+                onClick={() => updateQuery("")}
                 className="inline-flex min-h-11 items-center rounded-xl border border-line px-4 py-2 text-sm font-semibold text-fg transition-colors hover:bg-raised"
               >
                 {bi("검색 초기화", "Reset search")}
@@ -269,7 +346,7 @@ export function SupportPage() {
             <summary>{bi("복사될 내용 미리 보기", "Preview what will be copied")}<ChevronDown size={16} aria-hidden="true" /></summary>
             <pre aria-label={bi("복사될 진단 정보", "Diagnostic info to be copied")}>{supportDiagnostic()}</pre>
           </details>
-          <button type="button" onClick={() => { void copyDiagnostic(); }}>
+          <button type="button" className="min-h-11" onClick={() => { void copyDiagnostic(); }}>
             {copied ? <Check size={17} aria-hidden="true" /> : <Clipboard size={17} aria-hidden="true" />}
             {copied ? bi("복사했어요", "Copied") : bi("진단 정보 복사", "Copy diagnostic info")}
           </button>

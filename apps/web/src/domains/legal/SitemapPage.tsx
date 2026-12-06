@@ -1,6 +1,13 @@
-import { ArrowLeft, ArrowRight, ChevronRight, Search } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronRight, Download, Link2, Search } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Navigate, useLocation, useParams } from "react-router-dom";
+import { Navigate, useLocation, useParams, useSearchParams } from "react-router-dom";
+
+import {
+  buildSitemapHubCsv,
+  downloadSitemapHubCsv,
+  parseSitemapHubGroupParam,
+  parseSitemapHubQueryParam,
+} from "./sitemap-hub-csv";
 
 import {
   SITE_NAVIGATION_GROUPS,
@@ -20,6 +27,8 @@ import "./sitemap-menu.css";
 const DIRECTORY_QUERY_KEYS = new Set([
   "menu", "product", "purpose", "maturity", "access", "device", "tier", "saved",
 ]);
+
+const VALID_HUB_GROUP_IDS = SITE_NAVIGATION_GROUPS.map((g) => g.id);
 
 const CHOSEONG_TABLE = [
   "ㄱ", "ㄲ", "ㄴ", "ㄷ", "ㄸ", "ㄹ", "ㅁ", "ㅂ", "ㅃ", "ㅅ",
@@ -151,12 +160,9 @@ const ROUTE_SYNONYMS: Readonly<Record<string, string>> = {
   "/market": "소재 마켓 브러시 스크린톤 상업용 무료 no-ai",
   "/my": "내 공간 서재 정산 알림 최근 작업",
   "/settings": "환경설정 테마 단축키 백업 언어",
-  // 세부 비교 문서(…-benchmarks)·인프라 구성도는 '제작 기술' 한 줄로 모으고, 각 문서는
-  // 그 화면과 전체 기능 목록(/sitemap/all)에서 닿는다. 검색어는 여기에 남겨 찾을 수 있게 한다.
   "/about/technology": "기술 문서 인프라 서버 분산 무료 클라우드플레어 infrastructure 벤치마크 비교 성능 브러시 필터 benchmark compare 3d 벤치마크 포즈 배경 비교 3d-benchmarks ai 벤치마크 생성 인공지능 비교 ai-benchmarks 협업 리뷰 벤치마크 비교 collab-benchmarks 소재 마켓 벤치마크 비교 market-benchmarks 가상 오피스 벤치마크 메타버스 비교 virtual-office-benchmarks 스토리 세계관 바이블 콘티 ㅅㅌㄹ 벤치마크 story-benchmarks 식자 말풍선 효과음 sfx 현지화 번역 ㅅㅈ lettering-benchmarks 출판 슬라이싱 저작권 프리플라이트 bom c2pa ㅊㅍ publish-benchmarks 성능 오프라인 멀티기기 로컬 gpu wasm64 webgpu ollama runtime-benchmarks 수익화 정산 수수료 멤버십 팬덤 ip 딜룸 monetization-benchmarks 자동화 오토파일럿 원클릭 매크로 배치 ㅈㄷㅎ automation-benchmarks",
 };
 
-/** 저장해 둔 검색·필터 주소는 전체 디렉터리에서 같은 조건으로 연다. */
 function useLegacyDirectoryTarget(): string | null {
   const { search, hash } = useLocation();
   const hasFilter = [...new URLSearchParams(search).keys()].some((key) => DIRECTORY_QUERY_KEYS.has(key));
@@ -176,9 +182,39 @@ function MenuDestination({ item }: { readonly item: SiteNavigationItem }) {
 export function SitemapPage() {
   const bt = useBilingual("SitemapPage");
   const locale = useI18n((state) => state.lang);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [activeGroupId, setActiveGroupId] = useState<string>("all");
+  const langKey: "ko" | "en" = locale === "en" ? "en" : "ko";
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchQuery, setSearchQuery] = useState(() => parseSitemapHubQueryParam(searchParams.get("q")));
+  const [activeGroupId, setActiveGroupId] = useState<string>(() =>
+    parseSitemapHubGroupParam(searchParams.get("group"), VALID_HUB_GROUP_IDS),
+  );
+  const [copiedLink, setCopiedLink] = useState(false);
   const legacyTarget = useLegacyDirectoryTarget();
+
+  const syncHubUrl = (nextQuery: string, nextGroup: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (nextQuery.trim()) next.set("q", nextQuery.trim());
+    else next.delete("q");
+    if (nextGroup && nextGroup !== "all") next.set("group", nextGroup);
+    else next.delete("group");
+    setSearchParams(next, { replace: true });
+  };
+
+  const updateSearchQuery = (nextValue: string) => {
+    setSearchQuery(nextValue);
+    syncHubUrl(nextValue, activeGroupId);
+  };
+
+  const updateActiveGroup = (nextGroup: string) => {
+    setActiveGroupId(nextGroup);
+    syncHubUrl(searchQuery, nextGroup);
+  };
+
+  const resetHubFilters = () => {
+    setSearchQuery("");
+    setActiveGroupId("all");
+    syncHubUrl("", "all");
+  };
 
   const normalizedQuery = searchQuery.trim().toLowerCase().replace(/\s+/gu, "");
   const filteredGroups = useMemo(() => {
@@ -215,6 +251,38 @@ export function SitemapPage() {
       .filter((entry) => entry.cards.length > 0);
   }, [activeGroupId, locale, normalizedQuery]);
 
+  const handleCopyHubLink = async () => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams();
+    if (searchQuery.trim()) params.set("q", searchQuery.trim());
+    if (activeGroupId !== "all") params.set("group", activeGroupId);
+    const qs = params.toString();
+    const shareUrl = `${window.location.origin}${window.location.pathname}${qs ? `?${qs}` : ""}`;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        setCopiedLink(true);
+      }
+    } catch {
+      setCopiedLink(false);
+    }
+  };
+
+  const handleExportHubCsv = () => {
+    const rows = filteredGroups.flatMap(({ group, cards }) =>
+      cards.map((card) => ({
+        groupTitle: siteNavigationText(group.label, locale),
+        title: card.title,
+        description: card.desc,
+        href: card.href,
+      })),
+    );
+    downloadSitemapHubCsv(
+      `toonstudio-sitemap-hub-${langKey}.csv`,
+      buildSitemapHubCsv(rows, langKey),
+    );
+  };
+
   if (legacyTarget) return <Navigate to={legacyTarget} replace />;
 
   return <div className="sitemap-menu-page" data-sitemap-view="hub">
@@ -234,11 +302,10 @@ export function SitemapPage() {
         <input
           type="search"
           value={searchQuery}
-          onChange={(event) => setSearchQuery(event.target.value)}
+          onChange={(event) => updateSearchQuery(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === "Escape") {
-              setSearchQuery("");
-              setActiveGroupId("all");
+              resetHubFilters();
             }
           }}
           data-testid="sitemap-inline-search"
@@ -250,10 +317,31 @@ export function SitemapPage() {
         />
       </label>
 
-      <OpenSearchButton className="sitemap-menu-search" aria-label={bt("메뉴 이름으로 검색", "Search by menu name")}>
+      <OpenSearchButton className="sitemap-menu-search min-h-11" aria-label={bt("메뉴 이름으로 검색", "Search by menu name")}>
         <Search size={18} aria-hidden="true" />
         <span>{bt("메뉴 이름으로 검색", "Search by menu name")}</span>
       </OpenSearchButton>
+    </div>
+
+    <div className="mt-2.5 flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        data-testid="sitemap-hub-copy-link"
+        onClick={() => void handleCopyHubLink()}
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
+      >
+        {copiedLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
+        {copiedLink ? bt("주소 복사됨", "Link copied") : bt("메뉴 필터 주소 복사", "Copy menu link")}
+      </button>
+      <button
+        type="button"
+        data-testid="sitemap-hub-export-csv"
+        onClick={handleExportHubCsv}
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
+      >
+        <Download size={14} aria-hidden="true" />
+        {bt("목적별 메뉴 CSV", "Export menu CSV")}
+      </button>
     </div>
 
     <div
@@ -264,8 +352,8 @@ export function SitemapPage() {
       <button
         type="button"
         aria-pressed={activeGroupId === "all"}
-        onClick={() => setActiveGroupId("all")}
-        className={activeGroupId === "all" ? "sitemap-v4-chip is-active" : "sitemap-v4-chip"}
+        onClick={() => updateActiveGroup("all")}
+        className={activeGroupId === "all" ? "sitemap-v4-chip is-active min-h-11" : "sitemap-v4-chip min-h-11"}
       >
         {bt("전체", "All")}
       </button>
@@ -274,8 +362,8 @@ export function SitemapPage() {
           key={group.id}
           type="button"
           aria-pressed={activeGroupId === group.id}
-          onClick={() => setActiveGroupId(group.id)}
-          className={activeGroupId === group.id ? "sitemap-v4-chip is-active" : "sitemap-v4-chip"}
+          onClick={() => updateActiveGroup(group.id)}
+          className={activeGroupId === group.id ? "sitemap-v4-chip is-active min-h-11" : "sitemap-v4-chip min-h-11"}
         >
           {siteNavigationText(group.label, locale)}
         </button>
@@ -323,15 +411,12 @@ export function SitemapPage() {
           <span className="flex flex-wrap gap-2">
             <button
               type="button"
-              className="sitemap-v4-chip"
-              onClick={() => {
-                setSearchQuery("");
-                setActiveGroupId("all");
-              }}
+              className="sitemap-v4-chip min-h-11"
+              onClick={resetHubFilters}
             >
               {bt("필터 초기화", "Reset filter")}
             </button>
-            <Link href="/sitemap/all" className="sitemap-v4-chip">{bt("전체 기능 목록", "Full feature list")}</Link>
+            <Link href="/sitemap/all" className="sitemap-v4-chip min-h-11">{bt("전체 기능 목록", "Full feature list")}</Link>
           </span>
         </div>
       )}
