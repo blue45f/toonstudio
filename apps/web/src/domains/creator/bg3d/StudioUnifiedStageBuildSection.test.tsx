@@ -2,7 +2,10 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { StudioUnifiedStageBuildSection } from "./StudioUnifiedStageBuildSection";
+import {
+  StudioUnifiedStageBuildSection,
+  type StudioUnifiedStageBuildSectionProps,
+} from "./StudioUnifiedStageBuildSection";
 import { evaluateStudioStageMcpPackBudget } from "./studio-stage-mcp-asset-packs";
 
 afterEach(() => {
@@ -27,7 +30,7 @@ describe("StudioUnifiedStageBuildSection (Tripo × Meshy MCP Stage Integration)"
 
   it("counts catalog entries only after the stage confirms placement", async () => {
     const onNotice = vi.fn();
-    const onSpawnProp = vi.fn(async () => true);
+    const onSpawnProp = vi.fn<StudioUnifiedStageBuildSectionProps["onSpawnProp"]>(async () => true);
     const onOpenFilePicker = vi.fn();
 
     render(
@@ -77,7 +80,7 @@ describe("StudioUnifiedStageBuildSection (Tripo × Meshy MCP Stage Integration)"
 
   it("renders humanoid socket badges, spawns deduplicated genre starter bundles, and resets budget cleanly", async () => {
     const onNotice = vi.fn();
-    const onSpawnProp = vi.fn(async () => true);
+    const onSpawnProp = vi.fn<StudioUnifiedStageBuildSectionProps["onSpawnProp"]>(async () => true);
 
     render(
       <StudioUnifiedStageBuildSection
