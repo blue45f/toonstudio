@@ -2,6 +2,7 @@ import { Box, Download, FileVideo, History, ImageIcon, Link2, LoaderCircle, Play
 import { useEffect, useId, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
+import { useUserAi } from "@/shared/ai/user-ai-store";
 import { Container } from "@/shared/components/section";
 import { SiteArtSurfaceSpotlight } from "@/shared/components/site-experience/SiteArtSurfaceSpotlight";
 import { copyText } from "@/shared/lib/copy-text";
@@ -12,6 +13,8 @@ import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { AiStudioPageHeader } from "../ai/AiStudioSurfaceNav";
 import { formatStudio3dByteLimit, resolveStudio3dUploadLimitPolicy } from "../import-safety/studio-3d-upload-limit-policy";
 import { localSpatialImage } from "../spatial-reader/spatial-book";
+import { hasConfiguredUserApiKey } from "./cloud-credit-media-adapter";
+import { CloudCreditPriorityPanel } from "./CloudCreditPriorityPanel";
 import { exportGeneratedClips } from "./generated-video-export";
 import {
   ASPECT_OPTIONS,
@@ -78,6 +81,8 @@ export function StudioGenerativePage() {
   useDocumentTitle(bt("생성 실험실 · ToonStudio", "Generative lab · ToonStudio"));
   const formId = useId();
   const [searchParams, setSearchParams] = useSearchParams();
+  const { configuration: userAiConfiguration } = useUserAi();
+  const hasUserApiKey = hasConfiguredUserApiKey(userAiConfiguration.connections);
   const inference = useMediaInference();
   const [kind, setKind] = useState<InferenceKind>(() => parseGenerativeKindParam(searchParams.get("mode")));
   const mode = generativeMode(kind);
@@ -233,6 +238,17 @@ export function StudioGenerativePage() {
         </div>
 
         <GenerativeModePicker selected={kind} readinessOf={readinessOf} disabled={inference.busy || active} onSelect={chooseMode} />
+
+        <CloudCreditPriorityPanel
+          kind={kind}
+          prompt={prompt}
+          negative={negative}
+          aspect={aspect}
+          frames={frames}
+          strength={strength}
+          hasUserApiKey={hasUserApiKey}
+          managedRuntimeReady={readiness.state === "ready"}
+        />
 
         <MediaServerStatusCard probe={inference.probe} mode={mode} readiness={readiness} onRetry={inference.retryStatus} />
 

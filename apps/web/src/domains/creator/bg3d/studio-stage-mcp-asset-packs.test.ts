@@ -5,6 +5,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
+  evaluateStudioStageMcpPackBudget,
   resolveGenreStarterBundleSpawnPlan,
   STUDIO_STAGE_CROSS_MCP_QUICK_CARDS,
   STUDIO_STAGE_GENRE_STARTER_BUNDLES,
@@ -24,9 +25,9 @@ function resolveRepoRoot(): string {
 describe("studio-stage-mcp-asset-packs", () => {
   const repoRoot = resolveRepoRoot();
 
-  it("verifies all 6 Tripo H3.1/P2.0 stage sets and 6 Meshy AI MCP webtoon props exist on disk with exact SHA-256 and 100/100 GLBForge scores", () => {
+  it("verifies all 6 Tripo H3.1/P2.0 stage sets and 11 Meshy AI MCP webtoon props exist on disk with exact SHA-256 and 100/100 GLBForge scores", () => {
     expect(STUDIO_STAGE_TRIPO_SET_PACK).toHaveLength(6);
-    expect(STUDIO_STAGE_MESHY_PROP_PACK).toHaveLength(6);
+    expect(STUDIO_STAGE_MESHY_PROP_PACK).toHaveLength(11);
 
     for (const entry of [...STUDIO_STAGE_TRIPO_SET_PACK, ...STUDIO_STAGE_MESHY_PROP_PACK]) {
       expect(entry.kind).toBe("stage-prop");
@@ -45,14 +46,18 @@ describe("studio-stage-mcp-asset-packs", () => {
     }
   });
 
-  it("attaches humanoid/surface socket bindings to all 6 Meshy props and deduplicates genre starter bundles", () => {
+  it("attaches humanoid/surface/floor socket bindings to all 11 Meshy props and deduplicates genre starter bundles", () => {
+    const taskIds = new Set<string>();
     for (const prop of STUDIO_STAGE_MESHY_PROP_PACK) {
+      expect(prop.meshyTaskId).toMatch(/^[0-9a-f-]{36}$/);
+      taskIds.add(prop.meshyTaskId!);
       expect(prop.socketBinding).toBeDefined();
       expect(prop.socketBinding?.labelKo.length).toBeGreaterThan(2);
       expect(prop.socketBinding?.localOffsetMeters).toHaveLength(3);
     }
+    expect(taskIds.size).toBe(STUDIO_STAGE_MESHY_PROP_PACK.length);
 
-    expect(STUDIO_STAGE_GENRE_STARTER_BUNDLES).toHaveLength(4);
+    expect(STUDIO_STAGE_GENRE_STARTER_BUNDLES).toHaveLength(6);
     const fullPlan = resolveGenreStarterBundleSpawnPlan("rofan-knight-oath", []);
     expect(fullPlan.map((item) => item.id)).toEqual([
       "tripo-stage-rofan-courtyard",
@@ -67,6 +72,62 @@ describe("studio-stage-mcp-asset-packs", () => {
       "meshy-prop-fantasy-longsword",
       "meshy-prop-heater-shield",
     ]);
+
+    const cafePlan = resolveGenreStarterBundleSpawnPlan("modern-cafe-creator", []);
+    expect(cafePlan.map((item) => item.id)).toEqual([
+      "tripo-stage-street-cafe",
+      "meshy-prop-cafe-espresso-machine",
+      "meshy-prop-open-laptop",
+    ]);
+
+    const noirPlan = resolveGenreStarterBundleSpawnPlan("noir-detective-nightshift", [
+      "tripo-stage-detective-office",
+    ]);
+    expect(noirPlan.map((item) => item.id)).toEqual([
+      "meshy-prop-atelier-desk-lamp",
+      "meshy-prop-open-laptop",
+      "meshy-prop-adventurer-goggles",
+    ]);
+
+    const interiorPropsBudget = evaluateStudioStageMcpPackBudget([
+      "meshy-prop-atelier-desk-lamp",
+      "meshy-prop-cafe-espresso-machine",
+    ]);
+    expect(interiorPropsBudget.selectedCount).toBe(2);
+    expect(interiorPropsBudget.totalTriangles).toBe(26_000);
+    expect(interiorPropsBudget.grade).toBe("optimal");
+
+    const academyPlan = resolveGenreStarterBundleSpawnPlan("academy-magical-afterschool", []);
+    expect(academyPlan.map((item) => item.id)).toEqual([
+      "tripo-stage-classroom-kit",
+      "meshy-prop-korean-school-desk",
+      "meshy-prop-star-wand",
+      "meshy-prop-cat-ear-headband",
+    ]);
+
+    const urbanPlan = resolveGenreStarterBundleSpawnPlan("urban-night-commute", []);
+    expect(urbanPlan.map((item) => item.id)).toEqual([
+      "tripo-stage-convenience-store",
+      "meshy-prop-street-vending-machine",
+    ]);
+
+    const arcanePlan = resolveGenreStarterBundleSpawnPlan("rofan-arcane-archive", [
+      "tripo-stage-rofan-courtyard",
+    ]);
+    expect(arcanePlan.map((item) => item.id)).toEqual([
+      "meshy-prop-fantasy-grimoire",
+      "meshy-prop-atelier-desk-lamp",
+    ]);
+
+    const genrePropsBudget = evaluateStudioStageMcpPackBudget([
+      "meshy-prop-korean-school-desk",
+      "meshy-prop-fantasy-grimoire",
+      "meshy-prop-street-vending-machine",
+    ]);
+    expect(genrePropsBudget.selectedCount).toBe(3);
+    expect(genrePropsBudget.totalTriangles).toBe(36_000);
+    expect(genrePropsBudget.grade).toBe("optimal");
+
     expect(resolveGenreStarterBundleSpawnPlan("unknown-bundle", [])).toEqual([]);
   });
 

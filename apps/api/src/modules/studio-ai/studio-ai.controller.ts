@@ -28,6 +28,18 @@ import { StudioAiImageService } from "./studio-ai-image.service";
 import { StudioAiMessagesDto } from "./studio-ai-messages.dto";
 import { StudioAiChatDto } from "./studio-ai.dto";
 import { StudioAiService } from "./studio-ai.service";
+import {
+  StudioCreditCascadePlanDto,
+  StudioCreditCascadeRouter,
+  validateCreditCascadePlanInput,
+} from "./studio-credit-cascade-router";
+import {
+  StudioCreditBurnRatePlanDto,
+  StudioCrossModelOptimizer,
+  StudioCrossModelPipelinePlanDto,
+  validateCreditBurnRatePlanInput,
+  validateCrossModelPipelinePlanInput,
+} from "./studio-cross-model-optimizer";
 
 import type { Request, Response } from "express";
 
@@ -67,16 +79,90 @@ async function withClientAbort<T>(
 
 @Controller("studio-ai")
 export class StudioAiController {
+  private readonly fallbackCreditCascadeRouter = new StudioCreditCascadeRouter();
+  private fallbackCrossModelOptimizer: StudioCrossModelOptimizer | null = null;
+
   constructor(
     @Inject(StudioAiService) private readonly studioAiService: StudioAiService,
     @Inject(StudioAiImageService) private readonly studioAiImageService: StudioAiImageService,
     @Optional() @Inject(STUDIO_AI_COST_LEDGER) private readonly costLedger?: InMemoryStudioAiCostLedger,
+    @Optional()
+    @Inject(StudioCreditCascadeRouter)
+    private readonly creditCascadeRouter?: StudioCreditCascadeRouter,
+    @Optional()
+    @Inject(StudioCrossModelOptimizer)
+    private readonly crossModelOptimizer?: StudioCrossModelOptimizer,
   ) {}
+
+  private resolveCreditCascadeRouter(): StudioCreditCascadeRouter {
+    return this.creditCascadeRouter ?? this.fallbackCreditCascadeRouter;
+  }
+
+  private resolveCrossModelOptimizer(): StudioCrossModelOptimizer {
+    if (this.crossModelOptimizer) return this.crossModelOptimizer;
+    if (!this.fallbackCrossModelOptimizer) {
+      this.fallbackCrossModelOptimizer = new StudioCrossModelOptimizer(
+        this.resolveCreditCascadeRouter(),
+      );
+    }
+    return this.fallbackCrossModelOptimizer;
+  }
 
   @Get("status")
   @Header("Cache-Control", "no-store, max-age=0")
   status() {
     return { ...this.studioAiService.status(), images: this.studioAiImageService.status() };
+  }
+
+  /**
+   * 3단계 AI 크레딧 소진 워터폴(Tier 1 BYOK → Tier 2 무료·크레딧 상한 클라우드 풀 → Tier 3 클라이언트 로컬 GPU) 실시간 상태 조회.
+   * 비밀 키·토큰을 절대 노출하지 않으며 무료 티어 데이터 약관과 ₩0 초과 과금 차단을 함께 알린다.
+   */
+  @Get("credit-cascade/status")
+  @Header("Cache-Control", "no-store, max-age=0")
+  creditCascadeStatus(@Query("allowTrainingProviders") allowTrainingProviders?: string) {
+    const normalizedOptIn = allowTrainingProviders?.trim().toLowerCase();
+    const explicitOptIn =
+      normalizedOptIn === "true" ? true : normalizedOptIn === "false" ? false : undefined;
+    return this.resolveCreditCascadeRouter().getCreditCascadeStatus({
+      ...(explicitOptIn !== undefined ? { allowTrainingProviders: explicitOptIn } : {}),
+    });
+  }
+
+  /**
+   * 작업 유형·개인 키 공급자 목록(식별자만, 비밀 키 금지)·선호 순서·소진 풀·로컬 GPU 사양으로
+   * 결정론적 3단계 실행 워터폴과 다음 폴백을 계산한다(외부 AI 호출·과금 없음).
+   */
+  @Post("credit-cascade/plan")
+  @HttpCode(HttpStatus.OK)
+  @Header("Cache-Control", "no-store, max-age=0")
+  planCreditCascade(@Body() body: StudioCreditCascadePlanDto) {
+    const validated = validateCreditCascadePlanInput(body);
+    return this.resolveCreditCascadeRouter().planCreditCascadeRoute(validated);
+  }
+
+  /**
+   * 3단계 교차 모델 웹툰 연출 파이프라인(Anthropic 연출+프롬프트 캐싱 → OpenAI 구조·배치 교차 검증 → Gemini 시선·말풍선 시각 검수)을
+   * 실시간 캐스케이드 가용성과 Tier 3 로컬 GPU 안전 핸드오프까지 포함해 결정론적으로 계획한다(외부 유료 호출 없음).
+   */
+  @Post("credit-cascade/cross-pipeline-plan")
+  @HttpCode(HttpStatus.OK)
+  @Header("Cache-Control", "no-store, max-age=0")
+  planCrossModelDirectingPipeline(@Body() body: StudioCrossModelPipelinePlanDto) {
+    const validated = validateCrossModelPipelinePlanInput(body);
+    return this.resolveCrossModelOptimizer().planCrossModelDirectingPipeline(validated);
+  }
+
+  /**
+   * 만료 정책(일일 무료 → 월말 소멸 → 12개월 이월 → 선불 보존)과 90% 안전 차단선,
+   * Batch API(50% 할인) + 프롬프트 캐싱 배수를 반영한 크레딧 소진 우선순위와 비동기 배치 작업을 계산한다.
+   */
+  @Post("credit-cascade/burn-rate-plan")
+  @HttpCode(HttpStatus.OK)
+  @Header("Cache-Control", "no-store, max-age=0")
+  planCreditBurnRate(@Body() body: StudioCreditBurnRatePlanDto) {
+    const validated = validateCreditBurnRatePlanInput(body);
+    return this.resolveCrossModelOptimizer().computeCreditBurnRatePlan(validated);
   }
 
   /** 어드민 전용 AI 추정 원가 원장 집계 조회 (`GET /api/studio-ai/admin/cost-ledger`). */

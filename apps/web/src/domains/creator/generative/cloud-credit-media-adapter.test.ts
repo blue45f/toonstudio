@@ -1,0 +1,242 @@
+import { describe, expect, it, vi } from "vitest";
+
+import {
+  buildGenerativeHandoffJson,
+  downloadGenerativeHandoffJson,
+  GENERATIVE_TIER_ORDER,
+  hasConfiguredUserApiKey,
+  LOCAL_GPU_VRAM_GUIDE,
+  planGenerativeMediaRoute,
+} from "./cloud-credit-media-adapter";
+
+describe("cloud-credit-media-adapter", () => {
+  it("enforces strict cascade order user-key -> cloud-free-credit -> local-gpu with paidOverageBlocked=true", () => {
+    expect(GENERATIVE_TIER_ORDER).toEqual(["user-key", "cloud-free-credit", "local-gpu"]);
+
+    const tier1Plan = planGenerativeMediaRoute({
+      kind: "image-to-video",
+      prompt: "주인공이 바람에 머리카락을 날리며 미소 지어요.",
+      negative: "배경 왜곡",
+      aspect: "landscape",
+      frames: 81,
+      strength: 0.45,
+      hasUserApiKey: true,
+      exhaustedTiers: [],
+      managedRuntimeReady: true,
+    });
+
+    expect(tier1Plan.activeTier).toBe("user-key");
+    expect(tier1Plan.paidOverageBlocked).toBe(true);
+    expect(tier1Plan.zeroOverageGuard.maxOverageUsd).toBe(0);
+    expect(tier1Plan.unblockedWithoutLocalGpu).toBe(true);
+    expect(tier1Plan.tiers.map((item) => item.status)).toEqual(["active", "standby", "standby"]);
+    expect(tier1Plan.tiers[0].providers).toEqual(["Google Veo API", "OpenAI Sora"]);
+
+    const tier2Plan = planGenerativeMediaRoute({
+      kind: "image-to-video",
+      prompt: "주인공이 바람에 머리카락을 날리며 미소 지어요.",
+      negative: "",
+      aspect: "portrait",
+      frames: 49,
+      strength: 0.45,
+      hasUserApiKey: true,
+      exhaustedTiers: ["user-key"],
+      managedRuntimeReady: true,
+    });
+
+    expect(tier2Plan.activeTier).toBe("cloud-free-credit");
+    expect(tier2Plan.paidOverageBlocked).toBe(true);
+    expect(tier2Plan.tiers.map((item) => item.status)).toEqual(["exhausted", "active", "standby"]);
+
+    const tier3ReadyPlan = planGenerativeMediaRoute({
+      kind: "image-to-video",
+      prompt: "주인공이 바람에 머리카락을 날리며 미소 지어요.",
+      negative: "",
+      aspect: "square",
+      frames: 121,
+      strength: 0.45,
+      hasUserApiKey: true,
+      exhaustedTiers: ["user-key", "cloud-free-credit"],
+      managedRuntimeReady: true,
+    });
+
+    expect(tier3ReadyPlan.activeTier).toBe("local-gpu");
+    expect(tier3ReadyPlan.localGpuReady).toBe(true);
+    expect(tier3ReadyPlan.unblockedWithoutLocalGpu).toBe(false);
+    expect(tier3ReadyPlan.paidOverageBlocked).toBe(true);
+    expect(tier3ReadyPlan.tiers.map((item) => item.status)).toEqual(["exhausted", "exhausted", "active"]);
+  });
+
+  it("unblocks creators without personal keys or local GPU by prioritizing Tier 2 free credit pools", () => {
+    const videoPlan = planGenerativeMediaRoute({
+      kind: "image-to-video",
+      prompt: "   ",
+      negative: "깜빡임 과다",
+      aspect: "portrait",
+      frames: 81,
+      strength: 0.45,
+      hasUserApiKey: false,
+      exhaustedTiers: [],
+      managedRuntimeReady: false,
+    });
+
+    expect(videoPlan.activeTier).toBe("cloud-free-credit");
+    expect(videoPlan.unblockedWithoutLocalGpu).toBe(true);
+    expect(videoPlan.localGpuReady).toBe(false);
+    expect(videoPlan.tiers[0].status).toBe("unconfigured");
+    expect(videoPlan.tiers[1].status).toBe("active");
+    expect(videoPlan.tiers[2].status).toBe("setup-required");
+    expect(videoPlan.payload.targetId).toBe("google-flow-veo");
+    expect(videoPlan.payload.externalUrl).toBe("https://flow.google.com");
+    expect(videoPlan.payload.copyablePrompt).toContain("Google Flow");
+    expect(videoPlan.payload.copyablePrompt).toContain("Veo 3.1");
+    expect(videoPlan.payload.copyablePrompt).toContain("9:16");
+    expect(videoPlan.payload.copyablePrompt).toContain("Avoid: 깜빡임 과다");
+    expect(videoPlan.normalizedParams.prompt.length).toBeGreaterThan(0);
+  });
+
+  it("builds mode-specific BYOK, free pool, and payload packs for render-to-2d and image-to-3d", () => {
+    const render2d = planGenerativeMediaRoute({
+      kind: "render-to-2d",
+      prompt: "깔끔한 웹툰 선화",
+      negative: "과도한 광택",
+      aspect: "landscape",
+      frames: 81,
+      strength: 0.95,
+      hasUserApiKey: false,
+      exhaustedTiers: [],
+      managedRuntimeReady: false,
+    });
+
+    expect(render2d.tiers[0].providers).toEqual(["Google Gemini Image", "Imagen", "OpenAI gpt-image-1"]);
+    expect(render2d.tiers[1].providers.join(" ")).toContain("FLUX.1-schnell");
+    expect(render2d.tiers[1].providers.join(" ")).toContain("FLUX.2-klein-4b");
+    expect(render2d.tiers[1].quotaSummary.ko).toContain("10,000 Neurons");
+    expect(render2d.payload.targetId).toBe("cloudflare-flux-gemini-imagen");
+    expect(render2d.payload.copyablePrompt).toContain("FLUX.2-klein");
+    expect(render2d.payload.copyablePrompt).toContain("0.80");
+    expect(render2d.normalizedParams.strength).toBe(0.8);
+    expect(render2d.recommendedVramGb).toBe(8);
+
+    const mesh3d = planGenerativeMediaRoute({
+      kind: "image-to-3d",
+      prompt: "정면 캐릭터 실루엣 유지",
+      negative: "비대칭 누락",
+      aspect: "square",
+      frames: 81,
+      strength: 0.1,
+      hasUserApiKey: false,
+      exhaustedTiers: [],
+      managedRuntimeReady: false,
+    });
+
+    expect(mesh3d.tiers[0].providers).toEqual(["Meshy BYOK", "Tripo BYOK"]);
+    expect(mesh3d.tiers[1].providers.join(" ")).toContain("Meshy");
+    expect(mesh3d.tiers[1].providers.join(" ")).toContain("절차적 3D");
+    expect(mesh3d.tiers[2].providers.join(" ")).toContain("Hunyuan3D");
+    expect(mesh3d.payload.targetId).toBe("meshy-credit-3d");
+    expect(mesh3d.payload.copyablePrompt).toContain("Meshy");
+    expect(mesh3d.payload.copyablePrompt).toContain("Y=0");
+    expect(mesh3d.normalizedParams.strength).toBe(0.15);
+    expect(mesh3d.recommendedVramGb).toBe(12);
+  });
+
+  it("keeps paidOverageBlocked true even when all tiers are exhausted and exposes 8/12/24GB VRAM table", () => {
+    const exhaustedAll = planGenerativeMediaRoute({
+      kind: "image-to-3d",
+      prompt: "캐릭터 메시",
+      negative: "",
+      aspect: "square",
+      frames: 81,
+      strength: 0.45,
+      hasUserApiKey: true,
+      exhaustedTiers: ["user-key", "cloud-free-credit", "local-gpu"],
+      managedRuntimeReady: true,
+    });
+
+    expect(exhaustedAll.allTiersExhausted).toBe(true);
+    expect(exhaustedAll.localGpuReady).toBe(false);
+    expect(exhaustedAll.paidOverageBlocked).toBe(true);
+    expect(exhaustedAll.tiers.map((tier) => tier.status)).toEqual(["exhausted", "exhausted", "exhausted"]);
+
+    expect(LOCAL_GPU_VRAM_GUIDE.map((entry) => entry.vramGb)).toEqual([8, 12, 24]);
+    expect(LOCAL_GPU_VRAM_GUIDE.flatMap((entry) => entry.engines).join(" ")).toContain("SDXL");
+    expect(LOCAL_GPU_VRAM_GUIDE.flatMap((entry) => entry.engines).join(" ")).toContain("Wan 2.1");
+    expect(LOCAL_GPU_VRAM_GUIDE.flatMap((entry) => entry.engines).join(" ")).toContain("Hunyuan3D");
+  });
+
+  it("serializes and downloads JSON handoff packs and detects configured user API keys cleanly", () => {
+    const plan = planGenerativeMediaRoute({
+      kind: "image-to-video",
+      prompt: "컷 연출 테스트",
+      negative: "",
+      aspect: "landscape",
+      frames: 81,
+      strength: 0.45,
+      hasUserApiKey: false,
+      exhaustedTiers: [],
+      managedRuntimeReady: false,
+    });
+
+    const parsed = JSON.parse(buildGenerativeHandoffJson(plan)) as Record<string, unknown>;
+    expect(parsed.schema).toBe("toonstudio.generative-cloud-handoff/1");
+    expect(parsed.paidOverageBlocked).toBe(true);
+    expect(parsed.maxOverageUsd).toBe(0);
+    expect(parsed.activeTier).toBe("cloud-free-credit");
+    expect(parsed.cascadeOrder).toEqual(["user-key", "cloud-free-credit", "local-gpu"]);
+    expect(Array.isArray(parsed.localGpuVramGuide)).toBe(true);
+
+    expect(hasConfiguredUserApiKey([])).toBe(false);
+    expect(hasConfiguredUserApiKey([{ enabled: false, apiKey: "sk-ignored" }])).toBe(false);
+    expect(hasConfiguredUserApiKey([{ enabled: true, apiKey: "   " }])).toBe(false);
+    expect(hasConfiguredUserApiKey([{ apiKey: "default-enabled-key" }])).toBe(true);
+    expect(hasConfiguredUserApiKey([{ enabled: true, apiKey: "key-present" }])).toBe(true);
+    expect(
+      hasConfiguredUserApiKey([
+        { enabled: true, apiKey: "", apiKeys: [{ enabled: true, apiKey: "profile-key" }] },
+      ]),
+    ).toBe(true);
+  });
+
+  it("triggers a JSON file download when running in a DOM environment", () => {
+    const createObjectUrlSpy = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:handoff-json");
+    const revokeObjectUrlSpy = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    const fakeAnchor = {
+      href: "",
+      download: "",
+      rel: "",
+      click: vi.fn(),
+    };
+    const originalDoc = globalThis.document;
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: { createElement: vi.fn(() => fakeAnchor) },
+    });
+
+    try {
+      const plan = planGenerativeMediaRoute({
+        kind: "render-to-2d",
+        prompt: "웹툰 셀 채색",
+        negative: "",
+        aspect: "landscape",
+        frames: 81,
+        strength: 0.45,
+        hasUserApiKey: false,
+        managedRuntimeReady: false,
+      });
+
+      const filename = downloadGenerativeHandoffJson(plan);
+      expect(filename).toBe("toonstudio-cloud-handoff-render-to-2d.json");
+      expect(createObjectUrlSpy).toHaveBeenCalledOnce();
+      expect(fakeAnchor.download).toBe("toonstudio-cloud-handoff-render-to-2d.json");
+      expect(fakeAnchor.click).toHaveBeenCalledOnce();
+    } finally {
+      Object.defineProperty(globalThis, "document", {
+        configurable: true,
+        value: originalDoc,
+      });
+      createObjectUrlSpy.mockRestore();
+      revokeObjectUrlSpy.mockRestore();
+    }
+  });
+});

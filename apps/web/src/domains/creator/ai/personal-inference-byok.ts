@@ -6,51 +6,105 @@ import {
   type UserByokProviderId,
 } from "../ai-simple-setup";
 
+import type { CreditCascadeServiceId, UserByokCascadeBinding } from "./credit-cascade-policy";
+
+export type CloudByokProviderId = Exclude<UserByokProviderId, "ollama">;
+
 export interface CloudByokProviderEndpointSpec {
-  readonly id: Exclude<UserByokProviderId, "ollama">;
+  readonly id: CloudByokProviderId;
   readonly label: string;
+  readonly shortLabelKo: string;
+  readonly priorityRank: 1 | 2 | 3 | 4;
+  readonly cascadeServiceId: Extract<
+    CreditCascadeServiceId,
+    "google-gemini" | "anthropic-claude" | "openai-gpt" | "openrouter-free"
+  >;
   readonly baseUrl: string;
   readonly chatCompletionsPath: string;
   readonly costPolicy: UserAiConnection["costPolicy"];
   readonly defaultModel: string;
+  readonly billingSafetyNoteKo: string;
 }
 
+export const CLOUD_BYOK_TIER_ORDER: readonly CloudByokProviderId[] = Object.freeze([
+  "gemini",
+  "anthropic",
+  "openai",
+  "openrouter",
+]);
+
 export const CLOUD_BYOK_ENDPOINT_SPECS: Readonly<
-  Record<Exclude<UserByokProviderId, "ollama">, CloudByokProviderEndpointSpec>
+  Record<CloudByokProviderId, CloudByokProviderEndpointSpec>
 > = Object.freeze({
-  gemini: {
+  gemini: Object.freeze({
     id: "gemini",
     label: "Google Gemini",
+    shortLabelKo: "Google Gemini",
+    priorityRank: 1,
+    cascadeServiceId: "google-gemini",
     baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
     chatCompletionsPath: "/chat/completions",
     costPolicy: "provider-free-tier",
     defaultModel: "gemini-2.5-pro",
-  },
-  openrouter: {
+    billingSafetyNoteKo: "AI Studio 무료 티어·개인 키 우선 호출",
+  }),
+  openrouter: Object.freeze({
     id: "openrouter",
     label: "OpenRouter",
+    shortLabelKo: "OpenRouter",
+    priorityRank: 4,
+    cascadeServiceId: "openrouter-free",
     baseUrl: "https://openrouter.ai/api/v1",
     chatCompletionsPath: "/chat/completions",
     costPolicy: "openrouter-free",
     defaultModel: "openrouter/free",
-  },
-  openai: {
+    billingSafetyNoteKo: "무료 라우터(:free) 전용 한도 확인",
+  }),
+  openai: Object.freeze({
     id: "openai",
     label: "OpenAI",
+    shortLabelKo: "OpenAI GPT",
+    priorityRank: 3,
+    cascadeServiceId: "openai-gpt",
     baseUrl: "https://api.openai.com/v1",
     chatCompletionsPath: "/chat/completions",
     costPolicy: "user-funded-byok",
     defaultModel: "gpt-4.1",
-  },
-  anthropic: {
+    billingSafetyNoteKo: "사용자 등록 개인 키 직접 호출",
+  }),
+  anthropic: Object.freeze({
     id: "anthropic",
     label: "Anthropic Claude",
+    shortLabelKo: "Anthropic Claude",
+    priorityRank: 2,
+    cascadeServiceId: "anthropic-claude",
     baseUrl: "https://api.anthropic.com/v1",
     chatCompletionsPath: "/messages",
     costPolicy: "user-funded-byok",
     defaultModel: "claude-sonnet-5-5",
-  },
+    billingSafetyNoteKo: "사용자 등록 개인 키 직접 호출",
+  }),
 });
+
+export function isLocalOllamaByok(byok: AiWaterfallState["userByok"]): boolean {
+  return Boolean(byok?.configured && byok.providerId === "ollama");
+}
+
+export function describeByokForCreditCascade(
+  byok: AiWaterfallState["userByok"],
+): UserByokCascadeBinding | null {
+  if (!byok?.configured || byok.providerId === "ollama") return null;
+  const spec = CLOUD_BYOK_ENDPOINT_SPECS[byok.providerId];
+  return Object.freeze({
+    configured: true,
+    providerId: spec.id,
+    providerLabelKo: spec.shortLabelKo,
+    modelId: byok.modelOverride || spec.defaultModel,
+    keyFingerprint: byok.keyFingerprint,
+    endpointUrl: byok.endpointUrl ?? spec.baseUrl,
+    isLocalEndpoint: false,
+  });
+}
 
 export function detectByokFromConfiguration(configuration: UserAiConfiguration): AiWaterfallState["userByok"] {
   const assignedId = configuration.assignments.text;

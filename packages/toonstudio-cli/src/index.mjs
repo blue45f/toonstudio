@@ -9,6 +9,22 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
+  AI_CREDITS_HELP,
+  AI_CREDITS_SCHEMA,
+  CREDIT_WATERFALL_POLICY,
+  DEFAULT_COMFYUI_BASE_URL,
+  DEFAULT_GPU_BRIDGE_BASE_URL,
+  TIER2_CASCADE_SPECS,
+  auditCliCreditCascade,
+  buildCliCreditCascadeReport,
+  formatCliCreditCascadeReport,
+  maskEnvStatus,
+  probeLocalCliAvailability,
+  probeLocalComfyUi,
+  probeLocalGpuBridge,
+  runAiCreditsCommand,
+} from "./commands/ai-credits.mjs";
+import {
   COMPANION_MCP_CLIENT_TARGETS,
   generateCompanionBundleConfig,
   probeLocalCompanionCapabilities,
@@ -29,7 +45,14 @@ import {
   startGpuBridgeServer,
 } from "./commands/gpu-pair.mjs";
 import { initProject, PROJECT_TEMPLATES, runInitCommand } from "./commands/init.mjs";
-import { buildMcpConfig, MCP_CLIENTS, runMcpCommand } from "./commands/mcp.mjs";
+import {
+  MCP_CLIENTS,
+  MCP_READONLY_TOOL_DESCRIPTORS,
+  TOONSTUDIO_CREDIT_CASCADE_STATUS_TOOL,
+  buildMcpConfig,
+  executeCreditCascadeStatusMcpTool,
+  runMcpCommand,
+} from "./commands/mcp.mjs";
 import { classifyLicense, evaluateRightsBom, runRightsCheckCommand } from "./commands/rights-check.mjs";
 import { analyzeSliceInput, planCutSafeSlices, PLATFORM_SPECS, runSliceCommand } from "./commands/slice.mjs";
 import {
@@ -64,11 +87,12 @@ export const ROOT_HELP = `ToonStudio CLI v${CLI_VERSION} — 창작자·개발�
   init [폴더]              웹·데스크톱 스튜디오 호환 프로젝트 폴더 초기화 (OPFS/ZIP 준비)
   slice <경로>             네이버·카카오·글로벌·리디 웹툰 규격 프리플라이트 및 컷 안전 분할 계획
   rights-check [폴더]      rights-bom.json 상업 연재 출고 권리 검증 (차단 시 종료 코드 2)
-  mcp                      Claude·Cursor·Antigravity·Blender/Tripo/Meshy MCP 설정 JSON 출력
+  mcp                      Claude·Codex·Gemini·Cursor·Antigravity·Blender/Tripo/Meshy MCP 설정 및 읽기 전용 도구 출력
+  ai-credits               3단계 AI 크레딧 소진 워터폴(사용자 키 → 무료·크레딧 캐스케이드 → 로컬 GPU 폴백) 진단
   gpu-pair                 로컬 PC GPU·Ollama 점검, 페어링 링크 발급 및 루프백 브리지(--serve)
   companion                올인원 로컬 컴패니언(ISA·GPU·Ollama·MCP·Native Bridge) 진단 및 번들 설정 생성
   stream-pack <파일>       초대형 3D(.skp/.glb)·장편 .psd/.psb 헤더 검사 및 로컬 스트리밍 분할 팩 생성
-  doctor                   Node 런타임·프로젝트·Rights BOM·MCP·API 연결 종합 진단
+  doctor                   Node 런타임·프로젝트·Rights BOM·MCP·3단계 AI 크레딧·API 연결 종합 진단
 
 공통 옵션:
   -h, --help               전체 또는 하위 명령 도움말 보기
@@ -79,6 +103,7 @@ export const ROOT_HELP = `ToonStudio CLI v${CLI_VERSION} — 창작자·개발�
   toonstudio slice ./episodes/ep01 --platform naver --dry-run
   toonstudio rights-check ./my-episode
   toonstudio mcp --client cursor --print-config
+  toonstudio ai-credits --json
   toonstudio gpu-pair
   toonstudio stream-pack ./assets/academy-hall.skp --max-chunk-mb 64 --out ./chunks
   toonstudio doctor --offline --json
@@ -97,8 +122,13 @@ export async function runCli(argv = [], options = {}) {
     stdout: options.stdout ?? ((text) => process.stdout.write(text)),
     stderr: options.stderr ?? ((text) => process.stderr.write(text)),
     gpuDetector: options.gpuDetector,
+    cliProber: options.cliProber,
     ollamaProber: options.ollamaProber,
+    comfyuiProber: options.comfyuiProber,
+    gpuBridgeProber: options.gpuBridgeProber,
     ollamaBaseUrl: options.ollamaBaseUrl,
+    comfyuiBaseUrl: options.comfyuiBaseUrl,
+    gpuBridgeBaseUrl: options.gpuBridgeBaseUrl,
     fetchImpl: options.fetchImpl,
     onServerStarted: options.onServerStarted,
     serveStopPromise: options.serveStopPromise,
@@ -125,6 +155,8 @@ export async function runCli(argv = [], options = {}) {
       return runRightsCheckCommand(rest, io);
     case "mcp":
       return runMcpCommand(rest, io);
+    case "ai-credits":
+      return runAiCreditsCommand(rest, io);
     case "gpu-pair":
       return runGpuPairCommand(rest, io);
     case "companion":
@@ -143,6 +175,14 @@ export {
   PROJECT_TEMPLATES,
   PLATFORM_SPECS,
   MCP_CLIENTS,
+  MCP_READONLY_TOOL_DESCRIPTORS,
+  TOONSTUDIO_CREDIT_CASCADE_STATUS_TOOL,
+  AI_CREDITS_HELP,
+  AI_CREDITS_SCHEMA,
+  CREDIT_WATERFALL_POLICY,
+  DEFAULT_COMFYUI_BASE_URL,
+  DEFAULT_GPU_BRIDGE_BASE_URL,
+  TIER2_CASCADE_SPECS,
   COMPANION_MCP_CLIENT_TARGETS,
   initProject,
   planCutSafeSlices,
@@ -150,6 +190,15 @@ export {
   classifyLicense,
   evaluateRightsBom,
   buildMcpConfig,
+  executeCreditCascadeStatusMcpTool,
+  maskEnvStatus,
+  probeLocalCliAvailability,
+  probeLocalComfyUi,
+  probeLocalGpuBridge,
+  buildCliCreditCascadeReport,
+  auditCliCreditCascade,
+  formatCliCreditCascadeReport,
+  runAiCreditsCommand,
   generatePairingCode,
   inspectLocalHardware,
   createGpuPairingSession,

@@ -47,6 +47,8 @@ import {
   STUDIO_AI_COST_LEDGER,
 } from "./studio-ai-cost-ledger";
 import { StudioAiService } from "./studio-ai.service";
+import { StudioCreditCascadeRouter } from "./studio-credit-cascade-router";
+import { StudioCrossModelOptimizer } from "./studio-cross-model-optimizer";
 import {
   StudioFreeAiResponseCache,
   StudioFreeAiWeightedScheduler,
@@ -96,6 +98,8 @@ import { StudioOpenAiCreativeAssistService } from "./studio-openai-creative-assi
     StudioAiMonthlyCreditsService,
     Studio3dGenerationService,
     StudioMediaInferenceService,
+    StudioCreditCascadeRouter,
+    StudioCrossModelOptimizer,
     StudioFreeAiZeroBillRouter,
     StudioFreeAiWeightedScheduler,
     StudioFreeAiResponseCache,
@@ -142,6 +146,6 @@ import { StudioOpenAiCreativeAssistService } from "./studio-openai-creative-assi
       useFactory: () => new PostgresStudioAiImageBudgetStore(),
     },
   ],
-  exports: [STUDIO_AI_COST_LEDGER],
+  exports: [STUDIO_AI_COST_LEDGER, StudioCreditCascadeRouter, StudioCrossModelOptimizer],
 })
 export class StudioAiModule {}
