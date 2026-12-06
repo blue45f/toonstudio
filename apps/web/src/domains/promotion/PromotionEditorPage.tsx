@@ -1,8 +1,8 @@
 import { TaskScreenNavigation } from "@/shared/components/task-screen-navigation";
 import { useTaskScreen } from "@/shared/components/use-task-screen";
-import { Save } from "lucide-react";
+import { Download, Save } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import { PROMOTION_GENRES, PROMOTION_KINDS, PROMOTION_STAGES, validatePromotion } from "../../../../../packages/core/src/promotion";
 import type { PromotionPost } from "../../../../../packages/core/src/promotion";
@@ -10,11 +10,15 @@ import { PromotionCard } from "./PromotionCard";
 import { PromotionCoverDropzone } from "./PromotionCoverDropzone";
 import { PromotionReadiness } from "./PromotionReadiness";
 import { PromotionVideo } from "./PromotionVideo";
+import {
+  buildPromotionDraftChecklistCsv,
+  downloadPromotionEditorCsv,
+  parsePromotionKindPresetParam,
+} from "./promotion-editor-csv";
 import { preparePromotionCover } from "./promotion-media";
 import { clearPromotionDraft, initialPromotionDraft, readPromotionDraft, savePromotionDraft } from "./promotion-draft";
 import type { PromotionDraft as Draft } from "./promotion-draft";
 import "./promotion-community.css";
-
 
 import { promotionClient } from "@/platform/promotion-client";
 import { getApiErrorMessage } from "@/platform/api";
@@ -59,22 +63,34 @@ export function PromotionEditorPage() {
   if (!hydrated || !userId) return <div className="pc-shell pc-narrow"><Link className="inline-flex min-h-11 items-center px-2" to="/community/promote">{bt("← 홍보 커뮤니티", "← Promotion community")}</Link><div className="pc-empty"><h1>{hydrated ? bt("로그인 후 작품을 소개해 주세요", "Sign in to introduce your work") : bt("로그인 상태 확인 중", "Checking sign-in status")}</h1><p>{bt("상단 로그인 버튼을 이용해 주세요. 작품 감상은 로그인 없이 이용할 수 있어요.", "Use the sign-in button above. Browsing works is available without sign-in.")}</p></div></div>;
   return <PromotionEditor key={`${userId}:${id ?? "new"}`} id={id} userId={userId} />;
 }
+
 function PromotionEditor({ id, userId }: { id?: string; userId: string }) {
   const bt = useBilingual(SCOPE);
+  const [searchParams] = useSearchParams();
   const { activeScreen } = useTaskScreen({ ids: ["write", "preview"] as const, defaultScreen: "write" });
   const [recovery] = useState(() => id ? null : readPromotionDraft(userId));
-  const [draft, setDraft] = useState<Draft>(() => recovery?.status === "restored" ? recovery.value.draft : initialPromotionDraft());
+  const [draft, setDraft] = useState<Draft>(() => {
+    if (recovery?.status === "restored") return recovery.value.draft;
+    const base = initialPromotionDraft();
+    const kindPreset = !id ? parsePromotionKindPresetParam(searchParams.get("kindPreset")) : null;
+    return kindPreset ? { ...base, kind: kindPreset } : base;
+  });
   const [tags, setTags] = useState(() => recovery?.status === "restored" ? recovery.value.tags : "");
   const [draftStatus, setDraftStatus] = useState(() => bt("이 탭에 초안을 자동 임시 저장해요. 탭을 닫으면 없어질 수 있어요.", "Drafts auto-save in this tab. They may be lost if you close the tab."));
   const published = useRef(false);
   const [version, setVersion] = useState<number | null>(null), [loading, setLoading] = useState(!!id);
   const [error, setError] = useState(""), [sending, setSending] = useState(false), [coverBusy, setCoverBusy] = useState(false);
   const [notFound, setNotFound] = useState(false);
-  // 수정 중인 글의 실제 작성자·작성일은 서버 응답에만 있어 미리보기 카드 하단에 그대로 쓴다.
   const [origin, setOrigin] = useState<{ author: { id: string; name: string }; createdAt: string } | null>(null);
   const [previewNow] = useState(() => new Date().toISOString());
   const busy = useRef(false), live = useRef(true), imageGeneration = useRef(0);
   const navigate = useNavigate();
+
+  const handleExportReadinessCsv = () => {
+    const csv = buildPromotionDraftChecklistCsv(draft, tags);
+    downloadPromotionEditorCsv("toonstudio-promotion-draft-check.csv", csv);
+  };
+
   useEffect(() => {
     if (id) return;
     const save = () => {
@@ -99,7 +115,6 @@ function PromotionEditor({ id, userId }: { id?: string; userId: string }) {
       setOrigin({ author: data.post.author, createdAt: data.post.createdAt });
     }).catch(async (cause: unknown) => {
       if (controller.signal.aborted) return;
-      // 존재하지 않는 홍보글 id는 404 전용 화면으로 분리한다(일시 오류·권한 오류와 구분).
       if (isNotFoundError(cause)) {
         setNotFound(true);
         return;
@@ -136,8 +151,7 @@ function PromotionEditor({ id, userId }: { id?: string; userId: string }) {
     } catch (cause) { const message = await getApiErrorMessage(cause, bt("등록하지 못했어요. 입력 내용은 유지돼요.", "Couldn't publish. Your input is kept.")); if (live.current) setError(message); }
     finally { busy.current = false; if (live.current) setSending(false); }
   };
-  // 미리보기는 보드가 쓰는 카드 컴포넌트에 초안을 게시물 모양으로 넘겨 그린다.
-  // 새 글은 작성자 표시 이름이 클라이언트에 없어 본인 자리 표시로 두고, 날짜는 게시 시점인 오늘로 둔다.
+
   const previewPost: PromotionPost = {
     kind: draft.kind, stage: draft.stage, genre: draft.genre,
     title: draft.title, seriesTitle: draft.seriesTitle, description: draft.description,
@@ -156,7 +170,17 @@ function PromotionEditor({ id, userId }: { id?: string; userId: string }) {
   return (
     <div className="pc-shell">
       <div className="pc-editor-top">
-      <Link to={id ? `/community/promote/${encodeURIComponent(id)}` : "/community/promote"}>← {id ? bt("게시물로 돌아가기", "Back to post") : bt("홍보 커뮤니티", "Promotion community")}</Link>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Link className="inline-flex min-h-11 items-center" to={id ? `/community/promote/${encodeURIComponent(id)}` : "/community/promote"}>← {id ? bt("게시물로 돌아가기", "Back to post") : bt("홍보 커뮤니티", "Promotion community")}</Link>
+        <button
+          type="button"
+          onClick={handleExportReadinessCsv}
+          className="pc-button inline-flex min-h-11 items-center gap-1.5 px-3 text-xs font-semibold"
+        >
+          <Download size={15} aria-hidden="true" />
+          {bt("홍보 작성 점검표 CSV", "Export readiness CSV")}
+        </button>
+      </div>
       <header className="pc-editor-heading">
         <p className="pc-eyebrow">YOUR STORY STARTS HERE</p>
         <h1>{id ? bt("작품 소개 수정", "Edit work introduction") : bt("내 작품 소개하기", "Introduce my work")}</h1>
@@ -181,36 +205,36 @@ function PromotionEditor({ id, userId }: { id?: string; userId: string }) {
               <h2 id="pc-form-basics-title" className="pc-form-section-title">{bt("작품 정보", "About the work")}</h2>
               <div className="pc-form-row">
                 <label>{bt("소개 유형", "Introduction type")}
-                  <select value={draft.kind} onChange={(event) => field("kind", event.target.value as Draft["kind"])}>
+                  <select className="min-h-11" value={draft.kind} onChange={(event) => field("kind", event.target.value as Draft["kind"])}>
                     {Object.entries(PROMOTION_KINDS).map(([value, label]) => <option key={value} value={value}>{bt(label, KIND_EN[value as keyof typeof PROMOTION_KINDS] ?? label)}</option>)}
                   </select>
                 </label>
                 <label>{bt("활동 단계", "Creator stage")}
-                  <select value={draft.stage} onChange={(event) => field("stage", event.target.value as Draft["stage"])}>
+                  <select className="min-h-11" value={draft.stage} onChange={(event) => field("stage", event.target.value as Draft["stage"])}>
                     {Object.entries(PROMOTION_STAGES).map(([value, label]) => <option key={value} value={value}>{bt(label, STAGE_EN[value as keyof typeof PROMOTION_STAGES] ?? label)}</option>)}
                   </select>
                 </label>
                 <label>{bt("장르", "Genre")}
-                  <select value={draft.genre} onChange={(event) => field("genre", event.target.value as Draft["genre"])}>
+                  <select className="min-h-11" value={draft.genre} onChange={(event) => field("genre", event.target.value as Draft["genre"])}>
                     {PROMOTION_GENRES.map((genre) => <option key={genre}>{bt(genre, GENRE_EN[genre] ?? genre)}</option>)}
                   </select>
                 </label>
               </div>
               <label>{bt("작품명", "Work title")}
-                <input required minLength={2} maxLength={100} value={draft.seriesTitle} onChange={(event) => field("seriesTitle", event.target.value)} placeholder={bt("내가 만들고 있는 웹툰의 이름", "The name of the webtoon you're making")} />
+                <input className="min-h-11" required minLength={2} maxLength={100} value={draft.seriesTitle} onChange={(event) => field("seriesTitle", event.target.value)} placeholder={bt("내가 만들고 있는 웹툰의 이름", "The name of the webtoon you're making")} />
               </label>
               <label>{bt("소개 제목", "Introduction headline")}
-                <input required minLength={3} maxLength={100} value={draft.title} onChange={(event) => field("title", event.target.value)} placeholder={bt("독자에게 전하고 싶은 한 문장", "One line for your readers")} />
+                <input className="min-h-11" required minLength={3} maxLength={100} value={draft.title} onChange={(event) => field("title", event.target.value)} placeholder={bt("독자에게 전하고 싶은 한 문장", "One line for your readers")} />
               </label>
               <label>{bt("작품·작업 소개", "About the work & process")}
                 <textarea required minLength={20} maxLength={4000} rows={9} value={draft.description} onChange={(event) => field("description", event.target.value)} placeholder={bt("줄거리, 작품의 매력, 연재 일정, 함께 이야기하고 싶은 부분을 적어 주세요. 피드백 요청은 궁금한 점을 구체적으로 적어 주세요.", "Story, highlights, schedule, and what you'd like to talk about. For feedback requests, be specific about your questions.")} />
               </label>
               <p className="pc-caption">{formatNumber(draft.description.length)} / 4,000{bt("자 · 연락처·비공개 원고·스포일러 공개에 주의해 주세요.", " characters · avoid contact info, unpublished manuscripts, and spoilers.")}</p>
               <label>{bt("작품 보러 가기 주소", "Where to read")}
-                <input type="url" maxLength={1000} value={draft.readingUrl} onChange={(event) => field("readingUrl", event.target.value)} placeholder={bt("https://… (네이버 도전만화, WEBTOON, Tapas, 공개 작품 등)", "https://… (Naver Challenge, WEBTOON, Tapas, published works, …)")} />
+                <input className="min-h-11" type="url" maxLength={1000} value={draft.readingUrl} onChange={(event) => field("readingUrl", event.target.value)} placeholder={bt("네이버 도전만화, WEBTOON, Tapas 등 공개 작품 주소", "Public reading URL (Naver Challenge, WEBTOON, Tapas, …)")} />
               </label>
               <label>{bt("홍보 영상 주소", "Promo video URL")}
-                <input type="url" required={draft.kind === "trailer"} maxLength={1000} value={draft.videoUrl} onChange={(event) => field("videoUrl", event.target.value)} placeholder={bt("YouTube·Shorts 또는 공개 Vimeo 영상 링크", "YouTube · Shorts or public Vimeo link")} />
+                <input className="min-h-11" type="url" required={draft.kind === "trailer"} maxLength={1000} value={draft.videoUrl} onChange={(event) => field("videoUrl", event.target.value)} placeholder={bt("YouTube·Shorts 또는 공개 Vimeo 영상 링크", "YouTube · Shorts or public Vimeo link")} />
               </label>
               <p className="pc-notice">{bt("영상 파일을 직접 저장하지 않고 링크로 연결해요. YouTube·Vimeo에서 게시 및 임베드 권한을 확인해 주세요. 파일 업로드·영상 변환은 이 화면에서 제공하지 않아요.", "Videos are linked, not stored. Check publishing and embedding permissions on YouTube · Vimeo. File upload and video conversion aren't offered here.")}</p>
               <PromotionVideo url={draft.videoUrl} title={draft.seriesTitle || bt("미리보기", "Preview")} />
@@ -221,21 +245,21 @@ function PromotionEditor({ id, userId }: { id?: string; userId: string }) {
                 onSelect={(file) => { void upload(file); }}
                 onRemove={() => { imageGeneration.current += 1; field("cover", ""); }} />
               <label>{bt("태그", "Tags")}
-                <input maxLength={200} value={tags} onChange={(event) => setTags(event.target.value)} placeholder={bt("성장물, 학원물, 첫연재 (쉼표로 구분, 최대 8개)", "Growth, school life, debut (comma-separated, up to 8)")} />
+                <input className="min-h-11" maxLength={200} value={tags} onChange={(event) => setTags(event.target.value)} placeholder={bt("성장물, 학원물, 첫연재 (쉼표로 구분, 최대 8개)", "Growth, school life, debut (comma-separated, up to 8)")} />
               </label>
               <label>{bt("콘텐츠 안내", "Content notes")}
-                <input maxLength={150} value={draft.contentWarning} onChange={(event) => field("contentWarning", event.target.value)} placeholder={bt("예: 일부 전투 장면, 초반 줄거리 스포일러", "E.g. some fight scenes, early-story spoilers")} />
+                <input className="min-h-11" maxLength={150} value={draft.contentWarning} onChange={(event) => field("contentWarning", event.target.value)} placeholder={bt("예: 일부 전투 장면, 초반 줄거리 스포일러", "E.g. some fight scenes, early-story spoilers")} />
               </label>
               <div className="pc-notice">
                 <strong>{bt("공개 전에 확인해 주세요", "Before you publish")}</strong>
                 <p>{bt("본인이 창작했거나 게시 허락을 받은 작품만 소개해 주세요. 무단 복제·성인물·개인정보 노출·도배는 허용하지 않아요. 최근 24시간 5개, 계정당 총 100개까지 등록할 수 있어요.", "Only introduce works you created or have permission to share. Plagiarism, adult content, personal data exposure, and flooding are not allowed. Up to 5 posts per 24 hours and 100 per account.")}</p>
               </div>
-              <label className="pc-check">
+              <label className="pc-check min-h-11">
                 <input type="checkbox" checked={draft.rightsConfirmed} onChange={(event) => field("rightsConfirmed", event.target.checked)} required />
                 <span>{bt("작품·표지·영상·사용 음원의 게시 권한이 있으며, 공개 가능한 콘텐츠임을 확인했어요.", "I confirm I hold publishing rights for the work, cover, video, and audio, and that the content is safe to publish.")}</span>
               </label>
               <PromotionReadiness draft={draft} tags={tags} />
-              <button className="pc-button pc-primary" type="submit" disabled={sending || coverBusy}>
+              <button className="pc-button pc-primary min-h-11" type="submit" disabled={sending || coverBusy}>
                 <Save size={17} aria-hidden="true" />
                 {sending ? bt("저장 중…", "Saving…") : id ? bt("변경 사항 저장", "Save changes") : bt("작품 소개 공개하기", "Publish introduction")}
               </button>

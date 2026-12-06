@@ -1,11 +1,12 @@
-import { ArrowRight, ListPlus } from "lucide-react";
+import { ArrowRight, Download, Link2, ListPlus } from "lucide-react";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { SiteRail } from "@/domains/legal/public/site-rail";
 import { SiteTabPanel } from "@/domains/legal/public/site-section-tabs";
 import { useSiteTabs } from "@/domains/legal/public/site-tabs";
+import { copyText } from "@/shared/lib/copy-text";
 import { MotionTimeline, MotionReveal } from "@/shared/motion-assets";
 import { LearnUnderlineTabs, type LearnUnderlineTabItem } from "./LearnUnderlineTabs";
 import { LESSONS } from "./learning-content";
@@ -19,6 +20,12 @@ import {
   type ClassroomPlan,
   type ClassroomTemplateId,
 } from "./learning-classroom";
+import {
+  buildClassroomPlanCsv,
+  downloadClassroomPlanCsv,
+  parseClassroomAssignmentFilterParam,
+  type ClassroomAssignmentFilter,
+} from "./learning-classroom-csv";
 import { CURATED_LEARNING_RESOURCES } from "./learning-resources";
 import { getLessonState } from "./learning-paths";
 import { learnStatusText } from "./learn-status-i18n";
@@ -61,12 +68,12 @@ function lessonUrl(id: string): string {
   return `/learn/lessons/${encodeURIComponent(id)}`;
 }
 
-/**
- * 클래스룸 — 수업 설계(커리큘럼)·과제·교육기관 확장 세 탭.
- * 예전에는 템플릿·주차 8개·자료 배치 양식·과제 양식과 목록·로드맵이 한 줄로 이어져 모바일에서 11화면이 넘었다.
- * 기능은 그대로 두고, 주차는 접는 목록으로, 양식은 필요할 때 펼치는 접기로, 확장 계획은 별도 탭으로 옮겼다.
- */
 export function LearningClassroomPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [assignmentFilter, setAssignmentFilter] = useState<ClassroomAssignmentFilter>(() =>
+    parseClassroomAssignmentFilterParam(searchParams.get("assignmentStatus")),
+  );
+  const [copiedClassroomUrl, setCopiedClassroomUrl] = useState(false);
   const [plan, setPlan] = useState<ClassroomPlan>(() => loadClassroomPlan(browserStorage()));
   const learningStore = useLearningProgress();
   const [warning, setWarning] = useState("");
@@ -77,13 +84,37 @@ export function LearningClassroomPage() {
   const [notes, setNotes] = useState("");
   const [curriculumWeek, setCurriculumWeek] = useState(1);
   const [curriculumContent, setCurriculumContent] = useState("");
-  // 펼친 주차 — 처음에는 첫 주차만. 자료를 배치한 주차는 결과가 보이도록 펼친다.
   const [openWeeks, setOpenWeeks] = useState<ReadonlySet<number>>(() => new Set([1]));
   const [builderOpen, setBuilderOpen] = useState(false);
   const importInputRef = useRef<HTMLInputElement | null>(null);
   const { value: activeTab, select: selectTab, isMounted } = useSiteTabs({ ids: CLASSROOM_TABS, fallback: "curriculum", param: "view" });
 
   useEffect(() => { document.title = "클래스룸 · 툰스튜디오 아카데미"; }, []);
+
+  const selectAssignmentFilter = (nextFilter: ClassroomAssignmentFilter) => {
+    setAssignmentFilter(nextFilter);
+    setCopiedClassroomUrl(false);
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (nextFilter === "all") next.delete("assignmentStatus");
+        else next.set("assignmentStatus", nextFilter);
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
+  const handleCopyClassroomUrl = async () => {
+    const query = searchParams.toString();
+    const ok = await copyText(`${window.location.origin}/learn/classroom${query ? `?${query}` : ""}`);
+    setCopiedClassroomUrl(ok);
+  };
+
+  const handleExportClassroomCsv = () => {
+    const csv = buildClassroomPlanCsv(plan, assignmentFilter);
+    downloadClassroomPlanCsv(`toonstudio-classroom-${plan.templateId}.csv`, csv);
+  };
 
   const lessonById = useMemo(() => new Map(LESSONS.map((lesson) => [lesson.id, lesson])), []);
   const resourceById = useMemo(() => new Map(CURATED_LEARNING_RESOURCES.map((resource) => [resource.id, resource])), []);
@@ -163,7 +194,6 @@ export function LearningClassroomPage() {
     persist({ ...plan, assignments: plan.assignments.filter((assignment) => assignment.id !== id) });
   }
 
-  /** 과제 자가 완료 표시 — 브라우저 로컬 계획에만 저장된다. */
   function toggleAssignmentDone(id: string) {
     persist({
       ...plan,
@@ -174,6 +204,11 @@ export function LearningClassroomPage() {
   }
 
   const assignmentsDone = plan.assignments.filter((assignment) => assignment.completed).length;
+  const visibleAssignments = plan.assignments.filter((assignment) => {
+    if (assignmentFilter === "done") return assignment.completed;
+    if (assignmentFilter === "todo") return !assignment.completed;
+    return true;
+  });
 
   function addCurriculumContent(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -258,8 +293,8 @@ export function LearningClassroomPage() {
           <h1>강의를 모으는 데서 끝내지 않고,<br />수업과 과제로 연결해요</h1>
           <p className="learn-intro">강좌와 외부 공식 자료를 주차별로 엮고, 학생이 툰스튜디오에서 바로 실습하게 만드는 교육기관용 파일럿이에요.</p>
           <div className="academy-hero-actions">
-            <Link className="learn-primary ink-arrow" to="/learn/resources">강좌·자료 찾기 <ArrowRight size={16} aria-hidden="true" /></Link>
-            <Link className="learn-secondary ink-arrow" to="/research">리서치 데스크 <ArrowRight size={15} aria-hidden="true" /></Link>
+            <Link className="learn-primary ink-arrow min-h-11" to="/learn/resources">강좌·자료 찾기 <ArrowRight size={16} aria-hidden="true" /></Link>
+            <Link className="learn-secondary ink-arrow min-h-11" to="/research">리서치 데스크 <ArrowRight size={15} aria-hidden="true" /></Link>
           </div>
         </div>
         <aside>
@@ -279,9 +314,15 @@ export function LearningClassroomPage() {
           <section className="academy-template-picker" aria-labelledby="academy-template-title">
             <div className="learn-section-heading">
               <div><p className="learn-eyebrow">수업 템플릿</p><h2 id="academy-template-title">수업 목적에 맞는 시작점을 고르세요</h2></div>
-              <div className="academy-plan-file-actions">
-                <button type="button" onClick={() => importInputRef.current?.click()}>JSON 가져오기</button>
-                <button type="button" onClick={exportPlan}>JSON 내보내기</button>
+              <div className="academy-plan-file-actions flex flex-wrap items-center gap-2">
+                <button type="button" className="min-h-11" onClick={() => void handleCopyClassroomUrl()}>
+                  <Link2 size={14} aria-hidden="true" /> {copiedClassroomUrl ? "클래스룸 주소 복사됨" : "클래스룸 주소 복사"}
+                </button>
+                <button type="button" className="min-h-11" onClick={handleExportClassroomCsv}>
+                  <Download size={14} aria-hidden="true" /> 커리큘럼·과제 CSV
+                </button>
+                <button type="button" className="min-h-11" onClick={() => importInputRef.current?.click()}>JSON 가져오기</button>
+                <button type="button" className="min-h-11" onClick={exportPlan}>JSON 내보내기</button>
                 <input
                   ref={importInputRef}
                   className="academy-hidden-file-input"
@@ -294,7 +335,7 @@ export function LearningClassroomPage() {
             </div>
             <SiteRail label="수업 템플릿" className="academy-template-rail" columns="sm:grid-cols-3" itemClassName="w-[min(78vw,17rem)]">
               {CLASSROOM_TEMPLATES.map((item) => (
-                <button key={item.id} type="button" className="academy-template-card ink-frame" aria-pressed={item.id === plan.templateId} onClick={() => applyTemplate(item.id)}>
+                <button key={item.id} type="button" className="academy-template-card ink-frame min-h-11" aria-pressed={item.id === plan.templateId} onClick={() => applyTemplate(item.id)}>
                   <span className="tabular-nums">{item.weeks.length}주 과정</span>
                   <strong>{item.title}</strong>
                   <p>{item.description}</p>
@@ -304,6 +345,7 @@ export function LearningClassroomPage() {
             <label className="academy-class-name" htmlFor="academy-class-name">수업 이름
               <input
                 id="academy-class-name"
+                className="min-h-11"
                 maxLength={160}
                 value={plan.name}
                 onChange={(event) => persist({ ...plan, name: event.currentTarget.value.slice(0, 160) })}
@@ -315,11 +357,11 @@ export function LearningClassroomPage() {
             <div className="learn-section-heading">
               <div><p className="learn-eyebrow">주차별 커리큘럼</p><h2 id="academy-week-title">강의 → 참고자료 → 실습의 한 흐름</h2></div>
               <div className="academy-week-heading-actions">
-                <button type="button" onClick={addWeek} disabled={plan.weeks.length >= MAX_WEEKS}>주차 추가</button>
-                <button type="button" onClick={() => setOpenWeeks(allWeeksOpen ? new Set() : new Set(plan.weeks.map((item) => item.week)))}>
+                <button type="button" className="min-h-11" onClick={addWeek} disabled={plan.weeks.length >= MAX_WEEKS}>주차 추가</button>
+                <button type="button" className="min-h-11" onClick={() => setOpenWeeks(allWeeksOpen ? new Set() : new Set(plan.weeks.map((item) => item.week)))}>
                   {allWeeksOpen ? "모두 접기" : "모두 펼치기"}
                 </button>
-                <Link className="ink-arrow" to="/learn/resources">강좌·자료 더 찾기 <ArrowRight size={14} aria-hidden="true" /></Link>
+                <Link className="ink-arrow inline-flex min-h-11 items-center" to="/learn/resources">강좌·자료 더 찾기 <ArrowRight size={14} aria-hidden="true" /></Link>
               </div>
             </div>
             <SiteDisclosure
@@ -333,12 +375,12 @@ export function LearningClassroomPage() {
             >
               <form className="academy-curriculum-builder" onSubmit={addCurriculumContent}>
                 <label htmlFor="academy-curriculum-week">주차
-                  <select id="academy-curriculum-week" value={curriculumWeek} onChange={(event) => setCurriculumWeek(Number(event.currentTarget.value))}>
+                  <select id="academy-curriculum-week" className="min-h-11" value={curriculumWeek} onChange={(event) => setCurriculumWeek(Number(event.currentTarget.value))}>
                     {plan.weeks.map((item) => <option key={item.week} value={item.week}>{item.week}주차 · {item.title}</option>)}
                   </select>
                 </label>
                 <label htmlFor="academy-curriculum-content">강좌·자료
-                  <select id="academy-curriculum-content" required value={curriculumContent} onChange={(event) => setCurriculumContent(event.currentTarget.value)}>
+                  <select id="academy-curriculum-content" className="min-h-11" required value={curriculumContent} onChange={(event) => setCurriculumContent(event.currentTarget.value)}>
                     <option value="">추가할 항목 선택</option>
                     <optgroup label="ToonStudio 자체 강좌">
                       {LESSONS.map((lesson) => <option key={lesson.id} value={`lesson:${lesson.id}`}>{lesson.title}</option>)}
@@ -348,19 +390,18 @@ export function LearningClassroomPage() {
                     </optgroup>
                   </select>
                 </label>
-                <button type="submit" disabled={!curriculumContent}>주차에 추가</button>
+                <button type="submit" className="min-h-11" disabled={!curriculumContent}>주차에 추가</button>
               </form>
             </SiteDisclosure>
             <ol className="academy-week-list">
               {plan.weeks.map((item) => {
-                // 주차 진도 — 연결된 자체 강좌의 학습 완료(브라우저 기록)와 과제 자가 완료 표시를 합산.
                 const lessonsDone = item.lessonIds.filter((id) => getLessonState(learningStore.progress, id) === "completed").length;
                 const weekAssignments = plan.assignments.filter((assignment) => assignment.week === item.week);
                 const weekAssignmentsDone = weekAssignments.filter((assignment) => assignment.completed).length;
                 return (
                   <li key={item.week}>
                     <details className="academy-week" open={openWeeks.has(item.week)} onToggle={(event) => setWeekOpen(item.week, event.currentTarget.open)}>
-                      <summary>
+                      <summary className="min-h-11">
                         <span className="academy-week-index">W{String(item.week).padStart(2, "0")}</span>
                         <h3>{item.title}</h3>
                         <span className="academy-week-progress" role="status" aria-label={`${item.week}주차 진행 현황`}>
@@ -374,8 +415,8 @@ export function LearningClassroomPage() {
                             const lesson = lessonById.get(id);
                             return lesson ? (
                               <div className="academy-week-link-row" key={id}>
-                                <Link to={lessonUrl(id)}><span>자체 강좌</span>{lesson.title}</Link>
-                                <button type="button" onClick={() => removeCurriculumContent(item.week, "lesson", id)}>제거</button>
+                                <Link className="inline-flex min-h-11 items-center" to={lessonUrl(id)}><span>자체 강좌</span>{lesson.title}</Link>
+                                <button type="button" className="min-h-11" onClick={() => removeCurriculumContent(item.week, "lesson", id)}>제거</button>
                               </div>
                             ) : null;
                           })}
@@ -385,13 +426,13 @@ export function LearningClassroomPage() {
                             return (
                               <div className="academy-week-link-row" key={id}>
                                 {resource.external
-                                  ? <a href={resource.url} target="_blank" rel="noopener noreferrer"><span>외부 참고</span>{resource.title} ↗</a>
-                                  : <Link to={resource.url}><span>학습 자료</span>{resource.title}</Link>}
-                                <button type="button" onClick={() => removeCurriculumContent(item.week, "resource", id)}>제거</button>
+                                  ? <a className="inline-flex min-h-11 items-center" href={resource.url} target="_blank" rel="noopener noreferrer"><span>외부 참고</span>{resource.title} ↗</a>
+                                  : <Link className="inline-flex min-h-11 items-center" to={resource.url}><span>학습 자료</span>{resource.title}</Link>}
+                                <button type="button" className="min-h-11" onClick={() => removeCurriculumContent(item.week, "resource", id)}>제거</button>
                               </div>
                             );
                           })}
-                          <a href="/studio" target="_blank" rel="noopener noreferrer"><span>실습</span>툰스튜디오에서 작업 ↗</a>
+                          <a className="inline-flex min-h-11 items-center" href="/studio" target="_blank" rel="noopener noreferrer"><span>실습</span>툰스튜디오에서 작업 ↗</a>
                         </div>
                       </div>
                     </details>
@@ -410,6 +451,29 @@ export function LearningClassroomPage() {
               <div><p className="learn-eyebrow">실습 과제</p><h2 id="academy-assignment-title">배운 내용을 바로 과제로 바꾸세요</h2></div>
               <p className="learn-small tabular-nums">현재 기기에 자동 저장돼요 · 완료 {assignmentsDone}/{plan.assignments.length}</p>
             </div>
+            {plan.assignments.length > 0 && (
+              <div role="group" aria-label="과제 완료 상태 필터" className="mb-3 flex flex-wrap gap-1.5">
+                {(
+                  [
+                    { id: "all" as const, label: "전체 과제" },
+                    { id: "todo" as const, label: "진행 대기" },
+                    { id: "done" as const, label: "완료됨" },
+                  ]
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    aria-pressed={assignmentFilter === opt.id}
+                    onClick={() => selectAssignmentFilter(opt.id)}
+                    className={`min-h-11 rounded-full border px-3.5 text-xs font-semibold transition-colors ${
+                      assignmentFilter === opt.id ? "border-accent bg-accent text-on-accent" : "border-line bg-panel text-fg-2 hover:text-fg"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="academy-assignment-layout">
               <SiteDisclosure
                 className="academy-assignment-disclosure"
@@ -420,20 +484,20 @@ export function LearningClassroomPage() {
               >
                 <form className="academy-assignment-form" onSubmit={addAssignment}>
                   <label htmlFor="academy-assignment-name">과제 이름
-                    <input id="academy-assignment-name" maxLength={160} required value={title} placeholder="예: 3컷 콘티 완성" onChange={(event) => setTitle(event.currentTarget.value)} />
+                    <input id="academy-assignment-name" className="min-h-11" maxLength={160} required value={title} placeholder="예: 3컷 콘티 완성" onChange={(event) => setTitle(event.currentTarget.value)} />
                   </label>
                   <div className="academy-assignment-row">
                     <label htmlFor="academy-assignment-week">주차
-                      <select id="academy-assignment-week" value={week} onChange={(event) => setWeek(Number(event.currentTarget.value))}>
+                      <select id="academy-assignment-week" className="min-h-11" value={week} onChange={(event) => setWeek(Number(event.currentTarget.value))}>
                         {plan.weeks.map((item) => <option key={item.week} value={item.week}>{item.week}주차 · {item.title}</option>)}
                       </select>
                     </label>
                     <label htmlFor="academy-assignment-due">마감일
-                      <input id="academy-assignment-due" type="date" value={dueDate} onChange={(event) => setDueDate(event.currentTarget.value)} />
+                      <input id="academy-assignment-due" className="min-h-11" type="date" value={dueDate} onChange={(event) => setDueDate(event.currentTarget.value)} />
                     </label>
                   </div>
                   <label htmlFor="academy-assignment-lesson">연결 강좌
-                    <select id="academy-assignment-lesson" value={lessonId} onChange={(event) => setLessonId(event.currentTarget.value)}>
+                    <select id="academy-assignment-lesson" className="min-h-11" value={lessonId} onChange={(event) => setLessonId(event.currentTarget.value)}>
                       <option value="">연결하지 않음</option>
                       {LESSONS.map((lesson) => <option key={lesson.id} value={lesson.id}>{lesson.title}</option>)}
                     </select>
@@ -441,13 +505,13 @@ export function LearningClassroomPage() {
                   <label htmlFor="academy-assignment-notes">과제 안내
                     <textarea id="academy-assignment-notes" maxLength={1200} rows={4} value={notes} placeholder="제출 조건, 확인할 포인트, 피드백 기준…" onChange={(event) => setNotes(event.currentTarget.value)} />
                   </label>
-                  <button type="submit">과제 추가</button>
+                  <button type="submit" className="min-h-11">과제 추가</button>
                 </form>
               </SiteDisclosure>
 
               <div className="academy-assignment-list">
                 {plan.assignments.length === 0 && <div className="learn-empty"><h3>{learnStatusText("learn.status.classroom.assignmentsEmpty", "아직 만든 과제가 없어요.")}</h3><p>주차와 연결 강좌를 정해 첫 실습 과제를 추가해 보세요.</p></div>}
-                {plan.assignments.map((assignment) => {
+                {visibleAssignments.map((assignment) => {
                   const linkedLesson = assignment.lessonId ? lessonById.get(assignment.lessonId) : null;
                   return (
                     <article className="academy-assignment-card" data-completed={assignment.completed ? "true" : "false"} key={assignment.id}>
@@ -456,19 +520,20 @@ export function LearningClassroomPage() {
                         <span className="academy-assignment-top-actions">
                           <button
                             type="button"
+                            className="min-h-11"
                             aria-pressed={assignment.completed}
                             onClick={() => toggleAssignmentDone(assignment.id)}
                           >
                             {assignment.completed ? "완료 취소" : "완료 표시"}
                           </button>
-                          <button type="button" onClick={() => removeAssignment(assignment.id)}>삭제</button>
+                          <button type="button" className="min-h-11" onClick={() => removeAssignment(assignment.id)}>삭제</button>
                         </span>
                       </div>
                       <h3>{assignment.title}</h3>
                       {assignment.notes && <p>{assignment.notes}</p>}
                       <div className="academy-assignment-actions">
-                        {linkedLesson && <Link to={lessonUrl(linkedLesson.id)}>연결 강좌 · {linkedLesson.title} →</Link>}
-                        <a href="/studio" target="_blank" rel="noopener noreferrer">실습 화면 열기 ↗</a>
+                        {linkedLesson && <Link className="inline-flex min-h-11 items-center" to={lessonUrl(linkedLesson.id)}>연결 강좌 · {linkedLesson.title} →</Link>}
+                        <a className="inline-flex min-h-11 items-center" href="/studio" target="_blank" rel="noopener noreferrer">실습 화면 열기 ↗</a>
                       </div>
                     </article>
                   );
@@ -513,7 +578,7 @@ export function LearningClassroomPage() {
 
       <section className="learn-banner">
         <div><p className="learn-eyebrow">강좌·자료 연결</p><h2>수업에 넣을 자료가 더 필요하신가요</h2><p>자체 실습 강좌와 공식 외부 교육 자료를 직군·제작 단계별로 찾아보세요. 장면 근거가 필요하면 리서치 데스크가 이어져요.</p></div>
-        <Link className="learn-secondary ink-arrow" to="/learn/resources">강좌·자료 라이브러리 <ArrowRight size={15} aria-hidden="true" /></Link>
+        <Link className="learn-secondary ink-arrow inline-flex min-h-11 items-center" to="/learn/resources">강좌·자료 라이브러리 <ArrowRight size={15} aria-hidden="true" /></Link>
       </section>
     </div>
   );
