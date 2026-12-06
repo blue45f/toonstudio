@@ -1445,7 +1445,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
           >
             {mobileClarity ? <span id={`${scrollDescriptionId}-pen-retap`} hidden>{bt("다시 누르면 브러시 설정", "Tap again for brush settings")}</span> : null}
             <div role="toolbar" aria-label={label.drawingTools} data-studio-mobile-primary-actions="true"
-              className={cn("grid min-w-0 items-stretch [&>span>button]:w-full [&>button]:w-full", mobileClarity ? "grid-cols-7 gap-0.5" : "grid-cols-6 gap-1")}>
+              className={cn("grid min-w-0 items-stretch gap-1 [&>span>button]:w-full [&>button]:w-full", mobileClarity ? "grid-cols-7" : "grid-cols-6", mobileClarity && "gap-0.5")}>
               <StudioDockButton
                 ref={mobileBrushDockButtonRef}
                 swatch={mobileClarity && penModeActive ? <span className="relative inline-flex"><StudioToolArtwork tool="pen" variant="glyph" /><ChevronUp aria-hidden size={12} strokeWidth={2.5} data-studio-pen-retap-cue="true" className="absolute -right-3.5 top-0" /></span> : <StudioToolArtwork tool="pen" variant="glyph" />}
