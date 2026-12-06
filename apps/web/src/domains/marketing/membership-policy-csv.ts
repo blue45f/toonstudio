@@ -1,10 +1,24 @@
 import type {
-  ActivityPointPolicy,
+  MembershipEntitlementValue,
   MembershipPlanId,
-  MembershipPlanPolicy,
 } from "@toonstudio/core/membership-wallet";
 
 export type MembershipPlanFilterId = "all" | MembershipPlanId;
+
+export interface MembershipPlanCsvItem {
+  readonly id: MembershipPlanId;
+  readonly label: string;
+  readonly description: string;
+  readonly entitlements: Readonly<Record<string, MembershipEntitlementValue>>;
+}
+
+export interface ActivityRewardCsvItem {
+  readonly key: string;
+  readonly label: string;
+  readonly points: number;
+  readonly cooldownSeconds: number;
+  readonly dailyGrantLimit: number;
+}
 
 const FORMULA_PREFIX = /^[=+\-@\t\r]/;
 
@@ -28,17 +42,17 @@ export function parseMembershipPlanFilterParam(
   return "all";
 }
 
-export function filterMembershipPlans(
-  plans: readonly MembershipPlanPolicy[],
+export function filterMembershipPlans<T extends { readonly id: MembershipPlanId }>(
+  plans: readonly T[],
   filterId: MembershipPlanFilterId,
-): MembershipPlanPolicy[] {
+): T[] {
   if (filterId === "all") return [...plans];
   return plans.filter((plan) => plan.id === filterId);
 }
 
 export function buildMembershipPolicyCsv(
-  plans: readonly MembershipPlanPolicy[],
-  activities: readonly ActivityPointPolicy[],
+  plans: readonly MembershipPlanCsvItem[],
+  activities: readonly ActivityRewardCsvItem[],
   pointExpiryDays: number | null,
   isKo: boolean,
 ): string {
