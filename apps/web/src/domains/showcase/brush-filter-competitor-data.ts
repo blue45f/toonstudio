@@ -297,8 +297,8 @@ export const QUANTITATIVE_PERFORMANCE_METRICS: readonly QuantitativePerformanceM
     id: "endurance-10k-strokes",
     label: bi("장시간 10,000획 · 1,000획 누적 무리셋 실측", "10,000-Stroke & 1,000-Stroke No-Reset Measured"),
     toonstudioMeasured: bi(
-      "10K 14.04ms(p95 0.005ms·힙 +0.74 MB) · 1,000획 누적 무리셋 p50=0.180ms / p95=0.350~0.680ms (256×256 타일 베이크 7.81 MiB)",
-      "10K 14.04ms (p95 0.005ms, +0.74 MB heap) · 1,000-stroke cumulative no-reset p50=0.180ms / p95=0.350–0.680ms (7.81 MiB baker)",
+      "10K 14.04ms(p95 0.005ms·힙 +0.74 MB) · 1,000획 누적 무리셋 p50=0.181ms / p95=0.595ms (인스레드 256×256 타일 베이크 7.81 MiB)",
+      "10K 14.04ms (p95 0.005ms, +0.74 MB heap) · 1,000-stroke cumulative no-reset p50=0.181ms / p95=0.595ms (7.81 MiB in-thread baker)",
     ),
     measurementBasis: bi(
       "실측: `--bench-stroke --strokes 10000` (Float32Array 링·LRU) & `studio-cumulative-drawing-stress.bench.test.ts`",
@@ -311,8 +311,8 @@ export const QUANTITATIVE_PERFORMANCE_METRICS: readonly QuantitativePerformanceM
     id: "wasm64-filter-speedups",
     label: bi("WASM64 1024px 필터 가속 & 단일 부트스트랩 (maxDiff=0)", "WASM64 1024px Filter Speedup & Single Bootstrap"),
     toonstudioMeasured: bi(
-      "ColorBalance 1024px 8.10ms(19.37→8.10ms) · Clarity+Dehaze 18.82ms(98.75→18.82ms) · 선형 메모리 63.5→1.06 MiB (108 exports)",
-      "ColorBalance 1024px 8.10ms (from 19.37ms) · Clarity+Dehaze 18.82ms (from 98.75ms) · 63.5→1.06 MiB linear mem (108 exports)",
+      "NoLum ColorBalance 1024px 4.36ms(4.82x) · Clarity+Dehaze 18.43ms(6.47x) · 코어 4.46 / 확장 32.96 MiB (110 exports)",
+      "NoLum ColorBalance 1024px 4.36ms (4.82x) · Clarity+Dehaze 18.43ms (6.47x) · 4.46 core / 32.96 MiB ext (110 exports)",
     ),
     measurementBasis: bi(
       "실측: `studio-wasm64-studio-bootstrap.ts` · `studio-wasm64-drawing-tools-bridge.ts` (스크래치 슬롯 재사용 + JS 대비 maxDiff=0)",
@@ -325,8 +325,8 @@ export const QUANTITATIVE_PERFORMANCE_METRICS: readonly QuantitativePerformanceM
     id: "asset-parity-194-24-6",
     label: bi("194종 브러시 정합 · 24종 3D 소품 glbforge · 6단계 연재 인계", "194-Brush Parity · 24 glbforge Props · 6-Stage Handoff"),
     toonstudioMeasured: bi(
-      "194종 브러시 중복 16→3 클러스터(지문 100%) · 24종 Meshy PBR glbforge 100/100 · 6단계 원클릭 연재 인계 연결",
-      "194 brushes deduplicated (16→3 clusters, 100% fingerprint parity) · 24 Meshy PBR props glbforge 100/100 · 6-stage handoff wired",
+      "감사 세트 194종 브러시(카탈로그 404종) 중복 16→3 클러스터 · 24종 Meshy PBR glbforge 100/100 · 6단계 연재 인계 연결",
+      "Audited 194-brush set (404 catalog total) deduplicated (16→3 clusters) · 24 Meshy PBR props glbforge 100/100 · 6-stage handoff wired",
     ),
     measurementBasis: bi(
       "실측: `studio-brush-library-dedupe-view.ts` · `studio-stage-mcp-prop-catalog.ts` · `studio-production-handoff.ts`",

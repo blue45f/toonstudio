@@ -113,8 +113,8 @@ export const EXTERNAL_WEBAPP_RUNTIME_ADOPTION_GUIDES: readonly ExternalAdoptionB
       "Parallel AI workflows quickly accumulate temporary names, oversized files, unmounted orphan UI, and copy slop.",
     ),
     verifiedMetric: bi(
-      "실측: 네이밍 52,163건 · 파일크기 18,353건 · Anti-Slop 1,203건 · 고아 UI 0건 자동 래칫 게이트 상시 동작",
-      "Measured: Automated ratchets guarding 52,163 naming paths, 18,353 file sizes, 1,203 anti-slop baselines & 0 orphan surfaces",
+      "실측: 네이밍 52,181건 · 파일크기 18,360건 · Anti-Slop 1,192건 · 신규 고아 UI 0건 자동 래칫 게이트 상시 동작",
+      "Measured: Automated ratchets guarding 52,181 naming paths, 18,360 file sizes, 1,192 anti-slop baselines & 0 new orphan surfaces",
     ),
     adoptionSteps: [
       {

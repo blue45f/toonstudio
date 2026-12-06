@@ -98,6 +98,20 @@ describe("가상 스튜디오 3D WASM64 가속기 (절두체 컬링 + 구 충돌
     expect(telemetry.resolvedOverlapPairs).toBeGreaterThan(0);
     expect(Math.hypot(selfNode.group.position.x, selfNode.group.position.z)).toBeGreaterThan(0.25);
 
+    // 시야를 벗어났던 액터가 복원 플래그 후 재진입하면 다시 표시된다.
+    behindNpc.group.visible = true;
+    behindNpc.group.position.set(0.5, 0, 0);
+    const reentry = applyStudioThreeFrameWasmAcceleration({
+      accelerator: accel,
+      camera,
+      actorNodes,
+      propsGroup,
+      activeIsHeroScene: false,
+    });
+    expect(reentry.visibleActors).toBeGreaterThanOrEqual(2);
+    expect(reentry.frustumCulled).toBe(0);
+    expect(behindNpc.group.visible).toBe(true);
+
     accel.dispose();
   });
 });

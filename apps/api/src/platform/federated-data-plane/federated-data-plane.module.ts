@@ -3,6 +3,7 @@ import {
   Inject,
   Injectable,
   Module,
+  Optional,
 } from "@nestjs/common";
 
 import type {
@@ -36,6 +37,8 @@ export class FederatedDataPlaneService {
   constructor(
     @Inject(FEDERATED_DATA_PLANE_ROUTER)
     private readonly router: FederatedDataPlaneRouter | null,
+    @Optional()
+    @Inject(FEDERATED_DATA_PLANE_FAILOVER)
     circuitBreaker?: FederatedDataPlaneCircuitBreaker,
   ) {
     this.failoverCoordinator = new FederatedDataPlaneFailoverCoordinator({
@@ -91,8 +94,12 @@ export function createFederatedDataPlaneDynamicModule(
         provide: FEDERATED_DATA_PLANE_ROUTER,
         useValue: router,
       },
+      {
+        provide: FEDERATED_DATA_PLANE_FAILOVER,
+        useFactory: () => new FederatedDataPlaneCircuitBreaker(),
+      },
       FederatedDataPlaneService,
     ],
-    exports: [FederatedDataPlaneService],
+    exports: [FEDERATED_DATA_PLANE_FAILOVER, FederatedDataPlaneService],
   };
 }

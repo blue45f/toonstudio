@@ -199,8 +199,8 @@ export const ENGINEERING_PLAYBOOK_DOSSIERS = [
       { ko: "dirty tile, long-stroke memory, color space와 committed parity를 별도 품질 예산으로 측정합니다.", en: "Measure dirty tiles, long-stroke memory, color space and committed parity as separate quality budgets." },
     ],
     achievements: [
-      { ko: "256×256 타일 베이킹으로 1,000획 누적 무리셋 p50=0.180ms / p95=0.350~0.680ms(워커 7.81 MiB)를 유지합니다.", en: "Progressive 256×256 tile baking holds 1,000 no-reset strokes at p50=0.180ms / p95=0.350–0.680ms (7.81 MiB baker)." },
-      { ko: "194종 브러시를 64×32 지문 기준 16→3 클러스터(중복 46→5, 100% 정합)로 정리하고 긴 획 parity를 검증합니다.", en: "194 brushes deduplicated across 64×32 fingerprints (16→3 clusters, 46→5 pairs, 100% parity) with stroke verification." },
+      { ko: "인스레드 256×256 타일 베이킹으로 1,000획 누적 무리셋 p50=0.181ms / p95=0.595ms(스트레스 7.81 MiB · 기본 64 MiB)를 유지합니다.", en: "In-thread 256×256 tile baking holds 1,000 no-reset strokes at p50=0.181ms / p95=0.595ms (7.81 MiB stress cap; 64 MiB default)." },
+      { ko: "6대 비교 감사 세트 194종 브러시(전체 카탈로그 404종)를 64×32 지문 기준 16→3 클러스터로 정리하고 긴 획 parity를 검증합니다.", en: "Audited 194-brush comparison set (404 total catalog presets) deduplicated into 16→3 clusters across 64×32 fingerprints." },
       { ko: "CanvasKit, WebGPU, Rust/WASM, Canvas2D를 선언된 역할 원장으로 분리하고 preset·revision 계약을 둡니다.", en: "CanvasKit, WebGPU, Rust/WASM and Canvas2D are isolated by declared renderer-role ledger and preset contracts." },
     ],
     portability: [
@@ -267,7 +267,7 @@ export const ENGINEERING_PLAYBOOK_DOSSIERS = [
       { ko: "새 버전은 편집 중 기다리고 사용자 승인 뒤 skipWaiting·reload하며 emergency reset 경로를 유지합니다.", en: "New versions wait during editing, activate after user approval and retain an emergency reset path." },
     ],
     achievements: [
-      { ko: "WASM64 dual-ABI 단일 부트스트랩(108 exports · 1.06 MiB 고정)으로 1024px ColorBalance 8.10ms·Clarity 18.82ms(maxDiff=0)를 달성했습니다.", en: "WASM64 dual-ABI single bootstrap (108 exports at 1.06 MiB) executes 1024px ColorBalance in 8.10ms and Clarity in 18.82ms (maxDiff=0)." },
+      { ko: "WASM64 dual-ABI 단일 부트스트랩(110 exports · 코어 4.46 / 확장 32.96 MiB 아레나)으로 1024px NoLum ColorBalance 4.36ms·Clarity 18.43ms(maxDiff=0)를 달성했습니다.", en: "WASM64 dual-ABI single bootstrap (110 exports; 4.46 MiB core / 32.96 MiB extended arena) executes 1024px NoLum ColorBalance in 4.36ms and Clarity in 18.43ms (maxDiff=0)." },
       { ko: "18개 라우트 청크 프리로더와 6단계 원클릭 연재 인계를 연결하고 OffscreenCanvas·Transferable·worker 예산을 통제합니다.", en: "Wires 18 route chunk preloaders and 6-stage handoff while bounding OffscreenCanvas, Transferable and worker budgets." },
       { ko: "PWA cache, COOP/COEP, 대형 WASM 제외와 user-approved update를 운영 계약으로 만들었습니다.", en: "PWA cache, COOP/COEP, large-WASM exclusion and user-approved updates form an operating contract." },
     ],

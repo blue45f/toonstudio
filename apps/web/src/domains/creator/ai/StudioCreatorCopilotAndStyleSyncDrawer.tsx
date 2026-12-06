@@ -58,7 +58,22 @@ export function StudioCreatorCopilotAndStyleSyncDrawer({
 
   async function runTask(task: string, fn: () => Promise<void>) {
     setBusyTask(task);
-    try { await fn(); } finally { setBusyTask(null); }
+    try {
+      await fn();
+    } catch (error) {
+      const detail = error instanceof Error && error.message.trim() ? error.message.trim() : null;
+      setStatusNote(
+        ko
+          ? detail
+            ? `온디바이스 보조 작업 중 오류가 발생했어요: ${detail}`
+            : "온디바이스 보조 작업을 완료하지 못했어요. 입력과 캔버스 상태를 확인해 주세요."
+          : detail
+            ? `Local copilot task failed: ${detail}`
+            : "Could not complete the local copilot task.",
+      );
+    } finally {
+      setBusyTask(null);
+    }
   }
 
   return (

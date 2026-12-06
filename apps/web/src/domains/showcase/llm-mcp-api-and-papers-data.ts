@@ -286,8 +286,8 @@ export const SHOWCASE_MCP_API_ENDPOINTS: readonly ShowcaseMcpApiEndpoint[] = [
     contractStatus: "local-cli",
     restMirror: "CLI: node scripts/toonstudio-llm-mcp-cli.mjs --bench-stroke --strokes 10000",
     summary: bi(
-      "10,000획 링버퍼(p95 0.005ms) 및 1,000획 누적 무리셋(256×256 타일 베이크 p50=0.180ms/p95=0.350~0.680ms) · WASM64(8.10ms/18.82ms) 실측",
-      "Measures 10,000-stroke ring buffer, 1,000-stroke no-reset 256x256 tile bake (p50=0.180ms/p95=0.350-0.680ms) & WASM64 (8.10ms/18.82ms).",
+      "10,000획 링버퍼(p95 0.005ms) 및 1,000획 누적 무리셋(인스레드 256×256 타일 베이크 p50=0.181ms/p95=0.595ms) · WASM64(4.36ms/18.43ms) 실측",
+      "Measures 10,000-stroke ring buffer, 1,000-stroke no-reset 256x256 tile bake (p50=0.181ms/p95=0.595ms) & WASM64 (4.36ms/18.43ms).",
     ),
     sampleRequestJson: `{ "tool": "studio_stroke_endurance_bench", "args": { "strokes": 10000, "pointsPerStroke": 32 } }`,
     sampleDryRunJson: `{ "p95Ms": 0.005, "cum1kP50Ms": 0.18, "cum1kP95RangeMs": "0.350-0.680", "wasm64ColorBalanceMs": 8.1, "wasm64ClarityMs": 18.82, "passed": true }`,
@@ -409,8 +409,8 @@ export const RESEARCH_PAPERS_ARCHITECTURE: readonly ResearchPaperArchitectureCar
     status: "current",
     title: bi("Wasm64 4 GiB+ 선형 주소 공간 & 열 압력 동적 LOD", "Wasm64 Linear Memory & Thermal Compute Pressure LOD"),
     takeaway: bi(
-      "WASM64 dual-ABI 단일 부트스트랩(108 exports)과 스크래치 슬롯 재사용으로 선형 메모리를 63.5→1.06 MiB로 고정하고 1024px ColorBalance 8.10ms·Clarity 18.82ms(maxDiff=0)를 달성했어요.",
-      "WASM64 dual-ABI single bootstrap (108 exports) + scratch slot reuse lock linear memory at 1.06 MiB (from 63.5 MiB) with 1024px ColorBalance 8.10ms & Clarity 18.82ms (maxDiff=0).",
+      "WASM64 dual-ABI 단일 부트스트랩(110 exports)과 16B SIMD 스크래치 아레나로 선형 메모리를 확장 32.96 MiB(코어 4.46 MiB)로 줄이고 1024px NoLum ColorBalance 4.36ms·Clarity 18.43ms(maxDiff=0)를 달성했어요.",
+      "WASM64 dual-ABI single bootstrap (110 exports) + 16B SIMD scratch arenas cut linear memory to 32.96 MiB ext / 4.46 MiB core with 1024px NoLum ColorBalance 4.36ms & Clarity 18.43ms (maxDiff=0).",
     ),
     repoModules: [
       "apps/web/src/domains/creator/wasm64-runtime-bridge/studio-wasm64-studio-bootstrap.ts",
@@ -426,8 +426,8 @@ export const RESEARCH_PAPERS_ARCHITECTURE: readonly ResearchPaperArchitectureCar
     status: "current",
     title: bi("장시간 10,000획 GC 제로 링버퍼 & OPFS Undo 스필", "10,000-Stroke Zero-Alloc Ring Buffer & OPFS Undo Spill"),
     takeaway: bi(
-      "256×256 타일 비트맵 베이킹 전환으로 1,000획 누적 무리셋 벤치에서 p50=0.180ms / p95=0.350~0.680ms(워커 7.81 MiB)를 유지하고 고정 링버퍼·OPFS 스필로 메모리 팽창을 차단해요.",
-      "Progressive 256x256 tile baking holds 1,000 cumulative no-reset strokes at p50=0.180ms / p95=0.350-0.680ms (7.81 MiB baker) alongside zero-alloc rings & OPFS spill.",
+      "인스레드 256×256 타일 비트맵 베이킹 전환으로 1,000획 누적 무리셋 벤치에서 p50=0.181ms / p95=0.595ms(8 MiB 상한 7.81 MiB)를 유지하고 고정 링버퍼·OPFS 스필로 메모리 팽창을 차단해요.",
+      "In-thread 256x256 tile baking holds 1,000 cumulative no-reset strokes at p50=0.181ms / p95=0.595ms (7.81 MiB tracked) alongside zero-alloc rings & OPFS spill.",
     ),
     repoModules: [
       "scripts/toonstudio-llm-mcp-cli.mjs",

@@ -16,6 +16,7 @@ import {
   type StudioBrushWasm64Accelerator,
 } from "@toonstudio/studio-brush-platform";
 
+import type { StudioCumulativeLayerBakeBridge } from "../render/studio-cumulative-layer-bake-bridge";
 import {
   attachStudioWasmDrawingToolsFromBytes,
   getLoadedStudioWasmSuiteRuntime,
@@ -48,7 +49,7 @@ type RawFn = (...args: (number | bigint)[]) => number;
 let bootstrappedSuiteRef: StudioWasm64ExtendedSuiteRuntime | null = null;
 let ownedBrushAccel: StudioBrushWasm64Accelerator | null = null;
 let ownedNaturalMedia: StudioBrushNaturalMediaWasm64 | null = null;
-let ownedCumulativeBake: { dispose?: () => void } | null = null;
+let ownedCumulativeBake: StudioCumulativeLayerBakeBridge | null = null;
 let inflightBootstrapPromise: Promise<StudioWasm64BootstrapResult> | null = null;
 
 async function ensureCumulativeBakeWarmed(): Promise<void> {
@@ -56,14 +57,15 @@ async function ensureCumulativeBakeWarmed(): Promise<void> {
   try {
     const mod = await import("../render/studio-cumulative-layer-bake-bridge");
     const bridge = new mod.StudioCumulativeLayerBakeBridge();
-    await bridge.preload();
-    ownedCumulativeBake = bridge;
+    await bridge.ensureReady();
+    ownedCumulativeBake ??= bridge;
+    if (ownedCumulativeBake !== bridge) bridge.dispose();
   } catch {
     // 타일 베이커 지연 프리로딩 실패 시에도 기본 드로잉/WASM 부트스트랩을 차단하지 않는다.
   }
 }
 
-export function getStudioCumulativeLayerBakeBridge(): { dispose?: () => void } | null {
+export function getStudioCumulativeLayerBakeBridge(): StudioCumulativeLayerBakeBridge | null {
   return ownedCumulativeBake;
 }
 

@@ -32,6 +32,7 @@ import {
 import {
   attachStudioWasmSuiteAcceleratorFromBytes,
   ensureStudioWasm64SuiteBootstrapped,
+  getStudioCumulativeLayerBakeBridge,
   resetStudioWasm64SuiteBootstrapForTests,
 } from "./studio-wasm64-studio-bootstrap";
 import {
@@ -138,8 +139,10 @@ describe("studio-wasm64-studio-bootstrap (단일 memory64 통합 부트스트랩
     expect(r1.memory64Active).toBe(true);
     expect(r2.sharedLinearMemory).toBe(r1.sharedLinearMemory);
     expect(r3.brushAcceleratorActive).toBe(true);
+    expect(getStudioCumulativeLayerBakeBridge()?.isReady()).toBe(true);
 
     resetStudioWasm64SuiteBootstrapForTests();
+    expect(getStudioCumulativeLayerBakeBridge()).toBeNull();
     const requestedUrls: string[] = [];
     const fetchWasm32 = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);

@@ -553,7 +553,7 @@ export const DRAWING_CATEGORIES_WORKFLOW: readonly DrawingComparisonCategory[] =
           "Preventing browser OOM and GPU Device Lost via dynamic memory governors, GPU buffer pools and LRU tile budgets",
         ),
         cells: {
-          toonstudio: cell("supported", "WASM64 1.06 MiB + 타일 가드", "WASM64 1.06 MiB + tile guard", "108 exports 단일 부트 · 256×256 타일 베이크 · 1 GiB 3D + LRU 가드", "108-export single boot · 256×256 tile bake · 1 GiB 3D & LRU guard"),
+          toonstudio: cell("supported", "WASM64 아레나 + 타일 가드", "WASM64 Arena + Tile Guard", "110 exports 단일 부트 · 인스레드 256×256 타일 베이크 · LRU 가드", "110-export single boot · in-thread 256×256 tile bake · LRU guard"),
           csp: cell("supported", "네이티브 64-bit RAM", "Native 64-bit RAM", "OS 메모리 한도·가상 메모리 페이징 직접 활용", "Direct 64-bit OS RAM and virtual memory paging"),
           krita: cell("supported", "네이티브 타일 스왑", "Native tile swap", "시스템 RAM + 디스크 타일 스왑으로 대용량 캔버스 안정", "System RAM plus disk tile swapper for huge canvases"),
           magma: cell("partial", "고정 해상도 상한", "Fixed canvas caps", "웹 탭 안정성을 위해 캔버스 해상도·레이어 수에 보수적 상한", "Conservative canvas size & layer caps for web stability"),
@@ -565,12 +565,12 @@ export const DRAWING_CATEGORIES_WORKFLOW: readonly DrawingComparisonCategory[] =
         evidence: {
           maturity: "current",
           rationale: t(
-            "WASM64 dual-ABI 단일 부트스트랩(108 exports)과 스크래치 슬롯 재사용으로 선형 메모리를 63.5→1.06 MiB로 고정하고, 256×256 타일 베이킹 + 4단계 메모리 거버너로 탭 OOM을 방어합니다.",
-            "Dual-ABI WASM64 single bootstrap (108 exports) and scratch slot reuse lock linear memory at 1.06 MiB (from 63.5 MiB), backed by 256×256 tile baking and a 4-tier OOM guard.",
+            "WASM64 dual-ABI 단일 부트스트랩(110 exports)과 16B SIMD 스크래치 아레나로 선형 메모리를 확장 32.96 MiB(코어 4.46 MiB)로 줄이고, 인스레드 256×256 타일 베이킹 + 4단계 메모리 거버너로 탭 OOM을 방어합니다.",
+            "Dual-ABI WASM64 single bootstrap (110 exports) and 16B SIMD scratch arenas reduce linear memory to 32.96 MiB extended / 4.46 MiB core, backed by in-thread 256×256 tile baking and a 4-tier OOM guard.",
           ),
           implementationDiff: t(
-            "네이티브 앱의 스크래치 디스크(Photoshop 2026·Krita 5.3/6.0) 수준의 무제한 RAM은 브라우저 구조상 불가하지만, 1024px ColorBalance 8.10ms·Clarity 18.82ms와 1,000획 p50=0.180ms를 안정 유지합니다.",
-            "Browser sandboxes cannot match Photoshop 2026 or Krita disk scratch space, yet ToonStudio sustains 1024px ColorBalance 8.10ms, Clarity 18.82ms and 1,000-stroke p50=0.180ms within 1.06 MiB.",
+            "네이티브 앱의 스크래치 디스크(Photoshop 2026·Krita 5.3/6.0) 수준의 무제한 RAM은 브라우저 구조상 불가하지만, 1024px NoLum ColorBalance 4.36ms·Clarity 18.43ms와 1,000획 p50=0.181ms를 안정 유지합니다.",
+            "Browser sandboxes cannot match Photoshop 2026 or Krita disk scratch space, yet ToonStudio sustains 1024px NoLum ColorBalance 4.36ms, Clarity 18.43ms and 1,000-stroke p50=0.181ms smoothly.",
           ),
           repoPaths: [
             "apps/web/src/domains/creator/wasm64-runtime-bridge/studio-wasm64-studio-bootstrap.ts",

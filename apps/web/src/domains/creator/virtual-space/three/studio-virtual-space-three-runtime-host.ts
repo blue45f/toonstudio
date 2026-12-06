@@ -642,6 +642,8 @@ export function mountStudioThreeStageRuntime(
         const peerAvatar = peer.state.avatarIndex >= 0 ? peer.state.avatarIndex : ([...sessionId].reduce((acc, ch) => acc + ch.charCodeAt(0), 0) % 8);
         reloadActorVrm(peerId, peerAvatar);
       }
+      // 이전 프레임 절두체 컬링에서 숨겨진 원격 피어가 뷰로 복귀할 때 매 프레임 가시성을 복원한다.
+      peerNode.group.visible = !activeIsHeroScene;
       let motion = remoteMotion.get(peerNode);
       if (!motion) { motion = new StudioThreePeerMotion(); remoteMotion.set(peerNode, motion); }
       motion.update(peerNode, peer, wallNow, dt);

@@ -109,8 +109,8 @@ export const DRAWING_TOOL_PROFILES: readonly DrawingToolProfile[] = [
     name: "ToonStudio",
     shortName: "ToonStudio",
     engineSummary: t(
-      "WebGPU Compute · Canvas2D 커밋 권위 · Rust WASM64(108 exports) · Yjs CRDT",
-      "WebGPU Compute, Canvas2D commit authority, Rust WASM64 (108 exports) & Yjs CRDT",
+      "WebGPU Compute · Canvas2D 커밋 권위 · Rust WASM64(110 exports) · Yjs CRDT",
+      "WebGPU Compute, Canvas2D commit authority, Rust WASM64 (110 exports) & Yjs CRDT",
     ),
     platforms: t("데스크톱, 태블릿, 모바일 웹 (설치 없음)", "Desktop, tablet & mobile web (zero install)"),
     pricing: t("베타 전 기능 ₩0 (브라우저 로컬 실행 · 정식 과금 사전 고지)", "KRW 0 in beta (local browser runtime; future pricing announced ahead)"),
@@ -320,8 +320,8 @@ export const TOONSTUDIO_HONEST_LIMITATIONS: readonly ToonStudioLimitationNote[] 
       "[Target Gap] Browser tabs cannot claim 32–64 GB of OS RAM or hook low-level Wintab drivers directly; multi-GB PSB compositing, desktop 4K fluid sims and live 120Hz hardware latency parity remain native strengths.",
     ),
     browserWebGpuEdge: t(
-      "[현재 실측] 설치 없이 즉시 열리며 Wasm64 단일 부트스트랩(108 exports)이 스크래치 슬롯 재사용·row-major Clarity로 선형 메모리를 63.5→1.06 MiB로 고정하고, 1024px ColorBalance 8.10ms · Clarity 18.82ms(maxDiff=0)와 LRU 타일 예산을 지킵니다.",
-      "[Current Measured] Zero-install entry backed by a single-bootstrap WASM64 runtime (108 exports) locking linear memory at 1.06 MiB (down from 63.5 MiB) with 1024px ColorBalance 8.10ms, Clarity 18.82ms (maxDiff=0) and LRU tile budgets.",
+      "[현재 실측] 설치 없이 즉시 열리며 Wasm64 단일 부트스트랩(110 exports)이 16B SIMD 정렬 스크래치 아레나·순수 Rust Clarity로 선형 메모리를 확장 32.96 MiB(코어 4.46 MiB)로 줄이고, 1024px NoLum ColorBalance 4.36ms · Clarity+Dehaze 18.43ms(maxDiff=0)와 LRU 타일 예산을 지킵니다.",
+      "[Current Measured] Zero-install entry backed by a single-bootstrap WASM64 runtime (110 exports) cutting linear memory to 32.96 MiB extended / 4.46 MiB core via 16B SIMD scratch arenas, executing 1024px NoLum ColorBalance in 4.36ms and Clarity+Dehaze in 18.43ms (maxDiff=0) with LRU tile budgets.",
     ),
     repoPaths: [
       "apps/web/src/domains/creator/studio-wasm64-memory-governor.ts",
@@ -337,8 +337,8 @@ export const TOONSTUDIO_HONEST_LIMITATIONS: readonly ToonStudioLimitationNote[] 
       "[Target Transition] While 7-band KM spectral, fluid watercolor, screentone, JFA and Lanczos3 WGSL compute kernels are implemented, fail-visible Canvas2D remains the primary commit authority during staged GPU rollout.",
     ),
     browserWebGpuEdge: t(
-      "[현재 실측] 256×256 타일 비트맵 베이킹 전환으로 1,000획 누적 무리셋 Vitest 벤치에서 p50=0.180ms / p95=0.350~0.680ms(60fps 16.6ms 예산의 <4.5%, 워커 7.81 MiB)를 실측했고, WebGPU 미지원 환경에서도 동일 수학 폴백으로 유지됩니다.",
-      "[Current Measured] Progressive 256×256 tile baking holds 1,000 cumulative no-reset strokes at p50=0.180ms / p95=0.350–0.680ms (<4.5% of 16.6ms frame budget, 7.81 MiB baker) with deterministic CPU/WASM fallback on non-WebGPU browsers.",
+      "[현재 실측] 인스레드 256×256 타일 베이킹 브리지로 1,000획 누적 무리셋 Vitest 벤치에서 p50=0.181ms / p95=0.595ms(60fps 16.6ms 예산의 <4.5%, 스트레스 상한 8 MiB 중 7.81 MiB 추적 · 기본 64 MiB)를 실측했고, WebGPU 미지원 환경에서도 동일 수학 폴백으로 유지됩니다.",
+      "[Current Measured] In-thread 256×256 tile baking holds 1,000 cumulative no-reset strokes in Vitest at p50=0.181ms / p95=0.595ms (<4.5% of 16.6ms budget, 7.81 MiB tracked under 8 MiB stress cap; 64 MiB default) with deterministic CPU/WASM fallback.",
     ),
     repoPaths: [
       "docs/engines/renderer-roles.md",

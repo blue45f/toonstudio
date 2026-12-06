@@ -65,7 +65,7 @@ export const WASM64_FILTER_SPEEDUPS: readonly WasmFilterSpeedDatum[] = [
     beforeWasmMs: 19.37,
     afterWasmMs: 8.10,
     jsBaselineMs: 11.90,
-    linearMemLabel: "63.5→1.06 MiB",
+    linearMemLabel: "60.2→32.96 MiB",
   },
   {
     id: "clarity-1024",
@@ -73,7 +73,7 @@ export const WASM64_FILTER_SPEEDUPS: readonly WasmFilterSpeedDatum[] = [
     beforeWasmMs: 98.75,
     afterWasmMs: 18.82,
     jsBaselineMs: 57.17,
-    linearMemLabel: "63.5→1.06 MiB",
+    linearMemLabel: "60.2→32.96 MiB",
   },
   {
     id: "cb-512",
@@ -81,7 +81,7 @@ export const WASM64_FILTER_SPEEDUPS: readonly WasmFilterSpeedDatum[] = [
     beforeWasmMs: 4.88,
     afterWasmMs: 2.07,
     jsBaselineMs: 2.45,
-    linearMemLabel: "1.06 MiB",
+    linearMemLabel: "32.96 MiB ext",
   },
   {
     id: "clarity-512",
@@ -89,7 +89,7 @@ export const WASM64_FILTER_SPEEDUPS: readonly WasmFilterSpeedDatum[] = [
     beforeWasmMs: 17.30,
     afterWasmMs: 6.73,
     jsBaselineMs: 13.73,
-    linearMemLabel: "1.06 MiB",
+    linearMemLabel: "32.96 MiB ext",
   },
 ];
 
@@ -122,12 +122,12 @@ export const PIPELINE_READINESS_METRICS: readonly PipelineReadinessDatum[] = [
     evidencePath: "apps/web/src/domains/creator/studio-shell/studio-production-handoff.ts",
   },
   {
-    id: "wasm64-exports-108",
+    id: "wasm64-exports-110",
     label: bi("WASM64 단일 부트스트랩 커널", "WASM64 Single-Bootstrap Kernels"),
-    summary: bi("108개 Rust exports + 3대 브리지 1회 마운트", "108 Rust exports wired once across 3 bridges"),
-    numerator: 108,
-    denominator: 108,
-    unitLabel: bi("108 exports", "108 exports"),
+    summary: bi("110개 Rust exports + 3대 브리지 1회 마운트", "110 Rust exports wired once across 3 bridges"),
+    numerator: 110,
+    denominator: 110,
+    unitLabel: bi("110 exports", "110 exports"),
     evidencePath: "apps/web/src/domains/creator/wasm64-runtime-bridge/studio-wasm64-studio-bootstrap.ts",
   },
 ];
@@ -138,8 +138,8 @@ export const TELEMETRY_HONESTY_BOUNDARIES: readonly HonestyBoundaryItem[] = [
     scope: "current",
     title: bi("현재 실측 (Current Measured)", "Current Measured Scope"),
     detail: bi(
-      "Node/Vitest 실측에서 1,000획 누적 무리셋 p50=0.180ms / p95=0.350~0.680ms(256×256 타일 베이킹 310획·1.06 MiB), WASM64 ColorBalance 1024px 8.10ms·Clarity 18.82ms(maxDiff=0), 194종 브러시 지문 100%, 24종 3D 소품 glbforge 100/100, 6단계 인계를 검증했습니다.",
-      "Verified in Node/Vitest benchmarks: 1,000-stroke cumulative no-reset p50=0.180ms / p95=0.350–0.680ms (310 baked strokes on 256×256 tiles, 1.06 MiB linear mem), WASM64 ColorBalance 1024px 8.10ms & Clarity 18.82ms (maxDiff=0), 194/194 brush parity, 24/24 glbforge 100/100 props, and 6-stage handoff.",
+      "Node/Vitest 실측에서 1,000획 누적 무리셋 p50=0.181ms / p95=0.595ms(인스레드 256×256 타일 베이킹 310획·7.81 MiB 추적), WASM64 NoLum ColorBalance 4.36ms·Clarity+Dehaze 18.43ms(maxDiff=0, 코어 4.46 / 확장 32.96 MiB), 194종 감사 브러시 지문 100%, 24종 3D 소품 glbforge 100/100, 6단계 인계를 검증했습니다.",
+      "Verified in Node/Vitest benchmarks: 1,000-stroke cumulative no-reset p50=0.181ms / p95=0.595ms (310 baked strokes on 256×256 tiles, 7.81 MiB tracked), WASM64 NoLum ColorBalance 4.36ms & Clarity+Dehaze 18.43ms (maxDiff=0, 4.46 core / 32.96 MiB ext), 194/194 audited brush parity, 24/24 glbforge 100/100 props, and 6-stage handoff.",
     ),
   },
   {

@@ -191,8 +191,8 @@ export const DRAWING_CATEGORIES_PAINT: readonly DrawingComparisonCategory[] = [
         evidence: {
           maturity: "current",
           rationale: t(
-            "PointerEvents 예측·스태빌라이저와 256×256 타일 비트맵 베이킹을 결합해 1,000획 누적 무리셋 벤치에서 p50=0.180ms / p95=0.350~0.680ms(워커 7.81 MiB)를 유지합니다.",
-            "Combines coalesced/predicted PointerEvents, stabilizer curves and 256×256 tile bitmap baking, holding 1,000 cumulative no-reset strokes at p50=0.180ms / p95=0.350–0.680ms (7.81 MiB baker).",
+            "PointerEvents 예측·스태빌라이저와 인스레드 256×256 타일 비트맵 베이킹을 결합해 1,000획 누적 무리셋 벤치에서 p50=0.181ms / p95=0.595ms(8 MiB 상한 벤치 7.81 MiB · 기본 64 MiB)를 유지합니다.",
+            "Combines coalesced/predicted PointerEvents, stabilizer curves and in-thread 256×256 tile bitmap baking, holding 1,000 cumulative no-reset strokes at p50=0.181ms / p95=0.595ms (7.81 MiB under 8 MiB stress cap).",
           ),
           implementationDiff: t(
             "CSP 5.2(Wintab/Windows Ink)와 Procreate 5.4/5.5(Metal 120Hz)의 OS 드라이버 저지연은 네이티브 우위이며, ToonStudio는 256×256 타일 베이킹과 예측 보간으로 브라우저 O(N) 누적을 제거했습니다.",
@@ -482,7 +482,7 @@ export const DRAWING_CATEGORIES_PAINT: readonly DrawingComparisonCategory[] = [
           "Stacking editable, toggleable and reorderable filters non-destructively over source imagery",
         ),
         cells: {
-          toonstudio: cell("supported", "스마트 필터 + WASM64", "Smart Filter + WASM64", "순서 재배치 스택 · WASM64 ColorBalance 8.10ms · Clarity 18.82ms", "Reorderable filter graph · WASM64 ColorBalance 8.10ms & Clarity 18.82ms"),
+          toonstudio: cell("supported", "스마트 필터 + WASM64", "Smart Filter + WASM64", "순서 재배치 스택 · WASM64 ColorBalance NoLum 4.36ms · Clarity 18.43ms", "Reorderable filter graph · WASM64 ColorBalance 4.36ms & Clarity 18.43ms"),
           csp: cell("partial", "색조 보정 레이어 중심", "Correction layers", "색보정 레이어는 비파괴, 블러·샤픈 등 일반 필터는 파괴적", "Non-destructive color correction layers; blur/sharpen destructive"),
           krita: cell("supported", "Filter Layers & Masks", "Filter Layers/Masks", "임의 필터를 비파괴 레이어·마스크로 스택 구성 가능", "Any filter can be stacked non-destructively as layer or mask"),
           magma: cell("unsupported", "파괴적 적용 위주", "Mostly destructive", "실시간 협업 특성상 일반 필터는 레이어 직접 적용", "Filters generally bake directly onto raster layers"),
@@ -494,8 +494,8 @@ export const DRAWING_CATEGORIES_PAINT: readonly DrawingComparisonCategory[] = [
         evidence: {
           maturity: "current",
           rationale: t(
-            "비파괴 스마트 필터 스택에 더해 WASM64 ColorBalance(1024px 8.10ms)와 row-major Clarity+Dehaze(18.82ms)가 스크래치 재사용으로 1.06 MiB에서 maxDiff=0으로 동작합니다.",
-            "Pairs non-destructive smart-filter stacks with WASM64 ColorBalance (1024px 8.10ms) and row-major Clarity+Dehaze (18.82ms) pinned to 1.06 MiB linear memory at maxDiff=0.",
+            "비파괴 스마트 필터 스택에 더해 WASM64 NoLum ColorBalance(1024px 4.36ms, 휘도보존은 고속 JS LUT)와 순수 Rust Clarity+Dehaze(18.43ms)가 SIMD 스크래치 아레나(확장 32.96 MiB)에서 maxDiff=0으로 동작합니다.",
+            "Pairs non-destructive smart-filter stacks with WASM64 NoLum ColorBalance (4.36ms; fast JS LUT when preserving luminosity) and pure-Rust Clarity+Dehaze (18.43ms) inside a 32.96 MiB SIMD scratch arena at maxDiff=0.",
           ),
           implementationDiff: t(
             "Photoshop 2026 Smart Objects와 Krita 5.3/6.0 Filter Masks의 재편집 워크플로를 브라우저에서 재현하면서, JS 대비 1.47×~3.04× 빠른 WASM64 필터 커널을 결합했습니다.",

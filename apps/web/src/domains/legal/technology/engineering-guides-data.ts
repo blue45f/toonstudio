@@ -50,8 +50,8 @@ const EXTERNAL_WEBAPP_CORE_ADOPTION_GUIDES: readonly ExternalAdoptionBlueprint[]
       "Instantiating separate .wasm binaries per feature duplicates linear memory by tens of MiB and leaks i32/i64 pointer branches everywhere.",
     ),
     verifiedMetric: bi(
-      "실측: 108 exports 단일 부트 · 선형 메모리 63.5→1.06 MiB · ColorBalance 1024px 8.10ms / Clarity 18.82ms (maxDiff=0)",
-      "Measured: 108-export single boot, 63.5→1.06 MiB linear memory, 1024px ColorBalance 8.10ms / Clarity 18.82ms (maxDiff=0)",
+      "실측: 110 exports 단일 부트 · 코어 4.46 / 확장 32.96 MiB 아레나 · 1024px NoLum ColorBalance 4.36ms / Clarity 18.43ms (maxDiff=0)",
+      "Measured: 110-export single boot, 4.46 MiB core / 32.96 MiB extended linear mem, 1024px NoLum ColorBalance 4.36ms / Clarity 18.43ms (maxDiff=0)",
     ),
     adoptionSteps: [
       {
@@ -98,8 +98,8 @@ const EXTERNAL_WEBAPP_CORE_ADOPTION_GUIDES: readonly ExternalAdoptionBlueprint[]
       "Replaying thousands of accumulated vector strokes each frame scales at O(N) or forces destructive canvas resets.",
     ),
     verifiedMetric: bi(
-      "실측: 1,000획 누적 무리셋 Vitest 벤치 p50=0.180ms / p95=0.350~0.680ms · 베이크 워커 7.81 MiB 고정",
-      "Measured: 1,000 cumulative no-reset strokes p50=0.180ms / p95=0.350–0.680ms with 7.81 MiB worker footprint",
+      "실측: 1,000획 누적 무리셋 Vitest 벤치 p50=0.181ms / p95=0.595ms · 인스레드 베이크 7.81 MiB (8 MiB 스트레스 상한)",
+      "Measured: 1,000 cumulative no-reset strokes p50=0.181ms / p95=0.595ms with 7.81 MiB tracked in-thread baker (8 MiB stress cap)",
     ),
     adoptionSteps: [
       {

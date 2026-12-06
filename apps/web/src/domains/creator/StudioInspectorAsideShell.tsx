@@ -3,7 +3,7 @@ import "./studio-inspector-responsive.css";
 import { StudioEditTargetSummary } from "./StudioEditTargetSummary";
 import { StudioPinnedColorPanelSlot } from "./color/StudioPinnedColorPanelSlot";
 import { ChevronRight, Loader2, Move, PanelRight } from "lucide-react";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
 
 import { StudioLayerBorderEffectPanel } from "./layer/StudioLayerBorderEffectPanel";
 import { StudioLayerCompsPanel } from "./layer/StudioLayerCompsPanel";
@@ -50,6 +50,13 @@ import {
 import { StudioMinimapViewportBox } from "./StudioMinimapViewportBox";
 import { StudioMobileSheetHandle } from "./StudioMobileSheetHandle";
 
+import {
+  collectLayerBlendModeMap,
+  resolveRestorableDeletedLayerElements,
+  snapshotDeletedLayerElements,
+  type RecentlyDeletedTrashEntry,
+} from "./layer/studio-layer-quick-maintenance";
+import type { StudioLayerNavigatorAction } from "./layer/StudioLayerNavigator";
 import type { El } from "./studio-element-model";
 import type { StudioInspectorAsideModel } from "./useStudioInspectorAsideModel";
 import type { ReactNode } from "react";
@@ -111,6 +118,24 @@ export function StudioInspectorAsideShell({
     })
     : 0;
   const layerCompCount = model.layerComps?.length ?? 0;
+  const deletedCacheRef = useRef<Map<string, El>>(new Map());
+  const layerBlendModeById = collectLayerBlendModeMap(elements);
+  const handleNavigatorActionWithSnapshot = (action: StudioLayerNavigatorAction) => {
+    if (action.type === "delete-items") snapshotDeletedLayerElements(deletedCacheRef.current, elements, action.ids);
+    handleLayerNavigatorAction(action);
+  };
+  const handleRestoreDeletedLayerEntry = (entry: RecentlyDeletedTrashEntry) => {
+    const restored = resolveRestorableDeletedLayerElements(deletedCacheRef.current, elements, entry);
+    if (restored.length > 0 && commit([...elements, ...restored])) {
+      restored.forEach((el) => deletedCacheRef.current.delete(el.id));
+      model.announceDrawingShortcut(`${restored.length}개 레이어를 휴지통에서 복구했어요`);
+      return;
+    }
+    if (restored.length === 0) handleLayerNavigatorAction({ type: "create-group", seedIds: [], name: entry.label, activateForDrawing: true });
+  };
+  const handleCommitLayerBlendMode = (ids: readonly string[], mode: string) => {
+    ids.forEach((id) => patchEl(id, { blendMode: mode } as Partial<El>));
+  };
   const templateGutterCapability = resolveStudioTemplateGutterCapability(currentTemplate);
   /**
    * 넓은 패널(≥ 420px)에서는 대상 속성 아래에 레이어 목록을 함께 둔다(UX 감사 2026-09-02
@@ -535,8 +560,11 @@ export function StudioInspectorAsideShell({
                       onToggleLocalHidden={toggleLocalHidden}
                       soloLayerId={soloLayerId}
                       onToggleLayerSolo={toggleLayerSolo}
+                      blendModeById={layerBlendModeById}
+                      onCommitBlendMode={handleCommitLayerBlendMode}
+                      onRestoreDeletedEntry={handleRestoreDeletedLayerEntry}
                       onSelectionChange={selectLayersFromNavigator}
-                      onAction={handleLayerNavigatorAction}
+                      onAction={handleNavigatorActionWithSnapshot}
                     />
                   </Suspense>
                 </div>
@@ -575,6 +603,10 @@ export function StudioInspectorAsideShell({
                         <Suspense fallback={null}>
                           <StudioLayerEffectsStackPanel
                             stack={selectedEffectsStack ?? EMPTY_LAYER_EFFECTS_STACK}
+                            blendMode={selected.blendMode ?? "source-over"}
+                            onCommitBlendMode={(mode) =>
+                              patchEl(selected.id, { blendMode: mode } as Partial<El>)
+                            }
                             onChange={(nextStack) =>
                               patchEl(selected.id, { layerEffectsStack: nextStack } as Partial<El>)
                             }

@@ -144,6 +144,50 @@ function paintRgbaToCanvas(
 }
 
 /**
+ * 실제 대상 이미지가 있으면 최대 박스 크기에 맞춰 RGBA 버퍼로 디코딩하고,
+ * 없거나 교차 출처/테스트 환경이면 결정적 웹툰 스와치로 폴백한다.
+ */
+export async function loadStudioFilterSourceOrSwatchRgba(
+  imageSrc: string | null | undefined,
+  maxWidth = 280,
+  maxHeight = 176,
+): Promise<{ readonly buffer: StudioFilterRgbaBuffer; readonly usedSourceImage: boolean }> {
+  if (imageSrc && typeof document !== "undefined") {
+    const loaded = await loadPreviewImage(imageSrc);
+    if (loaded && loaded.naturalWidth > 0 && loaded.naturalHeight > 0) {
+      const scale = Math.min(1, maxWidth / loaded.naturalWidth, maxHeight / loaded.naturalHeight);
+      const w = Math.max(16, Math.round(loaded.naturalWidth * scale));
+      const h = Math.max(16, Math.round(loaded.naturalHeight * scale));
+      const offscreen = document.createElement("canvas");
+      offscreen.width = w;
+      offscreen.height = h;
+      const ctx = offscreen.getContext("2d");
+      if (ctx) {
+        try {
+          ctx.clearRect(0, 0, w, h);
+          ctx.drawImage(loaded, 0, 0, w, h);
+          const pixels = ctx.getImageData(0, 0, w, h);
+          return {
+            buffer: {
+              width: w,
+              height: h,
+              data: new Uint8ClampedArray(pixels.data),
+            },
+            usedSourceImage: true,
+          };
+        } catch {
+          // Tainted canvas or 2D readback unavailable -> deterministic swatch fallback below.
+        }
+      }
+    }
+  }
+  return {
+    buffer: createStudioFilterPreviewSwatchRgba(Math.min(240, maxWidth), Math.min(152, maxHeight)),
+    usedSourceImage: false,
+  };
+}
+
+/**
  * Split-Wipe 좌(원본)·우(실제 필터 커널 출력) 캔버스에 픽셀 버퍼를 직접 렌더링한다.
  */
 export async function renderStudioFilterSplitPreviewCanvases(
@@ -152,40 +196,8 @@ export async function renderStudioFilterSplitPreviewCanvases(
   imageSrc: string | null | undefined,
   draft: StudioFilterDraft,
 ): Promise<{ readonly filterCount: number; readonly usedSourceImage: boolean }> {
-  let sourceBuffer: StudioFilterRgbaBuffer | null = null;
-  let usedSourceImage = false;
-
-  if (imageSrc) {
-    const loaded = await loadPreviewImage(imageSrc);
-    if (loaded && loaded.naturalWidth > 0 && loaded.naturalHeight > 0) {
-      const scale = Math.min(1, 280 / loaded.naturalWidth, 176 / loaded.naturalHeight);
-      const w = Math.max(16, Math.round(loaded.naturalWidth * scale));
-      const h = Math.max(16, Math.round(loaded.naturalHeight * scale));
-      beforeCanvas.width = w;
-      beforeCanvas.height = h;
-      const ctx = beforeCanvas.getContext("2d");
-      if (ctx) {
-        try {
-          ctx.clearRect(0, 0, w, h);
-          ctx.drawImage(loaded, 0, 0, w, h);
-          const pixels = ctx.getImageData(0, 0, w, h);
-          sourceBuffer = {
-            width: w,
-            height: h,
-            data: new Uint8ClampedArray(pixels.data),
-          };
-          usedSourceImage = true;
-        } catch {
-          sourceBuffer = null;
-        }
-      }
-    }
-  }
-
-  if (!sourceBuffer) {
-    sourceBuffer = createStudioFilterPreviewSwatchRgba(240, 152);
-    paintRgbaToCanvas(beforeCanvas, sourceBuffer);
-  }
+  const { buffer: sourceBuffer, usedSourceImage } = await loadStudioFilterSourceOrSwatchRgba(imageSrc, 280, 176);
+  paintRgbaToCanvas(beforeCanvas, sourceBuffer);
 
   const filtered = await applyStudioFilterDraftToRgba(sourceBuffer, draft);
   paintRgbaToCanvas(afterCanvas, filtered);

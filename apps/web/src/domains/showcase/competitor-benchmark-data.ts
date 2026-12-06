@@ -313,7 +313,7 @@ export const BENCHMARK_AXES: readonly BenchmarkAxis[] = [
       "packages/studio-hokusai-wasm",
     ],
     cells: {
-      toonstudio: cell("current", "KM7 분광 · 194종 지문 100%", "KM7 · 194-brush 100% parity", "KM7 분광·WASM64(ColorBalance 8.10ms/Clarity 18.82ms)·194종 중복 해소(16→3 클러스터)", "KM7 spectral, WASM64 filters (8.10ms/18.82ms) & 194-brush parity (16→3 clusters)"),
+      toonstudio: cell("current", "KM7 분광 · 194종 감사 100%", "KM7 · 194-brush audit 100%", "KM7 분광·WASM64(NoLum 4.36ms/Clarity 18.43ms)·194종 감사 중복 해소(16→3 클러스터)", "KM7 spectral, WASM64 filters (4.36ms/18.43ms) & 194-brush audit parity (16→3 clusters)"),
       csp: cell("native-strength", "CSP 5.2 선화·벡터 정본", "CSP 5.2 lineart standard", "벡터 지우개·손떨림 보정·수만 종 커뮤니티 브러시 최강", "Mature vector erasers, stabilization & massive community brush catalog"),
       procreate: cell("native-strength", "Procreate 5.4/5.5 120Hz", "Procreate 5.4/5.5 120Hz", "직관적 브러시 스튜디오와 Apple Pencil 호버·배럴 롤 최적화", "Fluid brush studio tuned for Apple Pencil hover & barrel roll"),
       photoshop: cell("native-strength", "Photoshop 2026 리터칭 최강", "Photoshop 2026 leader", "믹서 브러시·ABR 생태계와 정교한 톤 보정 도구", "Mixer brush, ABR legacy and industry-leading retouching filters"),
@@ -441,7 +441,7 @@ export const BENCHMARK_AXES: readonly BenchmarkAxis[] = [
       "deploy/DEPLOY_MANIFEST.json",
     ],
     cells: {
-      toonstudio: cell("current", "베타 ₩0 · 6단계 원클릭 인계", "KRW 0 · 6-stage handoff", "로컬 WASM64(1.06 MiB)·OPFS·6단계 원클릭 연재 인계 & PSD/GLB/VRM/SKP 공존", "Local WASM64 (1.06 MiB), OPFS, 6-stage one-click handoff & PSD/GLB/VRM/SKP interop"),
+      toonstudio: cell("current", "베타 ₩0 · 6단계 원클릭 인계", "KRW 0 · 6-stage handoff", "로컬 WASM64(110 exports · 코어 4.46 MiB)·OPFS·6단계 인계 & PSD/GLB/VRM/SKP 공존", "Local WASM64 (110 exports, 4.46 MiB core), OPFS, 6-stage handoff & PSD/GLB/VRM/SKP interop"),
       csp: cell("partial", "구독 또는 PC 일시불", "Sub or desktop one-time", "PC 영구 라이선스 선택 가능 · 태블릿/업데이트 패스는 구독 구조", "Desktop perpetual option; tablets and update pass use subscription"),
       procreate: cell("native-strength", "1회 구매 · 구독 없음", "One-time purchase", "합리적 1회 과금(단, iPad 하드웨어 보유 전제)", "Creator-friendly one-time fee (requires iPad hardware)"),
       photoshop: cell("limited", "정기 구독 전용", "Subscription only", "Creative Cloud 지속 구독 필요 · 팀 시트당 고정비 누적", "Ongoing Creative Cloud subscription per seat"),

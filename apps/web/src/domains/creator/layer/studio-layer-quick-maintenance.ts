@@ -282,4 +282,43 @@ export function resolveStudioLayerMaintenanceView(input: {
   };
 }
 
+export function collectLayerBlendModeMap(
+  elements: readonly { readonly id: string; readonly blendMode?: string }[],
+): Readonly<Record<string, string>> {
+  return Object.fromEntries(
+    elements
+      .filter((el) => typeof el.blendMode === "string" && el.blendMode.length > 0)
+      .map((el) => [el.id, el.blendMode as string]),
+  );
+}
+
+export function snapshotDeletedLayerElements<T extends { readonly id: string }>(
+  cache: Map<string, T>,
+  elements: readonly T[],
+  ids: readonly string[],
+  maxEntries = 48,
+): void {
+  for (const id of ids) {
+    const found = elements.find((el) => el.id === id);
+    if (!found) continue;
+    cache.set(id, found);
+    while (cache.size > maxEntries) {
+      const oldestKey = cache.keys().next().value;
+      if (!oldestKey) break;
+      cache.delete(oldestKey);
+    }
+  }
+}
+
+export function resolveRestorableDeletedLayerElements<T extends { readonly id: string }>(
+  cache: Map<string, T>,
+  currentElements: readonly { readonly id: string }[],
+  entry: RecentlyDeletedTrashEntry,
+): readonly T[] {
+  const existingIds = new Set(currentElements.map((el) => el.id));
+  return entry.items
+    .map((item) => cache.get(item.id))
+    .filter((el): el is T => Boolean(el && !existingIds.has(el.id)));
+}
+
 export type LayerDropSideAlias = LayerSelectionDropSide;

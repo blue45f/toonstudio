@@ -86,7 +86,7 @@ export const SUPPORTED_DEPLOY_TARGETS = Object.freeze([
 export const DEPLOYABLE_WORKSPACES = Object.freeze([
   {
     id: "web",
-    packageName: "@toonstudio/web",
+    packageName: "toonstudio",
     labelKo: "ToonStudio 메인 웹 스튜디오 (3D Labs · Character Shaper 포함)",
     buildCommand: "pnpm run build",
     verifyCommand: "pnpm exec tsx scripts/verify-blender-fresh-ideas-ai-gate.mts",
@@ -105,9 +105,9 @@ export const DEPLOYABLE_WORKSPACES = Object.freeze([
   },
   {
     id: "api",
-    packageName: "@toonstudio/api",
+    packageName: "@webtoon-nest/api",
     labelKo: "Core API & 실시간 협업 백엔드",
-    buildCommand: "pnpm --filter @toonstudio/api run build",
+    buildCommand: "pnpm --filter @webtoon-nest/api run build",
     verifyCommand:
       "./node_modules/.bin/vitest run scripts/deployment-preflight.test.mjs",
     artifactDir: "apps/api/dist",

@@ -27,7 +27,7 @@ import { STUDIO_FILTER_EDIT_HISTORY_I18N_KO } from "./studio-filter-edit-history
 import { STUDIO_FILTER_LABELS, type StudioFilterDraft, type StudioFilterKind } from "./studio-filter-menu";
 import {
   applyStudioFilterDraftToRgba,
-  createStudioFilterPreviewSwatchRgba,
+  loadStudioFilterSourceOrSwatchRgba,
   renderStudioFilterSplitPreviewCanvases,
   type StudioFilterRgbaBuffer,
 } from "./studio-filter-split-preview";
@@ -226,6 +226,10 @@ export function StudioFilterCompareAndQuickBar({
               });
         paintRgbaSafe(compCanvas, { width: w, height: h, data: outBytes });
       }
+    }).catch(() => {
+      if (!cancelled) {
+        setKernelStats(null);
+      }
     });
 
     return () => {
@@ -236,7 +240,7 @@ export function StudioFilterCompareAndQuickBar({
   const handleRunAdjustmentBrushStroke = async () => {
     setProActionBusy(true);
     try {
-      const base = createStudioFilterPreviewSwatchRgba(160, 108);
+      const { buffer: base } = await loadStudioFilterSourceOrSwatchRgba(imageSrc, 160, 108);
       if (selectedBrushPreset === "pencil-bloom" || selectedBrushPreset === "pencil-chromatic") {
         const pencilMod = await import("../drawing/studio-procreate-adjustments-engine");
         const session = new pencilMod.ProcreatePencilFilterSession(
@@ -268,6 +272,8 @@ export function StudioFilterCompareAndQuickBar({
         paintRgbaSafe(brushPreviewCanvasRef.current, evaluated.imageData);
         setBrushStatus(`${session.adjustmentElement.name} · 댑 ${session.dabCount}회 비파괴 부분 조정 적용 완료`);
       }
+    } catch {
+      setBrushStatus("부분 조정 브러시 미리보기를 생성하지 못했어요. 이미지와 프리셋 상태를 확인해 주세요.");
     } finally {
       setProActionBusy(false);
     }
@@ -276,7 +282,7 @@ export function StudioFilterCompareAndQuickBar({
   const handleExtractVectorLineart = async () => {
     setProActionBusy(true);
     try {
-      const base = createStudioFilterPreviewSwatchRgba(160, 108);
+      const { buffer: base } = await loadStudioFilterSourceOrSwatchRgba(imageSrc, 160, 108);
       const filtered = await applyStudioFilterDraftToRgba(base, draft);
       const contour = sampleInkContourPoints(filtered);
       const vectorizer = await import("../drawing/studio-lineart-vectorizer");
@@ -292,6 +298,8 @@ export function StudioFilterCompareAndQuickBar({
       setVectorPreview({ pathData, width: filtered.width, height: filtered.height });
       onExtractedVectorPath?.(pathData);
       setOpticalStatus(`선화 벡터 패스 추출 완료 (${cleaned.length}점 · 길이 ${pathData.length}자)`);
+    } catch {
+      setOpticalStatus("선화 벡터 패스를 추출하지 못했어요. 캔버스 이미지 상태를 확인해 주세요.");
     } finally {
       setProActionBusy(false);
     }
@@ -306,7 +314,7 @@ export function StudioFilterCompareAndQuickBar({
         ? opticalLayers.filter((layer) => layer.kind !== kind)
         : [...opticalLayers, optical.createDefaultOpticalFilterLayer(kind, `${kind}-${opticalLayers.length + 1}`)];
       setOpticalLayers(nextLayers);
-      const base = createStudioFilterPreviewSwatchRgba(140, 96);
+      const { buffer: base } = await loadStudioFilterSourceOrSwatchRgba(imageSrc, 140, 96);
       const stack = optical.createOpticalFilterStack(nextLayers);
       const evaluated = optical.evaluateOpticalFilterStack(base, stack);
       paintRgbaSafe(brushPreviewCanvasRef.current, evaluated.imageData);
@@ -315,6 +323,8 @@ export function StudioFilterCompareAndQuickBar({
           ? `광학 스택 ${evaluated.appliedLayerIds.length}단(${nextLayers.map((l) => l.labelKo).join(" → ")}) 미리보기 반영 완료`
           : "광학 필터 스택이 비어 있어요.",
       );
+    } catch {
+      setOpticalStatus("광학 필터 스택 미리보기를 갱신하지 못했어요. 다시 시도해 주세요.");
     } finally {
       setProActionBusy(false);
     }

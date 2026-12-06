@@ -47,9 +47,9 @@ const COPY = {
     subtitle:
       "Node 헤드리스/Vitest 실측치와 파일별 정합 검증 결과를 SVG로 시각화했습니다. 미실측 FPS나 추정 배수 없이 현재 실측과 향후 목표를 분리해 표시합니다.",
     tabGroupAria: "실측 벤치마크 차트 전환",
-    budgetLabel: "60fps 프레임 예산 16.6ms 대비 < 4.5% (1,000획 p50=0.180ms / p95=0.350~0.680ms)",
-    wasmHint: "스크래치 슬롯 재사용 + row-major Clarity로 선형 메모리 63.5→1.06 MiB 고정 (maxDiff=0)",
-    parityHint: "194종 브러시 중복 16→3 클러스터, 24종 Meshy+glbforge 100/100, 6단계 원클릭 인계 연결 완료",
+    budgetLabel: "60fps 프레임 예산 16.6ms 대비 < 4.5% (1,000획 p50=0.181ms / p95=0.595ms)",
+    wasmHint: "16B SIMD 스크래치 아레나 + 순수 Rust Clarity로 확장 32.96 MiB · 코어 4.46 MiB 절감 (maxDiff=0)",
+    parityHint: "194종 감사 브러시 중복 16→3 클러스터, 24종 Meshy+glbforge 100/100, 6단계 원클릭 인계 연결 완료",
   },
   en: {
     eyebrow: "VERIFIED RUNTIME TELEMETRY · SVG",
@@ -57,9 +57,9 @@ const COPY = {
     subtitle:
       "Visualizes headless Node/Vitest benchmarks and asset audits with zero invented FPS multipliers, keeping Current Measured and Target Roadmap boundaries separate.",
     tabGroupAria: "Switch measured benchmark chart",
-    budgetLabel: "Under 4.5% of 16.6ms 60fps budget (1,000 strokes p50=0.180ms / p95=0.350–0.680ms)",
-    wasmHint: "Scratch slot reuse + row-major Clarity locks linear memory at 1.06 MiB (down from 63.5 MiB, maxDiff=0)",
-    parityHint: "194 brushes deduplicated (16→3 clusters), 24 Meshy+glbforge 100/100 props & 6-stage handoff wired",
+    budgetLabel: "Under 4.5% of 16.6ms 60fps budget (1,000 strokes p50=0.181ms / p95=0.595ms)",
+    wasmHint: "16B SIMD scratch arenas + pure-Rust Clarity cut memory to 32.96 MiB ext / 4.46 MiB core (maxDiff=0)",
+    parityHint: "194 audited brushes deduplicated (16→3 clusters), 24 Meshy+glbforge 100/100 props & 6-stage handoff wired",
   },
 } as const;
 

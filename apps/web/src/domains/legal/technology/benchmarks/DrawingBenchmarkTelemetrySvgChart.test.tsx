@@ -27,7 +27,7 @@ describe("DrawingBenchmarkTelemetrySvgChart", () => {
 
     expect(screen.getByTestId("telemetry-svg-cumulative-stroke")).toBeTruthy();
     expect(screen.getByTestId("telemetry-tab-cumulative-stroke").getAttribute("aria-selected")).toBe("true");
-    expect(screen.getByTestId("telemetry-boundary-current").textContent).toContain("p50=0.180ms");
+    expect(screen.getByTestId("telemetry-boundary-current").textContent).toContain("p50=0.181ms");
     expect(screen.getByTestId("telemetry-boundary-target")).toBeTruthy();
 
     fireEvent.click(screen.getByTestId("telemetry-tab-wasm64-filters"));
