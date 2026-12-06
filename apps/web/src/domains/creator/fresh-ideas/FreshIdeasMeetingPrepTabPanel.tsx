@@ -1,13 +1,27 @@
 import { useMemo, useState } from "react";
-import { ArrowUpRight, CalendarClock, Check, Clock, Copy, PenTool, Scale, X } from "lucide-react";
+import {
+  ArrowUpRight,
+  CalendarClock,
+  Check,
+  Clock,
+  Copy,
+  Download,
+  MessageSquareShare,
+  PenTool,
+  Scale,
+  X,
+} from "lucide-react";
 
+import type { RelayedModeBChannelDraft } from "./fresh-ideas-channel-preflight-relay";
 import type { FreshIdeaLensCardV2 } from "./fresh-ideas-lenses-engine";
+import { buildMeetingMessengerPreReadKo } from "./fresh-ideas-series-arc-and-sharpen";
 import type { AdvisoryPanelReviewResult } from "./fresh-ideas-skill-chaining-engine";
 import {
   buildMeetingPrepBrief,
   type MeetingSyncTypeId,
   type MeetingTimeHorizonId,
 } from "./fresh-ideas-meeting-prep-engine";
+import { downloadTextFileSafe } from "./storyboard-preview-helpers";
 
 const MOTION_BTN =
   "transition-[background-color,border-color,color,opacity,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none";
@@ -18,11 +32,13 @@ export function FreshIdeasMeetingPrepTabPanel({
   lenses,
   selectedLensIndex,
   relayedAdvisory = null,
+  relayedChannelDraft = null,
   preservedUrls = [],
   privacyMaskEnabled = false,
   copied,
   onChangeLensIndex,
   onClearAdvisoryRelay,
+  onClearRelayedChannelDraft,
   onCopyBrief,
   onJumpToTab,
   onRelayToVoiceMemo,
@@ -33,11 +49,13 @@ export function FreshIdeasMeetingPrepTabPanel({
   readonly lenses: readonly FreshIdeaLensCardV2[];
   readonly selectedLensIndex: number;
   readonly relayedAdvisory?: AdvisoryPanelReviewResult | null;
+  readonly relayedChannelDraft?: RelayedModeBChannelDraft | null;
   readonly preservedUrls?: readonly string[];
   readonly privacyMaskEnabled?: boolean;
   readonly copied: boolean;
   readonly onChangeLensIndex: (idx: number) => void;
   readonly onClearAdvisoryRelay?: () => void;
+  readonly onClearRelayedChannelDraft?: () => void;
   readonly onCopyBrief: (text: string) => void;
   readonly onJumpToTab: (tab: "perspectives" | "voice" | "energy", urgentWalkIn?: boolean) => void;
   readonly onRelayToVoiceMemo?: (memo: { readonly headlineKo: string; readonly bodyKo: string }) => void;
@@ -49,11 +67,14 @@ export function FreshIdeasMeetingPrepTabPanel({
   const [committedNote, setCommittedNote] = useState("");
 
   const activeLens = lenses[selectedLensIndex] ?? lenses[0]!;
+  const effectiveSourceTitle = relayedChannelDraft
+    ? `${sourceTitle} (${relayedChannelDraft.channelLabelKo}: ${relayedChannelDraft.headlineKo})`
+    : sourceTitle;
 
   const brief = useMemo(
     () =>
       buildMeetingPrepBrief({
-        sourceTitle,
+        sourceTitle: effectiveSourceTitle,
         lens: activeLens,
         syncType,
         horizon,
@@ -62,7 +83,17 @@ export function FreshIdeasMeetingPrepTabPanel({
         preservedUrls,
         privacyMaskEnabled,
       }),
-    [sourceTitle, activeLens, syncType, horizon, committedNote, relayedAdvisory, preservedUrls, privacyMaskEnabled],
+    [effectiveSourceTitle, activeLens, syncType, horizon, committedNote, relayedAdvisory, preservedUrls, privacyMaskEnabled],
+  );
+
+  const messengerPreReadKo = useMemo(
+    () =>
+      buildMeetingMessengerPreReadKo({
+        brief,
+        relayedChannelDraft,
+        privacyMaskEnabled,
+      }),
+    [brief, relayedChannelDraft, privacyMaskEnabled],
   );
 
   const commitInput = () => {
@@ -131,6 +162,33 @@ export function FreshIdeasMeetingPrepTabPanel({
           <button
             type="button"
             disabled={disabled}
+            data-testid="fresh-ideas-copy-meeting-preread-btn"
+            onClick={() => onCopyBrief(messengerPreReadKo)}
+            className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-2.5 py-1 text-xs text-fg-2 hover:bg-raised ${MOTION_BTN}`}
+          >
+            <MessageSquareShare size={12} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
+            <span>메신저 사전 공유문 복사</span>
+          </button>
+          <button
+            type="button"
+            disabled={disabled}
+            data-testid="fresh-ideas-download-meeting-brief-md-btn"
+            onClick={() => {
+              downloadTextFileSafe(
+                `meeting-brief-${activeLens.indexTag}-${syncType}.md`,
+                brief.clipboardBriefKo,
+                "text/markdown;charset=utf-8",
+              );
+              onCopyBrief(brief.clipboardBriefKo);
+            }}
+            className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-2.5 py-1 text-xs text-fg-2 hover:bg-raised ${MOTION_BTN}`}
+          >
+            <Download size={12} strokeWidth={1.5} aria-hidden />
+            <span>브리프 .md 저장</span>
+          </button>
+          <button
+            type="button"
+            disabled={disabled}
             data-testid="fresh-ideas-copy-meeting-brief-btn"
             onClick={() => onCopyBrief(brief.clipboardBriefKo)}
             className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-accent bg-raised px-2.5 py-1 text-xs font-medium text-fg ${MOTION_BTN}`}
@@ -140,6 +198,29 @@ export function FreshIdeasMeetingPrepTabPanel({
           </button>
         </div>
       </div>
+
+      {relayedChannelDraft && (
+        <div
+          data-testid="fresh-ideas-meeting-relayed-channel-badge"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-accent/50 bg-card px-2.5 py-1.5 text-xs text-fg-2"
+        >
+          <span className="font-mono text-xs text-fg">
+            채널 초안 안건 연동됨 · {relayedChannelDraft.channelLabelKo} ({relayedChannelDraft.lensIndexTag})
+          </span>
+          {onClearRelayedChannelDraft && (
+            <button
+              type="button"
+              disabled={disabled}
+              data-testid="fresh-ideas-meeting-clear-channel-relay-btn"
+              onClick={onClearRelayedChannelDraft}
+              className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-2 py-1 text-xs text-fg-3 hover:bg-raised ${MOTION_BTN}`}
+            >
+              <X size={11} strokeWidth={1.5} aria-hidden />
+              <span>초안 연동 해제</span>
+            </button>
+          )}
+        </div>
+      )}
 
       {relayedAdvisory && (
         <div

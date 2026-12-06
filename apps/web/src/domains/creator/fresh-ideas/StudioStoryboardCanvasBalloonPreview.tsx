@@ -84,6 +84,10 @@ export interface StudioStoryboardCanvasBalloonPreviewProps {
   readonly packet: FreshIdeasThreeCutStoryboardPacket;
   readonly privacyMaskEnabled?: boolean;
   readonly onUpdateStoryboardCutDialogue?: (cutNumber: number, nextDialogueKo: string) => void;
+  readonly onReplaceStoryboardPacket?: (
+    nextPacket: FreshIdeasThreeCutStoryboardPacket,
+    noticeKo?: string,
+  ) => void;
   readonly onCopyStoryboardScript?: (scriptText: string) => void;
 }
 
@@ -92,6 +96,7 @@ export function StudioStoryboardCanvasBalloonPreview({
   packet,
   privacyMaskEnabled = false,
   onUpdateStoryboardCutDialogue,
+  onReplaceStoryboardPacket,
   onCopyStoryboardScript,
   targetWorkId,
 }: StudioStoryboardCanvasBalloonPreviewProps) {
@@ -327,6 +332,7 @@ export function StudioStoryboardCanvasBalloonPreview({
             packet={packet}
             privacyMaskEnabled={privacyMaskEnabled}
             onDownloadFile={downloadTextFileSafe}
+            onReplaceStoryboardPacket={onReplaceStoryboardPacket}
           />
         </div>
 

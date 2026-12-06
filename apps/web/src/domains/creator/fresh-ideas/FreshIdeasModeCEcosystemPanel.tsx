@@ -19,8 +19,10 @@ import {
   Trash2,
 } from "lucide-react";
 
+import type { KoreanSpeechRegister } from "./fresh-ideas-contracts";
 import type { RelayedModeBChannelDraft } from "./fresh-ideas-channel-preflight-relay";
 import type { FreshIdeaLensCardV2 } from "./fresh-ideas-lenses-engine";
+import type { StoryboardCutCountOption } from "./fresh-ideas-storyboard-seed-packet";
 import { mapSkillIdToChainingTab, type ChainingTabId } from "./fresh-ideas-meeting-prep-engine";
 import {
   buildHybridFusedLensCard,
@@ -60,6 +62,8 @@ const BANK_STATUS_FILTERS: readonly { readonly id: IdeaBankStatusFilter; readonl
 export function FreshIdeasModeCEcosystemPanel({
   disabled = false,
   sourceTitle = "",
+  register = "haeyo",
+  storyboardCutCount = 3,
   preservedUrls = [],
   extraBannedPhrases = [],
   requestedChainTab = null,
@@ -98,6 +102,8 @@ export function FreshIdeasModeCEcosystemPanel({
 }: {
   readonly disabled?: boolean;
   readonly sourceTitle?: string;
+  readonly register?: KoreanSpeechRegister;
+  readonly storyboardCutCount?: StoryboardCutCountOption;
   readonly preservedUrls?: readonly string[];
   readonly extraBannedPhrases?: readonly string[];
   readonly requestedChainTab?: { readonly tab: ChainingTabId; readonly seq: number } | null;
@@ -449,11 +455,17 @@ export function FreshIdeasModeCEcosystemPanel({
         <StudioFreshIdeasSeriesCard
           disabled={disabled}
           modeC={modeC}
+          lenses={lenses}
+          sourceTitle={sourceTitle}
+          register={register}
+          cutCountOption={storyboardCutCount}
+          privacyMaskEnabled={privacyMaskEnabled}
           seriesPartCount={seriesPartCount}
           applyMask={applyMask}
           onChangeSeriesPartCount={onChangeSeriesPartCount}
           onSelectSeriesEpisodeToModeB={onSelectSeriesEpisodeToModeB}
           onPromoteSeriesEpisodeToStoryboard={onPromoteSeriesEpisodeToStoryboard}
+          onCopySnippet={onCopySnippet}
           onCopySkillHandoff={(pkt) => {
             const targetTab = mapSkillIdToChainingTab(pkt.skillId);
             if (onRequestChainTab) {

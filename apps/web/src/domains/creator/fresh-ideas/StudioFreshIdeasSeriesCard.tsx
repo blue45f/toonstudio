@@ -1,14 +1,21 @@
 /**
- * Mode C Serialized Curriculum (3 · 4 · 5-Part) & @skill Handoff Card (REQ-091 ~ REQ-099).
+ * Mode C Serialized Curriculum (3 · 4 · 5-Part), Full-Season Arc Bible (.md / UTF-8 CSV / Continuous Script)
+ * & @skill Handoff Card (REQ-091 ~ REQ-099).
  */
 
-import { CheckCircle2, Clapperboard, Copy } from "lucide-react";
+import { useMemo } from "react";
+import { BookOpen, CheckCircle2, Clapperboard, Copy, Download, FileSpreadsheet, FileText } from "lucide-react";
 
+import type { KoreanSpeechRegister } from "./fresh-ideas-contracts";
+import type { FreshIdeaLensCardV2 } from "./fresh-ideas-lenses-engine";
 import type {
   ChainedSkillHandoffPacket,
   ModeCEcosystemBundle,
   SeriesPartCountOption,
 } from "./fresh-ideas-quality-ecosystem";
+import { buildSerializedArcBiblePack } from "./fresh-ideas-series-arc-and-sharpen";
+import type { StoryboardCutCountOption } from "./fresh-ideas-storyboard-seed-packet";
+import { downloadTextFileSafe } from "./storyboard-preview-helpers";
 
 const MOTION_BTN =
   "transition-[background-color,border-color,color,opacity,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none";
@@ -16,30 +23,67 @@ const MOTION_BTN =
 export interface StudioFreshIdeasSeriesCardProps {
   readonly disabled?: boolean;
   readonly modeC: ModeCEcosystemBundle;
+  readonly lenses?: readonly FreshIdeaLensCardV2[];
+  readonly sourceTitle?: string;
+  readonly register?: KoreanSpeechRegister;
+  readonly cutCountOption?: StoryboardCutCountOption;
+  readonly privacyMaskEnabled?: boolean;
   readonly seriesPartCount: SeriesPartCountOption;
   readonly applyMask: (text: string) => string;
   readonly onChangeSeriesPartCount?: (count: SeriesPartCountOption) => void;
   readonly onSelectSeriesEpisodeToModeB?: (lensIndex: number) => void;
   readonly onPromoteSeriesEpisodeToStoryboard?: (lensIndex: number) => void;
   readonly onCopySkillHandoff?: (packet: ChainedSkillHandoffPacket) => void;
+  readonly onCopySnippet?: (text: string, labelKo: string) => void;
 }
 
 export function StudioFreshIdeasSeriesCard({
   disabled = false,
   modeC,
+  lenses,
+  sourceTitle = "",
+  register = "haeyo",
+  cutCountOption = 3,
+  privacyMaskEnabled = false,
   seriesPartCount,
   applyMask,
   onChangeSeriesPartCount,
   onSelectSeriesEpisodeToModeB,
   onPromoteSeriesEpisodeToStoryboard,
   onCopySkillHandoff,
+  onCopySnippet,
 }: StudioFreshIdeasSeriesCardProps) {
+  const arcPack = useMemo(
+    () =>
+      lenses && lenses.length > 0
+        ? buildSerializedArcBiblePack({
+            modeC,
+            lenses,
+            sourceTitle: sourceTitle || modeC.googleDocExportPayload.titleKo,
+            register,
+            cutCountOption,
+            maskConfidential: privacyMaskEnabled,
+          })
+        : null,
+    [modeC, lenses, sourceTitle, register, cutCountOption, privacyMaskEnabled],
+  );
+
   return (
     <div data-testid="studio-fresh-ideas-series-card" className="rounded-lg border border-line bg-card p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span data-testid="fresh-ideas-series-heading" className="font-medium text-fg">
-          연재 커리큘럼 · 스킬 체이닝 ({modeC.serializedSeries.length}부작)
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span data-testid="fresh-ideas-series-heading" className="font-medium text-fg">
+            연재 커리큘럼 · 스킬 체이닝 ({modeC.serializedSeries.length}부작)
+          </span>
+          {arcPack && (
+            <span
+              data-testid="fresh-ideas-series-arc-summary-badge"
+              className="rounded border border-line bg-panel px-2 py-0.5 font-mono text-xs tabular-nums text-fg-2"
+            >
+              {arcPack.summaryBadgeKo}
+            </span>
+          )}
+        </div>
         {onChangeSeriesPartCount && (
           <div className="flex items-center gap-1" role="group" aria-label="연재 편수 선택">
             {([3, 4, 5] as const).map((cnt) => (
@@ -63,40 +107,128 @@ export function StudioFreshIdeasSeriesCard({
         )}
       </div>
 
+      {arcPack && (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 rounded border border-line bg-panel px-2.5 py-1.5">
+          <button
+            type="button"
+            disabled={disabled}
+            data-testid="fresh-ideas-copy-series-bible-btn"
+            onClick={() =>
+              onCopySnippet?.(
+                arcPack.arcBibleMarkdownKo,
+                `${arcPack.partCount}부작 연재 아크 바이블`,
+              )
+            }
+            className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-accent bg-card px-2.5 py-1 text-xs font-medium text-fg hover:bg-raised ${MOTION_BTN}`}
+          >
+            <BookOpen size={12} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
+            <span>연재 바이블 복사</span>
+          </button>
+          <button
+            type="button"
+            disabled={disabled}
+            data-testid="fresh-ideas-download-series-bible-btn"
+            onClick={() => {
+              downloadTextFileSafe(
+                `series-arc-bible-${arcPack.partCount}ep.md`,
+                arcPack.arcBibleMarkdownKo,
+                "text/markdown;charset=utf-8",
+              );
+              onCopySnippet?.(
+                arcPack.arcBibleMarkdownKo,
+                `${arcPack.partCount}부작 연재 아크 바이블 .md`,
+              );
+            }}
+            className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-2.5 py-1 text-xs text-fg-2 hover:bg-raised ${MOTION_BTN}`}
+          >
+            <Download size={12} strokeWidth={1.5} className="shrink-0" aria-hidden />
+            <span>바이블 .md 저장</span>
+          </button>
+          <button
+            type="button"
+            disabled={disabled}
+            data-testid="fresh-ideas-download-series-csv-btn"
+            onClick={() => {
+              downloadTextFileSafe(
+                `series-schedule-${arcPack.partCount}ep.csv`,
+                arcPack.arcScheduleCsvWithBom,
+                "text/csv;charset=utf-8",
+              );
+              onCopySnippet?.(
+                arcPack.arcScheduleCsvKo,
+                `${arcPack.partCount}부작 연재 편성표 CSV`,
+              );
+            }}
+            className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-2.5 py-1 text-xs text-fg-2 hover:bg-raised ${MOTION_BTN}`}
+          >
+            <FileSpreadsheet size={12} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
+            <span>편성표 CSV 저장</span>
+          </button>
+          <button
+            type="button"
+            disabled={disabled}
+            data-testid="fresh-ideas-copy-series-script-btn"
+            onClick={() =>
+              onCopySnippet?.(
+                arcPack.combinedScriptTextKo,
+                `${arcPack.partCount}부작 통합 콘티 대본`,
+              )
+            }
+            className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-2.5 py-1 text-xs text-fg-2 hover:bg-raised ${MOTION_BTN}`}
+          >
+            <FileText size={12} strokeWidth={1.5} className="shrink-0" aria-hidden />
+            <span>전 회차 통합 대본 복사</span>
+          </button>
+        </div>
+      )}
+
       <ul className="mt-2 space-y-1.5 text-fg-2">
-        {modeC.serializedSeries.map((ep) => (
-          <li key={ep.partNumber} className="flex flex-wrap items-center justify-between gap-1.5 rounded border border-line/60 bg-panel/60 px-2.5 py-1.5">
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-medium text-fg">{applyMask(ep.episodeTitleKo)}</p>
-              <p className="truncate text-xs text-fg-3">{applyMask(ep.cliffhangerBridgeKo)}</p>
-            </div>
-            <div className="flex shrink-0 items-center gap-1">
-              {onSelectSeriesEpisodeToModeB && (
-                <button
-                  type="button"
-                  disabled={disabled}
-                  data-testid={`fresh-ideas-promote-series-part-${ep.partNumber}`}
-                  onClick={() => onSelectSeriesEpisodeToModeB(ep.lensIndex)}
-                  className={`min-h-11 rounded-lg border border-line bg-card px-2.5 py-1 font-mono text-xs text-fg-2 hover:bg-raised ${MOTION_BTN}`}
-                >
-                  초안 전개
-                </button>
-              )}
-              {onPromoteSeriesEpisodeToStoryboard && (
-                <button
-                  type="button"
-                  disabled={disabled}
-                  data-testid={`fresh-ideas-series-storyboard-part-${ep.partNumber}`}
-                  onClick={() => onPromoteSeriesEpisodeToStoryboard(ep.lensIndex)}
-                  className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-accent/60 bg-card px-2.5 py-1 font-mono text-xs text-fg hover:bg-raised ${MOTION_BTN}`}
-                >
-                  <Clapperboard size={11} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
-                  <span>콘티 시드</span>
-                </button>
-              )}
-            </div>
-          </li>
-        ))}
+        {modeC.serializedSeries.map((ep, idx) => {
+          const arcEp = arcPack?.episodes[idx];
+          return (
+            <li
+              key={ep.partNumber}
+              className="flex flex-wrap items-center justify-between gap-1.5 rounded border border-line/60 bg-panel/60 px-2.5 py-1.5"
+            >
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-medium text-fg">{applyMask(ep.episodeTitleKo)}</p>
+                <p className="truncate text-xs text-fg-3">
+                  {arcEp ? arcEp.continuityBridgeKo : applyMask(ep.cliffhangerBridgeKo)}
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-1">
+                {arcEp && (
+                  <span className="rounded border border-line bg-card px-1.5 py-0.5 font-mono text-xs tabular-nums text-fg-3">
+                    {arcEp.durationSeconds}s · {arcEp.cliffhangerPullScore}점
+                  </span>
+                )}
+                {onSelectSeriesEpisodeToModeB && (
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    data-testid={`fresh-ideas-promote-series-part-${ep.partNumber}`}
+                    onClick={() => onSelectSeriesEpisodeToModeB(ep.lensIndex)}
+                    className={`min-h-11 rounded-lg border border-line bg-card px-2.5 py-1 font-mono text-xs text-fg-2 hover:bg-raised ${MOTION_BTN}`}
+                  >
+                    초안 전개
+                  </button>
+                )}
+                {onPromoteSeriesEpisodeToStoryboard && (
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    data-testid={`fresh-ideas-series-storyboard-part-${ep.partNumber}`}
+                    onClick={() => onPromoteSeriesEpisodeToStoryboard(ep.lensIndex)}
+                    className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-accent/60 bg-card px-2.5 py-1 font-mono text-xs text-fg hover:bg-raised ${MOTION_BTN}`}
+                  >
+                    <Clapperboard size={11} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
+                    <span>콘티 시드</span>
+                  </button>
+                )}
+              </div>
+            </li>
+          );
+        })}
       </ul>
 
       <div className="mt-2.5 space-y-1.5 border-t border-line pt-2.5">
