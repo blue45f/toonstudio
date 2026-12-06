@@ -1,9 +1,10 @@
-import { ArrowRight, Box, CheckCircle2, CircleDashed, FlaskConical, Search, ServerCog, Terminal, Workflow, Wrench } from "lucide-react";
+import { ArrowRight, Box, CheckCircle2, CircleDashed, Download, FlaskConical, Link2, Search, ServerCog, Terminal, Workflow, Wrench } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 
 import Link from "@/shared/navigation/router-link";
 import { Container } from "@/shared/components/section";
+import { copyText } from "@/shared/lib/copy-text";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
@@ -29,6 +30,14 @@ import {
   type StudioToolchainProfileId,
 } from "./studio-production-toolchain";
 import {
+  buildStudioProductionToolchainCsv,
+  downloadStudioProductionToolchainCsv,
+  parseBridgeTrackParam,
+  parseToolchainStateFilterParam,
+  type BridgeTrackId,
+  type ToolchainStateFilter,
+} from "./studio-production-toolchain-csv";
+import {
   categoryEnglish,
   commercialUseLabel,
   countToolStates,
@@ -50,10 +59,8 @@ import { useStudioToonBridgeConnection, type StudioToonBridgeConnectionState } f
 const PRIMARY_LINK = "inline-flex min-h-11 scroll-my-24 items-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-bold text-on-accent shadow-sm hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 const SECONDARY_LINK = "inline-flex min-h-11 scroll-my-24 items-center gap-2 rounded-xl border border-line-strong bg-card px-4 py-2 text-sm font-bold text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
-/** 제작 영역 카드는 처음에 6개(데스크톱 3열 × 2줄)만 보여 준다. */
 const AREA_CARD_INITIAL = 6;
 
-/** 개요에서 제작 흐름을 실제 제품 화면으로 보여 주는 구간 — 제품 투어 캡처를 그대로 쓴다. */
 const FLOW_SCREENSHOTS: readonly {
   readonly src: string;
   readonly labelKo: string;
@@ -65,8 +72,6 @@ const FLOW_SCREENSHOTS: readonly {
   { src: "/brand/product-tour/03-draw.png", labelKo: "2 · 그리기", labelEn: "2 · Draw", altKo: "원고 그리기 화면", altEn: "Drawing a manuscript" },
   { src: "/brand/product-tour/07-production.png", labelKo: "3 · 제작·검토", labelEn: "3 · Produce & review", altKo: "제작과 검토 화면", altEn: "Producing and reviewing" },
 ];
-
-type StateFilter = "all" | StudioToolState;
 
 function handleToggleGroupKeyDown(event: React.KeyboardEvent<HTMLButtonElement>) {
   if (!["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp", "Home", "End"].includes(event.key)) {
@@ -80,15 +85,10 @@ function handleToggleGroupKeyDown(event: React.KeyboardEvent<HTMLButtonElement>)
   if (currentIndex === -1) return;
   event.preventDefault();
   let nextIndex = currentIndex;
-  if (event.key === "ArrowRight" || event.key === "ArrowDown") {
-    nextIndex = (currentIndex + 1) % buttons.length;
-  } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
-    nextIndex = (currentIndex - 1 + buttons.length) % buttons.length;
-  } else if (event.key === "Home") {
-    nextIndex = 0;
-  } else if (event.key === "End") {
-    nextIndex = buttons.length - 1;
-  }
+  if (event.key === "ArrowRight" || event.key === "ArrowDown") nextIndex = (currentIndex + 1) % buttons.length;
+  else if (event.key === "ArrowLeft" || event.key === "ArrowUp") nextIndex = (currentIndex - 1 + buttons.length) % buttons.length;
+  else if (event.key === "Home") nextIndex = 0;
+  else if (event.key === "End") nextIndex = buttons.length - 1;
   buttons[nextIndex]?.focus();
 }
 
@@ -102,7 +102,6 @@ function useToolStates(profile: StudioToolchainProfileId, connection: StudioToon
   }, [connection.probes, profile]);
 }
 
-/** 연결 → 설치 확인 → 작업 실행 세 단계를 현재 상태와 함께 보여 준다. */
 function ToolchainStartSteps({
   projectId,
   connected,
@@ -142,7 +141,6 @@ function ToolchainStartSteps({
   return (
     <section aria-labelledby="toolchain-steps-title">
       <h2 id="toolchain-steps-title" className="font-display text-xl font-bold text-fg sm:text-2xl">{bt("3단계로 시작하기", "Get started in three steps")}</h2>
-      {/* 좁은 화면에서는 세로로 쌓지 않고 다음 카드가 살짝 보이는 가로 레일(scroll-snap)로 둔다. */}
       <ol className="mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-2 [scrollbar-width:thin] lg:grid lg:grid-cols-3 lg:overflow-visible lg:pb-0">
         {steps.map((step, index) => (
           <li key={step.title} className={cn("flex w-[82%] min-w-0 shrink-0 snap-start flex-col rounded-2xl border p-4 min-[480px]:w-[60%] sm:p-5 lg:w-auto", step.done ? "border-good/40 bg-good/8" : "border-line bg-panel/65")}>
@@ -183,11 +181,43 @@ function OverviewContent({
   readonly onProfileChange: (profile: StudioToolchainProfileId) => void;
 }) {
   const bt = useBilingual("StudioProductionToolchainPage.overview");
-  const [bridgeTrack, setBridgeTrack] = useState<"flamenco-render-queue" | "comfy-deterministic-seed" | "natron-opentoonz-comp" | "scribus-cmyk-preflight">("flamenco-render-queue");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [bridgeTrack, setBridgeTrack] = useState<BridgeTrackId>(() =>
+    parseBridgeTrackParam(searchParams.get("track")),
+  );
+  const [copiedLink, setCopiedLink] = useState(false);
   const groups = useMemo(() => groupStudioProductionTools(profile), [profile]);
   const states = useToolStates(profile, connection);
   const admittedCount = groups.reduce((sum, group) => sum + group.tools.length, 0);
   const readyCount = [...states.values()].filter((entry) => entry.state === "available").length;
+
+  const selectBridgeTrack = (nextTrack: BridgeTrackId) => {
+    setBridgeTrack(nextTrack);
+    setCopiedLink(false);
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (nextTrack === "flamenco-render-queue") next.delete("track");
+        else next.set("track", nextTrack);
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
+  const handleCopyOverviewLink = async () => {
+    const suffix = searchParams.toString();
+    const url = `${window.location.origin}/studio/toolchain${suffix ? `?${suffix}` : ""}`;
+    const ok = await copyText(url);
+    setCopiedLink(ok);
+  };
+
+  const handleExportToolchainCsv = () => {
+    const admittedTools = groups.flatMap((g) => g.tools);
+    const stateMap = new Map([...states.entries()].map(([k, v]) => [k, v.state]));
+    const csv = buildStudioProductionToolchainCsv(admittedTools, stateMap, profile);
+    downloadStudioProductionToolchainCsv("toonstudio-production-toolchain.csv", csv);
+  };
 
   return (
     <>
@@ -208,6 +238,14 @@ function OverviewContent({
             <Link href={withProject("/studio/mcp", projectId)} style={{ minHeight: "44px" }} className={SECONDARY_LINK}>
               <Terminal size={17} aria-hidden="true" /> {bt("MCP·CLI 연동 안내", "MCP & CLI guide")}
             </Link>
+            <button type="button" onClick={() => void handleCopyOverviewLink()} style={{ minHeight: "44px" }} className={SECONDARY_LINK}>
+              <Link2 size={15} aria-hidden="true" />
+              {copiedLink ? bt("도구체인 링크 복사됨", "Copied link") : bt("도구체인 링크 복사", "Copy toolchain link")}
+            </button>
+            <button type="button" onClick={handleExportToolchainCsv} style={{ minHeight: "44px" }} className={SECONDARY_LINK}>
+              <Download size={15} aria-hidden="true" />
+              {bt("제작 도구·라이선스 CSV", "Export tools CSV")}
+            </button>
           </>
         )}
       />
@@ -253,7 +291,7 @@ function OverviewContent({
               data-testid={`toolchain-rea-track-${id}`}
               data-state={bridgeTrack === id ? "active" : "inactive"}
               aria-pressed={bridgeTrack === id}
-              onClick={() => setBridgeTrack(id)}
+              onClick={() => selectBridgeTrack(id)}
               onKeyDown={handleToggleGroupKeyDown}
               style={{ minHeight: "44px", minWidth: "44px" }}
               className={cn(
@@ -288,7 +326,6 @@ function OverviewContent({
             {bt("전체 상태 보기", "See every status")}
           </Link>
         </div>
-        {/* 영역이 많아도 처음에는 6개만 — 나머지는 "더 보기"로 이어 붙여 첫 화면과 페이지 길이를 지킨다. */}
         <div className="mt-4">
           <ShowcaseMoreGrid
             items={groups}
@@ -418,9 +455,12 @@ function EngineCenterContent({
   readonly onProfileChange: (profile: StudioToolchainProfileId) => void;
 }) {
   const bt = useBilingual("StudioProductionToolchainPage.engines");
+  const [searchParams, setSearchParams] = useSearchParams();
   const states = useToolStates(profile, connection);
-  const [filter, setFilter] = useState<StateFilter>("all");
-  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<ToolchainStateFilter>(() =>
+    parseToolchainStateFilterParam(searchParams.get("status")),
+  );
+  const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
   const deferredQuery = useDeferredValue(query.trim().toLocaleLowerCase());
   const counts = countToolStates([...states.values()].map((entry) => entry.state));
   const visible = STUDIO_PRODUCTION_TOOLS.filter((tool) => {
@@ -434,6 +474,28 @@ function EngineCenterContent({
     .map((category) => ({ category, tools: visible.filter((tool) => tool.category === category.id) }))
     .filter((entry) => entry.tools.length > 0);
 
+  const syncEngineUrl = (patch: { status?: ToolchainStateFilter; q?: string }) => {
+    const nextStatus = patch.status ?? filter;
+    const nextQ = patch.q ?? query;
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (nextStatus === "all") next.delete("status");
+        else next.set("status", nextStatus);
+        if (!nextQ.trim()) next.delete("q");
+        else next.set("q", nextQ);
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
+  const handleExportVisibleCsv = () => {
+    const stateMap = new Map([...states.entries()].map(([k, v]) => [k, v.state]));
+    const csv = buildStudioProductionToolchainCsv(visible, stateMap, profile);
+    downloadStudioProductionToolchainCsv("toonstudio-production-toolchain.csv", csv);
+  };
+
   return (
     <>
       <ToolchainPageHeader
@@ -443,9 +505,15 @@ function EngineCenterContent({
         title={bt("설치·라이선스 상태", "Installs & licenses")}
         lede={bt("실제 실행 파일을 찾고, 직접 번들, 로컬 프로세스, 외부 서비스, 비상업 모듈을 구분해요. 설치 확인만으로 품질 검증이나 완전 지원을 주장하지 않아요.", "We detect real executables and separate bundled, local-process, external-service and non-commercial modules. An install check alone never claims quality or full support.")}
         actions={(
-          <Link href={withProject("/studio/jobs", projectId)} style={{ minHeight: "44px" }} className={PRIMARY_LINK}>
-            {bt("작업 큐 열기", "Open the job queue")} <ArrowRight size={15} aria-hidden="true" />
-          </Link>
+          <>
+            <button type="button" onClick={handleExportVisibleCsv} style={{ minHeight: "44px" }} className={SECONDARY_LINK}>
+              <Download size={15} aria-hidden="true" />
+              {bt("제작 도구·라이선스 CSV", "Export tools CSV")}
+            </button>
+            <Link href={withProject("/studio/jobs", projectId)} style={{ minHeight: "44px" }} className={PRIMARY_LINK}>
+              {bt("작업 큐 열기", "Open the job queue")} <ArrowRight size={15} aria-hidden="true" />
+            </Link>
+          </>
         )}
       />
 
@@ -468,7 +536,11 @@ function EngineCenterContent({
             <input
               type="search"
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => {
+                const nextVal = event.target.value;
+                setQuery(nextVal);
+                syncEngineUrl({ q: nextVal });
+              }}
               placeholder={bt("도구 이름·라이선스 검색", "Search name or license")}
               style={{ minHeight: "44px" }}
               className="min-h-11 w-full min-w-0 bg-transparent text-sm text-fg outline-none placeholder:text-fg-3"
@@ -482,12 +554,12 @@ function EngineCenterContent({
           aria-label={bt("상태로 거르기", "Filter by status")}
           data-testid="toolchain-engine-status-group"
         >
-          <FilterChip active={filter === "all"} onClick={() => setFilter("all")} label={bt("전체", "All")} count={STUDIO_PRODUCTION_TOOLS.length} />
+          <FilterChip active={filter === "all"} onClick={() => { setFilter("all"); syncEngineUrl({ status: "all" }); }} label={bt("전체", "All")} count={STUDIO_PRODUCTION_TOOLS.length} />
           {TOOL_STATE_ORDER.map((state) => (
             <FilterChip
               key={state}
               active={filter === state}
-              onClick={() => setFilter(state)}
+              onClick={() => { setFilter(state); syncEngineUrl({ status: state }); }}
               label={bt(TOOL_STATE_LABELS[state].ko, TOOL_STATE_LABELS[state].en)}
               count={counts[state]}
             />
@@ -499,7 +571,7 @@ function EngineCenterContent({
             <p className="mt-2 text-sm font-bold text-fg">{bt("조건에 맞는 도구가 없어요.", "No tools match.")}</p>
             <button
               type="button"
-              onClick={() => { setFilter("all"); setQuery(""); }}
+              onClick={() => { setFilter("all"); setQuery(""); syncEngineUrl({ status: "all", q: "" }); }}
               style={{ minHeight: "44px" }}
               className="mt-3 inline-flex min-h-11 scroll-my-24 items-center rounded-xl border border-line px-4 py-2 text-sm font-bold text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
