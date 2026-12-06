@@ -331,6 +331,12 @@ const REVIEW_TOOL_LOCAL_STATE =
   "Device-local working state of a review or QC tool (compare session, compare comments, playlist verdicts, vote sessions, an unsent external-review draft, or a per-episode QC summary); losing it cannot alter the canvas document, the manuscript pin document, or server approval records.";
 
 const ALLOWANCES: readonly BrowserKvAllowance[] = Object.freeze([
+  allow("apps/web/src/domains/creator/brush/studio-brush-mutator.ts", "local-storage-write", '"toonstudio:brush-mutation-ranges:v1"', 1, "크기 비율·회전 각도·색상 변화 폭 세 숫자만 저장한다.", "StudioBrushMutatorControls.test.tsx가 값의 범위와 난수 적용을 검증한다."),
+  allow("apps/web/src/domains/creator/brush/studio-brush-mutator.ts", "local-storage-cleanup", '"toonstudio:brush-mutation-ranges:v1"', 1, CLEANUP_ONLY, CLEANUP_PROOF),
+  allow("apps/web/src/domains/creator/color/studio-color-history-scope.ts", "local-storage-write", '"toonstudio:color-history-scope:v1"', 1, "최근 색 보기 범위의 global/document 설정만 저장한다.", "studio-color-history-scope.test.ts가 범위 정규화와 문서별 선택을 검증한다."),
+  allow("apps/web/src/domains/creator/color/studio-color-history-scope.ts", "local-storage-cleanup", '"toonstudio:color-history-scope:v1"', 1, CLEANUP_ONLY, CLEANUP_PROOF),
+  allow("apps/web/src/domains/creator/lettering/studio-text-style-presets.ts", "local-storage-write", '"toonstudio:text-style-presets:v1"', 1, "글꼴·크기·간격의 선택 프리셋 8개까지 보관하고 원고 본문·좌표는 보관하지 않는다.", "studio-text-style-presets.test.ts가 저장 및 읽기 필드 제한과 개수 상한을 검증한다."),
+  allow("apps/web/src/domains/creator/lettering/studio-text-style-presets.ts", "local-storage-cleanup", '"toonstudio:text-style-presets:v1"', 1, CLEANUP_ONLY, CLEANUP_PROOF),
   allow("apps/web/src/domains/creator/manual/ManualArticleView.tsx", "local-storage-write", '`${ARTICLE_STEP_STORAGE_PREFIX}${articleId}`', 1, UI_ONLY, "manual-pipeline-compass.test.tsx가 문서별 따라하기 체크 저장과 다른 문서의 상태 보존을 검증한다."),
   allow("apps/web/src/domains/creator/manual/ManualArticleView.tsx", "local-storage-cleanup", '`${ARTICLE_STEP_STORAGE_PREFIX}${articleId}`', 1, CLEANUP_ONLY, "manual-pipeline-compass.test.tsx가 초기화 때 현재 문서의 따라하기 체크만 제거함을 검증한다."),
   allow("apps/web/src/domains/creator/offline/studio-offline-owner-receipt.ts", "local-storage-cleanup", "offlineWorkCacheKey(workId)", 1, CLEANUP_ONLY, "studio-offline-owner-receipt.test.ts가 해당 작품의 캐시 selector만 제거하고 다른 원고·scope·공개 reader 설정을 보존함을 검증한다. 아래 변이 검사는 쓰기 전환·다른 키·추가 호출을 거부한다."),

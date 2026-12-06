@@ -127,8 +127,10 @@ export function setStudioBrushMutationRanges(next: Partial<StudioBrushMutationRa
   hydrateStudioBrushMutationRanges();
   const normalized = normalizeStudioBrushMutationRanges({ ...ranges, ...next });
   ranges = normalized;
-  if (typeof localStorage !== "undefined") {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+  try {
+    if (typeof localStorage !== "undefined") localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+  } catch {
+    // 설정 저장이 막혀도 현재 브러시에 적용한다.
   }
   for (const listener of listeners) listener();
   return normalized;
@@ -137,6 +139,10 @@ export function setStudioBrushMutationRanges(next: Partial<StudioBrushMutationRa
 export function resetStudioBrushMutationRangesForTests(): void {
   hydrated = true;
   ranges = DEFAULT_STUDIO_BRUSH_MUTATION_RANGES;
-  if (typeof localStorage !== "undefined") localStorage.removeItem(STORAGE_KEY);
+  try {
+    if (typeof localStorage !== "undefined") localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // 메모리의 초기값은 유지한다.
+  }
   for (const listener of listeners) listener();
 }

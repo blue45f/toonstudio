@@ -30,11 +30,24 @@ function stylePatch(source: TextEl): Partial<TextEl> {
   return patch;
 }
 
-function isPatch(value: unknown): value is Partial<TextEl> {
-  if (typeof value !== "object" || value === null) return false;
-  const fontSize = (value as { fontSize?: unknown }).fontSize;
-  const fill = (value as { fill?: unknown }).fill;
-  return typeof fontSize === "number" && Number.isFinite(fontSize) && typeof fill === "string";
+function readStylePatch(value: unknown): Partial<TextEl> | null {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
+  const fields = value as Record<string, unknown>;
+  if (typeof fields.fontSize !== "number" || !Number.isFinite(fields.fontSize) ||
+      typeof fields.fill !== "string") return null;
+  const patch: Partial<TextEl> = { fontSize: fields.fontSize, fill: fields.fill };
+  for (const key of ["font", "stroke"] as const) {
+    const value = fields[key];
+    if (typeof value === "string") patch[key] = value;
+  }
+  for (const key of ["strokeWidth", "letterSpacing", "lineHeight", "baselineShift"] as const) {
+    const value = fields[key];
+    if (typeof value === "number" && Number.isFinite(value)) patch[key] = value;
+  }
+  if (fields.align === "left" || fields.align === "center" || fields.align === "right") patch.align = fields.align;
+  if (fields.fontStyle === "normal" || fields.fontStyle === "bold" || fields.fontStyle === "italic" || fields.fontStyle === "bold italic") patch.fontStyle = fields.fontStyle;
+  if (fields.dominantBaseline === "alphabetic" || fields.dominantBaseline === "central" || fields.dominantBaseline === "hanging") patch.dominantBaseline = fields.dominantBaseline;
+  return patch;
 }
 
 function sanitize(value: unknown): StudioTextStylePreset | null {
@@ -42,11 +55,12 @@ function sanitize(value: unknown): StudioTextStylePreset | null {
   const record = value as { id?: unknown; name?: unknown; patch?: unknown; forNewText?: unknown };
   if (typeof record.id !== "string" || record.id.length === 0 || record.id.length > 40) return null;
   if (typeof record.name !== "string" || record.name.trim().length === 0) return null;
-  if (!isPatch(record.patch)) return null;
+  const patch = readStylePatch(record.patch);
+  if (!patch) return null;
   return {
     id: record.id,
     name: record.name.trim().slice(0, MAX_NAME_LENGTH),
-    patch: record.patch,
+    patch,
     forNewText: record.forNewText === true,
   };
 }
@@ -79,8 +93,11 @@ function hydrate(): void {
 }
 
 function persist(): void {
-  if (typeof localStorage === "undefined") return;
-  localStorage.setItem(STORAGE_KEY, JSON.stringify({ nextNumber, presets }));
+  try {
+    if (typeof localStorage !== "undefined") localStorage.setItem(STORAGE_KEY, JSON.stringify({ nextNumber, presets }));
+  } catch {
+    // 저장 실패에도 이번 탭의 프리셋과 알림은 유지한다.
+  }
 }
 
 function publish(): void {
@@ -137,7 +154,11 @@ export function resetStudioTextStylePresetsForTests(): void {
   hydrated = true;
   presets = [];
   nextNumber = 1;
-  if (typeof localStorage !== "undefined") localStorage.removeItem(STORAGE_KEY);
+  try {
+    if (typeof localStorage !== "undefined") localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // 테스트 저장소가 막혀도 메모리는 초기화한다.
+  }
   for (const listener of listeners) listener();
 }
 

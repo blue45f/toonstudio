@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+// @vitest-environment jsdom
+import { describe, expect, it, vi } from "vitest";
 
 import { createStudioTextAt } from "./studio-pending-text-insert";
 import {
@@ -70,6 +71,23 @@ describe("text style presets", () => {
     expect(createStudioTextAt("plain", 0, 0, "#abcdef").fontSize).toBe(40);
     expect(createStudioTextAt("plain", 0, 0, "#abcdef").fill).toBe("#abcdef");
     resetStudioTextStylePresetsForTests();
+  });
+
+  it("restores only styling even if the saved preset contains unrelated fields", async () => {
+    const key = "toonstudio:text-style-presets:v1";
+    localStorage.setItem(key, JSON.stringify({ nextNumber: 2, presets: [{
+      id: "text-style-1", name: "모양 1", forNewText: true, patch: sample(22),
+    }] }));
+    vi.resetModules();
+    const restored = await import("./studio-text-style-presets");
+    try {
+      expect(restored.readStudioNewTextStylePatch()).toEqual({
+        fontSize: 22, fill: "#112233", font: "Pretendard",
+        letterSpacing: 2, baselineShift: 6, dominantBaseline: "hanging",
+      });
+    } finally {
+      restored.resetStudioTextStylePresetsForTests();
+    }
   });
 
   it("stops at the preset limit", () => {
