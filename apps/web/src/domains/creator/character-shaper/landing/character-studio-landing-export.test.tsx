@@ -7,10 +7,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   buildCharacterShaperSpecCsv,
   parseShaperLandingSectionParam,
-} from "./character-shaper-landing-csv";
-import { CharacterShaperLandingPage } from "./CharacterShaperLandingPage";
+} from "./character-studio-landing-csv";
+import { CharacterShaperLandingPage } from "../../CharacterShaperLandingPage";
 
-vi.mock("./character-shaper/landing/use-character-shaper-editor-entry", () => ({
+vi.mock("./use-character-shaper-editor-entry", () => ({
   useCharacterShaperEditorEntry: () => ({
     editorOpen: false,
     webglBlocked: false,
@@ -19,23 +19,23 @@ vi.mock("./character-shaper/landing/use-character-shaper-editor-entry", () => ({
   }),
 }));
 
-vi.mock("./character-shaper/landing/CharacterShaperLandingHero", () => ({
+vi.mock("./CharacterShaperLandingHero", () => ({
   CharacterShaperLandingHero: () => <div data-testid="mock-shaper-hero" />,
 }));
 
-vi.mock("./character-shaper/landing/CharacterShaperLandingSteps", () => ({
+vi.mock("./CharacterShaperLandingSteps", () => ({
   CharacterShaperLandingSteps: () => <div data-testid="mock-shaper-steps" />,
 }));
 
-vi.mock("./character-shaper/landing/CharacterShaperLandingGuide", () => ({
+vi.mock("./CharacterShaperLandingGuide", () => ({
   CharacterShaperLandingGuide: () => <div data-testid="mock-shaper-guide" />,
 }));
 
-vi.mock("./character-shaper/landing/CharacterShaperLandingFaq", () => ({
+vi.mock("./CharacterShaperLandingFaq", () => ({
   CharacterShaperLandingFaq: () => <div data-testid="mock-shaper-faq" />,
 }));
 
-vi.mock("./character-shaper/landing/CharacterShaperLandingClosing", () => ({
+vi.mock("./CharacterShaperLandingClosing", () => ({
   CharacterShaperLandingClosing: () => <div data-testid="mock-shaper-closing" />,
 }));
 
@@ -106,7 +106,7 @@ describe("3D 캐릭터 작업실 랜딩 섹션 딥링크 및 규격 CSV 내보�
     fireEvent.click(screen.getByRole("button", { name: "작업실 링크 복사" }));
     await waitFor(() => expect(clipboardWrite).toHaveBeenCalledTimes(1));
     expect(clipboardWrite.mock.calls[0]![0]).toContain("section=faq");
-    expect(screen.getByRole("button", { name: "작업실 링크 복사됨" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "작업실 링크 복사됨" })).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "입출력 규격표 CSV" }));
     expect(createUrl).toHaveBeenCalledTimes(1);

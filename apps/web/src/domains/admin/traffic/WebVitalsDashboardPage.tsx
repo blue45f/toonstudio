@@ -9,21 +9,19 @@ import { copyText } from "@/shared/lib/copy-text";
 import { useT } from "@/shared/lib/i18n";
 
 import {
+  buildWebVitalsReportCsv,
+  downloadAdminCsv as downloadWebVitalsCsv,
   formatWebVitalValue,
+  readWebVitalsUrlState,
+  syncWebVitalsUrlState,
   webVitalRatingLabel,
   webVitalRatingTone,
   type WebVitalsAlert,
   type WebVitalsPathSummary,
-  type WebVitalsReport,
-} from "../admin-console-model";
-import {
-  buildWebVitalsReportCsv,
-  downloadWebVitalsCsv,
-  readWebVitalsUrlState,
-  syncWebVitalsUrlState,
   type WebVitalsRangeDays,
+  type WebVitalsReport,
   type WebVitalsTriageStatus,
-} from "./web-vitals-dashboard-csv";
+} from "../admin-console-model";
 
 const RANGE_OPTIONS: readonly WebVitalsRangeDays[] = [7, 30, 90];
 

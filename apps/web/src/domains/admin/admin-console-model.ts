@@ -1,4 +1,6 @@
 import { formatNumber } from "@toonstudio/core/format";
+import type { SharedAssetModerationQueueItem } from "@/platform/creator-client";
+import type { FanCafeScopeFilter } from "@/shared/lib/types";
 
 // 구 탭 콘솔(AdminPage) 삭제 후에도 대시보드 단축 카드가 레거시 탭 키로 말하고
 // 라우터(adminPathFromLegacyTab)가 이를 분할 라우트로 번역하므로, 탭 키 어휘와 타입은 유지한다.
@@ -632,4 +634,128 @@ export type AdminAdvancedCopy = typeof KO;
 
 export function getAdminAdvancedCopy(locale: string): AdminAdvancedCopy {
   return locale.toLowerCase().startsWith("ko") ? KO : (EN as unknown as AdminAdvancedCopy);
+}
+
+export type CommunityVisibilityFilter = "all" | "visible" | "hidden";
+export type WebVitalsRangeDays = 7 | 30 | 90;
+export type WebVitalsTriageStatus = "all" | "fail" | "pass" | "insufficient";
+
+export interface AdminModerationPostCsvRow {
+  readonly id: string;
+  readonly scope: string;
+  readonly targetLabel: string;
+  readonly title: string;
+  readonly authorName: string | null;
+  readonly authorEmail: string | null;
+  readonly hidden: boolean;
+  readonly imageCount: number;
+  readonly replyCount: number;
+  readonly createdAt: string | null;
+}
+
+const ADMIN_CSV_FORMULA_PREFIX = /^[=+\-@\t\r]/;
+const ADMIN_COMMUNITY_SCOPES: readonly FanCafeScopeFilter[] = ["all", "title", "author", "pencafe", "cafe"];
+
+export function escapeAdminCsvCell(raw: string | number | boolean | null | undefined): string {
+  const str = String(raw ?? "");
+  const safe = ADMIN_CSV_FORMULA_PREFIX.test(str) ? `'${str}` : str;
+  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+}
+
+export function downloadAdminCsv(filename: string, csvContent: string): void {
+  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8" });
+  const objectUrl = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = objectUrl;
+  anchor.download = filename;
+  anchor.rel = "noopener";
+  anchor.click();
+  globalThis.setTimeout(() => URL.revokeObjectURL(objectUrl), 10_000);
+}
+
+export function parseAdminCommunityScopeParam(raw: string | null): FanCafeScopeFilter {
+  return raw && (ADMIN_COMMUNITY_SCOPES as readonly string[]).includes(raw) ? (raw as FanCafeScopeFilter) : "all";
+}
+
+export function parseAdminCommunityVisibilityParam(raw: string | null): CommunityVisibilityFilter {
+  return raw === "visible" || raw === "hidden" ? raw : "all";
+}
+
+export function buildAdminAssetReportsCsv(items: readonly SharedAssetModerationQueueItem[]): string {
+  const header = ["신고ID", "에셋ID", "에셋명", "작성자", "신고자ID", "신고사유", "신고횟수", "라이선스", "AI포함", "상세내용"];
+  const rows = items.map((item) => [
+    item.reportId, item.asset.id, item.asset.name, item.asset.author.name, item.reporter.id,
+    item.reason, item.asset.reportCount ?? 1, item.asset.licenseLabel ?? item.asset.license,
+    item.asset.containsAi ? "포함" : "미포함", item.details ?? "",
+  ]);
+  return `\uFEFF${[header, ...rows].map((cols) => cols.map(escapeAdminCsvCell).join(",")).join("\r\n")}`;
+}
+
+export function buildAdminCommunityPostsCsv(posts: readonly AdminModerationPostCsvRow[]): string {
+  const header = ["게시글ID", "범위", "대상", "제목", "작성자명", "작성자이메일", "노출상태", "첨부수", "댓글수", "작성시각"];
+  const rows = posts.map((post) => [
+    post.id, post.scope, post.targetLabel, post.title, post.authorName ?? "", post.authorEmail ?? "",
+    post.hidden ? "숨김" : "노출", post.imageCount, post.replyCount, post.createdAt ?? "",
+  ]);
+  return `\uFEFF${[header, ...rows].map((cols) => cols.map(escapeAdminCsvCell).join(",")).join("\r\n")}`;
+}
+
+export function parseWebVitalsDaysParam(raw: string | null): WebVitalsRangeDays {
+  return raw === "7" ? 7 : raw === "90" ? 90 : 30;
+}
+
+export function parseWebVitalsStatusParam(raw: string | null): WebVitalsTriageStatus {
+  return raw === "fail" || raw === "pass" || raw === "insufficient" ? raw : "all";
+}
+
+export function readWebVitalsUrlState(search: string): {
+  readonly days: WebVitalsRangeDays;
+  readonly status: WebVitalsTriageStatus;
+  readonly query: string;
+} {
+  const params = new URLSearchParams(search);
+  return {
+    days: parseWebVitalsDaysParam(params.get("wvDays")),
+    status: parseWebVitalsStatusParam(params.get("wvStatus")),
+    query: params.get("wvPath") ?? "",
+  };
+}
+
+export function syncWebVitalsUrlState(nextState: {
+  readonly days: WebVitalsRangeDays;
+  readonly status: WebVitalsTriageStatus;
+  readonly query: string;
+}): void {
+  if (typeof window === "undefined" || !window.history?.replaceState) return;
+  const params = new URLSearchParams(window.location.search);
+  if (nextState.days === 30) params.delete("wvDays"); else params.set("wvDays", String(nextState.days));
+  if (nextState.status === "all") params.delete("wvStatus"); else params.set("wvStatus", nextState.status);
+  if (nextState.query.trim()) params.set("wvPath", nextState.query); else params.delete("wvPath");
+  const qs = params.toString();
+  window.history.replaceState(window.history.state, "", `${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`);
+}
+
+export function buildWebVitalsReportCsv(
+  paths: readonly WebVitalsPathSummary[],
+  alerts: readonly WebVitalsAlert[],
+  windowDays: number,
+): string {
+  const header = ["구분", "경로", "경로판정", "지표", "p75측정값", "등급", "표본수", "회귀메시지", "집계기간(일)"];
+  const alertRows = alerts.map((alert) => [
+    "회귀경보", alert.path, alert.severity === "critical" ? "심각" : "주의", alert.metric,
+    formatWebVitalValue(alert.metric, alert.currentP75),
+    alert.currentRating ? webVitalRatingLabel(alert.currentRating) : "", "", alert.message, windowDays,
+  ]);
+  const metricRows: (string | number)[][] = [];
+  for (const summary of paths) {
+    const pathStatus = summary.status === "pass" ? "기준 통과" : summary.status === "fail" ? "기준 미달" : "표본 부족";
+    for (const metric of summary.metrics) {
+      metricRows.push([
+        "경로지표", summary.path, pathStatus, metric.metric,
+        formatWebVitalValue(metric.metric, metric.p75), webVitalRatingLabel(metric.rating),
+        metric.samples, "", windowDays,
+      ]);
+    }
+  }
+  return `\uFEFF${[header, ...alertRows, ...metricRows].map((cols) => cols.map(escapeAdminCsvCell).join(",")).join("\r\n")}`;
 }

@@ -1,9 +1,9 @@
 import {
   translationStatus,
-  type BetaReaderFeedback,
+  type BetaFeedback,
   type ContinuityFact,
   type ContinuityIssue,
-  type DialogueRow,
+  type DialogueRecord,
 } from "./creator-ecosystem-model";
 
 export const ECOSYSTEM_READER_GENRES = [
@@ -55,7 +55,7 @@ export function buildContinuityFactsCsv(
 }
 
 export function buildLocalizationDialogueCsv(
-  dialogue: readonly DialogueRow[],
+  dialogue: readonly DialogueRecord[],
   locale: string,
 ): string {
   const header = ["대사ID", "원문", "대상로케일", "번역문", "검토상태", "원문리비전"];
@@ -71,7 +71,7 @@ export function buildLocalizationDialogueCsv(
   return `\uFEFF${lines.join("\r\n")}`;
 }
 
-export function buildBetaFeedbackCsv(feedbackList: readonly BetaReaderFeedback[]): string {
+export function buildBetaFeedbackCsv(feedbackList: readonly BetaFeedback[]): string {
   const header = ["응답ID", "페이지ID", "이해도(5점)", "가독성(5점)", "다음기대(5점)", "독자의견"];
   const rows = feedbackList.map((entry) => [
     entry.id,
