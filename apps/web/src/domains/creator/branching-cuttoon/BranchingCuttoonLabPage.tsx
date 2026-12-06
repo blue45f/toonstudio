@@ -8,13 +8,14 @@ import {
   type BranchingCuttoonGraph,
   type BranchingIssue,
 } from "./model";
-import { FileJson, FlaskConical, Pencil, Play } from "lucide-react";
+import { FileJson, FileSpreadsheet, FlaskConical, Pencil, Play } from "lucide-react";
 import { useMemo, useState, type ReactElement } from "react";
 
 import { Container } from "@/shared/components/container";
 import { cn } from "@/shared/lib/utils";
 
 import { type BranchingJumpRequest } from "./branching-cuttoon-dom";
+import { buildBranchingCuttoonNodesCsv, parseBranchingLabQuery } from "./branching-cuttoon-nodes-csv";
 import { createSampleBranchingGraph } from "./branching-cuttoon-sample";
 import { browserLocalStorage, readDraft, writeDraft } from "./branching-cuttoon-storage";
 import {
@@ -81,8 +82,9 @@ function isPristine(graph: BranchingCuttoonGraph): boolean {
  */
 export function BranchingCuttoonLabPage({ storage }: BranchingCuttoonLabPageProps): ReactElement {
   const t = useBranchingT();
-  const [topologyMode, setTopologyMode] = useState<(typeof TOPOLOGY_MODES)[number]["id"]>("diamond-convergence");
-  const [auditRule, setAuditRule] = useState<(typeof AUDIT_RULES)[number]["id"]>("deadend-zero-check");
+  const initialLabQuery = parseBranchingLabQuery(typeof window !== "undefined" ? window.location.search : "");
+  const [topologyMode, setTopologyMode] = useState<(typeof TOPOLOGY_MODES)[number]["id"]>(initialLabQuery.topologyMode);
+  const [auditRule, setAuditRule] = useState<(typeof AUDIT_RULES)[number]["id"]>(initialLabQuery.auditRule);
   const activeTopology = TOPOLOGY_MODES.find((item) => item.id === topologyMode) ?? TOPOLOGY_MODES[0];
   const activeAudit = AUDIT_RULES.find((item) => item.id === auditRule) ?? AUDIT_RULES[0];
   const resolve = storage ?? browserLocalStorage;
@@ -96,7 +98,7 @@ export function BranchingCuttoonLabPage({ storage }: BranchingCuttoonLabPageProp
     };
   });
   const [graph, setGraph] = useState<BranchingCuttoonGraph>(initial.graph);
-  const [mode, setMode] = useState<Mode>("edit");
+  const [mode, setMode] = useState<Mode>(initialLabQuery.mode);
   const [selectedNodeId, setSelectedNodeId] = useState(initial.graph.startNodeId);
   const [jump, setJump] = useState<BranchingJumpRequest | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -147,6 +149,19 @@ export function BranchingCuttoonLabPage({ storage }: BranchingCuttoonLabPageProp
     graph: createBranchingGraph({ title: t("branchingCuttoon.page.newGraphTitle"), startTitle: t("branchingCuttoon.page.newStartTitle") }),
     ignoredFieldCount: 0,
   });
+
+  const exportNodesCsv = (): void => {
+    const csv = buildBranchingCuttoonNodesCsv(graph, report, topologyMode, auditRule);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "toonstudio-branching-cuttoon-nodes.csv";
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
 
   const modeButton = (value: Mode, label: string, Icon: typeof Pencil): ReactElement => (
     <button
@@ -222,8 +237,8 @@ export function BranchingCuttoonLabPage({ storage }: BranchingCuttoonLabPageProp
                 onClick={() => setTopologyMode(item.id)}
                 className={
                   topologyMode === item.id
-                    ? "rounded-xl border border-accent bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent"
-                    : "rounded-xl border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg-2"
+                    ? "inline-flex min-h-11 items-center rounded-xl border border-accent bg-accent-soft px-3.5 py-2 text-xs font-semibold text-accent"
+                    : "inline-flex min-h-11 items-center rounded-xl border border-line bg-panel px-3.5 py-2 text-xs font-semibold text-fg-2"
                 }
               >
                 {t(item.labelKey)}
@@ -243,8 +258,8 @@ export function BranchingCuttoonLabPage({ storage }: BranchingCuttoonLabPageProp
                 onClick={() => setAuditRule(item.id)}
                 className={
                   auditRule === item.id
-                    ? "rounded-xl border border-accent bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent"
-                    : "rounded-xl border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg-2"
+                    ? "inline-flex min-h-11 items-center rounded-xl border border-accent bg-accent-soft px-3.5 py-2 text-xs font-semibold text-accent"
+                    : "inline-flex min-h-11 items-center rounded-xl border border-line bg-panel px-3.5 py-2 text-xs font-semibold text-fg-2"
                 }
               >
                 {t(item.labelKey)}
@@ -305,6 +320,10 @@ export function BranchingCuttoonLabPage({ storage }: BranchingCuttoonLabPageProp
                   {t("branchingCuttoon.page.loadSample")}
                 </button>
                 <button type="button" onClick={startNew} className={BC_SMALL_BUTTON}>{t("branchingCuttoon.page.startNew")}</button>
+                <button type="button" data-testid="branching-cuttoon-export-csv" onClick={exportNodesCsv} className={BC_SMALL_BUTTON}>
+                  <FileSpreadsheet size={15} aria-hidden="true" />
+                  <span>{t("branchingCuttoon.transfer.exportHeading")} CSV</span>
+                </button>
               </div>
             </div>
 

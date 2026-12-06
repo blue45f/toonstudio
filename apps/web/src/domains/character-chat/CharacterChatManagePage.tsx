@@ -10,7 +10,7 @@
  * 보여준다 — 팬의 대화를 작가가 엿보는 구조는 만들지 않는다.
  */
 
-import { Eye, EyeOff, MessageCircle, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Eye, EyeOff, FileSpreadsheet, MessageCircle, Pencil, Plus, RotateCcw, Search, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -21,6 +21,11 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 import { CharacterAvatar, CharacterChatThread } from "./CharacterChatThread";
+import {
+  buildCharacterChatManageCsv,
+  parseCharacterChatVisibilityFilter,
+  type CharacterChatVisibilityFilter,
+} from "./character-chat-manage-csv";
 import { CharacterChatVoiceFields } from "./CharacterChatVoiceFields";
 import {
   characterChatProfileToDraft,
@@ -245,6 +250,7 @@ export function CharacterChatManagePage() {
   const updateProfile = useCharacterChatStore((state) => state.updateProfile);
   const removeProfile = useCharacterChatStore((state) => state.removeProfile);
   const setProfileChatEnabled = useCharacterChatStore((state) => state.setProfileChatEnabled);
+  const activitySummary = useCharacterChatStore((state) => state.activitySummary);
 
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -277,6 +283,55 @@ export function CharacterChatManagePage() {
   };
 
   const [searchParams, setSearchParams] = useSearchParams();
+  const filterQuery = searchParams.get("q") ?? "";
+  const visibilityFilter: CharacterChatVisibilityFilter = parseCharacterChatVisibilityFilter(
+    searchParams.get("visibility"),
+  );
+  const hasManageFilters = Boolean(filterQuery.trim() || visibilityFilter !== "all");
+
+  const filterProfile = (profile: CharacterChatProfile): boolean => {
+    if (visibilityFilter === "open" && !profile.chatEnabled) return false;
+    if (visibilityFilter === "private" && profile.chatEnabled) return false;
+    const normalizedQ = filterQuery.trim().toLowerCase();
+    if (!normalizedQ) return true;
+    return `${profile.characterName} ${profile.workTitle} ${profile.authorName} ${profile.description}`
+      .toLowerCase()
+      .includes(normalizedQ);
+  };
+
+  const visibleMyProfiles = useMemo(
+    () => myProfiles.filter(filterProfile),
+    [myProfiles, filterQuery, visibilityFilter],
+  );
+  const visibleDemoProfiles = useMemo(
+    () => demoProfiles.filter(filterProfile),
+    [demoProfiles, filterQuery, visibilityFilter],
+  );
+
+  const updateManageFilters = (nextQ: string, nextVisibility: CharacterChatVisibilityFilter) => {
+    const next = new URLSearchParams(searchParams);
+    if (nextQ.trim()) next.set("q", nextQ);
+    else next.delete("q");
+    if (nextVisibility !== "all") next.set("visibility", nextVisibility);
+    else next.delete("visibility");
+    setSearchParams(next, { replace: true });
+  };
+
+  const handleExportManageCsv = () => {
+    const combined = [...visibleMyProfiles, ...visibleDemoProfiles];
+    const source = combined.length > 0 ? combined : [...myProfiles, ...demoProfiles];
+    if (source.length === 0) return;
+    const csv = buildCharacterChatManageCsv(source, activitySummary);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "toonstudio-character-chat-manage.csv";
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
   // 복원이 끝난 뒤, 미귀속(레거시·게스트 작성) 프로필을 현재 계정 소유로 확정한다.
   // 소유가 확정된 뒤에는 다른 계정의 관리 화면에 나타나지 않는다.
   useEffect(() => {
@@ -356,7 +411,18 @@ export function CharacterChatManagePage() {
             )}
           </p>
         </div>
-        <div className="flex gap-1.5">
+        <div className="flex flex-wrap gap-1.5">
+          {(myProfiles.length > 0 || demoProfiles.length > 0) ? (
+            <button
+              type="button"
+              data-testid="char-manage-export-csv"
+              onClick={handleExportManageCsv}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-bold text-fg-2 hover:border-accent/50 hover:text-accent"
+            >
+              <FileSpreadsheet size={14} aria-hidden />
+              {t("캐논·반응 요약 CSV", "Export canon summary CSV")}
+            </button>
+          ) : null}
           <Link
             href="/character-chat"
             className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-bold text-fg-2 hover:border-accent/50 hover:text-accent"
@@ -597,6 +663,55 @@ export function CharacterChatManagePage() {
         </form>
       ) : null}
 
+      {(myProfiles.length > 0 || demoProfiles.length > 0) ? (
+        <section
+          aria-label={t("캐릭터 챗 검색 및 공개 상태 필터", "Filter character chats")}
+          className="mb-5 grid gap-3 rounded-2xl border border-line bg-card p-4 sm:grid-cols-[minmax(0,1fr)_200px_auto] sm:items-end"
+        >
+          <Field label={t("캐릭터·작품 검색", "Search character or work")}>
+            <div className="relative">
+              <Search size={14} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" />
+              <input
+                type="search"
+                data-testid="char-manage-search"
+                value={filterQuery}
+                onChange={(event) => updateManageFilters(event.target.value, visibilityFilter)}
+                placeholder={t("캐릭터 이름, 작품명 검색", "Search character or work title")}
+                className={`${inputClass} pl-9`}
+              />
+            </div>
+          </Field>
+          <Field label={t("공개 상태", "Chat visibility")}>
+            <select
+              data-testid="char-manage-visibility-filter"
+              value={visibilityFilter}
+              onChange={(event) =>
+                updateManageFilters(
+                  filterQuery,
+                  parseCharacterChatVisibilityFilter(event.target.value),
+                )
+              }
+              className={inputClass}
+            >
+              <option value="all">{t("전체 프로필", "All profiles")}</option>
+              <option value="open">{t("챗 공개 중", "Chat open")}</option>
+              <option value="private">{t("비공개", "Private")}</option>
+            </select>
+          </Field>
+          {hasManageFilters ? (
+            <button
+              type="button"
+              data-testid="char-manage-filter-reset"
+              onClick={() => updateManageFilters("", "all")}
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-panel px-3 text-xs font-bold text-fg-2 hover:border-accent/50 hover:text-fg"
+            >
+              <RotateCcw size={14} aria-hidden />
+              {t("필터 초기화", "Reset")}
+            </button>
+          ) : null}
+        </section>
+      ) : null}
+
       <section aria-label={t("내 캐릭터 챗", "My character chats")}>
         <h2 className="mb-3 text-base font-bold text-fg">{t("내 캐릭터 챗", "My character chats")}</h2>
         {!hydrated ? (
@@ -615,7 +730,13 @@ export function CharacterChatManagePage() {
             primary={{ href: "/character-chat/manage?new=1", label: t("새 캐릭터 챗 만들기", "Create a character chat") }}
           />
         ) : (
-          <ul className="flex flex-col gap-3">{myProfiles.map(renderCard)}</ul>
+          {visibleMyProfiles.length === 0 ? (
+            <p role="status" className="rounded-xl border border-dashed border-line bg-card p-6 text-center text-xs text-fg-3">
+              {t("현재 검색·공개 필터 조건에 맞는 내 캐릭터가 없어요.", "No characters match the current search and visibility filters.")}
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-3">{visibleMyProfiles.map(renderCard)}</ul>
+          )}
         )}
       </section>
 
@@ -628,7 +749,7 @@ export function CharacterChatManagePage() {
               "Fictional characters included to try the pilot. Get a feel, then delete them if you like.",
             )}
           </p>
-          <ul className="flex flex-col gap-3">{demoProfiles.map(renderCard)}</ul>
+          <ul className="flex flex-col gap-3">{visibleDemoProfiles.map(renderCard)}</ul>
         </section>
       ) : null}
     </div>
