@@ -12,7 +12,7 @@ export function escapeEngineeringAtlasCsvCell(raw: string): string {
 
 export function buildEngineeringAtlasCsv(
   entries: readonly EngineeringAtlasEntry[],
-  locale: "ko" | "en",
+  locale: string,
 ): string {
   const header =
     locale === "en"
@@ -38,7 +38,7 @@ export function buildEngineeringAtlasCsv(
 
 export function downloadEngineeringAtlasCsv(
   entries: readonly EngineeringAtlasEntry[],
-  locale: "ko" | "en",
+  locale: string,
   filename = "toonstudio-engineering-atlas.csv",
 ): void {
   const csv = buildEngineeringAtlasCsv(entries, locale);

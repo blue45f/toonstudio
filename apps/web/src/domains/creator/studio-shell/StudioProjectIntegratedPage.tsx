@@ -23,6 +23,10 @@ import { StudioProductionCocreatorBridgePanel } from "./StudioProductionCocreato
 import { StudioStaffingSourcingPanel } from "./StudioStaffingSourcingPanel";
 import { StudioProjectFeatureSuitePanel } from "./StudioProjectFeatureSuitePanel";
 import { StudioReviewPanel } from "./StudioReviewPanel";
+import {
+  buildProjectSectionSafeShareHref,
+  downloadProjectIntegratedIntegrityCsv,
+} from "./studio-project-integrated-csv";
 import { studioVirtualSpaceReviewSubjectFromLocation } from "../virtual-space/studio-virtual-space-review-invitation";
 import { studioReviewResolutionRequestFromLocation } from "../review-resolution/studio-review-resolution-route";
 import { StudioProductionToolchainPanel } from "../toolchain/StudioProductionToolchainPanel";
@@ -75,13 +79,13 @@ const StudioKaistoryProductionWorkbench = lazy(async () => {
   return { default: module.StudioKaistoryProductionWorkbench };
 });
 
-// 캔바·미리캔버스·망고보드·키틀 등 8대 디자인 플랫폼 역공학 내재화 워크벤치.
+// 8대 디자인 워크벤치 통합 표면.
 const StudioDesignPlatformWorkbench = lazy(async () => {
   const module = await import("../design-platform/StudioDesignPlatformWorkbench");
   return { default: module.StudioDesignPlatformWorkbench };
 });
 
-// ArtCraft Crafting Apps 15종 스위트 (Launcher, PhotoCraft ~ GridCraft, 미공개 AniCraft) 역공학 내재화 워크벤치.
+// ArtCraft 제작 앱 15종 스위트 통합 표면.
 const StudioArtCraftSuiteWorkbench = lazy(async () => {
   const module = await import("../artcraft-suite");
   return { default: module.StudioArtCraftSuiteWorkbench };
@@ -148,11 +152,17 @@ interface ProjectIntegrityCheckSummary {
 
 function ProjectWorkflowIntegrityDisclosure({
   projectId,
+  section,
+  view,
 }: {
   readonly projectId: string;
+  readonly section: StudioProjectSection;
+  readonly view: string;
 }) {
   const bt = useBilingual("StudioProjectIntegratedPage.integrity");
+  const location = useLocation();
   const [running, setRunning] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
   const [summary, setSummary] = useState<ProjectIntegrityCheckSummary | null>(null);
   const [errorText, setErrorText] = useState<string | null>(null);
 
@@ -247,16 +257,49 @@ function ProjectWorkflowIntegrityDisclosure({
               "Validate archive integrity and project graph contracts before review and export.",
             )}
           </p>
-          <button
-            type="button"
-            disabled={running}
-            onClick={() => void runIntegrityAudit()}
-            className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-line bg-panel px-4 py-2 text-xs font-semibold text-fg hover:border-accent hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
-          >
-            {running
-              ? bt("무결성 점검 중…", "Checking integrity…")
-              : bt("무결성 · 그래프 점검 실행", "Run integrity & graph check")}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="project-integrated-copy-link"
+              onClick={() => {
+                const href = buildProjectSectionSafeShareHref(
+                  window.location.origin,
+                  location.pathname,
+                  location.search,
+                );
+                void navigator.clipboard?.writeText?.(href);
+                setCopiedLink(true);
+              }}
+              className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-line bg-panel px-3.5 py-2 text-xs font-semibold text-fg hover:border-accent hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              {copiedLink ? bt("섹션 링크 복사됨", "Section link copied") : bt("현재 섹션 링크 복사", "Copy section link")}
+            </button>
+            <button
+              type="button"
+              data-testid="project-integrated-export-csv"
+              onClick={() =>
+                downloadProjectIntegratedIntegrityCsv({
+                  projectId,
+                  section,
+                  view,
+                  summary,
+                })
+              }
+              className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-line bg-panel px-3.5 py-2 text-xs font-semibold text-fg hover:border-accent hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              {bt("무결성·단계 CSV", "Integrity & Stage CSV")}
+            </button>
+            <button
+              type="button"
+              disabled={running}
+              onClick={() => void runIntegrityAudit()}
+              className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-line bg-panel px-4 py-2 text-xs font-semibold text-fg hover:border-accent hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
+            >
+              {running
+                ? bt("무결성 점검 중…", "Checking integrity…")
+                : bt("무결성 · 그래프 점검 실행", "Run integrity & graph check")}
+            </button>
+          </div>
         </div>
         {errorText ? (
           <p role="alert" className="rounded-xl border border-bad/40 bg-bad-soft/20 px-3 py-2 text-xs text-bad">
@@ -574,7 +617,7 @@ function SectionWorkflow({
       {section === "settings" && view === "general" ? (
         <StudioAudiencePolicyPanel projectId={projectId} />
       ) : null}
-      <ProjectWorkflowIntegrityDisclosure projectId={projectId} />
+      <ProjectWorkflowIntegrityDisclosure projectId={projectId} section={section} view={view} />
     </>
   );
 }

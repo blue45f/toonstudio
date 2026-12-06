@@ -32,6 +32,11 @@ import { TitleReaderReaBridgeCard } from "./TitleReaderReaBridgeCard";
 import { ReaderPlatformNotice } from "./ReaderPlatformNotice";
 import { resolveExternalPlatformGuide } from "./title-episode-empty-guide";
 import { loadReaderFocusCalm, saveReaderFocusCalm } from "./title-reader-rhythm";
+import {
+  buildReaderEpisodeShareHref,
+  downloadTitleReaderEpisodesCsv,
+  parseReaderComfortSearch,
+} from "./title-reader-csv";
 import { useLocalCatalogFallback } from "./local-catalog-fallback";
 import { useTitleTrustSeal } from "./use-title-trust-seal";
 import "./title-reader-atelier.css";
@@ -68,17 +73,28 @@ interface ReaderComfortPrefs { theme: ReaderTheme; width: ReaderWidth; speed: Au
 const COMFORT_STORAGE_KEY = "toonstudio.reader-comfort.v1";
 const DEFAULT_COMFORT: ReaderComfortPrefs = { theme: "dark", width: "standard", speed: 1 };
 
-function loadComfortPrefs(): ReaderComfortPrefs {
+function loadComfortPrefs(search = ""): ReaderComfortPrefs {
+  const urlOverride = parseReaderComfortSearch(search);
   try {
     const raw = window.localStorage.getItem(COMFORT_STORAGE_KEY);
-    if (!raw) return DEFAULT_COMFORT;
+    if (!raw) {
+      return {
+        ...DEFAULT_COMFORT,
+        ...(urlOverride.theme ? { theme: urlOverride.theme } : {}),
+        ...(urlOverride.width ? { width: urlOverride.width } : {}),
+      };
+    }
     const p = JSON.parse(raw) as Partial<ReaderComfortPrefs>;
-    const theme: ReaderTheme = p.theme === "oled" || p.theme === "sepia" || p.theme === "paper" ? p.theme : "dark";
-    const width: ReaderWidth = p.width === "narrow" || p.width === "wide" ? p.width : "standard";
+    const theme: ReaderTheme = urlOverride.theme ?? (p.theme === "oled" || p.theme === "sepia" || p.theme === "paper" ? p.theme : "dark");
+    const width: ReaderWidth = urlOverride.width ?? (p.width === "narrow" || p.width === "wide" ? p.width : "standard");
     const speed: AutoScrollSpeed = p.speed === 1.5 || p.speed === 2 ? p.speed : 1;
     return { theme, width, speed };
   } catch {
-    return DEFAULT_COMFORT;
+    return {
+      ...DEFAULT_COMFORT,
+      ...(urlOverride.theme ? { theme: urlOverride.theme } : {}),
+      ...(urlOverride.width ? { width: urlOverride.width } : {}),
+    };
   }
 }
 
@@ -127,10 +143,11 @@ function ReaderShell({
   const hiddenChromeFocusRef = useRef<HTMLElement | null>(null);
   const pendingPanelFocusRef = useRef<HTMLElement | null>(null);
   const [chromeVisible, setChromeVisible] = useState(true);
-  const [comfort, setComfort] = useState<ReaderComfortPrefs>(() => loadComfortPrefs());
+  const [comfort, setComfort] = useState<ReaderComfortPrefs>(() => loadComfortPrefs(location.search));
   const [focusCalm, setFocusCalm] = useState<boolean>(() => loadReaderFocusCalm());
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [episodeDrawerOpen, setEpisodeDrawerOpen] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
 
   const detailPath = `/title/${encodeURIComponent(title.slug)}`;
   const readerHref = `${detailPath}/read/${episode}${location.search}${location.hash}`;
@@ -188,6 +205,18 @@ function ReaderShell({
   }, []);
 
   const pokeChrome = useCallback(() => setChromeVisible(true), []);
+
+  const copyEpisodeShareLink = useCallback(() => {
+    const href = buildReaderEpisodeShareHref(
+      window.location.origin,
+      title.slug,
+      episode,
+      comfort.theme,
+      comfort.width,
+    );
+    void navigator.clipboard?.writeText?.(href);
+    setCopiedLink(true);
+  }, [comfort.theme, comfort.width, episode, title.slug]);
 
   const toggleChrome = useCallback(() => {
     if (chromeVisible) {
@@ -278,7 +307,7 @@ function ReaderShell({
   );
   const episodeWindowStart = Math.max(0, publishedEpisodes.indexOf(episode) - 12);
   const quickEpisodes = publishedEpisodes.slice(episodeWindowStart, episodeWindowStart + 24);
-  const chipClass = "reader-chip min-h-12 [min-block-size:3rem]! [min-inline-size:3rem]! rounded-full border px-3 font-semibold [word-break:keep-all]";
+  const chipClass = "reader-chip min-h-11 min-h-12 [min-block-size:3rem]! [min-inline-size:3rem]! rounded-full border px-3 font-semibold [word-break:keep-all]";
 
   return (
     <div
@@ -381,7 +410,32 @@ function ReaderShell({
                   </button>
                 ))}
               </div>
-
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={bi("회차 공유 및 내보내기", "Share & export")}>
+                <button
+                  type="button"
+                  data-testid="title-reader-copy-link"
+                  onClick={copyEpisodeShareLink}
+                  className={chipClass}
+                >
+                  {copiedLink ? bi("회차 링크 복사됨", "Link copied") : bi("회차 링크 복사", "Copy episode link")}
+                </button>
+                <button
+                  type="button"
+                  data-testid="title-reader-export-csv"
+                  onClick={() =>
+                    downloadTitleReaderEpisodesCsv({
+                      title,
+                      currentEpisode: episode,
+                      publishedEpisodes,
+                      theme: comfort.theme,
+                      width: comfort.width,
+                    })
+                  }
+                  className={chipClass}
+                >
+                  {bi("회차 목록 CSV", "Episode list CSV")}
+                </button>
+              </div>
             </div>
             <p className="reader-ink-subtle mt-3 leading-6 [word-break:keep-all]">
               {bi("화면을 탭하면 메뉴가 사라져요 — Esc로 나가기 · M 메뉴 토글", "Tap the screen to hide menus — Esc to exit · M toggle menu")}

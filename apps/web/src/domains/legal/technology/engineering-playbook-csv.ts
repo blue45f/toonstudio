@@ -21,7 +21,7 @@ export function escapeEngineeringPlaybookCsvCell(raw: string): string {
 
 export function buildEngineeringPlaybookCsv(
   dossiers: readonly PlaybookDossierExportItem[],
-  locale: "ko" | "en",
+  locale: string,
 ): string {
   const header =
     locale === "en"
@@ -46,7 +46,7 @@ export function buildEngineeringPlaybookCsv(
 
 export function downloadEngineeringPlaybookCsv(
   dossiers: readonly PlaybookDossierExportItem[],
-  locale: "ko" | "en",
+  locale: string,
   filename = "toonstudio-engineering-playbook.csv",
 ): void {
   const csv = buildEngineeringPlaybookCsv(dossiers, locale);

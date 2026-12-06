@@ -44,7 +44,7 @@ export function buildDrawingToolComparisonCsv(
     for (const criterion of category.criteria) {
       const cells = profiles.map((profile) => {
         const cell = criterion.cells[profile.id];
-        return sanitizeCsvCell(`${cell.level}: ${pickLocale(cell.summary, locale)}`);
+        return sanitizeCsvCell(`${cell.status}: ${pickLocale(cell.label, locale)}`);
       });
       rows.push([
         sanitizeCsvCell(domainName),
