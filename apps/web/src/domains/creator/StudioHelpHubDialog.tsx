@@ -1,5 +1,5 @@
 import { formatI18nTemplate, translateCurrentStaticSourceText, translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
-import { ArrowLeft, BookOpen, Bookmark, Bug, Check, ChevronRight, CircleHelp, Clock3, Command, ExternalLink, GraduationCap, Home, Keyboard, LifeBuoy, Search, Sparkles, Stethoscope, ThumbsDown, ThumbsUp, WifiOff, Wrench, X, type LucideIcon } from "lucide-react";
+import { ArrowLeft, BookOpen, Bookmark, Bug, Check, ChevronRight, CircleHelp, Clock3, Command, ExternalLink, GraduationCap, Home, Keyboard, LifeBuoy, Megaphone, Search, Stethoscope, ThumbsDown, ThumbsUp, WifiOff, Wrench, X, type LucideIcon } from "lucide-react";
 import { Suspense, lazy, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
@@ -150,7 +150,7 @@ const NAV_ITEMS: readonly {
   { id: "learn", label: { ko: "따라 배우기", en: "Guided learning" }, icon: GraduationCap },
   { id: "shortcuts", label: { ko: "단축키", en: "Shortcuts" }, icon: Keyboard },
   { id: "solve", label: { ko: "문제 해결", en: "Troubleshoot" }, icon: Wrench },
-  { id: "updates", label: { ko: "새 기능", en: "What's new" }, icon: Sparkles },
+  { id: "updates", label: { ko: "새 기능", en: "What's new" }, icon: Megaphone },
 ];
 
 const TECHNICAL_SECTION_LABELS: Readonly<

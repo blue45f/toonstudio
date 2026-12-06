@@ -50,7 +50,7 @@ export function WorkspaceTeamContent({ project, links }: {
     },
     sessions: {
       title: bt("대화와 작업을 연결하세요", "Connect conversations to work"),
-      description: bt("프로젝트 공간에서 팀원과 대화하고 면접 대기실·공동 작업 회의를 진행해요.", "Meet teammates in the project space and run waiting rooms or collaborative reviews."),
+      description: bt("프로젝트 공간에서 참여자를 확인하고 대화를 요청해요. 면접 대기실·공동 작업 회의를 진행하며 외부 지원자에게 원고 권한을 자동으로 주지 않아요.", "Check participants and request a conversation in the project space. Run waiting rooms or collaborative reviews without automatically granting artwork access to applicants."),
       items: [["/collaborate/workspace?panel=rooms", bt("면접 대기실·회의 관리", "Interview waiting rooms and meetings"), bt("초대와 입장 승인, 텍스트 대화(영상 통화는 별도)", "Invitations, admission and text chat; separate from video calling")], [project ? links.space : "/studio", project ? bt("이 작품의 대화 공간 입장", "Enter the conversation space") : bt("대화할 작품 선택", "Choose a work"), bt("미디어는 직접 켜고 참여 권한은 별도로 확인", "Media is opt-in and permissions are checked separately")], [project ? links.team : "/studio", bt("초대 전 공유 권한 확인", "Check access before inviting"), bt("원고와 팀의 비공개 자료 보호", "Protect private work and team materials")]] satisfies Destination[],
     },
   };

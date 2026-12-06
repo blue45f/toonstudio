@@ -31,7 +31,7 @@ describe("Virtual Studio all-pages design closure", () => {
       "apps/web/src/domains/creator/work-session/StudioSessionWorkflowPanel.tsx",
       "apps/web/src/domains/creator/review-task-completion/StudioReviewTaskCompletion.tsx",
       "apps/web/src/domains/creator/handoff-envelope/StudioHandoffEnvelope.tsx",
-      "apps/web/src/domains/creator/StudioAssetDecisionPanel.tsx",
+      "apps/web/src/domains/creator/StudioUnifiedAssetWorkspace.tsx",
       "apps/web/src/domains/creator/work-session/StudioSessionEvidencePanel.tsx",
       "apps/web/src/domains/creator/review-share/StudioPinnedReviewShowcasePage.tsx",
       "apps/web/src/domains/creator/spatial-showcase-placement.ts",
