@@ -1,4 +1,21 @@
-import type { CreatorHomeCopy } from "./creator-home-content";
+export interface CreatorHomeCsvStage {
+  readonly id: string | number;
+  readonly title: string;
+  readonly href: string;
+  readonly body: string;
+}
+
+export interface CreatorHomeCsvFeature {
+  readonly tag: string;
+  readonly title: string;
+  readonly href: string;
+  readonly body: string;
+}
+
+export interface CreatorHomeCsvCopy {
+  readonly stages: readonly CreatorHomeCsvStage[];
+  readonly features: readonly CreatorHomeCsvFeature[];
+}
 
 const FORMULA_PREFIX = /^[=+\-@\t\r]/;
 
@@ -40,7 +57,7 @@ export function writeWindowCreatorHomeStage(stageIndex: number): string {
 }
 
 export function buildCreatorHomeWorkflowCsv(
-  copy: CreatorHomeCopy,
+  copy: CreatorHomeCsvCopy,
   isKo: boolean,
 ): string {
   const header = isKo
