@@ -57,6 +57,29 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("Fresh Ideas 720px Konva Balloon Double-Lobe, S-Curve Eye-Flow, Multi-Tail & Story Editor Handoff", () => {
+  it("does not replay the earlier copy after applying a replacement kept in memory", () => {
+    const base = {
+      targetWorkId: "queued-work",
+      scriptText: "[컷 1]\n화자: 예시",
+      cutCount: 1,
+      dialogueCount: 1,
+      sourceLabelKo: "콘티",
+    };
+    stagePendingStudioScriptSeed({ ...base, packetId: "previous" });
+    const limitedStorage = {
+      get length() { return window.sessionStorage.length; },
+      getItem: (key: string) => window.sessionStorage.getItem(key),
+      key: (index: number) => window.sessionStorage.key(index),
+      removeItem: (key: string) => window.sessionStorage.removeItem(key),
+      clear: () => window.sessionStorage.clear(),
+      setItem() { throw new Error("QuotaExceeded"); },
+    } satisfies Storage;
+    stagePendingStudioScriptSeed({ ...base, packetId: "replacement" }, limitedStorage);
+
+    expect(consumePendingStudioScriptSeedForWork("queued-work", limitedStorage)?.packetId).toBe("replacement");
+    expect(consumePendingStudioScriptSeedForWork("queued-work", limitedStorage)).toBeNull();
+  });
+
   it("keeps queued handoffs for separate works until each is applied", () => {
     const base = { scriptText: "[컷 1]\n화자: 예시", cutCount: 1, dialogueCount: 1 };
     stagePendingStudioScriptSeed({ ...base, targetWorkId: "work-in-progress-a", packetId: "a", sourceLabelKo: "첫 콘티" });

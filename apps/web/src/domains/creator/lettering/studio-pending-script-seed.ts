@@ -333,14 +333,14 @@ export function consumePendingStudioScriptSeedForWork(
   if (!seed) return null;
   const key = seed.targetWorkId ? workSeedKey(seed.targetWorkId) : publicSeedKey;
   scopedFallbackSeeds.delete(key);
-  const isSamePacket = (other: PendingStudioScriptSeedPayload | null) =>
-    other !== null && other.packetId === seed.packetId && other.stagedAtIso === seed.stagedAtIso
-    && other.targetWorkId === seed.targetWorkId && other.publicTemplate === seed.publicTemplate;
-  if (isSamePacket(memoryFallbackSeed)) memoryFallbackSeed = null;
+  // Consuming a replacement must also discard any older legacy copy of this same queue.
+  const isSameQueue = (other: PendingStudioScriptSeedPayload | null) =>
+    other !== null && (seed.targetWorkId ? other.targetWorkId === seed.targetWorkId : isExplicitPublic(other));
+  if (isSameQueue(memoryFallbackSeed)) memoryFallbackSeed = null;
   const targetStorage = getSafeSessionStorage(storage);
   try {
     targetStorage?.removeItem(key);
-    if (isSamePacket(readPendingSeed(STUDIO_PENDING_SCRIPT_SEED_KEY, targetStorage))) {
+    if (isSameQueue(readPendingSeed(STUDIO_PENDING_SCRIPT_SEED_KEY, targetStorage))) {
       targetStorage?.removeItem(STUDIO_PENDING_SCRIPT_SEED_KEY);
     }
   } catch {
