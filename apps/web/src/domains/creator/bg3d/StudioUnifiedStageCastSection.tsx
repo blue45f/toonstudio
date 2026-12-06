@@ -1,7 +1,15 @@
 "use no memo";
-import { Crosshair, RotateCcw, Upload, UserPlus } from "lucide-react";
+import { useState } from "react";
+import { Crosshair, FlipHorizontal2, Hand, RotateCcw, Upload, UserPlus } from "lucide-react";
 
 import { STUDIO_STAGE_PROP_GRIP_PRESETS, buildStagePropGripJointOverrides } from "./studio-stage-continuity";
+import {
+  HAND_QUICK_GRIP_PRESETS,
+  applyMultiHandSyncToStageHost,
+  type MultiHandGripPresetId,
+  type MultiHandSyncMode,
+} from "./studio-head-guide-and-hand-sync";
+import { STUDIO_STAGE_MESHY_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
 import { StudioSafeRouterLink } from "../studio-3d-ui/StudioSafeRouterLink";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
@@ -59,6 +67,8 @@ interface StudioUnifiedStageCastSectionProps {
   readonly onFaceEachOther: () => void;
   readonly onOpenFilePicker: () => void;
   readonly onSpawnCatalogEntry: (entry: StudioStageActorCatalogEntry) => void;
+  readonly onAttachMeshySocket?: (meshyPropId: string) => void;
+  readonly onNotice?: (message: string) => void;
 }
 
 /** 통합 3D 스테이지 2단계: 출연진 목록·2인 투샷 정렬·포즈/표정/신장·캐릭터 소환 섹션. */
@@ -94,8 +104,39 @@ export function StudioUnifiedStageCastSection({
   onFaceEachOther,
   onOpenFilePicker,
   onSpawnCatalogEntry,
+  onAttachMeshySocket,
+  onNotice,
 }: StudioUnifiedStageCastSectionProps) {
   const bt = useBilingual("StudioUnifiedStageInspector");
+  const [handSyncMode, setHandSyncMode] = useState<MultiHandSyncMode>("mirrored");
+  const [handSyncSide, setHandSyncSide] = useState<"both" | "left" | "right">("both");
+  const [selectedSocketPropId, setSelectedSocketPropId] = useState<string>(
+    STUDIO_STAGE_MESHY_PROP_PACK[0]?.id ?? "meshy-prop-handheld-smartphone",
+  );
+
+  const handleMirrorSelectedPose = () => {
+    if (!selectedCustomModel || typeof h.updateCustomModelPose !== "function") return;
+    const swapKey = (key: string) =>
+      key.includes("_L_") ? key.replace("_L_", "_R_")
+      : key.includes("_R_") ? key.replace("_R_", "_L_")
+      : key.includes("Left") ? key.replace("Left", "Right")
+      : key.includes("Right") ? key.replace("Right", "Left")
+      : key;
+    h.updateCustomModelPose(selectedCustomModel.id, (current) => ({
+      ...current,
+      joints: (current?.joints ?? []).map((j) => ({
+        ...j,
+        jointKey: swapKey(j.jointKey),
+        rotation: j.rotation ? [j.rotation[0], -j.rotation[1], -j.rotation[2], j.rotation[3]] as const : undefined,
+      })),
+    }));
+    onNotice?.(bt("선택 인물 포즈를 좌우 대칭 반전했어요.", "Mirrored character pose L↔R."));
+  };
+
+  const handleSyncMultiHand = (presetId: MultiHandGripPresetId) => {
+    const synced = applyMultiHandSyncToStageHost(h, presetId, handSyncSide, handSyncMode);
+    onNotice?.(bt(synced.summaryKo, synced.summaryEn));
+  };
 
   return (
     <div className="divide-y divide-line">
@@ -276,6 +317,15 @@ export function StudioUnifiedStageCastSection({
                   </span>
                   <button
                     type="button"
+                    data-testid="unified-cast-mirror-pose-btn"
+                    onClick={handleMirrorSelectedPose}
+                    className="inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-xs font-medium text-fg-2 hover:bg-raised hover:text-fg"
+                  >
+                    <FlipHorizontal2 size={12} aria-hidden />
+                    {bt("좌우 반전", "Mirror")}
+                  </button>
+                  <button
+                    type="button"
                     onClick={onResetPose}
                     className="inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-xs font-medium text-fg-3 hover:bg-raised hover:text-fg"
                   >
@@ -412,6 +462,80 @@ export function StudioUnifiedStageCastSection({
                   </div>
                 </div>
               ) : null}
+
+              <details data-testid="unified-multi-hand-sync-details" className="rounded-lg border border-line bg-card">
+                <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-2.5 py-2 text-xs font-semibold text-fg-2 hover:text-fg [word-break:keep-all]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Hand size={13} className="text-accent" aria-hidden />
+                    {bt("다중 3D 손 동시 동기화 · Meshy 소켓 부착", "Multi-Hand Sync & Meshy Socket")}
+                  </span>
+                </summary>
+                <div className="space-y-2.5 border-t border-line p-2.5">
+                  <div className="flex flex-wrap items-center gap-1">
+                    {(["mirrored", "parallel"] as const).map((mode) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        aria-pressed={handSyncMode === mode}
+                        onClick={() => setHandSyncMode(mode)}
+                        className={cn("min-h-11 rounded-md border px-2 text-xs font-semibold", handSyncMode === mode ? "border-accent bg-accent-soft text-accent" : "border-line bg-panel text-fg-2")}
+                      >
+                        {mode === "mirrored" ? bt("좌우 대칭 동기화", "Mirror Sync") : bt("동일 포즈 동시 적용", "Parallel Sync")}
+                      </button>
+                    ))}
+                    {(["both", "left", "right"] as const).map((side) => (
+                      <button
+                        key={side}
+                        type="button"
+                        aria-pressed={handSyncSide === side}
+                        onClick={() => setHandSyncSide(side)}
+                        className={cn("min-h-11 rounded-md border px-2 text-xs font-medium", handSyncSide === side ? "border-accent bg-accent-soft text-accent" : "border-line bg-panel text-fg-2")}
+                      >
+                        {side === "both" ? bt("양손", "Both") : side === "left" ? bt("왼손", "L") : bt("오른손", "R")}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {HAND_QUICK_GRIP_PRESETS.map((grip) => (
+                      <button
+                        key={grip.id}
+                        type="button"
+                        disabled={busy}
+                        data-testid={`unified-hand-grip-${grip.id}`}
+                        onClick={() => handleSyncMultiHand(grip.id)}
+                        className="min-h-11 rounded-lg border border-line bg-panel px-2 text-left text-xs font-semibold text-fg-2 transition-colors hover:border-accent/55 hover:text-fg [word-break:keep-all]"
+                      >
+                        {bt(grip.labelKo, grip.labelEn)}
+                      </button>
+                    ))}
+                  </div>
+                  {onAttachMeshySocket ? (
+                    <div className="flex flex-wrap items-center gap-1.5 border-t border-line pt-2">
+                      <select
+                        aria-label={bt("연동할 Meshy 소품 선택", "Select Meshy prop socket")}
+                        value={selectedSocketPropId}
+                        onChange={(e) => setSelectedSocketPropId(e.currentTarget.value)}
+                        className="min-h-11 flex-1 rounded-lg border border-line bg-panel px-2 text-xs text-fg"
+                      >
+                        {STUDIO_STAGE_MESHY_PROP_PACK.map((item) => (
+                          <option key={item.id} value={item.id}>
+                            {item.labelKo} ({item.socketBinding?.slot ?? "rightHand"})
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        data-testid="unified-bind-meshy-socket-btn"
+                        onClick={() => onAttachMeshySocket(selectedSocketPropId)}
+                        className="min-h-11 rounded-lg border border-accent bg-accent-soft px-2.5 text-xs font-semibold text-accent hover:bg-accent hover:text-on-accent [word-break:keep-all]"
+                      >
+                        {bt("소켓 부착", "Attach Socket")}
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
+              </details>
             </div>
           ) : (
             <p className="text-xs leading-relaxed text-fg-3 [word-break:keep-all]">

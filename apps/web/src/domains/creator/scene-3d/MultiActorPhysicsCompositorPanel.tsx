@@ -38,6 +38,12 @@ import {
 } from "./multi-actor-physics-compositor";
 import { MultiActorPhysicsDisclosureDrawers } from "./MultiActorPhysicsDisclosureDrawers";
 import { MultiActorStageSvgPreview } from "./MultiActorStageSvgPreview";
+import {
+  HAND_QUICK_GRIP_PRESETS,
+  syncMultiHandPoseTargets,
+  type MultiHandGripPresetId,
+  type MultiHandSyncMode,
+} from "../bg3d/studio-head-guide-and-hand-sync";
 
 const MOTION_PRESS =
   "transition-[background-color,border-color,color,opacity,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none";
@@ -51,6 +57,8 @@ const LIGHTING_MOOD_IDS: readonly LightingMoodId[] = [
 
 export interface MultiActorPhysicsCompositorPanelProps {
   readonly isKo: boolean;
+  readonly externalLightingMoodRequest?: { readonly moodId: LightingMoodId; readonly nonce: number };
+  readonly externalHandGripRequest?: { readonly gripId: MultiHandGripPresetId; readonly syncAllActors: boolean; readonly nonce: number };
   readonly onApplyPrimaryProportion?: (payload: {
     readonly headCount: number;
     readonly heightCm: number;
@@ -82,6 +90,8 @@ function SafeRouteLink({
 
 export function MultiActorPhysicsCompositorPanel({
   isKo,
+  externalLightingMoodRequest,
+  externalHandGripRequest,
   onApplyPrimaryProportion,
 }: MultiActorPhysicsCompositorPanelProps): ReactElement {
   const pickLang = (ko: string, en: string) => (isKo ? ko : en);
@@ -109,6 +119,32 @@ export function MultiActorPhysicsCompositorPanel({
   const [croquisRemainingSec, setCroquisRemainingSec] = useState<number>(60);
   const [croquisRunning, setCroquisRunning] = useState<boolean>(false);
   const [exportStatus, setExportStatus] = useState<string>("");
+  const [multiHandGrip, setMultiHandGrip] = useState<MultiHandGripPresetId>("open-hand");
+  const [multiHandMode, setMultiHandMode] = useState<MultiHandSyncMode>("mirrored");
+
+  useEffect(() => {
+    if (!externalLightingMoodRequest || externalLightingMoodRequest.nonce <= 0) return;
+    setLightingMood(externalLightingMoodRequest.moodId);
+  }, [externalLightingMoodRequest]);
+
+  useEffect(() => {
+    if (!externalHandGripRequest || externalHandGripRequest.nonce <= 0) return;
+    setMultiHandGrip(externalHandGripRequest.gripId);
+    setMultiHandMode(externalHandGripRequest.syncAllActors ? "parallel" : "mirrored");
+  }, [externalHandGripRequest]);
+
+  const syncedHandPlan = useMemo(
+    () => syncMultiHandPoseTargets({
+      presetId: multiHandGrip,
+      syncMode: multiHandMode,
+      targets: stage.actors.map((actor) => ({
+        actorId: actor.id,
+        actorLabel: isKo ? actor.labelKo : actor.labelEn,
+        side: "both" as const,
+      })),
+    }),
+    [isKo, stage.actors, multiHandGrip, multiHandMode],
+  );
 
   useEffect(() => {
     if (!croquisRunning) return;
@@ -487,6 +523,68 @@ export function MultiActorPhysicsCompositorPanel({
           ) : null}
         </div>
       </div>
+
+      <details data-testid="compositor-multi-hand-and-graph-details" className="rounded-xl border border-line bg-panel px-3 py-2">
+        <summary className="min-h-11 flex cursor-pointer items-center justify-between gap-2 text-xs font-semibold text-fg-2 hover:text-fg">
+          <span>{pickLang("다중 3D 손 동시 포징 · 통합 공간 정렬", "Multi-Hand Simultaneous Posing & Stage Alignment")}</span>
+          <span className="tabular-nums text-fg-3">
+            {pickLang(`${syncedHandPlan.syncedActorCount}쌍 손 동기화됨`, `${syncedHandPlan.syncedActorCount} hand pairs synced`)}
+          </span>
+        </summary>
+        <div className="mt-2 flex flex-col gap-2 border-t border-line pt-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {HAND_QUICK_GRIP_PRESETS.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                data-testid={`compositor-hand-grip-${preset.id}`}
+                aria-pressed={multiHandGrip === preset.id}
+                onClick={() => setMultiHandGrip(preset.id)}
+                className={`min-h-11 rounded-lg border px-2.5 text-xs ${
+                  multiHandGrip === preset.id
+                    ? "border-accent bg-accent-soft font-semibold text-accent"
+                    : "border-line bg-card text-fg-2 hover:text-fg"
+                } ${MOTION_PRESS}`}
+              >
+                {pickLang(preset.labelKo, preset.labelEn)}
+              </button>
+            ))}
+            <button
+              type="button"
+              data-testid="compositor-hand-sync-mode-btn"
+              onClick={() => setMultiHandMode((prev) => (prev === "mirrored" ? "parallel" : "mirrored"))}
+              className={`min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-fg-2 hover:text-fg ${MOTION_PRESS}`}
+            >
+              {multiHandMode === "mirrored" ? pickLang("대칭(Mirror) 모드", "Mirror Mode") : pickLang("동일(Parallel) 모드", "Parallel Mode")}
+            </button>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              data-testid="compositor-unified-side-by-side-btn"
+              onClick={() => setStage((prev) => resolveStageCollisions({
+                ...prev,
+                actors: prev.actors.map((actor, idx) => ({
+                  ...actor,
+                  position: [Number(((idx - (prev.actors.length - 1) / 2) * 0.9).toFixed(3)), 0, 0],
+                  yawDeg: 0,
+                })),
+              }).stage)}
+              className={`min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-fg-2 hover:text-fg ${MOTION_PRESS}`}
+            >
+              {pickLang("나란히 정렬(Y=0)", "Side-by-Side Align (Y=0)")}
+            </button>
+            <button
+              type="button"
+              data-testid="compositor-unified-separate-btn"
+              onClick={() => setStage((prev) => resolveStageCollisions(prev).stage)}
+              className={`min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-fg-2 hover:text-fg ${MOTION_PRESS}`}
+            >
+              {pickLang("겹침 충돌 띄우기", "Separate Overlaps")}
+            </button>
+          </div>
+        </div>
+      </details>
 
       <MultiActorPhysicsDisclosureDrawers
         isKo={isKo}
