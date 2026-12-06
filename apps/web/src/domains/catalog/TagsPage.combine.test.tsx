@@ -63,4 +63,37 @@ describe("TagsPage 다중 태그 조합 모드 및 주소 복사", () => {
     fireEvent.click(screen.getByTestId("tags-remove-selected-회귀"));
     expect(exploreLink.getAttribute("href")).toBe(`/explore?tags=${encodeURIComponent("힐링")}`);
   });
+
+  it("최대 5개를 초과해 6번째 태그를 누르면 한도 안내 메시지를 표시한다", () => {
+    resource.read.mockReturnValue({
+      data: {
+        tags: [
+          { tag: "회귀", count: 420 },
+          { tag: "힐링", count: 310 },
+          { tag: "학원물", count: 190 },
+          { tag: "먼치킨", count: 150 },
+          { tag: "로판", count: 140 },
+          { tag: "무협", count: 110 },
+        ],
+      },
+      loading: false,
+      error: null,
+      reload: resource.reload,
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/tags"]}>
+        <TagsPage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByTestId("tags-combine-mode-toggle"));
+    for (const tag of ["회귀", "힐링", "학원물", "먼치킨", "로판"]) {
+      fireEvent.click(screen.getByTestId(`tags-select-btn-${tag}`));
+    }
+    expect(screen.queryByTestId("tags-limit-notice")).toBeNull();
+
+    fireEvent.click(screen.getByTestId("tags-select-btn-무협"));
+    expect(screen.getByTestId("tags-limit-notice").textContent).toContain("최대 5개");
+  });
 });

@@ -57,6 +57,7 @@ async setContentVisibility(userId: string, type: string, id: string, hidden: boo
       throw new BadRequestException({ error: "지원하지 않는 콘텐츠 타입이에요." });
     }
     if (!rows.length) throw new BadRequestException({ error: "대상 게시물을 찾을 수 없어요." });
+    void logAuditAction(userId, "CONTENT_VISIBILITY_CHANGE", type, id, { hidden });
     return { ok: true, id, hidden };
   }
 
@@ -139,6 +140,7 @@ async deleteCommunityPost(userId: string, postId: string) {
     if (!postId) throw new BadRequestException({ error: "postId가 필요해요." });
     const result = await deleteFanPost(admin.id, postId, true);
     if (!result.deleted) throw new BadRequestException({ error: "대상 게시물을 찾을 수 없어요." });
+    void logAuditAction(userId, "COMMUNITY_POST_DELETE", "fan_post", postId, {});
     return { ok: true, id: postId };
   }
 
@@ -148,6 +150,7 @@ async clearCommunityPostAttachments(userId: string, postId: string) {
     if (!postId) throw new BadRequestException({ error: "postId가 필요해요." });
     const rows = await db.update(fanPosts).set({ images: [] }).where(eq(fanPosts.id, postId)).returning({ id: fanPosts.id });
     if (!rows.length) throw new BadRequestException({ error: "대상 게시물을 찾을 수 없어요." });
+    void logAuditAction(userId, "COMMUNITY_POST_ATTACHMENTS_CLEAR", "fan_post", postId, {});
     return { ok: true, id: postId, imageCount: 0 };
   }
 
@@ -216,36 +219,29 @@ async listModerationReviews(userId: string, query: { q?: string; limit?: number 
 async getBannedWords(userId: string) {
     await requireAdminUser(userId);
     await ensureAdminSchema();
-    try {
-      const result = await dbClient.execute("SELECT id, word, category, \"createdBy\", \"createdAt\" FROM admin_banned_words ORDER BY \"createdAt\" DESC");
-      return { items: result.rows };
-    } catch {
-      return { items: [] };
-    }
+    const result = await dbClient.execute("SELECT id, word, category, \"createdBy\", \"createdAt\" FROM admin_banned_words ORDER BY \"createdAt\" DESC");
+    return { items: result.rows };
   }
 
 async addBannedWord(userId: string, word: string, category = "general") {
     const admin = await requireAdminUser(userId);
     await ensureAdminSchema();
-    const trimmed = word.trim();
+    const trimmed = typeof word === "string" ? word.trim() : "";
     if (!trimmed) throw new BadRequestException("금칙어를 입력해 주세요.");
+    const safeCategory = typeof category === "string" && category.trim() ? category.trim().slice(0, 40) : "general";
     const id = crypto.randomUUID();
-    try {
-      const inserted = await dbClient.execute({
-        sql: `INSERT INTO admin_banned_words (id, word, category, "createdBy", "createdAt") VALUES (?, ?, ?, ?, now()) ON CONFLICT (word) DO NOTHING RETURNING id, category`,
-        args: [id, trimmed, category, admin.id],
-      });
-      const saved = inserted.rows[0] ?? (await dbClient.execute({
-        sql: `SELECT id, category FROM admin_banned_words WHERE word = ?`,
-        args: [trimmed],
-      })).rows[0];
-      const savedId = String(saved?.id ?? "");
-      if (!savedId) throw new BadRequestException("저장된 금칙어를 확인할 수 없어요. 다시 시도해 주세요.");
-      void logAuditAction(userId, "BANNED_WORD_ADD", "moderation", savedId, { word: trimmed, category: saved.category });
-      return { ok: true, id: savedId, word: trimmed };
-    } catch {
-      throw new BadRequestException("금칙어 추가 중 오류가 발생했어요.");
-    }
+    const inserted = await dbClient.execute({
+      sql: `INSERT INTO admin_banned_words (id, word, category, "createdBy", "createdAt") VALUES (?, ?, ?, ?, now()) ON CONFLICT (word) DO NOTHING RETURNING id, category`,
+      args: [id, trimmed, safeCategory, admin.id],
+    });
+    const saved = inserted.rows[0] ?? (await dbClient.execute({
+      sql: `SELECT id, category FROM admin_banned_words WHERE word = ?`,
+      args: [trimmed],
+    })).rows[0];
+    const savedId = String(saved?.id ?? "");
+    if (!savedId) throw new BadRequestException("저장된 금칙어를 확인할 수 없어요. 다시 시도해 주세요.");
+    void logAuditAction(userId, "BANNED_WORD_ADD", "moderation", savedId, { word: trimmed, category: saved.category });
+    return { ok: true, id: savedId, word: trimmed };
   }
 
 async deleteBannedWord(userId: string, id: string) {

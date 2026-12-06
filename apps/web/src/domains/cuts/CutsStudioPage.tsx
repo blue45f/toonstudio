@@ -584,6 +584,7 @@ export function CutsStudioPage() {
                 decoding="async"
                 width={56}
                 height={32}
+                onError={(event) => { event.currentTarget.style.display = "none"; }}
                 className="h-8 w-14 shrink-0 rounded-md border border-line object-cover"
               />
               <span className="font-semibold text-fg">
@@ -691,11 +692,25 @@ export function CutsStudioPage() {
                 ))}
               </div>
             </div>
-            <p data-testid="cuts-studio-rea-engine-status" className="mt-2 text-xs text-fg-2">
-              {t(
-                `선택된 설정: ${studioEngine} · ${targetFps} · 세로형 9:16 클립 미리보기에 반영돼요`,
-                `Selected preset: ${studioEngine} · ${targetFps} · Applied to 9:16 vertical clip preview`,
-              )}
+            <p data-testid="cuts-studio-rea-engine-status" className="mt-2 break-keep text-xs text-fg-2">
+              {(() => {
+                const engineLabel = studioEngine === "gsap-parallax-25d"
+                  ? t("깊이감 스크롤 연출", "Layered depth motion")
+                  : studioEngine === "rive-spine-state-rig"
+                    ? t("캐릭터 관절 모션", "Character rig motion")
+                    : studioEngine === "vrew-insertoon-beat-sync"
+                      ? t("대사 박자 자막 맞춤", "Dialogue beat sync")
+                      : t("성우 톤·음량 균일화", "Voice tone & level balance");
+                const fpsLabel = targetFps === "60fps-webgpu"
+                  ? t("60fps 부드러운 재생", "60fps smooth")
+                  : targetFps === "120fps-promotion"
+                    ? t("120fps 고주사율", "120fps high refresh")
+                    : t("24fps 만화 영화 호흡", "24fps animation cadence");
+                return t(
+                  `선택된 설정: ${engineLabel} · ${fpsLabel} · 세로형 9:16 클립 미리보기에 반영돼요`,
+                  `Selected preset: ${engineLabel} · ${fpsLabel} · Applied to 9:16 vertical clip preview`,
+                );
+              })()}
             </p>
           </section>
 

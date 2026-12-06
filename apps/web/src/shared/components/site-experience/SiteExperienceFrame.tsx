@@ -20,6 +20,7 @@ function SiteThemeAmbientArt({ mode }: { readonly mode: "calm" | "vivid" }) {
   const scene = getThemeSceneAsset(resolvedTheme);
   const [illustratedFailed, setIllustratedFailed] = useState(false);
   const [sceneFailedSrc, setSceneFailedSrc] = useState<string | null>(null);
+  const [motifFailedSrc, setMotifFailedSrc] = useState<string | null>(null);
   const illustrated = resolvedTheme === "starlight" && !illustratedFailed;
   const sceneSource = illustrated ? illustratedArtworkSource("hero") : scene.src;
   const isVivid = mode === "vivid";
@@ -65,6 +66,8 @@ function SiteThemeAmbientArt({ mode }: { readonly mode: "calm" | "vivid" }) {
     };
   }, [sceneSource]);
 
+  if (resolvedTheme === "contrast") return null;
+
   return (
     <div
       className="site-experience-ambient"
@@ -78,7 +81,7 @@ function SiteThemeAmbientArt({ mode }: { readonly mode: "calm" | "vivid" }) {
           <SiteRouteAmbientVideo />
         </Suspense>
       ) : null}
-      {isVivid && outgoingSceneSrc ? (
+      {isVivid && outgoingSceneSrc && sceneFailedSrc !== outgoingSceneSrc ? (
         <img
           className="site-theme-scene-outgoing"
           src={outgoingSceneSrc}
@@ -88,6 +91,7 @@ function SiteThemeAmbientArt({ mode }: { readonly mode: "calm" | "vivid" }) {
           alt=""
           data-theme-scene={scene.id}
           draggable={false}
+          onError={() => setOutgoingSceneSrc(null)}
         />
       ) : null}
       {displayedSceneSrc && sceneFailedSrc !== displayedSceneSrc ? (
@@ -106,7 +110,7 @@ function SiteThemeAmbientArt({ mode }: { readonly mode: "calm" | "vivid" }) {
           draggable={false}
         />
       ) : null}
-      {isVivid && scene.motifSrc ? (
+      {isVivid && scene.motifSrc && motifFailedSrc !== scene.motifSrc ? (
         <div className="site-theme-mosaic" data-theme-mosaic={scene.id}>
           {THEME_MOTIF_PANELS.map((panel) => (
             <span className="site-theme-mosaic__panel" data-panel={panel} key={panel}>
@@ -118,6 +122,7 @@ function SiteThemeAmbientArt({ mode }: { readonly mode: "calm" | "vivid" }) {
                 decoding="async"
                 alt=""
                 draggable={false}
+                onError={() => setMotifFailedSrc(scene.motifSrc)}
               />
             </span>
           ))}
@@ -144,7 +149,8 @@ function ActiveSiteExperienceFrame({ children }: { children: ReactNode }) {
   return (
     <SiteExperienceContext.Provider value={settings}>
       <div data-site-experience={mode} data-slot="site-experience-frame">
-        <SiteThemeAmbientArt mode={mode} />
+        {/* 기본 차분한 화면(calm)에서는 비가시 0×0 장식 씬·이미지를 DOM에 마운트하지 않는다. */}
+        {mode === "vivid" ? <SiteThemeAmbientArt mode={mode} /> : null}
         {children}
       </div>
     </SiteExperienceContext.Provider>

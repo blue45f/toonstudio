@@ -173,7 +173,7 @@ function ToggleRow({
 }
 
 /**
- * 실험 기능(차세대 웹 기술) 설정 섹션.
+ * 실험 기능(최신 웹 기술) 설정 섹션.
  * 능력 감지를 통과한 환경에서만 각 기능이 동작하고, 미지원이면 조용히 없다.
  * 여기서 보여 주는 지원 여부는 이 기기·브라우저의 실제 감지 결과다.
  */
@@ -207,7 +207,7 @@ export function NextgenLabSettingsSection() {
       </div>
       <p className="text-xs leading-relaxed text-fg-3">
         {bi(
-          "최신 브라우저에서만 쓸 수 있는 차세대 웹 기술을 미리 켜 보는 곳이에요. 지원하지 않는 브라우저에서는 해당 기능이 조용히 꺼지고, 기존 기능은 그대로 동작해요.",
+          "최신 브라우저에서만 쓸 수 있는 실험 웹 기술을 미리 켜 보는 곳이에요. 지원하지 않는 브라우저에서는 해당 기능이 조용히 꺼지고, 기존 기능은 그대로 동작해요.",
           "Preview next-generation web features that only newer browsers support. Where a browser lacks support, the feature quietly stays off and everything else works as before.",
         )}
       </p>

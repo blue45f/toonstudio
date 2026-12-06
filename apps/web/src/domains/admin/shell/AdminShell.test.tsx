@@ -145,9 +145,20 @@ describe("관리자 모바일 탐색의 키보드와 복구", () => {
     expect(document.body.hasAttribute("data-scroll-locked")).toBe(false);
   });
 
-  it("현재 업무 그룹부터 보여 주고 다른 그룹은 직접 펼쳐 이동한다", () => {
+  it("현재 업무 그룹부터 보여 주고 활성 그룹과 다른 그룹 모두 직접 접고 펼칠 수 있다", () => {
     renderShell();
-    expect(screen.getByTestId("admin-edge-gate-badge").textContent).toContain("Edge Gate 보호");
+    expect(screen.queryByTestId("admin-edge-gate-badge")).toBeNull();
+
+    const activeToggle = screen.getByRole("button", { name: copy.groups.overview });
+    expect(activeToggle.getAttribute("aria-expanded")).toBe("true");
+    const activeList = document.getElementById(activeToggle.getAttribute("aria-controls") ?? "");
+    expect(activeList?.hidden).toBe(false);
+    fireEvent.click(activeToggle);
+    expect(activeToggle.getAttribute("aria-expanded")).toBe("false");
+    expect(activeList?.hidden).toBe(true);
+    fireEvent.click(activeToggle);
+    expect(activeToggle.getAttribute("aria-expanded")).toBe("true");
+    expect(activeList?.hidden).toBe(false);
 
     const groupToggle = screen.getByRole("button", { name: copy.groups.monetization });
     expect(groupToggle.getAttribute("aria-expanded")).toBe("false");

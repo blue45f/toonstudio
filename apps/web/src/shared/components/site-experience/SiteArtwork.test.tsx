@@ -61,16 +61,25 @@ describe("공통 브랜드 아트의 테마 경계", () => {
     expect(result.container.querySelector("img")?.getAttribute("alt")).toBe("");
   });
 
-  it("공통 배경은 starlight에서만 새 아트를 사용하고 비활성 편집기에는 생성하지 않는다", () => {
+  it("공통 배경은 vivid 모드의 starlight에서만 새 아트를 사용하고 calm·고대비·비활성 편집기에는 생성하지 않는다", () => {
     useTheme.setState({ resolvedTheme: "starlight" });
+    localStorage.removeItem("toonstudio:site-experience:v1");
+    const calmResult = render(<SiteExperienceFrame enabled><main>차분한 페이지</main></SiteExperienceFrame>);
+    expect(calmResult.container.querySelector(".site-theme-scene")).toBeNull();
+    calmResult.unmount();
+
+    localStorage.setItem("toonstudio:site-experience:v1", "vivid");
     const result = render(<SiteExperienceFrame enabled><main>페이지 내용</main></SiteExperienceFrame>);
     const scene = result.container.querySelector(".site-theme-scene");
     expect(scene?.getAttribute("src")).toBe("/brand/illustrated-20260928/hero.webp");
     expect(scene?.closest("[aria-hidden=true]")).not.toBeNull();
     act(() => useTheme.setState({ resolvedTheme: "light" }));
     expect(result.container.querySelector(".site-theme-scene")?.getAttribute("src")).toBe("/brand/theme-scenes/paper-studio.svg");
+    act(() => useTheme.setState({ resolvedTheme: "contrast" }));
+    expect(result.container.querySelector(".site-theme-scene")).toBeNull();
     result.rerender(<SiteExperienceFrame enabled={false}><main>원고 내용</main></SiteExperienceFrame>);
     expect(result.container.querySelector("img")).toBeNull();
     expect(screen.getByText("원고 내용")).not.toBeNull();
+    localStorage.removeItem("toonstudio:site-experience:v1");
   });
 });

@@ -58,7 +58,7 @@ function CategoryTile({
           />
         </span>
       </span>
-      <span className="absolute right-2.5 top-2.5 z-[3] grid size-8 place-items-center rounded-[8px] border border-line/70 bg-canvas/85 text-fg-2 backdrop-blur-sm [-webkit-backdrop-filter:blur(4px)]">
+      <span className="absolute right-2.5 top-2.5 z-[3] grid size-8 place-items-center rounded-[8px] border border-line/70 bg-canvas/90 text-fg-2">
         <Icon className="size-4" aria-hidden="true" />
       </span>
     </Link>

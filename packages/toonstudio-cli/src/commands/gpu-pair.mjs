@@ -28,6 +28,12 @@ const DEFAULT_TTL_SECONDS = 300;
 const MIN_TTL_SECONDS = 60;
 const MAX_TTL_SECONDS = 1800;
 const DEFAULT_DEVICES_BASE_URL = "https://www.toonstudio.cloud/devices";
+const TIER3_WATERFALL_ROLE = Object.freeze({
+  tier: 3,
+  role: "local-gpu-fallback",
+  activatesAfterTier1AndTier2Exhausted: true,
+  inspectCommand: "toonstudio ai-credits --json",
+});
 
 export {
   ALLOWED_ORIGIN_SUMMARY,
@@ -242,6 +248,7 @@ export async function runGpuPairCommand(argv, io) {
       ok: ollama.reachable,
       exitCode: ollama.reachable ? 0 : 1,
       zeroCost: true,
+      waterfallRole: TIER3_WATERFALL_ROLE,
       gpu: hardware.gpu,
       hardware,
       ollama,
@@ -249,11 +256,13 @@ export async function runGpuPairCommand(argv, io) {
         ? [
             "로컬 브리지를 실행하세요: toonstudio gpu-pair --serve",
             "웹 스튜디오 /devices 카드에서 '로컬 브리지 연결 확인'을 눌러 상태를 검증하세요.",
+            "3단계 크레딧 소진 워터폴 전체 상태를 확인하세요: toonstudio ai-credits",
           ]
         : [
             "로컬 Ollama를 먼저 실행하세요: ollama serve",
             "추천 로컬 모델을 내려받으세요: ollama pull qwen2.5:7b (또는 llama3.2)",
             "실행 후 `toonstudio gpu-pair --serve`로 127.0.0.1 루프백 브리지를 켜세요.",
+            "1·2단계 무료 크레딧 상태를 먼저 점검하려면 `toonstudio ai-credits`를 실행하세요.",
           ],
     };
 
@@ -341,6 +350,7 @@ export async function runGpuPairCommand(argv, io) {
         gpu: bridge.gpu,
         ollama: initialOllama,
         zeroCost: true,
+        waterfallRole: TIER3_WATERFALL_ROLE,
       }, null, 2)}\n`);
     } else {
       const lines = [
@@ -352,6 +362,7 @@ export async function runGpuPairCommand(argv, io) {
         `  페어링 코드: ${bridge.pairingCode}`,
         `  세션 토큰 (X-ToonStudio-Pair-Token): ${bridge.pairToken}`,
         `  허용 Origin: ${ALLOWED_ORIGIN_SUMMARY}`,
+        "  크레딧 워터폴 역할: 3단계 로컬 AI·GPU 폴백 (1·2단계 무료·크레딧 소진 후 자동 전환 · `toonstudio ai-credits`로 확인)",
         "",
         "감지된 로컬 자원:",
         `  • GPU: ${formatGpuSummary(bridge.gpu)}`,
@@ -403,6 +414,7 @@ export async function runGpuPairCommand(argv, io) {
     gpu: session.hardware.gpu,
     ollama,
     zeroCost: true,
+    waterfallRole: TIER3_WATERFALL_ROLE,
     serveCommand: "npx toonstudio gpu-pair --serve",
   };
 

@@ -106,6 +106,15 @@ export function SiteContextualSubNav({
         setInkRect(null);
         return;
       }
+      if (list.scrollWidth > list.clientWidth + 4) {
+        const targetScrollLeft = Math.max(
+          0,
+          Math.round(active.offsetLeft - (list.clientWidth - active.offsetWidth) / 2),
+        );
+        if (Math.abs(list.scrollLeft - targetScrollLeft) > 8) {
+          list.scrollLeft = targetScrollLeft;
+        }
+      }
       const listBox = list.getBoundingClientRect();
       const activeBox = active.getBoundingClientRect();
       const inset = Math.min(10, Math.round(activeBox.width * 0.14));
@@ -180,12 +189,14 @@ export function SiteContextualSubNav({
           <HubIcon size={14} strokeWidth={1.75} className="site-contextual-subnav__icon" />
           <span className="site-contextual-subnav__hub-title">{title}</span>
         </span>
-        <ul
-          ref={primaryListRef}
-          className="site-contextual-subnav__list site-contextual-subnav__list--primary min-w-0 flex-1"
-          data-ink-active={inkRect ? "true" : undefined}
-        >
-          {primaryItems.map(renderItem)}
+        <div className="relative min-w-0 flex-1">
+          <ul
+            ref={primaryListRef}
+            className="site-contextual-subnav__list site-contextual-subnav__list--primary min-w-0"
+            data-ink-active={inkRect ? "true" : undefined}
+          >
+            {primaryItems.map(renderItem)}
+          </ul>
           <span
             aria-hidden="true"
             className="site-contextual-subnav__ink"
@@ -200,7 +211,7 @@ export function SiteContextualSubNav({
                 : ({ opacity: 0 } as CSSProperties)
             }
           />
-        </ul>
+        </div>
         <details key={`${pathname}${search.toString()}`} className="site-contextual-subnav__more shrink-0">
           <summary className="min-h-11">
             <span>{moreSummaryLabel}</span>

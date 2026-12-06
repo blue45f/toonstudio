@@ -1,5 +1,5 @@
 import { Check, Download, Link2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
 import "./ir-interactive-moat.css";
 
@@ -73,10 +73,7 @@ export function BusinessPlanPage() {
   const pricingTable = q3Section?.tables.find((table) => table.caption.startsWith("가격 비교"));
   const pricingRow = pricingTable?.rows.find((row) => row[0]?.startsWith("ToonStudio"));
   const revenueTable = q3Section?.tables.find((table) => table.caption.startsWith("중장기 매출 목표"));
-  const visibleSections = useMemo(
-    () => filterBusinessPlanSections(BUSINESS_PLAN_SECTIONS, sectionFilter),
-    [sectionFilter],
-  );
+  const visibleSections = filterBusinessPlanSections(BUSINESS_PLAN_SECTIONS, sectionFilter);
 
   function handleSelectSectionFilter(nextFilter: BusinessPlanSectionFilter) {
     setSectionFilter(nextFilter);

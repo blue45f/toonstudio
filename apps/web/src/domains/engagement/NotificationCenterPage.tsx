@@ -241,6 +241,7 @@ export function NotificationCenterPage() {
   const [searchQuery, setSearchQuery] = useState(() => searchParams.get("q") ?? "");
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [showRoleFiltered, setShowRoleFiltered] = useState(false);
+  const [confirmingClearArchived, setConfirmingClearArchived] = useState(false);
 
   useEffect(() => {
     const nextFilter = parseNotificationFilter(searchParams.get("filter"));
@@ -248,6 +249,10 @@ export function NotificationCenterPage() {
     setFilter((current) => (current === nextFilter ? current : nextFilter));
     setSearchQuery((current) => (current === nextQ ? current : nextQ));
   }, [searchParams]);
+
+  useEffect(() => {
+    if (filter !== "archived") setConfirmingClearArchived(false);
+  }, [filter]);
 
   const { settings: roleSettings } = useRoleNotificationSettings();
   const clockNow = useNotificationClock(notifications);
@@ -374,13 +379,41 @@ export function NotificationCenterPage() {
             <Settings2 size={15} aria-hidden="true" /> 알림 설정
           </Link>
           {filter === "archived" && archivedCount > 0 ? (
-            <button
-              type="button"
-              onClick={deleteArchivedNotifications}
-              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}
-            >
-              보관 알림 비우기
-            </button>
+            confirmingClearArchived ? (
+              <div role="alert" data-testid="notification-clear-archived-confirm" className="flex flex-wrap items-center gap-2 rounded-xl border border-bad/40 bg-bad/10 px-3 py-1.5">
+                <span className="text-xs font-semibold text-bad [word-break:keep-all]">
+                  {t(`보관 알림 ${archivedCount}개를 영구 삭제할까요?`, `Permanently delete ${archivedCount} archived notifications?`)}
+                </span>
+                <button
+                  type="button"
+                  data-testid="notification-clear-archived-submit"
+                  onClick={() => {
+                    deleteArchivedNotifications();
+                    setConfirmingClearArchived(false);
+                  }}
+                  className={buttonClass({ variant: "solid", size: "sm", className: "min-h-11 bg-bad text-on-accent hover:opacity-90" })}
+                >
+                  {t("삭제 확인", "Confirm delete")}
+                </button>
+                <button
+                  type="button"
+                  data-testid="notification-clear-archived-cancel"
+                  onClick={() => setConfirmingClearArchived(false)}
+                  className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}
+                >
+                  {t("취소", "Cancel")}
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                data-testid="notification-clear-archived-btn"
+                onClick={() => setConfirmingClearArchived(true)}
+                className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}
+              >
+                보관 알림 비우기
+              </button>
+            )
           ) : null}
         </div>
       </header>
@@ -491,17 +524,41 @@ export function NotificationCenterPage() {
           </Link>
         </div>
       ) : visible.length === 0 ? (
-        <ActionableEmptyState
-          className="mt-8"
-          icon={BellRing}
-          title={filter === "archived" ? engagementStatusText("engagement.status.notifications.archivedEmpty", "보관한 알림이 없어요") : engagementStatusText("engagement.status.notifications.empty", "아직 확인할 알림이 없어요")}
-          description={filter === "archived"
-            ? "알림을 보관하면 나중에 다시 확인할 수 있어요. 보관하지 않은 알림은 전체 탭에 남아요."
-            : "연재 알림을 켜거나 제작 프로젝트를 시작하면 출시 일정, 검수 요청과 제공처 변화를 이곳에서 한 번에 확인해요."}
-          primary={{ href: "/library?tab=alerts", label: "연재 알림 설정" }}
-          secondary={{ href: "/production/projects", label: "제작 프로젝트 보기" }}
-          sample={{ href: "/production/projects/sample-project/overview", label: "샘플 알림 흐름 미리 보기" }}
-        />
+        searchQuery.trim().length > 0 ? (
+          <div
+            role="status"
+            data-testid="notification-search-empty"
+            className="mt-8 rounded-3xl border border-dashed border-line bg-card/50 p-10 text-center"
+          >
+            <Search className="mx-auto size-9 text-fg-3" aria-hidden="true" />
+            <h2 className="mt-3 text-base font-bold text-fg [word-break:keep-all]">
+              {t(`‘${searchQuery.trim()}’와 일치하는 알림이 없어요`, `No notifications match "${searchQuery.trim()}"`)}
+            </h2>
+            <p className="mx-auto mt-1 max-w-md text-sm text-fg-2 [word-break:keep-all]">
+              {t("검색어를 비우거나 다른 필터로 바꿔 전체 알림을 확인해 보세요.", "Clear your search or try a different filter to see all notifications.")}
+            </p>
+            <button
+              type="button"
+              data-testid="notification-search-reset-cta"
+              onClick={() => updateSearchQuery("")}
+              className={buttonClass({ variant: "outline", size: "sm", className: "mt-4 min-h-11" })}
+            >
+              {t("검색 초기화", "Reset search")}
+            </button>
+          </div>
+        ) : (
+          <ActionableEmptyState
+            className="mt-8"
+            icon={BellRing}
+            title={filter === "archived" ? engagementStatusText("engagement.status.notifications.archivedEmpty", "보관한 알림이 없어요") : engagementStatusText("engagement.status.notifications.empty", "아직 확인할 알림이 없어요")}
+            description={filter === "archived"
+              ? "알림을 보관하면 나중에 다시 확인할 수 있어요. 보관하지 않은 알림은 전체 탭에 남아요."
+              : "연재 알림을 켜거나 제작 프로젝트를 시작하면 출시 일정, 검수 요청과 제공처 변화를 이곳에서 한 번에 확인해요."}
+            primary={{ href: "/library?tab=alerts", label: "연재 알림 설정" }}
+            secondary={{ href: "/production/projects", label: "제작 프로젝트 보기" }}
+            sample={{ href: "/production/projects/sample-project/overview", label: "샘플 알림 흐름 미리 보기" }}
+          />
+        )
       ) : (
         <div className="mt-6">
           {grouped.map((group) => (

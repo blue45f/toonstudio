@@ -1,10 +1,15 @@
 import {
+  Check,
+  Download,
   GraduationCap,
   HandHeart,
   Lightbulb,
+  Link2,
+  Search,
   Sparkles,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import {
   CREATOR_SUPPORT_CATEGORIES,
@@ -31,13 +36,19 @@ import {
   type CreatorSupportApplicationSnapshot,
   type CreatorSupportReceivedOffer,
 } from "./creator-support-api";
+import {
+  buildCreatorSupportProjectsCsv,
+  downloadCreatorSupportCsv,
+  parseCreatorSupportCategoryParam,
+  parseCreatorSupportQueryParam,
+} from "./creator-support-csv";
 
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { getApiErrorMessage } from "@/platform/api";
 import { Container } from "@/shared/components/section";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
-import { useT } from "@/shared/lib/i18n";
+import { useI18n, useT } from "@/shared/lib/i18n";
 import { MotionEmptyState } from "@/shared/motion-assets/motion-assets-empty";
 
 const CATEGORY_ICONS: Record<CreatorSupportCategory, typeof GraduationCap> = {
@@ -110,10 +121,19 @@ type SubmitStatus = CreatorSupportSubmitStatus;
 
 export function CreatorSupportPage() {
   const t = useT();
+  const lang = useI18n((state) => state.lang);
+  const locale: "ko" | "en" = lang === "en" ? "en" : "ko";
   const { status: sessionStatus } = useSession();
+  const [searchParams, setSearchParams] = useSearchParams();
   useDocumentTitle(t("creatorSupport.documentTitle"));
 
-  const [filter, setFilter] = useState<CreatorSupportCategory | "">("");
+  const [filter, setFilter] = useState<CreatorSupportCategory | "">(
+    () => parseCreatorSupportCategoryParam(searchParams.get("category")),
+  );
+  const [searchQuery, setSearchQuery] = useState(() =>
+    parseCreatorSupportQueryParam(searchParams.get("q")),
+  );
+  const [copiedLink, setCopiedLink] = useState(false);
   const [projects, setProjects] = useState<CreatorSupportProject[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -130,6 +150,56 @@ export function CreatorSupportPage() {
     useState<CreatorSupportReceivedOffer[]>([]);
   const [privateLoading, setPrivateLoading] = useState(false);
   const [privateError, setPrivateError] = useState("");
+
+  const syncUrlParams = (nextCategory: CreatorSupportCategory | "", nextQuery: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (nextCategory) next.set("category", nextCategory);
+    else next.delete("category");
+    if (nextQuery.trim()) next.set("q", nextQuery.trim());
+    else next.delete("q");
+    setSearchParams(next, { replace: true });
+  };
+
+  const handleSelectCategory = (nextCategory: CreatorSupportCategory | "") => {
+    setFilter(nextCategory);
+    syncUrlParams(nextCategory, searchQuery);
+  };
+
+  const handleSearchChange = (nextValue: string) => {
+    const cleaned = nextValue.slice(0, 80);
+    setSearchQuery(cleaned);
+    syncUrlParams(filter, cleaned);
+  };
+
+  const visibleProjects = useMemo(() => {
+    const trimmed = searchQuery.trim().toLowerCase();
+    if (!trimmed) return projects;
+    return projects.filter((project) =>
+      `${project.title} ${project.creatorName} ${project.story}`.toLowerCase().includes(trimmed),
+    );
+  }, [projects, searchQuery]);
+
+  const handleCopySupportLink = async () => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams();
+    if (filter) params.set("category", filter);
+    if (searchQuery.trim()) params.set("q", searchQuery.trim());
+    const qs = params.toString();
+    const shareUrl = `${window.location.origin}${window.location.pathname}${qs ? `?${qs}` : ""}`;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        setCopiedLink(true);
+      }
+    } catch {
+      setCopiedLink(false);
+    }
+  };
+
+  const handleExportProjectsCsv = () => {
+    const csv = buildCreatorSupportProjectsCsv(visibleProjects, locale);
+    downloadCreatorSupportCsv(`toonstudio-creator-support-${locale}.csv`, csv);
+  };
 
   const load = useCallback(() => {
     setLoading(true);
@@ -164,7 +234,6 @@ export function CreatorSupportPage() {
         setReceivedOffers(offerResponse.items);
       })
       .catch((error) => {
-        // 조회 실패를 "신청 없음·제안 없음"으로 위장하지 않는다.
         void getApiErrorMessage(error, t("creatorSupport.mine.loadError")).then(
           setPrivateError,
         );
@@ -188,8 +257,6 @@ export function CreatorSupportPage() {
   const submitApplication = async (event: FormEvent) => {
     event.preventDefault();
     if (applicationBusy) return;
-    // 서버와 같은 계약(코어 검증기)으로 제출 전에 막는다. 빈 신청·동의 미체크가
-    // 네트워크를 타면 사용자는 사유를 늦게, 그것도 뭉개진 문구로 보게 된다.
     const parsed = validateCreatorSupportApplication(application);
     if (!parsed.ok) {
       setApplicationStatus({ kind: "error", message: parsed.error });
@@ -272,7 +339,6 @@ export function CreatorSupportPage() {
         </div>
       </header>
 
-      {/* 첫 화면에서 받는 사람·주는 사람의 두 갈래를 나눈다 — 히어로 버튼만으로는 두 흐름이 읽히지 않았다. */}
       <section className="mt-8 grid gap-3 sm:grid-cols-2">
         <div className="rounded-2xl border border-line bg-card p-5 sm:p-6">
           <HandHeart className="size-6 text-fg-2" aria-hidden="true" />
@@ -309,7 +375,7 @@ export function CreatorSupportPage() {
                 key={value || "all"}
                 type="button"
                 aria-pressed={filter === value}
-                onClick={() => setFilter(value as CreatorSupportCategory | "")}
+                onClick={() => handleSelectCategory(value as CreatorSupportCategory | "")}
                 className={`min-h-11 rounded-lg border px-3 py-1.5 text-sm font-semibold ${
                   filter === value
                     ? "border-accent bg-accent-soft text-accent"
@@ -319,6 +385,41 @@ export function CreatorSupportPage() {
                 {label}
               </button>
             ))}
+          </div>
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-line bg-card/70 px-3.5 py-2.5">
+          <label className="relative flex min-w-[200px] flex-1 items-center">
+            <Search size={15} className="pointer-events-none absolute left-3 text-fg-3" aria-hidden="true" />
+            <input
+              type="search"
+              data-testid="creator-support-search"
+              value={searchQuery}
+              onChange={(event) => handleSearchChange(event.target.value)}
+              placeholder={locale === "en" ? "Filter projects by title or creator" : "프로젝트 제목·창작자 검색"}
+              aria-label={locale === "en" ? "Filter support projects" : "지원 프로젝트 검색"}
+              className="min-h-11 w-full rounded-xl border border-line bg-panel pl-9 pr-3 text-sm text-fg outline-none transition-colors focus:border-accent"
+            />
+          </label>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="creator-support-copy-link"
+              onClick={() => void handleCopySupportLink()}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
+            >
+              {copiedLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
+              {locale === "en" ? (copiedLink ? "Link copied" : "Copy filter link") : (copiedLink ? "주소 복사됨" : "필터 주소 복사")}
+            </button>
+            <button
+              type="button"
+              data-testid="creator-support-export-csv"
+              onClick={handleExportProjectsCsv}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
+            >
+              <Download size={14} aria-hidden="true" />
+              {locale === "en" ? "Export projects CSV" : "공개 프로젝트 CSV"}
+            </button>
           </div>
         </div>
 
@@ -342,13 +443,13 @@ export function CreatorSupportPage() {
               }
             />
           </div>
-        ) : projects.length === 0 ? (
+        ) : visibleProjects.length === 0 ? (
           <div className="mt-6">
             <MotionEmptyState kind="empty" title={t("creatorSupport.projects.empty")} />
           </div>
         ) : (
           <div className="mt-6 grid gap-4 lg:grid-cols-2">
-            {projects.map((project) => {
+            {visibleProjects.map((project) => {
               const Icon = CATEGORY_ICONS[project.category];
               return (
                 <article key={project.id} className="rounded-3xl border border-line bg-card p-6">
@@ -392,7 +493,7 @@ export function CreatorSupportPage() {
                         setSelected(project);
                         setOfferStatus(null);
                       }}
-                      className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-accent px-4 text-sm font-bold text-on-accent"
+                      className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent px-4 text-sm font-bold text-on-accent"
                     >
                       <HandHeart size={15} aria-hidden="true" />
                       {t("creatorSupport.project.offer")}
@@ -402,7 +503,7 @@ export function CreatorSupportPage() {
                         href={project.portfolioUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex min-h-10 items-center rounded-xl border border-line px-4 text-sm font-semibold text-fg-2"
+                        className="inline-flex min-h-11 items-center rounded-xl border border-line px-4 text-sm font-semibold text-fg-2"
                       >
                         {t("creatorSupport.project.portfolio")}
                       </a>
@@ -426,7 +527,7 @@ export function CreatorSupportPage() {
             <button
               type="button"
               onClick={() => setSelected(null)}
-              className="rounded-xl border border-line px-3 py-2 text-sm text-fg-2"
+              className="min-h-11 rounded-xl border border-line px-3 py-2 text-sm text-fg-2"
             >
               {t("creatorSupport.offer.close")}
             </button>
@@ -611,7 +712,6 @@ export function CreatorSupportPage() {
           <p className="text-sm leading-6 text-fg-2">{t("creatorSupport.mine.signIn")}</p>
         </section>
       )}
-
 
       <CreatorSupportApplicationSection
         sessionStatus={sessionStatus}

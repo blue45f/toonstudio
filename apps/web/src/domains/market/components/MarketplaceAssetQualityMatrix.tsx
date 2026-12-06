@@ -134,7 +134,7 @@ export function MarketplaceAssetQualityMatrix({
             data-testid="market-asset-preflight-readiness"
             className="mt-0.5 block text-xs font-bold text-accent"
           >
-            {completion === 100 ? "ACON3D·BOOTH 출고 기준 충족" : `필수 ${requiredSelected}/${required.length} 점검`}
+            {completion === 100 ? "필수 출고 기준 충족" : `필수 ${requiredSelected}/${required.length} 점검`}
           </span>
         </div>
       </div>

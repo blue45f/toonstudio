@@ -141,8 +141,8 @@ export function StudioBg3dVrmWebGpuBinaryGuardCard({
             <span
               className={`size-2 rounded-full ${
                 evaluation.anatomicalLimitsCompliant
-                  ? "bg-[#4cc38a]"
-                  : "bg-[#e5484d]"
+                  ? "bg-good"
+                  : "bg-bad"
               }`}
               aria-hidden
             />
@@ -161,7 +161,7 @@ export function StudioBg3dVrmWebGpuBinaryGuardCard({
             loading="lazy"
             width={44}
             height={44}
-            className="size-11 shrink-0 rounded-md bg-[#141415] object-cover [mask-image:radial-gradient(closest-side,#000_84%,transparent)]"
+            className="size-11 shrink-0 rounded-md bg-card object-cover"
           />
           <div className="min-w-0 flex-1">
             <span className="block truncate font-medium text-fg">

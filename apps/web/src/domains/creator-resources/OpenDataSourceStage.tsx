@@ -79,38 +79,39 @@ export function OpenDataSourceStage({ provider, stageCopy }: {
         alt=""
         aria-hidden="true"
         fetchPriority="high"
+        onError={(event) => { event.currentTarget.style.display = "none"; }}
         className="absolute inset-0 size-full object-cover motion-safe:animate-fade-up"
       />
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-[linear-gradient(to_top,oklch(0.08_0.02_265/0.95)_0%,oklch(0.08_0.02_265/0.78)_44%,oklch(0.08_0.02_265/0.28)_78%,oklch(0.08_0.02_265/0.4)_100%)]"
+        className="absolute inset-0 bg-gradient-to-t from-scrim/95 via-scrim/70 to-scrim/35"
       />
-      <div className="relative flex min-h-[26rem] flex-col justify-end gap-4 p-6 sm:p-8">
+      <div className="relative flex min-h-[18rem] flex-col justify-end gap-3.5 p-6 sm:min-h-[20rem] sm:p-8">
         <Link
           to={crumbTo}
-          className="inline-flex min-h-11 items-center self-start text-xs font-semibold tracking-[.12em] text-on-scrim/85 transition-colors hover:text-on-scrim focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-scrim"
+          className="inline-flex min-h-11 items-center self-start text-xs font-semibold tracking-[0.08em] text-on-scrim/85 transition-colors hover:text-on-scrim focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-scrim"
         >
           TOONSTUDIO / {tx(crumbLabel)}
         </Link>
-        <p className="eyebrow text-on-scrim/70">{txEn(eyebrow)} · {identity.name}</p>
-        <h1 className="text-4xl font-bold tracking-tight text-on-scrim sm:text-5xl">{config.title}</h1>
-        <p className="flex items-start gap-2.5 text-sm font-semibold leading-6 text-on-scrim/85">
+        <p className="eyebrow text-on-scrim/75">{txEn(eyebrow)} · {identity.name}</p>
+        <h1 className="break-keep text-3xl font-bold tracking-tight text-on-scrim sm:text-4xl">{config.title}</h1>
+        <p className="flex items-start gap-2.5 text-sm font-semibold leading-6 text-on-scrim/90">
           <span className="resource-source-dot mt-[.45rem] h-2.5 w-2.5 shrink-0 rounded-full" aria-hidden="true" />
           <span><strong className="font-bold text-on-scrim">{identity.name}</strong> — {identity.tagline}</span>
         </p>
-        <p className="max-w-2xl text-base leading-7 text-on-scrim/85">{config.intro}</p>
+        <p className="max-w-2xl break-keep text-base leading-7 text-on-scrim/90">{config.intro}</p>
         <div className="mt-1 flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-baseline gap-2 rounded-full border border-on-scrim/25 bg-on-scrim/10 px-3.5 py-1.5 backdrop-blur-sm">
-            <span className="text-xs font-medium text-on-scrim/85">{keyless ? tx("가입·키 없이 즉시 검색") : tx("무료 서버 키 연결형")}</span>
+          <span className="inline-flex items-baseline gap-2 rounded-full border border-on-scrim/25 bg-scrim/70 px-3.5 py-1.5">
+            <span className="text-xs font-medium text-on-scrim/90">{keyless ? tx("가입·키 없이 즉시 검색") : tx("무료 서버 키 연결형")}</span>
           </span>
           {config.featured ? (
-            <span className="inline-flex items-baseline gap-2 rounded-full border border-on-scrim/25 bg-on-scrim/10 px-3.5 py-1.5 backdrop-blur-sm">
-              <span className="text-xs font-medium text-on-scrim/85">{tx("대표 검색어")}</span>
+            <span className="inline-flex items-baseline gap-2 rounded-full border border-on-scrim/25 bg-scrim/70 px-3.5 py-1.5">
+              <span className="text-xs font-medium text-on-scrim/90">{tx("대표 검색어")}</span>
               <span className="text-sm font-bold text-on-scrim">{config.featured.query}</span>
             </span>
           ) : null}
           <span className="ms-auto flex flex-wrap items-center gap-3">
-            <span className="text-xs text-on-scrim/65">
+            <span className="text-xs text-on-scrim/75">
               {tx("제공처 장면")} · {identity.name}
             </span>
             <a

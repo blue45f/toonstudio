@@ -14,6 +14,7 @@ import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
+import { MotionInteractiveDirectorPanel } from "./MotionInteractiveDirectorPanel";
 import { MotionWebtoonAnimeToonWizard } from "./MotionWebtoonAnimeToonWizard";
 import { MotionWebtoonEditor } from "./MotionWebtoonEditor";
 import {
@@ -115,6 +116,7 @@ export function MotionWebtoonPage(): JSX.Element {
   const [notice, setNotice] = useState<PageNotice>(initial.notice);
   // 애니툰 위저드가 만든 초안 — 에디터는 초기값으로만 회차를 읽으므로 key로 다시 마운트해 교체한다.
   const [openedDraft, setOpenedDraft] = useState<MotionEpisode | null>(null);
+  const [liveEpisode, setLiveEpisode] = useState<MotionEpisode>(initial.episode);
   // 자동 저장이 실패하면(저장 공간 부족·비공개 모드) 사라지지 않는 안내로 알린다.
   const [saveFailed, setSaveFailed] = useState(initial.saveFailed);
   const noticeTimerRef = useRef<number | null>(null);
@@ -150,6 +152,7 @@ export function MotionWebtoonPage(): JSX.Element {
     // 저장 공간이 찬 뒤에는 입력마다 예외가 반복된다. 마지막 변경만 모아 저장한다.
     latestEpisodeRef.current = episode;
     pendingEpisodeRef.current = episode;
+    setLiveEpisode(episode);
     if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current);
     saveTimerRef.current = window.setTimeout(flushPendingSave, 600);
   };
@@ -330,6 +333,7 @@ export function MotionWebtoonPage(): JSX.Element {
         onOpenDraft={(draft) => {
           latestEpisodeRef.current = draft;
           setOpenedDraft(draft);
+          setLiveEpisode(draft);
           setNotice(null);
         }}
       />
@@ -338,6 +342,7 @@ export function MotionWebtoonPage(): JSX.Element {
         initialEpisode={openedDraft ?? initial.episode}
         onChange={handleChange}
       />
+      <MotionInteractiveDirectorPanel episode={liveEpisode} />
     </div>
   );
 }

@@ -674,7 +674,7 @@ export const STUDIO_LIGHTING_MOODS: readonly StudioLightingMoodSpec[] = [
     labelKo: "마감 피버 네온 모드 (23:45 · 5000K Neon)",
     colorTempKelvin: 5000,
     descriptionKo:
-      "연재 업로드 직전 전 직군 마감 집중력을 극대화하는 하이콘트라스트 피버 조명",
+      "연재 업로드 직전 전 직군 마감 집중력을 높여 주는 하이콘트라스트 피버 조명",
     ambientPresetGains: {
       "wacom-pen-asmr": 90,
       "mech-keyboard-thock": 85,

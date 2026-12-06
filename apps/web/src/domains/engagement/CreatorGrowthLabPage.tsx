@@ -18,6 +18,7 @@ import { Link, useSearchParams } from "react-router-dom";
 
 import { buildGrowthExperimentsCsv } from "./creator-growth-csv";
 import { CreatorGrowthFiveLensPanel } from "./CreatorGrowthFiveLensPanel";
+import { ReaderInsightSimulatorPanel } from "./ReaderInsightSimulatorPanel";
 import {
   assessGrowthExperiment,
   normalizedGrowthMetrics,
@@ -173,10 +174,14 @@ function ExperimentCard({ experiment }: { readonly experiment: GrowthExperiment 
   const applyHypothesisRemix = useEngagement((state) => state.applyGrowthExperimentHypothesisRemix);
   const recordMetric = useEngagement((state) => state.recordGrowthMetric);
   const deleteExperiment = useEngagement((state) => state.deleteGrowthExperiment);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const assessment = useMemo(() => assessGrowthExperiment(experiment), [experiment]);
   const leader = assessment.leaderId
     ? experiment.variants.find((variant) => variant.id === assessment.leaderId)
     : null;
+  const metricDisabledReason = experiment.status !== "running"
+    ? "실험을 '시작'하면 지표를 기록할 수 있어요."
+    : undefined;
 
   return (
     <article className="rounded-3xl border border-line bg-card p-5 sm:p-6">
@@ -189,14 +194,44 @@ function ExperimentCard({ experiment }: { readonly experiment: GrowthExperiment 
           <h2 className="mt-3 text-xl font-bold text-fg">{experiment.name}</h2>
           {experiment.hypothesis ? <p className="mt-1 whitespace-pre-line text-sm leading-6 text-fg-2 [word-break:keep-all]">{experiment.hypothesis}</p> : null}
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {experiment.status !== "running" ? (
             <button type="button" onClick={() => updateStatus(experiment.id, "running")} className={buttonClass({ size: "sm", className: "min-h-11 gap-1.5" })}><Play size={13} aria-hidden="true" /> 시작</button>
           ) : (
             <button type="button" onClick={() => updateStatus(experiment.id, "paused")} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}><CirclePause size={13} aria-hidden="true" /> 정지</button>
           )}
           <button type="button" onClick={() => updateStatus(experiment.id, "completed")} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}><CheckCircle2 size={13} aria-hidden="true" /> 종료</button>
-          <button type="button" onClick={() => deleteExperiment(experiment.id)} aria-label="실험 삭제" className="grid size-11 min-h-11 min-w-11 place-items-center rounded-lg border border-line text-fg-3 transition-colors hover:border-bad/40 hover:text-bad focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"><Trash2 size={14} aria-hidden="true" /></button>
+          {confirmingDelete ? (
+            <div role="group" aria-label="실험 삭제 확인" className="inline-flex items-center gap-1.5 rounded-xl border border-bad/40 bg-bad/10 px-2 py-1">
+              <span className="px-1 text-xs font-semibold text-bad [word-break:keep-all]">삭제할까요?</span>
+              <button
+                type="button"
+                data-testid={`growth-delete-confirm-${experiment.id}`}
+                onClick={() => deleteExperiment(experiment.id)}
+                className="min-h-11 rounded-lg bg-bad px-3 text-xs font-bold text-on-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                삭제 확인
+              </button>
+              <button
+                type="button"
+                data-testid={`growth-delete-cancel-${experiment.id}`}
+                onClick={() => setConfirmingDelete(false)}
+                className="min-h-11 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                취소
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmingDelete(true)}
+              aria-label="실험 삭제"
+              title="실험 삭제"
+              className="grid size-11 min-h-11 min-w-11 place-items-center rounded-lg border border-line text-fg-3 transition-colors hover:border-bad/40 hover:text-bad focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              <Trash2 size={14} aria-hidden="true" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -250,6 +285,8 @@ function ExperimentCard({ experiment }: { readonly experiment: GrowthExperiment 
                     key={item.event}
                     type="button"
                     disabled={experiment.status !== "running"}
+                    title={metricDisabledReason}
+                    data-unavailable-reason={metricDisabledReason}
                     onClick={() => recordMetric(experiment.id, variant.id, item.event)}
                     className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}
                   >
@@ -257,6 +294,9 @@ function ExperimentCard({ experiment }: { readonly experiment: GrowthExperiment 
                   </button>
                 ))}
               </div>
+              {metricDisabledReason ? (
+                <p className="mt-2 text-xs text-warn [word-break:keep-all]">{metricDisabledReason}</p>
+              ) : null}
               <p className="mt-3 text-xs leading-5 text-fg-3">현재는 수동·연동 테스트용 집계예요. 실제 노출 시스템을 연결할 때에도 사용자별 원시 식별자는 이 화면에 노출하지 않아요.</p>
             </section>
           );
@@ -341,15 +381,34 @@ export function CreatorGrowthLabPage() {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
+  const [formError, setFormError] = useState<string | null>(null);
+
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    const trimmedName = name.trim();
+    const trimmedA = variantA.trim();
+    const trimmedB = variantB.trim();
+    const parsedMinSample = Number(minimumSample);
+    if (!trimmedName) {
+      setFormError("공백을 제외한 실험 이름을 입력해 주세요.");
+      return;
+    }
+    if (!trimmedA || !trimmedB) {
+      setFormError("A·B 변형 이름을 모두 입력해 주세요.");
+      return;
+    }
+    if (!Number.isFinite(parsedMinSample) || !Number.isInteger(parsedMinSample) || parsedMinSample < 20 || parsedMinSample > 1_000_000) {
+      setFormError("변형별 최소 노출은 20 이상 1,000,000 이하의 정수로 입력해 주세요.");
+      return;
+    }
+    setFormError(null);
     createExperiment({
       projectId,
-      name,
-      hypothesis,
-      minimumSample: Number(minimumSample),
+      name: trimmedName,
+      hypothesis: hypothesis.trim(),
+      minimumSample: parsedMinSample,
       primaryMetric,
-      variantLabels: [variantA, variantB],
+      variantLabels: [trimmedA, trimmedB],
     });
     setName("");
     setHypothesis("");
@@ -388,6 +447,10 @@ export function CreatorGrowthLabPage() {
 
       <div className="mt-8">
         <ProjectGrowthDashboard experiments={experiments} />
+      </div>
+
+      <div className="mt-8">
+        <ReaderInsightSimulatorPanel />
       </div>
 
       {experiments.length > 0 ? (
@@ -435,14 +498,15 @@ export function CreatorGrowthLabPage() {
             <span className="grid size-11 place-items-center rounded-xl bg-accent-soft text-accent"><FlaskConical size={17} aria-hidden="true" /></span>
             <div><h2 className="font-bold text-fg">새 실험</h2><p className="text-xs text-fg-3">두 변형의 같은 지표를 비교해요.</p></div>
           </div>
-          <label className="mt-5 block text-xs font-bold text-fg-2">실험 이름<input required value={name} onChange={(event) => setName(event.target.value)} maxLength={120} placeholder="예: 1화 썸네일" className="mt-1.5 min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm text-fg" /></label>
+          <label className="mt-5 block text-xs font-bold text-fg-2">실험 이름<input required value={name} onChange={(event) => { setName(event.target.value); if (formError) setFormError(null); }} maxLength={120} placeholder="예: 1화 썸네일" className="mt-1.5 min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm text-fg" /></label>
           <label className="mt-3 block text-xs font-bold text-fg-2">가설<textarea value={hypothesis} onChange={(event) => setHypothesis(event.target.value)} maxLength={500} placeholder="캐릭터 얼굴을 크게 보여주면 상세 열기율이 높아질 것이다." className="mt-1.5 min-h-24 w-full rounded-xl border border-line bg-panel px-3 py-2 text-sm leading-6 text-fg" /></label>
           <div className="mt-3 grid grid-cols-2 gap-2">
-            <label className="text-xs font-bold text-fg-2">A 변형<input required value={variantA} onChange={(event) => setVariantA(event.target.value)} maxLength={80} className="mt-1.5 min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm text-fg" /></label>
-            <label className="text-xs font-bold text-fg-2">B 변형<input required value={variantB} onChange={(event) => setVariantB(event.target.value)} maxLength={80} className="mt-1.5 min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm text-fg" /></label>
+            <label className="text-xs font-bold text-fg-2">A 변형<input required value={variantA} onChange={(event) => { setVariantA(event.target.value); if (formError) setFormError(null); }} maxLength={80} className="mt-1.5 min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm text-fg" /></label>
+            <label className="text-xs font-bold text-fg-2">B 변형<input required value={variantB} onChange={(event) => { setVariantB(event.target.value); if (formError) setFormError(null); }} maxLength={80} className="mt-1.5 min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm text-fg" /></label>
           </div>
           <label className="mt-3 block text-xs font-bold text-fg-2">주요 지표<select value={primaryMetric} onChange={(event) => setPrimaryMetric(event.target.value as GrowthExperiment["primaryMetric"])} className="mt-1.5 min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm text-fg">{Object.entries(METRIC_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-          <label className="mt-3 block text-xs font-bold text-fg-2">변형별 최소 노출<input type="number" min="20" max="1000000" value={minimumSample} onChange={(event) => setMinimumSample(event.target.value)} className="mt-1.5 min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm text-fg" /></label>
+          <label className="mt-3 block text-xs font-bold text-fg-2">변형별 최소 노출<input type="number" required min="20" max="1000000" step="1" value={minimumSample} onChange={(event) => { setMinimumSample(event.target.value); if (formError) setFormError(null); }} className="mt-1.5 min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm text-fg" /></label>
+          {formError ? <p role="alert" data-testid="growth-form-error" className="mt-3 rounded-xl border border-bad/40 bg-bad/10 px-3 py-2 text-xs font-semibold text-bad [word-break:keep-all]">{formError}</p> : null}
           <button type="submit" className={buttonClass({ className: "mt-5 min-h-11 w-full gap-1.5" })}><Plus size={15} aria-hidden="true" /> 실험 만들기</button>
           <div className="mt-4 rounded-xl border border-line bg-panel p-3 text-xs leading-5 text-fg-3"><BarChart3 className="mb-2 size-4 text-accent" aria-hidden="true" />클릭률만 높고 완독·구독이 낮은 변형을 자동 채택하지 않아요. 최종 선택은 작품의 품질과 브랜드 맥락을 함께 검토해요.</div>
         </form>

@@ -2,7 +2,7 @@ import { ShieldCheck, Plus, Trash2, Key, AlertOctagon } from "lucide-react";
 import { useState, useEffect, useCallback, useRef } from "react";
 
 import { adminButtonClass, adminFetch, formatDate } from "./admin-client";
-import { AdminEmptyState, AdminSpinner } from "./admin-ui";
+import { AdminDialog, AdminEmptyState, AdminSpinner } from "./admin-ui";
 
 import { useT } from "@/shared/lib/i18n";
 
@@ -126,30 +126,32 @@ export function AdminSecurity({ userId }: AdminSecurityProps) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card/60 border border-line p-6 rounded-2xl backdrop-blur-xl">
+      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-line bg-card p-6 sm:flex-row sm:items-center">
         <div>
-          <h2 className="text-xl font-bold text-fg flex items-center gap-2">
-            <ShieldCheck className="w-5 h-5 text-good" />
+          <h2 className="flex items-center gap-2 text-xl font-bold text-fg">
+            <ShieldCheck className="h-5 w-5 text-good" aria-hidden="true" />
             {t("admin.security.title")}
           </h2>
-          <p className="text-sm text-fg-3 mt-1">
+          <p className="mt-1 text-sm text-fg-3">
             {t("admin.security.desc")}
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <button
+            type="button"
             onClick={() => setConfirmingRevoke(true)}
             disabled={revoking}
-            className="px-4 py-2 bg-bad/10 hover:bg-bad/20 text-bad border border-bad/30 rounded-xl text-sm font-medium transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none flex items-center gap-2"
+            className="flex min-h-11 items-center gap-2 rounded-xl border border-bad/30 bg-bad/10 px-4 py-2 text-sm font-medium text-bad transition-[background-color,border-color,color,transform] duration-150 hover:bg-bad/20 motion-reduce:transition-none"
           >
-            <Key className="w-4 h-4 text-bad" />
+            <Key className="h-4 w-4 text-bad" aria-hidden="true" />
             {revoking ? t("admin.security.revoking") : t("admin.security.revokeSessions")}
           </button>
           <button
+            type="button"
             onClick={openModal}
-            className="px-4 py-2 bg-accent hover:bg-accent-2 text-on-accent font-medium rounded-xl text-sm transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none flex items-center gap-2 shadow-lg shadow-accent/20"
+            className="flex min-h-11 items-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-medium text-on-accent shadow-lg shadow-accent/20 transition-[background-color,border-color,color,transform] duration-150 hover:bg-accent-2 motion-reduce:transition-none"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="h-4 w-4" aria-hidden="true" />
             {t("admin.security.addIp")}
           </button>
         </div>
@@ -158,22 +160,24 @@ export function AdminSecurity({ userId }: AdminSecurityProps) {
       {confirmingRevoke && (
         <div
           role="alert"
-          className="flex flex-col sm:flex-row sm:items-center gap-3 p-4 bg-warn/10 border border-warn/30 rounded-xl text-sm"
+          className="flex flex-col gap-3 rounded-xl border border-warn/30 bg-warn/10 p-4 text-sm sm:flex-row sm:items-center"
         >
           <p className="flex-1 text-warn">{t("admin.security.confirmRevokeSessions")}</p>
-          <div className="flex gap-2 shrink-0">
+          <div className="flex shrink-0 gap-2">
             <button
+              type="button"
               onClick={() => void handleRevokeAllSessions()}
               disabled={revoking}
-              className="px-4 py-2 bg-bad hover:bg-bad/90 disabled:opacity-60 text-on-scrim rounded-xl text-sm font-medium transition-colors"
+              className="min-h-11 rounded-xl bg-bad px-4 py-2 text-sm font-medium text-on-scrim transition-colors hover:bg-bad/90 disabled:opacity-60"
             >
               {revoking ? t("admin.security.revoking") : t("admin.security.confirmRevokeButton")}
             </button>
             <button
+              type="button"
               ref={cancelRevokeRef}
               onClick={() => setConfirmingRevoke(false)}
               disabled={revoking}
-              className="px-4 py-2 bg-raised hover:bg-raised/80 text-fg-2 rounded-xl text-sm font-medium transition-colors"
+              className="min-h-11 rounded-xl bg-raised px-4 py-2 text-sm font-medium text-fg-2 transition-colors hover:bg-raised/80"
             >
               {t("admin.plans.cancel")}
             </button>
@@ -182,7 +186,7 @@ export function AdminSecurity({ userId }: AdminSecurityProps) {
       )}
 
       {notice && (
-        <div role="status" className="p-4 bg-good/10 border border-good/20 text-good rounded-xl text-sm">
+        <div role="status" className="rounded-xl border border-good/20 bg-good/10 p-4 text-sm text-good">
           {notice}
         </div>
       )}
@@ -215,13 +219,13 @@ export function AdminSecurity({ userId }: AdminSecurityProps) {
             className={adminButtonClass("accent")}
             onClick={openModal}
           >
-            <Plus size={15} /> {t("admin.security.addIp")}
+            <Plus size={15} aria-hidden="true" /> {t("admin.security.addIp")}
           </button>
         </AdminEmptyState>
       ) : (
-        <div className="bg-card/60 border border-line rounded-2xl overflow-x-auto backdrop-blur-xl">
+        <div className="overflow-x-auto rounded-2xl border border-line bg-card">
           <table className="w-full text-left text-sm text-fg-2">
-            <thead className="bg-canvas/60 text-fg-3 font-medium uppercase text-xs border-b border-line">
+            <thead className="border-b border-line bg-canvas/60 text-xs font-medium uppercase text-fg-3">
               <tr>
                 <th scope="col" className="p-4">{t("admin.security.thIp")}</th>
                 <th scope="col" className="p-4">{t("admin.security.thReason")}</th>
@@ -232,51 +236,54 @@ export function AdminSecurity({ userId }: AdminSecurityProps) {
             </thead>
             <tbody className="divide-y divide-line/60">
               {ipRules.map((rule) => (
-                <tr key={rule.id} className="hover:bg-raised/30 transition-colors">
-                  <td className="p-4 font-mono text-fg font-semibold flex items-center gap-2">
-                    <AlertOctagon className="w-4 h-4 text-bad" />
+                <tr key={rule.id} className="transition-colors hover:bg-raised/30">
+                  <td className="flex items-center gap-2 p-4 font-mono font-semibold text-fg">
+                    <AlertOctagon className="h-4 w-4 text-bad" aria-hidden="true" />
                     {rule.ipAddress}
                   </td>
                   <td className="p-4 text-fg-2">{rule.reason || "—"}</td>
                   <td className="p-4">
-                    <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-bad/20 text-bad border border-bad/30 uppercase">
+                    <span className="rounded-full border border-bad/30 bg-bad/20 px-2.5 py-0.5 text-xs font-semibold uppercase text-bad">
                       {rule.action}
                     </span>
                   </td>
-                  <td className="p-4 text-fg-3 text-xs">{formatDate(rule.createdAt)}</td>
+                  <td className="p-4 text-xs text-fg-3">{formatDate(rule.createdAt)}</td>
                   <td className="p-4 text-right">
                     {confirmingDeleteId === rule.id ? (
                       <div
                         role="alert"
-                        className="flex items-center justify-end gap-2 rounded-xl border border-bad/30 bg-bad/10 p-2"
+                        className="flex flex-wrap items-center justify-end gap-2 rounded-xl border border-bad/30 bg-bad/10 p-2"
                       >
                         <span className="text-xs text-bad">
                           {t("admin.security.confirmDeleteIp")}
                         </span>
                         <button
+                          type="button"
                           onClick={() => void handleDeleteIp(rule.id)}
                           disabled={deleting}
-                          className="px-3 py-1.5 bg-bad hover:bg-bad/90 disabled:opacity-60 text-on-scrim font-medium rounded-lg text-xs transition-colors"
+                          className="min-h-11 rounded-lg bg-bad px-3 py-2 text-xs font-medium text-on-scrim transition-colors hover:bg-bad/90 disabled:opacity-60"
                         >
                           {t("admin.security.confirmDeleteIpButton")}
                         </button>
                         <button
+                          type="button"
                           ref={cancelDeleteRef}
                           onClick={() => setConfirmingDeleteId(null)}
                           disabled={deleting}
-                          className="px-3 py-1.5 bg-raised hover:bg-raised/80 text-fg-2 rounded-lg text-xs font-medium transition-colors"
+                          className="min-h-11 rounded-lg bg-raised px-3 py-2 text-xs font-medium text-fg-2 transition-colors hover:bg-raised/80"
                         >
                           {t("admin.plans.cancel")}
                         </button>
                       </div>
                     ) : (
                       <button
+                        type="button"
                         onClick={() => setConfirmingDeleteId(rule.id)}
-                        className="p-2 text-bad hover:bg-bad/10 rounded-lg transition-colors"
-                        title="Unblock"
+                        className="inline-flex size-11 items-center justify-center rounded-lg text-bad transition-colors hover:bg-bad/10"
+                        title={t("admin.security.confirmDeleteIpButton")}
                         aria-label={t("admin.security.confirmDeleteIp")}
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
                       </button>
                     )}
                   </td>
@@ -287,60 +294,65 @@ export function AdminSecurity({ userId }: AdminSecurityProps) {
         </div>
       )}
 
-      {showModal && (
-        <div className="fixed inset-0 z-50 bg-scrim/70 backdrop-blur-md flex items-center justify-center p-4">
-          <form
-            onSubmit={(e) => void handleAddIp(e)}
-            className="bg-card border border-line p-6 rounded-2xl w-full max-w-md space-y-4 shadow-2xl"
-          >
-            <h3 className="text-lg font-bold text-fg">{t("admin.security.modalTitle")}</h3>
-            {modalError && (
-              <div role="alert" className="p-4 bg-bad/10 border border-bad/20 text-bad rounded-xl text-sm">
-                {modalError}
-              </div>
-            )}
-            <div>
-              <label htmlFor="security-ip" className="text-xs font-medium text-fg-3 block mb-1">{t("admin.security.thIp")}</label>
-              <input
-                id="security-ip"
-                type="text"
-                required
-                value={ipAddress}
-                onChange={(e) => setIpAddress(e.target.value)}
-                placeholder="192.168.1.100"
-                className="w-full bg-canvas border border-line rounded-xl p-3 text-sm text-fg focus:outline-none focus:border-accent font-mono"
-              />
+      <AdminDialog
+        open={showModal}
+        onClose={() => setShowModal(false)}
+        title={t("admin.security.modalTitle")}
+        size="sm"
+        busy={submitting}
+      >
+        <form onSubmit={(e) => void handleAddIp(e)} className="space-y-4">
+          {modalError && (
+            <div role="alert" className="rounded-xl border border-bad/20 bg-bad/10 p-4 text-sm text-bad">
+              {modalError}
             </div>
-            <div>
-              <label htmlFor="security-reason" className="text-xs font-medium text-fg-3 block mb-1">{t("admin.security.thReason")}</label>
-              <input
-                id="security-reason"
-                type="text"
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                placeholder={t("admin.security.reasonPlaceholder")}
-                className="w-full bg-canvas border border-line rounded-xl p-3 text-sm text-fg focus:outline-none focus:border-accent"
-              />
-            </div>
-            <div className="flex justify-end gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setShowModal(false)}
-                className="px-4 py-2 bg-raised text-fg-2 rounded-xl text-sm font-medium hover:bg-raised"
-              >
-                {t("admin.plans.cancel")}
-              </button>
-              <button
-                type="submit"
-                disabled={submitting}
-                className="px-4 py-2 bg-bad hover:bg-bad/90 text-on-scrim rounded-xl text-sm font-medium shadow-lg shadow-bad/20"
-              >
-                {submitting ? t("admin.announcements.submitting") : t("admin.security.submitAddIp")}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+          )}
+          <div>
+            <label htmlFor="security-ip" className="mb-1 block text-xs font-medium text-fg-3">
+              {t("admin.security.thIp")}
+            </label>
+            <input
+              id="security-ip"
+              type="text"
+              required
+              value={ipAddress}
+              onChange={(e) => setIpAddress(e.target.value)}
+              placeholder="192.168.1.100"
+              className="min-h-11 w-full rounded-xl border border-line bg-canvas p-3 font-mono text-sm text-fg focus:border-accent focus:outline-none"
+            />
+          </div>
+          <div>
+            <label htmlFor="security-reason" className="mb-1 block text-xs font-medium text-fg-3">
+              {t("admin.security.thReason")}
+            </label>
+            <input
+              id="security-reason"
+              type="text"
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              placeholder={t("admin.security.reasonPlaceholder")}
+              className="min-h-11 w-full rounded-xl border border-line bg-canvas p-3 text-sm text-fg focus:border-accent focus:outline-none"
+            />
+          </div>
+          <div className="flex justify-end gap-3 pt-2">
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => setShowModal(false)}
+              className="min-h-11 rounded-xl bg-raised px-4 py-2 text-sm font-medium text-fg-2 hover:bg-raised/80 disabled:opacity-50"
+            >
+              {t("admin.plans.cancel")}
+            </button>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="min-h-11 rounded-xl bg-bad px-4 py-2 text-sm font-medium text-on-scrim shadow-lg shadow-bad/20 hover:bg-bad/90 disabled:opacity-50"
+            >
+              {submitting ? t("admin.announcements.submitting") : t("admin.security.submitAddIp")}
+            </button>
+          </div>
+        </form>
+      </AdminDialog>
     </div>
   );
 }

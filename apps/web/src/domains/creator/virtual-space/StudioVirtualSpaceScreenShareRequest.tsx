@@ -470,10 +470,10 @@ function PendingState({
 }) {
   return (
     <div className="flex flex-col gap-2 animate-fade-up motion-reduce:animate-none">
-      <p className="text-sm text-fg dark:text-fg-3">
+      <p className="text-sm text-fg-2 [word-break:keep-all]">
         <span
           aria-hidden="true"
-          className="mr-2 inline-block h-2 w-2 animate-pulse rounded-full bg-warning-soft motion-reduce:animate-none"
+          className="mr-2 inline-block h-2 w-2 rounded-full bg-warn"
         />
         {bt("요청을 보냈어요. 응답을 기다리는 중이에요.", "Request sent. Waiting for a response.")}
         {screenLabel ? (

@@ -2,13 +2,16 @@ import {
   Accessibility,
   ArrowRight,
   BookOpen,
+  Check,
   CircleHelp,
   Compass,
   Database,
+  Download,
   FileWarning,
   GraduationCap,
   Layers,
   LifeBuoy,
+  Link2,
   Map as MapIcon,
   MessageSquarePlus,
   Search,
@@ -18,9 +21,15 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import { useCallback, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import { BrowserReadinessDiagnostics } from "./BrowserReadinessDiagnostics";
+import {
+  buildHelpCenterTopicsCsv,
+  downloadHelpCenterCsv,
+  parseHelpCenterQueryParam,
+} from "./help-center-csv";
 import { helpSearchTokens, rankHelpItems, rankRelatedScreens, type HelpSearchFields } from "./help-search";
 import { SiteLinkCard } from "./public/site-link-card";
 import { SitePageHeader } from "./public/site-page-header";
@@ -30,6 +39,7 @@ import { MANUAL_PIPELINE_STAGES, manualArticleHref } from "@/domains/creator/pub
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { searchUnifiedHelpSections } from "@/shared/components/unified-search-providers";
 import { Container, Section } from "@/shared/components/section";
+import { useI18n } from "@/shared/lib/i18n";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
@@ -42,7 +52,6 @@ interface HelpTopic {
   readonly href: string;
   readonly title: Bilingual;
   readonly description: Bilingual;
-  /** 검색어 매칭용 추가 키워드(표시하지 않음). */
   readonly keywords: Bilingual;
 }
 
@@ -125,7 +134,6 @@ interface HelpQuestion {
   readonly answer: Bilingual;
   readonly href: string;
   readonly link: Bilingual;
-  /** 검색어 매칭용 추가 키워드(표시하지 않음). */
   readonly keywords: Bilingual;
 }
 
@@ -184,29 +192,48 @@ const questionFields = (entry: HelpQuestion): HelpSearchFields => ({
 
 export function HelpCenterPage() {
   const bt = useBilingual("HelpCenterPage");
-  const [query, setQuery] = useState("");
+  const lang = useI18n((state) => state.lang);
+  const locale: "ko" | "en" = lang === "en" ? "en" : "ko";
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [query, setQuery] = useState(() => parseHelpCenterQueryParam(searchParams.get("q")));
+  const [copiedLink, setCopiedLink] = useState(false);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const resultId = useId();
+
+  const applyQuery = useCallback(
+    (nextValue: string) => {
+      setQuery(nextValue);
+      const next = new URLSearchParams(searchParams);
+      if (nextValue.trim()) {
+        next.set("q", nextValue.trim());
+      } else {
+        next.delete("q");
+      }
+      setSearchParams(next, { replace: true });
+    },
+    [searchParams, setSearchParams],
+  );
+
   const clearSearch = useCallback(() => {
-    setQuery("");
+    applyQuery("");
     searchInputRef.current?.focus({ preventScroll: true });
-  }, []);
-  // 문제형 문장("저장이 안 돼요")도 낱말 단위로 풀어 주제·질문·관련 화면에서 함께 찾는다.
+  }, [applyQuery]);
+
   const tokens = helpSearchTokens(query);
   const searching = tokens.length > 0;
   const filtered = rankHelpItems(TOPICS, topicFields, tokens);
   const matchedQuestions = searching ? rankHelpItems(QUESTIONS, questionFields, tokens) : [];
-  // 통합 검색 집계층: 도움말 검색에 매뉴얼 본문과 강좌 결과를 함께 편입한다.
-  // 매뉴얼은 도움말 토큰(조사 제거·문제 표현 제외)을 매뉴얼 검색에 그대로 넘기는
-  // 어휘 정렬(S2-9, learn §2.16)을 프로바이더가 그대로 이어받고, 강좌는 /learn의
-  // matchesSearch를 재사용한다 — 두 섹션 모두 기존 검색 모듈의 결과다.
   const unifiedHelp = searching ? searchUnifiedHelpSections(query) : null;
   const manualResults = unifiedHelp?.manual.items ?? [];
   const courseResults = unifiedHelp?.courses.items ?? [];
   const related = searching
     ? rankRelatedScreens(SITEMAP_DIRECTORY_ENTRIES, tokens, new Set(filtered.map((topic) => topic.href)))
     : [];
+  const [faqOpenOverrides, setFaqOpenOverrides] = useState<Record<string, boolean>>({});
   const faqFiltered = matchedQuestions.length > 0;
+  useEffect(() => {
+    setFaqOpenOverrides({});
+  }, [faqFiltered]);
   const questions = faqFiltered ? matchedQuestions : QUESTIONS;
   const nothingFound = searching && filtered.length === 0 && related.length === 0 && matchedQuestions.length === 0 && manualResults.length === 0 && courseResults.length === 0;
   const searchLabel = bt("도움말 검색", "Search help");
@@ -221,8 +248,41 @@ export function HelpCenterPage() {
   const focusResults = (id: string) => {
     const target = document.getElementById(`${resultId}-${id}`);
     target?.focus({ preventScroll: true });
-    // 검색 상태와 뒤로 가기 기록을 유지하고, 모션 설정에 관계없이 즉시 이동한다.
     target?.scrollIntoView({ block: "start", behavior: "instant" });
+  };
+
+  const handleCopyHelpLink = async () => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams();
+    if (query.trim()) params.set("q", query.trim());
+    const qs = params.toString();
+    const shareUrl = `${window.location.origin}${window.location.pathname}${qs ? `?${qs}` : ""}`;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        setCopiedLink(true);
+      }
+    } catch {
+      setCopiedLink(false);
+    }
+  };
+
+  const handleExportHelpCsv = () => {
+    const topicRows = filtered.map((topic) => ({
+      id: topic.id,
+      title: bt(...topic.title),
+      description: bt(...topic.description),
+      href: topic.href,
+    }));
+    const faqRows = questions.map((entry) => ({
+      question: bt(...entry.question),
+      answer: bt(...entry.answer),
+      href: entry.href,
+    }));
+    downloadHelpCenterCsv(
+      `toonstudio-help-center-${locale}.csv`,
+      buildHelpCenterTopicsCsv(topicRows, faqRows, locale),
+    );
   };
 
   useDocumentTitle(bt("도움말", "Help Center"));
@@ -250,7 +310,7 @@ export function HelpCenterPage() {
             type="search"
             aria-label={searchLabel}
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => applyQuery(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === "Escape" && query.length > 0) {
                 event.preventDefault();
@@ -286,7 +346,7 @@ export function HelpCenterPage() {
               <button
                 key={term[0]}
                 type="button"
-                onClick={() => setQuery((prev) => (prev === label ? "" : label))}
+                onClick={() => applyQuery(query === label ? "" : label)}
                 aria-pressed={active}
                 className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-line bg-card/70 px-3.5 text-xs font-semibold text-fg-2 transition-colors motion-reduce:transition-none hover:border-accent/50 hover:text-accent aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
               >
@@ -294,6 +354,26 @@ export function HelpCenterPage() {
               </button>
             );
           })}
+        </div>
+        <div className="mt-2.5 flex flex-wrap items-center gap-2" data-own-control-size="">
+          <button
+            type="button"
+            data-testid="help-center-copy-link"
+            onClick={() => void handleCopyHelpLink()}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card/70 px-3.5 text-xs font-semibold text-fg-2 transition-colors motion-reduce:transition-none hover:border-accent/50 hover:text-accent"
+          >
+            {copiedLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
+            {copiedLink ? bt("검색 주소 복사됨", "Link copied") : bt("도움말 검색 주소 복사", "Copy help search link")}
+          </button>
+          <button
+            type="button"
+            data-testid="help-center-export-csv"
+            onClick={handleExportHelpCsv}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card/70 px-3.5 text-xs font-semibold text-fg-2 transition-colors motion-reduce:transition-none hover:border-accent/50 hover:text-accent"
+          >
+            <Download size={14} aria-hidden="true" />
+            {bt("도움말·FAQ CSV", "Export help & FAQ CSV")}
+          </button>
         </div>
         {searching && !nothingFound ? (
           <nav
@@ -508,19 +588,32 @@ export function HelpCenterPage() {
         }
       >
         <div className="divide-y divide-line border-y border-line">
-          {questions.map((entry) => (
-            <details key={entry.href} open={faqFiltered || undefined} className="group py-5">
-              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-1 text-sm font-semibold text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 [&::-webkit-details-marker]:hidden">
-                {bt(...entry.question)}
-                <span aria-hidden="true" className="text-accent transition-transform motion-reduce:transition-none group-open:rotate-90">›</span>
-              </summary>
-              <p className="mt-3 max-w-3xl text-sm leading-7 text-fg-2">{bt(...entry.answer)}</p>
-              <Link href={entry.href} className="mt-2 inline-flex min-h-11 min-w-11 items-center gap-2 rounded-lg px-1 text-xs font-bold text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70">
-                {bt(...entry.link)}
-                <ArrowRight size={14} aria-hidden="true" />
-              </Link>
-            </details>
-          ))}
+          {questions.map((entry) => {
+            const isOpen = faqOpenOverrides[entry.href] ?? faqFiltered;
+            return (
+              <details
+                key={entry.href}
+                open={isOpen}
+                onToggle={(event) => {
+                  const nextOpen = event.currentTarget.open;
+                  setFaqOpenOverrides((prev) =>
+                    prev[entry.href] === nextOpen ? prev : { ...prev, [entry.href]: nextOpen },
+                  );
+                }}
+                className="group py-5"
+              >
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-1 text-sm font-semibold text-fg [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 [&::-webkit-details-marker]:hidden">
+                  {bt(...entry.question)}
+                  <span aria-hidden="true" className="text-accent transition-transform motion-reduce:transition-none group-open:rotate-90">›</span>
+                </summary>
+                <p className="mt-3 max-w-3xl text-sm leading-7 text-fg-2 [word-break:keep-all]">{bt(...entry.answer)}</p>
+                <Link href={entry.href} className="mt-2 inline-flex min-h-11 min-w-11 items-center gap-2 rounded-lg px-1 text-xs font-bold text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70">
+                  {bt(...entry.link)}
+                  <ArrowRight size={14} aria-hidden="true" />
+                </Link>
+              </details>
+            );
+          })}
         </div>
       </Section>
 

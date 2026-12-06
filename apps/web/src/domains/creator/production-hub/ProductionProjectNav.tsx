@@ -15,6 +15,7 @@ import {
   type ProductionSurfaceTarget,
 } from "./production-project-surfaces";
 
+import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
@@ -224,11 +225,23 @@ export function ProductionProjectNav({
   readonly currentStageId?: EpisodeStageId | null;
 }) {
   const bt = useBilingual("ProductionProjectNav");
+  const isDesktop = useMediaQuery("(min-width: 1024px)");
   const activeGroup = surface ? productionNavGroupIdForSurface(surface) : null;
-  const [openGroups, setOpenGroups] = useState<ReadonlySet<ProductionNavGroupId>>(
-    () => new Set<ProductionNavGroupId>([productionNavInitialOpenGroup(currentStageId, surface)]),
-  );
-  const isOpen = (id: ProductionNavGroupId): boolean => openGroups.has(id) || id === activeGroup;
+  const [openGroups, setOpenGroups] = useState<ReadonlySet<ProductionNavGroupId>>(() => {
+    const initial = new Set<ProductionNavGroupId>([productionNavInitialOpenGroup(currentStageId, surface)]);
+    if (activeGroup) initial.add(activeGroup);
+    return initial;
+  });
+  const [trackedActiveGroup, setTrackedActiveGroup] = useState(activeGroup);
+  if (activeGroup !== trackedActiveGroup) {
+    setTrackedActiveGroup(activeGroup);
+    if (activeGroup && !openGroups.has(activeGroup)) {
+      const next = new Set(openGroups);
+      next.add(activeGroup);
+      setOpenGroups(next);
+    }
+  }
+  const isOpen = (id: ProductionNavGroupId): boolean => openGroups.has(id);
   const setGroupOpen = (id: ProductionNavGroupId, open: boolean): void => {
     setOpenGroups((previous) => {
       if (previous.has(id) === open) return previous;
@@ -247,7 +260,7 @@ export function ProductionProjectNav({
       <div className="p-2 lg:p-3">
         <SurfaceLink projectId={projectId} definition={overview} active={surface === overview.id} compact={false} />
       </div>
-      <details className="group/project-menu" data-production-task-menu>
+      <details className="group/project-menu" data-production-task-menu open={isDesktop || undefined}>
         <summary className={cn(SUMMARY_CLASS, "mx-2 mb-2 border border-line bg-card lg:mx-3")}>
           {bt("화면 전환 · 제작 단계와 관리", "Switch screen · stages and management")}
           <ChevronDown className="size-4 shrink-0 transition-transform group-open/project-menu:rotate-180 motion-reduce:transition-none" aria-hidden="true" />

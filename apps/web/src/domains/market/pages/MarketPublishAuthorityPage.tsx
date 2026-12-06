@@ -139,37 +139,37 @@ export function MarketPublishAuthorityPage() {
     navigate({ pathname: location.pathname, search: params.toString(), hash: location.hash }, { replace: true, state: location.state, preventScrollReset: true });
   };
 
-  const validatorTrackOptions: readonly { id: MarketPublishValidatorTrackId; label: string; receipt: string }[] = [
+  const validatorTrackOptions: readonly { id: MarketPublishValidatorTrackId; label: string; checklist: string }[] = [
     {
       id: "csp-layer-lt-compat",
-      label: t("CSP LT 선화·레이어 호환성", "CSP LT Line-Art & Layer Compatibility"),
-      receipt: t(
-        "CLIP STUDIO ASSETS 브러시 농도·벡터 레이어·3D LT 외곽선 추출 무결성 통과",
-        "CLIP STUDIO ASSETS brush density, vector layer & 3D LT outline extraction integrity passed",
+      label: t("선화·브러시·레이어 호환 점검", "Line-Art, Brush & Layer Compatibility"),
+      checklist: t(
+        "브러시 필압·벡터 레이어·3D 외곽선 추출 항목을 공개 명세서와 함께 점검해요.",
+        "Checks brush dynamics, vector layers, and 3D outline extraction against the public manifest.",
       ),
     },
     {
       id: "unity-fab-package-hash",
-      label: t("Unity·Fab 패키지 SHA-256 검증", "Unity & Fab Package SHA-256 Check"),
-      receipt: t(
-        "Unity Publisher Validator·Fab 텍스처 압축 규격 및 manifest 해시 트리 일치",
-        "Unity Publisher Validator & Fab texture compression spec and manifest hash tree verified",
+      label: t("3D 패키지·해시 무결성 점검", "3D Package & SHA-256 Integrity Check"),
+      checklist: t(
+        "텍스처 용량 규격과 공개 명세서의 SHA-256 해시 일치 여부를 서버 게시 시 검증해요.",
+        "Verifies texture budgets and manifest SHA-256 integrity hashes on server publish.",
       ),
     },
     {
       id: "booth-vrm-springbone",
-      label: t("BOOTH VRM·포즈 본 리깅 검증", "BOOTH VRM & Pose Bone Rigging Check"),
-      receipt: t(
-        "BOOTH 3D 캐릭터 SpringBone 관절 한계각·휴머노이드 본 매핑 검증 완료",
-        "BOOTH 3D character SpringBone joint limit & humanoid bone mapping verification complete",
+      label: t("VRM·캐릭터 본 리깅 점검", "VRM & Humanoid Bone Rigging Check"),
+      checklist: t(
+        "휴머노이드 본 매핑과 물리 본 관절 한계각을 게시 전 체크리스트로 확인해요.",
+        "Reviews humanoid bone mapping and secondary physics joint limits before publishing.",
       ),
     },
     {
       id: "c2pa-no-ai-royalty",
-      label: t("C2PA 순수 창작·로열티 프리 증명", "C2PA Human-Authored & Royalty-Free Proof"),
-      receipt: t(
-        "C2PA 원본 작업 서명·No-AI 학습 배제 서약 및 상업 연재 면책 메타데이터 서명됨",
-        "C2PA provenance signature, No-AI training exclusion & commercial serialization indemnity signed",
+      label: t("창작 출처·AI 표기·권리 점검", "Provenance, AI Disclosure & Rights Check"),
+      checklist: t(
+        "공개 명세서의 출처(provenance)·AI 포함 여부(containsAi)·사용권(license) 필드를 확인해요.",
+        "Reviews provenance, AI disclosure (containsAi), and license fields in the manifest.",
       ),
     },
   ];
@@ -323,7 +323,7 @@ export function MarketPublishAuthorityPage() {
       </header>
       <div role="group" aria-label={t("등록 작업 선택", "Choose a registration task")} className={section === "choose" ? "mb-4 grid gap-3 sm:grid-cols-2" : "mb-4 flex flex-wrap gap-2"}>
         {([ ["workshop", t("초안 만들기 · 이어서 편집", "Create or continue a draft")], ["publish", t("준비한 manifest 게시", "Publish a prepared manifest")] ] as const).map(([id, label]) => (
-          <button key={id} type="button" aria-pressed={section === id} aria-controls={id === "workshop" ? "market-workshop-task" : "market-publish-task"} onClick={() => selectSection(id)} className={buttonClass({ variant: section === id ? "solid" : "outline", className: section === "choose" ? "min-h-20 justify-start whitespace-normal p-4 text-start" : "min-h-11 whitespace-normal" })}>{label}</button>
+          <button key={id} type="button" aria-pressed={section === id} aria-controls={id === "workshop" ? "market-workshop-task" : "market-publish-task"} onClick={() => selectSection(id)} className={buttonClass({ variant: section === id ? "solid" : "outline", className: section === "choose" ? "h-auto min-h-20 justify-start whitespace-normal p-4 text-start" : "h-auto min-h-11 whitespace-normal" })}>{label}</button>
         ))}
         {section !== "choose" ? <button type="button" onClick={() => selectSection("choose")} className={buttonClass({ variant: "ghost", className: "min-h-11" })}>{t("목적 다시 선택", "Choose another task")}</button> : null}
       </div>
@@ -549,29 +549,43 @@ export function MarketPublishAuthorityPage() {
       <section
         data-testid="market-publish-rea-preflight-bar"
         aria-label={t(
-          "사전 게시 소재 무결성 및 라이선스 프리플라이트 시뮬레이터",
-          "Pre-Publish Asset Integrity & License Preflight Simulator",
+          "사전 게시 소재 무결성 및 라이선스 점검 체크리스트",
+          "Pre-Publish Asset Integrity & License Checklist",
         )}
         className="mt-6 rounded-2xl border border-line bg-panel p-4 sm:p-5"
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-[11px] font-bold tracking-wider text-accent uppercase">
+            <p className="text-xs font-bold tracking-wider text-accent uppercase">
               {t(
-                "REA PRE-PUBLISH PREFLIGHT · 소재 무결성·라이선스 사전 검수",
-                "REA PRE-PUBLISH PREFLIGHT · ASSET INTEGRITY & LICENSE VALIDATOR",
+                "게시 전 점검 · 소재 무결성·사용권 확인",
+                "PRE-PUBLISH CHECKLIST · ASSET INTEGRITY & LICENSE",
               )}
             </p>
             <h2 className="mt-1 text-sm font-bold text-fg sm:text-base">
               {t(
-                "사전 무결성 검증 트랙 & 상업 라이선스 티어 시뮬레이터",
-                "Pre-Publish Integrity Track & Commercial License Tier Simulator",
+                "사전 무결성 점검 항목 & 상업 사용권 범위 안내",
+                "Pre-Publish Integrity Checklist & Commercial Seat Scope",
               )}
             </h2>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full border border-line bg-card px-3 py-1 text-[11px] font-semibold text-fg-2">
-              CLIP STUDIO ASSETS · Unity Publisher Validator · Fab · BOOTH · C2PA
+            <span
+              data-testid="market-publish-live-manifest-badge"
+              className={cn(
+                "rounded-full border px-3 py-1 text-xs font-semibold",
+                parsed.state === "valid"
+                  ? "border-good/40 bg-good/10 text-good"
+                  : parsed.state === "invalid"
+                    ? "border-warn/40 bg-warn/10 text-warn"
+                    : "border-line bg-card text-fg-2",
+              )}
+            >
+              {parsed.state === "valid"
+                ? t("명세서 검증 통과 · 서버 게시 가능", "Manifest verified · ready to publish")
+                : parsed.state === "invalid"
+                  ? t("명세서 오류 수정 필요", "Manifest needs fixes")
+                  : t("명세서 미입력 · 검수 대기", "No manifest yet · pending review")}
             </span>
             <button
               type="button"
@@ -588,9 +602,9 @@ export function MarketPublishAuthorityPage() {
         <div className="mt-3 grid gap-3 lg:grid-cols-2">
           <div>
             <p className="mb-1.5 text-xs font-semibold text-fg-2">
-              {t("무결성 검증 트랙", "Integrity Validation Track")}
+              {t("무결성 점검 항목", "Integrity Checklist Item")}
             </p>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("무결성 검증 트랙", "Integrity Validation Track")}>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("무결성 점검 항목", "Integrity Checklist Item")}>
               {validatorTrackOptions.map((item) => (
                 <button
                   key={item.id}
@@ -649,19 +663,19 @@ export function MarketPublishAuthorityPage() {
         >
           <span className="font-bold text-fg">{activeValidatorTrack.label}</span>
           {" · "}
-          <span>{activeValidatorTrack.receipt}</span>
+          <span>{activeValidatorTrack.checklist}</span>
           {" | "}
           <span className="font-semibold text-accent">{activeLicenseTier.label}</span>
           {" — "}
           <span>{activeLicenseTier.scope}</span>
-          {" ("}
-          <span>
-            {t(
-              "검증 기준: CLIP STUDIO ASSETS, Unity Publisher Validator, Fab, BOOTH, C2PA",
-              "Validation standard: CLIP STUDIO ASSETS, Unity Publisher Validator, Fab, BOOTH, C2PA",
-            )}
+          {" · "}
+          <span className="font-semibold text-fg">
+            {parsed.state === "valid"
+              ? t("현재 명세서 상태: 계약 검증 통과", "Manifest status: contract passed")
+              : parsed.state === "invalid"
+                ? t("현재 명세서 상태: 검증 실패(게시 불가)", "Manifest status: invalid (cannot publish)")
+                : t("현재 명세서 상태: 미검증(명세서 입력 필요)", "Manifest status: unverified (manifest required)")}
           </span>
-          {")"}
         </div>
       </section>
 

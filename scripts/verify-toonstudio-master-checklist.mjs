@@ -40,10 +40,10 @@ const CORE_REQUIRED_SPRITES = [
 ];
 
 const SITEWIDE_HUB_HEADINGS = [
-  ["catalog/DiscoverHubPage.tsx", /<h1\b[^>]*\bid="discover-title"/, /<VibrantPageIdentityBanner\s+pageId="discover"/],
+  ["catalog/DiscoverHubPage.tsx", /<h1\b[^>]*\bid="discover-title"/],
   ["catalog/LibraryPage.tsx", /<header\b[^>]*>(?:(?!<\/header\s*>)[\s\S])*?<h1\b/u],
   ["community/CommunityPage.tsx", /<h1>\{t\(COPY\.heroTitle\)\}<\/h1>/],
-  ["market/pages/MarketHomePage.tsx", /<h1\b[^>]*>\s*\{t\(/, /<VibrantPageIdentityBanner\s+pageId="market"/],
+  ["market/pages/MarketHomePage.tsx", /<h1\b[^>]*>\s*\{t\(/],
   ["marketing/PricingWorkstyleMatcher.tsx", /<h2\b[^>]*>\s*\{t\(/],
   ["legal/SitemapPage.tsx", /<header className="sitemap-menu-header">\s*<h1>\{bt\(/],
   ["creator/studio-shell/StudioProjectLibraryManagementHeader.tsx", /<h1\b[^>]*>\s*\{bi\(\(STUDIO_PROJECT_LIBRARY_MANAGEMENT_LABELS/],
@@ -530,7 +530,7 @@ function createCoreCheckDefinitions() {
         ["apps/web/src/app/routes/groups/creator-route-pages.ts", [["내 작업 페이지 로더", /StudioHomePage = lazyRetry\(\s*\(\) => import\("@\/domains\/creator\/studio-shell\/StudioProjectLibraryPage"\)/]]],
         [`${CREATOR}/studio-shell/StudioProjectLibraryPage.tsx`, [["내 작업 기본 화면", /return <StudioProjectLibraryManagementPage\s*\/>/]]],
         [`${CREATOR}/studio-shell/StudioProjectLibraryManagementPage.tsx`, [["내 작업 제목 마운트", /<StudioProjectLibraryManagementHeader\b/]]],
-        [`${CREATOR}/CharacterShaperLandingPage.tsx`, [["캐릭터 제목 마운트", /<CharacterShaperLandingHero\b/], ["캐릭터 배너 마운트", /<VibrantPageIdentityBanner\s+pageId="character"/]]],
+        [`${CREATOR}/CharacterShaperLandingPage.tsx`, [["캐릭터 제목 마운트", /<CharacterShaperLandingHero\b/]]],
         ["apps/web/src/shared/components/site-footer.tsx", [
           ["푸터 랜드마크", /<footer\b[^>]*data-site-chrome="footer"/], ["공통 지도 링크 마운트", /shown\.map\(\(item\) => \(\s*<li\b[^>]*>\s*<Link href=\{item\.href\}/],
           ["기술 링크 고정", /FOOTER_PINNED_IDS[^=]*= new Set\(\["technology"\]\)/], ["도움말 링크", /<Link href=\{help\.href\}/], ["사이트맵 링크", /<Link href=\{sitemap\.href\}/],

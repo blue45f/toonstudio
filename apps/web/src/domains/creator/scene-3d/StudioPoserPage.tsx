@@ -24,6 +24,7 @@ import {
   StudioMannequinPoserPanel,
   type StudioMannequinCaptureResult, type StudioMannequinApplyBody,
 } from "./StudioMannequinPoserPanel";
+import { MultiActorPhysicsCompositorPanel } from "./MultiActorPhysicsCompositorPanel";
 import { StudioPoserBootNotice } from "./StudioPoserBootNotice";
 import { StudioPoserStoryboardStagingBar } from "./StudioPoserStoryboardStagingBar";
 import { StudioAsset3dInspectorWorkbench } from "./StudioAsset3dInspectorWorkbench";
@@ -89,7 +90,7 @@ export function StudioPoserPage(): ReactElement {
   const owner = session?.user.id ?? null;
   const lang = useI18n((state) => state.lang);
   const isKo = lang.startsWith("ko");
-  const pickLang = (ko: string, en: string) => (isKo ? ko : en);
+  const pickLang = useCallback((ko: string, en: string) => (isKo ? ko : en), [isKo]);
   const [cameraLens, setCameraLens] = useState<(typeof CAMERA_LENSES)[number]["id"]>("manga-18mm-foreshorten");
   const [jointSolver, setJointSolver] = useState<(typeof JOINT_SOLVERS)[number]["id"]>("com-gravity-balance");
   const [captureMode, setCaptureMode] = useState<"canvas" | "download">("canvas");
@@ -159,19 +160,19 @@ export function StudioPoserPage(): ReactElement {
         document.body.appendChild(anchor);
         anchor.click();
         anchor.remove();
-        toast("포즈 PNG를 저장했어요 · 다운로드 폴더", { tone: "success", durationMs: 4_000 });
+        toast(pickLang("포즈 PNG를 저장했어요 · 다운로드 폴더", "Saved pose PNG · Downloads folder"), { tone: "success", durationMs: 4_000 });
         return true;
       }
       preparedHref.current = prepareCut(result);
       return true;
     },
-    [captureMode, prepareCut],
+    [captureMode, pickLang, prepareCut],
   );
 
   return (
     <div className="flex min-h-dvh w-full flex-col bg-canvas text-fg">
       {/* 독립 페이지라 문서 제목(h1)이 필요하다 — 패널 제목은 섹션용 h2라 별도로 둔다. */}
-      <h1 className="sr-only">포즈 스튜디오</h1>
+      <h1 className="sr-only">{pickLang("포즈 스튜디오", "Pose Studio")}</h1>
       <Studio3dModeSwitcher activeMode="poser-studio" />
       <div className="flex w-full flex-1 flex-col gap-1.5 px-2.5 py-2 sm:px-3">
         <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2">
@@ -197,7 +198,7 @@ export function StudioPoserPage(): ReactElement {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {captureMode === "canvas" && destination.selector}
-            {captureMode === "canvas" && legacy && <button type="button" className="min-h-10 rounded-md border border-line px-2 text-xs" onClick={() => {
+            {captureMode === "canvas" && legacy && <button type="button" className="min-h-11 rounded-md border border-line px-2.5 text-xs" onClick={() => {
               try {
                 const href = prepareCut(legacy);
                 window.sessionStorage.removeItem(LEGACY_POSER_CUT_KEY);
@@ -217,8 +218,8 @@ export function StudioPoserPage(): ReactElement {
                 onClick={() => setCaptureMode("canvas")}
                 className={
                   captureMode === "canvas"
-                    ? "inline-flex min-h-10 items-center gap-1.5 rounded-md bg-accent px-3 text-xs font-semibold text-on-accent transition-colors [word-break:keep-all]"
-                    : "inline-flex min-h-10 items-center gap-1.5 rounded-md px-3 text-xs font-medium text-fg-2 transition-colors hover:text-fg [word-break:keep-all]"
+                    ? "inline-flex min-h-11 items-center gap-1.5 rounded-md bg-accent px-3 text-xs font-semibold text-on-accent transition-colors [word-break:keep-all]"
+                    : "inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-xs font-medium text-fg-2 transition-colors hover:text-fg [word-break:keep-all]"
                 }
               >
                 <Layers size={14} aria-hidden />
@@ -231,8 +232,8 @@ export function StudioPoserPage(): ReactElement {
                 onClick={() => setCaptureMode("download")}
                 className={
                   captureMode === "download"
-                    ? "inline-flex min-h-10 items-center gap-1.5 rounded-md bg-accent px-3 text-xs font-semibold text-on-accent transition-colors [word-break:keep-all]"
-                    : "inline-flex min-h-10 items-center gap-1.5 rounded-md px-3 text-xs font-medium text-fg-2 transition-colors hover:text-fg [word-break:keep-all]"
+                    ? "inline-flex min-h-11 items-center gap-1.5 rounded-md bg-accent px-3 text-xs font-semibold text-on-accent transition-colors [word-break:keep-all]"
+                    : "inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-xs font-medium text-fg-2 transition-colors hover:text-fg [word-break:keep-all]"
                 }
               >
                 <Download size={14} aria-hidden />
@@ -303,7 +304,7 @@ export function StudioPoserPage(): ReactElement {
         <div className="relative flex min-h-0 flex-1 flex-col gap-2">
           <div ref={panelWrapRef} className="relative flex min-h-0 shrink-0 flex-col overflow-hidden">
             <StudioMannequinPoserPanel
-              key={panelNonce}
+              key={`panel-${panelNonce}`}
               open
               presentation="page"
               onClose={handleClose}
@@ -315,6 +316,7 @@ export function StudioPoserPage(): ReactElement {
               externalSolverRequest={solverRequest}
             />
             <StudioPoserBootNotice
+              key={`boot-${panelNonce}`}
               panelRef={panelWrapRef}
               onRetry={handleRetryBoot}
               onReturnToStudio={handleClose}
@@ -421,6 +423,17 @@ export function StudioPoserPage(): ReactElement {
             }}
           />
 
+          <MultiActorPhysicsCompositorPanel
+            isKo={isKo}
+            onApplyPrimaryProportion={(payload) => {
+              void applyBodyRef.current?.({
+                headCount: payload.headCount,
+                heightCm: payload.heightCm,
+                shoulderWidth: payload.shoulderWidth,
+              });
+            }}
+          />
+
           <details
             onToggle={(event) => setEmotionStagingOpen(event.currentTarget.open)}
             className="rounded-xl border border-line bg-card"
@@ -433,15 +446,28 @@ export function StudioPoserPage(): ReactElement {
                 <Suspense fallback={<p className="text-xs text-fg-3">{pickLang("표정·포즈 추천 도구를 준비하고 있어요.", "Preparing staging suggestions.")}</p>}>
                   <LazyEmotionStagingBridge
                     onApplyExpression={(expressionId) => {
-                      toast(pickLang(`표정 추천을 선택했어요: ${expressionId}`, `Selected expression: ${expressionId}`), {
-                        tone: "success",
-                        durationMs: 2_500,
-                      });
+                      toast(
+                        pickLang(
+                          `표정 참고(${expressionId}) — 표정 블렌드셰이프는 3D 캐릭터 작업실(/studio/character)에서 적용할 수 있어요.`,
+                          `Expression reference (${expressionId}) — apply facial blendshapes in 3D Character Studio (/studio/character).`,
+                        ),
+                        { tone: "info", durationMs: 3_500 },
+                      );
                     }}
-                    onApplyPose={(poseId) => {
+                    onApplyPose={async (poseId) => {
+                      const applied = await applyBodyRef.current?.({}, poseId);
+                      if (!applied) {
+                        toast(
+                          pickLang(
+                            "추천 포즈를 마네킹에 적용하지 못했어요. 포저 준비 상태를 확인해 주세요.",
+                            "Could not apply the suggested pose to the mannequin. Check poser readiness.",
+                          ),
+                          { tone: "error", durationMs: 3_000 },
+                        );
+                        return;
+                      }
                       setActivePosePresetId(poseId);
-                      void applyBodyRef.current?.({}, poseId as Parameters<StudioMannequinApplyBody>[1]);
-                      toast(pickLang(`추천 포즈를 선택했어요: ${poseId}`, `Selected suggested pose: ${poseId}`), {
+                      toast(pickLang(`추천 포즈를 적용했어요: ${poseId}`, `Applied suggested pose: ${poseId}`), {
                         tone: "success",
                         durationMs: 2_500,
                       });

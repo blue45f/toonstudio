@@ -143,4 +143,14 @@ describe("AuthCallbackPage server-issued session completion", () => {
     expect(completeOAuthLogin).not.toHaveBeenCalled();
     expect(navigate).not.toHaveBeenCalled();
   });
+
+  it("restores a sanitized pending return path after OAuth session completion", async () => {
+    window.sessionStorage.setItem("toonstudio:auth-return-next", "/studio/canvas");
+    apiRaw.mockResolvedValueOnce(sessionResponse(true));
+
+    render(<AuthCallbackPage />);
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/studio/canvas", { replace: true }));
+    expect(window.sessionStorage.getItem("toonstudio:auth-return-next")).toBeNull();
+  });
 });

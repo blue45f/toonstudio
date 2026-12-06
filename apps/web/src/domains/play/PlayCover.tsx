@@ -20,10 +20,10 @@ function hash(s: string): number {
 
 /** 해시로 고르는 미세 패턴 오버레이(빛 결/도트). opacity는 컨테이너에서 낮춘다. */
 const PATTERNS = [
-  { image: "repeating-linear-gradient(45deg, rgba(255,255,255,0.6) 0 1px, transparent 1px 13px)", size: "auto" },
-  { image: "radial-gradient(rgba(255,255,255,0.7) 1.1px, transparent 1.4px)", size: "14px 14px" },
-  { image: "repeating-linear-gradient(-30deg, rgba(255,255,255,0.5) 0 1px, transparent 1px 16px)", size: "auto" },
-  { image: "radial-gradient(rgba(255,255,255,0.6) 1.3px, transparent 1.5px)", size: "20px 20px" },
+  { image: "repeating-linear-gradient(45deg, color-mix(in oklch, var(--color-on-scrim) 60%, transparent) 0 1px, transparent 1px 13px)", size: "auto" },
+  { image: "radial-gradient(color-mix(in oklch, var(--color-on-scrim) 70%, transparent) 1.1px, transparent 1.4px)", size: "14px 14px" },
+  { image: "repeating-linear-gradient(-30deg, color-mix(in oklch, var(--color-on-scrim) 50%, transparent) 0 1px, transparent 1px 16px)", size: "auto" },
+  { image: "radial-gradient(color-mix(in oklch, var(--color-on-scrim) 60%, transparent) 1.3px, transparent 1.5px)", size: "20px 20px" },
 ] as const;
 
 /** 제목 길이 → 폰트 크기(px). big은 큰 무대(룰렛/퀴즈 힌트)용. */
@@ -100,7 +100,7 @@ export function PlayCover({
           left: glowX,
           width: "80%",
           height: "68%",
-          background: "radial-gradient(circle, rgba(255,255,255,0.24), transparent 68%)",
+          background: "radial-gradient(circle, color-mix(in oklch, var(--color-on-scrim) 24%, transparent), transparent 68%)",
         }}
       />
       {/* 미세 패턴 오버레이. */}
@@ -114,11 +114,10 @@ export function PlayCover({
       {!mystery && !showImg && (
         <div className="absolute inset-0 grid place-items-center p-3">
           <span
-            className="text-center font-bold [word-break:keep-all]"
+            className="text-center font-bold text-on-scrim [word-break:keep-all]"
             style={{
               fontSize: titleFont(title.length, big),
-              color: "rgba(255,255,255,0.95)",
-              textShadow: "0 3px 14px rgba(0,0,0,0.45)",
+              textShadow: "0 3px 14px color-mix(in oklch, var(--color-scrim) 45%, transparent)",
               lineHeight: 1.16,
               letterSpacing: "-0.5px",
             }}
@@ -147,7 +146,7 @@ export function PlayCover({
         <div
           aria-hidden
           className="absolute inset-0 grid place-items-center font-bold text-on-scrim/90"
-          style={{ fontSize: big ? 72 : 44, textShadow: "0 2px 12px rgba(0,0,0,0.6)" }}
+          style={{ fontSize: big ? 72 : 44, textShadow: "0 2px 12px color-mix(in oklch, var(--color-scrim) 60%, transparent)" }}
         >
           ?
         </div>

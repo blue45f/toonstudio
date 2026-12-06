@@ -28,10 +28,10 @@ export function parseProductTourVisualParam(
   return "all";
 }
 
-export function filterProductTourChapters(
-  chapters: readonly ProductTourChapter[],
+export function filterProductTourChapters<T extends ProductTourChapter>(
+  chapters: readonly T[],
   visualFilter: ProductTourVisualFilter,
-): readonly ProductTourChapter[] {
+): readonly T[] {
   if (visualFilter === "all") return chapters;
   return chapters.filter((chapter) => chapter.visual === visualFilter);
 }

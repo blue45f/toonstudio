@@ -51,11 +51,11 @@ export type StudioTimelapsePanelProps = {
   onRecordingEnd: () => void;
 };
 
-// StudioBackground3D.tsx와 동일한 로컬 스타일 상수(자체완결 모달 컨벤션).
+// StudioBackground3D.tsx와 동일한 로컬 스타일 상수(자체완결 모달 컨벤션 · 44×44px 터치 게이트).
 const CONTROL_BUTTON =
-  "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
+  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
 const ICON_BUTTON =
-  "inline-grid size-9 place-items-center rounded-lg border border-line bg-card text-fg-3 transition-colors hover:bg-accent-soft hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
+  "inline-grid size-11 place-items-center rounded-lg border border-line bg-card text-fg-3 transition-colors hover:bg-accent-soft hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
 
 function cx(...classes: Array<string | false | null | undefined>) {
   return classes.filter(Boolean).join(" ");
@@ -231,7 +231,8 @@ export function StudioTimelapsePanel({
           <button
             type="button"
             aria-label="닫기"
-            title="닫기"
+            title={exporting ? "타임랩스 녹화가 끝난 뒤 닫을 수 있어요." : "닫기"}
+            data-unavailable-reason={exporting ? "타임랩스 녹화가 끝난 뒤 닫을 수 있어요." : undefined}
             disabled={exporting}
             className={ICON_BUTTON}
             onClick={onClose}
@@ -248,6 +249,8 @@ export function StudioTimelapsePanel({
             type="button"
             aria-pressed={activeTab === "record"}
             disabled={exporting}
+            title={exporting ? "녹화가 끝난 뒤 탭을 전환할 수 있어요." : undefined}
+            data-unavailable-reason={exporting ? "녹화가 끝난 뒤 탭을 전환할 수 있어요." : undefined}
             onClick={() => setActiveTab("record")}
             className={cx(
               CONTROL_BUTTON,
@@ -263,6 +266,8 @@ export function StudioTimelapsePanel({
             type="button"
             aria-pressed={activeTab === "shortform"}
             disabled={exporting}
+            title={exporting ? "녹화가 끝난 뒤 탭을 전환할 수 있어요." : undefined}
+            data-unavailable-reason={exporting ? "녹화가 끝난 뒤 탭을 전환할 수 있어요." : undefined}
             onClick={() => setActiveTab("shortform")}
             className={cx(
               CONTROL_BUTTON,
@@ -310,7 +315,7 @@ export function StudioTimelapsePanel({
               value={resolutionId}
               onChange={(e) => setResolutionId(e.target.value)}
               disabled={exporting}
-              className="h-9 rounded-lg border border-line bg-canvas px-2 text-sm text-fg outline-none focus:border-accent/50 disabled:opacity-50"
+              className="h-11 rounded-lg border border-line bg-canvas px-2 text-sm text-fg outline-none focus:border-accent/50 disabled:opacity-50"
             >
               {TIMELAPSE_RESOLUTION_PRESETS.map((r) => (
                 <option key={r.id} value={r.id}>
@@ -326,7 +331,7 @@ export function StudioTimelapsePanel({
               value={durationId}
               onChange={(e) => setDurationId(e.target.value)}
               disabled={exporting}
-              className="h-9 rounded-lg border border-line bg-canvas px-2 text-sm text-fg outline-none focus:border-accent/50 disabled:opacity-50"
+              className="h-11 rounded-lg border border-line bg-canvas px-2 text-sm text-fg outline-none focus:border-accent/50 disabled:opacity-50"
             >
               {TIMELAPSE_DURATION_PRESETS.map((d) => (
                 <option key={d.id} value={d.id}>
@@ -411,6 +416,8 @@ export function StudioTimelapsePanel({
               type="button"
               onClick={() => handleRef.current?.cancel()}
               disabled={preparing}
+              title={preparing ? "초기 캡처 준비가 끝난 뒤 취소할 수 있어요." : "녹화 취소"}
+              data-unavailable-reason={preparing ? "초기 캡처 준비가 끝난 뒤 취소할 수 있어요." : undefined}
               className={cx(CONTROL_BUTTON, "border-line bg-card text-fg-2 hover:bg-raised")}
             >
               <Square size={13} /> 취소
@@ -420,6 +427,8 @@ export function StudioTimelapsePanel({
             type="button"
             onClick={onClose}
             disabled={exporting}
+            title={exporting ? "타임랩스 녹화가 끝난 뒤 닫을 수 있어요." : undefined}
+            data-unavailable-reason={exporting ? "타임랩스 녹화가 끝난 뒤 닫을 수 있어요." : undefined}
             className={cx(CONTROL_BUTTON, "border-line bg-card text-fg-2 hover:bg-raised")}
           >
             닫기
@@ -429,6 +438,7 @@ export function StudioTimelapsePanel({
             onClick={() => void share()}
             disabled={!canRecord}
             title={recordDisabledReason ?? "클립을 만들고 공유 창을 열어요"}
+            data-unavailable-reason={recordDisabledReason}
             className={cx(
               CONTROL_BUTTON,
               "border-accent/60 bg-accent-soft text-accent hover:bg-accent-soft/70"

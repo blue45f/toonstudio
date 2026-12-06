@@ -1,21 +1,13 @@
-import {
-  ArrowRight,
-  BookOpen,
-  ExternalLink,
-  FileCode2,
-  Search,
-  ShieldCheck,
-  Compass,
-  TestTube2,
-  Workflow,
-} from "lucide-react";
+import { ArrowRight, BookOpen, Check, Compass, Copy, Download, ExternalLink, FileCode2, Search, ShieldCheck, TestTube2, Workflow } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useLocation, useSearchParams } from "react-router-dom";
 
 import { externalLinkForName } from "./engineering-external-links";
 import {
   ENGINEERING_REFERENCE_PRODUCTS,
   ENGINEERING_REFERENCE_ROLE_META,
 } from "./engineering-field-notes-content";
+import { downloadEngineeringReferencesCsv } from "./engineering-references-csv";
 import type { EngineeringEvidenceKind } from "./engineering-story-content";
 import {
   ENGINEERING_REFERENCES,
@@ -24,15 +16,13 @@ import {
 } from "./engineering-story-deep-dive-content";
 import { EngineeringFreeAiTokenGuide } from "./EngineeringFreeAiTokenGuide";
 import { EngineeringSeminarResources } from "./EngineeringSeminarResources";
-import {
-  EngineeringKeySummary,
-  EngineeringMetaChip,
-} from "./EngineeringLongform";
+import { EngineeringKeySummary, EngineeringMetaChip } from "./EngineeringLongform";
 import {
   EngineeringPageFrame,
   EngineeringPageIntro,
   EngineeringStatusBadge,
 } from "./EngineeringStoryUi";
+import { useEngineeringLocale } from "./use-engineering-locale";
 
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import Link from "@/shared/navigation/router-link";
@@ -51,6 +41,11 @@ const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
 
 const RELATION_FILTERS = ["all", "used", "evaluated", "inspired", "alternative"] as const;
 type RelationFilter = (typeof RELATION_FILTERS)[number];
+
+function parseRelationFilter(raw: string | null): RelationFilter {
+  if (!raw) return "all";
+  return (RELATION_FILTERS as readonly string[]).includes(raw) ? (raw as RelationFilter) : "all";
+}
 
 const RELATION_STYLES: Record<EngineeringReferenceRelation, string> = {
   used: "border-good/40 bg-good/12 text-good",
@@ -72,9 +67,37 @@ function normalized(value: string): string {
 
 export function EngineeringReferencesPage() {
   useBilingualI18nRevision();
-  const [relation, setRelation] = useState<RelationFilter>("all");
-  const [query, setQuery] = useState("");
+  const locale = useEngineeringLocale();
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [relation, setRelation] = useState<RelationFilter>(() => parseRelationFilter(searchParams.get("relation")));
+  const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
+  const [copied, setCopied] = useState(false);
   const search = normalized(query);
+
+  const syncUrl = (nextQuery: string, nextRelation: RelationFilter) => {
+    const next = new URLSearchParams(searchParams);
+    if (nextQuery.trim()) next.set("q", nextQuery.trim());
+    else next.delete("q");
+    if (nextRelation !== "all") next.set("relation", nextRelation);
+    else next.delete("relation");
+    setSearchParams(next, { replace: true });
+  };
+
+  const updateQuery = (value: string) => {
+    setQuery(value);
+    syncUrl(value, relation);
+  };
+
+  const updateRelation = (nextRelation: RelationFilter) => {
+    setRelation(nextRelation);
+    syncUrl(query, nextRelation);
+  };
+
+  const copyFilterLink = async () => {
+    await navigator.clipboard?.writeText(`${window.location.origin}${location.pathname}${location.search}${location.hash}`);
+    setCopied(true);
+  };
 
   useDocumentTitle(bi("ToonStudio 기술 참고 자료 · 쓴 것, 검토한 것, 참고한 것", "ToonStudio technical references · Used, evaluated and inspired"));
 
@@ -121,6 +144,26 @@ export function EngineeringReferencesPage() {
             <p className="mt-2 text-xs leading-6 text-fg-2">
               {bi("기능 동등성은 실제 벤치마크, 파일 왕복과 사용자 흐름 검증이 있을 때만 따로 주장합니다.", "Feature parity is claimed separately only with benchmarks, file round trips and verified user journeys.")}
             </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button
+                type="button"
+                data-testid="references-copy-link"
+                onClick={() => void copyFilterLink()}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+                {copied ? bi("링크 복사됨", "Link copied") : bi("검색 링크 복사", "Copy filter link")}
+              </button>
+              <button
+                type="button"
+                data-testid="references-export-csv"
+                onClick={() => downloadEngineeringReferencesCsv(references, locale)}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <Download size={14} aria-hidden="true" />
+                {bi("참고자료 CSV", "References CSV")}
+              </button>
+            </div>
           </div>
         )}
       />
@@ -149,7 +192,7 @@ export function EngineeringReferencesPage() {
             <input
               type="search"
               value={query}
-              onChange={(event) => setQuery(event.currentTarget.value)}
+              onChange={(event) => updateQuery(event.currentTarget.value)}
               placeholder={bi("예: Worker, Blender, Phaser, Yjs", "e.g. Worker, Blender, Phaser, Yjs")}
               className="min-h-11 w-full rounded-2xl border border-line bg-card py-2.5 pl-10 pr-4 text-sm text-fg outline-none placeholder:text-fg-3 focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/40"
             />
@@ -162,7 +205,7 @@ export function EngineeringReferencesPage() {
                   key={item}
                   type="button"
                   aria-pressed={relation === item}
-                  onClick={() => setRelation(item)}
+                  onClick={() => updateRelation(item)}
                   className={cx(
                     "min-h-11 rounded-2xl border px-4 py-2 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
                     relation === item ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg-2 hover:border-accent/40 hover:text-accent",
@@ -213,7 +256,7 @@ export function EngineeringReferencesPage() {
                             href={url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-1 text-xs font-bold text-fg-2 transition-colors hover:border-accent/50 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-card px-3 py-1 text-xs font-bold text-fg-2 transition-colors hover:border-accent/50 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                           >
                             {name}
                             <ExternalLink size={11} aria-hidden="true" className="shrink-0 opacity-70" />
@@ -267,7 +310,7 @@ export function EngineeringReferencesPage() {
           >
             <button
               type="button"
-              onClick={() => { setQuery(""); setRelation("all"); }}
+              onClick={() => { setQuery(""); setRelation("all"); syncUrl("", "all"); }}
               className="min-h-11 rounded-xl border border-line px-4 text-sm font-semibold text-fg-2 hover:border-accent/50 hover:text-accent"
             >
               {bi("검색·필터 초기화", "Reset search & filters")}

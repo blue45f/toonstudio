@@ -69,7 +69,12 @@ describe("AdminSecurity inline feedback", () => {
     const banner = await screen.findByRole("alert");
     expect(banner.textContent).toContain("Invalid IP address");
     // The modal stays open so the operator can fix and retry.
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.getAttribute("aria-modal")).toBe("true");
     expect(screen.getByLabelText("admin.security.thIp")).toBeTruthy();
     expect(alertSpy).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

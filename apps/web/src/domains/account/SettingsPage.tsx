@@ -27,7 +27,6 @@ import { RevealOnScroll } from "@/shared/components/reveal-on-scroll";
 import { RegionalPreferences } from "@/shared/components/RegionalPreferences";
 import { useSiteExperienceMode } from "@/shared/components/site-experience/use-site-experience-mode";
 import { Container } from "@/shared/components/section";
-import { SectionArt } from "@/shared/components/section-art";
 import { SectionNav, type SectionNavItem } from "@/shared/components/section-nav";
 import { Switch } from "@/shared/components/ui/switch";
 import { useI18n, useT } from "@/shared/lib/i18n";
@@ -119,12 +118,21 @@ export function SettingsPage() {
     [openAnchor],
   );
 
-  const copyCurrentSectionLink = useCallback(() => {
+  const copyCurrentSectionLink = useCallback(async () => {
     const shareUrl = `${window.location.origin}${location.pathname}${location.search}${location.hash}`;
-    void navigator.clipboard?.writeText?.(shareUrl);
-    setLinkCopied(true);
-    window.clearTimeout(linkCopiedTimer.current);
-    linkCopiedTimer.current = window.setTimeout(() => setLinkCopied(false), 2200);
+    const writeText = navigator.clipboard?.writeText;
+    if (typeof writeText !== "function") {
+      setLinkCopied(false);
+      return;
+    }
+    try {
+      await writeText.call(navigator.clipboard, shareUrl);
+      setLinkCopied(true);
+      window.clearTimeout(linkCopiedTimer.current);
+      linkCopiedTimer.current = window.setTimeout(() => setLinkCopied(false), 2200);
+    } catch {
+      setLinkCopied(false);
+    }
   }, [location.hash, location.pathname, location.search]);
 
   const previousOverview = useRef(overview);
@@ -273,13 +281,6 @@ export function SettingsPage() {
         title={t("settings.title")}
         titleId="settings-page-title"
         description={overview ? bi("바꾸려는 항목을 고르세요.", "Choose what you want to change.") : t("settings.subtitle")}
-        aside={
-          <SectionArt
-            image="studio-lobby"
-            className="aspect-[16/10] w-full rounded-2xl border border-line object-cover"
-          />
-        }
-        asideClassName="hidden lg:block"
       />
 
       {overview ? <SettingsOverview items={tabs} /> : null}
@@ -515,14 +516,17 @@ export function SettingsPage() {
           <Row
             icon={ShieldCheck}
             title={t("settings.age.title")}
-            desc="청소년보호법 제16조에 따라 공인 본인확인(PASS·아이핀 등) 연동 전에는 19세 이상 이용가 작품의 표지와 상세 정보를 노출하지 않습니다."
+            desc={bi(
+              "청소년보호법 제16조에 따라 공인 본인확인(PASS·아이핀 등) 연동 전에는 19세 이상 이용가 작품의 표지와 상세 정보를 노출하지 않습니다.",
+              "Under Article 16 of the Youth Protection Act, covers and details of 19+ titles remain hidden until verified identity authentication is linked.",
+            )}
           >
             <button
               type="button"
               onClick={openAgeGate}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-raised px-3 py-1.5 text-sm font-medium text-fg-2 transition-colors hover:bg-panel hover:text-fg"
             >
-              19세 이상 차단 안내
+              {bi("19세 이상 차단 안내", "19+ restriction guide")}
             </button>
           </Row>
         </section>

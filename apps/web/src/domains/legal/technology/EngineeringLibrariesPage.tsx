@@ -1,20 +1,27 @@
+import { Check, Copy, Download } from "lucide-react";
+import { useState } from "react";
+import { useLocation, useSearchParams } from "react-router-dom";
+
 import { ArchitectureSectionStrip, type ArchitectureNavItem } from "./EngineeringArchitectureNav";
 import { EngineeringLibrariesOverview } from "./EngineeringLibrariesOverview";
 import { EngineeringLibraryArea } from "./EngineeringLibraryArea";
 import { EngineeringPageFrame, EngineeringPageIntro, EngineeringStatusBadge } from "./EngineeringStoryUi";
+import { downloadEngineeringLibrariesCsv } from "./engineering-libraries-csv";
 import { LIBRARY_GUIDE_AREAS } from "./engineering-library-guide-content";
-import { LIBRARY_AREA_GROUPS, type LibraryAreaGroup } from "./engineering-library-guide-groups";
+import { LIBRARY_AREA_GROUPS, type LibraryAreaGroup, type LibraryAreaGroupId } from "./engineering-library-guide-groups";
 import type { LibraryGuideArea } from "./engineering-library-guide-types";
 import type { LocalizedText } from "./engineering-story-content";
+import { useEngineeringLocale } from "./use-engineering-locale";
 import { useOpenGuideDetailsForPrint } from "./use-open-guide-details-for-print";
 import { useOpenLibraryCardForHash } from "./use-open-library-card-for-hash";
 
-import { useDocumentTitle } from "@/shared/seo/use-document-title";
+import { cx } from "@/shared/lib/cx";
 import {
   formatI18nTemplate,
   translateBilingualValueForActiveLocale,
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
+import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("EngineeringLibrariesPage", ko, en);
@@ -28,7 +35,11 @@ interface GroupedAreas {
   readonly areas: readonly LibraryGuideArea[];
 }
 
-/** 영역을 세 묶음으로 나눈다(묶음 안의 순서는 `areaIds` 순서). 아직 데이터가 없는 영역은 건너뛴다. */
+function parseGroupFilter(raw: string | null): "all" | LibraryAreaGroupId {
+  if (!raw || raw === "all") return "all";
+  return LIBRARY_AREA_GROUPS.some((g) => g.id === raw) ? (raw as LibraryAreaGroupId) : "all";
+}
+
 function groupAreas(areas: readonly LibraryGuideArea[]): readonly GroupedAreas[] {
   return LIBRARY_AREA_GROUPS.map((group) => ({
     group,
@@ -36,7 +47,6 @@ function groupAreas(areas: readonly LibraryGuideArea[]): readonly GroupedAreas[]
   })).filter((entry) => entry.areas.length > 0);
 }
 
-/** 영역 바로가기: 번호 · 쉬운 제목 · 답하는 질문 · 상태. 키보드·터치로 어느 영역에든 한 번에 간다. */
 function AreaMap({ groups }: { readonly groups: readonly GroupedAreas[] }) {
   useBilingualI18nRevision();
   return (
@@ -85,19 +95,35 @@ function AreaMap({ groups }: { readonly groups: readonly GroupedAreas[] }) {
   );
 }
 
-/**
- * 라이브러리 해설(`/about/technology/libraries`).
- * 한 장 요약(스택 도식 + 고르는 원칙) → 영역 바로가기 → 영역 본문 순서이고, 영역마다
- * 도식 → 한 줄 요약·쉬운 비유 → 왜 이런 설계인가 → 라이브러리 카드(왜 골랐나·대안·대가·쓰는 곳) → 도감·챕터·용어 링크로 내려간다.
- */
 export function EngineeringLibrariesPage() {
   useBilingualI18nRevision();
+  const locale = useEngineeringLocale();
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [selectedGroup, setSelectedGroup] = useState<"all" | LibraryAreaGroupId>(() => parseGroupFilter(searchParams.get("group")));
+  const [copied, setCopied] = useState(false);
+
   useDocumentTitle(bi("주요 라이브러리와 선택 이유 · ToonStudio", "Main libraries and why we chose them · ToonStudio"));
   useOpenGuideDetailsForPrint(BODY_ID);
   useOpenLibraryCardForHash(BODY_ID);
 
-  const groups = groupAreas(LIBRARY_GUIDE_AREAS);
-  const navItems: readonly ArchitectureNavItem[] = groups.flatMap(({ group, areas }) =>
+  const updateGroup = (nextGroup: "all" | LibraryAreaGroupId) => {
+    setSelectedGroup(nextGroup);
+    const next = new URLSearchParams(searchParams);
+    if (nextGroup === "all") next.delete("group");
+    else next.set("group", nextGroup);
+    setSearchParams(next, { replace: true });
+  };
+
+  const copyFilterLink = async () => {
+    await navigator.clipboard?.writeText(`${window.location.origin}${location.pathname}${location.search}${location.hash}`);
+    setCopied(true);
+  };
+
+  const allGroups = groupAreas(LIBRARY_GUIDE_AREAS);
+  const visibleGroups = selectedGroup === "all" ? allGroups : allGroups.filter((item) => item.group.id === selectedGroup);
+  const visibleAreas = visibleGroups.flatMap((entry) => entry.areas);
+  const navItems: readonly ArchitectureNavItem[] = visibleGroups.flatMap(({ group, areas }) =>
     areas.map((area) => ({ id: area.id, number: area.number, title: text(area.title), groupId: group.id })),
   );
   const libraryCount = LIBRARY_GUIDE_AREAS.reduce((count, area) => count + area.libraries.length, 0);
@@ -112,6 +138,28 @@ export function EngineeringLibrariesPage() {
           "브러시 엔진, VRM 캐릭터, 3D, 협업, 저장, AI까지 여덟 영역의 주요 라이브러리를 소개합니다. 먼저 구조를 왜 이렇게 나눴는지, 그다음 왜 이 라이브러리를 골랐는지를 풀었고, 문서에서 근거를 찾지 못한 이유는 쓰지 않았습니다.",
           "The main libraries in eight areas, from brush engines and VRM characters to 3D, collaboration, storage and AI. Each area first explains why the structure was split this way, then why each library was chosen, and reasons we could not find in the documents are not written.",
         )}
+        aside={
+          <div className="flex flex-wrap gap-2 lg:justify-end">
+            <button
+              type="button"
+              data-testid="libraries-copy-link"
+              onClick={() => void copyFilterLink()}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              {copied ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
+              {copied ? bi("링크 복사됨", "Link copied") : bi("영역 링크 복사", "Copy group link")}
+            </button>
+            <button
+              type="button"
+              data-testid="libraries-export-csv"
+              onClick={() => downloadEngineeringLibrariesCsv(visibleAreas, locale)}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <Download size={15} aria-hidden="true" />
+              {bi("라이브러리 CSV", "Libraries CSV")}
+            </button>
+          </div>
+        }
       />
 
       <EngineeringLibrariesOverview
@@ -120,12 +168,40 @@ export function EngineeringLibrariesPage() {
         diagramCount={LIBRARY_GUIDE_AREAS.length}
       />
 
-      <AreaMap groups={groups} />
+      <div className="mt-6 flex flex-wrap gap-2 print:hidden" role="group" aria-label={bi("영역 묶음 필터", "Area group filter")}>
+        <button
+          type="button"
+          aria-pressed={selectedGroup === "all"}
+          onClick={() => updateGroup("all")}
+          className={cx(
+            "min-h-11 rounded-full border px-4 py-2 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+            selectedGroup === "all" ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg-2 hover:border-accent/40 hover:text-fg",
+          )}
+        >
+          {bi("전체 영역", "All groups")}
+        </button>
+        {LIBRARY_AREA_GROUPS.map((group) => (
+          <button
+            key={group.id}
+            type="button"
+            aria-pressed={selectedGroup === group.id}
+            onClick={() => updateGroup(selectedGroup === group.id ? "all" : group.id)}
+            className={cx(
+              "min-h-11 rounded-full border px-4 py-2 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+              selectedGroup === group.id ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg-2 hover:border-accent/40 hover:text-fg",
+            )}
+          >
+            {text(group.label)}
+          </button>
+        ))}
+      </div>
+
+      <AreaMap groups={visibleGroups} />
 
       <div id={BODY_ID} className="mt-10 grid gap-8">
         <ArchitectureSectionStrip items={navItems} bodyId={BODY_ID} />
         <div className="grid gap-14">
-          {groups.map(({ group, areas }) => (
+          {visibleGroups.map(({ group, areas }) => (
             <div key={group.id} className="grid gap-8">
               <header id={`libraries-group-${group.id}`} className="scroll-mt-36">
                 <h2 className="text-2xl font-bold tracking-tight text-fg">

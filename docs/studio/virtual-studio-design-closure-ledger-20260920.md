@@ -88,7 +88,7 @@
 
 주요 직접 source:
 
-- [Writer Room review](../../apps/web/src/domains/creator/StudioWriterRoomReviewSurfaces.tsx), [3D storyboard](../../apps/web/src/domains/creator/bg3d/StudioBg3dSpatialStoryboardPanel.tsx), [에셋 비교 UI](../../apps/web/src/domains/creator/StudioAssetDecisionPanel.tsx), [권리 audit](../../apps/web/src/domains/creator/StudioAssetRightsAuditDialog.tsx).
+- [Writer Room review](../../apps/web/src/domains/creator/StudioWriterRoomReviewSurfaces.tsx), [3D storyboard](../../apps/web/src/domains/creator/bg3d/StudioBg3dSpatialStoryboardPanel.tsx), [통합 에셋 워크스페이스](../../apps/web/src/domains/creator/StudioUnifiedAssetWorkspace.tsx)(구 `StudioAssetDecisionPanel` 대체), [권리 audit](../../apps/web/src/domains/creator/StudioAssetRightsAuditDialog.tsx).
 - [AI 실행 preflight](../../apps/web/src/domains/creator/ai/studio-ai-execution-preflight.ts), [직접 workspace 목적지](../../apps/web/src/domains/creator/virtual-space/studio-virtual-space-model.ts), 목록(`../../apps/web/src/domains/creator/virtual-space/StudioVirtualSpaceDirectory.tsx`), [project 진단](../../apps/web/src/domains/creator/studio-project-diagnostics.ts).
 
 ## 세 핵심 흐름에서 다음으로 닫을 다섯 구현 단위

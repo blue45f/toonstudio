@@ -43,7 +43,7 @@ describe("MarketplaceAssetQualityMatrix", () => {
     expect(state).toContain("brush-crossing");
     expect(screen.getByText("필수 계획").parentElement?.textContent).toContain("100%");
     expect(screen.getByTestId("market-asset-preflight-readiness").textContent).toContain(
-      "ACON3D·BOOTH 출고 기준 충족",
+      "필수 출고 기준 충족",
     );
   });
 

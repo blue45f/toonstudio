@@ -1,13 +1,37 @@
 .spatial-reader {
-  --sr-bg: #111b25; --sr-panel: #1b2936; --sr-ink: #f0f5f7;
-  --sr-muted: #b1c1cc; --sr-line: #3e5262; --sr-accent: #9deed8;
+  --sr-bg: var(--color-canvas, oklch(0.18 0.015 245));
+  --sr-panel: var(--color-panel, oklch(0.24 0.018 245));
+  --sr-ink: var(--color-fg, oklch(0.96 0.006 245));
+  --sr-muted: var(--color-fg-2, oklch(0.76 0.014 245));
+  --sr-line: var(--color-line, oklch(0.4 0.018 245));
+  --sr-accent: var(--color-accent, oklch(0.68 0.14 205));
+  --sr-on-accent: var(--color-on-accent, oklch(0.14 0.015 245));
   color: var(--sr-ink); background: var(--sr-bg); border: 1px solid var(--sr-line);
   border-radius: 20px; width: min(1320px, calc(100vw - 24px)); max-height: 92dvh;
-  padding: 0; margin: auto; box-shadow: 0 30px 120px #0009; overflow: auto; color-scheme: dark;
+  padding: 0; margin: auto; box-shadow: 0 24px 72px color-mix(in oklch, var(--color-fg) 22%, transparent);
+  overflow: auto; color-scheme: inherit; word-break: keep-all;
 }
-.spatial-reader::backdrop { background: #050b14cf; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-.spatial-reader[data-theme=paper] { --sr-bg: #f5f2ea; --sr-panel: #e9e4d8; --sr-ink: #162831; --sr-muted: #475a64; --sr-line: #b4b5aa; --sr-accent: #14564b; color-scheme: light; }
-.spatial-reader[data-theme=sepia] { --sr-bg: #2c241e; --sr-panel: #3e332b; --sr-ink: #fff2dc; --sr-muted: #d0bda3; --sr-line: #74604a; --sr-accent: #f2c58a; }
+.spatial-reader::backdrop { background: color-mix(in oklch, var(--color-scrim, oklch(0.1 0.01 250)) 74%, transparent); }
+.spatial-reader[data-theme=night] {
+  --sr-bg: oklch(0.18 0.02 240); --sr-panel: oklch(0.24 0.022 240); --sr-ink: oklch(0.96 0.008 240);
+  --sr-muted: oklch(0.78 0.018 235); --sr-line: oklch(0.42 0.024 235); --sr-accent: oklch(0.84 0.11 178);
+  --sr-on-accent: oklch(0.16 0.02 240); color-scheme: dark;
+}
+.spatial-reader[data-theme=paper] {
+  --sr-bg: oklch(0.96 0.01 86); --sr-panel: oklch(0.92 0.012 86); --sr-ink: oklch(0.22 0.022 230);
+  --sr-muted: oklch(0.42 0.022 230); --sr-line: oklch(0.74 0.016 86); --sr-accent: oklch(0.42 0.095 178);
+  --sr-on-accent: oklch(0.98 0.006 86); color-scheme: light;
+}
+.spatial-reader[data-theme=sepia] {
+  --sr-bg: oklch(0.25 0.024 58); --sr-panel: oklch(0.31 0.028 58); --sr-ink: oklch(0.95 0.024 78);
+  --sr-muted: oklch(0.8 0.028 72); --sr-line: oklch(0.5 0.036 62); --sr-accent: oklch(0.84 0.095 75);
+  --sr-on-accent: oklch(0.2 0.024 58); color-scheme: dark;
+}
+:root[data-design-theme="contrast"] .spatial-reader {
+  --sr-bg: var(--color-canvas); --sr-panel: var(--color-panel); --sr-ink: var(--color-fg);
+  --sr-muted: var(--color-fg); --sr-line: var(--color-line-strong); --sr-accent: var(--color-accent);
+  --sr-on-accent: var(--color-on-accent); color-scheme: inherit;
+}
 .spatial-reader * { box-sizing: border-box; }
 .spatial-reader button, .spatial-reader select, .spatial-reader input { font: inherit; }
 .spatial-reader button { min-height: 44px; border: 1px solid var(--sr-line); border-radius: 9px; padding: 8px 12px; background: var(--sr-panel); color: var(--sr-ink); cursor: pointer; font-size: 13px; font-weight: 650; }
@@ -15,14 +39,14 @@
 .spatial-reader button:disabled { opacity: .42; cursor: not-allowed; }
 .spatial-reader :focus-visible { outline: 3px solid var(--sr-accent); outline-offset: 3px; }
 .spatial-reader-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 22px 26px 12px; }
-.spatial-reader-eyebrow { font-size: 0.75rem; letter-spacing: .18em; font-weight: 750; color: var(--sr-accent); margin: 0 0 6px; }
+.spatial-reader-eyebrow { font-size: 0.75rem; letter-spacing: .08em; font-weight: 750; color: var(--sr-accent); margin: 0 0 6px; }
 .spatial-reader h2 { font-size: clamp(20px, 2.5vw, 30px); line-height: 1.2; margin: 0; overflow-wrap: anywhere; }
 .spatial-reader h3 { font-size: 16px; margin: 0 0 16px; }
 .spatial-reader-intro { font-size: 13px; line-height: 1.7; color: var(--sr-muted); margin: 0; padding: 0 26px 20px; }
 .spatial-reader-layout { display: grid; grid-template-columns: minmax(0, 1fr) 290px; border-top: 1px solid var(--sr-line); }
 .spatial-reader-main { min-width: 0; padding: 20px; }
 .spatial-reader-preview { display: flex; align-items: flex-start; justify-content: center; min-height: 380px; max-height: 60dvh; overflow: auto; padding: 20px; border-radius: 12px; background: var(--sr-panel); border: 1px solid var(--sr-line); }
-.spatial-reader-crop { overflow: hidden; flex-shrink: 0; max-width: 100%; background: white; box-shadow: 0 12px 48px #0005; }
+.spatial-reader-crop { overflow: hidden; flex-shrink: 0; max-width: 100%; background: var(--color-paper-white, oklch(0.99 0.002 85)); box-shadow: 0 12px 36px color-mix(in oklch, var(--color-fg) 18%, transparent); }
 .spatial-reader-crop img { width: 100%; height: auto; max-width: none; max-height: none; display: block; }
 .spatial-reader-empty { text-align: center; align-self: center; padding: 40px 20px; color: var(--sr-muted); font-size: 14px; line-height: 1.8; }
 .spatial-reader-empty > span { display: block; font-size: 54px; color: var(--sr-accent); margin-bottom: 12px; }
@@ -31,9 +55,9 @@
 .spatial-reader-navigation { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
 .spatial-reader-navigation > span { font-size: 12px; text-align: center; font-variant-numeric: tabular-nums; }
 .spatial-reader-mode-buttons { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-.spatial-reader button.spatial-reader-primary { background: var(--sr-accent); border-color: var(--sr-accent); color: var(--sr-bg); }
+.spatial-reader button.spatial-reader-primary { background: var(--sr-accent); border-color: var(--sr-accent); color: var(--sr-on-accent); }
 .spatial-reader-message { font-size: 12px; color: var(--sr-muted); line-height: 1.7; margin: 12px 0 0; }
-.spatial-reader-error { font-size: 13px; line-height: 1.6; padding: 12px; border: 1px solid #cf7365; border-radius: 8px; background: #9a2c1e20; color: var(--sr-ink); overflow-wrap: anywhere; }
+.spatial-reader-error { font-size: 13px; line-height: 1.6; padding: 12px; border: 1px solid var(--color-bad, oklch(0.62 0.18 25)); border-radius: 8px; background: color-mix(in oklch, var(--color-bad, oklch(0.62 0.18 25)) 14%, var(--sr-panel)); color: var(--sr-ink); overflow-wrap: anywhere; }
 .spatial-reader-settings { padding: 22px 20px; background: var(--sr-panel); border-left: 1px solid var(--sr-line); display: flex; flex-direction: column; gap: 15px; font-size: 12px; }
 .spatial-reader-settings > h3 { margin: 0 0 2px; }
 .spatial-reader fieldset { padding: 0; border: 0; min-width: 0; margin: 0; }
@@ -57,13 +81,13 @@
 .spatial-reader details p { margin: 8px 0; }
 .spatial-reader-page-jump { font-size: 12px; padding-top: 14px; margin-top: 8px; border-top: 1px solid var(--sr-line); }
 /* Empty overlay space remains transparent to native AR selection. */
-.spatial-reader-overlay[data-xr-presenting=true] { background: transparent; pointer-events: none; color: #fff; }
-.spatial-reader-overlay[data-xr-presenting=true] .spatial-reader-toolbar { pointer-events: auto; position: absolute; left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); padding: 12px; border-radius: 14px; background: #101923e8; max-height: 45vh; overflow: auto; }
-.spatial-reader-overlay[data-xr-presenting=true] button { min-height: 44px; background: #203342; color: #fff; border: 1px solid #6c8597; border-radius: 9px; padding: 8px 12px; }
-.spatial-reader-overlay[data-xr-presenting=true] .spatial-reader-message { color: #dae7ed; }
+.spatial-reader-overlay[data-xr-presenting=true] { background: transparent; pointer-events: none; color: var(--color-on-scrim, oklch(0.98 0.004 240)); }
+.spatial-reader-overlay[data-xr-presenting=true] .spatial-reader-toolbar { pointer-events: auto; position: absolute; left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); padding: 12px; border-radius: 14px; background: color-mix(in oklch, var(--color-scrim, oklch(0.14 0.02 240)) 92%, transparent); max-height: 45vh; overflow: auto; }
+.spatial-reader-overlay[data-xr-presenting=true] button { min-height: 44px; background: color-mix(in oklch, var(--color-scrim, oklch(0.18 0.02 240)) 80%, oklch(0.32 0.03 240)); color: var(--color-on-scrim, oklch(0.98 0.004 240)); border: 1px solid color-mix(in oklch, var(--color-on-scrim, oklch(0.98 0.004 240)) 35%, transparent); border-radius: 9px; padding: 8px 12px; }
+.spatial-reader-overlay[data-xr-presenting=true] .spatial-reader-message { color: color-mix(in oklch, var(--color-on-scrim, oklch(0.98 0.004 240)) 86%, transparent); }
 .spatial-reader-overlay[data-xr-presenting=true] .spatial-reader-navigation, .spatial-reader-overlay[data-xr-presenting=true] .spatial-reader-mode-buttons { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
 .spatial-reader-overlay[data-xr-presenting=true] .spatial-reader-mode-buttons { margin-top: 10px; }
-.spatial-reader-overlay[data-xr-presenting=true] .spatial-reader-error { color: #fff; }
+.spatial-reader-overlay[data-xr-presenting=true] .spatial-reader-error { color: var(--color-on-scrim, oklch(0.98 0.004 240)); }
 @media (max-width: 760px) {
   .spatial-reader { width: calc(100vw - 12px); max-height: 96dvh; border-radius: 14px; }
   .spatial-reader-header { padding: 18px 16px 10px; gap: 10px; }
@@ -79,4 +103,12 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .spatial-reader * { scroll-behavior: auto !important; animation: none !important; transition: none !important; }
+}
+@media (forced-colors: active) {
+  .spatial-reader, .spatial-reader[data-theme] {
+    --sr-bg: Canvas; --sr-panel: Canvas; --sr-ink: CanvasText; --sr-muted: CanvasText;
+    --sr-line: CanvasText; --sr-accent: Highlight; --sr-on-accent: HighlightText;
+    background: Canvas; color: CanvasText; border-color: CanvasText;
+  }
+  .spatial-reader button.spatial-reader-primary { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; }
 }

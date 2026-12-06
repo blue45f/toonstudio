@@ -1,20 +1,14 @@
 {
   "schema": "toonstudio.orphan-surfaces-baseline/1",
   "note": "기존 UI 고아 서피스 기준선(래칫). 신규 고아 UI 파일은 절대 추가하지 않고 연결·정리 후 --write-baseline으로 줄입니다.",
-  "totalOrphans": 6,
+  "totalOrphans": 0,
   "byKind": {
-    "Panel": 2,
-    "Page": 3,
-    "Workspace": 1,
+    "Panel": 0,
+    "Page": 0,
+    "Workspace": 0,
     "Hub": 0,
     "Deck": 0,
     "Dialog": 0
   },
-  "entries": [
-    "apps/web/src/domains/creator/studio-shell/StudioDeferredSaveProjectCreatePage.tsx",
-    "apps/web/src/domains/creator/StudioInsertHubWorkspace.tsx",
-    "apps/web/src/domains/creator/StudioShadingAssistPanel.tsx",
-    "apps/web/src/domains/creator/virtual-space/three/ui/VirtualThreeThemePanel.tsx",
-    "apps/web/src/domains/marketing/CreatorHomePage.tsx"
-  ]
+  "entries": []
 }

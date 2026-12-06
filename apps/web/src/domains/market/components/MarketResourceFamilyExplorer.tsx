@@ -42,8 +42,8 @@ function FamilyCard({
             alt=""
             loading="lazy"
             width={640}
-            height={360}
-            className="h-32 w-full object-cover sm:h-36"
+            height={400}
+            className="aspect-[16/10] w-full object-cover"
             style={{ objectPosition: study.position }}
           />
           <figcaption className="absolute inset-x-0 bottom-0 bg-panel/90 px-3 py-1.5 text-xs text-fg-2">

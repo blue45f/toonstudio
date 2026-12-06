@@ -81,6 +81,8 @@ export function StudioProjectLibraryEmptyVisual({ locale }: { readonly locale: s
           <img
             src="/brand/theme-scenes/aurora-studio.svg"
             alt={copy.visualAlt}
+            width={800}
+            height={500}
             loading="lazy"
             decoding="async"
             onError={() => setVisualFailed(true)}

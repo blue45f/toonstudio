@@ -22,6 +22,7 @@ describe("맥락 메뉴의 수평 1클릭 리본과 현재 위치 표시", () =>
     const nav = screen.getByRole("navigation", { name: "작품 탐색 · 큐레이션" });
     const primaryList = nav.querySelector(".site-contextual-subnav__list--primary");
     expect(primaryList).not.toBeNull();
+    expect(Array.from(primaryList?.children ?? []).every((el) => el.tagName === "LI")).toBe(true);
     expect(primaryList?.querySelector('a[href="/calendar"]')).not.toBeNull();
     expect(nav.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
     expect(nav.querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/recommend");
@@ -65,12 +66,51 @@ describe("맥락 메뉴의 수평 1클릭 리본과 현재 위치 표시", () =>
     expect(current[0]?.getAttribute("href")).toBe(href);
   });
 
-  it("모바일 폭에서 가로 스크롤 링크 트랙과 더보기 트리거를 분리된 행으로 배치해 겹침을 원천 차단한다", () => {
+  it("모바일 폭에서 가로 스크롤 링크 트랙과 더보기 트리거를 분리된 행으로 배치해 겹침을 원천 차단하고 허브 위치 라벨을 유지한다", () => {
     const css = readFileSync(resolve(__dirname, "./site-contextual-subnav.css"), "utf8");
     expect(css).toContain("min-width: 0;");
     expect(css).toContain("flex-shrink: 0;");
     expect(css).toContain("white-space: nowrap;");
+    expect(css).toContain('.site-contextual-subnav__link[aria-current="page"]::before');
+    expect(css).not.toMatch(/@media \(max-width: 639px\)[\s\S]*\.site-contextual-subnav__hub-chip\s*\{\s*display:\s*none/u);
     expect(css).toMatch(/@media \(max-width: 767px\)[\s\S]*\.site-contextual-subnav__ribbon\s*\{[\s\S]*flex-direction:\s*column/u);
     expect(css).toMatch(/@media \(max-width: 767px\)[\s\S]*\.site-contextual-subnav__more\s*\{[\s\S]*width:\s*100%/u);
+  });
+
+  it("서브내비·스튜디오 라우트·홍보 스튜디오 CSS는 웹킷 블러 페어링·한국어 타이포·단일행 셀렉트·오버스크롤·저모션 계약을 지킨다", () => {
+    const stripComments = (source: string) => source.replace(/\/\*[\s\S]*?\*\//gu, "");
+    const sheets = [
+      ["site-contextual-subnav.css", resolve(__dirname, "./site-contextual-subnav.css")],
+      ["studio-route.css", resolve(__dirname, "../styles/studio-route.css")],
+      ["promo-studio.css", resolve(__dirname, "../../domains/creator/promo/promo-studio.css")],
+    ] as const;
+
+    for (const [label, filePath] of sheets) {
+      const css = stripComments(readFileSync(filePath, "utf8"));
+      const standardBackdrop = (css.match(/(?<![-\w])backdrop-filter\s*:/gu) ?? []).length;
+      const webkitBackdrop = (css.match(/-webkit-backdrop-filter\s*:/gu) ?? []).length;
+      expect(webkitBackdrop, `${label} -webkit-backdrop-filter 1:1 pairing`).toBe(standardBackdrop);
+      expect(css.match(/transition(?:-property)?\s*:\s*[^;]*\ball\b/gu) ?? [], `${label} transition: all`).toEqual([]);
+      expect(css, `${label} prefers-reduced-motion`).toContain("@media (prefers-reduced-motion: reduce)");
+      expect(css, `${label} word-break: keep-all`).toContain("word-break: keep-all;");
+      expect(css, `${label} tabular-nums`).toContain("font-variant-numeric: tabular-nums;");
+      expect(css, `${label} overscroll-behavior`).toMatch(/overscroll-behavior(?:-x)?:\s*contain;/u);
+    }
+
+    const promoCss = stripComments(readFileSync(resolve(__dirname, "../../domains/creator/promo/promo-studio.css"), "utf8"));
+    expect(promoCss).toContain("text-wrap: balance;");
+    expect(promoCss).toMatch(/\.promo-studio select:not\(\[multiple\]\):not\(\[size\]\)\s*\{[^}]*appearance:\s*none;/u);
+    expect(promoCss).toMatch(/\.promo-studio select:not\(\[multiple\]\):not\(\[size\]\)\s*\{[^}]*-webkit-appearance:\s*none;/u);
+    expect(promoCss).toMatch(/\.promo-studio select:not\(\[multiple\]\):not\(\[size\]\)\s*\{[^}]*min-height:\s*44px;/u);
+    expect(promoCss).toMatch(/\.promo-studio select:not\(\[multiple\]\):not\(\[size\]\)\s*\{[^}]*white-space:\s*nowrap;/u);
+    expect(promoCss).toMatch(/\.promo-studio select:not\(\[multiple\]\):not\(\[size\]\)\s*\{[^}]*text-overflow:\s*ellipsis;/u);
+    expect(promoCss).toMatch(/\.promo-studio select:not\(\[multiple\]\):not\(\[size\]\)\s*\{[^}]*background-image:\s*url\(/u);
+    expect(promoCss).not.toMatch(/\.promo-studio\s+input:not\(\[type=range\]\),\s*\.promo-studio\s+textarea,\s*\.promo-studio\s+select\s*\{[^}]*\bbackground:/u);
+
+    const studioCss = stripComments(readFileSync(resolve(__dirname, "../styles/studio-route.css"), "utf8"));
+    expect(studioCss).toContain("text-wrap: balance;");
+    expect(studioCss).toMatch(/\[data-studio-inspector="true"\],\s*\[data-studio-layer-navigator="true"\]\s*\{[^}]*overscroll-behavior:\s*contain;/u);
+    expect(studioCss).toMatch(/\[data-studio-asset-sidebar="true"\]\s*\{[^}]*overscroll-behavior:\s*contain;/u);
+    expect(studioCss).toMatch(/\[data-studio-asset-detail-pane="true"\]\s*\{[^}]*overscroll-behavior:\s*contain;/u);
   });
 });

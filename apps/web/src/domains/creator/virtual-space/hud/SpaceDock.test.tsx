@@ -46,6 +46,15 @@ describe("SpaceDock", () => {
     for (const button of within(toolbar).getAllByRole("button")) expect(button.getAttribute("type")).toBe("button");
   });
 
+  it("개인 모드(personal) 도크는 비활성 팀 미디어·참가자 버튼을 숨기고 핵심 8개 도구만 노출한다", () => {
+    render(<Harness personal />);
+    const toolbar = screen.getByRole("toolbar", { name: "가상 스튜디오 도구" });
+    const names = within(toolbar).getAllByRole("button").map((button) => button.getAttribute("aria-label") ?? button.textContent);
+    expect(names).toEqual([
+      "내 상태: Alice · 대화 가능", "리액션", "대화", "지도", "꾸미기", "더보기", "작업 시작", "나가기",
+    ]);
+  });
+
   it("대화 연결 전 미디어 버튼은 포커스는 받되 비활성 사유를 읽어 준다", () => {
     const onOpen = vi.fn();
     render(<Harness media={{ available: false, onOpen }} />);

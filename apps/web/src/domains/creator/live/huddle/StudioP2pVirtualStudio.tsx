@@ -54,7 +54,7 @@ const P2P_ZONE_PROP: Record<StudioP2pSpaceZoneId, string> = {
 };
 
 const ZONE_META: Record<StudioP2pSpaceZoneId, { icon: LucideIcon; image: string; href: string; ko: string }> = {
-  lobby: { icon: Compass, image: "/brand/studio-scene.svg", href: "/studio/home", ko: "프로젝트의 현재 상황과 다음 작업을 확인해요." },
+  lobby: { icon: Compass, image: "/brand/studio-scene.svg", href: "/home", ko: "프로젝트의 현재 상황과 다음 작업을 확인해요." },
   writers: { icon: BookOpenText, image: "/assets/studio/cc0-20260906/assets/polyhaven-background-cayley-interior/background.webp", href: "/story-lab", ko: "시놉시스·대본·설정을 함께 다듬어요." },
   storyboard: { icon: MapPinned, image: "/assets/studio/backgrounds/webtoon_creator_room.png", href: "/studio/new", ko: "에피소드와 컷 흐름을 한눈에 검토해요." },
   lounge: { icon: MessageCircle, image: "/assets/studio/cc0-20260906/assets/polyhaven-background-wooden-lounge/background.webp", href: "/community", ko: "작업 사이 가볍게 대화하고 아이디어를 나눠요." },
@@ -207,7 +207,7 @@ export function StudioP2pVirtualStudio({
               )}
             >
               <span className="p2p-vs-zone-overlay" />
-              <img className="p2p-vs-zone-prop" src={P2P_ZONE_PROP[zone.id]} alt="" loading="lazy" decoding="async" aria-hidden="true" />
+              <img className="p2p-vs-zone-prop" src={P2P_ZONE_PROP[zone.id]} alt="" loading="lazy" decoding="async" aria-hidden="true" onError={(event) => { event.currentTarget.style.display = "none"; }} />
               <span className="p2p-vs-zone-name"><Icon size={12} /><strong>{zone.label}</strong></span>
             </button>
           );
@@ -230,7 +230,7 @@ export function StudioP2pVirtualStudio({
               controllerRef.current?.moveTo(peer.state.x + 2.5, peer.state.y + 2.5, true);
             }}
           >
-            <img src={avatarFor(peer.participant.sessionId)} alt="" />
+            <img src={avatarFor(peer.participant.sessionId)} alt="" loading="lazy" decoding="async" onError={(event) => { event.currentTarget.style.display = "none"; }} />
             <span>{peer.participant.displayName}</span>
           </button>
         ))}
@@ -240,7 +240,7 @@ export function StudioP2pVirtualStudio({
           style={{ left: `${snapshot.self.x}%`, top: `${snapshot.self.y}%` }}
           aria-label={translateCurrentStaticSourceText("domains.creator.live.huddle.StudioP2pVirtualStudio", "ko", "내 아바타")}
         >
-          <img src={avatarFor(self.sessionId)} alt="" />
+          <img src={avatarFor(self.sessionId)} alt="" loading="lazy" decoding="async" onError={(event) => { event.currentTarget.style.display = "none"; }} />
           <span>{translateCurrentStaticSourceText("domains.creator.live.huddle.StudioP2pVirtualStudio", "ko", "나")}</span>
         </div>
       </div>

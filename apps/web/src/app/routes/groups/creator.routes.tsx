@@ -18,7 +18,7 @@ import {
   StudioVirtualSpacePage, StudioProductionToolchainPage, StudioEngineCenterPage,
   StudioProductionJobsPage, StudioMcpCliGuidePage, StudioMultiDeviceGuidePage, StudioGenerativePage, StudioSpatialReaderPage,
   StudioTemplatesPage, StudioRouter, CreatorAnalyticsPage, StudioPoserPage,
-  PdfWorkbenchPage,
+  PdfWorkbenchPage, EasyComicStudioPage,
 } from "./creator-route-pages";
 import { creatorCreateRoutes, creatorShowcaseRoutes } from "./creator-showcase-routes";
 
@@ -99,17 +99,13 @@ export const creatorRoutes = defineAppRoutes([
   { id: "creator-studio-manual", path: studioRoutePath("manual"), element: <StudioManualPage /> },
   { id: "creator-studio-manual-article", path: studioRoutePath("manual-article"), element: <StudioManualPage /> },
 
-  // 창작자 애널리틱스 대시보드 (PUBLISH T3). /studio/* 와일드카드보다 먼저 둔다.
+  // /studio/* 와일드카드보다 먼저 두는 독립 진입점·직관 별칭.
   { id: "creator-studio-analytics", path: "/studio/analytics", element: <CreatorAnalyticsPage /> },
-
-  // /studio/poser 데드링크 해소: 실제 포저(데생 인형 + 매직 포저) 독립 진입점.
-  // /studio/* 와일드카드보다 먼저 둔다.
   { id: "creator-studio-poser", path: studioRoutePath("poser"), element: <StudioPoserPage /> },
-
-  // PDF 워크벤치: 발행·가져온 PDF의 페이지 재배열·병합·분할 후단 작업 화면.
-  // /studio/* 와일드카드보다 먼저 둔다.
   { id: "creator-studio-pdf-workbench", path: studioRoutePath("pdf-workbench"), element: <PdfWorkbenchPage /> },
-
+  { id: "creator-studio-office-alias", path: "/studio/office", element: <Navigate to={studioRoutePath("personal-space")} replace /> },
+  { id: "creator-studio-onboarding-alias", path: "/studio/onboarding", element: <Navigate to="/onboarding/character" replace /> },
+  { id: "creator-studio-easy-comic", path: studioRoutePath("easy-comic"), element: <EasyComicStudioPage /> },
   // /studio/canvas and all scoped editor/production routes continue through the established router.
   { id: "creator-studio", path: "/studio/*", element: <StudioRouter /> },
 ]);

@@ -189,4 +189,21 @@ describe("SpaceMinimap quick travel", () => {
     fireEvent.click(screen.getByRole("button", { name: "목적지 목록" }));
     expect(screen.getByRole("button", { name: /메인 홀.*걸어가기/u })).toBeTruthy();
   });
+
+  it("hideFullButton이 켜져 있으면 도크 지도 버튼과 중복되는 큰 지도 열기 버튼을 숨긴다", () => {
+    const hq = studioVirtualToonHqManifest(false);
+    render(
+      <SpaceMinimap
+        manifest={hq}
+        self={{ x: 336, y: 1470 }}
+        people={[]}
+        currentRoomId="hq-lobby"
+        expanded={false}
+        hideFullButton
+        onOpenFull={vi.fn()}
+        onMoveTo={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "큰 지도 열기 (M)" })).toBeNull();
+  });
 });

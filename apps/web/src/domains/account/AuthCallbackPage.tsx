@@ -16,6 +16,10 @@ import { useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 
+import { sanitizeAuthReturnPath } from "./auth-entry-audit";
+
+const AUTH_RETURN_NEXT_STORAGE_KEY = "toonstudio:auth-return-next";
+
 type Phase = "working" | "done" | "error";
 
 type OAuthResult = { user?: { id?: string } | null; error?: string } | null;
@@ -43,6 +47,17 @@ function parseHash(): Record<string, string> {
   return Object.fromEntries(new URLSearchParams(raw));
 }
 
+function consumeStoredReturnPath(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(AUTH_RETURN_NEXT_STORAGE_KEY);
+    window.sessionStorage.removeItem(AUTH_RETURN_NEXT_STORAGE_KEY);
+    return sanitizeAuthReturnPath(raw);
+  } catch {
+    return null;
+  }
+}
+
 function parseQuery(): Record<string, string> {
   const raw = typeof window !== "undefined" ? globalThis.location.search.replace(/^\?/, "") : "";
   return Object.fromEntries(new URLSearchParams(raw));
@@ -64,6 +79,7 @@ export function AuthCallbackPage() {
   const [slow, setSlow] = useState(false);
   const [checkedAtIso, setCheckedAtIso] = useState("");
   const ran = useRef(false); // 콜백 완료 요청은 한 번만 실행 — StrictMode 이중 실행 방지
+  const redirectTimerRef = useRef<ReturnType<typeof globalThis.setTimeout> | undefined>(undefined);
   const t = useT();
   const bt = useBilingual("domains.account.AuthCallbackPage");
 
@@ -75,6 +91,13 @@ export function AuthCallbackPage() {
   const resolvedDestination = hashParams.linked ? "/settings#account-security" : (safeNext ?? "/");
   const canRetry = phase === "error" && !hashParams.error && callbackMode !== "invalid";
 
+  useEffect(() => () => {
+    if (redirectTimerRef.current !== undefined) {
+      globalThis.clearTimeout(redirectTimerRef.current);
+      redirectTimerRef.current = undefined;
+    }
+  }, []);
+
   // 처리가 길어지면 멈춘 화면으로 남지 않게, 돌아갈 길을 상태 안에 함께 보여 준다.
   useEffect(() => {
     if (phase !== "working") return;
@@ -85,7 +108,7 @@ export function AuthCallbackPage() {
   const runCallback = useCallback(async () => {
     const params = parseHash();
     const qParams = parseQuery();
-    const nextPath = sanitizeOAuthReturnPath(qParams.next ?? params.next);
+    const nextPath = sanitizeOAuthReturnPath(qParams.next ?? params.next) ?? consumeStoredReturnPath();
     const defaultDestination = nextPath ?? "/";
 
     const finish = (
@@ -103,7 +126,10 @@ export function AuthCallbackPage() {
       setDemo(isDemo);
       setPhase("done");
       setMessageKey(isDemo ? "auth.callback.message.doneDemo" : "auth.callback.message.done");
-      globalThis.setTimeout(
+      if (redirectTimerRef.current !== undefined) {
+        globalThis.clearTimeout(redirectTimerRef.current);
+      }
+      redirectTimerRef.current = globalThis.setTimeout(
         () => navigate(destination, { replace: true }),
         isDemo ? 1400 : 700,
       );
@@ -204,9 +230,9 @@ export function AuthCallbackPage() {
           <p className="font-display text-base font-bold tracking-tight text-fg">ToonStudio</p>
         </div>
         <div className="mt-6 flex flex-col items-center gap-4">
-          {phase === "working" && <Loader2 className="size-8 animate-spin text-accent" />}
-          {phase === "done" && <CheckCircle2 className="size-8 text-good" />}
-          {phase === "error" && <AlertCircle className="size-8 text-bad" />}
+          {phase === "working" && <Loader2 className="size-8 animate-spin text-accent" aria-hidden="true" />}
+          {phase === "done" && <CheckCircle2 className="size-8 text-good" aria-hidden="true" />}
+          {phase === "error" && <AlertCircle className="size-8 text-bad" aria-hidden="true" />}
           <div role={phase === "error" ? "alert" : "status"}>
             <h1 className="text-sm font-medium text-fg">{t(messageKey)}</h1>
           </div>

@@ -7,7 +7,7 @@ import { Panel } from "./insights-components/panel";
 import { TagCloud } from "./insights-components/tag-cloud";
 
 import { ArrowRight, Check, Copy, Download } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { getInsightsData } from "@/shared/lib/server/insights";
 
@@ -80,12 +80,19 @@ function InsightsPageHeading() {
 
 export function InsightsPage() {
   const b = useBilingual("domains.catalog.InsightsPage");
-  const [copiedSummary, setCopiedSummary] = useState(false);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
   const [exportedCsv, setExportedCsv] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
   const { data, loading, error, reload } = useApiResource<InsightsData>(
     "/api/insights",
     catalogStatusText("catalog.status.insights.loadFailed", "인사이트 데이터를 불러오지 못했어요.")
   );
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   if (loading) {
     return (
@@ -110,8 +117,8 @@ export function InsightsPage() {
       <Container size="wide" className="py-6">
         <InsightsPageHeading />
         <section className="rounded-xl border border-dashed border-line bg-panel p-4" aria-live="polite">
-          <h2 className="font-bold text-fg">{b("아직 집계할 작품이 없어요", "No works to summarize yet")}</h2>
-          <p className="mt-1 text-sm text-fg-2">{b("작품이 수록되면 장르·평점·플랫폼 통계를 확인할 수 있어요.", "Genre, rating and platform statistics will appear when works are available.")}</p>
+          <h2 className="font-bold text-fg [word-break:keep-all]">{b("아직 집계할 작품이 없어요", "No works to summarize yet")}</h2>
+          <p className="mt-1 text-sm text-fg-2 [word-break:keep-all]">{b("작품이 수록되면 장르·평점·플랫폼 통계를 확인할 수 있어요.", "Genre, rating and platform statistics will appear when works are available.")}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" onClick={reload} className="min-h-11 rounded-lg border border-line px-3 text-sm font-semibold text-fg focus-visible:outline-2 focus-visible:outline-accent">{b("집계 다시 불러오기", "Reload statistics")}</button>
             <Link href="/discover" className="inline-flex min-h-11 items-center rounded-lg bg-accent px-3 text-sm font-semibold text-on-accent focus-visible:outline-2 focus-visible:outline-accent">{b("작품 탐색", "Discover works")}</Link>
@@ -152,34 +159,48 @@ export function InsightsPage() {
   const topTag = [...tags].sort((a, b) => b.count - a.count)[0]?.tag;
 
   const handleCopySummary = async () => {
+    const genrePart = topGenre && bestRatedGenre
+      ? `- 최다 장르: ${topGenre.genre} (${topGenre.count}작) / 최고 평점 장르: ${bestRatedGenre.genre} (${bestRatedGenre.rating.toFixed(2)})`
+      : `- 활성 장르: ${genreRows.length}개`;
+    const platformPart = topPlatform
+      ? `- 최다 플랫폼: ${topPlatform.p.name} (${topPlatform.count}작) / 가중 평균 평점: ${weightedAvg.toFixed(2)}`
+      : `- 연재 플랫폼: ${platformTotal}곳 / 가중 평균 평점: ${weightedAvg.toFixed(2)}`;
     const summaryLines = [
       `[ToonStudio 작품 트렌드 요약] 총 ${total}작 · ${genreRows.length}개 장르 · ${platformTotal}개 플랫폼`,
-      `- 최다 장르: ${topGenre.genre} (${topGenre.count}작) / 최고 평점 장르: ${bestRatedGenre.genre} (${bestRatedGenre.rating.toFixed(2)})`,
-      `- 최다 플랫폼: ${topPlatform.p.name} (${topPlatform.count}작) / 가중 평균 평점: ${weightedAvg.toFixed(2)}`,
+      genrePart,
+      platformPart,
       `- 원작 웹툰화 비율: ${Math.round(adaptPct)}% (${adaptedNovelsCount}/${webnovelsCount}) · 트렌드·완독률·몰입 지수는 추정값(≈)`,
     ].join("\n");
-    try {
-      await navigator.clipboard?.writeText(summaryLines);
-    } catch {
-      // 클립보드 권한 제한 환경 무시
+    if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
+      setCopyState("failed");
+      return;
     }
-    setCopiedSummary(true);
+    try {
+      await navigator.clipboard.writeText(summaryLines);
+      setCopyState("copied");
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => setCopyState("idle"), 2200);
+    } catch {
+      setCopyState("failed");
+    }
   };
 
   const handleExportCsv = () => {
     const csv = serializeInsightsBomCsv(data);
     try {
-      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = "toonstudio-catalog-insights.csv";
-      anchor.click();
-      URL.revokeObjectURL(url);
+      if (typeof URL.createObjectURL === "function") {
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.download = "toonstudio-catalog-insights.csv";
+        anchor.click();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+      setExportedCsv(true);
     } catch {
-      // JSDOM 미지원 환경 안전 폴백
+      setExportedCsv(false);
     }
-    setExportedCsv(true);
   };
 
   return (
@@ -189,8 +210,8 @@ export function InsightsPage() {
           <SiteContextualSubNav pathnameOverride="/insights" className="mb-3" />
           <div className="flex flex-wrap items-start justify-between gap-3">
             <header>
-              <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{b("작품 트렌드", "Story trends")}</h1>
-              <p className="mt-1 text-xs leading-relaxed text-fg-3">{b("장르, 평점, 플랫폼은 수집한 실데이터이고, 트렌드, 완독률, 몰입 지수는 추정값(≈)이에요.", "Genres, ratings and platforms use collected data; trends, completion and immersion are estimates (≈).")}</p>
+              <h1 className="text-2xl font-bold tracking-tight [word-break:keep-all] sm:text-3xl">{b("작품 트렌드", "Story trends")}</h1>
+              <p className="mt-1 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">{b("장르, 평점, 플랫폼은 수집한 실데이터이고, 트렌드, 완독률, 몰입 지수는 추정값(≈)이에요.", "Genres, ratings and platforms use collected data; trends, completion and immersion are estimates (≈).")}</p>
             </header>
             <div data-testid="insights-quick-actions" className="flex flex-wrap items-center gap-2">
               <button
@@ -199,8 +220,14 @@ export function InsightsPage() {
                 onClick={() => void handleCopySummary()}
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-medium text-fg-2 transition-colors hover:border-accent/50 hover:text-fg"
               >
-                {copiedSummary ? <Check size={14} className="text-good" aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
-                <span>{copiedSummary ? b("요약 복사됨", "Summary copied") : b("핵심 지표 요약 복사", "Copy key summary")}</span>
+                {copyState === "copied" ? <Check size={14} className="text-good" aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+                <span>
+                  {copyState === "copied"
+                    ? b("요약 복사됨", "Summary copied")
+                    : copyState === "failed"
+                      ? b("복사 권한을 확인해 주세요", "Clipboard unavailable")
+                      : b("핵심 지표 요약 복사", "Copy key summary")}
+                </span>
               </button>
               <button
                 type="button"
@@ -250,21 +277,29 @@ export function InsightsPage() {
             title="장르 분포 & 평균 평점"
             aside={<Badge tone="neutral">{genreRows.length}개 장르</Badge>}
             insight={
-              <>
-                <span className="text-fg-2">{topGenre.genre}</span>가 {topGenre.count}작으로 가장 두텁고,
-                평점은 <span className="text-fg-2">{bestRatedGenre.genre}</span>(
-                {bestRatedGenre.rating.toFixed(2)})가 가장 높아요.
-              </>
+              topGenre && bestRatedGenre ? (
+                <>
+                  <span className="text-fg-2">{topGenre.genre}</span>가 {topGenre.count}작으로 가장 두텁고,
+                  평점은 <span className="text-fg-2">{bestRatedGenre.genre}</span>(
+                  {bestRatedGenre.rating.toFixed(2)})가 가장 높아요.
+                </>
+              ) : (
+                "장르별 집계 데이터가 준비되는 대로 분포를 보여 드려요."
+              )
             }
             action={
-              <PanelAction
-                href={`/explore?genre=${encodeURIComponent(topGenre.genre)}`}
-                label={`${topGenre.genre} 작품 탐색하기`}
-              />
+              topGenre ? (
+                <PanelAction
+                  href={`/explore?genre=${encodeURIComponent(topGenre.genre)}`}
+                  label={`${topGenre.genre} 작품 탐색하기`}
+                />
+              ) : (
+                <PanelAction href="/explore" label="작품 탐색하기" />
+              )
             }
           >
             <BarList
-              max={topGenre.count}
+              max={topGenre?.count ?? 1}
               valueFormat={(value) => `${value}`}
               items={genreRows.map((row) => ({
                 label: row.genre,
@@ -282,7 +317,7 @@ export function InsightsPage() {
             insight={
               <>
                 평균 평점은 <span className="text-fg-2">{wn.rating >= wt.rating ? "웹소설" : "웹툰"}</span>
-                이 근소하게 앞서고, 누적 조회는 웹소설이 압도해요.
+                이 근소하게 앞서고, 누적 조회는 웹소설이 더 높아요.
               </>
             }
             action={
@@ -340,20 +375,28 @@ export function InsightsPage() {
             className="lg:col-span-2"
             title="플랫폼 지형도"
             insight={
-              <>
-                <span className="text-fg-2">{topPlatform.p.name}</span>이 {topPlatform.count}작으로 최다
-                수록. 한 작품이 여러 플랫폼에 걸쳐 있어요.
-              </>
+              topPlatform ? (
+                <>
+                  <span className="text-fg-2">{topPlatform.p.name}</span>이 {topPlatform.count}작으로 최다
+                  수록. 한 작품이 여러 플랫폼에 걸쳐 있어요.
+                </>
+              ) : (
+                "연재 플랫폼 분포 데이터가 준비되는 대로 표시해요."
+              )
             }
             action={
-              <PanelAction
-                href={`/explore?platforms=${encodeURIComponent(topPlatform.id)}`}
-                label={`${topPlatform.p.name} 작품 보기`}
-              />
+              topPlatform ? (
+                <PanelAction
+                  href={`/explore?platforms=${encodeURIComponent(topPlatform.id)}`}
+                  label={`${topPlatform.p.name} 작품 보기`}
+                />
+              ) : (
+                <PanelAction href="/explore" label="작품 탐색하기" />
+              )
             }
           >
             <BarList
-              max={topPlatform.count}
+              max={topPlatform?.count ?? 1}
               items={platformRows.map((row) => ({
                 label: row.p.short,
                 value: row.count,
@@ -367,17 +410,21 @@ export function InsightsPage() {
             className="lg:col-span-2"
             title="연도별 신작 추이"
             insight={
-              <>
-                {peakYear.label}년 {peakYear.value}작으로 정점. 수록작 분포가 시장 팽창기의 흔적을
-                보여줘요.
-              </>
+              peakYear ? (
+                <>
+                  {peakYear.label}년 {peakYear.value}작으로 정점. 수록작 분포가 시장 팽창기의 흔적을
+                  보여줘요.
+                </>
+              ) : (
+                "연도별 집계 데이터가 준비되는 대로 추이를 보여 드려요."
+              )
             }
             action={<PanelAction href="/explore?sort=newest" label="최신작 탐색하기" />}
           >
             <AreaChart
               points={yearPoints}
               color="var(--color-accent)"
-              label={`연도별 신작 추이: ${peakYear.label}년 ${peakYear.value}작으로 정점`}
+              label={peakYear ? `연도별 신작 추이: ${peakYear.label}년 ${peakYear.value}작으로 정점` : "연도별 신작 추이"}
             />
           </Panel>
 

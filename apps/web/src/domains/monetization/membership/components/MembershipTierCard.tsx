@@ -45,7 +45,7 @@ export function MembershipTierCard({
         className,
       )}
     >
-      <p className="text-xs font-bold uppercase tracking-widest text-accent">
+      <p className="text-xs font-bold uppercase tracking-wide text-accent">
         {t("membership.tierCard.tierLabel", { index: index + 1 })}
       </p>
       <h3 className="mt-1.5 text-lg font-bold text-fg">{tier.name}</h3>

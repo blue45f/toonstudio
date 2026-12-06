@@ -1,0 +1,264 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  buildGoogleFlowCaptionPairing,
+  buildGoogleFlowKeyframePanel,
+  buildGoogleFlowProductionPack,
+  formatGoogleFlowBytes,
+  formatGoogleFlowClipboardScript,
+  GOOGLE_FLOW_DAILY_FREE_CREDITS,
+  GOOGLE_FLOW_FALLBACK_KEYFRAME_PNG,
+  GOOGLE_FLOW_LABS_URL,
+  GOOGLE_FLOW_MAX_VIDEO_BYTES,
+  GOOGLE_FLOW_MODELS,
+  GOOGLE_FLOW_URL,
+  sanitizeGoogleFlowFilename,
+  validateGoogleFlowVideoFile,
+} from "./google-flow-bridge";
+import { emptyPromoProject, parsePromoProject, type PromoPanel, type PromoProject } from "./promo-model";
+
+const SAMPLE_PNG = "data:image/png;base64,aGVsbG8=";
+
+function makePanel(index: number, overrides: Partial<PromoPanel> = {}): PromoPanel {
+  return {
+    id: `cut-${index + 1}`,
+    src: SAMPLE_PNG,
+    description: `장면 ${index + 1} 설명`,
+    caption: `자막 ${index + 1}`,
+    motion: index === 0 ? "impact" : "push-in",
+    fit: "cover",
+    weight: 1,
+    transition: index === 0 ? "cut" : "dissolve",
+    effect: index === 0 ? "embers" : "none",
+    ...overrides,
+  };
+}
+
+function makeProject(panelCount: number, extra: Partial<PromoProject> = {}): PromoProject {
+  return {
+    ...emptyPromoProject(),
+    title: "별빛 검객의 귀환",
+    synopsis: "폐허가 된 왕국에서 깨어난 검객이 마지막 약속을 지키는 판타지 액션 웹툰",
+    cta: "지금 1화 무료 공개",
+    ratio: "9:16",
+    seconds: 15,
+    style: "action",
+    panels: Array.from({ length: panelCount }, (_, index) => makePanel(index)),
+    ...extra,
+  };
+}
+
+describe("buildGoogleFlowProductionPack", () => {
+  it("builds Veo 3.1 shots, Ingredients anchors, and free-daily credit guidance for a 3-shot trailer", () => {
+    const project = makeProject(3, {
+      panels: [
+        makePanel(0, { foregroundSrc: SAMPLE_PNG, description: "붉은 달 아래 주인공 클로즈업" }),
+        makePanel(1, {
+          description: "성벽 위 대치 장면",
+          camera: {
+            from: { x: 0.2, y: 0.3, zoom: 1.0 },
+            to: { x: 0.7, y: 0.5, zoom: 1.5 },
+            easing: "smooth",
+          },
+        }),
+        makePanel(2, { description: "검기가 폭발하는 클라이맥스" }),
+      ],
+      voiceStudio: {
+        version: 1,
+        captionMode: "scene",
+        speakers: [
+          { id: "spk-1", name: "카엘", gender: "male", voiceKey: "ko-kr-male-1", presetId: "calm", rate: 1, pitch: 1, volume: 1 },
+        ],
+        clips: [
+          { id: "clip-1", speakerId: "spk-1", panelId: "cut-1", text: "약속은 끝나지 않았어.", startSec: 0, durationSec: 2.5 },
+        ],
+        pronunciations: [],
+      },
+    });
+
+    const pack = buildGoogleFlowProductionPack(project, {
+      hookArchetype: "cliffhanger-0to3s",
+      modelPreset: "veo-3-1-fast",
+    });
+
+    expect(pack.version).toBe(1);
+    expect(pack.targetTool).toBe("google-flow");
+    expect(pack.models).toEqual(["Veo 3.1", "Nano Banana", "Gemini Omni"]);
+    expect(pack.models).toEqual([...GOOGLE_FLOW_MODELS]);
+    expect(pack.flowUrl).toBe("https://flow.google.com");
+    expect(pack.flowUrl).toBe(GOOGLE_FLOW_URL);
+    expect(pack.fallbackFlowUrl).toBe(GOOGLE_FLOW_LABS_URL);
+    expect(pack.aspectRatio).toBe("9:16");
+    expect(pack.totalSeconds).toBe(15);
+    expect(pack.shots).toHaveLength(3);
+    expect(pack.estimatedCredits).toBe(30);
+    expect(pack.paidOverageBlocked).toBe(true);
+    expect(pack.creditTierGuidance.paidOverageBlocked).toBe(true);
+    expect(pack.creditTierGuidance.withinDailyFreeLimit).toBe(true);
+    expect(pack.creditTierGuidance.tier).toBe("free-daily");
+    expect(pack.creditTierGuidance.remainingDailyFreeCredits).toBe(GOOGLE_FLOW_DAILY_FREE_CREDITS - 30);
+    expect(pack.creditTierGuidance.summaryKo).toContain("무료 일일 50 크레딧 내");
+
+    // Ingredients include style, character, and environment anchors
+    expect(pack.ingredients.some((item) => item.kind === "style")).toBe(true);
+    expect(pack.ingredients.some((item) => item.kind === "character" && item.label.includes("카엘"))).toBe(true);
+    expect(pack.ingredients.some((item) => item.kind === "environment")).toBe(true);
+
+    // Shot 1 gets opening hook and VFX cue; Shot 2 reflects custom keyframed camera
+    expect(pack.shots[0]?.hookRole).toBe("opening-hook");
+    expect(pack.shots[0]?.veoPrompt).toContain("Opening Hook Direction");
+    expect(pack.shots[0]?.veoPrompt).toContain("Warm floating embers");
+    expect(pack.shots[0]?.veoPrompt).toContain("zero burned-in subtitles");
+    expect(pack.shots[1]?.cameraDirection).toContain("Custom keyframed camera");
+    expect(pack.shots[1]?.cameraDirection).toContain("zoom in");
+    expect(pack.shots[2]?.hookRole).toBe("closing-beat");
+
+    expect(pack.clipboardPromptText).toBe(formatGoogleFlowClipboardScript(pack));
+    expect(pack.clipboardPromptText).toContain("별빛 검객의 귀환");
+    expect(pack.clipboardPromptText).toContain("Veo 3.1 · Nano Banana · Gemini Omni");
+    expect(pack.clipboardPromptText).toContain("Paid API Auto-Billing: BLOCKED");
+    expect(pack.clipboardPromptText).toContain(GOOGLE_FLOW_URL);
+    expect(pack.clipboardPromptText).toContain(GOOGLE_FLOW_LABS_URL);
+  });
+
+  it("flags Pro/Ultra monthly credit pool when estimated credits exceed 50 daily free credits", () => {
+    const sixCutFast = buildGoogleFlowProductionPack(makeProject(6), {
+      modelPreset: "veo-3-1-fast",
+    });
+    expect(sixCutFast.estimatedCredits).toBe(60);
+    expect(sixCutFast.creditTierGuidance.withinDailyFreeLimit).toBe(false);
+    expect(sixCutFast.creditTierGuidance.tier).toBe("pro-monthly");
+    expect(sixCutFast.creditTierGuidance.remainingDailyFreeCredits).toBe(0);
+    expect(sixCutFast.creditTierGuidance.summaryKo).toContain("Pro·Ultra");
+    expect(sixCutFast.creditTierGuidance.paidOverageBlocked).toBe(true);
+
+    const threeCutQuality = buildGoogleFlowProductionPack(makeProject(3), {
+      modelPreset: "veo-3-1-quality",
+    });
+    expect(threeCutQuality.estimatedCredits).toBe(60);
+    expect(threeCutQuality.creditTierGuidance.withinDailyFreeLimit).toBe(false);
+    expect(threeCutQuality.creditTierGuidance.creditsPerShot).toBe(20);
+  });
+
+  it("handles empty projects cleanly without fabricating shots", () => {
+    const pack = buildGoogleFlowProductionPack(emptyPromoProject());
+    expect(pack.shots).toEqual([]);
+    expect(pack.estimatedCredits).toBe(0);
+    expect(pack.creditTierGuidance.withinDailyFreeLimit).toBe(true);
+    expect(pack.ingredients.length).toBeGreaterThanOrEqual(1);
+    expect(pack.clipboardPromptText).toContain("[SHOTS (0)]");
+  });
+
+  it("does not throw if a synthetic project exceeds the short-form panel cap", () => {
+    const synthetic = makeProject(8, { seconds: 10 });
+    const pack = buildGoogleFlowProductionPack(synthetic);
+    expect(pack.shots).toHaveLength(8);
+    expect(pack.shots.every((shot) => shot.durationSec > 0)).toBe(true);
+  });
+});
+
+describe("validateGoogleFlowVideoFile & sanitizeGoogleFlowFilename", () => {
+  it("accepts valid mp4 and webm files up to 120MB and sanitizes filenames", () => {
+    const mp4 = validateGoogleFlowVideoFile({
+      name: "../../exports/Flow Trailer (Final)!.MP4",
+      type: "video/mp4; codecs=avc1",
+      size: 12 * 1024 * 1024,
+    });
+    expect(mp4).toEqual({
+      ok: true,
+      mime: "video/mp4",
+      sizeBytes: 12 * 1024 * 1024,
+      name: "Flow-Trailer-(Final)!.mp4",
+    });
+
+    const webmAtLimit = validateGoogleFlowVideoFile({
+      name: "veo_scene.webm",
+      type: "video/webm",
+      size: GOOGLE_FLOW_MAX_VIDEO_BYTES,
+    });
+    expect(webmAtLimit).toEqual({
+      ok: true,
+      mime: "video/webm",
+      sizeBytes: GOOGLE_FLOW_MAX_VIDEO_BYTES,
+      name: "veo_scene.webm",
+    });
+
+    expect(sanitizeGoogleFlowFilename(".mp4", ".mp4")).toBe("google-flow-clip.mp4");
+    expect(sanitizeGoogleFlowFilename("a\\b\\c:bad?.webm", ".webm")).toBe("c-bad.webm");
+    expect(sanitizeGoogleFlowFilename("shot\u0007\u001f_01.mp4", ".mp4")).toBe("shot_01.mp4");
+  });
+
+  it("rejects empty files, oversized files, invalid MIME types, and extension mismatches", () => {
+    const emptyRes = validateGoogleFlowVideoFile({ name: "a.mp4", type: "video/mp4", size: 0 });
+    expect(emptyRes.ok).toBe(false);
+
+    const tooLarge = validateGoogleFlowVideoFile({
+      name: "huge.mp4",
+      type: "video/mp4",
+      size: GOOGLE_FLOW_MAX_VIDEO_BYTES + 1,
+    });
+    expect(tooLarge.ok).toBe(false);
+    if (!tooLarge.ok) expect(tooLarge.reason).toContain("120MB");
+
+    const wrongMime = validateGoogleFlowVideoFile({
+      name: "clip.mov",
+      type: "video/quicktime",
+      size: 1024,
+    });
+    expect(wrongMime.ok).toBe(false);
+
+    const mismatch = validateGoogleFlowVideoFile({
+      name: "spoofed.html",
+      type: "video/mp4",
+      size: 1024,
+    });
+    expect(mismatch.ok).toBe(false);
+  });
+
+  it("formats byte sizes cleanly", () => {
+    expect(formatGoogleFlowBytes(512)).toBe("512 B");
+    expect(formatGoogleFlowBytes(64 * 1024)).toBe("64 KB");
+    expect(formatGoogleFlowBytes(15.5 * 1024 * 1024)).toBe("15.5 MB");
+  });
+});
+
+describe("buildGoogleFlowCaptionPairing & buildGoogleFlowKeyframePanel", () => {
+  it("pairs project SRT/VTT captions with imported Flow clip stem and checks duration alignment", () => {
+    const project = makeProject(2, { seconds: 15 });
+    const aligned = buildGoogleFlowCaptionPairing(project, "my-flow-render.mp4", 15.2);
+    expect(aligned.captionCount).toBe(3); // 2 panel captions + ending CTA
+    expect(aligned.srtFilename).toBe("my-flow-render-captions.srt");
+    expect(aligned.vttFilename).toBe("my-flow-render-captions.vtt");
+    expect(aligned.srtContent).toContain("자막 1");
+    expect(aligned.vttContent).toContain("WEBVTT");
+    expect(aligned.alignmentNoteKo).toContain("거의 일치해요");
+
+    const shorter = buildGoogleFlowCaptionPairing(project, "short.webm", 8.0);
+    expect(shorter.durationDeltaSec).toBe(-7);
+    expect(shorter.alignmentNoteKo).toContain("짧아요");
+  });
+
+  it("builds a PromoPanel with safe PNG fallback that passes strict parsePromoProject validation", () => {
+    const fallbackPanel = buildGoogleFlowKeyframePanel({
+      clipName: "scene-01.mp4",
+      mime: "video/mp4",
+      timeSec: 2.4,
+      src: "data:image/svg+xml;base64,PHN2Zz4=", // rejected by promoDataUrl -> safe PNG fallback
+      existingPanelCount: 1,
+      width: 1080,
+      height: 1920,
+    });
+    expect(fallbackPanel.src).toBe(GOOGLE_FLOW_FALLBACK_KEYFRAME_PNG);
+    expect(fallbackPanel.description).toContain("scene-01.mp4");
+    expect(fallbackPanel.description).toContain("1080x1920");
+    expect(fallbackPanel.caption).toBe("Flow 장면 2");
+
+    const project: PromoProject = {
+      ...emptyPromoProject(),
+      panels: [fallbackPanel],
+    };
+    const parsed = parsePromoProject(project);
+    expect(parsed.panels).toHaveLength(1);
+    expect(parsed.panels[0]?.id).toBe(fallbackPanel.id);
+  });
+});

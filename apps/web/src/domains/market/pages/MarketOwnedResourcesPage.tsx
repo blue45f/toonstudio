@@ -6,7 +6,6 @@ import { MarketEditResourceModal } from "../components/MarketEditResourceModal";
 import { MarketplaceAuthoringInstallAction } from "../components/MarketplaceAuthoringInstallAction";
 import { MarketNavHeader } from "../components/MarketNavHeader";
 import { MarketSellerCenterTabs } from "../components/MarketSellerCenterTabs";
-import { MarketSectionArtBanner } from "../components/MarketSectionArtBanner";
 import { MarketResourceCover } from "../components/MarketResourceCover";
 import { marketAuthorityErrorMessage } from "../models/market-authority";
 import type { OwnedBulkAction } from "../models/market-bulk-selection";
@@ -63,7 +62,7 @@ function LoadingRows() {
   return (
     <div aria-hidden="true" className="mt-6 space-y-2">
       {Array.from({ length: 3 }, (_, index) => (
-        <div key={index} className="h-24 animate-pulse rounded-xl border border-line bg-panel" />
+        <div key={index} className="skeleton h-24 rounded-xl border border-line" />
       ))}
     </div>
   );
@@ -751,7 +750,6 @@ export function MarketOwnedResourcesPage() {
             {t("판매자 센터 열기", "Open the seller center")}
           </Link>
         </p>
-        <MarketSectionArtBanner />
       </SiteDisclosure>
     </Container>
   );

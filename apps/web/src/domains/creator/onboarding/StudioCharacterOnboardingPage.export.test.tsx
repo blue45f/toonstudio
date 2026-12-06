@@ -93,4 +93,21 @@ describe("StudioCharacterOnboardingPage URL preset sync & CSV export", () => {
     revokeObjectUrlSpy.mockRestore();
     clickSpy.mockRestore();
   });
+
+  it("announces fallback guidance when copying the preset link fails", async () => {
+    copyTextMock.mockResolvedValueOnce(false);
+    render(
+      <MemoryRouter initialEntries={["/onboarding/character?next=%2Fhome"]}>
+        <Routes>
+          <Route path="/onboarding/character" element={<StudioCharacterOnboardingPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "설정 링크 복사" }));
+    await waitFor(() => {
+      const notice = screen.getByText(/클립보드에 복사하지 못했어요/u);
+      expect(notice.getAttribute("role")).toBe("status");
+    });
+  });
 });

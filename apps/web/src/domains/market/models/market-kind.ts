@@ -184,6 +184,6 @@ export const DELIVERY_LABELS: Readonly<Record<string, string>> = Object.freeze({
 export const ENGINE_LABELS: Readonly<Record<string, string>> = Object.freeze({
   canvas2d: "2D 캔버스",
   webgl2: "표준 GPU (WebGL 2)",
-  webgpu: "차세대 GPU (WebGPU)",
+  webgpu: "최신 GPU (WebGPU)",
   three: "3D 뷰어 (Three.js)",
 });

@@ -62,7 +62,7 @@ export function CharacterShaperLandingHero({ editor }: { readonly editor: Charac
     <section className="studio-character-guide__hero relative overflow-hidden border-b border-line bg-ledger">
       <Container
         size="wide"
-        className="studio-character-guide__intro relative grid gap-6 py-8 sm:py-12 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:items-center lg:gap-12 lg:py-16"
+        className="studio-character-guide__intro relative grid gap-6 py-6 sm:py-10 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:items-center lg:gap-10 lg:py-12"
       >
         <div className="max-w-2xl">
           <div className="inline-flex items-center gap-2 rounded-lg border border-line bg-card px-2.5 py-1.5">
@@ -70,15 +70,20 @@ export function CharacterShaperLandingHero({ editor }: { readonly editor: Charac
               src="/brand/luminous-atelier-20261114/icon-studio-3d-pose.webp"
               alt=""
               aria-hidden="true"
+              width={20}
+              height={20}
               className="size-5 rounded border border-line object-cover"
               loading="lazy"
               decoding="async"
+              onError={(event) => {
+                event.currentTarget.style.display = "none";
+              }}
             />
             <span className="text-xs font-medium text-fg-2 [word-break:keep-all]">
               {bt("3D 캐릭터 작업실", "3D Character Studio")}
             </span>
           </div>
-          <h1 className="mt-3 text-balance [word-break:keep-all] text-[clamp(1.9rem,5vw,3rem)] font-bold leading-[1.12] tracking-tight text-fg">
+          <h1 className="mt-3 text-balance [word-break:keep-all] text-[clamp(1.9rem,4.5vw,2.85rem)] font-bold leading-[1.12] tracking-tight text-fg">
             {bt("프리셋으로 시작하는 3D 웹툰 캐릭터", "3D webtoon characters that start from presets")}
           </h1>
           <StudioPageIntro motif="cube" className="mt-2" />
@@ -117,7 +122,7 @@ export function CharacterShaperLandingHero({ editor }: { readonly editor: Charac
             )}
           </p>
           {editor.webglBlocked ? <WebGlBlockedNotice onDismiss={editor.close} /> : null}
-          <ul className="mt-5 flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-fg-2 [word-break:keep-all] sm:mt-6">
+          <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-fg-2 [word-break:keep-all] sm:mt-5">
             {heroFacts.map((fact) => (
               <li key={fact} className="inline-flex items-center gap-1.5">
                 <Check size={14} aria-hidden className="shrink-0 text-accent" />
@@ -127,11 +132,11 @@ export function CharacterShaperLandingHero({ editor }: { readonly editor: Charac
           </ul>
           <div
             aria-label={bt("3D 캐릭터 도구 역할 구분", "3D character tool roles")}
-            className="mt-5 grid grid-cols-1 gap-2 rounded-2xl border border-line bg-panel p-2.5 sm:grid-cols-3"
+            className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3"
           >
             <a
               href="#how-to"
-              className="flex min-h-11 flex-col justify-center rounded-xl border border-line bg-card px-3 py-2 transition-colors hover:border-accent/55 hover:bg-raised"
+              className="flex min-h-11 flex-col justify-center rounded-xl border border-line bg-card px-3 py-2.5 transition-colors hover:border-accent/55 hover:bg-raised"
             >
               <span className="text-xs font-bold text-fg">{bt("2D 설정표 · 가이드", "2D Sheet & Guide")}</span>
               <span className="mt-0.5 text-xs text-fg-2 [word-break:keep-all]">
@@ -140,7 +145,7 @@ export function CharacterShaperLandingHero({ editor }: { readonly editor: Charac
             </a>
             <RouterLink
               to="/studio/character"
-              className="flex min-h-11 flex-col justify-center rounded-xl border border-accent/45 bg-accent-soft/45 px-3 py-2 transition-colors hover:border-accent"
+              className="flex min-h-11 flex-col justify-center rounded-xl border border-accent/45 bg-accent-soft/45 px-3 py-2.5 transition-colors hover:border-accent"
             >
               <span className="text-xs font-bold text-accent">{bt("3D 외형 셰이퍼", "3D Character Shaper")}</span>
               <span className="mt-0.5 text-xs text-fg-2 [word-break:keep-all]">
@@ -149,7 +154,7 @@ export function CharacterShaperLandingHero({ editor }: { readonly editor: Charac
             </RouterLink>
             <RouterLink
               to="/studio/poser"
-              className="flex min-h-11 flex-col justify-center rounded-xl border border-line bg-card px-3 py-2 transition-colors hover:border-accent/55 hover:bg-raised"
+              className="flex min-h-11 flex-col justify-center rounded-xl border border-line bg-card px-3 py-2.5 transition-colors hover:border-accent/55 hover:bg-raised"
             >
               <span className="text-xs font-bold text-fg">{bt("관절 포저", "Joint Poser")}</span>
               <span className="mt-0.5 text-xs text-fg-2 [word-break:keep-all]">

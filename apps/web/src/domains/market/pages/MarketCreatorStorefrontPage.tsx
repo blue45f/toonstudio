@@ -7,7 +7,6 @@ import {
   RefreshCw,
   Search,
   ShieldCheck,
-  Sparkles,
   Store,
   UserCheck,
   UserPlus,
@@ -479,7 +478,7 @@ export function MarketCreatorStorefrontPage({
                     : "border-line bg-card text-fg-2 hover:text-fg",
                 )}
               >
-                <Sparkles className="size-3.5" aria-hidden="true" />
+                <BadgeCheck className="size-3.5" aria-hidden="true" />
                 {t("AI 미포함만", "No-AI only")}
               </button>
 
@@ -586,7 +585,7 @@ export function MarketCreatorStorefrontPage({
             {Array.from({ length: 4 }, (_, index) => (
               <div
                 key={index}
-                className="h-64 animate-pulse rounded-2xl border border-line bg-card"
+                className="skeleton h-64 rounded-2xl border border-line"
               />
             ))}
           </div>

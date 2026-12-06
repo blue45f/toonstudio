@@ -117,6 +117,18 @@ export function MarketResourceCard({
             </span>
             <span>{usageCondition}</span>
           </p>
+          <div data-market-card-badges="" className="mt-1 flex flex-wrap items-center gap-1.5">
+            <MarketProductionFitBadge record={record} />
+            {!record.containsAi ? (
+              <span
+                data-market-no-ai-disclosed="true"
+                className="inline-flex items-center gap-1 rounded-[6px] border border-good/30 bg-good/10 px-2 py-0.5 text-xs font-medium text-good"
+              >
+                <ShieldCheck className="size-3" aria-hidden="true" />
+                {bi("No-AI", "No-AI")}
+              </span>
+            ) : null}
+          </div>
           {storageError ? (
             <p role="alert" className="rounded-[8px] border border-bad/30 bg-bad/10 p-2 text-xs text-fg">
               {storageError}

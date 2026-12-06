@@ -115,9 +115,9 @@ export function SearchFacetPanel({
               key={genre}
               onClick={() => setGenres((prev) => toggle(prev, genre))}
               aria-pressed={genres.includes(genre)}
-              className="inline-flex items-center max-lg:min-h-11 pointer-coarse:min-h-11"
+              className="inline-flex min-h-11 min-w-[44px] items-center justify-center"
             >
-              <GenreChip genre={genre} active={genres.includes(genre)} size="sm" />
+              <GenreChip genre={genre} active={genres.includes(genre)} size="sm" className="min-w-[44px] justify-center" />
             </button>
           ))}
         </div>

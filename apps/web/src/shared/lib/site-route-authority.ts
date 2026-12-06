@@ -122,8 +122,10 @@ export const SITE_ROUTE_ALIASES = {
   "/more": "/sitemap",
   "/music": "/studio/assets/audio",
   "/new": "/create",
+  "/open-creation": "/research/open-creation",
   "/principles": "/about/principles",
   "/publishing": "/studio/publish",
+  "/recipes": "/learn/recipes",
   "/research/character-3d": "/studio/character",
   "/research/story": "/story-lab",
   "/shaper": "/studio/assets/characters/new",
@@ -131,6 +133,8 @@ export const SITE_ROUTE_ALIASES = {
   "/story": "/story-lab",
   "/studio/brush-lab": "/studio/assets/brushes/new",
   "/studio/character-lab": "/studio/character",
+  "/studio/office": "/studio/space",
+  "/studio/onboarding": "/onboarding/character",
   "/tour": "/product-tour",
 } as const satisfies Readonly<Record<string, string>>;
 

@@ -1,7 +1,7 @@
 import { ArrowRight, Check, CheckCircle2, Compass, FileSpreadsheet, Footprints, FolderOpen, LifeBuoy, Link2, Palette } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
-import { useLocation, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import { AuthForm } from "@/domains/auth/public/account-auth-form";
 import {
@@ -19,6 +19,18 @@ import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { STUDIO_PROJECT_LIBRARY_STORAGE_KEY_FOR_PORTABILITY } from "./account-data-portability";
 import { AuthSplitLayout } from "./AuthSplitLayout";
 import { type AuthEntryMode, type LocalStoredProjectSummary, buildGuestStorageAuditCsv, sanitizeAuthReturnPath } from "./auth-entry-audit";
+
+export const AUTH_RETURN_NEXT_STORAGE_KEY = "toonstudio:auth-return-next";
+
+function writePendingAuthReturnPath(path: string | null): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (path) window.sessionStorage.setItem(AUTH_RETURN_NEXT_STORAGE_KEY, path);
+    else window.sessionStorage.removeItem(AUTH_RETURN_NEXT_STORAGE_KEY);
+  } catch {
+    // 스토리지 접근이 막힌 환경에서도 로그인 흐름을 막지 않는다.
+  }
+}
 
 interface EntryDestination {
   readonly href: string;
@@ -104,14 +116,14 @@ function QuickDrawCard() {
 
 function AuthFormSkeleton({ label }: { readonly label: string }) {
   return (
-    <div role="status" aria-label={label} aria-busy="true" className="animate-pulse motion-reduce:animate-none">
-      <div className="size-11 rounded-xl bg-raised" />
-      <div className="mt-4 h-8 w-3/4 rounded-lg bg-raised" />
-      <div className="mt-3 h-4 w-full rounded bg-raised" />
-      <div className="mt-8 h-11 rounded-xl bg-raised" />
-      <div className="mt-4 h-12 rounded-xl bg-raised" />
-      <div className="mt-3 h-12 rounded-xl bg-raised" />
-      <div className="mt-5 h-12 rounded-xl bg-raised" />
+    <div role="status" aria-label={label} aria-busy="true" className="motion-reduce:animate-none">
+      <div className="skeleton size-11 rounded-xl" />
+      <div className="skeleton mt-4 h-8 w-3/4 rounded-lg" />
+      <div className="skeleton mt-3 h-4 w-full rounded" />
+      <div className="skeleton mt-8 h-11 rounded-xl" />
+      <div className="skeleton mt-4 h-12 rounded-xl" />
+      <div className="skeleton mt-3 h-12 rounded-xl" />
+      <div className="skeleton mt-5 h-12 rounded-xl" />
     </div>
   );
 }
@@ -121,6 +133,7 @@ export function AuthEntryPage({ mode }: { readonly mode: AuthEntryMode }) {
   const { ready, status } = useSession();
   const [searchParams] = useSearchParams();
   const location = useLocation();
+  const navigate = useNavigate();
   const safeNextPath = sanitizeAuthReturnPath(searchParams.get("next") ?? searchParams.get("returnTo"));
   const [copiedLink, setCopiedLink] = useState(false);
   const copyTimerRef = useRef<number | undefined>(undefined);
@@ -128,14 +141,35 @@ export function AuthEntryPage({ mode }: { readonly mode: AuthEntryMode }) {
   const signup = mode === "signup";
 
   useEffect(() => () => window.clearTimeout(copyTimerRef.current), []);
+  useEffect(() => {
+    if (status !== "authenticated") {
+      writePendingAuthReturnPath(safeNextPath);
+    }
+  }, [safeNextPath, status]);
   useDocumentTitle(signup ? bt("회원가입", "Sign up") : bt("로그인", "Sign in"));
 
-  const handleCopyEntryLink = () => {
+  const handleCopyEntryLink = async () => {
     const shareUrl = `${window.location.origin}${location.pathname}${location.search}`;
-    void navigator.clipboard?.writeText?.(shareUrl);
-    setCopiedLink(true);
-    window.clearTimeout(copyTimerRef.current);
-    copyTimerRef.current = window.setTimeout(() => setCopiedLink(false), 2200);
+    const writeText = navigator.clipboard?.writeText;
+    if (typeof writeText !== "function") {
+      setCopiedLink(false);
+      return;
+    }
+    try {
+      await writeText.call(navigator.clipboard, shareUrl);
+      setCopiedLink(true);
+      window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => setCopiedLink(false), 2200);
+    } catch {
+      setCopiedLink(false);
+    }
+  };
+
+  const handleSignedIn = () => {
+    writePendingAuthReturnPath(null);
+    if (safeNextPath) {
+      navigate(safeNextPath, { replace: true });
+    }
   };
 
   const handleExportLocalAuditCsv = () => {
@@ -209,7 +243,7 @@ export function AuthEntryPage({ mode }: { readonly mode: AuthEntryMode }) {
               )}
             </p>
           ) : null}
-          <AuthForm variant="page" initialMode={mode} />
+          <AuthForm variant="page" initialMode={mode} onSignedIn={handleSignedIn} />
           <section aria-labelledby={previewTitleId} className="mt-10 border-t border-line pt-7">
             <h2 id={previewTitleId} className="font-display text-base font-bold tracking-[-0.01em] text-fg [word-break:keep-all]">
               {bt("로그인 없이 바로 해 볼 수 있어요", "Things you can do right away")}

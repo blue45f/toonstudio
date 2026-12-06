@@ -129,7 +129,7 @@ function MemoryAtlasAndHeatmapSvg(props: { readonly plan: GigaCanvasSwapEvaluati
       <rect x={barX} y="71" width={ramFillW} height={barH} rx="4" fill={SVG_INK_RAM_WARM} fillOpacity={0.84} />
       <text x={barX + barW + 10} y="84" fill="currentColor" fontSize="10" fontWeight="600">{plan.ramUsedMiB}/{plan.ramCapMiB}MiB ({plan.ramUtilizationPct}%)</text>
 
-      <text x="24" y="111" fill={SVG_INK_OPFS_COLD} fontSize="10" fontWeight="700">OPFS Cold</text>
+      <text x="24" y="111" fill={SVG_INK_OPFS_COLD} fontSize="10" fontWeight="700">{isEn ? "Disk Cold" : "기기 콜드"}</text>
       <rect x={barX} y="98" width={barW} height={barH} rx="4" fill="currentColor" fillOpacity={0.08} />
       {opfsFillW > 0 && <rect x={barX} y="98" width={opfsFillW} height={barH} rx="4" fill={SVG_INK_OPFS_COLD} fillOpacity={0.84} />}
       <text x={barX + barW + 10} y="111" fill="currentColor" fontSize="10" fontWeight="600">{formatMiB(plan.opfsColdSpillMiB)} ({plan.opfsColdTiles.toLocaleString("en-US")}t)</text>
@@ -172,7 +172,7 @@ function MemoryAtlasAndHeatmapSvg(props: { readonly plan: GigaCanvasSwapEvaluati
         <rect x="84" y="0" width="10" height="10" rx="2" fill={SVG_INK_RAM_WARM} fillOpacity={0.86} />
         <text x="98" y="9" fill="currentColor" fontSize="9.5" fontWeight="600">RAM Warm</text>
         <rect x="172" y="0" width="10" height="10" rx="2" fill={SVG_INK_OPFS_COLD} fillOpacity={0.86} />
-        <text x="186" y="9" fill="currentColor" fontSize="9.5" fontWeight="600">OPFS Cold</text>
+        <text x="186" y="9" fill="currentColor" fontSize="9.5" fontWeight="600">{isEn ? "Disk Cold" : "기기 콜드"}</text>
         <rect x="258" y="0" width="10" height="10" rx="2" fill={SVG_INK_SPARSE_EMPTY} fillOpacity={0.2} stroke={SVG_INK_SPARSE_EMPTY} strokeDasharray="2 1" />
         <text x="272" y="9" fill="currentColor" fontSize="9.5" fontWeight="600">{isEn ? "Sparse Empty (0B)" : "빈 타일 CoW(0B)"}</text>
         <rect x="380" y="0" width="10" height="10" rx="2" fill="none" stroke={SVG_INK_VIEWPORT_PIN} strokeWidth="2" />
@@ -184,7 +184,7 @@ function MemoryAtlasAndHeatmapSvg(props: { readonly plan: GigaCanvasSwapEvaluati
   );
 }
 
-/** 초거대 캔버스 Morton 희소 타일링 및 3계층 OPFS 가상 메모리 스와핑 제어판. */
+/** 초거대 캔버스 Morton 희소 타일링 및 3계층 기기 저장소 가상 메모리 스와핑 제어판. */
 export function StudioGigaCanvasSwapPanel(props: StudioGigaCanvasSwapPanelProps): ReactElement {
   const { initialPresetId = "webtoon-100cut-scroll", initialMemoryBudgetGb = 4, locale = "ko", className, onSwapPlanChange, onExportJson } = props;
   const headingId = useId();
@@ -260,7 +260,7 @@ export function StudioGigaCanvasSwapPanel(props: StudioGigaCanvasSwapPanelProps)
       setRoundTripResult(result);
       setStatusMessage(isEn ? result.summaryEn : result.summaryKo);
     } catch {
-      setStatusMessage(pick("RGBA8 예제 검증 실패. 실제 원고와 OPFS는 변경하지 않았어요. 다시 시도하세요.", "RGBA8 example verification failed. Manuscript and OPFS were unchanged. Retry."));
+      setStatusMessage(pick("RGBA8 예제 검증 실패. 실제 원고와 기기 저장소는 변경하지 않았어요. 다시 시도하세요.", "RGBA8 example verification failed. Manuscript and device storage were unchanged. Retry."));
     }
   };
 
@@ -300,13 +300,13 @@ export function StudioGigaCanvasSwapPanel(props: StudioGigaCanvasSwapPanelProps)
           <div className="flex flex-wrap items-center gap-2">
             <Layers className="h-4 w-4 text-accent" aria-hidden="true" />
             <h2 id={headingId} className="text-sm font-bold text-fg [word-break:keep-all]">
-              {pick("초거대 캔버스 가상 타일링 · 3계층 OPFS 가상 메모리 스와핑 제어판", "Giga-Canvas Virtual Tiling & 3-Tier OPFS Virtual Memory Swap Panel")}
+              {pick("초거대 캔버스 가상 타일링 · 3계층 기기 저장소 스와핑 제어판", "Giga-Canvas Virtual Tiling & 3-Tier Device Memory Swap Panel")}
             </h2>
           </div>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
             {pick(
-              "Morton 타일과 3계층 예산을 비교하는 계획 모델이에요. 실제 GPU 할당, OPFS 권한 확인, 저장은 하지 않아요. 아래 바이트 검증은 합성 RGBA8 예제예요.",
-              "Models Morton tiles and three-tier budgets. No GPU allocation, OPFS permission check, or file persistence. Byte verification below uses synthetic RGBA8 examples.",
+              "Morton 타일과 3계층 예산을 비교하는 계획 모델이에요. 실제 GPU 할당, 기기 저장소 권한 확인, 파일 저장은 하지 않아요. 아래 바이트 검증은 합성 RGBA8 예제예요.",
+              "Models Morton tiles and three-tier budgets. No GPU allocation, device storage permission check, or file persistence. Byte verification below uses synthetic RGBA8 examples.",
             )}
           </p>
         </div>
@@ -343,7 +343,7 @@ export function StudioGigaCanvasSwapPanel(props: StudioGigaCanvasSwapPanelProps)
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 text-xs font-bold text-fg [word-break:keep-all]">
             <Cpu className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-            <span>{pick("기기 메모리 예산 (Soft 78% / Hard 90% Fail-Closed)", "Device Memory Budget (Soft 78% / Hard 90% Fail-Closed)")}</span>
+            <span>{pick("기기 메모리 예산 (Soft 78% / Hard 90% 안전 차단)", "Device Memory Budget (Soft 78% / Hard 90% Safety Guard)")}</span>
           </div>
           <span data-testid="watermark-state-badge" className={`rounded-md border px-2 py-0.5 font-mono text-xs font-bold ${watermarkToneClass(swapPlan.watermarkState)}`}>
             {watermarkLabel(swapPlan.watermarkState, isEn)}
@@ -405,7 +405,7 @@ export function StudioGigaCanvasSwapPanel(props: StudioGigaCanvasSwapPanelProps)
           <div className="mt-0.5 text-xs text-fg-3 tabular-nums">Soft {swapPlan.softWatermarkMiB} · Hard {swapPlan.hardWatermarkMiB} MiB</div>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="flex items-center justify-between text-xs font-semibold text-fg-3"><span>{pick("OPFS Cold 스필 배치", "OPFS Cold Spill Batch")}</span><HardDrive className="h-3.5 w-3.5 text-fg-3" aria-hidden="true" /></div>
+          <div className="flex items-center justify-between text-xs font-semibold text-fg-3"><span>{pick("기기 임시 저장소 스필 배치", "Device Cold Spill Batch")}</span><HardDrive className="h-3.5 w-3.5 text-fg-3" aria-hidden="true" /></div>
           <div data-testid="metric-opfs-spill" className="mt-1 font-mono text-sm font-bold text-fg tabular-nums">{formatMiB(swapPlan.opfsColdSpillMiB)} · {swapPlan.opfsColdTiles.toLocaleString("en-US")}t</div>
           <div className="mt-0.5 text-xs text-fg-3 tabular-nums">SyncAccessHandle · {swapPlan.opfsColdBatch.syncHandleStripes} stripes · ~{swapPlan.opfsColdBatch.estimatedWriteLatencyMs}ms</div>
         </div>
@@ -424,7 +424,7 @@ export function StudioGigaCanvasSwapPanel(props: StudioGigaCanvasSwapPanelProps)
       {swapPlan.failClosedGuardActive && (
         <div role="alert" data-testid="hard-watermark-alert" className="flex items-start gap-2 rounded-xl border border-bad bg-bad-soft px-3.5 py-2.5 text-xs text-bad [word-break:keep-all]">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{pick(`90% Hard Fail-Closed 가드 작동: 비가시 타일 ${swapPlan.opfsColdTiles.toLocaleString("en-US")}개를 OPFS Cold로 강제 스필하며 뷰포트 핀 타일(${swapPlan.pinnedViewportTiles}개)은 방출 0건으로 보호한다.`, `90% Hard Fail-Closed guard active: spilling ${swapPlan.opfsColdTiles.toLocaleString("en-US")} non-visible tiles to OPFS Cold while keeping all ${swapPlan.pinnedViewportTiles} viewport tiles pinned (0 evicted).`)}</span>
+          <span>{pick(`90% 상한 안전 차단 가드 작동: 비가시 타일 ${swapPlan.opfsColdTiles.toLocaleString("en-US")}개를 기기 임시 저장소로 강제 스필하며 뷰포트 핀 타일(${swapPlan.pinnedViewportTiles}개)은 방출 0건으로 보호해요.`, `90% hard safety guard active: spilling ${swapPlan.opfsColdTiles.toLocaleString("en-US")} non-visible tiles to device cold storage while keeping all ${swapPlan.pinnedViewportTiles} viewport tiles pinned (0 evicted).`)}</span>
         </div>
       )}
 
@@ -432,7 +432,7 @@ export function StudioGigaCanvasSwapPanel(props: StudioGigaCanvasSwapPanelProps)
         <MemoryAtlasAndHeatmapSvg plan={swapPlan} isEn={isEn} />
         <div data-testid="opfs-cold-batch-strip" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-canvas px-3 py-2 text-xs">
           <div className="font-semibold text-fg-2 [word-break:keep-all]">
-            {pick("OPFS Cold 스왑 배치", "OPFS Cold Swap Batch")} · <span className="font-mono text-fg">{swapPlan.opfsColdBatch.accessApi}</span>
+            {pick("기기 임시 저장소 스왑 배치", "Device Cold Swap Batch")} · <span className="font-mono text-fg">{swapPlan.opfsColdBatch.accessApi}</span>
             {" · "}
             <span className="font-mono text-fg-3">{swapPlan.opfsColdBatch.evictionPolicy}</span>
           </div>
@@ -442,7 +442,7 @@ export function StudioGigaCanvasSwapPanel(props: StudioGigaCanvasSwapPanelProps)
                 <span key={key} className="rounded border border-line bg-raised px-1.5 py-0.5 text-fg-2">{key}</span>
               ))
             ) : (
-              <span>{pick("스필 없음 · 활성 타일 전량 VRAM/RAM 상주", "No OPFS spill · all active tiles resident in VRAM/RAM")}</span>
+              <span>{pick("스필 없음 · 활성 타일 전량 VRAM/RAM 상주", "No cold spill · all active tiles resident in VRAM/RAM")}</span>
             )}
           </div>
         </div>

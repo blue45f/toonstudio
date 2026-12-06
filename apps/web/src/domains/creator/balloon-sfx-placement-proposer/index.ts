@@ -1,5 +1,5 @@
 /**
- * Wave 48C — 얼굴 회피 네거티브 스페이스 기반 말풍선 꼬리·효과음(SFX) 자리 자동 추천기 공개 배럴.
+ * 얼굴 회피 네거티브 스페이스 기반 말풍선 자석 꼬리·효과음(SFX)·감정 연출 추천기 공개 배럴.
  */
 
 export {
@@ -63,3 +63,62 @@ export {
   StudioBalloonSfxProposerPanel,
   type StudioBalloonSfxProposerPanelProps,
 } from "./StudioBalloonSfxProposerPanel";
+
+export {
+  DEFAULT_ANCHOR_SAFE_MARGIN,
+  DEFAULT_FACE_CLEARANCE_PX,
+  DEFAULT_MAGNETIC_SNAP_RADIUS_PX,
+  DEFAULT_MAX_TAIL_LENGTH_PX,
+  DEFAULT_MIN_TAIL_LENGTH_PX,
+  DEFAULT_MOUTH_GAP_PX,
+  DEFAULT_PANEL_HEIGHT,
+  DEFAULT_PANEL_WIDTH,
+  SMART_BALLOON_GEOMETRY_META,
+  SMART_BALLOON_KINDS,
+  computeMagneticTailAnchor,
+  mapBalloonStyleToSmartKind,
+  mapEmotionToneToSmartKind,
+  resolveSpeakerMouthAnchor,
+  type MagneticTailAnchorInput,
+  type MagneticTailAnchorResult,
+  type MouthAnchorSource,
+  type ResolveSpeakerMouthAnchorInput,
+  type SmartBalloonGeometryMeta,
+  type SmartBalloonKind,
+  type SmartTailStyle,
+  type SpeakerFacing,
+  type SpeakerMouthAnchor,
+  type ThoughtDot,
+} from "./smart-tail-anchor";
+
+export {
+  DIALOGUE_EMOTION_BEATS,
+  EFFECT_LINE_PRESET_CATALOG,
+  EMOTION_BEAT_META,
+  KOREAN_SFX_STAMP_CATALOG,
+  KOREAN_SFX_STAMP_TEXTS,
+  analyzeDialogueEmotionCue,
+  recommendCutSfxAndBgm,
+  type AnalyzeDialogueEmotionInput,
+  type BgmMoodRecommendation,
+  type CutSfxAndBgmRecommendation,
+  type DialogueCueInput,
+  type DialogueEmotionBeat,
+  type DialogueEmotionCue,
+  type DialoguePacing,
+  type EffectLinePattern,
+  type EffectLinePresetId,
+  type EffectLinePresetRecommendation,
+  type EmotionBeatMeta,
+  type KoreanSfxStampRecommendation,
+  type KoreanSfxStampText,
+  type PromoSoundtrackStyle,
+  type RecommendCutSfxAndBgmInput,
+  type SfxStampStyle,
+  type StudioMusicArc,
+  type StudioMusicBriefPatch,
+  type StudioMusicInstrumentId,
+  type StudioMusicIntensity,
+  type StudioMusicMoodId,
+  type StudioMusicPurpose,
+} from "./emotion-sfx-bgm-recommender";

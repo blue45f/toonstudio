@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 
 const homeExperience = readFileSync(new URL("./CreatorHomeExperience.tsx", import.meta.url), "utf8");
 const introduction = readFileSync(new URL("./CreatorStudioIntroduction.tsx", import.meta.url), "utf8");
-const legacyHome = readFileSync(new URL("./CreatorHomePage.tsx", import.meta.url), "utf8");
 const spacingCss = readFileSync(new URL("./creator-home-spacing.css", import.meta.url), "utf8");
 const installPrompt = readFileSync(
   new URL("../../shared/components/pwa-install-nudge.tsx", import.meta.url),
@@ -29,14 +28,10 @@ describe("creator home spacing and app install prompt contracts", () => {
     expect(introduction).toContain("<StudioIntroFlow />");
   });
 
-  it("loads the final spacing layer after each home implementation's base styles", () => {
+  it("loads the final spacing layer after the home implementation's base styles", () => {
     expect(homeExperience).toContain('import "./creator-home-spacing.css"');
     expect(homeExperience.indexOf("studio-introduction.css")).toBeLessThan(
       homeExperience.indexOf("creator-home-spacing.css"),
-    );
-    expect(legacyHome).toContain('import "./creator-home-spacing.css"');
-    expect(legacyHome.indexOf("creator-film.css")).toBeLessThan(
-      legacyHome.indexOf("creator-home-spacing.css"),
     );
   });
 

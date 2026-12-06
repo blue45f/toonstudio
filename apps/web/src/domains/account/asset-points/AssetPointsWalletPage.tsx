@@ -20,7 +20,6 @@ import { Link, useSearchParams } from "react-router-dom";
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import { SitePageHeader } from "@/domains/legal/public/site-page-header";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
-import { SectionArt } from "@/shared/components/section-art";
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -46,14 +45,6 @@ const HISTORY_LIMIT = 20;
 
 export type WalletHistoryFilter = "all" | AssetPointEventKind;
 
-type WalletExchangeTier =
-  | "clippy-brush-pack-150p"
-  | "acon-3d-prop-300p"
-  | "tapas-cuts-boost-500p"
-  | "fifo-365d-auto-guard";
-
-type WalletFifoWindow = "30d-urgent-first" | "90d-quarterly" | "365d-full-ledger";
-
 function parseHistoryFilter(raw: string | null): WalletHistoryFilter {
   return raw === "earn" || raw === "spend" || raw === "spend_refund" ? raw : "all";
 }
@@ -72,8 +63,6 @@ export function AssetPointsWalletPage() {
   const events = useCurrentOwnerAssetPointEvents();
   const claimUnownedEvents = useAssetPointsStore((state) => state.claimUnownedEvents);
   const [loginBonusPoints, setLoginBonusPoints] = useState<number | null>(null);
-  const [exchangeTier, setExchangeTier] = useState<WalletExchangeTier>("clippy-brush-pack-150p");
-  const [fifoWindow, setFifoWindow] = useState<WalletFifoWindow>("30d-urgent-first");
   const [showAllHistory, setShowAllHistory] = useState(false);
   const claimedForUserRef = useRef<string | null>(null);
 
@@ -146,103 +135,18 @@ export function AssetPointsWalletPage() {
     window.setTimeout(() => URL.revokeObjectURL(url), 500);
   };
 
-  const fifoExchangeBar = (
-    <section
-      data-own-control-size=""
-      data-testid="wallet-rea-fifo-exchange-bar"
-      aria-label={t(
-        "REA 선입선출(FIFO) 소멸 방지와 마켓 소재 교환 시뮬레이터",
-        "REA FIFO Point Expiry Guard & Market Asset Exchange Simulator",
-      )}
-      className="mt-6 rounded-3xl border border-line bg-panel p-4 text-xs"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div
-          className="flex flex-wrap items-center gap-1.5"
-          role="group"
-          aria-label={t("소재 교환 티어 시뮬레이션", "Asset Exchange Tier Simulation")}
-        >
-          <span className="font-extrabold text-accent">
-            {t("교환 티어:", "Exchange Tier:")}
-          </span>
-          {([
-            { id: "clippy-brush-pack-150p", ko: "CLIPPY 브러시 팩 (150P)", en: "CLIPPY Brush Pack (150P)" },
-            { id: "acon-3d-prop-300p", ko: "에이콘3D 배경 소품 (300P)", en: "ACON3D Background Prop (300P)" },
-            { id: "tapas-cuts-boost-500p", ko: "컷츠 사운드·이펙트 팩 (500P)", en: "Cuts SFX & Motion Pack (500P)" },
-            { id: "fifo-365d-auto-guard", ko: "365일 만료 임박분 자동 우선 차감", en: "365d Expiry Auto-FIFO Guard" },
-          ] as const).map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              data-testid={`wallet-rea-tier-${item.id}`}
-              aria-pressed={exchangeTier === item.id}
-              onClick={() => setExchangeTier(item.id)}
-              className={`inline-flex min-h-11 items-center rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-                exchangeTier === item.id
-                  ? "border-accent bg-accent text-on-accent"
-                  : "border-line bg-card text-fg-2 hover:border-accent/50"
-              }`}
-            >
-              {t(item.ko, item.en)}
-            </button>
-          ))}
-        </div>
-        <div
-          className="flex flex-wrap items-center gap-1.5"
-          role="group"
-          aria-label={t("선입선출(FIFO) 차감 구간", "FIFO Deduction Window")}
-        >
-          <span className="font-extrabold text-accent">
-            {t("차감 구간:", "FIFO Window:")}
-          </span>
-          {([
-            { id: "30d-urgent-first", ko: "30일 이내 만료 임박분 우선", en: "30d Urgent Expiry First" },
-            { id: "90d-quarterly", ko: "90일 분기별 적립 원장", en: "90d Quarterly Ledger" },
-            { id: "365d-full-ledger", ko: "365일 전체 유효 원장", en: "365d Full Active Ledger" },
-          ] as const).map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              data-testid={`wallet-rea-window-${item.id}`}
-              aria-pressed={fifoWindow === item.id}
-              onClick={() => setFifoWindow(item.id)}
-              className={`inline-flex min-h-11 items-center rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-                fifoWindow === item.id
-                  ? "border-accent bg-accent text-on-accent"
-                  : "border-line bg-card text-fg-2 hover:border-accent/50"
-              }`}
-            >
-              {t(item.ko, item.en)}
-            </button>
-          ))}
-        </div>
-      </div>
-      <p data-testid="wallet-rea-fifo-status" className="mt-2 text-xs text-fg-2">
-        {t(
-          `[FIFO 차감 시뮬레이션] 선택 티어: ${exchangeTier} · 차감 구간: ${fifoWindow} · Clip Studio CLIPPY, Tapas Ink, Piccoma Coin, Webtoon Cookie 방식의 비현금성 활동 리워드 선입선출(FIFO) 자동 차감 규격 적용`,
-          `[FIFO Deduction Simulation] Tier: ${exchangeTier} · Window: ${fifoWindow} · Non-cash activity reward FIFO auto-deduction benchmarked on Clip Studio CLIPPY, Tapas Ink, Piccoma Coin, Webtoon Cookie`,
-        )}
-      </p>
-    </section>
-  );
-
   if (!userId) {
     return (
       <Container size="prose" className="py-10 sm:py-16">
         <div data-own-control-size="">
-          <SectionArt
-            image="market"
-            className="mb-7 aspect-[16/9] w-full rounded-3xl border border-line object-cover"
-          />
-          <p className="text-xs font-bold tracking-[0.14em] text-accent">STUDIO POINTS</p>
-          <h1 className="mt-2 text-3xl font-bold text-fg">{t("포인트 지갑", "Points wallet")}</h1>
-          <p className="mt-4 text-sm leading-6 text-fg-2">
+          <p className="text-xs font-bold tracking-wide text-accent">STUDIO POINTS</p>
+          <h1 className="mt-2 text-3xl font-bold text-fg [word-break:keep-all]">{t("포인트 지갑", "Points wallet")}</h1>
+          <p className="mt-4 text-sm leading-6 text-fg-2 [word-break:keep-all]">
             {t(
               "스튜디오 포인트는 로그인·작품 활동으로 쌓이는 보상 재화예요. 잔액과 적립 내역은 로그인 후 확인할 수 있어요.",
               "Studio Points are rewards you earn from signing in and creating. Sign in to see your balance and history.",
             )}
           </p>
-          {fifoExchangeBar}
           <section aria-label={t("포인트 안내", "About points")} className="mt-6 rounded-3xl border border-line bg-panel p-5">
             <h2 className="text-sm font-bold text-fg">{t("포인트로 할 수 있는 일", "What points do")}</h2>
             <ul className="mt-3 space-y-2 text-sm leading-6 text-fg-2">
@@ -256,7 +160,7 @@ export function AssetPointsWalletPage() {
               </li>
               <li className="flex gap-2">
                 <Info size={16} className="mt-1 shrink-0 text-accent" aria-hidden />
-                {t("포인트는 현금이 아니며 충전할 수 없어요. 지급일로부터 365일 동안 유효해요.", "Points are not cash and cannot be purchased. They stay valid for 365 days.")}
+                {t("포인트는 현금이 아니며 충전할 수 없어요. 지급일로부터 365일 동안 유효하며, 만료가 가까운 포인트부터 자동 차감돼요.", "Points are not cash and cannot be purchased. They stay valid for 365 days and spend oldest-expiring first.")}
               </li>
             </ul>
             <div className="mt-4 flex flex-wrap gap-1.5">
@@ -289,10 +193,10 @@ export function AssetPointsWalletPage() {
   if (userId && !hydrated) {
     return (
       <Container size="prose" className="py-10 sm:py-16">
-        <div aria-busy="true" className="motion-safe:animate-pulse motion-reduce:animate-none">
-          <div className="h-4 w-28 rounded bg-raised" aria-hidden />
-          <div className="mt-3 h-9 w-52 rounded-lg bg-raised" aria-hidden />
-          <div className="mt-6 h-32 rounded-3xl bg-raised" aria-hidden />
+        <div aria-busy="true">
+          <div className="skeleton h-4 w-28 rounded" aria-hidden />
+          <div className="skeleton mt-3 h-9 w-52 rounded-lg" aria-hidden />
+          <div className="skeleton mt-6 h-32 rounded-3xl" aria-hidden />
           <p role="status" className="mt-4 text-sm text-fg-2">
             {t("포인트 원장을 불러오는 중이에요…", "Loading your points ledger…")}
           </p>
@@ -312,16 +216,7 @@ export function AssetPointsWalletPage() {
             "활동으로 쌓은 스튜디오 포인트로 마켓 소재를 교환할 수 있어요. 포인트는 현금이 아니라서 충전, 환전, 양도는 할 수 없어요.",
             "Exchange Studio Points earned from activity for market assets. Points are not cash and cannot be purchased, cashed out, or transferred.",
           )}
-          aside={
-            <SectionArt
-              image="market"
-              className="aspect-[16/10] w-full rounded-2xl border border-line object-cover"
-            />
-          }
-          asideClassName="hidden md:block"
         />
-
-        {fifoExchangeBar}
 
         {loginBonusPoints !== null ? (
           <div

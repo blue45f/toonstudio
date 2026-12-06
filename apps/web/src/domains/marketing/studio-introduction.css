@@ -236,31 +236,31 @@ html[data-theme="dark"] .creator-home.creator-experience.creator-flagship {
 }
 :root[data-design-theme="aurora"] [data-site-experience] #main-content .creator-flagship[data-theme-art="aurora"] {
   --cf-theme-image-filter: saturate(1.14) hue-rotate(8deg) brightness(1.04);
-  --cf-theme-art-one: #2563eb;
-  --cf-theme-art-two: #2fc4c7;
-  --cf-theme-art-three: #ef7fb3;
-  --cf-theme-backdrop: radial-gradient(ellipse 58rem 39rem at 95% 4%, #2563eb29, transparent 72%), radial-gradient(ellipse 52rem 35rem at 4% 58%, #2fc4c71d, transparent 70%), radial-gradient(ellipse 34rem 26rem at 65% 82%, #ef7fb31a, transparent 72%);
-  --cf-theme-title: linear-gradient(96deg, #1d4ed8, #168f9a 50%, #c34283);
+  --cf-theme-art-one: var(--color-accent);
+  --cf-theme-art-two: var(--color-cool);
+  --cf-theme-art-three: var(--color-accent-2, var(--color-accent));
+  --cf-theme-backdrop: radial-gradient(ellipse 58rem 39rem at 95% 4%, color-mix(in oklch, var(--color-accent) 16%, transparent), transparent 72%), radial-gradient(ellipse 52rem 35rem at 4% 58%, color-mix(in oklch, var(--color-cool) 12%, transparent), transparent 70%);
+  --cf-theme-title: linear-gradient(96deg, var(--color-accent), var(--color-cool) 50%, var(--color-accent-2, var(--color-accent)));
 }
 :root[data-design-theme="blossom"] [data-site-experience] #main-content .creator-flagship[data-theme-art="blossom"] {
   --cf-theme-image-filter: saturate(1.08) sepia(0.08) hue-rotate(-9deg) brightness(1.04);
-  --cf-theme-art-one: #df557b;
-  --cf-theme-art-two: #ee9b60;
-  --cf-theme-art-three: #9e82d3;
-  --cf-theme-backdrop: radial-gradient(ellipse 56rem 42rem at 96% 4%, #df557b20, transparent 72%), radial-gradient(ellipse 46rem 34rem at 0 48%, #ee9b601c, transparent 70%), radial-gradient(circle at 76% 76%, #9e82d314, transparent 30rem);
-  --cf-theme-title: linear-gradient(98deg, #bc365f, #d46947 54%, #7655ae);
+  --cf-theme-art-one: var(--color-accent);
+  --cf-theme-art-two: var(--color-warn);
+  --cf-theme-art-three: var(--color-accent-2, var(--color-accent));
+  --cf-theme-backdrop: radial-gradient(ellipse 56rem 42rem at 96% 4%, color-mix(in oklch, var(--color-accent) 13%, transparent), transparent 72%), radial-gradient(ellipse 46rem 34rem at 0 48%, color-mix(in oklch, var(--color-warn) 11%, transparent), transparent 70%);
+  --cf-theme-title: linear-gradient(98deg, var(--color-accent), var(--color-warn) 54%, var(--color-accent-2, var(--color-accent)));
 }
 :root[data-design-theme="starlight"] [data-site-experience] #main-content .creator-flagship[data-theme-art="starlight"] {
   --cf-theme-image-filter: brightness(0.84) saturate(1.26) hue-rotate(11deg) contrast(1.05);
-  --cf-theme-art-one: #c0a4ff;
-  --cf-theme-art-two: #62d0ff;
-  --cf-theme-art-three: #ef95d2;
-  --cf-theme-backdrop: radial-gradient(ellipse 60rem 42rem at 92% 0, #6e51ce34, transparent 72%), radial-gradient(ellipse 45rem 38rem at 0 54%, #2c8ab42b, transparent 74%), radial-gradient(circle at 66% 76%, #d94eab1d, transparent 28rem);
-  --cf-theme-title: linear-gradient(95deg, #d8c8ff, #70dcff 52%, #f1a5d8);
+  --cf-theme-art-one: var(--color-accent);
+  --cf-theme-art-two: var(--color-cool);
+  --cf-theme-art-three: var(--color-accent-2, var(--color-accent));
+  --cf-theme-backdrop: radial-gradient(ellipse 60rem 42rem at 92% 0, color-mix(in oklch, var(--color-accent) 18%, transparent), transparent 72%), radial-gradient(ellipse 45rem 38rem at 0 54%, color-mix(in oklch, var(--color-cool) 15%, transparent), transparent 74%);
+  --cf-theme-title: linear-gradient(95deg, var(--color-accent), var(--color-cool) 52%, var(--color-accent-2, var(--color-accent)));
 }
 :root[data-design-theme="dark"] [data-site-experience] #main-content .creator-flagship[data-theme-art="dark"] { --cf-theme-image-filter: saturate(0.94) contrast(1.04) brightness(0.92); }
-:root[data-design-theme="light"] [data-site-experience] #main-content .creator-flagship[data-theme-art="light"] { --cf-theme-image-filter: saturate(0.9) brightness(1.06); --cf-theme-backdrop: radial-gradient(ellipse 48rem 32rem at 93% 6%, #9a6e3b13, transparent 72%), linear-gradient(var(--color-canvas), var(--color-canvas)); }
+:root[data-design-theme="light"] [data-site-experience] #main-content .creator-flagship[data-theme-art="light"] { --cf-theme-image-filter: saturate(0.9) brightness(1.06); --cf-theme-backdrop: radial-gradient(ellipse 48rem 32rem at 93% 6%, color-mix(in oklch, var(--color-accent) 8%, transparent), transparent 72%), linear-gradient(var(--color-canvas), var(--color-canvas)); }
 :root[data-design-theme="graphite"] [data-site-experience] #main-content .creator-flagship[data-theme-art="graphite"] { --cf-theme-image-filter: grayscale(0.82) contrast(1.12) brightness(0.88); --cf-theme-title: linear-gradient(95deg, var(--color-accent), var(--color-fg)); --cf-theme-backdrop: repeating-linear-gradient(118deg, transparent 0 28px, color-mix(in oklch, var(--color-fg) 2.5%, transparent) 29px 30px), var(--color-canvas); }
-:root[data-design-theme="midnight"] [data-site-experience] #main-content .creator-flagship[data-theme-art="midnight"] { --cf-theme-image-filter: brightness(0.82) saturate(1.08) hue-rotate(6deg); --cf-theme-title: linear-gradient(95deg, #8fd6ff, #aeb7ff); --cf-theme-backdrop: radial-gradient(ellipse 55rem 40rem at 92% 3%, #366eb52c, transparent 72%), radial-gradient(ellipse 42rem 30rem at 8% 62%, #4853a020, transparent 72%), var(--color-canvas); }
-:root[data-design-theme="sepia"] [data-site-experience] #main-content .creator-flagship[data-theme-art="sepia"] { --cf-theme-image-filter: sepia(0.38) saturate(0.76) contrast(1.02) brightness(1.02); --cf-theme-title: linear-gradient(95deg, #754322, #a66a37); --cf-theme-backdrop: radial-gradient(ellipse 48rem 34rem at 92% 5%, #8b5b2a16, transparent 72%), repeating-linear-gradient(0deg, transparent 0 35px, #6e4c2910 36px), var(--color-canvas); }
+:root[data-design-theme="midnight"] [data-site-experience] #main-content .creator-flagship[data-theme-art="midnight"] { --cf-theme-image-filter: brightness(0.82) saturate(1.08) hue-rotate(6deg); --cf-theme-title: linear-gradient(95deg, var(--color-cool), var(--color-accent)); --cf-theme-backdrop: radial-gradient(ellipse 55rem 40rem at 92% 3%, color-mix(in oklch, var(--color-accent) 16%, transparent), transparent 72%), radial-gradient(ellipse 42rem 30rem at 8% 62%, color-mix(in oklch, var(--color-cool) 12%, transparent), transparent 72%), var(--color-canvas); }
+:root[data-design-theme="sepia"] [data-site-experience] #main-content .creator-flagship[data-theme-art="sepia"] { --cf-theme-image-filter: sepia(0.38) saturate(0.76) contrast(1.02) brightness(1.02); --cf-theme-title: linear-gradient(95deg, var(--color-accent), var(--color-warn)); --cf-theme-backdrop: radial-gradient(ellipse 48rem 34rem at 92% 5%, color-mix(in oklch, var(--color-warn) 10%, transparent), transparent 72%), repeating-linear-gradient(0deg, transparent 0 35px, color-mix(in oklch, var(--color-fg) 4%, transparent) 36px), var(--color-canvas); }
 :root[data-design-theme="contrast"] [data-site-experience] #main-content .creator-flagship[data-theme-art="contrast"] { --cf-theme-image-filter: grayscale(1) contrast(1.25); --cf-theme-title: linear-gradient(90deg, var(--color-accent), var(--color-fg)); --cf-theme-backdrop: var(--color-canvas); }

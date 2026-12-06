@@ -536,6 +536,30 @@ function parseSearchBridgeUrl(rawUrl: string): URL | null {
   }
 }
 
+/**
+ * 백엔드 API 오프라인 상태(503/네트워크 오류)에서 로컬 정적 폴백 응답을 생성할 때
+ * `/api/cover?u=...` 프록시가 필요한 원격 `http(s)://` 표지 URL을 제거해
+ * 깨진 이미지(`naturalWidth === 0`) 대신 즉시 자체 타이포·일러스트 표지 폴백이 표시되게 한다.
+ */
+function stripOfflineRemoteProxyCovers<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value.map((item) => stripOfflineRemoteProxyCovers(item)) as unknown as T;
+  }
+  if (value && typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    const next: Record<string, unknown> = {};
+    for (const [key, entry] of Object.entries(record)) {
+      if (key === "coverImage" && typeof entry === "string" && /^https?:\/\//iu.test(entry.trim())) {
+        next[key] = undefined;
+      } else {
+        next[key] = stripOfflineRemoteProxyCovers(entry);
+      }
+    }
+    return next as T;
+  }
+  return value;
+}
+
 function installLocalSearchBridgeOnWindow(targetWindow: Window & typeof globalThis): () => void {
   const currentFetch = targetWindow.fetch;
   if ((currentFetch as { __localSearchBridgeInstalled?: boolean }).__localSearchBridgeInstalled) {
@@ -601,7 +625,7 @@ function installLocalSearchBridgeOnWindow(targetWindow: Window & typeof globalTh
       }
       const fallbackData = await resolveFromLocalStaticCatalog(buildFallbackUrl());
       if (fallbackData) {
-        return new Response(JSON.stringify(fallbackData), {
+        return new Response(JSON.stringify(stripOfflineRemoteProxyCovers(fallbackData)), {
           status: 200,
           headers: { "content-type": "application/json" },
         });
@@ -610,7 +634,7 @@ function installLocalSearchBridgeOnWindow(targetWindow: Window & typeof globalTh
     } catch (err) {
       const fallbackData = await resolveFromLocalStaticCatalog(buildFallbackUrl());
       if (fallbackData) {
-        return new Response(JSON.stringify(fallbackData), {
+        return new Response(JSON.stringify(stripOfflineRemoteProxyCovers(fallbackData)), {
           status: 200,
           headers: { "content-type": "application/json" },
         });
@@ -717,7 +741,9 @@ export function useLocalCatalogFallback<T>(
   }, [resource]);
 
   const activeFallback =
-    apiUrl && fallbackState?.url === apiUrl && !resource.data ? fallbackState.data : null;
+    apiUrl && fallbackState?.url === apiUrl && !resource.data
+      ? stripOfflineRemoteProxyCovers(fallbackState.data)
+      : null;
   const rawData = resource.data ?? activeFallback;
   const sanitizedData = sanitizeCatalogApiData(apiUrl, rawData);
 

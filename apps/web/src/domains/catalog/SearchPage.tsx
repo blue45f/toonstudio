@@ -22,7 +22,8 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 
-const RECENT_SEARCH_STORAGE_KEY = "toonstudio:search:recent-queries";
+import { useApp } from "@/shared/lib/store";
+
 const MAX_RECENT_SEARCHES = 6;
 
 const SEARCH_MODES = [
@@ -32,27 +33,15 @@ const SEARCH_MODES = [
 ] as const;
 
 const FACET_PARAM_KEYS = ["genres", "status", "pricing", "platforms", "savedOnly"] as const;
+type FacetParamKey = (typeof FACET_PARAM_KEYS)[number];
 
-function readRecentQueries(): string[] {
-  try {
-    const raw = window.sessionStorage.getItem(RECENT_SEARCH_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter((item): item is string => typeof item === "string" && item.trim().length > 0).slice(0, MAX_RECENT_SEARCHES);
-  } catch {
-    return [];
-  }
-}
-
-function writeRecentQueries(next: readonly string[]): void {
-  try {
-    if (next.length === 0) window.sessionStorage.removeItem(RECENT_SEARCH_STORAGE_KEY);
-    else window.sessionStorage.setItem(RECENT_SEARCH_STORAGE_KEY, JSON.stringify(next.slice(0, MAX_RECENT_SEARCHES)));
-  } catch {
-    // 저장소 제한 환경 무시
-  }
-}
+const FACET_KEY_LABELS: Readonly<Record<FacetParamKey, readonly [string, string]>> = {
+  genres: ["장르", "Genres"],
+  status: ["연재 상태", "Status"],
+  pricing: ["가격 방식", "Pricing"],
+  platforms: ["플랫폼", "Platform"],
+  savedOnly: ["내 서재만", "My library only"],
+};
 
 export function SearchPage() {
   useInstallLocalSearchBridge();
@@ -67,19 +56,28 @@ export function SearchPage() {
   const bt = useBilingual("SearchPage");
   const art = sitePageHeaderArtFor("/search");
   const [artFailed, setArtFailed] = useState(false);
-  const [copiedUrl, setCopiedUrl] = useState(false);
-  const [recentQueries, setRecentQueries] = useState<string[]>(() => readRecentQueries());
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
+  const copyTimerRef = useRef<number | null>(null);
+  const recentQueries = useApp((store) => store.recentSearches).slice(0, MAX_RECENT_SEARCHES);
+  const addRecentSearch = useApp((store) => store.addRecentSearch);
+  const clearRecentSearches = useApp((store) => store.clearRecentSearches);
   const resultsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const trimmed = state.query.trim();
     if (!trimmed) return;
-    setRecentQueries((prev) => {
-      const next = [trimmed, ...prev.filter((item) => item !== trimmed)].slice(0, MAX_RECENT_SEARCHES);
-      writeRecentQueries(next);
-      return next;
-    });
-  }, [state.query]);
+    addRecentSearch(trimmed);
+  }, [state.query, addRecentSearch]);
+
+  useEffect(() => {
+    setCopyState("idle");
+  }, [searchParams]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   const activeFacetEntries = FACET_PARAM_KEYS.flatMap((key) => {
     const val = searchParams.get(key);
@@ -87,7 +85,7 @@ export function SearchPage() {
   });
 
   const handleRemoveFacet = (paramKey: string) => {
-    setCopiedUrl(false);
+    setCopyState("idle");
     const next = new URLSearchParams(searchParams);
     next.delete(paramKey);
     setSearchParams(next, { replace: false, preventScrollReset: true });
@@ -95,7 +93,7 @@ export function SearchPage() {
   };
 
   const handleApplyRecentQuery = (qValue: string) => {
-    setCopiedUrl(false);
+    setCopyState("idle");
     const next = new URLSearchParams(searchParams);
     next.set("q", qValue);
     setSearchParams(next, { replace: false, preventScrollReset: true });
@@ -103,19 +101,24 @@ export function SearchPage() {
   };
 
   const handleClearRecentQueries = () => {
-    writeRecentQueries([]);
-    setRecentQueries([]);
+    clearRecentSearches();
   };
 
   const handleCopySearchUrl = async () => {
     const qs = searchParams.toString();
     const shareUrl = `${window.location.origin}/search${qs ? `?${qs}` : ""}`;
-    try {
-      await navigator.clipboard?.writeText(shareUrl);
-    } catch {
-      // 클립보드 권한 제한 무시
+    if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
+      setCopyState("failed");
+      return;
     }
-    setCopiedUrl(true);
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopyState("copied");
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => setCopyState("idle"), 2200);
+    } catch {
+      setCopyState("failed");
+    }
   };
 
   return (
@@ -189,26 +192,34 @@ export function SearchPage() {
                       type="button"
                       data-testid={`search-remove-facet-${key}`}
                       onClick={() => handleRemoveFacet(key)}
-                      className="inline-flex min-h-11 items-center gap-1 rounded-full border border-accent/45 bg-accent-soft px-3 text-xs font-medium text-accent"
+                      className="inline-flex min-h-11 items-center gap-1 rounded-full border border-accent/45 bg-accent-soft px-3 text-xs font-medium text-accent break-keep"
                     >
-                      <span>{`${key}: ${val}`}</span>
+                      <span>{`${bt(...FACET_KEY_LABELS[key])}: ${val === "true" || val === "1" ? bt("적용됨", "On") : val}`}</span>
                       <X size={12} aria-hidden="true" />
                     </button>
                   ))}
                 </div>
               ) : (
-                <span className="text-xs text-fg-3">{bt("현재 URL 검색 조건을 복사해 공유할 수 있어요.", "Copy and share your current search URL.")}</span>
+                <span className="text-xs text-fg-3 break-keep">{bt("현재 URL 검색 조건을 복사해 공유할 수 있어요.", "Copy and share your current search URL.")}</span>
               )}
 
-              <button
-                type="button"
-                data-testid="search-copy-url-btn"
-                onClick={() => void handleCopySearchUrl()}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 hover:bg-raised"
-              >
-                {copiedUrl ? <Check size={13} className="text-good" aria-hidden="true" /> : <Link2 size={13} aria-hidden="true" />}
-                <span>{copiedUrl ? bt("검색 주소 복사됨", "Search URL copied") : bt("검색 주소 복사", "Copy search URL")}</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  data-testid="search-copy-url-btn"
+                  onClick={() => void handleCopySearchUrl()}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 hover:bg-raised"
+                >
+                  {copyState === "copied" ? <Check size={13} className="text-good" aria-hidden="true" /> : <Link2 size={13} aria-hidden="true" />}
+                  <span>
+                    {copyState === "copied"
+                      ? bt("검색 주소 복사됨", "Search URL copied")
+                      : copyState === "failed"
+                        ? bt("주소창에서 직접 복사해 주세요", "Copy URL from address bar")
+                        : bt("검색 주소 복사", "Copy search URL")}
+                  </span>
+                </button>
+              </div>
             </div>
 
             {recentQueries.length > 0 ? (

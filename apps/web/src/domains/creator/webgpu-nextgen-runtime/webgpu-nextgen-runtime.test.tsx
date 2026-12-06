@@ -484,7 +484,7 @@ describe("4. StudioWebGpuNextgenRuntimePanel UI & Calm Atelier 정적 위생 검
   it("필수 props 0개로 단독 렌더되고 3개 탭 전환과 인터랙션이 정상 동작한다", () => {
     render(<StudioWebGpuNextgenRuntimePanel />);
 
-    expect(screen.getByText("차세대 WebGPU · P2P · LOD 런타임 콘솔")).toBeTruthy();
+    expect(screen.getByText("고성능 WebGPU · P2P · LOD 런타임 콘솔")).toBeTruthy();
 
     // 탭 1 (기본 활성): Zero-Copy 링버퍼 벤치마크
     const tabRing = screen.getByRole("tab", { name: /Zero-Copy 링버퍼 벤치마크/ });

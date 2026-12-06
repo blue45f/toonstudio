@@ -14,35 +14,9 @@ import {
   filterPinnedReviewItems,
   parsePinnedDiffModeParam,
   parseWatermarkPolicyParam,
-  type PinnedDiffModeId,
   type PinnedReviewEntry,
-  type WatermarkPolicyId,
 } from "./pinned-review-showcase-csv";
 import { listPinnedReviewShowcase, loadPinnedReviewSharePage } from "./studio-pinned-review-share-client";
-
-const DIFF_MODE_OPTIONS: ReadonlyArray<{
-  readonly id: PinnedDiffModeId;
-  readonly ko: string;
-  readonly en: string;
-  readonly detailKo: string;
-  readonly detailEn: string;
-}> = [
-  { id: "side-by-side-sync", ko: "좌우 동기화 비교", en: "Side-by-Side Sync", detailKo: "스크롤·줌 1:1 프레임 락", detailEn: "1:1 synchronized scroll & zoom lock" },
-  { id: "onion-skin-50pct", ko: "어니언 스킨 50% 오버레이", en: "Onion-Skin 50% Overlay", detailKo: "이전 리비전과 선화·식자 오차 반투명 중첩", detailEn: "50% alpha blend over prior revision line-art & type" },
-  { id: "pixel-delta-heatmap", ko: "픽셀 델타 히트맵", en: "Pixel Delta Heatmap", detailKo: "변경 픽셀 영역 강조 및 무결성 해시 대조", detailEn: "Highlights changed pixel regions against SHA-256 digest" },
-];
-
-const WATERMARK_POLICY_OPTIONS: ReadonlyArray<{
-  readonly id: WatermarkPolicyId;
-  readonly ko: string;
-  readonly en: string;
-  readonly auditKo: string;
-  readonly auditEn: string;
-}> = [
-  { id: "c2pa-public-verified", ko: "로컬 리비전 해시·출처 배지 미리보기", en: "Local Revision Hash & Provenance Preview", auditKo: "로컬 작업 이력 해시 요약 표시 (공개 인증기관 C2PA 암호화 서명 아님)", auditEn: "Local revision hash summary preview (not a CA-signed C2PA cryptographic signature)" },
-  { id: "reviewer-id-trace", ko: "검수자 세션 포렌식 추적", en: "Reviewer Session Trace", auditKo: "열람 세션 워터마크 및 외부 유출 감사 로깅", auditEn: "Session watermark with external leak audit trail" },
-  { id: "clean-press-kit", ko: "프레스킷 클린 뷰", en: "Clean Press-Kit View", auditKo: "미디어 공개용 무워터마크 승인 스냅샷", auditEn: "Unwatermarked approved snapshot for press release" },
-];
 
 function formatExpiry(iso: string): string {
   return new Intl.DateTimeFormat(getCurrentUiLocale(), {
@@ -96,15 +70,11 @@ function ShowcaseCover({ entry }: { readonly entry: PinnedReviewEntry }) {
 
 export function StudioPinnedReviewShowcasePage() {
   const bt = useBilingual("StudioPinnedReviewShowcasePage");
-  const isKo = getCurrentUiLocale().startsWith("ko");
-  const pickLang = (ko: string, en: string) => (isKo ? ko : en);
   const [searchParams, setSearchParams] = useSearchParams();
-  const [diffMode, setDiffMode] = useState<PinnedDiffModeId>(() => parsePinnedDiffModeParam(searchParams.get("diff")));
-  const [watermarkPolicy, setWatermarkPolicy] = useState<WatermarkPolicyId>(() => parseWatermarkPolicyParam(searchParams.get("watermark")));
+  const diffMode = parsePinnedDiffModeParam(searchParams.get("diff"));
+  const watermarkPolicy = parseWatermarkPolicyParam(searchParams.get("watermark"));
   const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
   const [copiedLink, setCopiedLink] = useState(false);
-  const activeDiffOption = DIFF_MODE_OPTIONS.find((item) => item.id === diffMode) ?? DIFF_MODE_OPTIONS[0]!;
-  const activeWatermarkOption = WATERMARK_POLICY_OPTIONS.find((item) => item.id === watermarkPolicy) ?? WATERMARK_POLICY_OPTIONS[0]!;
   const [items, setItems] = useState<PinnedReviewEntry[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -112,22 +82,12 @@ export function StudioPinnedReviewShowcasePage() {
   const [error, setError] = useState(false);
   const generation = useRef<object>({});
 
-  const syncShowcaseUrl = (patch: {
-    diff?: PinnedDiffModeId;
-    watermark?: WatermarkPolicyId;
-    q?: string;
-  }) => {
-    const nextDiff = patch.diff ?? diffMode;
-    const nextWatermark = patch.watermark ?? watermarkPolicy;
+  const syncShowcaseUrl = (patch: { q?: string }) => {
     const nextQuery = patch.q ?? query;
     setCopiedLink(false);
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
-        if (nextDiff === "side-by-side-sync") next.delete("diff");
-        else next.set("diff", nextDiff);
-        if (nextWatermark === "c2pa-public-verified") next.delete("watermark");
-        else next.set("watermark", nextWatermark);
         if (!nextQuery.trim()) next.delete("q");
         else next.set("q", nextQuery);
         return next;
@@ -202,83 +162,6 @@ export function StudioPinnedReviewShowcasePage() {
         <Link href="/showcase" className={buttonClass({ variant: "outline", size: "md", className: "min-h-11" })}>{bt("일반 작품 전시로 돌아가기", "Back to the main showcase")}</Link>
       </div>
     </header>
-
-    <section
-      data-testid="pinned-review-rea-ab-diff-bar"
-      data-own-control-size=""
-      aria-label={pickLang("고정 리비전 A/B 어니언 스킨 및 승인 감사 바", "Pinned Revision A/B Onion-Skin & Approval Audit Bar")}
-      className="mt-4 rounded-2xl border border-line bg-card p-4"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <p className="text-xs font-semibold text-accent">
-            Frame.io · Ziflow · PageProof · Chromatic Visual Diff
-          </p>
-          <p className="mt-1 text-sm font-bold text-fg">
-            {pickLang("고정 리비전 A/B 시각 비교 및 워터마크 감사", "Pinned Revision A/B Visual Diff & Watermark Audit")}
-          </p>
-        </div>
-        <div
-          role="group"
-          aria-label={pickLang("시각 비교 모드", "Visual Diff Mode")}
-          className="flex flex-wrap items-center justify-between gap-2"
-        >
-          {DIFF_MODE_OPTIONS.map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              data-testid={`pinned-review-rea-diff-${opt.id}`}
-              aria-pressed={diffMode === opt.id}
-              onClick={() => { setDiffMode(opt.id); syncShowcaseUrl({ diff: opt.id }); }}
-              className={`min-h-11 min-w-11 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-                diffMode === opt.id
-                  ? "border-accent bg-accent/10 text-accent"
-                  : "border-line bg-panel text-fg-2"
-              }`}
-            >
-              {pickLang(opt.ko, opt.en)}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-fg-2">
-          {pickLang("워터마크·무결성 정책", "Watermark & Provenance Policy")}
-        </span>
-        <div
-          role="group"
-          aria-label={pickLang("워터마크 및 무결성 정책", "Watermark & Provenance Policy")}
-          className="flex flex-wrap items-center justify-between gap-2"
-        >
-          {WATERMARK_POLICY_OPTIONS.map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              data-testid={`pinned-review-rea-watermark-${opt.id}`}
-              aria-pressed={watermarkPolicy === opt.id}
-              onClick={() => { setWatermarkPolicy(opt.id); syncShowcaseUrl({ watermark: opt.id }); }}
-              className={`min-h-11 min-w-11 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-                watermarkPolicy === opt.id
-                  ? "border-accent bg-accent/10 text-accent"
-                  : "border-line bg-panel text-fg-2"
-              }`}
-            >
-              {pickLang(opt.ko, opt.en)}
-            </button>
-          ))}
-        </div>
-      </div>
-      <p
-        data-testid="pinned-review-rea-status"
-        aria-live="polite"
-        className="mt-2 rounded-xl border border-line bg-panel p-2.5 font-mono text-xs text-fg-2"
-      >
-        {pickLang(
-          `활성 비교 모드: ${activeDiffOption.ko} (${activeDiffOption.detailKo}) · 워터마크 정책: ${activeWatermarkOption.ko} · 감사: ${activeWatermarkOption.auditKo}`,
-          `Active diff mode: ${activeDiffOption.en} (${activeDiffOption.detailEn}) · Watermark policy: ${activeWatermarkOption.en} · Audit: ${activeWatermarkOption.auditEn}`,
-        )}
-      </p>
-    </section>
 
     <div
       data-own-control-size=""

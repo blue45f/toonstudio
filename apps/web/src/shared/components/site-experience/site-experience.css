@@ -97,18 +97,18 @@
 [data-site-experience] {
   --theme-art-1: var(--color-accent);
   --theme-art-2: var(--color-cool);
-  --theme-art-3: var(--color-bad);
-  --theme-art-opacity: 0.62;
+  --theme-art-3: var(--color-accent-2, var(--color-accent));
+  --theme-art-opacity: 0.32;
 }
-:root[data-design-theme="aurora"] [data-site-experience] { --theme-art-1: #2563eb; --theme-art-2: #39c6c9; --theme-art-3: #f28fbd; --theme-art-opacity: 0.76; }
-:root[data-design-theme="blossom"] [data-site-experience] { --theme-art-1: #e75f82; --theme-art-2: #f6a86f; --theme-art-3: #0ea5e9; --theme-art-opacity: 0.72; }
-:root[data-design-theme="starlight"] [data-site-experience] { --theme-art-1: #60a5fa; --theme-art-2: #68d5ff; --theme-art-3: #f39fda; --theme-art-opacity: 0.78; }
-:root[data-design-theme="dark"] [data-site-experience] { --theme-art-1: #f27a46; --theme-art-2: #8b6a56; --theme-art-3: #f0b36e; --theme-art-opacity: 0.48; }
-:root[data-design-theme="light"] [data-site-experience] { --theme-art-1: #b64a2c; --theme-art-2: #7898ae; --theme-art-3: #d7ae63; --theme-art-opacity: 0.35; }
-:root[data-design-theme="graphite"] [data-site-experience] { --theme-art-1: #d5b963; --theme-art-2: #9ca3af; --theme-art-3: #f5f5f5; --theme-art-opacity: 0.35; }
-:root[data-design-theme="midnight"] [data-site-experience] { --theme-art-1: #82c8ff; --theme-art-2: #8a9cff; --theme-art-3: #d8ecff; --theme-art-opacity: 0.58; }
-:root[data-design-theme="sepia"] [data-site-experience] { --theme-art-1: #915f36; --theme-art-2: #c6935d; --theme-art-3: #e0b983; --theme-art-opacity: 0.32; }
-:root[data-design-theme="contrast"] [data-site-experience] { --theme-art-1: #ffe85c; --theme-art-2: #ffffff; --theme-art-3: #ffffff; --theme-art-opacity: 0.86; }
+:root[data-design-theme="aurora"] [data-site-experience] { --theme-art-opacity: 0.34; }
+:root[data-design-theme="blossom"] [data-site-experience] { --theme-art-opacity: 0.32; }
+:root[data-design-theme="starlight"] [data-site-experience] { --theme-art-opacity: 0.42; }
+:root[data-design-theme="dark"] [data-site-experience] { --theme-art-opacity: 0.28; }
+:root[data-design-theme="light"] [data-site-experience] { --theme-art-opacity: 0.22; }
+:root[data-design-theme="graphite"] [data-site-experience] { --theme-art-opacity: 0.22; }
+:root[data-design-theme="midnight"] [data-site-experience] { --theme-art-opacity: 0.34; }
+:root[data-design-theme="sepia"] [data-site-experience] { --theme-art-opacity: 0.2; }
+:root[data-design-theme="contrast"] [data-site-experience] { --theme-art-opacity: 0; }
 [data-site-experience] .site-theme-art { position: absolute; display: block; pointer-events: none; opacity: 0; will-change: transform, opacity; }
 [data-site-experience] .site-theme-art i { position: absolute; display: block; }
 [data-site-experience] .site-theme-art--ribbon { inset: -7rem -10rem auto 28%; height: 38rem; transform: rotate(-10deg); }

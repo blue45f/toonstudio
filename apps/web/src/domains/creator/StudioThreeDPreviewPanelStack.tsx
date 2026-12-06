@@ -1,8 +1,8 @@
 import { studioCutVrmDocumentScope, studioTeamCutVrmDocumentScope } from "./studio-shared-3d-scene-runtime";
 import { panelStatusText } from "./status-i18n/studio-panel-status-i18n-r3c06-core";
 import { Loader2 } from "lucide-react";
-import { Suspense, memo, useEffect, useMemo, useState } from "react";
-
+import { Suspense, memo, useEffect, useMemo, useState, type ReactNode } from "react";
+import { StudioSurfaceErrorBoundary } from "./StudioSurfaceErrorBoundary";
 import { useStudioPersonalImageRoute } from "./ai/studio-ai-personal-image-route";
 import { subscribeStudioAiComicComposerOpenRequest } from "./ai/studio-ai-comic-composer-intent";
 import {
@@ -45,6 +45,9 @@ import type {
   StudioLazyPanelStackProps,
 } from "./StudioLazyPanelStack";
 
+const guardPanel = (surfaceLabel: string, resetKey: unknown, onExit: () => void, node: ReactNode) => (
+  <StudioSurfaceErrorBoundary surfaceLabel={surfaceLabel} resetKey={resetKey} onExit={onExit}>{node}</StudioSurfaceErrorBoundary>
+);
 
 const EMPTY_STUDIO_PAGE_ELEMENTS: never[] = [];
 const EMPTY_STUDIO_PAGE_GROUPS: never[] = [];
@@ -178,9 +181,9 @@ export type StudioScrollScenarioPreviewPanelStackProps = Pick<
 
 function PoserLoadingOverlay() {
   return (
-    <div aria-live="polite" className="fixed inset-0 z-50 grid place-items-center bg-[oklch(0.08_0.01_70/0.78)] p-4 text-fg">
+    <div aria-live="polite" data-studio-3d-loading-gate="true" className="fixed inset-0 z-[75] grid place-items-center bg-canvas/95 p-4 text-fg">
       <div className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-4 py-3 text-sm font-semibold shadow-xl">
-        <Loader2 className="animate-spin text-accent" size={16} aria-hidden />
+        <Loader2 className="animate-spin text-accent motion-reduce:animate-none" size={16} aria-hidden />
         <span>{panelStatusText("studio.panelStatus.threeDPreviewStack.poserLoading", "포저를 여는 중")}</span>
       </div>
     </div>
@@ -189,9 +192,9 @@ function PoserLoadingOverlay() {
 
 function MannequinLoadingOverlay() {
   return (
-    <div aria-live="polite" className="fixed inset-0 z-50 grid place-items-center bg-[oklch(0.08_0.01_70/0.78)] p-4 text-fg">
+    <div aria-live="polite" data-studio-3d-loading-gate="true" className="fixed inset-0 z-[75] grid place-items-center bg-canvas/95 p-4 text-fg">
       <div className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-4 py-3 text-sm font-semibold shadow-xl">
-        <Loader2 className="animate-spin text-accent" size={16} aria-hidden />
+        <Loader2 className="animate-spin text-accent motion-reduce:animate-none" size={16} aria-hidden />
         <span>{panelStatusText("studio.panelStatus.threeDPreviewStack.mannequinLoading", "3D 데생 인형을 여는 중")}</span>
       </div>
     </div>
@@ -200,9 +203,9 @@ function MannequinLoadingOverlay() {
 
 function TimelapseLoadingOverlay() {
   return (
-    <div aria-live="polite" className="fixed inset-0 z-50 grid place-items-center bg-[oklch(0.08_0.01_70/0.78)] p-4 text-fg">
+    <div aria-live="polite" data-studio-3d-loading-gate="true" className="fixed inset-0 z-[75] grid place-items-center bg-canvas/95 p-4 text-fg">
       <div className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-4 py-3 text-sm font-semibold shadow-xl">
-        <Loader2 className="animate-spin text-accent" size={16} aria-hidden />
+        <Loader2 className="animate-spin text-accent motion-reduce:animate-none" size={16} aria-hidden />
         <span>{panelStatusText("studio.panelStatus.threeDPreviewStack.timelapseLoading", "타임랩스 도구를 여는 중")}</span>
       </div>
     </div>
@@ -211,9 +214,9 @@ function TimelapseLoadingOverlay() {
 
 function StoryboardGridLoadingOverlay() {
   return (
-    <div aria-live="polite" className="fixed inset-0 z-50 grid place-items-center bg-[oklch(0.08_0.01_70/0.78)] p-4 text-fg">
+    <div aria-live="polite" data-studio-3d-loading-gate="true" className="fixed inset-0 z-[75] grid place-items-center bg-canvas/95 p-4 text-fg">
       <div className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-4 py-3 text-sm font-semibold shadow-xl">
-        <Loader2 className="animate-spin text-accent" size={16} aria-hidden />
+        <Loader2 className="animate-spin text-accent motion-reduce:animate-none" size={16} aria-hidden />
         <span>{panelStatusText("studio.panelStatus.threeDPreviewStack.storyboardLoading", "스토리보드 그리드를 여는 중")}</span>
       </div>
     </div>
@@ -222,9 +225,9 @@ function StoryboardGridLoadingOverlay() {
 
 function ScrollPreviewLoadingOverlay() {
   return (
-    <div aria-live="polite" className="fixed inset-0 z-50 grid place-items-center bg-[oklch(0.08_0.01_70/0.78)] p-4 text-fg">
+    <div aria-live="polite" data-studio-3d-loading-gate="true" className="fixed inset-0 z-[75] grid place-items-center bg-canvas/95 p-4 text-fg">
       <div className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-4 py-3 text-sm font-semibold shadow-xl">
-        <Loader2 className="animate-spin text-accent" size={16} aria-hidden />
+        <Loader2 className="animate-spin text-accent motion-reduce:animate-none" size={16} aria-hidden />
         <span>{panelStatusText("studio.panelStatus.threeDPreviewStack.scrollPreviewLoading", "스크롤 미리보기를 여는 중")}</span>
       </div>
     </div>
@@ -233,9 +236,9 @@ function ScrollPreviewLoadingOverlay() {
 
 function ScenarioAutoLayoutLoadingOverlay() {
   return (
-    <div aria-live="polite" className="fixed inset-0 z-50 grid place-items-center bg-[oklch(0.08_0.01_70/0.78)] p-4 text-fg">
+    <div aria-live="polite" data-studio-3d-loading-gate="true" className="fixed inset-0 z-[75] grid place-items-center bg-canvas/95 p-4 text-fg">
       <div className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-4 py-3 text-sm font-semibold shadow-xl">
-        <Loader2 className="animate-spin text-accent" size={16} aria-hidden />
+        <Loader2 className="animate-spin text-accent motion-reduce:animate-none" size={16} aria-hidden />
         <span>{panelStatusText("studio.panelStatus.threeDPreviewStack.scenarioLoading", "시나리오 자동 생성 도구를 여는 중")}</span>
       </div>
     </div>
@@ -486,7 +489,7 @@ export const StudioThreeDPreviewPanelStack = memo(function StudioThreeDPreviewPa
 
   return (
     <>
-      <Suspense fallback={null}>
+      {quickActionsOpen ? guardPanel("빠른 작업", quickActionsOpen, () => setQuickActionsOpen(false), <Suspense fallback={null}>
         <StudioQuickActionsMenu
           open={quickActionsOpen}
           anchor={quickActionsAnchor}
@@ -496,10 +499,12 @@ export const StudioThreeDPreviewPanelStack = memo(function StudioThreeDPreviewPa
           onPreferencesChange={setQuickActionsPreferences}
           onClose={() => setQuickActionsOpen(false)}
         />
-      </Suspense>
+      </Suspense>) : null}
 
-      <Suspense fallback={<PoserLoadingOverlay />}>
-        {poserVrmOpen ? (
+      {poserVrmOpen ? guardPanel("3D VRM 포저", `${poserVrmOpen}:${poserInitialElementId ?? ""}`, () => {
+        setPoserVrmOpen(false); setPoserInitialDataUrl(undefined); setPoserInitialElementId(undefined);
+        if (typeof onSeedObjectInsertConsumed === "function") onSeedObjectInsertConsumed();
+      }, <Suspense fallback={<PoserLoadingOverlay />}>
           <StudioVrmPoser
             open
             initialDataUrl={poserInitialDataUrl}
@@ -516,8 +521,7 @@ export const StudioThreeDPreviewPanelStack = memo(function StudioThreeDPreviewPa
             }}
             onInsert={insertVrmResult}
           />
-        ) : null}
-      </Suspense>
+      </Suspense>) : null}
 
       {/* 캐릭터 셰이퍼 — 같은 VRM 런타임·같은 삽입 경로. 컨트롤러와 대화상자가 한 커밋에
           마운트되도록 Suspense 경계는 이 바깥에만 둔다. */}
@@ -550,27 +554,25 @@ export const StudioThreeDPreviewPanelStack = memo(function StudioThreeDPreviewPa
         ) : null}
       </Suspense>
 
-      <Suspense fallback={<MannequinLoadingOverlay />}>
-        {mannequinPoserOpen ? (
+      {mannequinPoserOpen ? guardPanel("3D 데생 인형", mannequinPoserOpen, () => setMannequinPoserOpen(false), <Suspense fallback={<MannequinLoadingOverlay />}>
           <StudioMannequinPoserPanel
             open
             onClose={() => setMannequinPoserOpen(false)}
             onInsert={insertMannequinResult}
           />
-        ) : null}
-      </Suspense>
+      </Suspense>) : null}
 
-      <Suspense fallback={null}>
-        {bg3dBridgeActivated || bg3dOpen ? (
+      {bg3dBridgeActivated || bg3dOpen ? guardPanel("3D 배경 편집기", `${bg3dOpen}:${bg3dTargetBundleId ?? ""}`, () => {
+        setBg3dOpen(false); setBg3dInitialDataUrl(undefined); setBg3dInitialScene(undefined); setBg3dInitialElementId(undefined);
+        if (typeof onSeedObjectInsertConsumed === "function") onSeedObjectInsertConsumed();
+      }, <Suspense fallback={null}>
           <StudioBg3dRetainedOwnerRouteBridge
             element={bg3dElement}
             open={bg3dOpen}
           />
-        ) : null}
-      </Suspense>
+      </Suspense>) : null}
 
-      <Suspense fallback={<TimelapseLoadingOverlay />}>
-        {timelapseOpen ? (
+      {timelapseOpen ? guardPanel("타임랩스", `${timelapseOpen}:${activePageId}`, () => setTimelapseOpen(false), <Suspense fallback={<TimelapseLoadingOverlay />}>
           <StudioTimelapsePanel
             open
             onClose={() => setTimelapseOpen(false)}
@@ -582,11 +584,9 @@ export const StudioThreeDPreviewPanelStack = memo(function StudioThreeDPreviewPa
             onRecordingStart={handleTimelapseRecordingStart}
             onRecordingEnd={handleTimelapseRecordingEnd}
           />
-        ) : null}
-      </Suspense>
+      </Suspense>) : null}
 
-      <Suspense fallback={<StoryboardGridLoadingOverlay />}>
-        {storyboardGridOpen ? (
+      {storyboardGridOpen ? guardPanel("스토리보드 그리드", storyboardGridOpen, () => setStoryboardGridOpen(false), <Suspense fallback={<StoryboardGridLoadingOverlay />}>
           <StudioStoryboardGridPanel
             open
             onClose={() => setStoryboardGridOpen(false)}
@@ -603,11 +603,9 @@ export const StudioThreeDPreviewPanelStack = memo(function StudioThreeDPreviewPa
             canDelete={pages.length > 1}
             onShotTagChange={(pageId, patch) => commitShotTag(pageId, patch)}
           />
-        ) : null}
-      </Suspense>
+      </Suspense>) : null}
 
-      <Suspense fallback={null}>
-        {pageReviewOpen ? (
+      {pageReviewOpen ? guardPanel("페이지 검토", pageReviewOpen, () => setPageReviewOpen(false), <Suspense fallback={null}>
           <StudioPageReviewPanel
             open
             onClose={() => setPageReviewOpen(false)}
@@ -620,8 +618,7 @@ export const StudioThreeDPreviewPanelStack = memo(function StudioThreeDPreviewPa
             onSelectPage={setCurrentPageId}
             onPatchReview={patchPageReview}
           />
-        ) : null}
-      </Suspense>
+      </Suspense>) : null}
     </>
   );
 });
@@ -692,8 +689,7 @@ export const StudioScrollScenarioPreviewPanelStack = memo(function StudioScrollS
 
   return (
     <>
-      <Suspense fallback={<ScrollPreviewLoadingOverlay />}>
-        {scrollPreviewOpen ? (
+      {scrollPreviewOpen ? guardPanel("스크롤 미리보기", scrollPreviewDocumentEpoch, () => setScrollPreviewOpen(false), <Suspense fallback={<ScrollPreviewLoadingOverlay />}>
           <StudioScrollPreviewPanel
             key={scrollPreviewDocumentEpoch}
             open
@@ -707,11 +703,9 @@ export const StudioScrollScenarioPreviewPanelStack = memo(function StudioScrollS
             currentPageId={currentPageId}
             onSelectPage={setCurrentPageId}
           />
-        ) : null}
-      </Suspense>
+      </Suspense>) : null}
 
-      <Suspense fallback={<ScrollPreviewLoadingOverlay />}>
-        {readerPreviewOpen ? (
+      {readerPreviewOpen ? guardPanel("독자 미리보기", readerPreviewOpen, () => setReaderPreviewOpen(false), <Suspense fallback={<ScrollPreviewLoadingOverlay />}>
           <ReaderPreviewPanel
             open
             onClose={() => setReaderPreviewOpen(false)}
@@ -722,11 +716,9 @@ export const StudioScrollScenarioPreviewPanelStack = memo(function StudioScrollS
               setReaderPreviewOpen(false);
             }}
           />
-        ) : null}
-      </Suspense>
+      </Suspense>) : null}
 
-      <Suspense fallback={<ScenarioAutoLayoutLoadingOverlay />}>
-        {scenarioOpen ? (
+      {scenarioOpen ? guardPanel("시나리오 자동 생성", scenarioOpen, () => setScenarioOpen(false), <Suspense fallback={<ScenarioAutoLayoutLoadingOverlay />}>
           <StudioScenarioAutoLayoutPanel
             open
             onClose={() => setScenarioOpen(false)}
@@ -759,8 +751,7 @@ export const StudioScrollScenarioPreviewPanelStack = memo(function StudioScrollS
             onApply={onApplyScenarioPreview}
             onDiscard={onDiscardScenarioPreview}
           />
-        ) : null}
-      </Suspense>
+      </Suspense>) : null}
     </>
   );
 });

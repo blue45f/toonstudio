@@ -652,21 +652,16 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   vector-effect: non-scaling-stroke;
 }
 .space-minimap--full { display: grid; gap: 10px; width: min(760px, calc(100vw - 48px)); }
-.space-minimap--full .space-minimap__stage { width: min(100%, calc(min(62dvh, 520px) * var(--map-ratio))); justify-self: center; box-shadow: 0 14px 34px rgba(3, 6, 18, .45); border-radius: 12px; isolation: isolate; }
-/* 스타라이트 프레임: 지도 둘레 5px 띠에만 별빛 그라데이션을 깔아 좌표 정렬에 영향을 주지 않는다. */
+.space-minimap--full .space-minimap__stage { width: min(100%, calc(min(62dvh, 520px) * var(--map-ratio))); justify-self: center; box-shadow: 0 14px 34px color-mix(in oklch, var(--color-canvas) 55%, transparent); border-radius: 12px; isolation: isolate; }
+/* 전체 지도 프레임: 현재 테마의 표면과 강조 테두리 토큰만 써 라이트·다크·고대비 모두 자연스럽게 맞춘다. */
 .space-minimap--full .space-minimap__stage::before {
   content: "";
   position: absolute;
-  inset: -5px;
+  inset: -4px;
   z-index: -1;
-  border-radius: 17px;
-  background:
-    radial-gradient(2px 2px at 14px 12px, rgba(255, 255, 255, .9) 50%, transparent 52%),
-    radial-gradient(1.5px 1.5px at calc(100% - 20px) 16px, rgba(255, 255, 255, .75) 50%, transparent 52%),
-    radial-gradient(1.5px 1.5px at 30px calc(100% - 10px), rgba(214, 196, 255, .8) 50%, transparent 52%),
-    radial-gradient(2px 2px at calc(100% - 40px) calc(100% - 12px), rgba(255, 255, 255, .65) 50%, transparent 52%),
-    linear-gradient(145deg, #251d4e 0%, #131d38 55%, #1c133f 100%);
-  box-shadow: inset 0 0 0 1px rgba(186, 164, 255, .45);
+  border-radius: 16px;
+  background: color-mix(in oklch, var(--color-accent) 14%, var(--color-panel));
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--color-accent) 42%, var(--color-line-strong));
 }
 /* 구역 버튼과 바로 가기 마커의 묶음. 중심이 구역 중심이고, 글자는 줄바꿈하지 않는다(가장자리 구역에서 CA/FE처럼 끊기던 것). */
 .space-minimap__zone-actions { position: absolute; transform: translate(-50%, -50%); max-width: 100%; }
@@ -764,7 +759,7 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
 .space-minimap__legend-peer { background: var(--color-good); }
 .space-minimap__legend-destination { background: var(--color-accent-2); }
 .space-minimap__legend-gate { border-radius: 2px; background: var(--color-accent-2); transform: rotate(45deg); }
-.space-minimap__legend-path { display: inline-block; width: 14px; height: 0; border-top: 3px dotted #c9a86a; }
+.space-minimap__legend-path { display: inline-block; width: 14px; height: 0; border-top: 3px dotted var(--color-warn); }
 
 /* ── 상호작용 프롬프트 ─────────────────────────────────────── */
 .space-interact-prompt {
@@ -1714,7 +1709,7 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
 }
 .space-zoom__preset {
   min-width: 42px;
-  min-height: 32px;
+  min-height: 40px;
   padding: 0 6px;
   border: 1px solid transparent;
   border-radius: 9px;
@@ -2396,9 +2391,10 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
 .space-location__pulse {
   display: inline-flex;
   align-items: center;
+  flex-shrink: 0;
   gap: 6px;
-  min-height: 30px;
-  padding: 0 10px;
+  min-height: 44px;
+  padding: 0 12px;
   border: 1px solid var(--space-border);
   border-radius: 999px;
   background: var(--color-card);
@@ -2498,7 +2494,7 @@ button.space-location__pulse:hover {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 30px;
+  min-height: 40px;
   padding: 0 9px;
   border: 1px solid var(--space-border);
   border-radius: 999px;

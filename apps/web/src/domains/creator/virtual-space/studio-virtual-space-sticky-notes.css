@@ -3,27 +3,19 @@
  * 다크모드·모바일(390px)·reduced-motion 대응. */
 
 .studio-sticky-notes {
-  --sn-surface: #fbf9f4;
-  --sn-ink: #1c1917;
-  --sn-muted: #78716c;
-  --sn-line: rgb(28 25 23 / 0.12);
-  --sn-panel: rgb(255 255 255 / 0.85);
+  --sn-surface: var(--color-canvas);
+  --sn-ink: var(--color-fg);
+  --sn-muted: var(--color-fg-2);
+  --sn-line: var(--color-line);
+  --sn-panel: var(--color-panel);
   --sn-note-ink: #1f2937;
-  --sn-shadow: 0 12px 32px rgb(28 25 23 / 0.14);
+  --sn-shadow: 0 12px 32px color-mix(in oklch, var(--color-canvas) 45%, transparent);
   --sn-radius: 1rem;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
   color: var(--sn-ink);
-}
-
-[data-theme="dark"] .studio-sticky-notes {
-  --sn-surface: #161a24;
-  --sn-ink: #f5f3ee;
-  --sn-muted: #a8a29e;
-  --sn-line: rgb(255 255 255 / 0.14);
-  --sn-panel: rgb(30 34 46 / 0.88);
-  --sn-shadow: 0 12px 32px rgb(0 0 0 / 0.5);
+  word-break: keep-all;
 }
 
 .studio-sticky-notes-head {
@@ -63,7 +55,8 @@
 }
 
 .studio-sticky-notes-filter-btn {
-  padding: 0.32rem 0.6rem;
+  min-height: 2.75rem;
+  padding: 0.35rem 0.7rem;
   border: 0;
   border-radius: 0.5rem;
   background: transparent;
@@ -75,7 +68,7 @@
 }
 
 .studio-sticky-notes-filter-btn.is-active {
-  background: var(--sn-line);
+  background: var(--color-raised);
   color: var(--sn-ink);
 }
 
@@ -87,8 +80,9 @@
 .studio-sticky-notes-add {
   display: inline-flex;
   align-items: center;
+  min-height: 2.75rem;
   gap: 0.4rem;
-  padding: 0.45rem 0.8rem;
+  padding: 0.45rem 0.85rem;
   border-radius: 0.7rem;
   font-size: 0.83rem;
   font-weight: 600;
@@ -103,9 +97,9 @@
 }
 
 .studio-sticky-notes-add {
-  border: 1px solid color-mix(in srgb, var(--color-accent, oklch(0.62 0.19 245)) 75%, transparent);
-  background: var(--color-accent, oklch(0.62 0.19 245));
-  color: var(--color-on-accent, #fff);
+  border: 1px solid var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
   box-shadow: var(--sn-shadow);
 }
 
@@ -116,6 +110,7 @@
 
 .studio-sticky-notes-add.is-active {
   background: var(--sn-ink);
+  color: var(--sn-surface);
 }
 
 .studio-sticky-notes-add:disabled {
@@ -142,18 +137,18 @@
 }
 
 .studio-sticky-notes-swatch {
-  width: 1.6rem;
-  height: 1.6rem;
+  width: 2rem;
+  height: 2rem;
   padding: 0;
   border: 2px solid transparent;
   border-radius: 999px;
   cursor: pointer;
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--color-fg) 22%, transparent);
   transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .studio-sticky-notes-swatch:hover {
-  transform: scale(1.12);
+  transform: scale(1.1);
 }
 
 .studio-sticky-notes-swatch.is-selected {
@@ -168,7 +163,7 @@
   gap: 0.5rem;
   padding: 0.6rem 0.75rem;
   border: 1px solid var(--sn-line);
-  border-left: 3px solid #f59e0b;
+  border-left: 3px solid var(--color-warn);
   border-radius: 0.7rem;
   background: var(--sn-panel);
   color: var(--sn-ink);
@@ -177,7 +172,7 @@
 .studio-sticky-notes-readonly svg {
   flex-shrink: 0;
   margin-top: 0.15rem;
-  color: #f59e0b;
+  color: var(--color-warn);
 }
 
 .studio-sticky-notes-readonly p {

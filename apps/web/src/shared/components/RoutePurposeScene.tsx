@@ -79,6 +79,8 @@ export function RoutePurposeScene({
   const [videoFailed, setVideoFailed] = useState(false);
   const [videoReady, setVideoReady] = useState(false);
   const [failedSource, setFailedSource] = useState<string | null>(null);
+  const [failedPreviewSource, setFailedPreviewSource] = useState<string | null>(null);
+  const [failedProfileSource, setFailedProfileSource] = useState<string | null>(null);
   const { hostRef, motionAllowed, paused, running, setPaused } = useAtelierMotion();
   const context = CONTEXT_LABELS[experience.contextLevel][copyLocale];
   const mobile = MOBILE_LABELS[experience.mobilePolicy][copyLocale];
@@ -86,8 +88,30 @@ export function RoutePurposeScene({
   const action = experience.primaryAction ? t(experience.primaryAction) : null;
   const illustratedSource = workflowIllustrationSource(WORKFLOW_BY_ROUTE_KIND[profile.kind]);
   const illustrated = theme === "starlight" && failedSource !== illustratedSource;
-  const imageSource = illustrated ? illustratedSource : profile.image;
-  const imageSrcSet = illustrated ? workflowIllustrationSources(WORKFLOW_BY_ROUTE_KIND[profile.kind]) : responsiveAtelierSrcSet(imageSource);
+  const previewFallback = profile.previewImage ?? profile.backdrop?.poster ?? null;
+  const previewAvailable = Boolean(previewFallback) && failedPreviewSource !== previewFallback;
+  const profileAvailable = Boolean(profile.image) && failedProfileSource !== profile.image;
+  const imageSource = illustrated
+    ? illustratedSource
+    : previewAvailable
+      ? previewFallback
+      : profileAvailable
+        ? profile.image
+        : null;
+  const imageSrcSet = illustrated
+    ? workflowIllustrationSources(WORKFLOW_BY_ROUTE_KIND[profile.kind])
+    : imageSource
+      ? responsiveAtelierSrcSet(imageSource)
+      : undefined;
+  const handleImageError = () => {
+    if (illustrated) {
+      setFailedSource(illustratedSource);
+    } else if (imageSource === previewFallback && previewFallback) {
+      setFailedPreviewSource(previewFallback);
+    } else if (imageSource === profile.image && profile.image) {
+      setFailedProfileSource(profile.image);
+    }
+  };
   const effectiveRunning = running && guideOpen;
   const hasAmbientBackdrop = !profile.video && Boolean(profile.backdrop);
   const videoEnabled = (Boolean(profile.video) || hasAmbientBackdrop) && motionAllowed && !videoFailed;
@@ -165,10 +189,12 @@ export function RoutePurposeScene({
                 alt=""
                 aria-hidden="true"
                 width={96}
-                height={60}
+                height={54}
                 loading="lazy"
                 decoding="async"
-                onError={illustrated ? () => setFailedSource(illustratedSource) : undefined}
+                draggable={false}
+                style={{ objectPosition: illustrated || imageSource === previewFallback ? "center" : profile.imagePosition }}
+                onError={handleImageError}
                 className="route-purpose-scene-summary__thumb"
               />
             ) : null}
@@ -222,13 +248,13 @@ export function RoutePurposeScene({
                 sizes={imageSrcSet ? "(max-width: 760px) calc(100vw - 2rem), 44vw" : undefined}
                 alt=""
                 width={960}
-                height={640}
+                height={536}
                 loading={profile.density === "prominent" ? "eager" : "lazy"}
                 fetchPriority={profile.density === "prominent" ? "high" : "auto"}
                 decoding="async"
                 draggable={false}
-                onError={illustrated ? () => setFailedSource(illustratedSource) : undefined}
-                style={{ objectPosition: illustrated ? "center" : profile.imagePosition, objectFit: illustrated ? "contain" : "cover" }}
+                onError={handleImageError}
+                style={{ objectPosition: illustrated || imageSource === previewFallback ? "center" : profile.imagePosition, objectFit: "cover" }}
               />
             ) : null}
             {videoEnabled && (profile.video || profile.backdrop) ? (
@@ -238,7 +264,7 @@ export function RoutePurposeScene({
                 loop={!profile.video}
                 playsInline
                 preload="none"
-                poster={profile.video ? imageSource : (profile.backdrop?.poster ?? imageSource)}
+                poster={(profile.video ? imageSource : (profile.backdrop?.poster ?? imageSource)) ?? undefined}
                 tabIndex={-1}
                 data-ready={videoReady ? "true" : "false"}
                 onCanPlay={() => setVideoReady(true)}

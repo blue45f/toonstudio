@@ -193,7 +193,7 @@ const SPARKLES_BANNED_CHROME_FILES = [
   "apps/web/src/domains/creator/virtual-space/StudioVirtualSpaceIllustratedStageHud.tsx",
   "apps/web/src/domains/creator/virtual-space/three/StudioVirtualSpaceThreeHud.tsx",
   "apps/web/src/domains/creator/studio-shell/StudioProjectLibraryManagementContent.tsx",
-  "apps/web/src/domains/creator/studio-shell/StudioDeferredSaveProjectCreatePage.tsx",
+  "apps/web/src/domains/creator/studio-shell/StudioModeProjectCreatePage.tsx",
   "apps/web/src/domains/creator/studio-shell/StudioFrontDoorPages.tsx",
   "apps/web/src/domains/creator/studio-shell/StudioIpOpportunityPanel.tsx",
   "apps/web/src/domains/catalog/fresh-ideas/CalendarTodayPulseRibbon.tsx",

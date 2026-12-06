@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -42,6 +43,18 @@ interface CampaignQuery {
 function enforceUserOrError(userId?: string) {
   if (!userId) throw new ForbiddenException("로그인이 필요해요.");
   return userId;
+}
+
+function requireBodyObject<T extends object>(body: unknown): T {
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    throw new BadRequestException("요청 본문(JSON 객체)이 필요해요.");
+  }
+  return body as T;
+}
+
+function optionalBodyObject<T extends object>(body: unknown): T {
+  if (body === undefined) return {} as T;
+  return requireBodyObject<T>(body);
 }
 
 function normalizeDays(value?: string) {
@@ -115,7 +128,8 @@ export class AdminController {
     @Body() body: { hidden?: unknown },
   ) {
     const uid = enforceUserOrError(userId);
-    const hidden = requireAdminCommandBoolean(body?.hidden, "hidden");
+    const payload = requireBodyObject<{ hidden?: unknown }>(body);
+    const hidden = requireAdminCommandBoolean(payload.hidden, "hidden");
     return this.adminService.setContentVisibility(uid, type, id, hidden);
   }
 
@@ -189,7 +203,8 @@ export class AdminController {
     @Body() body: { role?: unknown },
   ) {
     const uid = enforceUserOrError(userId);
-    return this.adminService.setUserRole(uid, id, body.role);
+    const payload = requireBodyObject<{ role?: unknown }>(body);
+    return this.adminService.setUserRole(uid, id, payload.role);
   }
 
   @Post("users/:id/status")
@@ -199,11 +214,12 @@ export class AdminController {
     @Body() body: UserStatusPayload,
   ) {
     const uid = enforceUserOrError(userId);
+    const payload = requireBodyObject<UserStatusPayload>(body);
     return this.adminService.setUserStatus(
       uid,
       id,
-      body.status,
-      body.reason,
+      payload.status,
+      payload.reason,
     );
   }
 
@@ -211,10 +227,11 @@ export class AdminController {
   async deleteUser(
     @Headers("x-user-id") userId: string | undefined,
     @Param("id") id: string,
-    @Body() body: { reason?: unknown } = {},
+    @Body() body?: { reason?: unknown },
   ) {
     const uid = enforceUserOrError(userId);
-    return this.adminService.deleteUser(uid, id, body.reason);
+    const payload = optionalBodyObject<{ reason?: unknown }>(body);
+    return this.adminService.deleteUser(uid, id, payload.reason);
   }
 
   @Get("dashboard")
@@ -242,7 +259,7 @@ export class AdminController {
     @Body() body: PlanPayload,
   ) {
     const uid = enforceUserOrError(userId);
-    return this.adminService.upsertPlan(uid, body);
+    return this.adminService.upsertPlan(uid, requireBodyObject<PlanPayload>(body));
   }
 
   @Get("revenue")
@@ -264,7 +281,11 @@ export class AdminController {
     @Body() body: RevenueStatusPayload,
   ) {
     const uid = enforceUserOrError(userId);
-    return this.adminService.setRevenueStatus(uid, id ?? "", body);
+    return this.adminService.setRevenueStatus(
+      uid,
+      id ?? "",
+      requireBodyObject<RevenueStatusPayload>(body),
+    );
   }
 
   @Post("revenue/:id/settle")
@@ -272,10 +293,14 @@ export class AdminController {
   async settleRevenue(
     @Headers("x-user-id") userId: string | undefined,
     @Param("id") id: string | undefined,
-    @Body() body: RevenueSettlePayload,
+    @Body() body?: RevenueSettlePayload,
   ) {
     const uid = enforceUserOrError(userId);
-    return this.adminService.settleRevenueEvent(uid, id ?? "", body);
+    return this.adminService.settleRevenueEvent(
+      uid,
+      id ?? "",
+      optionalBodyObject<RevenueSettlePayload>(body),
+    );
   }
 
   @Get("campaigns")
@@ -295,7 +320,7 @@ export class AdminController {
     @Body() body: CampaignPayload,
   ) {
     const uid = enforceUserOrError(userId);
-    return this.adminService.upsertCampaign(uid, body);
+    return this.adminService.upsertCampaign(uid, requireBodyObject<CampaignPayload>(body));
   }
 
   @Delete("campaigns/:id")
@@ -356,8 +381,9 @@ export class AdminController {
     @Body() body: { enabled?: unknown; message?: string },
   ) {
     const uid = enforceUserOrError(userId);
-    const enabled = requireAdminCommandBoolean(body?.enabled, "enabled");
-    return this.adminService.setMaintenanceMode(uid, enabled, body.message);
+    const payload = requireBodyObject<{ enabled?: unknown; message?: string }>(body);
+    const enabled = requireAdminCommandBoolean(payload.enabled, "enabled");
+    return this.adminService.setMaintenanceMode(uid, enabled, payload.message);
   }
 
   @Get("users/:id/details")
@@ -377,11 +403,12 @@ export class AdminController {
     body: { userIds?: string[]; status?: unknown; reason?: string },
   ) {
     const uid = enforceUserOrError(userId);
+    const payload = requireBodyObject<{ userIds?: string[]; status?: unknown; reason?: string }>(body);
     return this.adminService.bulkSetUserStatus(
       uid,
-      body.userIds ?? [],
-      body.status as never,
-      body.reason,
+      payload.userIds ?? [],
+      payload.status as never,
+      payload.reason,
     );
   }
 
@@ -390,6 +417,7 @@ export class AdminController {
   @Header("Pragma", "no-cache")
   @Header("Content-Type", "text/csv; charset=utf-8")
   @Header("Content-Disposition", 'attachment; filename="members.csv"')
+  @UseGuards(AdminMutationGuard)
   async exportUsersCsv(
     @Headers("x-user-id") userId: string | undefined,
   ) {
@@ -405,11 +433,12 @@ export class AdminController {
     body: { eventIds?: string[]; status?: unknown; note?: string },
   ) {
     const uid = enforceUserOrError(userId);
+    const payload = requireBodyObject<{ eventIds?: string[]; status?: unknown; note?: string }>(body);
     return this.adminService.bulkSetRevenueStatus(
       uid,
-      body.eventIds ?? [],
-      body.status as never,
-      body.note,
+      payload.eventIds ?? [],
+      payload.status as never,
+      payload.note,
     );
   }
 
@@ -461,10 +490,11 @@ export class AdminController {
     @Body() body: { word?: string; category?: string },
   ) {
     const uid = enforceUserOrError(userId);
+    const payload = requireBodyObject<{ word?: string; category?: string }>(body);
     return this.adminService.addBannedWord(
       uid,
-      body.word ?? "",
-      body.category,
+      payload.word ?? "",
+      payload.category,
     );
   }
 
@@ -483,7 +513,8 @@ export class AdminController {
     @Body() body: { text?: string },
   ) {
     const uid = enforceUserOrError(userId);
-    return this.adminService.testBannedWords(uid, body.text ?? "");
+    const payload = requireBodyObject<{ text?: string }>(body);
+    return this.adminService.testBannedWords(uid, payload.text ?? "");
   }
 
   @Get("promos")
@@ -500,7 +531,7 @@ export class AdminController {
     @Body() body: Record<string, unknown>,
   ) {
     const uid = enforceUserOrError(userId);
-    return this.adminService.upsertPromo(uid, body);
+    return this.adminService.upsertPromo(uid, requireBodyObject<Record<string, unknown>>(body));
   }
 
   @Post("promos/:id/toggle")
@@ -539,7 +570,7 @@ export class AdminController {
     @Body() body: Record<string, unknown>,
   ) {
     const uid = enforceUserOrError(userId);
-    return this.adminService.upsertAnnouncement(uid, body);
+    return this.adminService.upsertAnnouncement(uid, requireBodyObject<Record<string, unknown>>(body));
   }
 
   @Post("announcements/:id/toggle")
@@ -578,10 +609,11 @@ export class AdminController {
     @Body() body: { ipAddress?: string; reason?: string },
   ) {
     const uid = enforceUserOrError(userId);
+    const payload = requireBodyObject<{ ipAddress?: string; reason?: string }>(body);
     return this.adminService.addSecurityIpRule(
       uid,
-      body.ipAddress ?? "",
-      body.reason,
+      payload.ipAddress ?? "",
+      payload.reason,
     );
   }
 
@@ -609,14 +641,15 @@ export class AdminController {
   async resolveContentReport(
     @Headers("x-user-id") userId: string | undefined,
     @Param("id") id: string,
-    @Body() body: { action?: "resolve" | "dismiss"; note?: string },
+    @Body() body?: { action?: "resolve" | "dismiss"; note?: string },
   ) {
     const uid = enforceUserOrError(userId);
+    const payload = optionalBodyObject<{ action?: "resolve" | "dismiss"; note?: string }>(body);
     return this.adminService.resolveContentReport(
       uid,
       id,
-      body.action ?? "resolve",
-      body.note,
+      payload.action ?? "resolve",
+      payload.note,
     );
   }
 

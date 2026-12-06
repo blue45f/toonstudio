@@ -11,10 +11,11 @@ import {
   SlidersHorizontal,
   Sparkles,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useLocation, useParams, useSearchParams } from "react-router-dom";
 
 import { useI18n } from "@/shared/lib/i18n";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import Link from "@/shared/navigation/router-link";
 
 import { registerStudioBrushGrainSourcesV1 } from "../brush/studio-brush-grain-source-catalog-v1";
@@ -30,12 +31,16 @@ import {
   resolveStudioBrushEditorContext,
   type StudioBrushEditorContext,
 } from "../brush/studio-brush-product-model";
-import { StudioTextureToneLab } from "../drawing/StudioTextureToneLab";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { StudioBrushIntegratedWorkbench } from "./StudioBrushIntegratedWorkbench";
 import { StudioBrushLabLiveStrokePad } from "./StudioBrushLabLiveStrokePad";
 import { StudioBrushProductCataloguePanel } from "./StudioBrushProductCataloguePanel";
 import { isStudioBrushWorkOrRemixScope, resolveBrushStudioRecipeSelection } from "./brush-studio-version-integration";
+
+const LazyStudioTextureToneLab = lazyRetry(
+  () => import("../drawing/StudioTextureToneLab").then((mod) => ({ default: mod.StudioTextureToneLab })),
+  "StudioTextureToneLab",
+);
 
 const STEPS = [
   {
@@ -74,7 +79,7 @@ function resolveContextEn(ctx: StudioBrushEditorContext): { title: string; badge
 
 const KERNEL_MODES = [
   { id: "dual-tip-multiply", ko: "듀얼 팁 Multiply 합성", en: "Dual-Tip Multiply Kernel" },
-  { id: "rebelle-wet-pigment", ko: "Rebelle 습식 안료 확산", en: "Rebelle Wet-Pigment Diffusion" },
+  { id: "rebelle-wet-pigment", ko: "모세관 습식 안료 확산", en: "Capillary Wet-Pigment Diffusion" },
   { id: "gpen-velocity-taper", ko: "G펜 속도 감응 칼끝 테이퍼", en: "G-Pen Velocity Taper" },
 ] as const;
 
@@ -84,7 +89,7 @@ const STYLUS_CURVES = [
   { id: "heavy-chisel-tilt", ko: "고필압 치즐 기울기 보정", en: "Heavy Chisel Tilt Curve" },
 ] as const;
 
-const WAVE37_FLAGSHIP_RECIPES = [
+const FLAGSHIP_RECIPES = [
   {
     id: "csp-real-gpen-aa",
     ko: "리얼 G펜 · 서브픽셀 칼선",
@@ -205,31 +210,48 @@ export function StudioBrushLabPage() {
   const pickLang = (ko: string, en: string) => (isKo ? ko : en);
   const [kernelMode, setKernelMode] = useState<(typeof KERNEL_MODES)[number]["id"]>("dual-tip-multiply");
   const [stylusCurve, setStylusCurve] = useState<(typeof STYLUS_CURVES)[number]["id"]>("scurve-soft-ink");
-  const [wave37RecipeId, setWave37RecipeId] =
-    useState<(typeof WAVE37_FLAGSHIP_RECIPES)[number]["id"]>("csp-real-gpen-aa");
+  const pendingEnginePresetRef = useRef<{ kernelMode: (typeof KERNEL_MODES)[number]["id"]; stylusCurve: (typeof STYLUS_CURVES)[number]["id"] } | null>(null);
+  const [flagshipRecipeId, setFlagshipRecipeId] =
+    useState<(typeof FLAGSHIP_RECIPES)[number]["id"]>("csp-real-gpen-aa");
   const [pinResult, setPinResult] = useState<StudioFavoriteSlotPinResult | null>(null);
   const [pinError, setPinError] = useState<boolean>(false);
   const [isPinningFavorites, setIsPinningFavorites] = useState<boolean>(false);
   const activeKernel = KERNEL_MODES.find((item) => item.id === kernelMode) ?? KERNEL_MODES[0];
   const activeCurve = STYLUS_CURVES.find((item) => item.id === stylusCurve) ?? STYLUS_CURVES[0];
-  const activeWave37Recipe =
-    WAVE37_FLAGSHIP_RECIPES.find((item) => item.id === wave37RecipeId) ?? WAVE37_FLAGSHIP_RECIPES[0];
+  const activeFlagshipRecipe =
+    FLAGSHIP_RECIPES.find((item) => item.id === flagshipRecipeId) ?? FLAGSHIP_RECIPES[0];
 
-  const wave37Refinement = useMemo(
+  const flagshipRefinement = useMemo(
     () =>
       refineStudioCompetitorFreehandStroke({
         points: [14, 38, 56, 8, 98, 40, 152, 10, 198, 28],
         pressures: [0.34, 0.78, 0.92, 0.68, 0.16],
         strokeWidthPx: 12,
-        baseSpacingRatio: activeWave37Recipe.spacing,
+        baseSpacingRatio: activeFlagshipRecipe.spacing,
         subdivisionsPerSegment: 8,
-        exitTaperStrength01: activeWave37Recipe.taper,
+        exitTaperStrength01: activeFlagshipRecipe.taper,
       }),
-    [activeWave37Recipe.spacing, activeWave37Recipe.taper],
+    [activeFlagshipRecipe.spacing, activeFlagshipRecipe.taper],
   );
+
+  const workbenchMounted = !scopedDraft || activeTask === "edit" || startedScope === context.scope;
+
+  useEffect(() => {
+    if (!workbenchMounted || !pendingEnginePresetRef.current) return;
+    const pending = pendingEnginePresetRef.current;
+    pendingEnginePresetRef.current = null;
+    globalThis.dispatchEvent?.(
+      new CustomEvent("toonspectrum:brush-lab-rea-preset", {
+        detail: pending,
+      }),
+    );
+  }, [workbenchMounted]);
 
   function selectKernelMode(nextId: (typeof KERNEL_MODES)[number]["id"]): void {
     setKernelMode(nextId);
+    if (!workbenchMounted) {
+      pendingEnginePresetRef.current = { kernelMode: nextId, stylusCurve };
+    }
     globalThis.dispatchEvent?.(
       new CustomEvent("toonspectrum:brush-lab-rea-preset", {
         detail: { kernelMode: nextId },
@@ -239,6 +261,9 @@ export function StudioBrushLabPage() {
 
   function selectStylusCurve(nextId: (typeof STYLUS_CURVES)[number]["id"]): void {
     setStylusCurve(nextId);
+    if (!workbenchMounted) {
+      pendingEnginePresetRef.current = { kernelMode, stylusCurve: nextId };
+    }
     globalThis.dispatchEvent?.(
       new CustomEvent("toonspectrum:brush-lab-rea-preset", {
         detail: { stylusCurve: nextId },
@@ -421,34 +446,34 @@ export function StudioBrushLabPage() {
         </details>
 
         <section
-          aria-label={pickLang("타사 툴 브러시 1:1 매칭 가이드", "Competitor Brush 1:1 Matching Guide")}
+          aria-label={pickLang("용도별 대표 브러시 가이드", "Purpose-Built Brush Matching Guide")}
           data-testid="brush-lab-competitor-matching"
           className="mt-4 rounded-2xl border border-accent/25 bg-accent/5 p-3.5"
         >
           <p className="text-xs font-bold uppercase tracking-wide text-accent">
-            {pickLang("COMPETITOR 1:1 MATCHING GUIDE · 익숙한 타사 브러시 그대로 시작하기", "COMPETITOR 1:1 MATCHING GUIDE · START WITH FAMILIAR STUDIO BRUSHES")}
+            {pickLang("PURPOSE BRUSH GUIDE · 작업 용도별 대표 브러시 바로 시작하기", "PURPOSE BRUSH GUIDE · START WITH STUDIO FLAGSHIP BRUSHES")}
           </p>
           <div className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
             <div className="rounded-xl border border-line bg-card/85 px-3 py-2">
-              <strong className="block text-xs font-bold text-fg">{pickLang("클립스튜디오 리얼 G펜·마루펜", "Clip Studio Real G-Pen & Maru")}</strong>
+              <strong className="block text-xs font-bold text-fg">{pickLang("만화 펜선 · 리얼 G펜·마루펜", "Comic Inking · Real G-Pen & Maru")}</strong>
               <span className="mt-0.5 block text-xs leading-4 text-fg-3">
-                {pickLang("→ 리얼 G펜 · 서브픽셀 칼선 (구심 Catmull 곡률 보간 + 서브픽셀 SDF AA)", "-> Real G-Pen · Subpixel AA (Centripetal Catmull + Subpixel SDF AA)")}
+                {pickLang("→ 리얼 G펜 · 서브픽셀 칼선 (곡률 적응 스탬프 + 서브픽셀 경계 보정)", "-> Real G-Pen · Subpixel AA (Adaptive curvature stamp + crisp edge AA)")}
               </span>
             </div>
             <div className="rounded-xl border border-line bg-card/85 px-3 py-2">
-              <strong className="block text-xs font-bold text-fg">{pickLang("프로크리에이트 6B 연필·시럽 잉크", "Procreate 6B Pencil & Syrup Ink")}</strong>
+              <strong className="block text-xs font-bold text-fg">{pickLang("연필 스케치 · 6B 연필·잉크 라이너", "Pencil Sketch · 6B Graphite & Ink Liner")}</strong>
               <span className="mt-0.5 block text-xs leading-4 text-fg-3">
                 {pickLang("→ 6B 틸트 그래파이트 (저고도 기울기 측면 셰이딩 + 판화지 요철 침착)", "-> 6B Tilt Graphite (Low-angle tilt shading + printmaking tooth)")}
               </span>
             </div>
             <div className="rounded-xl border border-line bg-card/85 px-3 py-2">
-              <strong className="block text-xs font-bold text-fg">{pickLang("사이툴(SAI) 연필·수채 블렌더", "Paint Tool SAI Pencil & Water Blender")}</strong>
+              <strong className="block text-xs font-bold text-fg">{pickLang("정밀 선화 · 수채 혼색 블렌더", "Precision Line & Water Mix Blender")}</strong>
               <span className="mt-0.5 block text-xs leading-4 text-fg-3">
-                {pickLang("→ 샤프·수채 혼색 브러시 (S-1~S-7 견인줄 평활화 + K/S 감산 혼색)", "-> Sharp & Water Mix Brush (Pulled-string stabilizer + K/S pigment mix)")}
+                {pickLang("→ 샤프·수채 혼색 브러시 (견인줄 손떨림 평활화 + 감산 안료 혼색)", "-> Sharp & Water Mix Brush (Pulled-string stabilizer + pigment mix)")}
               </span>
             </div>
             <div className="rounded-xl border border-line bg-card/85 px-3 py-2">
-              <strong className="block text-xs font-bold text-fg">{pickLang("리벨 7·크리타 습식 수채·유화", "Rebelle 7 & Krita Wet Media")}</strong>
+              <strong className="block text-xs font-bold text-fg">{pickLang("습식 수채 · 두꺼운 유화 강모", "Wet Watercolor & Impasto Oil Bristle")}</strong>
               <span className="mt-0.5 block text-xs leading-4 text-fg-3">
                 {pickLang("→ 모세관 꽃양배추 수채 / 원심 강모 임파스토 믹서 (커피링·부채꼴 강모)", "-> Capillary Cauliflower Wash & Centrifugal Impasto Bristle")}
               </span>
@@ -464,23 +489,26 @@ export function StudioBrushLabPage() {
 
       <section hidden={activeTask !== "engine"}
         data-testid="brush-lab-rea-wetmix-wgsl-bar"
-        aria-label={pickLang("브러시 랩 WGSL 습식 안료 및 스타일러스 커브 워크벤치", "Brush Lab WGSL Wet-Mix & Stylus Curve Workbench")}
+        aria-label={pickLang("브러시 랩 습식 안료 및 스타일러스 커브 워크벤치", "Brush Lab Wet-Mix & Stylus Curve Workbench")}
         className="mt-3 mb-4 rounded-2xl border border-line bg-card p-4"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="font-mono text-xs font-semibold text-accent">
-              {pickLang("브러시 엔진 · WGSL 습식 혼색 & 스타일러스 커브", "BRUSH ENGINE · WGSL WET-MIX & STYLUS CURVE")}
+              {pickLang("브러시 엔진 · 습식 혼색 & 스타일러스 커브", "BRUSH ENGINE · WET-MIX & STYLUS CURVE")}
             </p>
             <p className="mt-2 text-xs font-semibold text-fg">
               {pickLang(
                 "듀얼 팁·습식 안료 커널과 필압·기울기 응답 곡선을 조합해 실제 획감을 조율해요.",
-                "Tune dual-tip and wet-pigment WGSL kernels with stylus pressure and tilt curves.",
+                "Tune dual-tip and wet-pigment kernels with stylus pressure and tilt curves.",
               )}
             </p>
           </div>
           <span className="rounded-lg border border-line bg-panel px-3 py-1.5 font-mono text-xs text-fg-2">
-            Procreate Brush Studio · Clip Studio .sut · Krita .kpp · Rebelle 7 Wet Mix
+            {pickLang(
+              "듀얼 팁 합성 · 습식 안료 확산 · .sut / .kpp / .abr 호환",
+              "Dual-Tip Multiply · Wet Pigment Diffusion · .sut / .kpp / .abr Import",
+            )}
           </span>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -562,8 +590,8 @@ export function StudioBrushLabPage() {
           className="mt-3 rounded-xl border border-line bg-panel px-3 py-1.5 font-mono text-xs text-fg-2"
         >
           {pickLang(
-            `커널: ${activeKernel.ko} (${kernelMode}) · 곡선: ${activeCurve.ko} (${stylusCurve})`,
-            `Kernel: ${activeKernel.en} (${kernelMode}) · Curve: ${activeCurve.en} (${stylusCurve})`,
+            `커널: ${activeKernel.ko} · 곡선: ${activeCurve.ko}`,
+            `Kernel: ${activeKernel.en} · Curve: ${activeCurve.en}`,
           )}
         </p>
       </section>
@@ -571,8 +599,8 @@ export function StudioBrushLabPage() {
       <section hidden={activeTask !== "presets"}
         data-testid="brush-lab-wave37-stroke-refinement-panel"
         aria-label={pickLang(
-          "경쟁사 동급 곡률 보간 및 서브픽셀 R&D 검증 바",
-          "Competitor Parity Curvature & Subpixel R&D Verification Bar",
+          "대표 브러시 곡률 보간 및 필선 미리보기 바",
+          "Flagship Brush Curvature & Taper Preview Bar",
         )}
         className="mb-5 rounded-2xl border border-line bg-card p-4"
       >
@@ -580,14 +608,14 @@ export function StudioBrushLabPage() {
           <div>
             <p className="font-mono text-xs font-semibold text-accent">
               {pickLang(
-                "R&D → 드로잉 툴 직결 · 구심 Catmull 곡률 적응 스탬프 & 서브픽셀 SDF AA",
-                "R&D TO DRAWING TOOL · CENTRIPETAL CATMULL ADAPTIVE STAMP & SUBPIXEL SDF AA",
+                "드로잉 캔버스 직결 · 곡률 적응 스탬프 & 서브픽셀 필선 보정",
+                "LIVE CANVAS READY · ADAPTIVE CURVATURE STAMP & SUBPIXEL AA",
               )}
             </p>
             <p className="mt-1 text-xs text-fg-2">
               {pickLang(
-                "아래 플래그십 브러시는 드로잉 캔버스 머티리얼 엔진(V7.4)과 브러시 스튜디오에 동시 등록되어 바로 사용할 수 있어요.",
-                "Flagship V7.4 recipes below run natively inside both Brush Studio and the live drawing canvas.",
+                "아래 대표 브러시 6종은 원고 드로잉 캔버스와 브러시 스튜디오에 함께 등록되어 바로 사용할 수 있어요.",
+                "These 6 flagship recipes run natively in both Brush Studio and the live drawing canvas.",
               )}
             </p>
           </div>
@@ -604,7 +632,7 @@ export function StudioBrushLabPage() {
               strokeDasharray="3 2"
               strokeWidth={1}
             />
-            {wave37Refinement.stamps.map((s, idx) => (
+            {flagshipRefinement.stamps.map((s, idx) => (
               <circle
                 key={idx}
                 cx={s.x}
@@ -619,28 +647,28 @@ export function StudioBrushLabPage() {
         </div>
         <div
           role="toolbar"
-          aria-label={pickLang("플래그십 6종 레시피 선택 (방향키·숫자 1~6)", "Select 6 Flagship Recipes (Arrow Keys or 1-6)")}
+          aria-label={pickLang("대표 6종 레시피 선택 (방향키·숫자 1~6)", "Select 6 Flagship Recipes (Arrow Keys or 1-6)")}
           className="mt-3 flex flex-wrap items-center gap-2"
         >
-          {WAVE37_FLAGSHIP_RECIPES.map((recipe, idx) => (
+          {FLAGSHIP_RECIPES.map((recipe, idx) => (
             <button
               key={recipe.id}
               type="button"
-              tabIndex={wave37RecipeId === recipe.id ? 0 : -1}
+              tabIndex={flagshipRecipeId === recipe.id ? 0 : -1}
               aria-keyshortcuts={String(idx + 1)}
               data-testid={`brush-lab-wave37-recipe-${recipe.id}`}
-              aria-pressed={wave37RecipeId === recipe.id}
-              onClick={() => setWave37RecipeId(recipe.id)}
+              aria-pressed={flagshipRecipeId === recipe.id}
+              onClick={() => setFlagshipRecipeId(recipe.id)}
               onKeyDown={(event) => {
-                const nav = resolveToolbarNextIndex(event, idx, WAVE37_FLAGSHIP_RECIPES.length, true);
-                const next = nav ? WAVE37_FLAGSHIP_RECIPES[nav.nextIndex] : undefined;
+                const nav = resolveToolbarNextIndex(event, idx, FLAGSHIP_RECIPES.length, true);
+                const next = nav ? FLAGSHIP_RECIPES[nav.nextIndex] : undefined;
                 if (!nav || !next) return;
                 event.preventDefault();
-                setWave37RecipeId(next.id);
+                setFlagshipRecipeId(next.id);
                 focusToolbarButtonAt(event.currentTarget, nav.nextIndex);
               }}
               className={`inline-flex min-h-11 items-center ${
-                wave37RecipeId === recipe.id
+                flagshipRecipeId === recipe.id
                   ? "rounded-xl border border-accent bg-accent-soft px-3 py-2 text-xs font-semibold text-accent"
                   : "rounded-xl border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg-2"
               } ${STUDIO_FOCUS_RING}`}
@@ -662,7 +690,7 @@ export function StudioBrushLabPage() {
               className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-accent bg-accent-soft px-3 py-2 text-xs font-bold text-accent hover:bg-accent/20 disabled:opacity-60 ${STUDIO_FOCUS_RING}`}
             >
               {pickLang(
-                `원고 캔버스 빠른 선반에 플래그십 ${STUDIO_COMPETITOR_FAVORITE_SLOT_SPECS.length}종 고정 배치`,
+                `원고 캔버스 빠른 선반에 대표 ${STUDIO_COMPETITOR_FAVORITE_SLOT_SPECS.length}종 고정 배치`,
                 `Pin ${STUDIO_COMPETITOR_FAVORITE_SLOT_SPECS.length} Flagships to Canvas Quick Shelf`,
               )}
             </button>
@@ -711,8 +739,8 @@ export function StudioBrushLabPage() {
           className="mt-3 rounded-xl border border-line bg-panel px-3 py-1.5 font-mono text-xs text-fg-2"
         >
           {pickLang(
-            `레시피: ${activeWave37Recipe.ko} (${activeWave37Recipe.id}) · 적응 스탬프 ${wave37Refinement.stamps.length}개 · 코너 꺾임 감소 -${(wave37Refinement.kinkReductionRatio01 * 100).toFixed(1)}% · 콩알자국 이득 -${(wave37Refinement.scallopReductionGain01 * 100).toFixed(1)}% · 출필 끝선 반경 ${wave37Refinement.terminalTaperRadiusPx.toFixed(2)}px`,
-            `Recipe: ${activeWave37Recipe.en} (${activeWave37Recipe.id}) · Stamps ${wave37Refinement.stamps.length} · Kink -${(wave37Refinement.kinkReductionRatio01 * 100).toFixed(1)}% · Scallop -${(wave37Refinement.scallopReductionGain01 * 100).toFixed(1)}% · Tip ${wave37Refinement.terminalTaperRadiusPx.toFixed(2)}px`,
+            `레시피: ${activeFlagshipRecipe.ko} · 적응 스탬프 ${flagshipRefinement.stamps.length}개 · 코너 꺾임 감소 -${(flagshipRefinement.kinkReductionRatio01 * 100).toFixed(1)}% · 콩알자국 이득 -${(flagshipRefinement.scallopReductionGain01 * 100).toFixed(1)}% · 출필 끝선 반경 ${flagshipRefinement.terminalTaperRadiusPx.toFixed(2)}px`,
+            `Recipe: ${activeFlagshipRecipe.en} · Stamps ${flagshipRefinement.stamps.length} · Kink -${(flagshipRefinement.kinkReductionRatio01 * 100).toFixed(1)}% · Scallop -${(flagshipRefinement.scallopReductionGain01 * 100).toFixed(1)}% · Tip ${flagshipRefinement.terminalTaperRadiusPx.toFixed(2)}px`,
           )}
         </p>
       </section>
@@ -720,32 +748,38 @@ export function StudioBrushLabPage() {
       <StudioBrushLabLiveStrokePad lang={lang} />
 
       <div className="mt-5 space-y-5">
-        <div hidden={activeTask !== "presets"}><StudioBrushProductCataloguePanel baseHref={context.baseHref} /></div>
+        {activeTask === "presets" ? (
+          <div><StudioBrushProductCataloguePanel baseHref={context.baseHref} /></div>
+        ) : null}
         <div key={context.scope} hidden={activeTask !== "edit"}>
-          {(!scopedDraft || activeTask === "edit" || startedScope === context.scope)
-            ? <StudioBrushIntegratedWorkbench scope={context.scope} /> : null}
+          {workbenchMounted ? <StudioBrushIntegratedWorkbench scope={context.scope} /> : null}
         </div>
-        <section
-          hidden={activeTask !== "texture"}
-          aria-label={pickLang("질감·톤 실험실", "Texture & Tone Lab")}
-          className="overflow-hidden rounded-[1.75rem] border border-line bg-card/55 p-5 shadow-sm sm:p-7"
-        >
-          <div className="max-w-4xl">
-            <p className="text-xs font-bold uppercase tracking-wide text-accent">TEXTURE · TONE LAB</p>
-            <h2 className="mt-2 text-xl font-bold tracking-tight text-fg sm:text-2xl">
-              {pickLang("질감·톤 실험실", "Texture & Tone Lab")}
-            </h2>
-            <p className="mt-2 max-w-3xl text-sm leading-7 text-fg-2">
-              {pickLang(
-                "브러시에 종이결을 입히고, 만화 톤을 붙이고, 색감을 한 번에 바꾸는 실험실이에요. 이중 브러시·스크린톤·그라데이션 맵을 실시간 캔버스 프리뷰로 시험해 보세요.",
-                "Layer paper grain onto brushes, apply manga screentones, and remap color palettes in one place. Test dual brushes, screentones, and gradient maps live.",
-              )}
-            </p>
-          </div>
-          <div className="mt-5">
-            <StudioTextureToneLab />
-          </div>
-        </section>
+        {activeTask === "texture" ? (
+          <section
+            aria-label={pickLang("질감·톤 실험실", "Texture & Tone Lab")}
+            className="overflow-hidden rounded-[1.75rem] border border-line bg-card/55 p-5 shadow-sm sm:p-7"
+          >
+            <div className="max-w-4xl">
+              <p className="text-xs font-bold uppercase tracking-wide text-accent">
+                {pickLang("질감 · 톤 실험실", "TEXTURE · TONE LAB")}
+              </p>
+              <h2 className="mt-2 text-xl font-bold tracking-tight text-fg sm:text-2xl">
+                {pickLang("질감·톤 실험실", "Texture & Tone Lab")}
+              </h2>
+              <p className="mt-2 max-w-3xl text-sm leading-7 text-fg-2">
+                {pickLang(
+                  "브러시에 종이결을 입히고, 만화 톤을 붙이고, 색감을 한 번에 바꾸는 실험실이에요. 이중 브러시·스크린톤·그라데이션 맵을 실시간 캔버스 프리뷰로 시험해 보세요.",
+                  "Layer paper grain onto brushes, apply manga screentones, and remap color palettes in one place. Test dual brushes, screentones, and gradient maps live.",
+                )}
+              </p>
+            </div>
+            <div className="mt-5">
+              <Suspense fallback={<p role="status" className="text-xs text-fg-2">{pickLang("질감·톤 실험실을 불러오는 중…", "Loading Texture & Tone Lab…")}</p>}>
+                <LazyStudioTextureToneLab />
+              </Suspense>
+            </div>
+          </section>
+        ) : null}
       </div>
     </div>
   );

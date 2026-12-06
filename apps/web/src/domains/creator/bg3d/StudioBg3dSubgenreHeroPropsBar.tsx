@@ -49,7 +49,7 @@ export function StudioBg3dSubgenreHeroPropsBar({
           data-testid="bg3d-blender-v31-drawer-count-badge"
           className="inline-flex min-h-7 items-center gap-2 rounded-md bg-raised px-2 py-0.5 font-mono text-xs font-medium tabular-nums text-fg"
         >
-          <span className="size-2 rounded-full bg-[#4cc38a]" aria-hidden />
+          <span className="size-2 rounded-full bg-good" aria-hidden />
           CC0 서랍 {evaluation.totalKitDrawersCount}종 · Playwright E2E 검증
         </span>
       </div>
@@ -62,7 +62,7 @@ export function StudioBg3dSubgenreHeroPropsBar({
             loading="lazy"
             width={44}
             height={44}
-            className="size-11 shrink-0 rounded-md bg-[#141415] object-cover [mask-image:radial-gradient(closest-side,#000_84%,transparent)]"
+            className="size-11 shrink-0 rounded-md bg-card object-cover"
           />
           <div className="min-w-0 flex-1">
             <span className="block truncate font-medium text-fg">

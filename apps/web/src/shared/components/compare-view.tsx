@@ -15,6 +15,7 @@ import type { Title } from "@/shared/lib/types";
 import { computeCompareVerdict } from "@/shared/lib/compare-verdict";
 import { statsAreEstimated } from "@/shared/lib/estimate";
 import { STATUS_LABEL } from "@/shared/lib/taxonomy";
+import { buildThreeCutRemixBlueprint } from "@/shared/lib/title-to-three-cut-remix-bridge";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 
@@ -40,7 +41,53 @@ function useHydratedPick(set: Dispatch<SetStateAction<Title | null>>) {
   );
 }
 
-export function CompareView({ initialA, initialB }: { initialA?: string; initialB?: string }) {
+export type CompareFocusLens =
+  | "retention-completion"
+  | "binge-velocity"
+  | "global-simulrelease"
+  | "superlike-ip-value";
+
+export type CompareFocusCohort = "ep1-to-ep3" | "ep10-lock-in" | "season-finale";
+
+export type CompareRadarPreset =
+  | "binge-retention"
+  | "worldbuilding-lore"
+  | "action-direction"
+  | "waitfree-conversion";
+
+const LENS_PRIORITY_METRICS: Readonly<Record<CompareFocusLens, readonly string[]>> = {
+  "retention-completion": ["완독률", "정주행 몰입"],
+  "binge-velocity": ["정주행 몰입", "누적 조회"],
+  "global-simulrelease": ["별점", "평가 수"],
+  "superlike-ip-value": ["관심", "누적 조회"],
+};
+
+const RADAR_PRIORITY_METRICS: Readonly<Record<CompareRadarPreset, readonly string[]>> = {
+  "binge-retention": ["완독률", "정주행 몰입"],
+  "worldbuilding-lore": ["별점", "평가 수"],
+  "action-direction": ["누적 조회", "정주행 몰입"],
+  "waitfree-conversion": ["관심", "완독률"],
+};
+
+const COHORT_FOCUS_LABEL: Readonly<Record<CompareFocusCohort, string>> = {
+  "ep1-to-ep3": "1~3화 첫인상 훅 기준",
+  "ep10-lock-in": "10화 전환 구간 기준",
+  "season-finale": "시즌 완독·정주행 기준",
+};
+
+export function CompareView({
+  initialA,
+  initialB,
+  focusLens = "retention-completion",
+  focusCohort = "ep1-to-ep3",
+  radarPreset,
+}: {
+  initialA?: string;
+  initialB?: string;
+  focusLens?: CompareFocusLens;
+  focusCohort?: CompareFocusCohort;
+  radarPreset?: CompareRadarPreset;
+}) {
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -51,6 +98,15 @@ export function CompareView({ initialA, initialB }: { initialA?: string; initial
   const pickB = useHydratedPick(setB);
   // 비교 두 작품 중 하나라도 합성 지표(카카오웹툰·웹소설)면 우열 강조를 끈다(추정값으로 우열 판정 방지)
   const eitherEstimated = !!a && !!b && (statsAreEstimated(a) || statsAreEstimated(b));
+  const highlightedLabels = new Set<string>([
+    ...LENS_PRIORITY_METRICS[focusLens],
+    ...(radarPreset ? RADAR_PRIORITY_METRICS[radarPreset] : []),
+  ]);
+  const orderedMetrics = [...METRICS].sort((left, right) => {
+    const leftFocus = highlightedLabels.has(left.label) ? 0 : 1;
+    const rightFocus = highlightedLabels.has(right.label) ? 0 : 1;
+    return leftFocus - rightFocus;
+  });
 
   useEffect(() => {
     const controller = new AbortController();
@@ -128,11 +184,18 @@ export function CompareView({ initialA, initialB }: { initialA?: string; initial
     );
   }
 
+  const creatorSeedTitle = a && b ? (computeCompareVerdict(a, b).winner === "b" ? b : a) : null;
+  const remixBlueprint = creatorSeedTitle
+    ? buildThreeCutRemixBlueprint({ slug: creatorSeedTitle.slug, genres: creatorSeedTitle.genres })
+    : null;
+
   return (
-    <motion.div 
+    <motion.div
       initial={false}
       animate={{ y: 0 }}
       transition={{ duration: 0.35, ease: "easeOut" }}
+      data-compare-focus-lens={focusLens}
+      data-compare-focus-cohort={focusCohort}
       className="flex flex-col gap-8"
     >
       <section aria-label="비교할 작품 선택" className="grid min-w-0 grid-cols-1 items-start gap-3 sm:grid-cols-[1fr_auto_1fr] sm:gap-6">
@@ -176,7 +239,7 @@ export function CompareView({ initialA, initialB }: { initialA?: string; initial
       ) : null}
 
       {a && b && (
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0, scale: 0.98 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.3 }}
@@ -188,18 +251,22 @@ export function CompareView({ initialA, initialB }: { initialA?: string; initial
 
           {/* 주요 수치 대조 패널 */}
           <div className="overflow-hidden rounded-2xl border border-line bg-panel p-2 sm:p-4">
-            <h3 className="mb-4 px-2 text-xs font-bold text-fg-3 uppercase tracking-wider">주요 지표 비교분석</h3>
-            <div className="space-y-4">
-              {METRICS.map((m, i) => {
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 px-2">
+              <h3 className="text-xs font-bold text-fg-3 uppercase tracking-wider">주요 지표 비교분석</h3>
+              <span data-testid="compare-active-focus-badge" className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent break-keep">
+                {COHORT_FOCUS_LABEL[focusCohort]} · {[...highlightedLabels].join(" · ")} 우선
+              </span>
+            </div>
+            <div className="space-y-3">
+              {orderedMetrics.map((m, i) => {
                 const va = m.get(a);
                 const vb = m.get(b);
+                const isFocused = highlightedLabels.has(m.label);
                 const aWin = m.better === "high" && va > vb && !eitherEstimated;
                 const bWin = m.better === "high" && vb > va && !eitherEstimated;
-                // 추정 가능 지표 셀에 한해 작품별 추정 여부로 ≈ 표기(피커 헤더와 일치).
                 const aEst = !!m.estimable && statsAreEstimated(a);
                 const bEst = !!m.estimable && statsAreEstimated(b);
 
-                // 비교 바 비중 계산
                 let pctA: number;
                 let pctB: number;
                 if (m.label === "별점") {
@@ -207,46 +274,42 @@ export function CompareView({ initialA, initialB }: { initialA?: string; initial
                   pctB = (vb / 5) * 100;
                 } else {
                   const sum = va + vb;
-                  if (sum > 0) {
-                    pctA = (va / sum) * 100;
-                    pctB = (vb / sum) * 100;
-                  } else {
-                    pctA = 0;
-                    pctB = 0;
-                  }
+                  pctA = sum > 0 ? (va / sum) * 100 : 0;
+                  pctB = sum > 0 ? (vb / sum) * 100 : 0;
                 }
 
                 return (
                   <div
                     key={m.label}
+                    data-metric-label={m.label}
+                    data-metric-focused={isFocused ? "true" : "false"}
                     className={cn(
                       "flex flex-col gap-2 rounded-xl p-3 transition-colors hover:bg-card/45",
-                      i % 2 === 1 && "bg-card/20"
+                      isFocused
+                        ? "bg-accent-soft/25 ring-1 ring-accent/35"
+                        : i % 2 === 1 && "bg-card/20",
                     )}
                   >
                     <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-3">
-                      {/* Left value (A) */}
                       <div className={cn("min-w-0 truncate text-right numeral text-base font-bold transition-colors duration-150 motion-reduce:transition-none sm:text-xl", aWin ? "text-accent" : "text-fg-2")}>
                         {aEst && <span className="text-fg-3" aria-hidden>≈</span>}
                         {m.fmt(va)}
                       </div>
 
-                      {/* Metric Label */}
-                      <div className="w-16 text-center text-xs font-semibold text-fg-3 sm:w-24">{m.label}</div>
+                      <div className="w-20 text-center text-xs font-semibold text-fg-3 sm:w-28 break-keep">
+                        <span className={isFocused ? "text-accent" : undefined}>{m.label}</span>
+                      </div>
 
-                      {/* Right value (B) */}
                       <div className={cn("min-w-0 truncate text-left numeral text-base font-bold transition-colors duration-150 motion-reduce:transition-none sm:text-xl", bWin ? "text-accent" : "text-fg-2")}>
                         {bEst && <span className="text-fg-3" aria-hidden>≈</span>}
                         {m.fmt(vb)}
                       </div>
                     </div>
 
-                    {/* 양방향 비교 바 그래프 (Visual Spectrum Chart) */}
                     <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-line/20 px-2.5 sm:px-6">
                       <div className="flex w-full h-full gap-0.5">
-                        {/* A Bar */}
                         <div className="flex justify-end flex-1">
-                          <div 
+                          <div
                             className={cn(
                               "h-full rounded-l-full transition-[width,background-color] duration-300 origin-right motion-reduce:transition-none",
                               aWin ? "bg-accent" : "bg-fg-3/50"
@@ -254,11 +317,9 @@ export function CompareView({ initialA, initialB }: { initialA?: string; initial
                             style={{ width: `${pctA}%` }}
                           />
                         </div>
-                        {/* Center Gap */}
                         <div className="w-1 bg-transparent" />
-                        {/* B Bar */}
                         <div className="flex justify-start flex-1">
-                          <div 
+                          <div
                             className={cn(
                               "h-full rounded-r-full transition-[width,background-color] duration-300 origin-left motion-reduce:transition-none",
                               bWin ? "bg-accent" : "bg-fg-3/50"
@@ -275,10 +336,33 @@ export function CompareView({ initialA, initialB }: { initialA?: string; initial
           </div>
 
           {eitherEstimated && (
-            <p className="text-center text-xs text-fg-3 leading-relaxed">
+            <p className="text-center text-xs text-fg-3 leading-relaxed break-keep">
               * 비교 작품 중 카카오웹툰·웹소설은 별점·조회 등이 보정된 추정값이라 우열 그래프 표시를 생략했어요.
             </p>
           )}
+
+          {remixBlueprint && creatorSeedTitle ? (
+            <div
+              data-testid="compare-creator-bridge-cta"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-accent/35 bg-accent-soft/30 px-4 py-3.5"
+            >
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-fg break-keep">
+                  「{creatorSeedTitle.title}」 연출 호흡으로 내 3컷 시작하기
+                </p>
+                <p className="mt-0.5 text-xs text-fg-2 break-keep">
+                  {remixBlueprint.templateNameKo} · {remixBlueprint.panels.map((p) => `${p.index}. ${p.roleKo}`).join(" → ")}
+                </p>
+              </div>
+              <Link
+                href={remixBlueprint.studioLaunchHref}
+                className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-on-accent transition-colors hover:bg-accent-2"
+              >
+                <span>3컷 템플릿으로 시작</span>
+                <ArrowRight size={14} aria-hidden="true" />
+              </Link>
+            </div>
+          ) : null}
 
           {/* 에디토리얼 요약 및 플랫폼 가용성 가격 비교 표 */}
           <div className="grid gap-6 md:grid-cols-2">
@@ -374,21 +458,21 @@ const PLATFORM_NAMES: Record<string, string> = {
 };
 
 const PRICING_BADGES: Record<string, { label: string; className: string }> = {
-  free: { label: "무료 연재", className: "border-good/30 bg-[oklch(0.8_0.15_150/0.08)] text-good" },
+  free: { label: "무료 연재", className: "border-good/30 bg-good/10 text-good" },
   "wait-free": { label: "기다무 무료", className: "border-accent/30 bg-accent-soft/40 text-accent" },
   paid: { label: "유료 소장/대여", className: "border-line-strong bg-canvas/60 text-fg-2" },
 };
 
 function ComparePlatformPrice({ t }: { t: Title }) {
   return (
-    <div className="rounded-xl border border-line/50 bg-canvas/30 p-3 space-y-2">
+    <div className="rounded-xl bg-panel/60 p-3 space-y-2">
       <p className="text-xs font-bold text-fg-3 uppercase tracking-wider mb-2">어디서 봐 (요금 매트릭스)</p>
       <div className="divide-y divide-line/35">
         {t.availability.map((av) => {
           const platName = PLATFORM_NAMES[av.platformId] ?? av.platformId;
           const badge = PRICING_BADGES[av.pricing] ?? { label: av.pricing, className: "border-line bg-card" };
           return (
-            <div key={av.platformId} className="flex flex-wrap items-center justify-between gap-1.5 min-w-0 py-2 first:pt-0 last:pb-0 text-xs">
+            <div key={av.platformId} className="flex flex-wrap items-center justify-between gap-1.5 min-w-0 py-1.5 first:pt-0 last:pb-0 text-xs">
               <span className="font-semibold text-fg">{platName}</span>
               <div className="flex items-center gap-2">
                 <span className={cn("rounded border px-1.5 py-0.5 text-xs font-medium uppercase tracking-wide", badge.className)}>
@@ -398,10 +482,10 @@ function ComparePlatformPrice({ t }: { t: Title }) {
                   <a
                     href={`/api/go/${av.platformId}?to=${encodeURIComponent(av.url)}`}
                     target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center gap-0.5 text-xs text-fg-3 hover:text-accent font-semibold transition-colors"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-11 items-center gap-0.5 px-1.5 text-xs text-fg-2 hover:text-accent font-semibold transition-colors"
                   >
-                    이동 <ArrowRight size={10} />
+                    이동 <ArrowRight size={10} aria-hidden="true" />
                   </a>
                 )}
               </div>
@@ -422,12 +506,12 @@ function CompareExtra({ t, align }: { t: Title; align: "left" | "right" }) {
           <GenreChip key={g} genre={g} size="sm" />
         ))}
       </div>
-      <p className="text-xs text-fg-3 leading-relaxed mt-1 line-clamp-3">
+      <p className="text-xs text-fg-3 leading-relaxed mt-1 line-clamp-3 break-keep">
         {t.synopsis}
       </p>
       <div className="w-full pt-1">
-        <Link href={`/title/${t.slug}`} className="inline-flex items-center gap-1 text-xs font-semibold text-accent hover:text-accent-2 transition-colors">
-          작품 상세 정보 바로가기 <ArrowRight size={12} />
+        <Link href={`/title/${t.slug}`} className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-accent hover:text-accent-2 transition-colors">
+          작품 상세 정보 바로가기 <ArrowRight size={12} aria-hidden="true" />
         </Link>
       </div>
     </div>

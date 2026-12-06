@@ -56,12 +56,12 @@ html[data-studio-canvas-only="true"] body {
   --studio-chrome-h: 2.75rem;
   --studio-rail-w: 3rem;
   --studio-ease: cubic-bezier(0.16, 1, 0.3, 1);
-  --studio-chrome-glow: inset 0 1px 0 oklch(0.97 0.012 85 / 0.08);
-  --studio-chrome-edge: oklch(0.46 0.016 64 / 0.88);
-  --studio-surface-0: oklch(0.155 0.008 70);
-  --studio-surface-1: oklch(0.178 0.009 68);
-  --studio-surface-2: oklch(0.205 0.01 66);
-  --studio-surface-3: oklch(0.235 0.011 64);
+  --studio-chrome-glow: inset 0 1px 0 color-mix(in oklch, var(--color-fg) 6%, transparent);
+  --studio-chrome-edge: var(--color-line-strong);
+  --studio-surface-0: var(--color-canvas);
+  --studio-surface-1: var(--color-panel);
+  --studio-surface-2: var(--color-card);
+  --studio-surface-3: var(--color-raised);
   /* Stacking scale — see studio-z-index.ts */
   --studio-z-canvas-hud: 10;
   --studio-z-tool-rail: 20;
@@ -74,7 +74,7 @@ html[data-studio-canvas-only="true"] body {
   --studio-z-confirm: 90;
   --studio-z-workspace: 100;
   --studio-z-help: 110;
-  color-scheme: dark;
+  color-scheme: inherit;
   font-feature-settings: "ss01" on, "cv11" on;
   /* Own stacking context so studio menus never fight site header isolation rules. */
   isolation: isolate;
@@ -119,32 +119,32 @@ body[data-studio-app="true"] .route-stage::before,
   text-rendering: optimizeLegibility;
 }
 
+/* 한국어 제목·컨트롤은 어절 단위로 줄을 바꾸고, 제목은 균형 줄바꿈을 유지한다. */
+[data-studio-editor="true"] :where(h1, h2, h3) {
+  word-break: keep-all;
+  text-wrap: balance;
+}
+[data-studio-editor="true"] :where(button, summary, [role="menuitem"], [role="option"], [role="tab"]) {
+  word-break: keep-all;
+}
+
 [data-studio-app-menubar="true"] {
   position: relative;
   z-index: var(--studio-z-menubar, 50);
-  background:
-    linear-gradient(
-      180deg,
-      oklch(0.218 0.011 66 / 0.98) 0%,
-      oklch(0.178 0.009 68 / 0.99) 100%
-    );
-  border-bottom-color: var(--studio-chrome-edge);
+  word-break: keep-all;
+  background: linear-gradient(180deg, var(--color-card) 0%, var(--color-panel) 100%);
+  border-bottom-color: var(--color-line);
   box-shadow:
     var(--studio-chrome-glow),
-    0 1px 0 oklch(0.1 0.01 70 / 0.35);
+    0 1px 0 color-mix(in oklch, var(--color-fg) 8%, transparent);
 }
 
 [data-studio-draw-options="true"],
 [data-studio-select-options="true"] {
   position: relative;
   z-index: var(--studio-z-options, 40);
-  background:
-    linear-gradient(
-      180deg,
-      oklch(0.208 0.0105 67 / 0.97) 0%,
-      oklch(0.168 0.009 68 / 0.98) 100%
-    );
-  border-bottom-color: oklch(0.32 0.013 64 / 0.7);
+  background: linear-gradient(180deg, var(--color-card) 0%, var(--color-panel) 100%);
+  border-bottom-color: var(--color-line);
   box-shadow: var(--studio-chrome-glow);
 }
 
@@ -156,65 +156,48 @@ body[data-studio-app="true"] .route-stage::before,
   min-height: 2rem;
   padding: 0.2rem 0.65rem 0.2rem 0.3rem;
   border-radius: 0.7rem;
-  border: 1px solid oklch(0.38 0.014 64 / 0.55);
-  background:
-    linear-gradient(
-      145deg,
-      oklch(0.255 0.012 64 / 0.85) 0%,
-      oklch(0.2 0.01 66 / 0.65) 100%
-    );
+  border: 1px solid var(--color-line);
+  background: var(--color-card);
   box-shadow:
-    inset 0 1px 0 oklch(0.97 0.01 85 / 0.07),
-    0 1px 2px oklch(0.08 0.01 70 / 0.25);
+    inset 0 1px 0 color-mix(in oklch, var(--color-fg) 6%, transparent),
+    0 1px 2px color-mix(in oklch, var(--color-fg) 10%, transparent);
 }
 
 [data-studio-tool-rail="true"] {
   position: relative;
   z-index: var(--studio-z-tool-rail, 20);
-  background:
-    linear-gradient(
-      180deg,
-      oklch(0.192 0.0095 68) 0%,
-      oklch(0.162 0.009 68) 100%
-    );
-  border-right-color: var(--studio-chrome-edge);
+  background: linear-gradient(180deg, var(--color-panel) 0%, var(--color-canvas) 100%);
+  border-right-color: var(--color-line);
   box-shadow:
-    inset -1px 0 0 oklch(0.1 0.01 70 / 0.22),
-    2px 0 16px oklch(0.08 0.01 70 / 0.12);
+    inset -1px 0 0 color-mix(in oklch, var(--color-line) 70%, transparent),
+    2px 0 14px color-mix(in oklch, var(--color-fg) 8%, transparent);
 }
 
-/* Floating status — premium glass (Sketchbook / Concepts HUD) */
+/* Floating status — theme-unified HUD */
 [data-studio-status-bar="true"] {
   z-index: var(--studio-z-canvas-hud, 10);
-  backdrop-filter: blur(18px) saturate(1.2);
-  -webkit-backdrop-filter: blur(18px) saturate(1.2);
-  background:
-    linear-gradient(
-      160deg,
-      oklch(0.24 0.012 66 / 0.88) 0%,
-      oklch(0.17 0.009 68 / 0.9) 100%
-    );
-  border: 1px solid oklch(0.42 0.014 64 / 0.55);
+  font-variant-numeric: tabular-nums;
+  background: color-mix(in oklch, var(--color-panel) 94%, var(--color-card));
+  border: 1px solid var(--color-line-strong);
+  color: var(--color-fg);
   box-shadow:
-    0 12px 40px oklch(0.06 0.01 70 / 0.55),
-    0 0 0 1px oklch(0.1 0.01 70 / 0.25),
-    inset 0 1px 0 oklch(0.97 0.01 85 / 0.08);
+    0 10px 30px -12px color-mix(in oklch, var(--color-fg) 22%, transparent),
+    0 0 0 1px color-mix(in oklch, var(--color-line) 65%, transparent),
+    inset 0 1px 0 color-mix(in oklch, var(--color-fg) 6%, transparent);
 }
 
 /* A wrapped HUD can cover several canvas rows on phones. Keep it one line and avoid a costly
    full-surface backdrop pass while the artist is drawing on a thermally constrained device. */
 @media (max-width: 639px) {
   [data-studio-status-bar="true"] {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    background: oklch(0.185 0.009 68 / 0.98);
+    background: var(--color-panel);
     box-shadow:
-      0 4px 18px oklch(0.06 0.01 70 / 0.38),
-      inset 0 1px 0 oklch(0.97 0.01 85 / 0.06);
+      0 4px 16px -6px color-mix(in oklch, var(--color-fg) 18%, transparent),
+      inset 0 1px 0 color-mix(in oklch, var(--color-fg) 6%, transparent);
   }
 }
 
-/* Krita/Fresco options cluster — glass tool groups */
+/* Tool option clusters — semantic panel tokens */
 [data-studio-draw-options="true"] .studio-opt-cluster,
 [data-studio-quick-actions="true"].studio-opt-cluster,
 .studio-opt-cluster {
@@ -223,40 +206,38 @@ body[data-studio-app="true"] .route-stage::before,
   gap: 0.15rem;
   padding: 0.15rem;
   border-radius: 0.75rem;
-  border: 1px solid oklch(0.36 0.013 64 / 0.55);
-  background:
-    linear-gradient(
-      160deg,
-      oklch(0.23 0.011 66 / 0.55) 0%,
-      oklch(0.18 0.009 68 / 0.4) 100%
-    );
-  box-shadow: inset 0 1px 0 oklch(0.97 0.01 85 / 0.05);
+  border: 1px solid var(--color-line);
+  background: color-mix(in oklch, var(--color-raised) 68%, var(--color-panel));
+  box-shadow: inset 0 1px 0 color-mix(in oklch, var(--color-fg) 5%, transparent);
 }
 
-/* CSP/Photopea dual color well */
+/* Dual color well */
 [data-studio-dual-color-well="true"] {
   padding: 0.15rem 0.25rem 0.15rem 0.35rem;
   border-radius: 0.75rem;
-  border: 1px solid oklch(0.36 0.013 64 / 0.45);
-  background: oklch(0.16 0.008 70 / 0.45);
+  border: 1px solid var(--color-line);
+  background: var(--color-card);
 }
 [data-studio-color-stack="true"] {
-  filter: drop-shadow(0 1px 2px oklch(0.08 0.01 70 / 0.4));
+  filter: drop-shadow(0 1px 2px color-mix(in oklch, var(--color-fg) 18%, transparent));
 }
 
-/* Document title in Magma-style top bar */
+/* Document title in top bar */
 [data-studio-app-menubar="true"] h1 {
   letter-spacing: -0.02em;
   font-feature-settings: "ss01" on;
+  word-break: keep-all;
+  text-wrap: balance;
 }
 
-/* Commercial brush tray tiles (Picsart/Ibis/CSP) */
+/* Brush tray tiles */
 [data-studio-brush-tray="true"] [data-studio-brush-chip] {
   transition:
+    background-color 150ms var(--studio-ease),
     border-color 150ms var(--studio-ease),
-    background 150ms var(--studio-ease),
+    color 150ms var(--studio-ease),
     box-shadow 150ms var(--studio-ease),
-    transform 140ms var(--studio-ease);
+    transform 150ms var(--studio-ease);
 }
 [data-studio-brush-tray="true"] [data-studio-brush-chip]:hover:not([aria-selected="true"]) {
   transform: translateY(-1px);
@@ -270,10 +251,11 @@ body[data-studio-app="true"] .route-stage::before,
   overflow: visible;
 }
 
-/* ---- Creative UI graphic system v4 (Magma/CSP/Photopea/Canva surfaces) ---- */
+/* ---- Creative UI surface polish ---- */
 [data-studio-asset-grid="true"] {
+  overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: oklch(0.4 0.02 70 / 0.45) transparent;
+  scrollbar-color: color-mix(in oklch, var(--color-fg-3) 50%, transparent) transparent;
 }
 [data-studio-asset-card="true"]:active {
   transform: translateY(0) scale(0.99);
@@ -282,49 +264,40 @@ body[data-studio-app="true"] .route-stage::before,
   background:
     linear-gradient(
       90deg,
-      oklch(0.72 0.185 42 / 0.14) 0%,
-      oklch(0.22 0.01 66 / 0.35) 100%
+      var(--color-accent-soft) 0%,
+      color-mix(in oklch, var(--color-raised) 65%, transparent) 100%
     );
 }
 [data-studio-selection-badge="true"] {
   letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
 }
 [data-studio-empty-state="true"] {
-  box-shadow: inset 0 1px 0 oklch(0.97 0.01 85 / 0.04);
+  box-shadow: inset 0 1px 0 color-mix(in oklch, var(--color-fg) 4%, transparent);
 }
 [data-studio-swatch-chip="true"][aria-pressed="true"],
 [data-studio-swatch-chip="true"].border-accent {
   box-shadow:
-    0 1px 4px oklch(0.72 0.185 42 / 0.12),
-    inset 0 1px 0 oklch(0.97 0.01 85 / 0.06);
+    0 1px 4px color-mix(in oklch, var(--color-accent) 20%, transparent),
+    inset 0 1px 0 color-mix(in oklch, var(--color-fg) 6%, transparent);
 }
 /* Popover chrome shared by tool groups */
 [data-studio-tool-popover="true"],
 [data-studio-menu-popover="true"] {
   border-radius: 0.9rem;
-  border-color: oklch(0.36 0.013 64 / 0.65);
-  background:
-    linear-gradient(
-      180deg,
-      oklch(0.21 0.01 66 / 0.98) 0%,
-      oklch(0.175 0.009 68 / 0.99) 100%
-    );
+  border-color: var(--color-line-strong);
+  background: var(--color-panel);
+  color: var(--color-fg);
   box-shadow:
-    0 16px 48px oklch(0.06 0.01 70 / 0.55),
-    0 0 0 1px oklch(0.3 0.012 64 / 0.4),
-    inset 0 1px 0 oklch(0.97 0.01 85 / 0.05);
-  backdrop-filter: blur(12px) saturate(1.08);
-  -webkit-backdrop-filter: blur(12px) saturate(1.08);
+    0 16px 40px -14px color-mix(in oklch, var(--color-fg) 22%, transparent),
+    0 0 0 1px var(--color-line),
+    inset 0 1px 0 color-mix(in oklch, var(--color-fg) 5%, transparent);
 }
 /* Inspector dock polish */
 [data-studio-inspector="true"],
 [data-studio-layer-navigator="true"] {
-  background:
-    linear-gradient(
-      180deg,
-      oklch(0.185 0.009 68 / 0.98) 0%,
-      oklch(0.16 0.008 70 / 0.99) 100%
-    );
+  overscroll-behavior: contain;
+  background: linear-gradient(180deg, var(--color-panel) 0%, var(--color-canvas) 100%);
 }
 
 /* Rail active spine */
@@ -340,14 +313,15 @@ body[data-studio-app="true"] .route-stage::before,
   width: 2.5px;
   border-radius: 999px;
   background: var(--color-accent);
-  box-shadow: 0 0 10px oklch(0.72 0.185 42 / 0.5);
+  box-shadow: 0 0 8px color-mix(in oklch, var(--color-accent) 45%, transparent);
 }
 [data-studio-tool-rail="true"] button {
   transition:
-    background-color 160ms var(--studio-ease),
-    color 160ms var(--studio-ease),
-    transform 160ms var(--studio-ease),
-    box-shadow 160ms var(--studio-ease);
+    background-color 150ms var(--studio-ease),
+    border-color 150ms var(--studio-ease),
+    color 150ms var(--studio-ease),
+    transform 150ms var(--studio-ease),
+    box-shadow 150ms var(--studio-ease);
 }
 [data-studio-tool-rail="true"] button:hover:not(:disabled) {
   transform: translateY(-0.5px);
@@ -356,7 +330,7 @@ body[data-studio-app="true"] .route-stage::before,
   transform: translateY(0.5px) scale(0.97);
 }
 
-/* Premium range track */
+/* Range track — semantic tokens for crisp visibility in light and dark themes */
 [data-studio-editor="true"] input[type="range"].studio-range,
 [data-studio-draw-options="true"] input[type="range"] {
   appearance: none;
@@ -365,16 +339,16 @@ body[data-studio-app="true"] .route-stage::before,
   background:
     linear-gradient(
       90deg,
-      oklch(0.72 0.185 42 / 0.35) 0%,
-      oklch(0.3 0.012 64) 42%,
-      oklch(0.26 0.012 64) 100%
+      color-mix(in oklch, var(--color-accent) 48%, var(--color-line)) 0%,
+      var(--color-line-strong) 45%,
+      var(--color-line) 100%
     );
   outline: none;
   transition: filter 150ms var(--studio-ease);
 }
 [data-studio-editor="true"] input[type="range"].studio-range:hover,
 [data-studio-draw-options="true"] input[type="range"]:hover {
-  filter: brightness(1.08);
+  filter: brightness(1.06);
 }
 [data-studio-editor="true"] input[type="range"].studio-range::-webkit-slider-thumb,
 [data-studio-draw-options="true"] input[type="range"]::-webkit-slider-thumb {
@@ -382,16 +356,9 @@ body[data-studio-app="true"] .route-stage::before,
   width: 0.95rem;
   height: 0.95rem;
   border-radius: 999px;
-  background:
-    radial-gradient(
-      circle at 35% 30%,
-      oklch(0.98 0.01 85) 0%,
-      oklch(0.9 0.012 80) 100%
-    );
-  border: 2px solid oklch(0.72 0.185 42 / 0.7);
-  box-shadow:
-    0 2px 6px oklch(0.08 0.01 70 / 0.55),
-    inset 0 1px 0 oklch(1 0 0 / 0.45);
+  background: var(--color-card);
+  border: 2px solid var(--color-accent);
+  box-shadow: 0 1px 4px color-mix(in oklch, var(--color-fg) 22%, transparent);
   cursor: pointer;
   transition: transform 120ms var(--studio-ease);
 }
@@ -404,42 +371,42 @@ body[data-studio-app="true"] .route-stage::before,
   width: 0.95rem;
   height: 0.95rem;
   border-radius: 999px;
-  background: oklch(0.94 0.012 85);
-  border: 2px solid oklch(0.72 0.185 42 / 0.7);
+  background: var(--color-card);
+  border: 2px solid var(--color-accent);
   cursor: pointer;
 }
 
-/* Main menu dropdown — soft panel */
+/* Main menu dropdown — inherits active document theme */
 [data-studio-main-menu="true"] [role="menu"] {
   border-radius: 0.9rem;
-  border-color: oklch(0.38 0.014 64 / 0.65) !important;
-  background:
-    linear-gradient(
-      180deg,
-      oklch(0.21 0.01 66 / 0.98) 0%,
-      oklch(0.175 0.009 68 / 0.99) 100%
-    ) !important;
+  border-color: var(--color-line-strong) !important;
+  background: var(--color-panel) !important;
+  color: var(--color-fg);
   box-shadow:
-    0 18px 50px oklch(0.06 0.01 70 / 0.62),
-    0 0 0 1px oklch(0.32 0.012 64 / 0.55),
-    inset 0 1px 0 oklch(0.97 0.01 85 / 0.06);
-  backdrop-filter: blur(14px) saturate(1.1);
-  -webkit-backdrop-filter: blur(14px) saturate(1.1);
+    0 16px 40px -14px color-mix(in oklch, var(--color-fg) 24%, transparent),
+    0 0 0 1px var(--color-line),
+    inset 0 1px 0 color-mix(in oklch, var(--color-fg) 5%, transparent);
   padding: 0.4rem !important;
 }
 [data-studio-main-menu="true"] [role="menuitem"] {
   border-radius: 0.55rem !important;
+  word-break: keep-all;
   transition:
-    background-color 140ms var(--studio-ease),
-    color 140ms var(--studio-ease);
+    background-color 150ms var(--studio-ease),
+    border-color 150ms var(--studio-ease),
+    color 150ms var(--studio-ease),
+    transform 150ms var(--studio-ease);
 }
 [data-studio-main-menu="true"] button[aria-haspopup="menu"] {
   border-radius: 0.55rem;
   letter-spacing: -0.01em;
+  word-break: keep-all;
   transition:
-    background-color 140ms var(--studio-ease),
-    color 140ms var(--studio-ease),
-    box-shadow 140ms var(--studio-ease);
+    background-color 150ms var(--studio-ease),
+    border-color 150ms var(--studio-ease),
+    color 150ms var(--studio-ease),
+    transform 150ms var(--studio-ease),
+    box-shadow 150ms var(--studio-ease);
 }
 
 /* Grouped control clusters */
@@ -448,17 +415,12 @@ body[data-studio-app="true"] .route-stage::before,
   align-items: center;
   gap: 0.15rem;
   border-radius: 0.7rem;
-  border: 1px solid oklch(0.36 0.013 64 / 0.55);
-  background:
-    linear-gradient(
-      180deg,
-      oklch(0.24 0.011 66 / 0.72) 0%,
-      oklch(0.2 0.01 66 / 0.55) 100%
-    );
+  border: 1px solid var(--color-line);
+  background: color-mix(in oklch, var(--color-raised) 68%, var(--color-panel));
   padding: 0.18rem;
   box-shadow:
-    inset 0 1px 0 oklch(0.97 0.01 85 / 0.05),
-    0 1px 2px oklch(0.08 0.01 70 / 0.18);
+    inset 0 1px 0 color-mix(in oklch, var(--color-fg) 5%, transparent),
+    0 1px 2px color-mix(in oklch, var(--color-fg) 8%, transparent);
 }
 
 /* HUD pills — 라이트·다크 테마 모두 시맨틱 표면 토큰으로 >= 4.5:1 대비를 보장한다. */
@@ -474,9 +436,7 @@ body[data-studio-app="true"] .route-stage::before,
   color: var(--color-fg);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.015em;
-  -webkit-backdrop-filter: blur(12px) saturate(140%);
-  backdrop-filter: blur(12px) saturate(140%);
-  box-shadow: 0 1px 3px oklch(0.12 0.01 70 / 0.12), inset 0 1px 0 oklch(0.99 0.005 85 / 0.24);
+  box-shadow: 0 1px 3px color-mix(in oklch, var(--color-fg) 12%, transparent), inset 0 1px 0 color-mix(in oklch, var(--color-fg) 8%, transparent);
 }
 [data-studio-hud-pill="true"][data-studio-hud-pill-accent="true"] {
   border-color: color-mix(in oklch, var(--color-accent) 48%, var(--color-line-strong));
@@ -486,47 +446,48 @@ body[data-studio-app="true"] .route-stage::before,
 
 /* Brush tray tiles */
 [data-studio-brush-tray="true"] [role="option"] {
-  box-shadow: inset 0 1px 0 oklch(0.97 0.01 85 / 0.04);
+  box-shadow: inset 0 1px 0 color-mix(in oklch, var(--color-fg) 4%, transparent);
   transition:
-    background-color 140ms var(--studio-ease),
-    border-color 140ms var(--studio-ease),
-    color 140ms var(--studio-ease),
-    transform 140ms var(--studio-ease),
-    box-shadow 140ms var(--studio-ease);
+    background-color 150ms var(--studio-ease),
+    border-color 150ms var(--studio-ease),
+    color 150ms var(--studio-ease),
+    transform 150ms var(--studio-ease),
+    box-shadow 150ms var(--studio-ease);
 }
 [data-studio-brush-tray="true"] [role="option"]:hover {
   transform: translateY(-1px);
 }
 [data-studio-brush-tray="true"] [role="option"][aria-selected="true"] {
   box-shadow:
-    0 2px 8px oklch(0.72 0.185 42 / 0.28),
-    inset 0 1px 0 oklch(0.97 0.01 85 / 0.16);
+    0 2px 8px color-mix(in oklch, var(--color-accent) 26%, transparent),
+    inset 0 1px 0 color-mix(in oklch, var(--color-fg) 10%, transparent);
 }
 
-/* Canvas work surface */
+/* Canvas work surface — follows active document theme without hard dark slabs */
 [data-studio-canvas-viewport] {
+  overscroll-behavior: contain;
   background:
     radial-gradient(
       110% 90% at 50% 38%,
-      oklch(0.185 0.01 70 / 0.65) 0%,
-      oklch(0.148 0.008 70) 48%,
-      oklch(0.125 0.008 70) 100%
+      color-mix(in oklch, var(--color-panel) 55%, var(--color-canvas)) 0%,
+      var(--color-canvas) 54%,
+      color-mix(in oklch, var(--color-canvas) 93%, var(--color-fg) 7%) 100%
     );
   scrollbar-width: thin;
-  scrollbar-color: oklch(0.35 0.012 64 / 0.55) transparent;
+  scrollbar-color: color-mix(in oklch, var(--color-fg-3) 50%, transparent) transparent;
 }
 [data-studio-canvas-viewport]::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 [data-studio-canvas-viewport]::-webkit-scrollbar-thumb {
-  background: oklch(0.35 0.012 64 / 0.55);
+  background: color-mix(in oklch, var(--color-fg-3) 48%, transparent);
   border-radius: 999px;
   border: 2px solid transparent;
   background-clip: padding-box;
 }
 [data-studio-canvas-viewport]::-webkit-scrollbar-thumb:hover {
-  background: oklch(0.45 0.014 64 / 0.65);
+  background: color-mix(in oklch, var(--color-fg-2) 60%, transparent);
   background-clip: padding-box;
 }
 
@@ -538,15 +499,15 @@ body[data-studio-app="true"] .route-stage::before,
   }
 }
 
-/* App shell: subtle vignette so chrome feels layered */
+/* App shell: subtle theme-consistent surface */
 [data-studio-app-shell="true"] {
   background:
     radial-gradient(
       140% 100% at 50% 0%,
-      oklch(0.2 0.01 66 / 0.35) 0%,
+      color-mix(in oklch, var(--color-panel) 45%, transparent) 0%,
       transparent 45%
     ),
-    var(--color-canvas, oklch(0.155 0.008 70));
+    var(--color-canvas);
 }
 
 /* One shared safe-area contract for every mobile surface that sits above the editing dock. */
@@ -652,8 +613,8 @@ body[data-studio-app="true"] .route-stage::before,
     box-shadow:
       0 10px 28px oklch(0.06 0.01 70 / 0.32),
       0 0 0 1px oklch(1 0 0 / 0.04) inset;
-    backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
   }
 
   [data-studio-editor="true"][data-studio-mobile-immersive="true"]
@@ -695,24 +656,25 @@ body[data-studio-app="true"] .route-stage::before,
 }
 
 [data-studio-draw-options-end="true"] {
-  border-left-color: oklch(0.36 0.013 64 / 0.55) !important;
+  border-left-color: var(--color-line) !important;
   background:
     linear-gradient(
       90deg,
-      oklch(0.175 0.009 68 / 0.2) 0%,
-      oklch(0.175 0.009 68 / 0.96) 18%,
-      oklch(0.175 0.009 68 / 0.98) 100%
+      color-mix(in oklch, var(--color-panel) 20%, transparent) 0%,
+      color-mix(in oklch, var(--color-panel) 96%, transparent) 18%,
+      var(--color-panel) 100%
     ) !important;
-  box-shadow: -12px 0 18px -10px oklch(0.08 0.01 70 / 0.55);
+  box-shadow: -12px 0 18px -10px color-mix(in oklch, var(--color-fg) 18%, transparent);
 }
 
 /* Adaptive canvas chrome. Core controls own an explicit, keyboard-navigable horizontal viewport;
    its permanently styled track keeps overflow discoverable while color, disclosure and utilities
    stay pinned at the end. Secondary decoration progressively yields to drawable canvas width. */
 [data-studio-draw-options-primary="true"] {
+  overscroll-behavior-x: contain;
   scroll-padding-inline: 0.5rem;
   scrollbar-width: auto;
-  scrollbar-color: oklch(0.55 0.035 64 / 0.82) oklch(0.13 0.008 68 / 0.82);
+  scrollbar-color: color-mix(in oklch, var(--color-fg-3) 68%, transparent) color-mix(in oklch, var(--color-canvas) 82%, var(--color-panel));
 }
 
 [data-studio-draw-options-primary="true"]::-webkit-scrollbar {
@@ -721,21 +683,21 @@ body[data-studio-app="true"] .route-stage::before,
 
 [data-studio-draw-options-primary="true"]::-webkit-scrollbar-track {
   border-radius: 999px;
-  background: oklch(0.13 0.008 68 / 0.82);
-  box-shadow: inset 0 0 0 1px oklch(0.42 0.014 64 / 0.34);
+  background: color-mix(in oklch, var(--color-canvas) 82%, var(--color-panel));
+  box-shadow: inset 0 0 0 1px var(--color-line);
 }
 
 [data-studio-draw-options-primary="true"]::-webkit-scrollbar-thumb {
   min-width: 2.75rem;
   border: 2px solid transparent;
   border-radius: 999px;
-  background: oklch(0.55 0.035 64 / 0.82);
+  background: color-mix(in oklch, var(--color-fg-3) 68%, transparent);
   background-clip: padding-box;
 }
 
 [data-studio-draw-options-primary="true"]:focus-within {
   border-radius: 0.375rem;
-  outline: 2px solid color-mix(in oklab, var(--color-accent) 88%, white);
+  outline: 2px solid var(--color-accent);
   outline-offset: -2px;
 }
 
@@ -771,13 +733,12 @@ body[data-studio-app="true"] .route-stage::before,
   z-index: 200;
   width: min(15rem, calc(100vw - 1.25rem));
   padding: 0.625rem;
-  border: 1px solid color-mix(in oklab, var(--color-line) 80%, transparent);
+  border: 1px solid var(--color-line-strong);
   border-radius: var(--radius-lg, 0.5rem);
-  background: color-mix(in oklab, var(--color-panel) 98%, transparent);
-  box-shadow: 0 20px 56px oklch(0.06 0.01 70 / 0.66);
+  background: var(--color-panel);
+  color: var(--color-fg);
+  box-shadow: 0 18px 44px -16px color-mix(in oklch, var(--color-fg) 26%, transparent);
   text-align: left;
-  -webkit-backdrop-filter: blur(24px);
-  backdrop-filter: blur(24px);
 }
 
 @keyframes studio-tool-hint-enter {
@@ -805,7 +766,7 @@ body[data-studio-app="true"] .route-stage::before,
 [data-studio-tool-hint="true"] {
   animation: studio-tool-hint-enter 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
   scrollbar-width: thin;
-  scrollbar-color: oklch(0.42 0.02 70 / 0.5) transparent;
+  scrollbar-color: color-mix(in oklch, var(--color-fg-3) 50%, transparent) transparent;
 }
 
 [data-studio-tool-hint="true"][data-side="right"] {
@@ -853,23 +814,28 @@ body[data-studio-app="true"] .route-stage::before,
 
 /* The bottom context dock is intentionally detached from the canvas scroll plane. */
 [data-studio-draw-options-dock="true"] [data-studio-draw-options="true"] {
-  border-color: oklch(0.42 0.014 64 / 0.62);
-  background:
-    linear-gradient(180deg, oklch(0.235 0.012 66 / 0.97), oklch(0.175 0.009 68 / 0.98));
+  border-color: var(--color-line-strong);
+  background: linear-gradient(180deg, var(--color-card), var(--color-panel));
   box-shadow:
-    0 18px 52px oklch(0.06 0.01 70 / 0.62),
-    0 0 0 1px oklch(0.1 0.01 70 / 0.28),
-    inset 0 1px 0 oklch(0.97 0.01 85 / 0.075);
+    0 14px 36px -14px color-mix(in oklch, var(--color-fg) 22%, transparent),
+    0 0 0 1px var(--color-line),
+    inset 0 1px 0 color-mix(in oklch, var(--color-fg) 6%, transparent);
 }
 
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
   [data-studio-tool-rail="true"] button,
+  [data-studio-brush-tray="true"] [data-studio-brush-chip],
   [data-studio-brush-tray="true"] [role="option"],
   [data-studio-main-menu="true"] [role="menuitem"],
+  [data-studio-main-menu="true"] button[aria-haspopup="menu"],
+  [data-studio-menubar-actions="true"] button,
   [data-studio-tool-hint="true"],
   [data-studio-tool-hint-preview-frame="true"],
-  [data-studio-editor="true"] input[type="range"].studio-range::-webkit-slider-thumb {
+  [data-studio-editor="true"] input[type="range"].studio-range,
+  [data-studio-draw-options="true"] input[type="range"],
+  [data-studio-editor="true"] input[type="range"].studio-range::-webkit-slider-thumb,
+  [data-studio-draw-options="true"] input[type="range"]::-webkit-slider-thumb {
     animation: none !important;
     transition: none !important;
     transform: none !important;
@@ -902,6 +868,7 @@ body[data-studio-app="true"] .route-stage::before,
   gap: 0.25rem;
   overflow-x: hidden;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 0.5rem;
   border: 1px solid var(--color-line, CanvasText);
   border-radius: 0.875rem;
@@ -957,7 +924,7 @@ body[data-studio-app="true"] .route-stage::before,
 [data-studio-project-actions-menu="true"] button:not([data-project-center-control="true"]) {
   border: 1px solid transparent;
   border-radius: 0.75rem;
-  transition: border-color 140ms ease, background-color 140ms ease, transform 140ms ease;
+  transition: background-color 150ms var(--studio-ease), border-color 150ms var(--studio-ease), color 150ms var(--studio-ease), transform 150ms var(--studio-ease);
 }
 [data-studio-project-actions-menu="true"] button:not([data-project-center-control="true"]):hover {
   border-color: var(--color-line, CanvasText);
@@ -979,6 +946,7 @@ body[data-studio-app="true"] .route-stage::before,
     transition: none;
   }
   [data-studio-project-actions-menu="true"] button:not([data-project-center-control="true"]) {
+    transition: none !important;
     transform: none !important;
   }
 }
@@ -1050,16 +1018,17 @@ body[data-studio-app="true"] .route-stage::before,
 }
 
 [data-studio-tool-hint-scroll-region="true"] {
+  overscroll-behavior: contain;
   scrollbar-gutter: stable;
   scrollbar-width: thin;
-  scrollbar-color: oklch(0.42 0.02 70 / 0.5) transparent;
+  scrollbar-color: color-mix(in oklch, var(--color-fg-3) 50%, transparent) transparent;
 }
 
 [data-studio-tool-hint="true"][data-studio-tool-hint-expanded="true"] {
   border-color: color-mix(in oklch, var(--color-line) 72%, var(--color-accent) 28%);
   box-shadow:
-    0 24px 68px oklch(0.06 0.01 70 / 0.7),
-    0 0 0 1px oklch(0.72 0.185 42 / 0.08);
+    0 20px 56px -18px color-mix(in oklch, var(--color-fg) 28%, transparent),
+    0 0 0 1px color-mix(in oklch, var(--color-accent) 18%, transparent);
 }
 
 [data-studio-tool-hint-preview-frame="true"] {
@@ -1100,18 +1069,16 @@ body[data-studio-app="true"] .route-stage::before,
 
 @media (prefers-contrast: more) {
   [data-studio-editor="true"] {
-    --studio-chrome-edge: oklch(0.78 0.02 70 / 0.96);
-    --studio-surface-0: oklch(0.11 0.006 70);
-    --studio-surface-1: oklch(0.14 0.008 68);
-    --studio-surface-2: oklch(0.18 0.01 66);
-    --studio-surface-3: oklch(0.24 0.012 64);
+    --studio-chrome-edge: var(--color-line-strong);
+    --studio-surface-0: var(--color-canvas);
+    --studio-surface-1: var(--color-panel);
+    --studio-surface-2: var(--color-card);
+    --studio-surface-3: var(--color-raised);
   }
 
   [data-studio-tool-hint="true"] {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
     border-width: 2px;
-    box-shadow: 0 16px 36px oklch(0.02 0.01 70 / 0.82);
+    box-shadow: 0 12px 28px -10px color-mix(in oklch, var(--color-fg) 30%, transparent);
   }
 
   [data-studio-drawing-app-bar="true"],
@@ -1127,12 +1094,12 @@ body[data-studio-app="true"] .route-stage::before,
   [data-studio-tool-rail-button][aria-pressed="true"],
   .studio-rail-btn[aria-pressed="true"],
   [data-studio-brush-card="true"][aria-pressed="true"] {
-    outline: 2px solid oklch(0.88 0.16 55) !important;
+    outline: 2px solid var(--color-accent) !important;
     outline-offset: -1px;
   }
 
   [data-studio-editor="true"] input[type="range"] {
-    outline: 1px solid oklch(0.75 0.02 70 / 0.88);
+    outline: 1px solid var(--color-line-strong);
     outline-offset: 1px;
   }
 }
@@ -1199,6 +1166,7 @@ body[data-studio-app="true"] .route-stage::before,
   [data-studio-asset-sidebar="true"] {
     max-block-size: min(68dvh, 46rem);
     overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
   [data-studio-asset-facet-list="true"],
@@ -1235,6 +1203,7 @@ body[data-studio-app="true"] .route-stage::before,
     grid-column: auto;
     max-block-size: min(68dvh, 46rem);
     overflow-y: auto;
+    overscroll-behavior: contain;
   }
 }
 
@@ -1259,6 +1228,7 @@ body[data-studio-app="true"] .route-stage::before,
   color: var(--color-on-accent) !important;
   box-shadow: 0 1px 0 color-mix(in oklch, var(--color-accent-2), transparent 35%) !important;
   font-weight: 800;
+  transition: background-color 150ms var(--studio-ease), border-color 150ms var(--studio-ease), color 150ms var(--studio-ease), transform 150ms var(--studio-ease);
 }
 
 [data-studio-menubar-actions="true"] button[aria-label="작업 저장"]:hover,
@@ -1272,6 +1242,7 @@ body[data-studio-app="true"] .route-stage::before,
   color: var(--color-fg-2) !important;
   box-shadow: none !important;
   font-weight: 700;
+  transition: background-color 150ms var(--studio-ease), border-color 150ms var(--studio-ease), color 150ms var(--studio-ease), transform 150ms var(--studio-ease);
 }
 
 [data-studio-menubar-actions="true"] [data-testid="studio-publish"]:hover {

@@ -9,7 +9,7 @@ import {
   KeyRound,
   PlugZap,
   Search,
-  Sparkles,
+  Wand2,
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -45,7 +45,7 @@ export const RELATED_SETTINGS: ReadonlyArray<{
   },
   {
     href: "/settings/ai",
-    icon: Sparkles,
+    icon: Wand2,
     title: ["AI 연결과 사용 순서", "AI connections & order"],
     description: ["초보자용 빠른 연결, 자동 무료 AI와 기능별 사용 순서를 한곳에서 관리", "Quick setup, automatic free AI and per-feature order in one place"],
   },

@@ -1,6 +1,7 @@
 import "../styles/admin.css";
 import { OperationPolicyPanel } from "../../domains/operations/operation-policy/OperationPolicyPanel";
 
+import { AdminAccess } from "./AdminAccess";
 import { AiOperationsAccess } from "./AiOperationsAccess";
 import { BusinessPlanAccess } from "./BusinessPlanAccess";
 import { CiQualityAccess } from "./CiQualityAccess";
@@ -27,7 +28,7 @@ export function AdminApp() {
     <header className="admin-brand" aria-label="ToonStudio 관리자">
       <a href="https://www.toonstudio.cloud/" aria-label="ToonStudio 서비스로 돌아가기">Toon<span>Studio</span></a>
       <span className="admin-brand__label">{isOpsOverview ? "운영·배포 원장" : isProductionChanges ? "제작 변경·충돌·검증" : isAiOperations ? "AI·인프라 운영" : isCoordination ? "증빙·승인 조정" : isFinalSubmission ? "1R 최종 제출 점검" : isBusinessPlan ? "사업계획서·제출 준비" : isWorkspace ? "통합 작업실" : isCloudWork ? "클라우드 작업" : isNest ? "NestJS 호환성" : isQuality ? "CI·QA 검증" : "운영 정책·라이선스"}</span>
-      <span className="admin-brand__security" data-testid="admin-edge-gate-badge">{isPolicy ? "관리자 전용" : "서버 관리자 권한 확인"}</span>
+      <span className="admin-brand__security" data-testid="admin-edge-gate-badge">서버 관리자 권한 확인</span>
     </header>
     <nav className="admin-local-navigation" aria-label="독립 관리자 메뉴">
       <a href="/admin/platform/operations?view=policy" aria-current={isPolicy ? "page" : undefined}>운영 모드·라이선스</a>
@@ -42,7 +43,11 @@ export function AdminApp() {
       <a href="/admin/growth/business-plan/?view=evidence-coordination" aria-current={isCoordination ? "page" : undefined}>증빙·승인 조정</a>
       <a href="/admin/platform/ai-operations/" aria-current={isAiOperations ? "page" : undefined}>AI·인프라 운영</a>
     </nav>
-    {isOpsOverview ? <OpsOverviewAccess /> : isProductionChanges ? <ProductionChangeAccess /> : isAiOperations ? <AiOperationsAccess /> : (isFinalSubmission || isCoordination) ? <FinalSubmissionAccess coordination={isCoordination} /> : isBusinessPlan ? <BusinessPlanAccess /> : isWorkspace ? <WorkspaceAccess /> : isQuality ? <CiQualityAccess view={isCloudWork ? "cloud-work" : isNest ? "nestjs" : "quality"} /> : <OperationPolicyPanel />}
+    {isOpsOverview ? <OpsOverviewAccess /> : isProductionChanges ? <ProductionChangeAccess /> : isAiOperations ? <AiOperationsAccess /> : (isFinalSubmission || isCoordination) ? <FinalSubmissionAccess coordination={isCoordination} /> : isBusinessPlan ? <BusinessPlanAccess /> : isWorkspace ? <WorkspaceAccess /> : isQuality ? <CiQualityAccess view={isCloudWork ? "cloud-work" : isNest ? "nestjs" : "quality"} /> : (
+      <AdminAccess label="운영 정책·라이선스">
+        {(actor, access) => <OperationPolicyPanel key={actor.id} onUnauthorized={access.deny} />}
+      </AdminAccess>
+    )}
     {isPolicy && <details className="policy-card">
       <summary>다른 관리 업무로 이동</summary>
       <nav aria-label="관리 화면 이동">

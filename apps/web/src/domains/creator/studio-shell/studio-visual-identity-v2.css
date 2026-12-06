@@ -32,15 +32,20 @@
 }
 
 /* 상단 메뉴바는 44px 단일 컨텍스트 바 높이와 z-index < 80 계약을 지킨다. */
-/* 전체 화면 3D 배경·캐릭터·브러시 작업실이 열린 동안 뒤에 깔린 2D 셸과 부유 크롬의 겹침 노출을 차단한다. */
+/* 전체 화면 3D 배경·캐릭터·브러시 작업실(및 로딩 게이트)이 열린 동안 뒤에 깔린 2D 셸과 부유 크롬의 겹침 노출을 차단한다. */
 body:has(
   > [data-studio-bg3d-workspace]:not([hidden]),
   [data-testid="studio-bg3d-startup-gate"]:not([hidden]),
+  [data-studio-3d-loading-gate="true"]:not([hidden]),
+  [data-studio-vrm-dialog="true"]:not([hidden]),
+  [data-studio-mannequin-dialog]:not([hidden]),
   > [data-character-shaper="true"]:not([hidden]),
   > [data-studio-brush-studio-dialog="true"]:not([hidden]),
   > [data-studio-brush-library="true"][role="dialog"]:not([hidden])
 ) :is(
   #studio-app-shell[data-studio-editor="true"],
+  [data-studio-page-sequence-strip="true"],
+  [data-studio-status-bar="true"],
   [data-studio-shell-view-options="true"],
   [data-studio-shell-view-options-panel="true"],
   [data-studio-mobile-full-edit-notice="true"],
@@ -52,6 +57,12 @@ body:has(
 ) {
   visibility: hidden !important;
   pointer-events: none !important;
+}
+/* 데스크톱 하단 페이지 시퀀스 스트립이 열려 있을 때 중앙 '보기 설정' 버튼이 닫기/집중 작업 버튼과 겹치지 않게 위로 비킨다. */
+@media (min-width: 1024px) {
+  body:has([data-studio-page-sequence-strip="true"]:not([hidden])) [data-studio-shell-view-options="true"] {
+    bottom: 6.75rem;
+  }
 }
 /* 오버플로 메뉴로 승격된 상단 메뉴 트리거가 인접 버튼(오버플로 배지·AI 도우미·내보내기)과 겹치지 않게 숨긴다. */
 [data-studio-menubar-primary="true"] [data-studio-menubar-clipped="true"] {

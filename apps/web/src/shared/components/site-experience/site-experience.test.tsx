@@ -33,8 +33,14 @@ function frame(path = "/calendar") {
 }
 
 describe("non-studio experience controls", () => {
-  it("mounts decorative theme artwork outside the accessibility tree", () => {
+  it("starts calm by default without mounting hidden 0x0 ambient scene nodes, and mounts decorative artwork outside the a11y tree in vivid mode", () => {
     const result = frame();
+    expect(result.container.querySelector('[data-site-experience="calm"]')).not.toBeNull();
+    expect(result.container.querySelector(".site-experience-ambient")).toBeNull();
+    expect(result.container.querySelector(".site-theme-scene")).toBeNull();
+    expect(screen.getAllByRole("button", { name: "차분한 화면" }).every((button) => button.getAttribute("aria-pressed") === "true")).toBe(true);
+
+    fireEvent.click(screen.getAllByRole("button", { name: "차분한 화면" })[0]);
     const ambient = result.container.querySelector(".site-experience-ambient");
     expect(ambient?.getAttribute("aria-hidden")).toBe("true");
     expect(ambient?.querySelectorAll(".site-theme-art")).toHaveLength(6);
@@ -43,11 +49,6 @@ describe("non-studio experience controls", () => {
     expect(scene?.getAttribute("src")).toMatch(/^\/brand\/theme-scenes\/.+\.svg$/u);
     expect(scene?.getAttribute("alt")).toBe("");
     expect(scene?.getAttribute("data-theme-scene")).toBeTruthy();
-  });
-  it("starts calm by default so decoration never competes with content", () => {
-    const result = frame();
-    expect(result.container.querySelector('[data-site-experience="calm"]')).not.toBeNull();
-    expect(screen.getAllByRole("button", { name: "차분한 화면" }).every((button) => button.getAttribute("aria-pressed") === "true")).toBe(true);
   });
   it("toggles the actual context, persists it, and restores it on remount", () => {
     const first = frame();

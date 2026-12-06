@@ -36,14 +36,14 @@ describe("StudioAssetHubPage", () => {
     expect(resolveStudioAssetHubView("series-kit")).toBe("series-kit");
   });
 
-  it("keeps project context while switching between one canonical set of asset views", () => {
+  it("keeps project context while switching between one canonical set of asset views", async () => {
     render(
       <MemoryRouter initialEntries={["/studio/assets?view=library&project=project-12"]}>
         <StudioAssetHubPage />
       </MemoryRouter>,
     );
 
-    expect(screen.getByText("cloud library content").getAttribute("data-embedded")).toBe("true");
+    expect((await screen.findByText("cloud library content")).getAttribute("data-embedded")).toBe("true");
     expect(screen.getByText("프로젝트 project-12에 연결")).toBeTruthy();
     expect(screen.getByRole("link", { name: /마켓에서 찾기/u }).getAttribute("href"))
       .toBe("/studio/assets?project=project-12&view=market");
@@ -74,14 +74,14 @@ describe("StudioAssetHubPage", () => {
     expect(screen.queryByRole("link", { name: "Series Kit" })).toBeNull();
   });
 
-  it("renders seller capabilities without creating a second Studio asset route", () => {
+  it("renders seller capabilities without creating a second Studio asset route", async () => {
     render(
       <MemoryRouter initialEntries={["/studio/assets?view=seller"]}>
         <StudioAssetHubPage />
       </MemoryRouter>,
     );
 
-    expect(screen.getByText("seller center content")).toBeTruthy();
+    expect(await screen.findByText("seller center content")).toBeTruthy();
     expect(screen.getByRole("link", { name: /소재 홈/u }).getAttribute("href"))
       .toBe("/studio/assets");
   });

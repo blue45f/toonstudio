@@ -148,11 +148,11 @@ function WebCodecsZeroCopyPipelineSvg(props: { readonly exportPlan: LocalWebCode
       data-can-start-export={String(opfsSafetyGate.canStartExport)} data-server-cost-usd={serverCostSavings.localServerCostUsd}
       viewBox="0 0 476 346" role="img" className="w-full rounded-xl border border-line-strong bg-canvas text-fg"
       aria-label={isEn
-        ? `Zero-Copy WebCodecs pipeline: ${preset.width}x${preset.height} ${preset.fps}fps ${codecResolution.activeCodec.codecFamily}, output ${exportPlan.estimatedOutputMb}MB, OPFS gate ${opfsSafetyGate.status}, $0 server cost`
-        : `Zero-Copy WebCodecs 로컬 파이프라인: ${preset.width}×${preset.height} ${preset.fps}fps ${codecResolution.activeCodec.codecFamily}, 예상 출력 ${exportPlan.estimatedOutputMb}MB, OPFS 게이트 ${opfsSafetyGate.status}, 서버비 $0`}
+        ? `Zero-Copy WebCodecs pipeline: ${preset.width}x${preset.height} ${preset.fps}fps ${codecResolution.activeCodec.codecFamily}, output ${exportPlan.estimatedOutputMb}MB, storage guard ${opfsSafetyGate.status}, $0 server cost`
+        : `Zero-Copy WebCodecs 로컬 파이프라인: ${preset.width}×${preset.height} ${preset.fps}fps ${codecResolution.activeCodec.codecFamily}, 예상 출력 ${exportPlan.estimatedOutputMb}MB, 저장 용량 가드 ${opfsSafetyGate.status}, 서버비 $0`}
     >
       <text x={14} y={20} fill="currentColor" fontSize="11" fontWeight="700">
-        {isEn ? "ZERO-COPY WEBCODECS 4K PIPELINE · OPFS FAIL-CLOSED GAUGE" : "ZERO-COPY WEBCODECS 4K 직결 파이프라인 · OPFS 안전 게이지"}
+        {isEn ? "ZERO-COPY WEBCODECS 4K PIPELINE · STORAGE SAFETY GAUGE" : "ZERO-COPY WEBCODECS 4K 직결 파이프라인 · 저장 공간 안전 게이지"}
       </text>
       <text x={14} y={35} fill="currentColor" fillOpacity={0.65} fontSize="9.5">
         {isEn
@@ -204,13 +204,13 @@ function WebCodecsZeroCopyPipelineSvg(props: { readonly exportPlan: LocalWebCode
       </g>
 
       <g>
-        <text x={gaugeX} y={222} fill="currentColor" fontSize="9.8" fontWeight="700">{isEn ? "OPFS Storage & Fail-Closed Safety Gate" : "OPFS 잔여 용량 및 Fail-Closed 안전 게이지"}</text>
+        <text x={gaugeX} y={222} fill="currentColor" fontSize="9.8" fontWeight="700">{isEn ? "Device Scratch Storage & Capacity Safety Guard" : "기기 임시 저장소 잔여 용량 및 안전 차단 게이지"}</text>
         <text x={gaugeX + gaugeW} y={222} textAnchor="end" fill={gateInk} fontSize="9.8" fontWeight="700">
           {opfsSafetyGate.status === "pass"
             ? isEn ? "PASS · EXPORT READY" : "PASS · 로컬 출고 안전"
             : opfsSafetyGate.status === "warn"
               ? isEn ? "WARN · LOW HEADROOM" : "WARN · 여유 공간 주의"
-              : isEn ? "BLOCKED · FAIL-CLOSED" : "BLOCKED · 용량 부족 차단"}
+              : isEn ? "BLOCKED · LOW STORAGE" : "BLOCKED · 용량 부족 차단"}
         </text>
 
         <rect x={gaugeX} y={gaugeY} width={gaugeW} height={22} rx={6} fill="currentColor" fillOpacity={0.08} stroke="currentColor" strokeOpacity={0.22} />
@@ -218,7 +218,7 @@ function WebCodecsZeroCopyPipelineSvg(props: { readonly exportPlan: LocalWebCode
         <rect x={gaugeX + outputBarW} y={gaugeY} width={Math.max(4, reserveBarW)} height={22} rx={3} fill={gateInk} fillOpacity={0.5} />
         <line x1={freeMarkerX} y1={gaugeY - 5} x2={freeMarkerX} y2={gaugeY + 28} stroke={gateInk} strokeWidth="2" />
         <text x={freeMarkerX} y={gaugeY + 40} textAnchor={freeMarkerX > gaugeX + gaugeW - 70 ? "end" : freeMarkerX < gaugeX + 70 ? "start" : "middle"} fill={gateInk} fontSize="8.5" fontWeight="700">
-          {isEn ? `OPFS Free ${opfsSafetyGate.opfsFreeMb} MB` : `OPFS 여유 ${opfsSafetyGate.opfsFreeMb} MB`}
+          {isEn ? `Storage Free ${opfsSafetyGate.opfsFreeMb} MB` : `기기 저장소 여유 ${opfsSafetyGate.opfsFreeMb} MB`}
         </text>
 
         <rect x={14} y={294} width={448} height={40} rx={7} fill={gateInk} fillOpacity={0.11} stroke={gateInk} strokeOpacity={0.45} />
@@ -230,7 +230,7 @@ function WebCodecsZeroCopyPipelineSvg(props: { readonly exportPlan: LocalWebCode
         <text x={24} y={325} fill="currentColor" fillOpacity={0.78} fontSize="8.4">
           {isEn
             ? `Remaining after mux: ${opfsSafetyGate.remainingAfterExportMb} MB · Cloud ref saved: $${serverCostSavings.cloudReferencePerExportUsd.toFixed(2)}/export`
-            : `출고 후 잔여 OPFS: ${opfsSafetyGate.remainingAfterExportMb} MB · 클라우드 참고 절감: $${serverCostSavings.cloudReferencePerExportUsd.toFixed(2)}/회`}
+            : `출고 후 잔여 저장 공간: ${opfsSafetyGate.remainingAfterExportMb} MB · 클라우드 참고 절감: $${serverCostSavings.cloudReferencePerExportUsd.toFixed(2)}/회`}
         </text>
       </g>
     </svg>
@@ -263,7 +263,7 @@ export function StudioShaderPrewarmWebCodecsPanel(props: StudioShaderPrewarmWebC
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1 rounded-md border border-accent bg-accent-soft px-2 py-0.5 font-mono text-xs font-bold text-accent">
-              <Zap className="h-3.5 w-3.5" aria-hidden="true" /><span>WAVE 58D</span>
+              <Zap className="h-3.5 w-3.5" aria-hidden="true" /><span>4K · LOCAL</span>
             </span>
             <span data-testid="panel-model-kind" className="rounded-md border border-line bg-raised px-2 py-0.5 font-mono text-xs text-fg-3">{plan.modelKind}</span>
           </div>
@@ -279,7 +279,7 @@ export function StudioShaderPrewarmWebCodecsPanel(props: StudioShaderPrewarmWebC
         </button>
       </div>
 
-      <p data-testid="shader-codecs-example-scope" className="text-xs text-fg-2 [word-break:keep-all]">{pick("GPU, VideoEncoder, OPFS에 연결하지 않은 CPU 계획이에요. 스터터, zero-copy, LUFS, 서버비는 가정이고 지원 여부는 확인하지 않았어요. H.264 software 폴백도 검증하지 않은 후보예요. 용량 통과는 입력한 가정치로 판정한 결과이며 출고 권한이나 저장 성공을 뜻하지 않아요.", "CPU plan without GPU, VideoEncoder or OPFS integration. Stutter, zero-copy, LUFS and cost are assumptions; support is unverified, including H.264 software fallback. Capacity fit only evaluates input assumptions, without export authority or persistence.")}</p>
+      <p data-testid="shader-codecs-example-scope" className="text-xs text-fg-2 [word-break:keep-all]">{pick("GPU, VideoEncoder, 기기 임시 저장소에 연결하지 않은 CPU 계획이에요. 스터터, zero-copy, LUFS, 서버비는 가정이고 지원 여부는 확인하지 않았어요. H.264 software 폴백도 검증하지 않은 후보예요. 용량 통과는 입력한 가정치로 판정한 결과이며 출고 권한이나 저장 성공을 뜻하지 않아요.", "CPU plan without GPU, VideoEncoder or local scratch storage integration. Stutter, zero-copy, LUFS and cost are assumptions; support is unverified, including H.264 software fallback. Capacity fit only evaluates input assumptions, without export authority or persistence.")}</p>
       <div data-testid="shader-codecs-plan-state" className="text-xs text-fg-2" aria-live="polite">
         {delivery.status === "pending" ? pick("계획 수신 확인 대기", "Awaiting plan recipient") : delivery.status === "failed" ? pick("계획 알림 실패", "Plan notification failed") : delivery.status === "notified" ? pick("마지막 계획 수신 확인 · 실행 아님", "Last plan acknowledged · not executed") : pick("실제 런타임 미연결 · 로컬 계획", "No runtime connection · local plan")}
         {delivery.status === "failed" ? <button type="button" data-testid="shader-codecs-plan-retry" onClick={delivery.retry} className={BTN_OUTLINE}>{pick("같은 계획 알림 재시도", "Retry plan notification")}</button> : null}
@@ -321,7 +321,7 @@ export function StudioShaderPrewarmWebCodecsPanel(props: StudioShaderPrewarmWebC
         </div>
       </div>
 
-      {/* 3종 코덱 체인 + 병렬 웨이브·캐시·OPFS·영상 길이 제어 */}
+      {/* 3종 코덱 체인 + 병렬 웨이브·캐시·기기 저장소·영상 길이 제어 */}
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         <div className="space-y-3 rounded-xl border border-line bg-card p-3.5">
           <div className="flex items-center gap-1.5 text-xs font-bold text-fg [word-break:keep-all]">
@@ -350,7 +350,7 @@ export function StudioShaderPrewarmWebCodecsPanel(props: StudioShaderPrewarmWebC
         <div className="space-y-3 rounded-xl border border-line bg-card p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-xs font-bold text-fg [word-break:keep-all]">
-              <Layers className="h-3.5 w-3.5 text-accent" aria-hidden="true" /><span>{pick("병렬 웨이브 슬롯 · 캐시 히트 · OPFS 여유 용량", "Parallel Lanes, Prewarm Cache & OPFS Headroom")}</span>
+              <Layers className="h-3.5 w-3.5 text-accent" aria-hidden="true" /><span>{pick("병렬 슬롯 · 캐시 히트 · 기기 저장소 여유 용량", "Parallel Lanes, Prewarm Cache & Device Storage Headroom")}</span>
             </div>
             <button type="button" data-testid="cache-hit-toggle-btn" aria-pressed={cacheHitEnabled} onClick={handleToggleCacheHit} className={cacheHitEnabled ? BTN_ACTIVE : BTN_OUTLINE}>
               <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -366,7 +366,7 @@ export function StudioShaderPrewarmWebCodecsPanel(props: StudioShaderPrewarmWebC
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <div className="space-y-1">
               <div className="flex items-center justify-between text-xs">
-                <label htmlFor={opfsSliderId} className="font-semibold text-fg-2 [word-break:keep-all]">{pick("OPFS 여유 용량", "OPFS Free Space")}</label>
+                <label htmlFor={opfsSliderId} className="font-semibold text-fg-2 [word-break:keep-all]">{pick("기기 저장소 여유 용량", "Device Storage Free Space")}</label>
                 <span data-testid="opfs-free-readout" className="font-mono font-bold text-fg tabular-nums">{`${opfsFreeMb} MB`}</span>
               </div>
               <input id={opfsSliderId} data-testid="opfs-free-slider" type="range" min={64} max={8192} step={64} value={opfsFreeMb} onChange={(e) => handleOpfsChange(Number(e.target.value))} className={`h-11 w-full cursor-pointer accent-accent ${FOCUS_RING}`} />
@@ -408,7 +408,7 @@ export function StudioShaderPrewarmWebCodecsPanel(props: StudioShaderPrewarmWebC
         <div data-testid="kpi-opfs-gate" className={`rounded-xl border p-3 ${gateToneClass}`}>
           <div className="flex items-center gap-1.5 text-xs font-semibold">
             {gate.canStartExport ? <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /> : <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />}
-            <span>{pick("OPFS Fail-Closed 안전 게이트", "OPFS Fail-Closed Safety Gate")}</span>
+            <span>{pick("기기 저장소 용량 안전 가드", "Device Storage Capacity Safety Guard")}</span>
           </div>
           <div className="mt-1 font-mono text-sm font-bold tabular-nums">{`${gate.status.toUpperCase()} · ${gate.requiredWorkspaceMb}/${gate.opfsFreeMb} MB`}</div>
           <div className="mt-0.5 text-xs [word-break:keep-all]">{isEn ? gate.messageEn : gate.messageKo}</div>

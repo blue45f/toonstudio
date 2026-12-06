@@ -12,13 +12,35 @@ interface Statement {
 }
 
 const boundary = vi.hoisted(() => ({
-  execute: vi.fn<(input: Statement) => Promise<{ rows: Record<string, unknown>[]; rowsAffected: number }>>(),
+  execute: vi.fn<(input: Statement | string) => Promise<{ rows: Record<string, unknown>[]; rowsAffected: number }>>(),
   requireAdmin: vi.fn<{ (id: string): Promise<{ id: string }> }>(),
   audit: vi.fn(),
+  deleteFanPost: vi.fn(),
+  ensureCommunityTables: vi.fn().mockResolvedValue(undefined),
+  dbUpdateReturning: vi.fn(),
 }));
 
-vi.mock("../../platform/database", () => ({ dbClient: { execute: boundary.execute } }));
-vi.mock("../../server/community", () => ({}));
+vi.mock("../../platform/database", () => ({
+  dbClient: { execute: boundary.execute },
+  db: {
+    update: () => ({
+      set: () => ({
+        where: () => ({
+          returning: boundary.dbUpdateReturning,
+        }),
+      }),
+    }),
+  },
+  fanPosts: { id: "fan_post.id" },
+  reviews: { id: "review.id" },
+  feedbackPosts: { id: "feedback_post.id" },
+  creatorWorks: { id: "creator_work.id" },
+  creatorWorkComments: { id: "creator_work_comment.id" },
+}));
+vi.mock("../../server/community", () => ({
+  deleteFanPost: boundary.deleteFanPost,
+  ensureCommunityTables: boundary.ensureCommunityTables,
+}));
 vi.mock("./admin-types", () => ({
   requireAdminUser: boundary.requireAdmin,
   ensureAdminSchema: vi.fn().mockResolvedValue(undefined),
@@ -80,6 +102,8 @@ const cases = [
 beforeEach(() => {
   boundary.execute.mockReset();
   boundary.audit.mockReset();
+  boundary.deleteFanPost.mockReset();
+  boundary.dbUpdateReturning.mockReset();
   boundary.requireAdmin.mockReset().mockImplementation(async (id) => ({ id }));
 });
 
@@ -93,7 +117,9 @@ describe("신고 처리 요청", () => {
       sql: expect.stringMatching(/UPDATE[\s\S]+AND status/u),
       args: ["resolved", "admin-a", "검토 메모", ...sample.keyArgs],
     });
-    expect(boundary.execute.mock.calls[0]?.[0].sql).toContain(sample.predicate);
+    expect(boundary.execute.mock.calls[0]?.[0]).toMatchObject({
+      sql: expect.stringContaining(sample.predicate),
+    });
     expect(boundary.audit).toHaveBeenCalledOnce();
     expect(boundary.audit.mock.calls[0]?.[1]).toBe(sample.auditAction);
   });
@@ -120,6 +146,32 @@ describe("신고 처리 요청", () => {
     boundary.requireAdmin.mockRejectedValueOnce(new ForbiddenException());
     await expect(service.resolveContentReport("reader", "report-1", "resolve")).rejects.toThrow(ForbiddenException);
     expect(boundary.execute).not.toHaveBeenCalled();
+  });
+});
+
+describe("모더레이션 감사 로그 및 금칙어 장애 전파", () => {
+  it("게시글 삭제·첨부 초기화·숨김 전환 시 모두 감사 로그를 남긴다", async () => {
+    boundary.deleteFanPost.mockResolvedValueOnce({ deleted: true });
+    await service.deleteCommunityPost("admin-a", "post-9");
+    expect(boundary.audit).toHaveBeenCalledWith("admin-a", "COMMUNITY_POST_DELETE", "fan_post", "post-9", {});
+
+    boundary.dbUpdateReturning.mockResolvedValueOnce([{ id: "post-9" }]);
+    await service.clearCommunityPostAttachments("admin-a", "post-9");
+    expect(boundary.audit).toHaveBeenCalledWith("admin-a", "COMMUNITY_POST_ATTACHMENTS_CLEAR", "fan_post", "post-9", {});
+
+    boundary.dbUpdateReturning.mockResolvedValueOnce([{ id: "rev-1" }]);
+    await service.setContentVisibility("admin-a", "review", "rev-1", true);
+    expect(boundary.audit).toHaveBeenCalledWith("admin-a", "CONTENT_VISIBILITY_CHANGE", "review", "rev-1", { hidden: true });
+  });
+
+  it("금칙어 조회/추가 중 DB 장애가 발생하면 빈 목록이나 400으로 위장하지 않고 그대로 전파한다", async () => {
+    const dbFailure = new Error("connection terminated unexpectedly");
+    boundary.execute.mockRejectedValueOnce(dbFailure);
+    await expect(service.getBannedWords("admin-a")).rejects.toThrow(dbFailure);
+
+    boundary.execute.mockRejectedValueOnce(dbFailure);
+    await expect(service.addBannedWord("admin-a", "금칙어")).rejects.toThrow(dbFailure);
+    await expect(service.addBannedWord("admin-a", "   ")).rejects.toThrow(BadRequestException);
   });
 });
 
@@ -158,7 +210,8 @@ describe.runIf(Boolean(integrationUrl))("PostgreSQL 신고 원자적 처리", ()
   });
 
   it.each(cases)("$type 동시 처리 2개 중 1개만 DB와 감사 기록에 반영한다", async (sample) => {
-    boundary.execute.mockImplementation(async ({ sql, args }) => {
+    boundary.execute.mockImplementation(async (input) => {
+      const { sql, args } = typeof input === "string" ? { sql: input, args: [] as unknown[] } : input;
       let index = 0;
       const text = sql
         .replaceAll("public.", `"${schema}".`)

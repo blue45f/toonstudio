@@ -1,5 +1,5 @@
 /**
- * 차세대 크롬 성능 엔진 진단 HUD & 8K 메모리 예산 시뮬레이터 카드.
+ * 고성능 크롬 엔진 진단 HUD & 8K 메모리 예산 시뮬레이터 카드.
  *
  * - Wasm64 · WebGPU · WebNN · WebCodecs · OPFS · WebRTC P2P · Compute Pressure · 동적 LOD
  *   8대 축을 OKLCH 컬러 신호등과 수치(`tabular-nums`)로 한눈에 진단한다.
@@ -92,7 +92,7 @@ const SAMPLE_VECTOR_INK_SEGMENTS: readonly VectorInkBezierSegment[] = Object.fre
 ]);
 
 function resolveReadinessBadgeKo(tier: NextGenPerfCapabilitySnapshot["readinessTier"]): string {
-  if (tier === "nextgen-ready") return "차세대 풀 가속";
+  if (tier === "nextgen-ready") return "최대 풀 가속";
   if (tier === "hybrid-accelerated") return "하이브리드 가속";
   return "안전 폴백 모드";
 }
@@ -295,7 +295,7 @@ export function StudioNextGenPerfTelemetryCard({
       className="ngp-card"
       data-testid="studio-nextgen-perf-telemetry-card"
       data-ngp-reduce-motion={reduceMotion ? "true" : "false"}
-      aria-label="차세대 크롬 성능 엔진 진단 HUD"
+      aria-label="고성능 크롬 엔진 진단 HUD"
     >
       <header className="ngp-header">
         <div className="ngp-header-lead">
@@ -332,7 +332,7 @@ export function StudioNextGenPerfTelemetryCard({
       <div
         className="ngp-signal-grid"
         role="list"
-        aria-label="차세대 웹 성능 8대 신호등"
+        aria-label="웹 성능 8대 신호등"
       >
         {signals.map((signal) => (
           <article

@@ -381,7 +381,8 @@ export function studioAiMessagesCandidates(
     .filter((provider) => provider.freePool);
   let freeCandidates: StudioAiProviderConfig[] = free;
   if (studioAiMessagesHasImages(input)) {
-    const groqVision = resolveStudioAiCapabilityProviders("vision")[0];
+    const groqVision = resolveStudioAiCapabilityProviders("vision")
+      .find((item) => item.provider === "groq");
     freeCandidates = free.flatMap((provider) => {
       if (provider.id === "gemini") return [provider];
       if (provider.id === "groq" && groqVision) return [{ ...provider, model: groqVision.model }];

@@ -234,13 +234,13 @@ function AdminAuthorizedRouter({ routeId }: { routeId: AdminRouteId }) {
         >
           <AdminGateFallback gate={gate} />
           {gate.kind !== "loading" ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-card/90 px-5 py-4 backdrop-blur-md">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-card px-5 py-4">
               <AuthMenuShell />
               <Link
                 href="/"
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line bg-panel px-3 text-sm font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3 text-sm font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg"
               >
-                {copy.publicSite} <ExternalLink size={14} />
+                {copy.publicSite} <ExternalLink size={14} aria-hidden="true" />
               </Link>
             </div>
           ) : null}

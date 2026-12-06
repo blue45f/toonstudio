@@ -110,4 +110,30 @@ describe("알림 센터 조작과 모바일 레이아웃", () => {
     expect(notification?.archivedAt).toBeNull();
     expect(useEngagement.getState().notifications).toHaveLength(1);
   });
+
+  it("보관 알림 비우기는 확인 단계를 거쳐야 삭제되고 취소하면 유지된다", async () => {
+    useEngagement.getState().archiveNotification("interaction-notice");
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "보관 1" }));
+    fireEvent.click(screen.getByTestId("notification-clear-archived-btn"));
+    expect(screen.getByTestId("notification-clear-archived-confirm")).toBeTruthy();
+    expect(useEngagement.getState().notifications).toHaveLength(1);
+
+    fireEvent.click(screen.getByTestId("notification-clear-archived-cancel"));
+    expect(useEngagement.getState().notifications).toHaveLength(1);
+
+    fireEvent.click(screen.getByTestId("notification-clear-archived-btn"));
+    fireEvent.click(screen.getByTestId("notification-clear-archived-submit"));
+    await waitFor(() => expect(useEngagement.getState().notifications).toHaveLength(0));
+  });
+
+  it("검색 결과가 0건이면 전용 빈 상태와 검색 초기화 버튼을 보여 준다", () => {
+    renderPage();
+    const input = screen.getByTestId("notification-search-input");
+    fireEvent.change(input, { target: { value: "없는알림키워드" } });
+    expect(screen.getByTestId("notification-search-empty")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("notification-search-reset-cta"));
+    expect((input as HTMLInputElement).value).toBe("");
+    expect(screen.getByRole("article", { name: "작업 알림" })).toBeTruthy();
+  });
 });

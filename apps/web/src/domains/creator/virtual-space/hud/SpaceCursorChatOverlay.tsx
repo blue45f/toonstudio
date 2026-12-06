@@ -89,7 +89,7 @@ export function SpaceCursorChatOverlay({
     <div
       data-space-interactive="true"
       data-testid="space-cursor-chat-overlay"
-      className="fixed z-40 w-72 rounded-2xl border border-accent bg-panel/95 p-2 text-xs text-fg shadow-xl backdrop-blur-md"
+      className="fixed z-40 w-72 rounded-2xl border border-accent bg-panel p-2 text-xs text-fg shadow-xl [word-break:keep-all]"
       style={{ left: clampedX, top: clampedY }}
     >
       <form

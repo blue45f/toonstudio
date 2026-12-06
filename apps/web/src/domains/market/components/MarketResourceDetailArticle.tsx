@@ -1,7 +1,4 @@
-import {
-  formatI18nTemplate,
-  translateCurrentStaticSourceText,
-} from "@/shared/lib/i18n-bilingual-copy";
+import { translateCurrentStaticSourceText } from "@/shared/lib/i18n-bilingual-copy";
 import {
   Box,
   CheckCircle2,
@@ -156,6 +153,7 @@ export function MarketResourceDetailArticle({
   const deviceInstall = useMarketDeviceInstall(currentRecord);
   const studioHandoff = useMarketStudioHandoff(currentRecord, deviceInstall.state);
   const [viewer3dOpen, setViewer3dOpen] = useState(false);
+  const [avatarFailed, setAvatarFailed] = useState(false);
 
   const [acquisitionModalOpen, setAcquisitionModalOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
@@ -184,6 +182,7 @@ export function MarketResourceDetailArticle({
 
   useEffect(() => {
     setCurrentRecord(record);
+    setAvatarFailed(false);
   }, [record]);
 
   useEffect(() => {
@@ -280,7 +279,7 @@ export function MarketResourceDetailArticle({
                     {previewItems.map((item, index) => (
                       <button
                         key={`${item.name}-${index}`}
-                        id={formatI18nTemplate(translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "en", "market-preview-tab-{v0}"), { v0: String(index) })}
+                        id={`market-preview-tab-${index}`}
                         type="button"
                         role="tab"
                         aria-controls="market-preview-panel"
@@ -305,9 +304,12 @@ export function MarketResourceDetailArticle({
                           const tabs = tabList?.querySelectorAll<HTMLButtonElement>('[role="tab"]');
                           tabs?.[nextIndex]?.focus();
                         }}
-                        className={formatI18nTemplate(translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "en", "min-h-9 shrink-0 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 pointer-coarse:min-h-11 {v0}"), { v0: String(safePreviewIndex === index
+                        className={cn(
+                          "min-h-9 shrink-0 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 pointer-coarse:min-h-11",
+                          safePreviewIndex === index
                             ? "border-accent bg-accent text-on-accent"
-                            : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg") })}
+                            : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
+                        )}
                       >
                         {item.name}
                       </button>
@@ -321,31 +323,31 @@ export function MarketResourceDetailArticle({
               <div
                 id="market-preview-panel"
                 role={previewItems.length > 1 ? "tabpanel" : undefined}
-                aria-labelledby={previewItems.length > 1 ? formatI18nTemplate(translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "en", "market-preview-tab-{v0}"), { v0: String(safePreviewIndex) }) : undefined}
+                aria-labelledby={previewItems.length > 1 ? `market-preview-tab-${safePreviewIndex}` : undefined}
                 tabIndex={previewItems.length > 1 ? 0 : undefined}
               >
                 {selectedPalette ? (
                   <MarketPalettePreview
-                    key={formatI18nTemplate(translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "en", "palette-{v0}"), { v0: String(safePreviewIndex) })}
+                    key={`palette-${safePreviewIndex}`}
                     colors={selectedPalette.colors}
                     paletteName={selectedPalette.name}
                   />
                 ) : null}
 
                 {selectedBrush ? (
-                  <MarketBrushPreview key={formatI18nTemplate(translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "en", "brush-{v0}"), { v0: String(safePreviewIndex) })} brush={selectedBrush} />
+                  <MarketBrushPreview key={`brush-${safePreviewIndex}`} brush={selectedBrush} />
                 ) : null}
 
                 {selectedFilter ? (
-                  <MarketFilterPreview key={formatI18nTemplate(translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "en", "filter-{v0}"), { v0: String(safePreviewIndex) })} filter={selectedFilter} />
+                  <MarketFilterPreview key={`filter-${safePreviewIndex}`} filter={selectedFilter} />
                 ) : null}
 
                 {selectedTemplate ? (
-                  <MarketTemplatePreview key={formatI18nTemplate(translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "en", "template-{v0}"), { v0: String(safePreviewIndex) })} template={selectedTemplate} />
+                  <MarketTemplatePreview key={`template-${safePreviewIndex}`} template={selectedTemplate} />
                 ) : null}
 
                 {record.kind === "asset" && selectedRecipe ? (
-                  <MarketAssetRecipePreview key={formatI18nTemplate(translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "en", "asset-{v0}"), { v0: String(safePreviewIndex) })} recipe={selectedRecipe} />
+                  <MarketAssetRecipePreview key={`asset-${safePreviewIndex}`} recipe={selectedRecipe} />
                 ) : null}
 
                 {record.kind === "3d-preset" && selectedRecipe ? (
@@ -353,7 +355,7 @@ export function MarketResourceDetailArticle({
                 ) : null}
 
                 {record.kind === "3d-asset" && selectedRecipe ? (
-                  <Market3dAssetPreview key={formatI18nTemplate(translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "en", "3d-asset-{v0}"), { v0: String(safePreviewIndex) })} recipe={selectedRecipe} />
+                  <Market3dAssetPreview key={`3d-asset-${safePreviewIndex}`} recipe={selectedRecipe} />
                 ) : null}
               </div>
             </section>
@@ -390,7 +392,7 @@ export function MarketResourceDetailArticle({
                 {record.tags.map((tag) => (
                   <li key={tag}>
                     <Link
-                      href={formatI18nTemplate(translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "en", "/market/browse?tag={v0}"), { v0: String(encodeURIComponent(tag)) })}
+                      href={`/market/browse?tag=${encodeURIComponent(tag)}`}
                       className="inline-flex min-h-6 items-center rounded bg-raised px-2.5 text-xs text-fg-2 transition-colors duration-150 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 pointer-coarse:min-h-11 pointer-coarse:px-3"
                     >
                       #{tag}
@@ -499,8 +501,8 @@ export function MarketResourceDetailArticle({
               </button>
             ) : null}
             <Link
-              href={formatI18nTemplate(translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "en", "/market/browse?kind={v0}"), { v0: String(record.kind) })}
-              className={buttonClass({ variant: "ghost", size: "sm", className: "w-full" })}
+              href={`/market/browse?kind=${encodeURIComponent(record.kind)}`}
+              className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11 w-full" })}
             >
               같은 종류의 리소스 더 보기
             </Link>
@@ -513,7 +515,7 @@ export function MarketResourceDetailArticle({
               )}
               label="리소스 공유"
               actionLabel="리소스 보기"
-              className={buttonClass({ variant: "ghost", size: "sm", className: "w-full" })}
+              className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11 w-full" })}
             />
             <CreatorMarketplaceReportAction record={record} />
             <p className="text-center text-xs leading-relaxed text-fg-3">
@@ -525,10 +527,11 @@ export function MarketResourceDetailArticle({
             <MetaRow label={translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "배급자")}>
               <span className="flex max-w-full flex-col items-end gap-1">
                 <span className="inline-flex max-w-full items-center">
-                  {record.publisher.avatar ? (
+                  {record.publisher.avatar && !avatarFailed ? (
                     <img
                       src={record.publisher.avatar}
                       alt=""
+                      onError={() => setAvatarFailed(true)}
                       className="mr-1.5 inline-block h-4 w-4 rounded-full object-cover"
                       loading="lazy"
                     />
@@ -543,7 +546,7 @@ export function MarketResourceDetailArticle({
                 <span className="flex flex-wrap items-center justify-end gap-1.5">
                   <Link
                     href={`/market/creator/${encodeURIComponent(record.publisher.id)}`}
-                    className="inline-flex min-h-6 items-center gap-1 rounded border border-line bg-panel px-2 py-0.5 text-xs font-semibold text-fg transition-colors hover:border-accent/50 hover:text-accent"
+                    className="inline-flex min-h-9 items-center gap-1 rounded border border-line bg-panel px-2.5 py-1 text-xs font-semibold text-fg transition-colors hover:border-accent/50 hover:text-accent pointer-coarse:min-h-11"
                   >
                     <Store className="size-3 text-accent" aria-hidden="true" />
                     {translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "배급자 스토어 열기")}
@@ -553,7 +556,7 @@ export function MarketResourceDetailArticle({
                     aria-pressed={followingPublisher}
                     onClick={() => toggleFollowCreator(record.publisher)}
                     className={cn(
-                      "inline-flex min-h-6 items-center gap-1 rounded border px-2 py-0.5 text-xs font-semibold transition-colors",
+                      "inline-flex min-h-9 items-center gap-1 rounded border px-2.5 py-1 text-xs font-semibold transition-colors pointer-coarse:min-h-11",
                       followingPublisher
                         ? "border-accent/50 bg-accent/15 text-accent"
                         : "border-line bg-panel text-fg-2 hover:border-accent/40 hover:text-fg",
@@ -570,7 +573,7 @@ export function MarketResourceDetailArticle({
                   </button>
                 </span>
                 <Link
-                  href={formatI18nTemplate(translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "en", "/market/browse?publisher={v0}"), { v0: String(encodeURIComponent(record.publisher.id)) })}
+                  href={`/market/browse?publisher=${encodeURIComponent(record.publisher.id)}`}
                   className="inline-flex min-h-6 items-center text-xs font-normal text-fg-3 underline decoration-line-strong underline-offset-2 transition-colors duration-150 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 pointer-coarse:min-h-11"
                 >
                   {translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "이 배급자의 마켓 리소스")}</Link>

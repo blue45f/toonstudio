@@ -296,12 +296,12 @@ export function MarketFitLabPage() {
               className="rounded-[6px] border border-accent/35 bg-accent-soft px-2.5 py-0.5 text-xs font-medium tabular-nums text-accent"
             >
               {rigPreset === "ipad-m2-webgpu"
-                ? t("iPad Pro M2 8GB · WebGPU 60fps · 6-Pass LT 0.38s 통과", "iPad Pro M2 8GB · WebGPU 60fps · 6-Pass LT 0.38s Pass")
+                ? t("iPad Pro M2 8GB · WebGPU 60fps · 6-Pass LT 권장 기준", "iPad Pro M2 8GB · WebGPU 60fps · 6-Pass LT target")
                 : rigPreset === "wacom-cintiq-desktop"
-                  ? t("Cintiq Pro 24 · 800×24,000px 통원고 · 350DPI CMYK 통과", "Cintiq Pro 24 · 800×24,000px Strip · 350DPI CMYK Pass")
+                  ? t("Cintiq Pro 24 · 800×24,000px 통원고 · 350DPI CMYK 기준", "Cintiq Pro 24 · 800×24,000px Strip · 350DPI CMYK target")
                   : rigPreset === "vrm-humanoid-rig"
-                    ? t("VRM 1.0 · Mixamo 52 ARKit BlendShape · SpringBone 충돌 0건", "VRM 1.0 · Mixamo 52 ARKit BlendShape · 0 SpringBone Collisions")
-                    : t("C2PA 서명 매니페스트 · Cara No-AI · 상업/동인 재배포 무결성 통과", "C2PA Manifest · Cara No-AI · Commercial/Doujin Clearance Pass")}
+                    ? t("VRM 1.0 · Mixamo 52 ARKit BlendShape · SpringBone 호환 기준", "VRM 1.0 · Mixamo 52 ARKit BlendShape · SpringBone target")
+                    : t("C2PA 서명 매니페스트 · No-AI · 상업/동인 재배포 확인 기준", "C2PA Manifest · No-AI · Commercial/Doujin clearance target")}
             </span>
           </div>
           <div

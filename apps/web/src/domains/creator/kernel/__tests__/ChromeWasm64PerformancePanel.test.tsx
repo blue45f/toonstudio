@@ -41,7 +41,7 @@ describe("ChromeWasm64PerformancePanel", () => {
     expect(screen.queryByTestId("wasm64-throughput-mpix")).toBeNull();
 
     // 8종 Chrome 신기술 항목 전부 렌더링
-    const items = screen.getByRole("list", { name: /크롬 차세대 웹 가속 기술 목록/u }).children;
+    const items = screen.getByRole("list", { name: /크롬 최신 웹 가속 기술 목록/u }).children;
     expect(items).toHaveLength(8);
     expect(screen.getByTestId("wasm64-address-mode").textContent).toContain("i64 64비트");
   });

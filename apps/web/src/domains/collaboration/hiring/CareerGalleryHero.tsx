@@ -105,9 +105,9 @@ export function CareerGalleryHero({
         <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-scrim/45 via-transparent to-transparent" />
 
         <div className="absolute inset-0 flex flex-col justify-end gap-2 p-6 text-on-scrim sm:p-8 lg:p-10">
-          <p className="text-xs font-bold uppercase tracking-[.3em] text-on-scrim/75">Creator Gallery</p>
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl lg:text-[2.75rem] lg:leading-[1.1]">{title}</h1>
-          <p className="max-w-xl text-sm leading-6 text-on-scrim/85">
+          <p className="text-xs font-bold uppercase tracking-wider text-on-scrim/75">Creator Gallery</p>
+          <h1 className="text-3xl font-bold tracking-tight [word-break:keep-all] sm:text-4xl lg:text-[2.75rem] lg:leading-[1.1]">{title}</h1>
+          <p className="max-w-xl text-sm leading-6 text-on-scrim/85 [word-break:keep-all]">
             포트폴리오는 아트가 전부예요 — 대표작이 가장 먼저 보이는 자리에서 창작자들의 커리어를 전시해요.
           </p>
 
@@ -117,7 +117,7 @@ export function CareerGalleryHero({
                 <span className="rounded-full bg-on-scrim/15 px-2.5 py-1 text-xs font-bold">이번 주 표지</span>
                 <a
                   href={`#career-card-${featured.id}`}
-                  className="font-bold text-on-scrim underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  className="font-bold text-on-scrim underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
                   {featured.title}
                 </a>
@@ -131,7 +131,7 @@ export function CareerGalleryHero({
                     type="button"
                     aria-label="이전 표지"
                     onClick={() => setIndex((value) => value - 1 + featuredItems.length)}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-scrim/55 text-on-scrim transition-colors hover:bg-scrim/75 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full bg-scrim/55 text-on-scrim transition-colors hover:bg-scrim/75 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                   >
                     <ChevronLeft size={16} aria-hidden="true" />
                   </button>
@@ -143,7 +143,7 @@ export function CareerGalleryHero({
                       aria-current={dotIndex === activeIndex || undefined}
                       onClick={() => setIndex(dotIndex)}
                       className={cn(
-                        "h-2 rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
+                        "h-2 rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                         dotIndex === activeIndex ? "w-6 bg-card" : "w-2 bg-on-scrim/45 hover:bg-on-scrim/70",
                       )}
                     />
@@ -152,7 +152,7 @@ export function CareerGalleryHero({
                     type="button"
                     aria-label="다음 표지"
                     onClick={() => setIndex((value) => value + 1)}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-scrim/55 text-on-scrim transition-colors hover:bg-scrim/75 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full bg-scrim/55 text-on-scrim transition-colors hover:bg-scrim/75 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                   >
                     <ChevronRight size={16} aria-hidden="true" />
                   </button>

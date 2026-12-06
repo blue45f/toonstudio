@@ -276,7 +276,7 @@ export function CollaborationBoardPage() {
         </>
       )}
     </section>
-    {isPlazaView ? null : view !== "all" && !userId ? <CollabLogin /> : <CollaborationResults key={`${params.toString()}:${userId || "guest"}`} params={params} userId={userId} onNext={(cursor) => { const next = new URLSearchParams(params); next.set("cursor", cursor); setParams(next); }} />}
+    {isPlazaView ? null : view !== "all" && !userId ? <CollabLogin /> : <CollaborationResults key={`${(() => { const base = new URLSearchParams(params); base.delete("cursor"); return base.toString(); })()}:${userId || "guest"}`} params={params} userId={userId} onNext={(cursor) => { const next = new URLSearchParams(params); next.set("cursor", cursor); setParams(next); }} onResetCursor={() => clearSingleFilter("cursor")} />}
     <section aria-labelledby="collaboration-advanced-suites-title" data-testid="collaboration-advanced-suites-hub" className="collab-suite-hub mt-10">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
@@ -322,23 +322,59 @@ function CollaborationUnavailable({ message, onRetry }: { message: string; onRet
     </div>
   </section>;
 }
-function CollaborationResults({ params, userId, onNext }: { params: URLSearchParams; userId: string | null; onNext: (cursor: string) => void }) {
+function CollaborationResults({
+  params,
+  userId,
+  onNext,
+  onResetCursor,
+}: {
+  params: URLSearchParams;
+  userId: string | null;
+  onNext: (cursor: string) => void;
+  onResetCursor: () => void;
+}) {
   const bt = useBilingual(SCOPE);
   const [data, setData] = useState<CollaborationList | null>(null);
   const [error, setError] = useState(""); const [notice, setNotice] = useState("");
   const [refresh, setRefresh] = useState(0); const [busy, setBusy] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const query = params.toString();
+  const activeCursor = params.get("cursor") || "";
+  const appendNextRef = useRef(false);
   useEffect(() => {
     const controller = new AbortController();
     const listQuery = new URLSearchParams(query);
     if (listQuery.get("view") === "plaza") listQuery.delete("view");
-    void collaborationClient.list(Object.fromEntries(listQuery), controller.signal).then((value) => { if (!controller.signal.aborted) { setData(value); setError(""); } }).catch(async (reason: unknown) => { const message = await getApiErrorMessage(reason, bt("공고를 불러오지 못했어요.", "Couldn't load posts.")); if (!controller.signal.aborted) setError(message); });
+    const shouldAppend = appendNextRef.current && Boolean(activeCursor);
+    appendNextRef.current = false;
+    if (shouldAppend) setLoadingMore(true);
+    void collaborationClient.list(Object.fromEntries(listQuery), controller.signal).then((value) => {
+      if (controller.signal.aborted) return;
+      setData((previous) => {
+        if (!shouldAppend || !previous) return value;
+        const merged = [...new Map([...previous.items, ...value.items].map((item) => [item.id, item])).values()];
+        return { ...value, items: merged };
+      });
+      setError("");
+    }).catch(async (reason: unknown) => {
+      const message = await getApiErrorMessage(reason, bt("공고를 불러오지 못했어요.", "Couldn't load posts."));
+      if (!controller.signal.aborted) setError(message);
+    }).finally(() => {
+      if (!controller.signal.aborted) setLoadingMore(false);
+    });
     return () => controller.abort();
-  }, [query, refresh, bt]);
+  }, [activeCursor, query, refresh, bt]);
   async function save(id: string, saved: boolean) {
     if (!userId) { setNotice(bt("로그인 후 공고를 저장할 수 있어요. 상단의 계정 메뉴를 이용해 주세요.", "Sign in to save posts. Use the account menu above.")); return; }
     if (busy) return; setBusy(true);
-    try { await collaborationClient.save(id, !saved); setRefresh((value) => value + 1); setNotice(saved ? bt("저장을 취소했어요.", "Removed from saved.") : bt("내 계정에 공고를 저장했어요.", "Saved to your account.")); }
+    try {
+      await collaborationClient.save(id, !saved);
+      setData((previous) => previous ? {
+        ...previous,
+        items: previous.items.map((item) => (item.id === id ? { ...item, saved: !saved } : item)),
+      } : previous);
+      setNotice(saved ? bt("저장을 취소했어요.", "Removed from saved.") : bt("내 계정에 공고를 저장했어요.", "Saved to your account."));
+    }
     catch (reason) { setError(await getApiErrorMessage(reason, bt("저장에 실패했어요.", "Save failed."))); }
     finally { setBusy(false); }
   }
@@ -359,7 +395,13 @@ function CollaborationResults({ params, userId, onNext }: { params: URLSearchPar
       ))}
     </div>}
     {data && <>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 text-sm text-fg-3"><p>{bt(`이 페이지의 공고 ${data.items.length}개 · 최신 등록순`, `${data.items.length} posts on this page · newest first`)}</p>{data.canModerate && <Link href="/collaborate/moderation" className="text-accent underline">{bt("신고 검토", "Review reports")}</Link>}</div>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 text-sm text-fg-3">
+        <p>{bt(`불러온 공고 ${data.items.length}개 · 최신 등록순`, `${data.items.length} loaded posts · newest first`)}</p>
+        <div className="flex flex-wrap items-center gap-3">
+          {activeCursor ? <button type="button" onClick={onResetCursor} className="inline-flex min-h-11 items-center text-xs font-semibold text-fg-2 underline underline-offset-4 hover:text-fg">{bt("처음 목록으로", "Back to first page")}</button> : null}
+          {data.canModerate && <Link href="/collaborate/moderation" className="inline-flex min-h-11 items-center text-accent underline">{bt("신고 검토", "Review reports")}</Link>}
+        </div>
+      </div>
       {data.items.length ? <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{data.items.map((post) => <CollaborationCard key={post.id} post={post} busy={busy} onSave={() => { void save(post.id, post.saved); }} />)}</div> : <ActionableEmptyState
         icon={UsersRound}
         art="search"
@@ -368,7 +410,7 @@ function CollaborationResults({ params, userId, onNext }: { params: URLSearchPar
         primary={{ href: "/collaborate/new", label: bt("첫 공고 작성하기", "Post your first gig") }}
         secondary={{ href: "/collaborate", label: bt("필터 초기화", "Reset filters") }}
       ><TemplateLinks /></ActionableEmptyState>}
-      {data.hasMore && data.nextCursor && <div className="mt-6 text-center"><button type="button" className={collabButton} onClick={() => onNext(data.nextCursor ?? "")}>{bt("다음 공고 보기", "Show more posts")}<ArrowRight size={16} aria-hidden="true" /></button></div>}
+      {data.hasMore && data.nextCursor && <div className="mt-6 text-center"><button type="button" disabled={loadingMore} className={collabButton} onClick={() => { appendNextRef.current = true; onNext(data.nextCursor ?? ""); }}>{loadingMore ? bt("불러오는 중…", "Loading…") : bt("다음 공고 보기", "Show more posts")}<ArrowRight size={16} aria-hidden="true" /></button></div>}
     </>}
   </section>;
 }

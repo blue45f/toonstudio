@@ -94,4 +94,19 @@ describe("화면 크기(줌) 버튼", () => {
     fireEvent.click(screen.getByRole("button", { name: "배율 60%로 바로 이동" }));
     expect(store.get()).toBe(0.6);
   });
+
+  it("compact 모드에서는 중복 100%와 기본 시점의 홈 뷰를 숨기고 배율 변경 시에만 홈 뷰를 노출한다", () => {
+    const store = new StudioUserZoomStore(memory());
+    const panStub = {
+      subscribe: () => () => {},
+      getSnapshot: () => ({ available: true, panned: false }),
+      homeView: vi.fn(),
+    } as unknown as Parameters<typeof SpaceZoomControls>[0]["cameraPan"];
+    render(<SpaceZoomControls store={store} compact cameraPan={panStub} />);
+    expect(screen.getAllByRole("button")).toHaveLength(3);
+    expect(screen.queryByRole("button", { name: "배율 100%로 바로 이동" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "홈 뷰" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "화면 확대" }));
+    expect(screen.getByRole("button", { name: "홈 뷰" })).toBeTruthy();
+  });
 });

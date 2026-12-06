@@ -1,18 +1,17 @@
-import { BookMarked, BookOpen, Lightbulb, Search, Wrench } from "lucide-react";
+import { BookMarked, BookOpen, Check, Copy, Download, Lightbulb, Search, Wrench } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 
 import {
   ENGINEERING_GLOSSARY,
   GLOSSARY_CATEGORIES,
   type GlossaryCategoryId,
 } from "./engineering-glossary-content";
+import { downloadEngineeringGlossaryCsv } from "./engineering-glossary-csv";
 import { GLOSSARY_LINK_PAGE_LABELS, resolveGlossaryLink, type GlossaryLinkTarget } from "./engineering-glossary-links";
-import {
-  EngineeringKeySummary,
-  EngineeringMetaChip,
-} from "./EngineeringLongform";
+import { EngineeringKeySummary, EngineeringMetaChip } from "./EngineeringLongform";
 import { EngineeringPageFrame, EngineeringPageIntro } from "./EngineeringStoryUi";
+import { useEngineeringLocale } from "./use-engineering-locale";
 
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import Link from "@/shared/navigation/router-link";
@@ -29,6 +28,11 @@ const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
 
 const CATEGORY_BY_ID = new Map(GLOSSARY_CATEGORIES.map((category) => [category.id, category]));
 
+function parseGlossaryCategory(raw: string | null): "all" | GlossaryCategoryId {
+  if (!raw || raw === "all") return "all";
+  return CATEGORY_BY_ID.has(raw as GlossaryCategoryId) ? (raw as GlossaryCategoryId) : "all";
+}
+
 /** 용어별 ‘더 읽기’ 도착지. 찾을 수 없는 id는 링크를 만들지 않는다(테스트로 전부 연결됨을 확인). */
 const LINKS_BY_TERM = new Map(ENGINEERING_GLOSSARY.map((term) => [
   term.id,
@@ -38,10 +42,6 @@ const LINKS_BY_TERM = new Map(ENGINEERING_GLOSSARY.map((term) => [
   }),
 ]));
 
-/**
- * 기술 도감 카드 id → 카드 이름. 도감 데이터(수백 KB)를 용어집 첫 화면 번들에 넣지 않으려고
- * 렌더 뒤에 동적으로 불러오며, 불러오기 전·실패 시에는 ‘기술 도감 카드’ 줄만 생략된다.
- */
 function useAtlasCardNames(): ReadonlyMap<string, string> | null {
   const [names, setNames] = useState<ReadonlyMap<string, string> | null>(null);
   useEffect(() => {
@@ -63,13 +63,41 @@ const INITIAL_VISIBLE = 24;
 
 export function EngineeringGlossaryPage() {
   useBilingualI18nRevision();
+  const locale = useEngineeringLocale();
   useDocumentTitle(bi("기술 용어집 · ToonStudio", "Technology glossary · ToonStudio"));
 
   const location = useLocation();
-  const [query, setQuery] = useState("");
-  const [category, setCategory] = useState<"all" | GlossaryCategoryId>("all");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
+  const [category, setCategory] = useState<"all" | GlossaryCategoryId>(() => parseGlossaryCategory(searchParams.get("area")));
   const [visibleLimit, setVisibleLimit] = useState(INITIAL_VISIBLE);
+  const [copied, setCopied] = useState(false);
   const atlasNames = useAtlasCardNames();
+
+  const syncUrl = (nextQuery: string, nextCategory: "all" | GlossaryCategoryId) => {
+    const next = new URLSearchParams(searchParams);
+    if (nextQuery.trim()) next.set("q", nextQuery.trim());
+    else next.delete("q");
+    if (nextCategory !== "all") next.set("area", nextCategory);
+    else next.delete("area");
+    setSearchParams(next, { replace: true });
+  };
+
+  const updateQuery = (value: string) => {
+    setQuery(value);
+    syncUrl(value, category);
+  };
+
+  const updateCategory = (nextCategory: "all" | GlossaryCategoryId) => {
+    setCategory(nextCategory);
+    syncUrl(query, nextCategory);
+  };
+
+  const copyFilterLink = async () => {
+    const href = `${window.location.origin}${location.pathname}${location.search}${location.hash}`;
+    await navigator.clipboard?.writeText(href);
+    setCopied(true);
+  };
 
   const terms = useMemo(() => {
     const normalized = query.normalize("NFKC").trim().toLocaleLowerCase();
@@ -102,6 +130,28 @@ export function EngineeringGlossaryPage() {
           "발표에 나오는 기술 용어를 쉬운 말로 풀었습니다. 정의는 한 줄, 비유는 일상 사물, ‘툰스튜디오에서는’에는 실제 적용 위치와 선택 이유를 적었습니다.",
           "Every technical term in the talk, explained plainly: a one-line definition, an everyday analogy and, under ‘In ToonStudio’, where and why it is used.",
         )}
+        aside={
+          <div className="flex flex-wrap gap-2 lg:justify-end">
+            <button
+              type="button"
+              data-testid="glossary-copy-link"
+              onClick={() => void copyFilterLink()}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              {copied ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
+              {copied ? bi("링크 복사됨", "Link copied") : bi("검색 링크 복사", "Copy filter link")}
+            </button>
+            <button
+              type="button"
+              data-testid="glossary-export-csv"
+              onClick={() => downloadEngineeringGlossaryCsv(terms, locale)}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <Download size={15} aria-hidden="true" />
+              {bi("용어집 CSV", "Glossary CSV")}
+            </button>
+          </div>
+        }
       />
 
       <EngineeringKeySummary
@@ -126,13 +176,13 @@ export function EngineeringGlossaryPage() {
           <input
             type="search"
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => updateQuery(event.target.value)}
             placeholder={bi("용어 검색 (예: WASM, 스태빌라이저, 오프라인)", "Search terms — e.g. WASM, stabilizer, offline")}
             className="min-h-11 w-full rounded-2xl border border-line bg-card py-3 pl-11 pr-4 text-sm text-fg placeholder:text-fg-3 focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
           />
         </label>
         <div className="flex flex-wrap gap-2" role="group" aria-label={bi("분야별 보기", "Filter by area")}>
-          <button type="button" onClick={() => setCategory("all")} aria-pressed={category === "all"} className={filterButton(category === "all")}>
+          <button type="button" onClick={() => updateCategory("all")} aria-pressed={category === "all"} className={filterButton(category === "all")}>
             {bi("전체", "All")} · {ENGINEERING_GLOSSARY.length}
           </button>
           {GLOSSARY_CATEGORIES.map((item) => {
@@ -142,7 +192,7 @@ export function EngineeringGlossaryPage() {
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setCategory(active ? "all" : item.id)}
+                onClick={() => updateCategory(active ? "all" : item.id)}
                 aria-pressed={active}
                 title={bi(item.hint.ko, item.hint.en)}
                 className={filterButton(active)}
@@ -169,7 +219,7 @@ export function EngineeringGlossaryPage() {
           >
             <button
               type="button"
-              onClick={() => { setQuery(""); setCategory("all"); }}
+              onClick={() => { setQuery(""); setCategory("all"); syncUrl("", "all"); }}
               className="min-h-11 rounded-xl border border-line px-4 text-sm font-semibold text-fg-2 hover:border-accent/50 hover:text-accent"
             >
               {bi("검색·필터 초기화", "Reset search & filters")}
@@ -177,100 +227,99 @@ export function EngineeringGlossaryPage() {
           </ActionableEmptyState>
         ) : (
           <>
-          <div className="grid gap-4 lg:grid-cols-2">
-            {visibleTerms.map((term) => {
-              const termCategory = CATEGORY_BY_ID.get(term.category);
-              const links = LINKS_BY_TERM.get(term.id) ?? [];
-              // 도감에 실제로 있는 카드만 칩으로 만든다(없는 id 는 조용히 생략 — 테스트가 전부 풀리는지 확인).
-              const atlasCards = (term.atlasIds ?? []).flatMap((id) => {
-                const name = atlasNames?.get(id);
-                return name ? [{ id, name }] : [];
-              });
-              return (
-                <article key={term.id} id={`glossary-${term.id}`} className="flex scroll-mt-32 flex-col rounded-3xl border border-line/70 bg-card/70 p-5 shadow-sm sm:p-6">
-                  <div className="flex flex-wrap items-center gap-2">
-                    {termCategory ? (
-                      <span className="rounded-full border border-accent/35 bg-accent-soft px-3 py-1 text-xs font-bold text-accent">
-                        {bi(termCategory.label.ko, termCategory.label.en)}
-                      </span>
-                    ) : null}
-                    <h3 className="text-lg font-bold text-fg">{bi(term.term.ko, term.term.en)}</h3>
-                  </div>
-                  <p className="mt-3 text-sm font-bold leading-7 text-fg">{bi(term.definition.ko, term.definition.en)}</p>
-                  <div className="mt-3 rounded-2xl bg-raised/60 p-4">
-                    <p className="flex items-center gap-2 text-xs font-bold text-fg-2">
-                      <Lightbulb size={14} className="text-accent-2" aria-hidden="true" />
-                      {bi("쉬운 비유", "Plain analogy")}
-                    </p>
-                    <p className="mt-2 text-sm leading-7 text-fg-2">{bi(term.analogy.ko, term.analogy.en)}</p>
-                  </div>
-                  <div className="mt-3 rounded-2xl border border-line bg-panel/50 p-4">
-                    <p className="flex items-center gap-2 text-xs font-bold text-fg-2">
-                      <Wrench size={14} className="text-accent" aria-hidden="true" />
-                      {bi("툰스튜디오에서는", "In ToonStudio")}
-                    </p>
-                    <p className="mt-2 text-sm leading-7 text-fg-2">{bi(term.inToonstudio.ko, term.inToonstudio.en)}</p>
-                  </div>
-                  {links.length > 0 || atlasCards.length > 0 ? (
-                    <div className="mt-4 grid gap-2 text-xs">
-                      {atlasCards.length > 0 ? (
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-bold text-fg-3">{bi("기술 도감 카드:", "Tech atlas cards:")}</span>
-                          {atlasCards.map((card) => (
-                            <Link
-                              key={card.id}
-                              href={`/about/technology/atlas#${card.id}`}
-                              data-atlas-id={card.id}
-                              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-accent/35 bg-accent-soft px-3 py-1.5 font-bold text-accent transition-colors hover:border-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                            >
-                              <BookOpen size={12} aria-hidden="true" className="shrink-0" />
-                              {card.name}
-                            </Link>
-                          ))}
-                        </div>
+            <div className="grid gap-4 lg:grid-cols-2">
+              {visibleTerms.map((term) => {
+                const termCategory = CATEGORY_BY_ID.get(term.category);
+                const links = LINKS_BY_TERM.get(term.id) ?? [];
+                const atlasCards = (term.atlasIds ?? []).flatMap((id) => {
+                  const name = atlasNames?.get(id);
+                  return name ? [{ id, name }] : [];
+                });
+                return (
+                  <article key={term.id} id={`glossary-${term.id}`} className="flex scroll-mt-32 flex-col rounded-3xl border border-line/70 bg-card/70 p-5 shadow-sm sm:p-6">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {termCategory ? (
+                        <span className="rounded-full border border-accent/35 bg-accent-soft px-3 py-1 text-xs font-bold text-accent">
+                          {bi(termCategory.label.ko, termCategory.label.en)}
+                        </span>
                       ) : null}
-                      {links.length > 0 ? (
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-bold text-fg-3">{bi("더 읽기:", "Read more:")}</span>
-                          {links.map((target) => (
-                            <Link
-                              key={target.id}
-                              href={target.href}
-                              data-chapter-id={target.id}
-                              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line px-3 py-1.5 font-bold text-accent transition-colors hover:border-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                            >
-                              <span className="font-display text-xs font-bold uppercase tracking-[0.08em] text-fg-3">
-                                {bi(GLOSSARY_LINK_PAGE_LABELS[target.page].ko, GLOSSARY_LINK_PAGE_LABELS[target.page].en)}
-                              </span>
-                              {bi(target.title.ko, target.title.en)}
-                            </Link>
-                          ))}
-                        </div>
-                      ) : null}
+                      <h3 className="text-lg font-bold text-fg">{bi(term.term.ko, term.term.en)}</h3>
                     </div>
-                  ) : null}
-                </article>
-              );
-            })}
-          </div>
-          {remainingTerms > 0 ? (
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-              <button
-                type="button"
-                onClick={() => setVisibleLimit((prev) => prev + INITIAL_VISIBLE)}
-                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-accent/45 bg-accent-soft px-5 py-2.5 text-sm font-bold text-accent transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                {formatI18nTemplate(String(bi("항목 더보기 (남은 {value0}개)", "Show more ({value0} left)")), { value0: remainingTerms })}
-              </button>
-              <button
-                type="button"
-                onClick={() => setVisibleLimit(terms.length)}
-                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-line bg-card px-5 py-2.5 text-sm font-semibold text-fg-2 transition-colors hover:border-accent/50 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                {bi("전체 펼치기", "Expand all")}
-              </button>
+                    <p className="mt-3 text-sm font-bold leading-7 text-fg">{bi(term.definition.ko, term.definition.en)}</p>
+                    <div className="mt-3 rounded-2xl bg-raised/60 p-4">
+                      <p className="flex items-center gap-2 text-xs font-bold text-fg-2">
+                        <Lightbulb size={14} className="text-accent-2" aria-hidden="true" />
+                        {bi("쉬운 비유", "Plain analogy")}
+                      </p>
+                      <p className="mt-2 text-sm leading-7 text-fg-2">{bi(term.analogy.ko, term.analogy.en)}</p>
+                    </div>
+                    <div className="mt-3 rounded-2xl border border-line bg-panel/50 p-4">
+                      <p className="flex items-center gap-2 text-xs font-bold text-fg-2">
+                        <Wrench size={14} className="text-accent" aria-hidden="true" />
+                        {bi("툰스튜디오에서는", "In ToonStudio")}
+                      </p>
+                      <p className="mt-2 text-sm leading-7 text-fg-2">{bi(term.inToonstudio.ko, term.inToonstudio.en)}</p>
+                    </div>
+                    {links.length > 0 || atlasCards.length > 0 ? (
+                      <div className="mt-4 grid gap-2 text-xs">
+                        {atlasCards.length > 0 ? (
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-bold text-fg-3">{bi("기술 도감 카드:", "Tech atlas cards:")}</span>
+                            {atlasCards.map((card) => (
+                              <Link
+                                key={card.id}
+                                href={`/about/technology/atlas#${card.id}`}
+                                data-atlas-id={card.id}
+                                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-accent/35 bg-accent-soft px-3 py-1.5 font-bold text-accent transition-colors hover:border-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                              >
+                                <BookOpen size={12} aria-hidden="true" className="shrink-0" />
+                                {card.name}
+                              </Link>
+                            ))}
+                          </div>
+                        ) : null}
+                        {links.length > 0 ? (
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-bold text-fg-3">{bi("더 읽기:", "Read more:")}</span>
+                            {links.map((target) => (
+                              <Link
+                                key={target.id}
+                                href={target.href}
+                                data-chapter-id={target.id}
+                                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line px-3 py-1.5 font-bold text-accent transition-colors hover:border-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                              >
+                                <span className="font-display text-xs font-bold uppercase tracking-[0.08em] text-fg-3">
+                                  {bi(GLOSSARY_LINK_PAGE_LABELS[target.page].ko, GLOSSARY_LINK_PAGE_LABELS[target.page].en)}
+                                </span>
+                                {bi(target.title.ko, target.title.en)}
+                              </Link>
+                            ))}
+                          </div>
+                        ) : null}
+                      </div>
+                    ) : null}
+                  </article>
+                );
+              })}
             </div>
-          ) : null}
+            {remainingTerms > 0 ? (
+              <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setVisibleLimit((prev) => prev + INITIAL_VISIBLE)}
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-accent/45 bg-accent-soft px-5 py-2.5 text-sm font-bold text-accent transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  {formatI18nTemplate(String(bi("항목 더보기 (남은 {value0}개)", "Show more ({value0} left)")), { value0: remainingTerms })}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setVisibleLimit(terms.length)}
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-line bg-card px-5 py-2.5 text-sm font-semibold text-fg-2 transition-colors hover:border-accent/50 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  {bi("전체 펼치기", "Expand all")}
+                </button>
+              </div>
+            ) : null}
           </>
         )}
       </section>

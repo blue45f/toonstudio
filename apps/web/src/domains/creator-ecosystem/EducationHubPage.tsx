@@ -1,11 +1,10 @@
 import { ArrowUpRight, BookOpen, Briefcase, CalendarDays, Check, FileSpreadsheet, GraduationCap, Landmark, Link2, MonitorSmartphone, Search, SearchX } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 
 import { CreatorEcosystemLayout } from "./CreatorEcosystemLayout";
 import { buildEducationDirectoryCsv, parseEducationKindParam } from "./education-directory-csv";
 import { copyText } from "@/shared/lib/copy-text";
-import { SectionArt } from "@/shared/components/section-art";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import type { LucideIcon } from "lucide-react";
@@ -106,7 +105,12 @@ export function EducationHubPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [kind, setKind] = useState<EducationKind>(() => parseEducationKindParam(searchParams.get("kind")));
   const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
-  const [copiedEduLink, setCopiedEduLink] = useState(false);
+  const [copyEduState, setCopyEduState] = useState<"idle" | "copied" | "failed">("idle");
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => () => {
+    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+  }, []);
 
   const syncEducationParams = (nextKind: EducationKind, nextQuery: string) => {
     setKind(nextKind);
@@ -125,10 +129,9 @@ export function EducationHubPage() {
     if (query.trim()) next.set("q", query.trim());
     const qs = next.toString();
     const ok = await copyText(`${window.location.origin}${location.pathname}${qs ? `?${qs}` : ""}`);
-    if (ok) {
-      setCopiedEduLink(true);
-      window.setTimeout(() => setCopiedEduLink(false), 2000);
-    }
+    setCopyEduState(ok ? "copied" : "failed");
+    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = window.setTimeout(() => setCopyEduState("idle"), 2400);
   };
 
   const needle = query.trim().toLocaleLowerCase();
@@ -204,8 +207,12 @@ export function EducationHubPage() {
             onClick={() => { void handleCopyEduLink(); }}
             className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-canvas px-3.5 text-xs font-semibold text-fg-2 hover:bg-raised"
           >
-            {copiedEduLink ? <Check size={14} aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
-            {copiedEduLink ? bt("검색 주소 복사됨", "Filter link copied") : bt("검색 주소 복사", "Copy filter link")}
+            {copyEduState === "copied" ? <Check size={14} aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
+            {copyEduState === "copied"
+              ? bt("검색 주소 복사됨", "Filter link copied")
+              : copyEduState === "failed"
+                ? bt("주소창에서 복사해 주세요", "Copy URL from address bar")
+                : bt("검색 주소 복사", "Copy filter link")}
           </button>
           <button
             type="button"
@@ -237,7 +244,7 @@ export function EducationHubPage() {
                   </span>
                   <span className="text-xs text-fg-3">{item.region}</span>
                 </div>
-                <h2 className="mt-4 text-xl font-bold">{item.name}</h2>
+                <h2 className="mt-4 break-keep text-xl font-bold">{item.name}</h2>
                 <p className="mt-3 text-sm leading-6 text-fg-2">{item.summary}</p>
                 {item.currentProgram ? (
                   <p className="mt-3 rounded-xl bg-raised p-3 text-xs leading-5 text-fg-2">
@@ -289,13 +296,12 @@ export function EducationHubPage() {
         </div>
       ) : null}
 
-      <section aria-labelledby="education-connect-title" className="overflow-hidden rounded-2xl border border-line bg-panel">
-        <div className="grid gap-6 p-6 md:grid-cols-[minmax(0,1fr)_240px] md:items-center">
+      <section aria-labelledby="education-connect-title" className="rounded-2xl border border-line bg-panel p-6">
         <div className="flex items-start gap-3">
-          <CalendarDays size={22} className="mt-0.5 text-accent" aria-hidden="true" />
+          <CalendarDays size={22} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
           <div>
-            <h2 id="education-connect-title" className="font-bold">{bt("교육만 보지 말고 모집 기회까지 연결하세요", "Don't stop at education — connect to opportunities")}</h2>
-            <p className="mt-2 text-sm leading-6 text-fg-2">
+            <h2 id="education-connect-title" className="break-keep font-bold">{bt("교육만 보지 말고 모집 기회까지 연결하세요", "Don't stop at education — connect to opportunities")}</h2>
+            <p className="mt-2 max-w-3xl break-keep text-sm leading-6 text-fg-2">
               {bt(
                 "작가 기회센터의 지원사업 검색과 이어져서, 교육부터 포트폴리오, 공모와 지원, 데뷔까지 한 흐름으로 이어가요.",
                 "Connects to the creator opportunity center's subsidy search: education → portfolio → contests → debut.",
@@ -310,14 +316,12 @@ export function EducationHubPage() {
               </Link>
               <Link
                 to="/learn/recipes"
-                className="inline-flex min-h-11 items-center rounded-xl border border-line px-4 text-sm font-bold"
+                className="inline-flex min-h-11 items-center rounded-xl border border-line px-4 text-sm font-bold hover:bg-raised"
               >
                 {bt("제작 레시피 보기", "View production recipes")}
               </Link>
             </div>
           </div>
-        </div>
-        <SectionArt image="learn" className="hidden h-36 w-full md:block" />
         </div>
       </section>
     </CreatorEcosystemLayout>

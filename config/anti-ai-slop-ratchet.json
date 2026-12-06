@@ -2,14 +2,14 @@
   "schema": "toonstudio.anti-ai-slop-ratchet/1",
   "note": "scripts/check-anti-ai-slop.mjs 의 탈-AI 래칫 기준선이다. counts 는 apps/web/src 비테스트 소스(.ts/.tsx/.css)의 카테고리별 최대 허용 건수(상한)이며 손으로 올리지 않는다. 개선 후 `node scripts/check-anti-ai-slop.mjs --tighten` 으로 줄어든 값만 잠근다.",
   "scope": "apps/web/src/**/*.{ts,tsx,css} (non-test)",
-  "updatedAt": "2026-12-01",
+  "updatedAt": "2026-12-06",
   "counts": {
-    "sparklesIconOrEmoji": 1147,
+    "sparklesIconOrEmoji": 207,
     "bgClipTextGradient": 0,
-    "transitionAll": 74,
-    "aiHypeKorean": 315,
-    "decorativePulsePing": 98,
-    "trackingWidestKicker": 418,
-    "backdropBlurGlass": 518
+    "transitionAll": 5,
+    "aiHypeKorean": 208,
+    "decorativePulsePing": 79,
+    "trackingWidestKicker": 316,
+    "backdropBlurGlass": 390
   }
 }

@@ -29,9 +29,15 @@ import {
 
 import { AiCreativeDirectorPanel } from "./AiCreativeDirectorPanel";
 import { AiStudioPageHeader, AiStudioSurfaceCards } from "./AiStudioSurfaceNav";
+import { CreditCascadePriorityPanel } from "./CreditCascadePriorityPanel";
 import { PersonalRuntimeWorkspace } from "./PersonalRuntimeWorkspace";
 import { AI_DIRECTOR_ANCHOR, AI_RUNTIME_ANCHOR } from "./ai-studio-hub";
-import { CLOUD_BYOK_ENDPOINT_SPECS, detectByokFromConfiguration } from "./personal-inference-byok";
+import {
+  CLOUD_BYOK_ENDPOINT_SPECS,
+  describeByokForCreditCascade,
+  detectByokFromConfiguration,
+  isLocalOllamaByok,
+} from "./personal-inference-byok";
 import {
   buildPersonalInferenceStageCsv,
   downloadPersonalInferenceCsv,
@@ -41,7 +47,7 @@ import {
 import { useHashAnchorScroll } from "./useHashAnchorScroll";
 
 const GENERATION_SETTINGS_ANCHOR = "ai-generation-settings";
-const HUB_ANCHORS: readonly string[] = [AI_DIRECTOR_ANCHOR, "ai-stage-workbench", "ai-tools", AI_RUNTIME_ANCHOR, GENERATION_SETTINGS_ANCHOR];
+const HUB_ANCHORS: readonly string[] = [AI_DIRECTOR_ANCHOR, "ai-credit-cascade", "ai-stage-workbench", "ai-tools", AI_RUNTIME_ANCHOR, GENERATION_SETTINGS_ANCHOR];
 /** 이 해시로 들어오면 접어 둔 "내 AI 런타임"을 먼저 펼친다(접힌 안쪽은 화면에 없어 스크롤할 곳이 없다). */
 const RUNTIME_HASHES: readonly string[] = [`#${AI_RUNTIME_ANCHOR}`, `#${GENERATION_SETTINGS_ANCHOR}`];
 const AI_LAB_SIMPLE_PREFS_STORAGE_KEY = "toonstudio:ai-lab:simple-preferences:v1";
@@ -258,6 +264,22 @@ export function PersonalInferencePage() {
     [userAi.configuration],
   );
   const activeUserByok = userKeyFromStore ?? localOllamaByok;
+  const cascadeUserByok = useMemo(
+    () => describeByokForCreditCascade(activeUserByok),
+    [activeUserByok],
+  );
+  const localOllamaConnected = isLocalOllamaByok(activeUserByok);
+  const localComfyUiConnected = useMemo(() => {
+    const raw = aux.settings.creatorRuntimeBaseUrl?.trim();
+    if (!raw) return false;
+    try {
+      const parsed = new URL(raw);
+      const isLocalHost = parsed.hostname === "127.0.0.1" || parsed.hostname === "localhost" || parsed.hostname === "[::1]";
+      return isLocalHost && parsed.port === "8188";
+    } catch {
+      return false;
+    }
+  }, [aux.settings.creatorRuntimeBaseUrl]);
 
   const serverPoolConnected = Boolean(serverAiStatus?.configured || serverAiStatus?.premium?.configured);
 
@@ -408,6 +430,7 @@ export function PersonalInferencePage() {
 
         <details
           data-testid="studio-simple-ai-setup-disclosure"
+          open={simpleAiSetupOpen}
           className="group/simple-ai rounded-2xl border border-line bg-card"
           onToggle={(event) => setSimpleAiSetupOpen(event.currentTarget.open)}
         >
@@ -485,6 +508,14 @@ export function PersonalInferencePage() {
         </details>
 
         <AiCreativeDirectorPanel />
+
+        <CreditCascadePriorityPanel
+          userByok={cascadeUserByok}
+          serverPoolConnected={serverPoolConnected}
+          localOllamaConnected={localOllamaConnected}
+          localComfyUiConnected={localComfyUiConnected}
+          onOpenSimpleByokSetup={() => setSimpleAiSetupOpen(true)}
+        />
 
         <section id="ai-stage-workbench" aria-labelledby="ai-stage-workbench-title" className="scroll-mt-24 rounded-3xl border border-line bg-card/75 p-5 sm:p-6">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">

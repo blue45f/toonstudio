@@ -15,7 +15,6 @@ import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 
 import { MarketGroupBuyCard } from "../components/MarketGroupBuyCard";
 import { MarketNavHeader } from "../components/MarketNavHeader";
-import { MarketSectionArtBanner } from "../components/MarketSectionArtBanner";
 import { MarketSellerCenterTabs } from "../components/MarketSellerCenterTabs";
 import { MarketSellerDashboard } from "../components/MarketSellerDashboard";
 import { MarketSellerListingCard } from "../components/MarketSellerListingCard";
@@ -614,7 +613,6 @@ export function MarketSellerPage() {
 
       <SiteDisclosure title={bt("판매자 안내 · 마켓 이동", "Seller guide and market navigation")} className="mt-5">
         <MarketNavHeader />
-        <MarketSectionArtBanner />
         <MarketSellerCenterTabs active="center" />
 
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-fg-2">

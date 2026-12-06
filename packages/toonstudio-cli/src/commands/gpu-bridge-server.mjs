@@ -521,6 +521,8 @@ export async function startGpuBridgeServer(options) {
           requiresAuth: true,
           zeroCost: true,
           tokenRequiredForChat: true,
+          waterfallTier: 3,
+          activatesAfterCloudCreditsExhausted: true,
           gpuSummary: {
             detected: gpu.detected,
             vendor: gpu.vendor,
@@ -544,6 +546,11 @@ export async function startGpuBridgeServer(options) {
         },
         zeroCost: true,
         tokenRequiredForChat: true,
+        creditWaterfall: {
+          tier: 3,
+          role: "local-gpu-fallback",
+          activatesAfterTier1AndTier2Exhausted: true,
+        },
       });
       return;
     }

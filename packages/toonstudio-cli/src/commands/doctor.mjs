@@ -7,6 +7,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
+import { auditCliCreditCascade } from "./ai-credits.mjs";
 import { evaluateRightsBom } from "./rights-check.mjs";
 
 const MODULE_DIR = dirname(fileURLToPath(import.meta.url));
@@ -19,7 +20,7 @@ export const DOCTOR_HELP = `사용법:
 
 설명:
   로컬 Node.js 버전, ToonStudio 프로젝트 구조, Rights BOM 상업 권리 상태,
-  MCP 연동 준비 상태 및 원격 API 연결 가능 여부를 진단합니다.
+  MCP 연동 준비 상태, 3단계 AI 크레딧 워터폴 요약 및 원격 API 연결 가능 여부를 진단합니다.
   진단은 읽기 전용이며 로컬 파일이나 시크릿 값을 수정·출력하지 않습니다.
 
 옵션:
@@ -139,7 +140,39 @@ export async function runDoctorChecks(options = {}) {
     ].join(" · "),
   });
 
-  // 5. Network / API reachability
+  // 5. 3-Tier AI Credit-Exhaustion Waterfall summary (strictly masked <SET>/<MISSING>)
+  const creditCascade = await auditCliCreditCascade({
+    env,
+    offline: Boolean(options.offline),
+    skipGpuSubprocess: Boolean(options.offline),
+    gpuDetector: options.gpuDetector,
+    cliProber: options.cliProber,
+    ollamaProber: options.ollamaProber,
+    comfyuiProber: options.comfyuiProber,
+    gpuBridgeProber: options.gpuBridgeProber,
+    fetchImpl: options.fetchImpl,
+  });
+  const workspaceReady = creditCascade.tiers.tier1.anthropicWorkspaceHeader.ready;
+  const creditStatus = !workspaceReady
+    ? "warn"
+    : creditCascade.activeRecommendedTier !== null
+      ? "ok"
+      : "warn";
+  const creditDetailParts = [creditCascade.summaryKo];
+  if (!workspaceReady) {
+    creditDetailParts.push(
+      "Anthropic 조직 키(sk-ant-usr-*)는 ANTHROPIC_WORKSPACE_ID(<MISSING>) 설정이 필요합니다",
+    );
+  }
+  creditDetailParts.push("상세 확인: `toonstudio ai-credits`");
+  checks.push({
+    id: "ai-credits-cascade",
+    labelKo: "3단계 AI 크레딧 워터폴",
+    status: creditStatus,
+    detailKo: creditDetailParts.join(" · "),
+  });
+
+  // 6. Network / API reachability
   const apiUrl = options.apiUrl ?? DEFAULT_HEALTH_URL;
   if (options.offline) {
     checks.push({
@@ -215,6 +248,12 @@ export async function runDoctorCommand(argv, io) {
     projectDir: parsed.values["project-dir"] ?? ".",
     offline: parsed.values.offline,
     apiUrl: parsed.values["api-url"],
+    gpuDetector: io.gpuDetector,
+    cliProber: io.cliProber,
+    ollamaProber: io.ollamaProber,
+    comfyuiProber: io.comfyuiProber,
+    gpuBridgeProber: io.gpuBridgeProber,
+    fetchImpl: io.fetchImpl,
   });
 
   if (parsed.values.json) {

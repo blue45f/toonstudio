@@ -77,9 +77,10 @@
 
 [data-creator-workflow] .creator-workflow-nav a[aria-current="page"] {
   border-color: color-mix(in oklch, var(--workflow-accent) 48%, var(--workflow-line));
-  background: color-mix(in oklch, var(--workflow-accent) 12%, var(--workflow-panel));
+  background: color-mix(in oklch, var(--workflow-accent) 14%, var(--workflow-panel));
   box-shadow: inset 3px 0 var(--workflow-accent);
-  color: var(--workflow-accent);
+  color: var(--color-fg);
+  font-weight: 700;
 }
 
 @supports selector(::details-content) {
@@ -229,12 +230,13 @@
 
 [data-creator-workflow="storyworld"] .storyworld-panel__heading {
   border-bottom-color: var(--workflow-line);
-  background: linear-gradient(100deg, color-mix(in srgb, var(--workflow-accent) 9%, var(--workflow-panel)), var(--workflow-panel));
+  background: linear-gradient(100deg, color-mix(in oklch, var(--workflow-accent) 9%, var(--workflow-panel)), var(--workflow-panel));
 }
 
 [data-creator-workflow="storyworld"] .storyworld-sidebar nav button[aria-current="page"] {
   box-shadow: inset 3px 0 var(--workflow-accent);
   border-color: var(--workflow-accent);
+  color: var(--color-fg);
 }
 
 [data-creator-workflow="storyworld"] .storyworld-button--primary {
@@ -249,7 +251,7 @@
 
 [data-creator-workflow="storyworld"] :is(code, pre, .storyworld-json-editor textarea) {
   background: var(--workflow-card);
-  color: var(--color-fg-2);
+  color: var(--color-fg);
 }
 
 @media (max-width: 820px) {
@@ -279,6 +281,12 @@
     transition: none;
     transform: none;
   }
+}
+
+:root[data-design-theme="contrast"] [data-creator-workflow] {
+  --workflow-line: var(--color-line-strong);
+  --workflow-accent: var(--color-accent);
+  --workflow-cyan: var(--color-accent);
 }
 
 :root[data-design-theme="contrast"] [data-creator-workflow] :is(.creator-workflow-panel, .creator-workflow-topbar, .creator-workflow-intro) {

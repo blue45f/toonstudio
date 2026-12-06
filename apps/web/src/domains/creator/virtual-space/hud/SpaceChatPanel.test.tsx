@@ -153,4 +153,9 @@ describe("SpaceChatPanel", () => {
       urgent: true,
     });
   });
+
+  it("hideClosedTrigger가 켜져 있으면 닫힘 상태에서 중복 말 걸기 버튼을 숨긴다", () => {
+    renderPanel({ open: false, messages: [], hideClosedTrigger: true });
+    expect(screen.queryByRole("button", { name: /말 걸기/u })).toBeNull();
+  });
 });

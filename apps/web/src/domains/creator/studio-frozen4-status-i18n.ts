@@ -226,38 +226,6 @@ registerI18nLocaleEntries("en", {
   "studio.frozenStatus4.assets.importFailed": "Could not import the image.",
 });
 
-// ── StudioInsertHubWorkspace
-registerI18nLocaleEntries("ko", {
-  "studio.frozenStatus4.insertHub.successTextAdded": "편집 가능한 텍스트를 추가했어요.",
-  "studio.frozenStatus4.insertHub.successToolOpened": "{title} 도구를 열었어요.",
-  "studio.frozenStatus4.insertHub.successEditorOpened": "{title} 편집 도구를 열었어요.",
-  "studio.frozenStatus4.insertHub.successScenePlaced": "{title} 장면을 배치했어요.",
-  "studio.frozenStatus4.insertHub.successInserted": "{title}을(를) 캔버스에 삽입했어요.",
-  "studio.frozenStatus4.insertHub.cannotUseAsset": "현재 캔버스 상태에서는 이 소재를 사용할 수 없어요.",
-  "studio.frozenStatus4.insertHub.useFailed": "항목을 사용하지 못했어요. 캔버스 상태를 확인해 주세요.",
-  "studio.frozenStatus4.insertHub.imageImported": "기기 이미지를 캔버스에 가져왔어요.",
-  "studio.frozenStatus4.insertHub.importFailed": "이미지를 가져오지 못했어요.",
-  "studio.frozenStatus4.insertHub.busyProcessing": "처리 중…",
-  "studio.frozenStatus4.insertHub.emptyFavorites": "즐겨찾기한 삽입 항목이 없어요.",
-  "studio.frozenStatus4.insertHub.emptyRecent": "아직 사용한 삽입 항목이 없어요.",
-  "studio.frozenStatus4.insertHub.emptyNoMatch": "조건에 맞는 삽입 항목이 없어요.",
-});
-registerI18nLocaleEntries("en", {
-  "studio.frozenStatus4.insertHub.successTextAdded": "Added editable text.",
-  "studio.frozenStatus4.insertHub.successToolOpened": "Opened the {title} tool.",
-  "studio.frozenStatus4.insertHub.successEditorOpened": "Opened the {title} editing tool.",
-  "studio.frozenStatus4.insertHub.successScenePlaced": "Placed the {title} scene.",
-  "studio.frozenStatus4.insertHub.successInserted": "Inserted {title} into the canvas.",
-  "studio.frozenStatus4.insertHub.cannotUseAsset": "This asset cannot be used in the current canvas state.",
-  "studio.frozenStatus4.insertHub.useFailed": "Could not use the item. Check the canvas state.",
-  "studio.frozenStatus4.insertHub.imageImported": "Imported the device image into the canvas.",
-  "studio.frozenStatus4.insertHub.importFailed": "Could not import the image.",
-  "studio.frozenStatus4.insertHub.busyProcessing": "Processing…",
-  "studio.frozenStatus4.insertHub.emptyFavorites": "No favorited insert items.",
-  "studio.frozenStatus4.insertHub.emptyRecent": "No insert items used yet.",
-  "studio.frozenStatus4.insertHub.emptyNoMatch": "No insert items match these conditions.",
-});
-
 // ── StudioInsertBatchPreflight
 registerI18nLocaleEntries("ko", {
   "studio.frozenStatus4.batch.reviewLocked": "이 페이지는 검토 잠금 상태예요. 잠금을 해제한 뒤 이미지를 삽입해 주세요.",

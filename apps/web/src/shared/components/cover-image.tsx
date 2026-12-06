@@ -187,9 +187,10 @@ export function CoverImage({
   if (current.waitingRetry) return <>{fallback ?? null}</>;
 
   const handleLoadFailure = () => {
+    const offline = typeof navigator !== "undefined" && navigator.onLine === false;
     setState((prev) => {
       const active = prev.forSrc === src ? prev : initialCoverLoadState(src);
-      if (canTransientRetry && active.retryAttempt < COVER_MAX_TRANSIENT_RETRIES) {
+      if (!offline && canTransientRetry && active.retryAttempt < COVER_MAX_TRANSIENT_RETRIES) {
         return { ...active, loaded: false, waitingRetry: true };
       }
       return { ...active, loaded: false, failed: true, waitingRetry: false };
@@ -212,6 +213,7 @@ export function CoverImage({
   const effectiveSrcSet = srcSet
     ? withCoverSrcSetRetryParam(proxiedCoverSrcSet(srcSet), current.retryAttempt)
     : undefined;
+  const hideUntilLoaded = (!priority || current.retryAttempt > 0) && !current.loaded;
 
   return (
     <>
@@ -242,7 +244,7 @@ export function CoverImage({
         className={cx(
           className,
           !priority && "transition-opacity duration-300 ease-[var(--ink-ease)] motion-reduce:transition-none",
-          !priority && !current.loaded && "opacity-0"
+          hideUntilLoaded && "opacity-0",
         )}
       />
     </>

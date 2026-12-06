@@ -120,7 +120,6 @@ const CONSUMERS = [
   "StudioDraftSaveCenterImpl.tsx",
   "StudioCommentThreadPopover.tsx",
   "StudioUnifiedAssetWorkspace.tsx",
-  "StudioInsertHubWorkspace.tsx",
   "StudioInsertBatchPreflight.tsx",
   "music/StudioMusicPage.tsx",
   // 2026-10-27(30a4a87a): 음악 페이지의 모드·보관함·대안 섹션을 분리했다(보관함 여는 중 키 1개가 함께 옮겨 감).
@@ -145,7 +144,6 @@ const BASELINE_LINES: Record<(typeof CONSUMERS)[number], number> = {
   "StudioDraftSaveCenterImpl.tsx": 878,
   "StudioCommentThreadPopover.tsx": 984,
   "StudioUnifiedAssetWorkspace.tsx": 984,
-  "StudioInsertHubWorkspace.tsx": 1036,
   "StudioInsertBatchPreflight.tsx": 971,
   "music/StudioMusicPage.tsx": 923,
   "music/StudioMusicPageSections.tsx": 530,
@@ -168,7 +166,6 @@ const EXPECTED_VIOLATIONS: Record<(typeof CONSUMERS)[number], number> = {
   "StudioDraftSaveCenterImpl.tsx": 0,
   "StudioCommentThreadPopover.tsx": 0,
   "StudioUnifiedAssetWorkspace.tsx": 0,
-  "StudioInsertHubWorkspace.tsx": 0,
   "StudioInsertBatchPreflight.tsx": 0,
   "music/StudioMusicPage.tsx": 0,
   "music/StudioMusicPageSections.tsx": 0,

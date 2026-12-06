@@ -75,7 +75,7 @@ export function StudioWorkspaceHero({
         </div>
       ) : null}
       <div className="workspace-hero-mesh" aria-hidden="true" />
-      <p className="workspace-eyebrow">{t("이어서 만들기", "Continue creating")}</p>
+      <p className="workspace-eyebrow">{project ? t("최근 작품 이어하기", "Continue recent work") : t("첫 작품 시작", "Start your first work")}</p>
       {project ? (
         <span className="workspace-hero-stage-chip" data-workspace-stage-chip={project.status}>
           {project.status === "active"
@@ -86,7 +86,9 @@ export function StudioWorkspaceHero({
         </span>
       ) : null}
       <h2 id="workspace-continue-title">{project?.title ?? t("첫 이야기를 시작해 보세요", "Start your first story")}</h2>
-      <p>{resume?.summary ?? t("원고와 팀의 작업을 한곳에서 이어갑니다.", "Keep your artwork and team workflow together.")}</p>
+      <p>{resume?.summary ?? (project
+        ? t("마지막으로 작업하던 컷과 팀 진행 상황을 바로 이어갑니다.", "Pick up right where you left off with your artwork and team.")
+        : t("웹툰·일러스트 형식을 고르면 바로 작업실이 열려요.", "Choose a webtoon or illustration format to open your canvas right away."))}</p>
       {completion ? (
         <div className="workspace-hero-progress">
           <div

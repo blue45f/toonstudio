@@ -759,10 +759,10 @@ describe("관리자 커뮤니티 모더레이션 URL 필터 및 CSV 내보내기
       expect(Object.fromEntries(params)).toEqual({
         scope: "author", visibility: "hidden", q: "fresh search", tab: "moderation",
       });
+      expect(mocks.fetch).toHaveBeenCalledWith(
+        expect.stringMatching(/scope=author&visibility=hidden&q=fresh\+search/),
+        "admin-1",
+      );
     });
-    expect(mocks.fetch).toHaveBeenCalledWith(
-      expect.stringMatching(/scope=author&visibility=hidden&q=fresh\+search/),
-      "admin-1",
-    );
   });
 });

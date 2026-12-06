@@ -138,8 +138,8 @@ export function StudioLiveLayerSeatDivisionBench() {
       tone: "good",
       code: "leave-ok",
       message: bt(
-        `임대(${leaseId}) 좌석을 정상 반납했어요.`,
-        `Released seat lease (${leaseId}).`
+        `점유(${leaseId}) 좌석을 정상 반납했어요.`,
+        `Released active seat (${leaseId}).`
       ),
     });
   }
@@ -251,10 +251,10 @@ export function StudioLiveLayerSeatDivisionBench() {
       message:
         swept.expiredCount > 0
           ? bt(
-              `만료된 유령 임대 ${swept.expiredCount}건을 정리했어요.${swept.nextQueuedRequest ? ` 대기 1순위: ${swept.nextQueuedRequest.userId}` : ""}`,
-              `Cleared ${swept.expiredCount} expired seat lease(s).${swept.nextQueuedRequest ? ` Next in queue: ${swept.nextQueuedRequest.userId}` : ""}`
+              `만료된 유령 좌석 점유 ${swept.expiredCount}건을 정리했어요.${swept.nextQueuedRequest ? ` 대기 1순위: ${swept.nextQueuedRequest.userId}` : ""}`,
+              `Cleared ${swept.expiredCount} expired active seat(s).${swept.nextQueuedRequest ? ` Next in queue: ${swept.nextQueuedRequest.userId}` : ""}`
             )
-          : bt("정리할 만료 임대가 없어요.", "No expired leases to clear."),
+          : bt("정리할 만료 좌석 점유가 없어요.", "No expired seats to clear."),
     });
   }
 
@@ -328,25 +328,25 @@ export function StudioLiveLayerSeatDivisionBench() {
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="outline" className="border-accent/40 bg-accent/10 text-accent">
               <Compass className="mr-1 size-3" aria-hidden="true" />
-              {bt("Figma Dev Mode · Miro Layer Lock 내재화", "Figma Dev Mode · Miro Layer Lock Internalized")}
+              {bt("실시간 레이어 좌석 잠금", "Live Layer Seat Lock")}
             </Badge>
             <Badge variant="outline">
               {bt(
-                `활성 임대 ${summaryCounts.activeLeases}건 · 대기 요청 ${summaryCounts.pendingRequests}건`,
-                `${summaryCounts.activeLeases} Active Leases · ${summaryCounts.pendingRequests} Pending Petitions`
+                `활성 점유 ${summaryCounts.activeLeases}건 · 대기 요청 ${summaryCounts.pendingRequests}건`,
+                `${summaryCounts.activeLeases} Active Seats · ${summaryCounts.pendingRequests} Pending Requests`
               )}
             </Badge>
           </div>
           <h3 className="mt-2 text-base font-bold text-fg">
             {bt(
-              "웹툰 5공정 레이어 좌석(Layer Seat) 분업·인계·충돌 방지 워크벤치",
+              "웹툰 5공정 레이어 좌석 분업·인계·충돌 방지 워크벤치",
               "Webtoon 5-Stage Layer Seat Division, Handoff & Conflict Guard Workbench"
             )}
           </h3>
           <p className="mt-1 text-xs leading-5 text-fg-2">
             {bt(
               "콘티·선화·밑색·명암·식자 레이어별로 단독 점유(exclusive), 공동 스트로크(shared-strokes), 공동 요소(shared-elements), 검수 잠금(review-only)을 제어하여 동시 작업 중 브러시·필터 충돌을 원천 차단해요.",
-              "Prevents simultaneous brush/filter collisions across Storyboard, Inking, Flats, Shading, and Lettering layers via fail-closed seat leases and handoffs."
+              "Prevents simultaneous brush/filter collisions across Storyboard, Inking, Flats, Shading, and Lettering layers via conflict-safe seat locks and handoffs."
             )}
           </p>
         </div>
@@ -390,7 +390,7 @@ export function StudioLiveLayerSeatDivisionBench() {
                   {bt("상태", "Status")}: <strong className="text-fg-2">{state.assignment.status}</strong>
                 </span>
                 <span>
-                  {bt("점유", "Leases")} {state.leases.length} · {bt("대기", "Queue")} {state.pendingRequests.length}
+                  {bt("점유", "Active")} {state.leases.length} · {bt("대기", "Queue")} {state.pendingRequests.length}
                 </span>
               </div>
             </button>
@@ -559,19 +559,19 @@ export function StudioLiveLayerSeatDivisionBench() {
               onClick={handleSweepExpiredLeases}
             >
               <Clock className="mr-1.5 size-3.5" aria-hidden="true" />
-              {bt("만료 임대 정리", "Sweep Expired")}
+              {bt("만료 점유 정리", "Sweep Expired")}
             </Button>
           </div>
 
-          {/* 활성 임대 및 대기열 목록 */}
+          {/* 활성 점유 및 대기열 목록 */}
           <div className="grid gap-2.5 pt-2 sm:grid-cols-2">
             <div className="rounded-lg border border-line bg-panel p-2.5">
               <p className="text-xs font-bold uppercase tracking-wider text-fg-3">
-                {bt("현재 활성 좌석 임대", "Active Seat Leases")} ({activeSeatState.leases.length})
+                {bt("현재 활성 좌석 점유", "Active Seat Locks")} ({activeSeatState.leases.length})
               </p>
               {activeSeatState.leases.length === 0 ? (
                 <p className="mt-1.5 text-xs text-fg-3">
-                  {bt("점유 중인 세션이 없어요.", "No active seat leases.")}
+                  {bt("점유 중인 세션이 없어요.", "No active seat locks.")}
                 </p>
               ) : (
                 <ul className="mt-1.5 space-y-1.5">

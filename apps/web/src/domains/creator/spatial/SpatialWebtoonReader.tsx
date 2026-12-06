@@ -218,7 +218,7 @@ export default function SpatialWebtoonReader({ pages: initialPages = EMPTY_PAGES
           <label>관람 거리 <output>{settings.distance.toFixed(2)}m</output><input aria-label="XR 관람 거리" type="range" min={1} max={5} step={0.25} value={settings.distance} onChange={(event) => edit({ distance: Number(event.target.value) })} /></label>
           <label>원고 크기 <output>{Math.round(settings.scale * 100)}%</output><input aria-label="공간 원고 크기" type="range" min={0.5} max={1.8} step={0.1} value={settings.scale} onChange={(event) => edit({ scale: Number(event.target.value) })} /></label>
           <label>읽기 배경<select value={settings.theme} onChange={(event) => edit({ theme: event.target.value as SpatialReaderSettings["theme"] })}>
-            <option value="night">야간 상영관</option><option value="paper">밝은 갤러리</option><option value="sepia">따뜻한 서재</option>
+            <option value="auto">사이트 테마 따름</option><option value="night">야간 상영관</option><option value="paper">밝은 갤러리</option><option value="sepia">따뜻한 서재</option>
           </select></label>
           <label>XR 화질<select value={settings.quality} disabled={presenting || transitioning} onChange={(event) => edit({ quality: event.target.value as SpatialReaderSettings["quality"] })}>
             <option value="battery">절전 · 1K 텍스처</option><option value="balanced">균형 · 1.5K 텍스처</option><option value="sharp">선명 · 2K 텍스처</option>

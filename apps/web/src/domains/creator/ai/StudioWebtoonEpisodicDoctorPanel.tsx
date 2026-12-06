@@ -1,7 +1,7 @@
 /**
  * StudioWebtoonEpisodicDoctorPanel.tsx
  *
- * Phase 2 차세대 웹툰 에피소드 AI 디렉터 워크벤치 패널:
+ * 웹툰 에피소드 AI 디렉터 워크벤치 패널:
  * 1. 대본 기반 독자 관점 연출 제안 (`reader-retention-simulator`)
  * 2. 캐릭터 말투·성격 캐붕(OOC) 레이더 & 3종 서브텍스트 대사 윤색기 (`character-ooc-radar`)
  * 3. 컷별 3D 배경·소품 에셋 배치 & 카메라 렌즈/심도(DoF)/안개 디렉터 (`bg3d-lighting-asset-director`)
@@ -266,10 +266,10 @@ export function StudioWebtoonEpisodicDoctorPanel({
         <p role="status" className="text-xs text-fg-2">{t(isRunningClaude ? "aiAssist.episodic.running" : "aiAssist.episodic.stopped")}</p>
       ) : null}
 
-      {/* 4종 차세대 에피소드 AI 디렉터 탭 */}
+      {/* 4종 에피소드 AI 디렉터 탭 */}
       <div
         role="tablist"
-        aria-label="차세대 에피소드 AI 디렉터 탭"
+        aria-label="에피소드 AI 디렉터 탭"
         className="grid grid-cols-2 gap-1.5 sm:grid-cols-4"
       >
         {EPISODIC_DOCTOR_TABS.map((tab) => {

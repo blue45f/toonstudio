@@ -137,9 +137,10 @@ export function ResourceLayout({
             height={560}
             alt={mastheadArt.alt}
             fetchPriority="high"
+            onError={(event) => { event.currentTarget.style.display = "none"; }}
             className="aspect-[3/1] w-full object-cover motion-safe:animate-fade-up"
           />
-          <figcaption className="absolute bottom-3 left-3 rounded-full bg-scrim/45 px-2.5 py-1 text-xs font-semibold text-on-scrim/90 backdrop-blur-sm">
+          <figcaption className="absolute bottom-3 left-3 rounded-full bg-scrim/75 px-2.5 py-1 text-xs font-semibold text-on-scrim">
             {layoutTx("창작 자료실 아틀리에 일러스트")}
           </figcaption>
         </figure>
@@ -148,17 +149,17 @@ export function ResourceLayout({
         {heroAside
           ? <p className="inline-flex min-h-6 items-center text-xs font-medium text-accent">{layoutTx("리서치 데스크")}</p>
           : <Link to="/research" className="inline-flex min-h-11 items-center gap-1 text-xs font-medium text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">← {layoutTx("리서치 데스크")}</Link>}
-        <h1 className="font-semibold">{title}</h1>
+        <h1 className="break-keep font-semibold">{title}</h1>
         {sourceIdentity ? (
           <p className="mt-3 flex items-start gap-2.5 text-sm leading-6 text-fg-2 sm:mt-4">
             <span className="resource-source-dot mt-[.45rem] h-2.5 w-2.5 shrink-0 rounded-full" aria-hidden="true" />
             <span><strong className="font-semibold text-fg">{sourceIdentity.name}</strong> — {sourceIdentity.tagline}</span>
           </p>
         ) : null}
-        <p className={`mt-2.5 max-w-3xl text-base leading-7 text-fg-2 sm:mt-3 sm:leading-8 ${compact ? "max-sm:hidden" : ""}`}>{intro}</p>
+        <p className={`mt-2.5 max-w-3xl break-keep text-base leading-7 text-fg-2 sm:mt-3 sm:leading-8 ${compact ? "max-sm:hidden" : ""}`}>{intro}</p>
         {heroContent ? <div className="mt-4 sm:mt-5">{heroContent}</div> : compact || sourceIdentity ? null : <p className="resource-context">{layoutTx("복식·소품·배경을 관찰하고, 다음 웹툰 컷의 근거로")}</p>}
       </div>
-      {heroAside ?? (sourceIdentity ? <ResearchSourceCover identity={sourceIdentity} /> : introArt ? <img className="resource-masthead-image" src={`/brand/illustrated-20260928/${introArt}.webp`} alt="" aria-hidden="true" width={320} height={240} /> : null)}
+      {heroAside ?? (sourceIdentity ? <ResearchSourceCover identity={sourceIdentity} /> : introArt ? <img className="resource-masthead-image" src={`/brand/illustrated-20260928/${introArt}.webp`} alt="" aria-hidden="true" width={320} height={240} onError={(event) => { event.currentTarget.style.display = "none"; }} /> : null)}
     </header>
     )}
     {menu ? <ResearchNavigation key={pathname} pathname={pathname} /> : null}

@@ -89,7 +89,7 @@ const STAGE_RESOURCE_RECOMMENDATIONS: readonly StageResourceRecommendation[] = [
     links: [
       { titleKo: "시대·복식·건축 고증 자료실", titleEn: "Historical & Costume Archive", badgeKo: "고증 DB", badgeEn: "Reference DB", href: "/research/assets" },
       { titleKo: "도서·글로벌 판본 아카이브", titleEn: "Books & Editions", badgeKo: "문헌 DB", badgeEn: "Books DB", href: "/research/books" },
-      { titleKo: "작품 기획·회차 구조", titleEn: "Story Planner", badgeKo: "기획 도구", badgeEn: "Planner", href: "/research/story" },
+      { titleKo: "작품 기획·회차 구조", titleEn: "Story Planner", badgeKo: "기획 도구", badgeEn: "Planner", href: "/story-lab" },
     ],
   },
   {
@@ -99,8 +99,8 @@ const STAGE_RESOURCE_RECOMMENDATIONS: readonly StageResourceRecommendation[] = [
     summaryKo: "세로 스크롤 시선 유도와 컷 분할, 캐릭터 앵글·포즈 구도를 빠르게 잡는 단계예요.",
     summaryEn: "Establish vertical scroll pacing, panel splits, and camera/character framing.",
     links: [
-      { titleKo: "에피소드 콘티 플래너", titleEn: "Episode Storyboard", badgeKo: "Studio 도구", badgeEn: "Studio Tool", href: "/studio/episode" },
-      { titleKo: "포즈·손·표정 마스터 랩", titleEn: "Pose & Hand Lab", badgeKo: "드로잉 보조", badgeEn: "Drawing Aid", href: "/studio/pose" },
+      { titleKo: "새 에피소드·콘티 시작", titleEn: "New Episode & Storyboard", badgeKo: "Studio 도구", badgeEn: "Studio Tool", href: "/studio/new" },
+      { titleKo: "포즈·손·표정 마스터 랩", titleEn: "Pose & Hand Lab", badgeKo: "드로잉 보조", badgeEn: "Drawing Aid", href: "/studio/poser" },
       { titleKo: "세로 스크롤 원고 템플릿", titleEn: "Vertical Scroll Templates", badgeKo: "마켓 소재", badgeEn: "Market Asset", href: "/market/browse?kind=template" },
     ],
   },
@@ -137,7 +137,7 @@ const STAGE_RESOURCE_RECOMMENDATIONS: readonly StageResourceRecommendation[] = [
     links: [
       { titleKo: "배색·조명 팔레트 소재", titleEn: "Color & Lighting Palettes", badgeKo: "마켓 팔레트", badgeEn: "Palettes", href: "/market/browse?kind=palette" },
       { titleKo: "분위기 보정 필터·텍스처", titleEn: "Mood Filters & Textures", badgeKo: "마켓 보정", badgeEn: "Filters", href: "/market/browse?kind=filter" },
-      { titleKo: "캐릭터 지정색 시트 관리", titleEn: "Character Color Sheets", badgeKo: "Studio 도구", badgeEn: "Studio Tool", href: "/studio/characters" },
+      { titleKo: "캐릭터 지정색·설정 만들기", titleEn: "Character Sheet Builder", badgeKo: "Studio 도구", badgeEn: "Studio Tool", href: "/studio/assets/characters/new" },
     ],
   },
   {
@@ -149,7 +149,7 @@ const STAGE_RESOURCE_RECOMMENDATIONS: readonly StageResourceRecommendation[] = [
     links: [
       { titleKo: "상업 이용 가능 폰트·레터링", titleEn: "Commercial-Free Fonts", badgeKo: "폰트 DB", badgeEn: "Font DB", href: "/research/fonts" },
       { titleKo: "출하 전 권리·규격 체크리스트", titleEn: "Preflight Checklist", badgeKo: "검수 도구", badgeEn: "Preflight", href: "/research/checklist" },
-      { titleKo: "연재 원고 내보내기 (Export)", titleEn: "Manuscript Export", badgeKo: "Studio 출고", badgeEn: "Studio Export", href: "/studio/export" },
+      { titleKo: "연재 원고 검수·발행", titleEn: "Manuscript Publish", badgeKo: "Studio 출고", badgeEn: "Studio Publish", href: "/studio/publish" },
     ],
   },
 ] as const;

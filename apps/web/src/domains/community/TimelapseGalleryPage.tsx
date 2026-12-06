@@ -293,7 +293,7 @@ export function TimelapseGalleryPage() {
               ? b(`필압 4,096단계 · 12,840 스트로크 밀도 히트맵 (${replaySpeed} 리플레이)`, `4,096-level pressure · 12,840-stroke heatmap (${replaySpeed} replay)`)
               : telemetryMode === "layer-chronology"
                 ? b(`러프→선화→밑색→셀음영→조명 5단계 공정 분해 (${replaySpeed} 리플레이)`, `Rough→Line→Flat→Cel→Light 5-stage breakdown (${replaySpeed} replay)`)
-                : b(`Cara No-AI · C2PA 인간 필치 서명 (AI 생성 개입 0.0% · ${replaySpeed})`, `Cara No-AI · C2PA human stroke proof (0.0% AI · ${replaySpeed})`)}
+                : b(`No-AI · C2PA 인간 필치 서명 (AI 생성 개입 0.0% · ${replaySpeed})`, `No-AI · C2PA human stroke proof (0.0% AI · ${replaySpeed})`)}
           </span>
         </div>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5">
@@ -306,7 +306,7 @@ export function TimelapseGalleryPage() {
             {([
               ["stroke-heatmap", b("필압·속도 스트로크 히트맵", "Pressure & Velocity Heatmap")],
               ["layer-chronology", b("5단계 제작 공정 타임라인", "5-Stage Layer Chronology")],
-              ["c2pa-human-proof", b("Cara · C2PA 인간 필치 증명", "Cara · C2PA Human-Stroke Proof")],
+              ["c2pa-human-proof", b("No-AI · C2PA 인간 필치 증명", "No-AI · C2PA Human-Stroke Proof")],
             ] as const).map(([id, label]) => (
               <button
                 key={id}

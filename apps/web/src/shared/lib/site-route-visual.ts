@@ -59,6 +59,8 @@ export interface SiteRouteVisualProfile {
   readonly motion: SiteRouteVisualMotion;
   readonly density: SiteRouteVisualDensity;
   readonly image: string;
+  /** RoutePurposeScene 가로 썸네일·배너 전용 16:9 경량 WebP (세로 9:16 PNG 과크롭 방지). */
+  readonly previewImage?: string;
   readonly imagePosition: string;
   readonly video?: SiteRouteVisualVideo;
   readonly backdrop?: SiteRouteVisualBackdrop;
@@ -246,6 +248,7 @@ const OFFLINE_PROFILE: SiteRouteVisualProfile = {
   motion: PROFILES.discover.motion,
   density: "compact",
   image: PROFILES.discover.image,
+  previewImage: `/brand/atelier-editorial/${CLIPS.discover[1]}`,
   imagePosition: PROFILES.discover.imagePosition,
   eyebrow: t("연결·기기 보관", "CONNECTION & DEVICE STORAGE"),
   layers: [t("연결 확인", "CHECK CONNECTION"), t("기기 보관", "ON-DEVICE CONTENT"), t("다시 접속", "RECONNECT")],
@@ -304,5 +307,6 @@ export function resolveSiteRouteVisualKind(input: string): SiteRouteVisualKind {
 export function resolveSiteRouteVisual(input: string): SiteRouteVisualProfile {
   if (canonicalSitePath(input) === "/offline") return OFFLINE_PROFILE;
   const kind = resolveSiteRouteVisualKind(input);
-  return { ...PROFILES[kind], backdrop: backdropOf(kind) };
+  const backdrop = backdropOf(kind);
+  return { ...PROFILES[kind], previewImage: backdrop.poster, backdrop };
 }

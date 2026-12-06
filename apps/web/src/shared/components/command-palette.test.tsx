@@ -108,8 +108,8 @@ describe("CommandPalette", () => {
     expect(fireEvent(titlesTab, interiorBackward)).toBe(true);
     expect(interiorBackward.defaultPrevented).toBe(false);
 
-    // 빈 작품 범위에서는 활성 탭이 마지막 Tab 대상이므로 앞으로 이동하면 모달 처음으로 순환한다.
-    const first = screen.getByRole("button", { name: /close|닫기/i });
+    // 빈 작품 범위에서는 활성 탭이 마지막 Tab 대상이므로 앞으로 이동하면 모달 첫 입력창으로 순환한다.
+    const first = screen.getByRole("combobox");
     const forwardBoundary = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
     expect(fireEvent(titlesTab, forwardBoundary)).toBe(false);
     expect(forwardBoundary.defaultPrevented).toBe(true);
@@ -120,10 +120,9 @@ describe("CommandPalette", () => {
     expect(backwardBoundary.defaultPrevented).toBe(true);
     expect(document.activeElement).toBe(titlesTab);
 
-    const input = screen.getByRole("combobox");
-    input.focus();
+    first.focus();
     const interiorForward = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
-    expect(fireEvent(input, interiorForward)).toBe(true);
+    expect(fireEvent(first, interiorForward)).toBe(true);
     expect(interiorForward.defaultPrevented).toBe(false);
     expect(titlesTab.getAttribute("aria-selected")).toBe("true");
   });
@@ -385,6 +384,51 @@ describe("CommandPalette", () => {
       window.history.replaceState({}, "", "/");
     }
   });
+
+  it("접두사(>) 검색어가 일치하지 않아도 무한 로딩에 빠지지 않고 빈 상태 안내를 표시한다", async () => {
+    render(<CommandPalette open={true} onOpenChange={vi.fn()} />);
+    const input = screen.getByRole("combobox");
+    await act(async () => {
+      fireEvent.input(input, { target: { value: ">없는명령어xyz" } });
+      fireEvent.change(input, { target: { value: ">없는명령어xyz" } });
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText("통합 검색 결과 열기")).toBeDefined();
+    }, { timeout: 2000 });
+  });
+
+  it("'#' 접두사 입력 시 태그 전용 탐색 섹션을 제공하고 전체 모드 추천 블록을 숨긴다", async () => {
+    vi.spyOn(searchClient, "fetchSearchResponse").mockResolvedValue({
+      items: [],
+      typeCount: { webtoon: 0, webnovel: 0 },
+      topTags: [],
+    });
+    const onOpenChange = vi.fn();
+    render(<CommandPalette open={true} onOpenChange={onOpenChange} />);
+    const input = screen.getByRole("combobox");
+    await act(async () => {
+      fireEvent.input(input, { target: { value: "#힐링" } });
+      fireEvent.change(input, { target: { value: "#힐링" } });
+    });
+
+    expect(screen.getByText("#힐링 태그로 작품 탐색")).toBeDefined();
+    expect(screen.queryByText("인기 탐색 태그")).toBeNull();
+  });
+
+  it("작품 검색 API 실패 시 빈 결과로 숨기지 않고 오류 알림을 표시한다", async () => {
+    vi.spyOn(searchClient, "fetchSearchResponse").mockRejectedValue(new Error("network down"));
+    render(<CommandPalette open={true} onOpenChange={vi.fn()} />);
+    const input = screen.getByRole("combobox");
+    await act(async () => {
+      fireEvent.input(input, { target: { value: "@네트워크오류테스트" } });
+      fireEvent.change(input, { target: { value: "@네트워크오류테스트" } });
+    });
+
+    await waitFor(() => {
+      expect(screen.getByRole("alert").textContent).toContain("작품 검색 서버에 잠시 연결하지 못했어요.");
+    }, { timeout: 2000 });
+  });
 });
 
 describe("CommandPaletteHost", () => {
@@ -531,7 +575,7 @@ describe("CommandPaletteHost", () => {
     </>);
     fireEvent.keyDown(window, { key: "k", metaKey: true });
     const dialog = await screen.findByRole("dialog");
-    const first = screen.getByRole("button", { name: /close|닫기/i });
+    const first = screen.getByRole("combobox");
     const buttons = dialog.querySelectorAll<HTMLButtonElement>("button");
     const last = buttons[buttons.length - 1];
     last.focus();
@@ -545,10 +589,9 @@ describe("CommandPaletteHost", () => {
     expect(backward.defaultPrevented).toBe(true);
     expect(document.activeElement).toBe(last);
 
-    const input = screen.getByRole("combobox");
-    input.focus();
+    first.focus();
     const withinDialog = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
-    fireEvent(input, withinDialog);
+    fireEvent(first, withinDialog);
     expect(withinDialog.defaultPrevented).toBe(false);
   });
 

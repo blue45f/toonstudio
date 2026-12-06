@@ -59,7 +59,7 @@ function scene(pathname: string, defaultOpen = true) {
 }
 
 describe("route purpose scene", () => {
-  it("starlight 안내 아트가 실패하면 기존 시각 프로필로 복구한다", () => {
+  it("starlight 안내 아트가 실패하면 가로 16:9 미리보기 프로필로 복구한다", () => {
     useTheme.setState({ resolvedTheme: "starlight" });
     const path = "/studio/manual/getting-started";
     const result = scene(path);
@@ -67,14 +67,30 @@ describe("route purpose scene", () => {
     expect(artwork?.getAttribute("src")).toBe("/brand/workflow-20260928/learn-640.webp");
     if (!artwork) throw new Error("페이지 안내 아트가 없습니다.");
     fireEvent.error(artwork);
-    expect(artwork.getAttribute("src")).toBe(resolveSiteRouteVisual(path).image);
+    const profile = resolveSiteRouteVisual(path);
+    expect(artwork.getAttribute("src")).toBe(profile.previewImage);
     expect(result.container.querySelector('[data-route-visual-kind="learn"]')).not.toBeNull();
   });
 
-  it.each(["aurora", "blossom", "dark", "light", "graphite", "midnight", "sepia", "contrast"] as const)("%s 안내 아트는 기존 프로필을 따른다", (theme) => {
+  it.each(["aurora", "blossom", "dark", "light", "graphite", "midnight", "sepia", "contrast"] as const)("%s 안내 아트는 가로 16:9 미리보기 에셋을 따른다", (theme) => {
     useTheme.setState({ resolvedTheme: theme });
     const result = scene("/discover");
-    expect(result.container.querySelector("img")?.getAttribute("src")).toBe(resolveSiteRouteVisual("/discover").image);
+    const profile = resolveSiteRouteVisual("/discover");
+    expect(profile.previewImage).toMatch(/^\/brand\/atelier-editorial\/.+\.webp$/u);
+    expect(result.container.querySelector("img")?.getAttribute("src")).toBe(profile.previewImage);
+  });
+
+  it("가로 미리보기 이미지가 실패하면 기본 프로필 이미지로 복구하고 모두 실패하면 깨진 img를 숨긴다", () => {
+    useTheme.setState({ resolvedTheme: "light" });
+    const profile = resolveSiteRouteVisual("/discover");
+    const result = scene("/discover");
+    const firstImg = result.container.querySelector("img");
+    expect(firstImg?.getAttribute("src")).toBe(profile.previewImage);
+    if (!firstImg) throw new Error("안내 이미지가 없습니다.");
+    fireEvent.error(firstImg);
+    expect(result.container.querySelector("img")?.getAttribute("src")).toBe(profile.image);
+    fireEvent.error(result.container.querySelector("img")!);
+    expect(result.container.querySelector("img")).toBeNull();
   });
 
   it("explains a page through its purpose and three-step visual story", () => {

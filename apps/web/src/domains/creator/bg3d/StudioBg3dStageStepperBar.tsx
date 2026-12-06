@@ -171,20 +171,38 @@ export function StudioBg3dStageStepperBar({
       className="relative flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line bg-panel px-2.5 py-1.5"
     >
       {/* 4단계 스테이지 컬러 슬라이딩 필 */}
-      <nav
+      <div
+        role="tablist"
         aria-label={copy("4단계 3D 제작 공정", "4-stage 3D production flow")}
         className="flex min-w-0 flex-wrap items-center gap-1"
       >
-        {STAGE_STEPS.map((step) => {
+        {STAGE_STEPS.map((step, index) => {
           const active = activeStage === step.id;
           return (
             <button
               key={step.id}
               type="button"
-              aria-pressed={active}
+              role="tab"
+              aria-selected={active}
+              tabIndex={active ? 0 : -1}
               data-testid={`studio-bg3d-stage-step-${step.id}`}
               title={copy(step.helperKo, step.helperEn)}
               onClick={() => onSelectStage(step.id)}
+              onKeyDown={(event) => {
+                let nextIndex: number | null = null;
+                if (event.key === "ArrowRight") nextIndex = (index + 1) % STAGE_STEPS.length;
+                else if (event.key === "ArrowLeft") nextIndex = (index - 1 + STAGE_STEPS.length) % STAGE_STEPS.length;
+                else if (event.key === "Home") nextIndex = 0;
+                else if (event.key === "End") nextIndex = STAGE_STEPS.length - 1;
+                if (nextIndex === null) return;
+                event.preventDefault();
+                const nextStep = STAGE_STEPS[nextIndex];
+                if (!nextStep) return;
+                onSelectStage(nextStep.id);
+                const tablist = event.currentTarget.parentElement;
+                const nextButton = tablist?.querySelector<HTMLButtonElement>(`[data-testid="studio-bg3d-stage-step-${nextStep.id}"]`);
+                nextButton?.focus();
+              }}
               style={{
                 borderColor: active ? step.accentVar : undefined,
                 background: active ? step.glowMix : undefined,
@@ -192,7 +210,7 @@ export function StudioBg3dStageStepperBar({
                   ? `0 0 0 1px ${step.accentVar}, 0 8px 18px -12px ${step.accentVar}`
                   : undefined,
               }}
-              className="group inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-bold text-fg-2 [word-break:keep-all] transition-[transform,box-shadow,border-color,background-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:border-accent/60 hover:text-fg active:scale-[0.97] aria-pressed:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none motion-reduce:transform-none"
+              className="group inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-bold text-fg-2 [word-break:keep-all] transition-[transform,box-shadow,border-color,background-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:border-accent/60 hover:text-fg active:scale-[0.97] aria-selected:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none motion-reduce:transform-none"
             >
               <span
                 className="inline-flex size-5 items-center justify-center rounded-full text-xs font-extrabold tabular-nums transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105 motion-reduce:transition-none motion-reduce:transform-none"
@@ -211,7 +229,7 @@ export function StudioBg3dStageStepperBar({
             </button>
           );
         })}
-      </nav>
+      </div>
 
       {/* 우측 촬영·선화 즉시 제어: 1클릭 가림 벽 자동 숨김 + 단면 캡 상태 + 컷 굽기 완료/3D 재촬영 복원 */}
       <div className="flex flex-wrap items-center gap-1.5">

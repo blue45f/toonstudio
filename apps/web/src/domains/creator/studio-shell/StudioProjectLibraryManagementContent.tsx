@@ -16,6 +16,7 @@ import { StudioProjectLibraryCardActions, StudioProjectLibraryCompactCard } from
 import { useStudioProjectCardRename } from "./use-studio-project-card-rename";
 import { studioCanvasHref } from "../studio-workspace-route";
 import { StudioProjectLibraryResumeCard } from "./StudioProjectLibraryResumeCard";
+import { StudioIntuitiveWorkflowBar } from "./StudioIntuitiveWorkflowBar";
 import { StudioProjectLibraryFastStartStrip } from "./StudioProjectLibraryFastStartStrip";
 import { StudioProjectLibrarySearchRow } from "./StudioProjectLibraryManagementHeader";
 import { STUDIO_PROJECT_LIBRARY_MANAGEMENT_DESCRIPTIONS, STUDIO_PROJECT_LIBRARY_MANAGEMENT_LABELS, studioProjectLibraryDateLabel, studioProjectLibraryManagementViewHref } from "./studio-project-library-management-model";
@@ -164,11 +165,21 @@ export function StudioProjectLibraryManagementContent({
     <section aria-labelledby="studio-library-first-work-title" data-studio-first-work="true" className="studio-vivid-first-work flex flex-col gap-4 rounded-2xl border border-line bg-panel p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:p-6">
       <div className="flex min-w-0 items-center gap-4">
         <div className="studio-vivid-first-emblem hidden shrink-0 sm:grid" aria-hidden="true">
-          <img src="/assets/studio/vibrant-sprites/emblem-studio.webp" alt="" loading="eager" decoding="async" />
+          <img
+            src="/assets/studio/vibrant-sprites/emblem-studio.webp"
+            alt=""
+            width={56}
+            height={56}
+            loading="eager"
+            decoding="async"
+            onError={(event) => {
+              event.currentTarget.style.display = "none";
+            }}
+          />
         </div>
         <div className="min-w-0 space-y-1">
-          <h2 id="studio-library-first-work-title" className="text-base font-semibold text-fg">{bi("세로 웹툰 캔버스를 바로 열어요", "Open a vertical webtoon canvas")}</h2>
-          <p className="text-sm text-fg-2">{bi("이 브라우저에 저장된 새 작품으로 열려요.", "It opens as a new work saved in this browser.")}</p>
+          <h2 id="studio-library-first-work-title" className="text-base font-semibold text-fg [word-break:keep-all]">{bi("세로 웹툰 캔버스를 바로 열어요", "Open a vertical webtoon canvas")}</h2>
+          <p className="text-sm text-fg-2 [word-break:keep-all]">{bi("이 브라우저에 저장된 새 작품으로 열려요.", "It opens as a new work saved in this browser.")}</p>
           {quickDraw.state === "blocked" ? (
             <p role="alert" className="text-xs text-fg-2">
               {bi("이 브라우저에 새 작품을 저장하지 못했어요.", "Couldn't save a new work in this browser.")}{" "}
@@ -347,6 +358,7 @@ export function StudioProjectLibraryManagementContent({
       {view === "active" ? (
         <div className="studio-library-workspace" data-studio-project-sections="true" data-has-recent-work={Boolean(recentProps || showServerResume)}>
           {homeBento}
+          {!query.trim() ? <StudioIntuitiveWorkflowBar /> : null}
           <StudioProjectLibrarySearchRow controller={controller} />
           {visibleProjects.length > 0 ? (
             <section className="studio-library-other-work" aria-labelledby="studio-library-work-list-title">

@@ -1,5 +1,5 @@
 /**
- * 차세대 웹 플랫폼 런타임 콘솔 (`StudioWebGpuNextgenRuntimePanel`).
+ * 고성능 웹 플랫폼 런타임 콘솔 (`StudioWebGpuNextgenRuntimePanel`).
  *
  * - Props 없이 단독 렌더 가능하며 Calm Atelier 시맨틱 토큰만 사용한다.
  * - 원시 색상 리터럴, 전속성 전환, 장식 반짝임 아이콘, 브라우저 스토리지를 일절 사용하지 않는다.
@@ -100,7 +100,7 @@ export function StudioWebGpuNextgenRuntimePanel({
           <div className="flex items-center gap-2">
             <Cpu className="h-4 w-4 text-accent" aria-hidden="true" />
             <h3 id={`${uid}-title`} className="text-base font-bold text-fg">
-              {pick("차세대 WebGPU · P2P · LOD 런타임 콘솔", "Next-Gen WebGPU · P2P · LOD Runtime Console")}
+              {pick("고성능 WebGPU · P2P · LOD 런타임 콘솔", "Next-Gen WebGPU · P2P · LOD Runtime Console")}
             </h3>
           </div>
           <p className="text-xs text-fg-2">
@@ -132,7 +132,7 @@ export function StudioWebGpuNextgenRuntimePanel({
       {/* 3개 탭 내비게이션 */}
       <div
         role="tablist"
-        aria-label={pick("차세대 런타임 기능 탭", "Next-gen runtime tabs")}
+        aria-label={pick("런타임 기능 탭", "Next-gen runtime tabs")}
         className="flex flex-wrap gap-2"
       >
         {TABS.map((tab, index) => {

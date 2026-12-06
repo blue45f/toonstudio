@@ -9,6 +9,12 @@ async function policyFixture(page: Page, options: { denied?: boolean; commercial
   const fingerprint = options.commerciallyReviewed ? `sha256:${"e".repeat(64)}` : null;
   if (fingerprint) draft = { ...draft, releaseReview: { state: "approved", approvedModes: ["paid"], subjectDigest: fingerprint, evidenceRef: "synthetic-browser-fixture-not-license-evidence", validUntil: null } };
   const record = () => ({ revision, draft, updatedAt: "2026-09-22T00:00:00Z" });
+  await page.route("**/api/admin/me", async (route) => {
+    if (options.denied) {
+      return route.fulfill({ status: 403, json: { message: "서비스 관리자 권한이 필요합니다." } });
+    }
+    return route.fulfill({ json: { id: "operation-policy-admin", role: "admin", permissions: { scope: "full" } } });
+  });
   await page.route("**/api/admin/production/operation-policy**", async (route) => {
     const request = route.request();
     if (options.denied) return route.fulfill({ status: 403, json: { message: "서비스 관리자 권한이 필요합니다." } });
@@ -77,6 +83,6 @@ test("unauthorized administrator response never renders the controls", async ({ 
   await page.goto("/");
   const denial = page.getByRole("alert");
   await expect(denial.getByText("서비스 관리자 권한이 필요합니다.", { exact: true })).toBeVisible();
-  await expect(denial.getByRole("button", { name: "로그인·권한 다시 확인" })).toBeVisible();
+  await expect(denial.getByRole("button", { name: "관리자 권한 다시 확인" })).toBeVisible();
   await expect(page.getByRole("radio")).toHaveCount(0);
 });

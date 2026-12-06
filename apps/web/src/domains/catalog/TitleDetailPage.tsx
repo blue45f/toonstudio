@@ -282,10 +282,10 @@ export function TitleDetailPage() {
   const estimated = statsAreEstimated(title);
   const fmtStat = (value: number) => (estimated ? `≈${formatCount(value)}` : formatCount(value));
   const stats = [
-    { icon: Eye, label: "조회", value: fmtStat(title.stats.views) },
-    { icon: Heart, label: "좋아요", value: fmtStat(title.stats.likes) },
-    { icon: Bookmark, label: "관심", value: fmtStat(title.stats.bookmarks) },
-    { icon: Star, label: "평가", value: fmtStat(reviewCount) },
+    { icon: Eye, label: bi("조회", "Views"), value: fmtStat(title.stats.views) },
+    { icon: Heart, label: bi("좋아요", "Likes"), value: fmtStat(title.stats.likes) },
+    { icon: Bookmark, label: bi("관심", "Bookmarks"), value: fmtStat(title.stats.bookmarks) },
+    { icon: Star, label: bi("평가", "Ratings"), value: fmtStat(reviewCount) },
   ];
   // 확인된 공개 회차만 내부 안내로 연결하며, 회차가 없는 카탈로그에 1화를 만들지 않는다.
   const episodes = resolveTitleEpisodes(data);
@@ -343,6 +343,46 @@ export function TitleDetailPage() {
         remixBlueprint={remixBlueprint}
       />
 
+      {/* DESIGN.md 정본: '어디서 봐' 플랫폼 비교와 '이 연출 템플릿으로 3컷 시작' CTA를 접이식 밖 핵심 영역에 승격한다. */}
+      {showAvailability !== false && title.availability.length > 0 ? (
+        <section
+          aria-label={bi("어디서 봐 · 3컷 연출 시작", "Where to read & start 3-cut template")}
+          data-testid="title-where-to-read-highlight"
+          className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]"
+        >
+          <div className="rounded-2xl border border-line bg-card p-4">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <MapPin size={15} strokeWidth={1.6} className="shrink-0 text-accent" aria-hidden="true" />
+                <h2 className="text-sm font-semibold text-fg [word-break:keep-all]">{bi("어디서 봐", "Where to read")}</h2>
+              </div>
+              <span className="text-xs font-medium tabular-nums text-fg-3">
+                {formatI18nTemplate(String(bi("{v0}개 공식 플랫폼", "{v0} official platforms")), { v0: String(title.availability.length) })}
+              </span>
+            </div>
+            <AvailabilityRouter availability={title.availability} />
+          </div>
+          <div className="flex flex-col justify-between gap-3 rounded-2xl border border-line bg-panel p-4">
+            <div className="space-y-1">
+              <p className="text-xs font-semibold text-accent">{bi("연출 레퍼런스 → 바로 창작", "Reference to creation")}</p>
+              <p className="text-sm font-semibold text-fg [word-break:keep-all]">{remixBlueprint.templateNameKo}</p>
+              <p className="text-xs leading-5 text-fg-2 [word-break:keep-all]">
+                {remixBlueprint.panels.map((p) => `${p.index}. ${p.roleKo}`).join(" → ")}
+              </p>
+            </div>
+            <Link
+              href={remixBlueprint.studioLaunchHref}
+              data-testid="title-promoted-three-cut-cta"
+              className="ink-arrow inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-on-accent transition-colors hover:bg-accent-2"
+            >
+              <PenLine size={14} strokeWidth={1.6} aria-hidden="true" />
+              <span>{bi("이 연출 템플릿으로 3컷 시작", "Start 3-cut with this template")}</span>
+              <ArrowRight size={14} strokeWidth={1.6} aria-hidden="true" />
+            </Link>
+          </div>
+        </section>
+      ) : null}
+
       <div id="title-episodes-anchor" tabIndex={-1} className="title-primary-episodes">
         <TitleEpisodeSection title={title} episodes={episodes} />
       </div>
@@ -397,7 +437,7 @@ export function TitleDetailPage() {
             <p className="font-semibold text-fg">{catalogStatusText("catalog.status.titleDetail.reviewsUnavailableTitle", "리뷰 기능을 일시적으로 사용할 수 없어요.")}</p>
             <p className="mt-1 leading-relaxed">{catalogStatusText("catalog.status.titleDetail.reviewsUnavailableDescription", "리뷰 목록이 비어 있다는 뜻은 아니에요. 작품 정보와 다른 탐색 기능은 계속 사용할 수 있어요.")}</p>
             <Link href="/status" className="mt-3 inline-flex min-h-12 items-center text-sm font-semibold text-accent hover:text-accent-2">
-              서비스 상태 확인
+              {bi("서비스 상태 확인", "Check service status")}
             </Link>
           </div>
         ) : (
@@ -434,7 +474,6 @@ export function TitleDetailPage() {
       </Section>
       </details>
 
-      {/* 중첩 <details> 없이 단일 탭 패널로 감상처·가격, 내 기록·태그, 창작·바로가기를 분리한다. */}
       <details id="title-detail-secondary-tools" data-testid="title-detail-secondary-tools" className="title-purpose-section">
         <summary className="min-h-12 cursor-pointer content-center text-sm font-semibold text-fg [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
           <span>{bi("감상처 · 내 기록 · 창작 도구", "Platforms, records & create")}</span>
@@ -454,7 +493,6 @@ export function TitleDetailPage() {
 
           <SiteTabPanel idPrefix="title-secondary" id="availability" active={secondaryTab === "availability"} mounted>
             <div id="title-availability" className="scroll-mt-24 space-y-4">
-              {/* 회차 빈 상태의 "다른 플랫폼 더 보기"가 도착하는 시그니처 Starlight 라우터 카드 */}
               <div
                 data-title-where-to-read-router="true"
                 className="relative scroll-mt-24 overflow-hidden rounded-2xl border border-line bg-card p-4"
@@ -464,19 +502,15 @@ export function TitleDetailPage() {
                 </div>
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2 pt-0.5">
                   <div className="flex items-center gap-2.5">
-                    <span className="grid size-8 place-items-center rounded-lg border border-line bg-panel text-fg-2">
+                    <span className="grid size-8 place-items-center rounded-lg bg-panel text-fg-2">
                       <MapPin size={15} strokeWidth={1.5} aria-hidden="true" />
                     </span>
                     <div>
-                      <p className="text-xs font-medium text-fg-2">
-                        {bi("공식 감상처", "Official reading platforms")}
-                      </p>
-                      <p className="text-sm font-semibold text-fg">
-                        {bi("어디서 봐", "Where to read")}
-                      </p>
+                      <p className="text-xs font-medium text-fg-2">{bi("공식 감상처", "Official reading platforms")}</p>
+                      <p className="text-sm font-semibold text-fg">{bi("어디서 봐", "Where to read")}</p>
                     </div>
                   </div>
-                  <span className="rounded-lg border border-line bg-panel px-2.5 py-0.5 text-xs font-medium tabular-nums text-fg-2">
+                  <span className="rounded-lg bg-panel px-2.5 py-0.5 text-xs font-medium tabular-nums text-fg-2">
                     {formatI18nTemplate(String(bi("{v0}개 플랫폼", "{v0} platforms")), { v0: String(title.availability.length) })}
                   </span>
                 </div>
@@ -568,7 +602,7 @@ export function TitleDetailPage() {
                       {title.tags.map((tag) => (
                         <Link
                           key={tag}
-                          href={formatI18nTemplate(translateCurrentStaticSourceText("domains.catalog.TitleDetailPage", "en", "/explore?tags={v0}"), { v0: String(encodeURIComponent(tag)) })}
+                          href={`/explore?tags=${encodeURIComponent(tag)}`}
                           className="inline-flex min-h-12 items-center rounded-lg border border-line bg-raised/50 px-2.5 py-1 text-xs text-fg-2 transition-colors hover:border-line-strong hover:bg-raised hover:text-fg pointer-coarse:px-3 pointer-coarse:py-1.5"
                         >
                           #{tag}
@@ -581,7 +615,7 @@ export function TitleDetailPage() {
                     {stats.map((item) => (
                       <div key={item.label} className="flex flex-col gap-1 bg-card p-4">
                         <dt className="flex items-center gap-1.5 text-xs text-fg-3">
-                          <item.icon size={13} /> {item.label}
+                          <item.icon size={13} aria-hidden="true" /> {item.label}
                         </dt>
                         <dd className="numeral text-xl text-fg">{item.value}</dd>
                       </div>
@@ -599,13 +633,11 @@ export function TitleDetailPage() {
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-card px-4 py-3.5">
                 <div className="flex min-w-0 items-center gap-3">
-                  <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-panel text-fg-2">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-panel text-fg-2">
                     <PenLine size={16} strokeWidth={1.5} aria-hidden="true" />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-fg [word-break:keep-all]">
-                      {remixBlueprint.templateNameKo}
-                    </p>
+                    <p className="text-sm font-medium text-fg [word-break:keep-all]">{remixBlueprint.templateNameKo}</p>
                     <p className="text-xs text-fg-2 [word-break:keep-all]">
                       {remixBlueprint.panels.map((p) => `${p.index}. ${p.roleKo}`).join(" → ")}
                     </p>
@@ -622,26 +654,14 @@ export function TitleDetailPage() {
 
               <TitleDetailCreationBridgeCard slug={title.slug} titleName={title.title} embedded />
 
-              <nav
-                aria-label={bi("관련 활동 바로가기", "Related activity shortcuts")}
-                className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-card px-4 py-3 text-xs"
-              >
-                <Link
-                  href="/cuts"
-                  className="inline-flex min-h-11 items-center rounded-lg border border-accent/40 bg-accent-soft px-3.5 font-semibold text-accent transition-colors duration-150 hover:border-accent motion-reduce:transition-none"
-                >
+              <nav aria-label={bi("관련 활동 바로가기", "Related activity shortcuts")} className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-card px-4 py-3 text-xs">
+                <Link href="/cuts" className="inline-flex min-h-11 items-center rounded-lg border border-accent/40 bg-accent-soft px-3.5 font-semibold text-accent transition-colors duration-150 hover:border-accent motion-reduce:transition-none">
                   {bi("숏폼 컷츠 보기", "Watch short-form cuts")}
                 </Link>
-                <Link
-                  href="/compare"
-                  className="inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-3.5 font-medium text-fg-2 transition-colors duration-150 hover:border-line-strong hover:text-fg motion-reduce:transition-none"
-                >
+                <Link href="/compare" className="inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-3.5 font-medium text-fg-2 transition-colors duration-150 hover:border-line-strong hover:text-fg motion-reduce:transition-none">
                   {bi("작품 스펙 비교", "Compare title specs")}
                 </Link>
-                <Link
-                  href="/showcase/promo"
-                  className="inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-3.5 font-medium text-fg-2 transition-colors duration-150 hover:border-line-strong hover:text-fg motion-reduce:transition-none"
-                >
+                <Link href="/showcase/promo" className="inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-3.5 font-medium text-fg-2 transition-colors duration-150 hover:border-line-strong hover:text-fg motion-reduce:transition-none">
                   {bi("트레일러 제작", "Create trailer")}
                 </Link>
               </nav>
@@ -650,7 +670,6 @@ export function TitleDetailPage() {
         </div>
       </details>
 
-      {/* 기존 2단 중첩이던 지표·관련 콘텐츠를 최상위 형제 <details>로 승격하고 단일 탭으로 정돈한다. */}
       <details id="title-detail-related-tools" data-testid="title-detail-related-tools" className="title-purpose-section">
         <summary className="min-h-12 cursor-pointer content-center text-sm font-semibold text-fg [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
           <span>{translateBilingualValueForActiveLocale("TitleDetailPage", "작품 지표 · 관련 콘텐츠", "Title metrics and related content")}</span>
@@ -659,14 +678,7 @@ export function TitleDetailPage() {
           </span>
         </summary>
         <div className="pb-4 pt-3">
-          <SiteSectionTabs
-            tabs={relatedToolTabs}
-            value={activeRelatedTab}
-            onChange={setRelatedTab}
-            label={bi("작품 지표 및 관련 콘텐츠 선택", "Choose metrics or related content")}
-            idPrefix="title-related"
-            className="mb-4"
-          />
+          <SiteSectionTabs tabs={relatedToolTabs} value={activeRelatedTab} onChange={setRelatedTab} label={bi("작품 지표 및 관련 콘텐츠 선택", "Choose metrics or related content")} idPrefix="title-related" className="mb-4" />
 
           <SiteTabPanel idPrefix="title-related" id="metrics" active={activeRelatedTab === "metrics"} mounted>
             <section id="metrics" className="scroll-mt-24">
@@ -695,21 +707,13 @@ export function TitleDetailPage() {
           <SiteTabPanel idPrefix="title-related" id="community" active={activeRelatedTab === "community"} mounted>
             <div className="space-y-8">
               {(hasFamily || hasExternalMedia) && (
-                <Section
-                  title={translateCurrentStaticSourceText("domains.catalog.TitleDetailPage", "ko", "같은 이야기, 다른 형태")}
-                  desc={translateCurrentStaticSourceText("domains.catalog.TitleDetailPage", "ko", "원작·웹툰부터 드라마·영화·애니메이션까지, 하나의 우주로 연결했어요.")}
-                >
+                <Section title={translateCurrentStaticSourceText("domains.catalog.TitleDetailPage", "ko", "같은 이야기, 다른 형태")} desc={translateCurrentStaticSourceText("domains.catalog.TitleDetailPage", "ko", "원작·웹툰부터 드라마·영화·애니메이션까지, 하나의 우주로 연결했어요.")}>
                   <div className="rounded-2xl border border-line bg-panel p-5">
                     <div className="mb-4 flex items-center gap-2 text-fg-2">
-                      <Layers size={15} strokeWidth={1.5} />
+                      <Layers size={15} strokeWidth={1.5} aria-hidden="true" />
                       <span className="text-xs font-medium">{original.title} {translateCurrentStaticSourceText("domains.catalog.TitleDetailPage", "ko", "유니버스")}</span>
                     </div>
-                    <AdaptationGraph
-                      original={original}
-                      adaptations={adaptations}
-                      externalMedia={externalMedia}
-                      currentId={title.id}
-                    />
+                    <AdaptationGraph original={original} adaptations={adaptations} externalMedia={externalMedia} currentId={title.id} />
                   </div>
                 </Section>
               )}
@@ -717,31 +721,22 @@ export function TitleDetailPage() {
               <TitleOst title={title} original={original} />
               <TitleExternal title={title} />
 
-              <Section
-                title={formatI18nTemplate(translateCurrentStaticSourceText("domains.catalog.TitleDetailPage", "ko", "{v0} 팬카페"), { v0: String(title.title) })}
-                desc={translateCurrentStaticSourceText("domains.catalog.TitleDetailPage", "ko", "작품 해석, 정주행 메모, 팬아트 아이디어를 독자들과 나눠요.")}
-              >
+              <Section title={formatI18nTemplate(translateCurrentStaticSourceText("domains.catalog.TitleDetailPage", "ko", "{v0} 팬카페"), { v0: String(title.title) })} desc={translateCurrentStaticSourceText("domains.catalog.TitleDetailPage", "ko", "작품 해석, 정주행 메모, 팬아트 아이디어를 독자들과 나눠요.")}>
                 <FanCafePanel scope="title" targetId={title.id} targetLabel={title.title} />
               </Section>
 
               <TitleFanWorks titleId={title.id} />
 
               <div id="title-character-talk" className="scroll-mt-24">
-                <Section
-                  title={translateCurrentStaticSourceText("domains.catalog.TitleDetailPage", "ko", "등장인물과 직접 대화해요")}
-                  desc={translateCurrentStaticSourceText("domains.catalog.TitleDetailPage", "ko", "작가가 승인한 설정 그대로 캐릭터와 이야기하는 캐릭터 토크예요. 작가가 챗을 연 작품이면 바로 대화를 시작할 수 있어요.")}
-                >
+                <Section title={translateCurrentStaticSourceText("domains.catalog.TitleDetailPage", "ko", "등장인물과 직접 대화해요")} desc={translateCurrentStaticSourceText("domains.catalog.TitleDetailPage", "ko", "작가가 승인한 설정 그대로 캐릭터와 이야기하는 캐릭터 토크예요. 작가가 챗을 연 작품이면 바로 대화를 시작할 수 있어요.")}>
                   <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-panel p-5">
-                    <span className="grid size-11 shrink-0 place-items-center rounded-xl border border-line bg-card text-fg-2">
-                      <MessageSquareText size={18} strokeWidth={1.5} aria-hidden />
+                    <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-card text-fg-2">
+                      <MessageSquareText size={18} strokeWidth={1.5} aria-hidden="true" />
                     </span>
-                    <p className="min-w-0 flex-1 text-sm leading-relaxed text-fg-2">
+                    <p className="min-w-0 flex-1 text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
                       {formatI18nTemplate(translateCurrentStaticSourceText("domains.catalog.TitleDetailPage", "ko", "「{v0}」의 캐릭터에게 궁금한 걸 직접 물어보세요."), { v0: String(title.title) })}
                     </p>
-                    <Link
-                      href={`/character-chat?work=${encodeURIComponent(title.slug ?? slug ?? "")}`}
-                      className="inline-flex min-h-12 items-center rounded-lg bg-accent px-4 text-xs font-semibold text-on-accent transition-colors duration-150 hover:bg-accent/90 motion-reduce:transition-none"
-                    >
+                    <Link href={`/character-chat?work=${encodeURIComponent(title.slug ?? slug ?? "")}`} className="inline-flex min-h-12 items-center rounded-lg bg-accent px-4 text-xs font-semibold text-on-accent transition-colors duration-150 hover:bg-accent/90 motion-reduce:transition-none">
                       {translateCurrentStaticSourceText("domains.catalog.TitleDetailPage", "ko", "캐릭터와 대화하기")}
                     </Link>
                   </div>
@@ -754,32 +749,13 @@ export function TitleDetailPage() {
             <SiteTabPanel idPrefix="title-related" id="more" active={activeRelatedTab === "more"} mounted>
               <div className="space-y-8">
                 {hasAuthorWorks && (
-                  <Section
-                    title={formatI18nTemplate(translateCurrentStaticSourceText("domains.catalog.TitleDetailPage", "ko", "{v0}의 다른 작품"), { v0: String(title.author) })}
-                    desc={translateCurrentStaticSourceText("domains.catalog.TitleDetailPage", "ko", "같은 작가가 그린·쓴 다른 작품")}
-                  >
-                    <div data-ink-stagger="panel">
-                      <Rail>
-                        {byAuthor.map((item, idx) => (
-                          <TitleCard key={item.id} title={item} index={idx} />
-                        ))}
-                      </Rail>
-                    </div>
+                  <Section title={formatI18nTemplate(translateCurrentStaticSourceText("domains.catalog.TitleDetailPage", "ko", "{v0}의 다른 작품"), { v0: String(title.author) })} desc={translateCurrentStaticSourceText("domains.catalog.TitleDetailPage", "ko", "같은 작가가 그린·쓴 다른 작품")}>
+                    <div data-ink-stagger="panel"><Rail>{byAuthor.map((item, idx) => <TitleCard key={item.id} title={item} index={idx} />)}</Rail></div>
                   </Section>
                 )}
-
                 {similar.length > 0 && (
-                  <Section
-                    title={translateCurrentStaticSourceText("domains.catalog.TitleDetailPage", "ko", "이 작품과 비슷한")}
-                    desc={translateCurrentStaticSourceText("domains.catalog.TitleDetailPage", "ko", "장르·태그·어댑테이션 관계로 찾은 추천")}
-                  >
-                    <div data-ink-stagger="panel">
-                      <Rail>
-                        {similar.map((item, idx) => (
-                          <TitleCard key={item.id} title={item} index={idx} />
-                        ))}
-                      </Rail>
-                    </div>
+                  <Section title={translateCurrentStaticSourceText("domains.catalog.TitleDetailPage", "ko", "이 작품과 비슷한")} desc={translateCurrentStaticSourceText("domains.catalog.TitleDetailPage", "ko", "장르·태그·어댑테이션 관계로 찾은 추천")}>
+                    <div data-ink-stagger="panel"><Rail>{similar.map((item, idx) => <TitleCard key={item.id} title={item} index={idx} />)}</Rail></div>
                   </Section>
                 )}
               </div>

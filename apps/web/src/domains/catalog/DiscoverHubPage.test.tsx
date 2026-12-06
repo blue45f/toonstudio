@@ -204,7 +204,7 @@ describe("DiscoverHubPage", () => {
     // 상황별 빠른 탐색 프리셋 바에서 완결 정주행·숏폼 컷츠·AI 캐릭터 토크로 바로 진입한다.
     const presetNav = screen.getByRole("navigation", { name: "상황별 빠른 탐색" });
     expect(within(presetNav).getByRole("link", { name: "완결 정주행" }).getAttribute("href")).toBe(
-      "/explore?status=completed&sort=binge",
+      "/explore?status=completed&sort=popular",
     );
     expect(within(presetNav).getByRole("link", { name: "숏폼 컷츠" }).getAttribute("href")).toBe(
       "/cuts",
@@ -229,7 +229,7 @@ describe("DiscoverHubPage", () => {
     const presets = within(screen.getByRole("navigation", { name: "상황별 빠른 탐색" }));
     for (const [label, href] of [
       ["연재중 인기작", "/explore?status=ongoing&sort=popular"],
-      ["완결 정주행", "/explore?status=completed&sort=binge"],
+      ["완결 정주행", "/explore?status=completed&sort=popular"],
       ["평점 4.5+ 명작", "/explore?minRating=4.5&sort=rating"],
       ["숏폼 컷츠", "/cuts"], ["AI 캐릭터 토크", "/character-chat"],
     ]) {
@@ -301,12 +301,12 @@ describe("DiscoverHubPage", () => {
     expect(screen.getByTestId("explore-rea-directory-bar").textContent).not.toMatch(/빌리빌리|콰이칸|메챠코믹|DIRECTORY/u);
   });
 
-  it("최근 본 작품 이어보기 바와 추천 선반 더보기 점진적 노출을 지원한다", async () => {
+  it("열람 기록이 없을 때 인기작 시작 바와 추천 선반 더보기 점진적 노출을 지원한다", async () => {
     mockResource({ data: snapshot(currentKstWeekDay()) });
     renderPage();
 
     const quickReturnBar = screen.getByTestId("discover-quick-return-bar");
-    expect(within(quickReturnBar).getByText("최근 본 작품 이어보기")).toBeTruthy();
+    expect(within(quickReturnBar).getByText("지금 바로 시작할 인기작")).toBeTruthy();
     expect(
       within(quickReturnBar).getByRole("link", { name: "추천 에피소드 바로가기" }).getAttribute("href"),
     ).toBe("/ranking");

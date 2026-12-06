@@ -273,23 +273,29 @@ export function StudioVirtualSpaceIllustratedStageHud() {
       <div
         data-testid="main-stage-illustrated-hud"
         data-space-interactive="true"
-        className="pointer-events-auto absolute right-3 top-[17.25rem] z-10 flex w-[min(28.5rem,calc(100vw-1.5rem))] flex-col gap-1.5 rounded-2xl border border-accent bg-panel/95 px-3 py-2 text-xs text-fg shadow-lg backdrop-blur-md"
+        className="pointer-events-auto absolute right-3 top-[17.25rem] z-10 flex w-[min(28.5rem,calc(100vw-1.5rem))] flex-col gap-1.5 rounded-2xl border border-accent bg-panel px-3 py-2 text-xs text-fg shadow-lg [word-break:keep-all]"
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-1.5">
             <img
               src={activeTheme.assetUrl}
               alt={activeTheme.titleKo}
+              decoding="async"
+              onError={(event) => { event.currentTarget.style.display = "none"; }}
               className="h-8 w-11 shrink-0 rounded-lg border border-line object-cover"
             />
             <img
               src={ILLUSTRATED_V15_ACTION_SPRITES[activeV15Action]}
               alt={activePersona.nameKo}
+              decoding="async"
+              onError={(event) => { event.currentTarget.style.display = "none"; }}
               className="h-8 w-8 shrink-0 rounded-lg border border-accent bg-card object-contain p-0.5"
             />
             <img
               src={activeWalk.spriteUrl}
               alt={activeWalk.labelKo}
+              decoding="async"
+              onError={(event) => { event.currentTarget.style.display = "none"; }}
               className="h-8 w-8 shrink-0 rounded-lg border border-line bg-card object-contain p-0.5"
             />
             <div className="flex min-w-0 flex-col">
@@ -307,7 +313,7 @@ export function StudioVirtualSpaceIllustratedStageHud() {
               type="button"
               data-testid="main-stage-open-workstation-modal-btn"
               onClick={() => setWorkstationModalOpen((prev) => !prev)}
-              className="flex min-h-11 shrink-0 items-center gap-1 rounded-xl border border-accent bg-accent px-2.5 text-xs font-semibold text-on-accent shadow-sm transition hover:opacity-95"
+              className="flex min-h-11 shrink-0 items-center gap-1 rounded-xl border border-accent bg-accent px-2.5 text-xs font-semibold text-on-accent shadow-sm transition-opacity hover:opacity-95"
             >
               실무 협업창
             </button>
@@ -315,7 +321,7 @@ export function StudioVirtualSpaceIllustratedStageHud() {
               type="button"
               data-testid="main-stage-open-illustrated-workbench-btn"
               onClick={() => setWorkbenchOpen((prev) => !prev)}
-              className="flex min-h-11 shrink-0 items-center gap-1 rounded-xl border border-accent bg-accent-soft px-2.5 text-xs font-semibold text-accent shadow-sm transition hover:opacity-95"
+              className="flex min-h-11 shrink-0 items-center gap-1 rounded-xl border border-accent bg-accent-soft px-2.5 text-xs font-semibold text-accent shadow-sm transition-opacity hover:opacity-95"
             >
               <Layers className="h-3.5 w-3.5" />
               {workbenchOpen ? "워크벤치 닫기" : "스튜디오 워크벤치"}
@@ -328,7 +334,7 @@ export function StudioVirtualSpaceIllustratedStageHud() {
             type="button"
             data-testid="main-stage-cycle-theme-btn"
             onClick={cycleTheme}
-            className="shrink-0 rounded-lg border border-line bg-card px-2 py-0.5 text-xs font-medium text-fg hover:border-accent"
+            className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-fg hover:border-accent"
           >
             테마 전환 (12종)
           </button>
@@ -336,7 +342,7 @@ export function StudioVirtualSpaceIllustratedStageHud() {
             type="button"
             data-testid="main-stage-cycle-persona-btn"
             onClick={cyclePersona}
-            className="shrink-0 rounded-lg border border-line bg-card px-2 py-0.5 text-xs font-medium text-fg hover:border-accent"
+            className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-fg hover:border-accent"
           >
             <UserCheck className="mr-1 inline h-3 w-3 text-accent" />
             캐릭터 전환 (8인)
@@ -345,7 +351,7 @@ export function StudioVirtualSpaceIllustratedStageHud() {
             type="button"
             data-testid="main-stage-cycle-walk-btn"
             onClick={cycleWalkDirection}
-            className="shrink-0 rounded-lg border border-line bg-card px-2 py-0.5 text-xs font-medium text-fg hover:border-accent"
+            className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-fg hover:border-accent"
           >
             <Compass className="mr-1 inline h-3 w-3 text-accent" />
             4방향 보행
@@ -354,7 +360,7 @@ export function StudioVirtualSpaceIllustratedStageHud() {
             type="button"
             data-testid="main-stage-cycle-emote-btn"
             onClick={cycleEmote}
-            className="shrink-0 rounded-lg border border-line bg-card px-2 py-0.5 text-xs font-medium text-fg hover:border-accent"
+            className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-fg hover:border-accent"
           >
             이모트 ({activeEmote.labelKo})
           </button>
@@ -378,7 +384,7 @@ export function StudioVirtualSpaceIllustratedStageHud() {
               type="button"
               data-testid={`main-stage-v15-action-${actId}-btn`}
               onClick={() => triggerSleekActionVfx(actId, label, color)}
-              className={`min-h-9 shrink-0 rounded-md border px-2 text-xs font-medium transition ${
+              className={`inline-flex min-h-11 shrink-0 items-center rounded-md border px-2.5 text-xs font-medium transition-colors ${
                 activeV15Action === actId
                   ? "border-accent bg-accent-soft font-semibold text-accent"
                   : "border-line bg-card text-fg-2 hover:border-accent hover:text-fg"
@@ -401,7 +407,7 @@ export function StudioVirtualSpaceIllustratedStageHud() {
               type="button"
               data-testid={`main-stage-teleport-${station.id}-btn`}
               onClick={() => teleportToWorkstation(station.id)}
-              className={`shrink-0 rounded-md border px-1.5 py-0.5 text-xs font-medium transition ${
+              className={`inline-flex min-h-11 shrink-0 items-center rounded-md border px-2 text-xs font-medium transition-colors ${
                 activeWorkstationId === station.id
                   ? "border-accent bg-accent-soft font-bold text-accent"
                   : "border-line bg-card text-fg-2 hover:border-accent hover:text-fg"
@@ -428,14 +434,14 @@ export function StudioVirtualSpaceIllustratedStageHud() {
           data-testid="main-stage-illustrated-workbench-drawer"
           data-space-interactive="true"
           role="dialog"
-          aria-label="스마트 AI 2.5D 차세대 웹툰 가상 스튜디오 및 실무 마감 워크벤치"
-          className="pointer-events-auto absolute inset-4 z-30 overflow-y-auto rounded-2xl border border-accent bg-panel/95 p-4 text-fg shadow-2xl backdrop-blur-xl"
+          aria-label="2.5D 웹툰 가상 스튜디오 및 실무 마감 워크벤치"
+          className="pointer-events-auto absolute inset-4 z-30 overflow-y-auto rounded-2xl border border-accent bg-panel p-4 text-fg shadow-2xl [word-break:keep-all]"
         >
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
             <div>
               <h2 className="flex items-center gap-2 text-sm font-bold text-fg">
                 <Wand2 className="h-4 w-4 text-accent" />
-                스마트 AI 2.5D 차세대 웹툰 가상 스튜디오 & 실무 마감 워크벤치
+                2.5D 웹툰 가상 스튜디오 · 실무 마감 워크벤치
               </h2>
               <p className="text-xs text-fg-2">
                 12대 장르 스튜디오 테마 · 8인 캐릭터 · 4방향 보행 · 4종 특화 룸 · WebAudio HRTF 공간 오디오 · 마감 워크벤치

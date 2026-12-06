@@ -1,5 +1,5 @@
 import { Download, Link2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { ArtBand } from "./ArtBand";
@@ -12,13 +12,12 @@ import { downloadText, useCreatorWorkspace } from "./workspace";
 import type { Recipe } from "./recipes";
 
 import { Container } from "@/shared/components/container";
-import { SectionArt } from "@/shared/components/section-art";
 import { CampusObjectSource } from "@/shared/components/spatial-campus/CampusObjectSource";
 import { StaggerReveal } from "@/shared/components/stagger-reveal";
 import { copyText } from "@/shared/lib/copy-text";
 
 /**
- * 실습 프리뷰 장면 (디자인 웨이브 8-A) — 문이 열리는 순간을 세 컷으로 그린
+ * 실습 프리뷰 장면 — 문이 열리는 순간을 세 컷으로 그린
  * 실물 일러스트 장면. 캡션의 흐름(문이 열렸다 → 그런데… → 이곳에 네가 왜?)과
  * 같은 장면이라, 슬라이더가 바꾸는 여백·확대·명도·효과선·반응 컷 높이가
  * 도형이 아닌 실제 그림 위에서 읽힌다.
@@ -31,27 +30,31 @@ const RECIPE_SCENES: readonly { src: string; alt: string }[] = [
 
 function RecipePreview({ recipe, amount }: { recipe: Recipe; amount: number }) {
   const captions = ["문이 열렸다.", "그런데…", "이곳에 네가 왜?"];
+  const [failedScenes, setFailedScenes] = useState<ReadonlySet<number>>(() => new Set());
   return <div className="space-y-3">
     <p className="text-xs text-fg-2">실물 일러스트 장면으로 확인하는 연출 실험 · 실제 작품 원고가 아닌 실습용 장면이에요.</p>
-    <div className="rounded-xl border border-line bg-canvas p-4" aria-label="실습 예시">
-      {captions.map((caption, index) => <div key={caption} className="relative overflow-hidden rounded-lg border border-line bg-raised" style={{ marginTop: index ? recipe.id === "scroll" ? amount : 20 : 0, height: index === 2 && recipe.id === "beats" ? amount : 176 }}>
-        <img
-          src={RECIPE_SCENES[index].src}
-          alt={RECIPE_SCENES[index].alt}
-          loading="lazy"
-          decoding="async"
-          className="absolute inset-0 h-full w-full object-cover"
-          style={{
-            transform: recipe.id === "camera" ? `scale(${amount / 100})` : undefined,
-            filter: recipe.id === "values" ? `brightness(${amount + 25}%)` : undefined,
-          }}
-        />
+    <div className="mx-auto max-w-md rounded-xl border border-line bg-canvas p-4" aria-label="실습 예시">
+      {captions.map((caption, index) => <div key={caption} className="relative overflow-hidden rounded-lg border border-line bg-raised" style={{ marginTop: index ? recipe.id === "scroll" ? amount : 20 : 0, height: index === 2 && recipe.id === "beats" ? amount : 220 }}>
+        {!failedScenes.has(index) && (
+          <img
+            src={RECIPE_SCENES[index].src}
+            alt={RECIPE_SCENES[index].alt}
+            loading="lazy"
+            decoding="async"
+            onError={() => setFailedScenes((prev) => new Set(prev).add(index))}
+            className="absolute inset-0 h-full w-full object-cover"
+            style={{
+              transform: recipe.id === "camera" ? `scale(${amount / 100})` : undefined,
+              filter: recipe.id === "values" ? `brightness(${amount + 25}%)` : undefined,
+            }}
+          />
+        )}
         {/* eslint-disable shadcn/no-raw-colors -- 효과선은 실물 장면 위에 얹는 연출 데이터라 고정 흰색(#fff)을 쓴다. 장면 명도가 컷마다 달라 테마 토큰으로 바꾸면 어두운 컷에서 선이 묻힌다. 예외 원장: docs/SHADCN_RAW_COLORS_EXCEPTIONS.md */}
-        {recipe.id === "motion" && <svg className="absolute inset-0 h-full w-full" viewBox="0 0 320 176" preserveAspectRatio="none" aria-hidden="true" style={{ filter: "drop-shadow(0 0 2px rgba(0,0,0,.45))" }}>
-          {Array.from({ length: amount }, (_, line) => <line key={`motion-${line}`} x1="15" x2={95 + line % 3 * 20} y1={12 + line * 9} y2={12 + line * 9} stroke="#ffffff" strokeOpacity="0.9" strokeWidth="2" />)}
+        {recipe.id === "motion" && <svg className="absolute inset-0 h-full w-full" viewBox="0 0 320 220" preserveAspectRatio="none" aria-hidden="true" style={{ filter: "drop-shadow(0 0 2px rgba(0,0,0,.45))" }}>
+          {Array.from({ length: amount }, (_, line) => <line key={`motion-${line}`} x1="15" x2={95 + line % 3 * 20} y1={12 + line * 11} y2={12 + line * 11} stroke="#ffffff" strokeOpacity="0.9" strokeWidth="2" />)}
         </svg>}
         {/* eslint-enable shadcn/no-raw-colors */}
-        <p className="relative m-3 inline-block rounded-2xl border border-line bg-card px-3 py-2 text-sm text-scrim" style={{ maxWidth: recipe.id === "dialogue" ? `${amount}ch` : "24ch" }}>{recipe.id === "dialogue" ? "문이 열렸어. 우리가 기다리던 사람이 돌아온 걸까?" : caption}</p>
+        <p className="relative m-3 inline-block rounded-2xl border border-line bg-card px-3 py-2 text-sm text-fg shadow-sm" style={{ maxWidth: recipe.id === "dialogue" ? `${amount}ch` : "24ch" }}>{recipe.id === "dialogue" ? "문이 열렸어. 우리가 기다리던 사람이 돌아온 걸까?" : caption}</p>
       </div>)}
     </div>
   </div>;
@@ -59,14 +62,14 @@ function RecipePreview({ recipe, amount }: { recipe: Recipe; amount: number }) {
 function RecipeLesson({
   recipe,
   amount,
-  copiedLink,
+  copyState,
   onAmountChange,
   onCopyLink,
   onExportCsv,
 }: {
   recipe: Recipe;
   amount: number;
-  copiedLink: boolean;
+  copyState: "idle" | "copied" | "failed";
   onAmountChange: (nextAmount: number) => void;
   onCopyLink: () => void;
   onExportCsv: (checkedIds: ReadonlySet<string>) => void;
@@ -78,13 +81,13 @@ function RecipeLesson({
     <header className="flex flex-wrap items-start justify-between gap-3">
       <div>
         <p className="text-sm text-accent">{recipe.tag} · 약 {recipe.minutes}분 실습</p>
-        <h2 className="mt-2 text-2xl font-bold">{recipe.title}</h2>
-        <p className="mt-3 leading-7 text-fg-2">{recipe.intro}</p>
+        <h2 className="mt-2 break-keep text-2xl font-bold">{recipe.title}</h2>
+        <p className="mt-3 break-keep leading-7 text-fg-2">{recipe.intro}</p>
       </div>
       <div className="flex flex-wrap gap-2">
         <button type="button" className={RESOURCE_BUTTON} onClick={onCopyLink}>
           <Link2 size={15} aria-hidden="true" />
-          {copiedLink ? "실습 링크 복사됨" : "실습 설정 링크 복사"}
+          {copyState === "copied" ? "실습 링크 복사됨" : copyState === "failed" ? "주소창에서 복사해 주세요" : "실습 설정 링크 복사"}
         </button>
         <button type="button" className={RESOURCE_BUTTON} onClick={() => onExportCsv(checkedSet)}>
           <Download size={15} aria-hidden="true" />
@@ -112,7 +115,7 @@ function RecipeLesson({
   </section>;
 }
 
-/** 실습별 아트 배정 (디자인 웨이브 7) — 연출 주제의 무드 신호일 뿐 실습 데이터가 아니다. */
+/** 실습별 아트 배정 — 연출 주제의 무드 신호일 뿐 실습 데이터가 아니다. */
 const RECIPE_ART: Readonly<Record<string, string>> = {
   scroll: "storyboard",
   dialogue: "character-blue",
@@ -129,7 +132,7 @@ const RECIPE_ART: Readonly<Record<string, string>> = {
 function RecipeIndex({ current, onSelect }: { current: Recipe; onSelect: (id: string) => void }) {
   return <section aria-labelledby="recipe-index-title" className="space-y-4">
     <div>
-      <h2 id="recipe-index-title" className="text-xl font-bold">실습 고르기</h2>
+      <h2 id="recipe-index-title" className="break-keep text-xl font-bold">실습 고르기</h2>
       <p className="mt-1.5 text-sm leading-6 text-fg-2">여섯 가지 연출 실험 중 하나를 고르면 아래에서 바로 시작해요. 실습 체크는 이 브라우저에 저장돼요.</p>
     </div>
     <StaggerReveal className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" itemClassName="h-full">
@@ -142,9 +145,9 @@ function RecipeIndex({ current, onSelect }: { current: Recipe; onSelect: (id: st
           aria-pressed={selected}
           className={`fx-press flex h-full flex-col overflow-hidden rounded-2xl border p-5 text-left ${selected ? "border-accent bg-accent-soft" : "border-line bg-panel hover:bg-raised"}`}
         >
-          <ArtBand art={RECIPE_ART[item.id] ?? "storyboard"} glyph={item.title.charAt(0)} className="-mx-5 -mt-5 mb-3 h-24 self-stretch rounded-t-2xl" />
+          <ArtBand art={RECIPE_ART[item.id] ?? "storyboard"} glyph={item.title.charAt(0)} className="-mx-5 -mt-5 mb-3 aspect-[2/1] self-stretch rounded-t-2xl" />
           <span className="text-xs font-semibold text-accent">{item.tag} · 약 {item.minutes}분</span>
-          <span className="mt-2 font-bold leading-6">{item.title}</span>
+          <span className="mt-2 break-keep font-bold leading-6">{item.title}</span>
           <span className="mt-2 line-clamp-3 text-sm leading-6 text-fg-2">{item.intro}</span>
           <span className="mt-4 text-sm font-semibold">{selected ? "지금 실습 중" : "이 실습 열기 →"}</span>
         </button>;
@@ -155,19 +158,24 @@ function RecipeIndex({ current, onSelect }: { current: Recipe; onSelect: (id: st
 
 export function RecipesPage() {
   const [params, setParams] = useSearchParams();
-  const [copiedLink, setCopiedLink] = useState(false);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
+  const copyTimerRef = useRef<number | null>(null);
   const recipe = recipeById(params.get("lesson"));
   const amount = parseRecipeAmountParam(params.get("amount"), recipe);
   const minutes = RECIPES.map((item) => item.minutes);
 
+  useEffect(() => () => {
+    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+  }, []);
+
   const selectLesson = (id: string) => {
-    setCopiedLink(false);
+    setCopyState("idle");
     setParams({ lesson: id });
   };
 
   const updateAmount = (nextAmount: number) => {
     const clamped = parseRecipeAmountParam(String(nextAmount), recipe);
-    setCopiedLink(false);
+    setCopyState("idle");
     setParams((prev) => {
       const next = new URLSearchParams(prev);
       if (clamped === recipe.initial) next.delete("amount");
@@ -180,7 +188,9 @@ export function RecipesPage() {
     const suffix = params.toString();
     const url = `${window.location.origin}/learn/recipes${suffix ? `?${suffix}` : ""}`;
     const ok = await copyText(url);
-    setCopiedLink(ok);
+    setCopyState(ok ? "copied" : "failed");
+    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = window.setTimeout(() => setCopyState("idle"), 2400);
   };
 
   const exportProgressCsv = (checkedIds: ReadonlySet<string>) => {
@@ -200,21 +210,18 @@ export function RecipesPage() {
       exposure: "public",
     }))} />
     <div className="space-y-8">
-      <header className="overflow-hidden rounded-3xl border border-line bg-panel">
-        <SectionArt image="learn" className="h-28 w-full object-cover sm:h-36" />
-        <div className="p-6 sm:p-8">
-          <p className="eyebrow text-accent">배우기 · 실습 레시피</p>
-          <h1 className="mt-3 max-w-3xl text-3xl font-bold tracking-tight sm:text-4xl">웹툰 제작 레시피</h1>
-          <p className="mt-4 max-w-3xl leading-7 text-fg-2">설명을 읽고 끝내지 말고, 값을 바꾸어 차이를 확인하세요. 여섯 개의 자체 제작 실습과 편집 가능한 컷 시트를 제공해요.</p>
-          <p className="mt-3 text-sm font-semibold text-fg-2">실습 {RECIPES.length}종 · 각 {Math.min(...minutes)}~{Math.max(...minutes)}분 · 슬라이더 실험 + 실습 체크</p>
-        </div>
+      <header className="rounded-3xl border border-line bg-panel p-6 sm:p-8">
+        <p className="eyebrow text-accent">배우기 · 실습 레시피</p>
+        <h1 className="mt-2 max-w-3xl break-keep text-3xl font-bold tracking-tight sm:text-4xl">웹툰 제작 레시피</h1>
+        <p className="mt-3 max-w-3xl break-keep leading-7 text-fg-2">설명을 읽고 끝내지 말고, 값을 바꾸어 차이를 확인하세요. 여섯 개의 자체 제작 실습과 편집 가능한 컷 시트를 제공해요.</p>
+        <p className="mt-2.5 text-sm font-semibold text-fg-2">실습 {RECIPES.length}종 · 각 {Math.min(...minutes)}~{Math.max(...minutes)}분 · 슬라이더 실험 + 실습 체크</p>
       </header>
       <RecipeIndex current={recipe} onSelect={selectLesson} />
       <RecipeLesson
         key={recipe.id}
         recipe={recipe}
         amount={amount}
-        copiedLink={copiedLink}
+        copyState={copyState}
         onAmountChange={updateAmount}
         onCopyLink={() => void copyLessonLink()}
         onExportCsv={exportProgressCsv}

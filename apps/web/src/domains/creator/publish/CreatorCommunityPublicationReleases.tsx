@@ -310,7 +310,7 @@ export function CreatorCommunityPublicationReleases({
               className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-line bg-canvas px-3 py-2 text-xs"
             >
               <span className="font-semibold text-fg">v{release.releaseNo}</span>
-              <span className="text-fg-2">revision {release.workRevision}</span>
+              <span className="text-fg-2">버전 {release.workRevision}</span>
               <span className="rounded-full bg-raised px-2 py-0.5 text-xs text-fg-2">
                 {RELEASE_STATE_LABEL[release.state]}
               </span>

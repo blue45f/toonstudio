@@ -251,8 +251,8 @@ export function MarketHomeExploreBand({
                       alt=""
                       loading="lazy"
                       width={640}
-                      height={360}
-                      className="market-collection-card__img aspect-[1.9] w-full object-cover"
+                      height={400}
+                      className="market-collection-card__img aspect-[16/10] w-full object-cover"
                       style={{
                         objectPosition: theme.id === "pose-guide-3d" ? "40% 45%" : "center",
                       }}

@@ -1,5 +1,12 @@
-import { ArrowRight, Network } from "lucide-react";
+import { ArrowRight, Check, Download, Link2, Network, Search } from "lucide-react";
+import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
+import {
+  buildEngineeringArchitectureCsv,
+  downloadEngineeringArchitectureCsv,
+  parseArchitectureQueryParam,
+} from "./engineering-architecture-csv";
 import { ArchitectureSectionStrip, type ArchitectureNavItem } from "./EngineeringArchitectureNav";
 import { EngineeringArchitectureOverview } from "./EngineeringArchitectureOverview";
 import { EngineeringArchitectureSection } from "./EngineeringArchitectureSection";
@@ -15,6 +22,7 @@ import { useOpenGuideDetailsForPrint } from "./use-open-guide-details-for-print"
 
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
+import { useI18n } from "@/shared/lib/i18n";
 import {
   translateBilingualValueForActiveLocale,
   useBilingualI18nRevision,
@@ -32,60 +40,109 @@ interface GroupedSections {
   readonly sections: readonly ArchitectureGuideSection[];
 }
 
-/** 구간 바로가기: 번호 · 쉬운 제목 · 답하는 질문. 키보드·터치로 어느 구간에든 한 번에 간다. */
-function SectionMap({ groups }: { readonly groups: readonly GroupedSections[] }) {
+function SectionMap({
+  groups,
+  query,
+}: {
+  readonly groups: readonly GroupedSections[];
+  readonly query: string;
+}) {
+  const normalized = query.trim().toLowerCase();
   return (
     <section aria-labelledby="architecture-map-title" className="mt-10 grid gap-5">
       <h2 id="architecture-map-title" className="text-2xl font-bold tracking-tight text-fg">
         {bi("구간 바로가기", "Jump to a section")}
       </h2>
       <nav aria-label={bi("구간 바로가기", "Jump to a section")} className="grid gap-6">
-        {groups.map(({ group, sections }) => (
-          <div key={group.id} className="grid gap-3">
-            <p className="text-sm font-bold text-fg">
-              {text(group.label)}
-              <span className="ml-2 text-xs font-medium text-fg-3">{text(group.hint)}</span>
-            </p>
-            <ol className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
-              {sections.map((section) => (
-                <li key={section.id}>
-                  <a
-                    href={`#${section.id}`}
-                    className="group flex min-h-16 items-start gap-3 rounded-2xl border border-line/65 bg-card/65 p-3.5 transition-colors hover:border-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent-soft font-display text-base font-bold text-accent"
+        {groups.map(({ group, sections }) => {
+          const filteredSections = normalized
+            ? sections.filter((section) =>
+                `${section.id} ${section.title.ko} ${section.title.en} ${section.question.ko} ${section.question.en} ${section.oneLine.ko} ${section.oneLine.en}`
+                  .toLowerCase()
+                  .includes(normalized),
+              )
+            : sections;
+          if (!filteredSections.length) return null;
+          return (
+            <div key={group.id} className="grid gap-3">
+              <p className="text-sm font-bold text-fg">
+                {text(group.label)}
+                <span className="ml-2 text-xs font-medium text-fg-3">{text(group.hint)}</span>
+              </p>
+              <ol className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
+                {filteredSections.map((section) => (
+                  <li key={section.id}>
+                    <a
+                      href={`#${section.id}`}
+                      className="group flex min-h-16 items-start gap-3 rounded-2xl border border-line/65 bg-card/65 p-3.5 transition-colors hover:border-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                     >
-                      {section.number}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                        <span className="text-sm font-bold text-fg group-hover:text-accent">{text(section.title)}</span>
-                        <EngineeringStatusBadge status={section.status} className="hidden sm:inline-flex" />
+                      <span
+                        aria-hidden="true"
+                        className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent-soft font-display text-base font-bold text-accent"
+                      >
+                        {section.number}
                       </span>
-                      <span className="mt-1 block text-xs leading-5 text-fg-3">{text(section.question)}</span>
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ol>
-          </div>
-        ))}
+                      <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                          <span className="text-sm font-bold text-fg group-hover:text-accent">{text(section.title)}</span>
+                          <EngineeringStatusBadge status={section.status} className="hidden sm:inline-flex" />
+                        </span>
+                        <span className="mt-1 block text-xs leading-5 text-fg-3">{text(section.question)}</span>
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          );
+        })}
       </nav>
     </section>
   );
 }
 
-/**
- * 아키텍처 해설(`/about/technology/architecture`).
- * 한 장 지도 → 구간 바로가기 → 구간 본문(앱이 돌아가는 구조 → 만들고 지키는 구조) 순서이고,
- * 구간마다 도식 → 한 줄 요약·쉬운 비유 → 흐름 단계 → 배경 지식 → 쓰인 파일 → 선택과 대가 → 도감·챕터·용어 링크로 내려간다.
- */
 export function EngineeringArchitecturePage() {
   useBilingualI18nRevision();
+  const lang = useI18n((state) => state.lang);
+  const locale: "ko" | "en" = lang === "en" ? "en" : "ko";
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [mapQuery, setMapQuery] = useState(() => parseArchitectureQueryParam(searchParams.get("q")));
+  const [copiedLink, setCopiedLink] = useState(false);
+
   useDocumentTitle(bi("아키텍처 해설 · ToonStudio", "Architecture guide · ToonStudio"));
   useOpenGuideDetailsForPrint(BODY_ID);
+
+  const updateMapQuery = (nextValue: string) => {
+    const cleaned = nextValue.slice(0, 80);
+    setMapQuery(cleaned);
+    const next = new URLSearchParams(searchParams);
+    if (cleaned.trim()) next.set("q", cleaned.trim());
+    else next.delete("q");
+    setSearchParams(next, { replace: true });
+  };
+
+  const handleCopyArchitectureLink = async () => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams();
+    if (mapQuery.trim()) params.set("q", mapQuery.trim());
+    const qs = params.toString();
+    const shareUrl = `${window.location.origin}${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        setCopiedLink(true);
+      }
+    } catch {
+      setCopiedLink(false);
+    }
+  };
+
+  const handleExportCsv = () => {
+    downloadEngineeringArchitectureCsv(
+      `toonstudio-architecture-guide-${locale}.csv`,
+      buildEngineeringArchitectureCsv(ARCHITECTURE_GUIDE_SECTIONS, locale),
+    );
+  };
 
   const groups: readonly GroupedSections[] = ARCHITECTURE_GUIDE_GROUPS.map((group) => ({
     group,
@@ -108,6 +165,28 @@ export function EngineeringArchitecturePage() {
           "도식을 먼저 보고 쉬운 비유와 흐름 단계로 이해한 뒤, 필요하면 배경 지식과 쓰인 파일, 선택과 대가, 도감 카드로 내려갑니다. 상태 배지는 코드와 설정으로 확인한 현재 상태입니다.",
           "Start with the diagram, understand it through a plain analogy and the flow steps, then go down to background, the files that implement it, the choices and their costs, and the tech atlas cards. Status badges show what code and configuration confirm today.",
         )}
+        aside={
+          <div className="flex flex-wrap gap-2 lg:flex-col">
+            <button
+              type="button"
+              data-testid="architecture-copy-link"
+              onClick={() => void handleCopyArchitectureLink()}
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line-strong bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
+            >
+              {copiedLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
+              {copiedLink ? bi("주소 복사됨", "Link copied") : bi("해설 주소 복사", "Copy guide link")}
+            </button>
+            <button
+              type="button"
+              data-testid="architecture-export-csv"
+              onClick={handleExportCsv}
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line-strong bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
+            >
+              <Download size={14} aria-hidden="true" />
+              {bi("구간 요약 CSV", "Export sections CSV")}
+            </button>
+          </div>
+        }
       />
 
       <EngineeringArchitectureOverview
@@ -156,7 +235,22 @@ export function EngineeringArchitecturePage() {
         </div>
       </aside>
 
-      <SectionMap groups={groups} />
+      <div className="mt-6 print:hidden">
+        <label className="relative flex items-center">
+          <Search size={15} className="pointer-events-none absolute left-3.5 text-fg-3" aria-hidden="true" />
+          <input
+            type="search"
+            data-testid="architecture-map-search"
+            value={mapQuery}
+            onChange={(event) => updateMapQuery(event.target.value)}
+            placeholder={bi("바로가기 구간 검색 (WebGPU, OPFS, CRDT, 보안…)", "Filter jump cards (WebGPU, OPFS, CRDT…)")}
+            aria-label={bi("구간 바로가기 검색", "Filter jump cards")}
+            className="min-h-11 w-full rounded-2xl border border-line bg-card pl-10 pr-4 text-sm text-fg outline-none transition-colors focus:border-accent"
+          />
+        </label>
+      </div>
+
+      <SectionMap groups={groups} query={mapQuery} />
 
       <div id={BODY_ID} className="mt-10 grid gap-8">
         <ArchitectureSectionStrip items={navItems} bodyId={BODY_ID} />

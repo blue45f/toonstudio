@@ -1,18 +1,30 @@
 import {
   Activity,
   AlertTriangle,
+  Check,
   CheckCircle2,
   Clock3,
   CloudOff,
+  Download,
+  Link2,
   RefreshCw,
+  Search,
 } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import "./service-status-page.css";
 
 import { DocumentToneSurface } from "./document-tone-surface";
 import { SitePageHeader } from "./public/site-page-header";
 import { sitePageHeaderArtFor } from "./public/site-page-header-art";
+import {
+  buildServiceStatusCsv,
+  downloadServiceStatusCsv,
+  parseServiceStatusFilterParam,
+  parseServiceStatusQueryParam,
+  type ServiceCapabilityFilterState,
+} from "./service-status-csv";
 
 import {
   requestServiceCapabilityRefresh,
@@ -24,6 +36,7 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
+import { useI18n } from "@/shared/lib/i18n";
 import {
   getActiveI18nLocale,
   translateBilingualValueForActiveLocale,
@@ -179,7 +192,16 @@ function formatCheckedAt(value: string | undefined): string {
 }
 export function ServiceStatusPage() {
   useBilingualI18nRevision();
+  const lang = useI18n((state) => state.lang);
+  const locale: "ko" | "en" = lang === "en" ? "en" : "ko";
   useDocumentTitle(bi("서비스 상태", "Service status"));
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [stateFilter, setStateFilter] = useState<ServiceCapabilityFilterState>(
+    () => parseServiceStatusFilterParam(searchParams.get("state")),
+  );
+  const [query, setQuery] = useState(() => parseServiceStatusQueryParam(searchParams.get("q")));
+  const [copiedLink, setCopiedLink] = useState(false);
+
   const state = useServiceCapabilityState();
   const refreshButton = useRef<HTMLButtonElement>(null);
   const retryButton = useRef<HTMLButtonElement>(null);
@@ -192,6 +214,27 @@ export function ServiceStatusPage() {
       (origin === "retry" && state.lastError ? retryButton : refreshButton).current?.focus();
     }
   }, [state.checking, state.lastError]);
+
+  const syncUrlParams = (nextState: ServiceCapabilityFilterState, nextQuery: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (nextState === "all") next.delete("state");
+    else next.set("state", nextState);
+    if (nextQuery.trim()) next.set("q", nextQuery.trim());
+    else next.delete("q");
+    setSearchParams(next, { replace: true });
+  };
+
+  const handleStateFilter = (nextState: ServiceCapabilityFilterState) => {
+    setStateFilter(nextState);
+    syncUrlParams(nextState, query);
+  };
+
+  const handleQueryChange = (nextValue: string) => {
+    const cleaned = nextValue.slice(0, 80);
+    setQuery(cleaned);
+    syncUrlParams(stateFilter, cleaned);
+  };
+
   const report = state.report;
   const unknown = state.status === "unknown";
   const degraded = state.status === "degraded";
@@ -201,6 +244,45 @@ export function ServiceStatusPage() {
         ServiceCapabilitiesReport["capabilities"][CapabilityKey],
       ]>
     : [];
+
+  const normalizedQuery = query.trim().toLowerCase();
+  const visibleEntries = entries.filter(([key, capState]) => {
+    if (stateFilter !== "all" && capState !== stateFilter) return false;
+    if (!normalizedQuery) return true;
+    const c = CAPABILITY_COPY[key];
+    return `${key} ${c.ko.label} ${c.ko.description} ${c.en.label} ${c.en.description}`
+      .toLowerCase()
+      .includes(normalizedQuery);
+  });
+
+  const handleCopyStatusLink = async () => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams();
+    if (stateFilter !== "all") params.set("state", stateFilter);
+    if (query.trim()) params.set("q", query.trim());
+    const qs = params.toString();
+    const shareUrl = `${window.location.origin}${window.location.pathname}${qs ? `?${qs}` : ""}`;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        setCopiedLink(true);
+      }
+    } catch {
+      setCopiedLink(false);
+    }
+  };
+
+  const handleExportStatusCsv = () => {
+    const rows = visibleEntries.map(([key, capState]) => {
+      const c = locale === "en" ? CAPABILITY_COPY[key].en : CAPABILITY_COPY[key].ko;
+      const st = locale === "en" ? STATE_COPY[capState].en : STATE_COPY[capState].ko;
+      return { key, label: c.label, state: st, description: c.description };
+    });
+    downloadServiceStatusCsv(
+      `toonstudio-service-status-${locale}.csv`,
+      buildServiceStatusCsv(rows, report?.checkedAt, locale),
+    );
+  };
 
   return (
     <div data-own-control-size="true">
@@ -395,6 +477,64 @@ export function ServiceStatusPage() {
               <p className="max-w-sm text-sm leading-6 text-fg-3">{bi("빈 데이터와 장애를 구분해 표시합니다.", "Empty data and outages are shown differently.")}</p>
             </div>
 
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-line bg-card/70 px-3.5 py-2.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {([
+                  ["all", bi("전체", "All")],
+                  ["available", bi("정상", "Operational")],
+                  ["degraded", bi("일부 제한", "Limited")],
+                  ["unavailable", bi("일시 중지", "Paused")],
+                ] as const).map(([val, label]) => (
+                  <button
+                    key={val}
+                    type="button"
+                    aria-pressed={stateFilter === val}
+                    onClick={() => handleStateFilter(val)}
+                    className={cn(
+                      "min-h-11 rounded-xl border px-3 text-xs font-bold transition-colors",
+                      stateFilter === val
+                        ? "border-accent bg-accent-soft text-accent"
+                        : "border-line bg-panel text-fg-2 hover:text-fg",
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="relative flex items-center">
+                  <Search size={14} className="pointer-events-none absolute left-3 text-fg-3" aria-hidden="true" />
+                  <input
+                    type="search"
+                    data-testid="service-status-search"
+                    value={query}
+                    onChange={(event) => handleQueryChange(event.target.value)}
+                    placeholder={bi("기능 검색", "Filter features")}
+                    aria-label={bi("기능별 상태 검색", "Filter feature status")}
+                    className="min-h-11 rounded-xl border border-line bg-panel pl-8 pr-3 text-xs text-fg outline-none focus:border-accent"
+                  />
+                </label>
+                <button
+                  type="button"
+                  data-testid="service-status-copy-link"
+                  onClick={() => void handleCopyStatusLink()}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3 text-xs font-bold text-fg-2 hover:border-accent hover:text-fg"
+                >
+                  {copiedLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
+                  {copiedLink ? bi("주소 복사됨", "Link copied") : bi("상태 주소 복사", "Copy link")}
+                </button>
+                <button
+                  type="button"
+                  data-testid="service-status-export-csv"
+                  onClick={handleExportStatusCsv}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3 text-xs font-bold text-fg-2 hover:border-accent hover:text-fg"
+                >
+                  <Download size={14} aria-hidden="true" />
+                  {bi("상태 CSV", "Export CSV")}
+                </button>
+              </div>
+            </div>
+
             {entries.length > 0 ? (
               <>
                 {state.checking ? (
@@ -403,7 +543,7 @@ export function ServiceStatusPage() {
                   </p>
                 ) : null}
                 <ul aria-busy={state.checking} className="service-status-page__capabilities mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                  {entries.map(([key, capabilityState]) => {
+                  {visibleEntries.map(([key, capabilityState]) => {
                     const copy = bi(CAPABILITY_COPY[key].ko, CAPABILITY_COPY[key].en);
                     const statusCopy = STATE_COPY[capabilityState];
                     const StatusIcon = statusCopy.icon;
