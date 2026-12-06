@@ -1,5 +1,5 @@
 import { ArrowUpRight, BookOpen, Briefcase, CalendarDays, Check, FileSpreadsheet, GraduationCap, Landmark, Link2, MonitorSmartphone, Search, SearchX } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 
 import { CreatorEcosystemLayout } from "./CreatorEcosystemLayout";
@@ -131,9 +131,22 @@ export function EducationHubPage() {
     }
   };
 
+  const needle = query.trim().toLocaleLowerCase();
+  const items = EDUCATION_ENTRIES.filter((item) => {
+    if (kind !== "all" && item.kind !== kind) return false;
+    if (!needle) return true;
+    return [
+      item.name,
+      item.region,
+      item.summary,
+      item.focus.join(" "),
+      item.currentProgram ?? "",
+    ].join(" ").toLocaleLowerCase().includes(needle);
+  });
+
   const handleExportEduCsv = () => {
-    const source = items.length > 0 ? items : EDUCATION_ENTRIES;
-    const csv = buildEducationDirectoryCsv(source);
+    if (items.length === 0) return;
+    const csv = buildEducationDirectoryCsv(items);
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
@@ -146,21 +159,6 @@ export function EducationHubPage() {
   };
 
   const kindLabel = (value: EducationKind) => bt(KIND_KO[value], KIND_EN[value]);
-
-  const items = useMemo(() => {
-    const needle = query.trim().toLocaleLowerCase();
-    return EDUCATION_ENTRIES.filter((item) => {
-      if (kind !== "all" && item.kind !== kind) return false;
-      if (!needle) return true;
-      return [
-        item.name,
-        item.region,
-        item.summary,
-        item.focus.join(" "),
-        item.currentProgram ?? "",
-      ].join(" ").toLocaleLowerCase().includes(needle);
-    });
-  }, [kind, query]);
 
   return (
     <CreatorEcosystemLayout
@@ -212,8 +210,9 @@ export function EducationHubPage() {
           <button
             type="button"
             data-testid="education-export-csv"
+            disabled={items.length === 0}
             onClick={handleExportEduCsv}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-canvas px-3.5 text-xs font-semibold text-fg-2 hover:bg-raised"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-canvas px-3.5 text-xs font-semibold text-fg-2 hover:bg-raised disabled:opacity-45"
           >
             <FileSpreadsheet size={14} aria-hidden="true" />
             {bt("교육기관 비교 CSV", "Export directory CSV")}

@@ -325,7 +325,6 @@ export function handoffFreshIdeasScriptToEditor(
             ? { cutCountOption: cutCount }
             : {}),
       },
-      sessionStorage,
     );
   }
 

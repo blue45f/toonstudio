@@ -1,5 +1,5 @@
-import { Boxes, Library, Palette, Search, ShieldCheck, Store } from "lucide-react";
-import { lazy, Suspense } from "react";
+import { Boxes, Download, Library, Link2, Palette, Search, ShieldCheck, Store } from "lucide-react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import Link from "@/shared/navigation/router-link";
@@ -7,6 +7,7 @@ import { MarketBrowsePage } from "@/domains/market/public/market-browse-page";
 import { MarketLibraryPage } from "@/domains/market/public/market-cloud-library-page";
 import { MarketManagePage } from "@/domains/market/public/market-owned-resources-page";
 import { Container } from "@/shared/components/section";
+import { copyText } from "@/shared/lib/copy-text";
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
@@ -16,6 +17,10 @@ import { StudioAssetVisualIntro } from "./StudioAssetVisualIntro";
 import { StudioAssetsPage } from "./StudioFrontDoorPages";
 import { StudioSeriesKitPanel } from "./StudioSeriesKitPanel";
 import { StudioSpecialistSuiteBar } from "./StudioSpecialistSuiteBar";
+import {
+  buildStudioAssetHubViewsCsv,
+  downloadStudioAssetHubCsv,
+} from "./studio-asset-hub-csv";
 import { ASSET_HUB_VIEWS, resolveStudioAssetHubView, type AssetHubView } from "./studio-asset-hub-view";
 import "./studio-illustrated-project-surfaces.css";
 
@@ -41,7 +46,6 @@ const VIEW_ICONS = {
   seller: Store,
 } as const;
 
-/** Build a canonical link while preserving the optional project context. */
 function assetHubHref(view: AssetHubView, projectId: string | null): string {
   const query = new URLSearchParams();
   if (view !== "overview") query.set("view", view);
@@ -82,7 +86,6 @@ function MissingProjectView({
   );
 }
 
-/** Render the one canonical Studio asset destination over existing server-backed capabilities. */
 export function StudioAssetHubPage() {
   useBilingualI18nRevision();
   const [searchParams] = useSearchParams();
@@ -91,12 +94,35 @@ export function StudioAssetHubPage() {
   const bt = useBilingual("StudioAssetHubPage");
   const view = resolveStudioAssetHubView(searchParams.get("view"));
   const projectId = searchParams.get("project")?.trim() || null;
+  const [copiedLink, setCopiedLink] = useState(false);
   const CurrentViewIcon = VIEW_ICONS[view];
+
+  useEffect(() => {
+    setCopiedLink(false);
+  }, [view, projectId]);
 
   const currentLabel = bt(VIEW_LABELS[view].ko, VIEW_LABELS[view].en);
   const visibleViews = projectId
     ? ASSET_HUB_VIEWS
     : ASSET_HUB_VIEWS.filter((candidate) => candidate !== "series-kit" && candidate !== "safety");
+
+  const handleCopyHubLink = async () => {
+    const url = `${window.location.origin}${assetHubHref(view, projectId)}`;
+    const ok = await copyText(url);
+    setCopiedLink(ok);
+  };
+
+  const handleExportHubCsv = () => {
+    const rows = visibleViews.map((candidate) => ({
+      view: candidate,
+      labelKo: VIEW_LABELS[candidate].ko,
+      labelEn: VIEW_LABELS[candidate].en,
+      href: assetHubHref(candidate, projectId),
+      active: candidate === view,
+    }));
+    const csv = buildStudioAssetHubViewsCsv(rows, projectId);
+    downloadStudioAssetHubCsv("toonstudio-asset-hub-views.csv", csv);
+  };
 
   return (
     <div data-studio-illustrated-surface="assets" data-route-ready="studio-assets" data-studio-asset-hub={view}>
@@ -142,6 +168,25 @@ export function StudioAssetHubPage() {
                 })}
               </div>
             </nav>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => void handleCopyHubLink()}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-bold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+              >
+                <Link2 size={14} aria-hidden="true" />
+                {copiedLink ? bt("화면 링크 복사됨", "Copied link") : bt("현재 화면 링크 복사", "Copy view link")}
+              </button>
+              <button
+                type="button"
+                onClick={handleExportHubCsv}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-bold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+              >
+                <Download size={14} aria-hidden="true" />
+                {bt("소재 화면 구성 CSV", "Export views CSV")}
+              </button>
+            </div>
           </div>
         </Container>
       </div>

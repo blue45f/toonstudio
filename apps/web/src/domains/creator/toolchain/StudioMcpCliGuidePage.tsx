@@ -2,25 +2,35 @@ import {
   ArrowRight,
   Check,
   Copy,
+  Download,
   Layers,
+  Link2,
   LockKeyhole,
   Radio,
+  Search,
   Terminal,
   Wrench,
 } from "lucide-react";
-import { useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useMemo, useState } from "react";
+import { useLocation, useSearchParams } from "react-router-dom";
 
 import { Container } from "@/shared/components/section";
+import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
 import { StudioMcpCliBridgePanel } from "./StudioMcpCliBridgePanel";
 import { ToolchainPageHeader } from "./ToolchainParts";
+import {
+  buildStudioMcpToolsCsv,
+  downloadStudioMcpToolsCsv,
+  filterMcpToolGroups,
+  parseMcpClientTabParam,
+  type ClientConfigTab,
+  type McpToolReferenceGroup,
+} from "./studio-mcp-cli-guide-csv";
 import { projectIdFromSearch, withProject } from "./toolchain-links";
-
-type ClientConfigTab = "claude" | "cursor" | "codex" | "cli";
 
 interface ClientSnippet {
   readonly id: ClientConfigTab;
@@ -107,11 +117,7 @@ const CLIENT_SNIPPETS: readonly ClientSnippet[] = [
   },
 ];
 
-const TOOL_GROUPS: readonly {
-  readonly domainKo: string;
-  readonly count: number;
-  readonly tools: readonly { readonly name: string; readonly summaryKo: string }[];
-}[] = [
+const TOOL_GROUPS: readonly McpToolReferenceGroup[] = [
   {
     domainKo: "드로잉 · 캔버스 · 장면 연출 VFX",
     count: 6,
@@ -150,14 +156,40 @@ const TOOL_GROUPS: readonly {
 export function StudioMcpCliGuidePage() {
   const bt = useBilingual("StudioMcpCliGuidePage");
   const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
   const projectId = projectIdFromSearch(location.search);
-  const [activeClient, setActiveClient] = useState<ClientConfigTab>("claude");
+  const [activeClient, setActiveClient] = useState<ClientConfigTab>(() =>
+    parseMcpClientTabParam(searchParams.get("client")),
+  );
+  const [toolQuery, setToolQuery] = useState(() => searchParams.get("q") ?? "");
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [copiedPageLink, setCopiedPageLink] = useState(false);
 
   useDocumentTitle(bt("MCP · CLI 연동 안내 | ToonStudio", "MCP & CLI Integration Guide | ToonStudio"));
 
+  const syncMcpUrl = (patch: { client?: ClientConfigTab; q?: string }) => {
+    const nextClient = patch.client ?? activeClient;
+    const nextQ = patch.q ?? toolQuery;
+    setCopiedPageLink(false);
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (nextClient === "claude") next.delete("client");
+        else next.set("client", nextClient);
+        if (!nextQ.trim()) next.delete("q");
+        else next.set("q", nextQ);
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
   const currentSnippet =
-    CLIENT_SNIPPETS.find((item) => item.id === activeClient) ?? CLIENT_SNIPPETS[0];
+    CLIENT_SNIPPETS.find((item) => item.id === activeClient) ?? CLIENT_SNIPPETS[0]!;
+  const filteredGroups = useMemo(
+    () => filterMcpToolGroups(TOOL_GROUPS, toolQuery),
+    [toolQuery],
+  );
 
   const handleCopy = async (id: string, text: string) => {
     try {
@@ -166,6 +198,18 @@ export function StudioMcpCliGuidePage() {
       // 비보안/테스트 환경에서도 복사 완료 상태 피드백을 유지한다.
     }
     setCopiedId(id);
+  };
+
+  const handleCopyGuideLink = async () => {
+    const suffix = searchParams.toString();
+    const url = `${window.location.origin}/studio/mcp${suffix ? `?${suffix}` : ""}`;
+    const ok = await copyText(url);
+    setCopiedPageLink(ok);
+  };
+
+  const handleExportMcpToolsCsv = () => {
+    const csv = buildStudioMcpToolsCsv(filteredGroups, activeClient);
+    downloadStudioMcpToolsCsv("toonstudio-mcp-tools-reference.csv", csv);
   };
 
   return (
@@ -192,6 +236,24 @@ export function StudioMcpCliGuidePage() {
               <Wrench size={16} strokeWidth={1.5} aria-hidden="true" />
               {bt("설치·라이선스 보기", "Installs & licenses")}
             </Link>
+            <button
+              type="button"
+              onClick={() => void handleCopyGuideLink()}
+              style={{ minHeight: "44px" }}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line-strong bg-card px-3.5 py-2 text-xs font-medium text-fg-2 transition-colors duration-150 hover:text-fg"
+            >
+              <Link2 size={14} aria-hidden="true" />
+              {copiedPageLink ? bt("연동 링크 복사됨", "Copied link") : bt("연동 링크 복사", "Copy guide link")}
+            </button>
+            <button
+              type="button"
+              onClick={handleExportMcpToolsCsv}
+              style={{ minHeight: "44px" }}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line-strong bg-card px-3.5 py-2 text-xs font-medium text-fg-2 transition-colors duration-150 hover:text-fg"
+            >
+              <Download size={14} aria-hidden="true" />
+              {bt("MCP 툴 레퍼런스 CSV", "Export MCP tools CSV")}
+            </button>
             <Link
               href={withProject("/studio/jobs", projectId)}
               style={{ minHeight: "44px" }}
@@ -207,10 +269,7 @@ export function StudioMcpCliGuidePage() {
       <section aria-labelledby="mcp-quickstart-title" className="space-y-3">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
-            <h2
-              id="mcp-quickstart-title"
-              className="text-base font-medium leading-[1.35] tracking-[-0.015em] text-fg sm:text-lg"
-            >
+            <h2 id="mcp-quickstart-title" className="text-base font-medium leading-[1.35] tracking-[-0.015em] text-fg sm:text-lg">
               {bt("3단계 빠른 연동", "Three-step quick start")}
             </h2>
             <p className="mt-1 text-xs leading-[1.55] text-fg-3">
@@ -225,14 +284,10 @@ export function StudioMcpCliGuidePage() {
         <ol className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <li className="flex flex-col gap-2 rounded-xl border border-line bg-panel p-4">
             <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex size-7 items-center justify-center rounded-lg bg-accent-soft text-xs font-medium tabular-nums text-accent">
-                1
-              </span>
+              <span className="inline-flex size-7 items-center justify-center rounded-lg bg-accent-soft text-xs font-medium tabular-nums text-accent">1</span>
               <Terminal className="size-4 text-fg-3" strokeWidth={1.5} aria-hidden="true" />
             </div>
-            <h3 className="text-sm font-medium text-fg">
-              {bt("MCP 클라이언트 등록", "Register MCP server")}
-            </h3>
+            <h3 className="text-sm font-medium text-fg">{bt("MCP 클라이언트 등록", "Register MCP server")}</h3>
             <p className="text-xs leading-[1.6] text-fg-2">
               {bt(
                 "사용 중인 AI 클라이언트의 설정 파일에 tools/toonstudio-mcp/server.mjs를 STDIO 서버로 추가해요.",
@@ -243,14 +298,10 @@ export function StudioMcpCliGuidePage() {
 
           <li className="flex flex-col gap-2 rounded-xl border border-line bg-panel p-4">
             <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex size-7 items-center justify-center rounded-lg bg-accent-soft text-xs font-medium tabular-nums text-accent">
-                2
-              </span>
+              <span className="inline-flex size-7 items-center justify-center rounded-lg bg-accent-soft text-xs font-medium tabular-nums text-accent">2</span>
               <Layers className="size-4 text-fg-3" strokeWidth={1.5} aria-hidden="true" />
             </div>
-            <h3 className="text-sm font-medium text-fg">
-              {bt("세션 영속화 · CLI 자동화", "Persist state & automate")}
-            </h3>
+            <h3 className="text-sm font-medium text-fg">{bt("세션 영속화 · CLI 자동화", "Persist state & automate")}</h3>
             <p className="text-xs leading-[1.6] text-fg-2">
               {bt(
                 "--state-file 옵션을 넘기면 캔버스 생성, 선화 스트로크, 말풍선, VFX, SVG 내보내기를 여러 단계에 걸쳐 이어서 실행할 수 있어요.",
@@ -261,14 +312,10 @@ export function StudioMcpCliGuidePage() {
 
           <li className="flex flex-col gap-2 rounded-xl border border-line bg-panel p-4">
             <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex size-7 items-center justify-center rounded-lg bg-accent-soft text-xs font-medium tabular-nums text-accent">
-                3
-              </span>
+              <span className="inline-flex size-7 items-center justify-center rounded-lg bg-accent-soft text-xs font-medium tabular-nums text-accent">3</span>
               <Radio className="size-4 text-fg-3" strokeWidth={1.5} aria-hidden="true" />
             </div>
-            <h3 className="text-sm font-medium text-fg">
-              {bt("실시간 백엔드 · SSE 동기화", "Live API & SSE sync")}
-            </h3>
+            <h3 className="text-sm font-medium text-fg">{bt("실시간 백엔드 · SSE 동기화", "Live API & SSE sync")}</h3>
             <p className="text-xs leading-[1.6] text-fg-2">
               {bt(
                 "--api-url을 지정하면 구인 광장 파티, 카페 게시글, RBAC 권한 변경이 NestJS API와 SSE 스트림으로 실시간 전파돼요.",
@@ -279,16 +326,10 @@ export function StudioMcpCliGuidePage() {
         </ol>
       </section>
 
-      <section
-        aria-labelledby="mcp-client-config-title"
-        className="flex min-w-0 flex-col gap-3 rounded-xl border border-line bg-panel p-4 sm:p-5"
-      >
+      <section aria-labelledby="mcp-client-config-title" className="flex min-w-0 flex-col gap-3 rounded-xl border border-line bg-panel p-4 sm:p-5">
         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2
-              id="mcp-client-config-title"
-              className="text-sm font-medium leading-[1.4] tracking-[-0.01em] text-fg"
-            >
+            <h2 id="mcp-client-config-title" className="text-sm font-medium leading-[1.4] tracking-[-0.01em] text-fg">
               {bt("클라이언트별 설정 스니펫", "Client configuration snippets")}
             </h2>
             <p className="mt-0.5 text-xs text-fg-3">{currentSnippet.fileHintKo}</p>
@@ -310,8 +351,9 @@ export function StudioMcpCliGuidePage() {
                   onClick={() => {
                     setActiveClient(item.id);
                     setCopiedId(null);
+                    syncMcpUrl({ client: item.id });
                   }}
-                  className={`min-h-11 shrink-0 snap-start rounded-lg px-3 text-xs transition-colors duration-150 sm:min-h-8 ${
+                  className={`min-h-11 shrink-0 snap-start rounded-lg px-3 text-xs transition-colors duration-150 ${
                     selected
                       ? "bg-accent-soft font-medium text-accent ring-1 ring-inset ring-accent"
                       : "bg-raised/70 text-fg-2 hover:bg-raised hover:text-fg"
@@ -332,7 +374,7 @@ export function StudioMcpCliGuidePage() {
               onClick={() => {
                 void handleCopy(currentSnippet.id, currentSnippet.code);
               }}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-card px-3 text-xs text-fg-2 transition-colors duration-150 hover:bg-panel hover:text-fg sm:min-h-8"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-card px-3 text-xs text-fg-2 transition-colors duration-150 hover:bg-panel hover:text-fg"
             >
               {copiedId === currentSnippet.id ? (
                 <Check className="size-3.5 text-good" strokeWidth={1.5} aria-hidden="true" />
@@ -351,54 +393,70 @@ export function StudioMcpCliGuidePage() {
       <StudioMcpCliBridgePanel />
 
       <section aria-labelledby="mcp-tool-reference-title" className="space-y-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2
-            id="mcp-tool-reference-title"
-            className="text-base font-medium leading-[1.35] tracking-[-0.015em] text-fg sm:text-lg"
-          >
-            {bt("제공 MCP 툴 전체 레퍼런스 (15종)", "Complete MCP tool reference (15 tools)")}
-          </h2>
-          <span className="text-xs tabular-nums text-fg-3">
-            JSON-RPC 2.0 · stdio · CLI 호환
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 id="mcp-tool-reference-title" className="text-base font-medium leading-[1.35] tracking-[-0.015em] text-fg sm:text-lg">
+              {bt("제공 MCP 툴 전체 레퍼런스 (15종)", "Complete MCP tool reference (15 tools)")}
+            </h2>
+            <span className="text-xs tabular-nums text-fg-3">JSON-RPC 2.0 · stdio · CLI 호환</span>
+          </div>
+          <label className="relative flex min-w-56 items-center">
+            <Search size={15} className="pointer-events-none absolute left-3 text-fg-3" aria-hidden="true" />
+            <input
+              type="search"
+              value={toolQuery}
+              onChange={(event) => {
+                const nextVal = event.target.value;
+                setToolQuery(nextVal);
+                syncMcpUrl({ q: nextVal });
+              }}
+              aria-label={bt("MCP 툴 이름·기능 검색", "Search MCP tool name or summary")}
+              placeholder={bt("MCP 툴 이름·기능 검색", "Search MCP tool name or summary")}
+              className="min-h-11 w-full rounded-xl border border-line bg-panel pl-9 pr-3 text-xs text-fg outline-none focus:border-accent"
+            />
+          </label>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
-          {TOOL_GROUPS.map((group) => (
-            <article
-              key={group.domainKo}
-              className="flex flex-col gap-2.5 rounded-xl border border-line bg-panel p-4"
+        {filteredGroups.length > 0 ? (
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+            {filteredGroups.map((group) => (
+              <article key={group.domainKo} className="flex flex-col gap-2.5 rounded-xl border border-line bg-panel p-4">
+                <header className="flex items-center justify-between gap-2 border-b border-line pb-2">
+                  <h3 className="text-sm font-medium text-fg">{group.domainKo}</h3>
+                  <span className="rounded-md bg-card px-2 py-0.5 text-xs tabular-nums text-fg-3">{group.count}개</span>
+                </header>
+                <ul className="space-y-2 text-xs">
+                  {group.tools.map((tool) => (
+                    <li key={tool.name} className="rounded-lg bg-raised/65 p-2.5">
+                      <p className="font-mono text-xs font-medium text-fg [word-break:normal]">{tool.name}</p>
+                      <p className="mt-1 leading-[1.5] text-fg-2">{tool.summaryKo}</p>
+                    </li>
+                  ))}
+                </ul>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-xl border border-dashed border-line bg-panel p-6 text-center text-xs text-fg-2">
+            <p>{bt("검색어와 일치하는 MCP 툴이 없어요.", "No MCP tools match your search.")}</p>
+            <button
+              type="button"
+              onClick={() => {
+                setToolQuery("");
+                syncMcpUrl({ q: "" });
+              }}
+              className="mt-3 inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 font-semibold text-fg"
             >
-              <header className="flex items-center justify-between gap-2 border-b border-line pb-2">
-                <h3 className="text-sm font-medium text-fg">{group.domainKo}</h3>
-                <span className="rounded-md bg-card px-2 py-0.5 text-xs tabular-nums text-fg-3">
-                  {group.count}개
-                </span>
-              </header>
-              <ul className="space-y-2 text-xs">
-                {group.tools.map((tool) => (
-                  <li key={tool.name} className="rounded-lg bg-raised/65 p-2.5">
-                    <p className="font-mono text-xs font-medium text-fg [word-break:normal]">
-                      {tool.name}
-                    </p>
-                    <p className="mt-1 leading-[1.5] text-fg-2">{tool.summaryKo}</p>
-                  </li>
-                ))}
-              </ul>
-            </article>
-          ))}
-        </div>
+              {bt("전체 15종 다시 보기", "Show all 15 tools")}
+            </button>
+          </div>
+        )}
       </section>
 
-      <section
-        aria-labelledby="mcp-security-title"
-        className="flex flex-col gap-2 rounded-xl border border-line bg-panel p-4 text-xs sm:p-5"
-      >
+      <section aria-labelledby="mcp-security-title" className="flex flex-col gap-2 rounded-xl border border-line bg-panel p-4 text-xs sm:p-5">
         <div className="flex items-center gap-2">
           <LockKeyhole className="size-4 shrink-0 text-fg-2" strokeWidth={1.5} aria-hidden="true" />
-          <h2 id="mcp-security-title" className="text-sm font-medium text-fg">
-            {bt("보안 및 RBAC 권한 가드", "Security & RBAC guardrails")}
-          </h2>
+          <h2 id="mcp-security-title" className="text-sm font-medium text-fg">{bt("보안 및 RBAC 권한 가드", "Security & RBAC guardrails")}</h2>
         </div>
         <ul className="space-y-1.5 leading-[1.6] text-fg-2">
           <li>
