@@ -213,6 +213,7 @@ describe("StudioDrawingQuickErgonomicsBar", () => {
     const flipCanvasHorizontal = vi.fn();
     const openBrushStudio = vi.fn();
     const setActualPixelView = vi.fn();
+    const changeSymmetry = vi.fn();
 
     function ControlsHarness() {
       const [flipH, setFlipH] = useState(false);
@@ -221,7 +222,10 @@ describe("StudioDrawingQuickErgonomicsBar", () => {
       const session = createErgonomicsSession({
         canvasFlipH: flipH,
         symmetryType: symmetry,
-        changeStudioSymmetryType: (next) => setSymmetry(next),
+        changeStudioSymmetryType: (next) => {
+          changeSymmetry(next);
+          setSymmetry(next);
+        },
         showWebtoonGuides: guides,
         setShowWebtoonGuides: setGuides,
         effScale: 1.5,
@@ -265,15 +269,16 @@ describe("StudioDrawingQuickErgonomicsBar", () => {
     expect(flipCanvasHorizontal).toHaveBeenCalledTimes(1);
     expect(flipBtn.getAttribute("aria-pressed")).toBe("true");
 
-    // 대칭 순환: none -> vertical -> horizontal -> radial -> kaleidoscope -> silk -> none
+    // 간격 복제 모드까지 켠 뒤 한 번 더 눌러야 대칭이 꺼진다.
     const symmetryBtn = screen.getByRole("button", { name: "대칭" });
     expect(symmetryBtn.getAttribute("aria-pressed")).toBe("false");
-    fireEvent.click(symmetryBtn);
-    expect(symmetryBtn.getAttribute("aria-pressed")).toBe("true");
-    // 나머지 5단계를 더 클릭하면 다시 none으로 복귀
-    for (let i = 0; i < 5; i += 1) {
+    for (const mode of ["vertical", "horizontal", "radial", "kaleidoscope", "silk", "interval"] as const) {
       fireEvent.click(symmetryBtn);
+      expect(changeSymmetry).toHaveBeenLastCalledWith(mode);
+      expect(symmetryBtn.getAttribute("aria-pressed")).toBe("true");
     }
+    fireEvent.click(symmetryBtn);
+    expect(changeSymmetry).toHaveBeenLastCalledWith("none");
     expect(symmetryBtn.getAttribute("aria-pressed")).toBe("false");
 
     // 브러시 랩: 작은 조작이라 그림(webp) 대신 선 아이콘(aria-hidden svg)만 쓴다.

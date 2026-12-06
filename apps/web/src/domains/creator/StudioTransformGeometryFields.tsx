@@ -1,9 +1,16 @@
+import { useSyncExternalStore } from "react";
+
 import { CANVAS_W } from "./studio-assets";
 import {
   STUDIO_TRANSFORM_FIELD_SYNTAX_HINT,
   StudioTransformField,
 } from "./StudioTransformField";
 import { StudioTransformQuickActions } from "./StudioTransformQuickActions";
+import {
+  readStudioTransformLengthUnit,
+  setStudioTransformLengthUnit,
+  subscribeStudioTransformLengthUnit,
+} from "./transform/studio-transform-length-unit";
 
 import type {
   StudioFigmaSelectionLayoutMetrics,
@@ -49,6 +56,11 @@ export function StudioTransformGeometryFields({
   onRotateQuarter,
   onShear,
 }: StudioTransformGeometryFieldsProps) {
+  const unit = useSyncExternalStore(
+    subscribeStudioTransformLengthUnit,
+    readStudioTransformLengthUnit,
+    readStudioTransformLengthUnit,
+  );
   const sizePatch = (dimension: "width" | "height", value: number) => ({
     [dimension]: value,
     ...(precisionControls ? { resizeAnchor } : {}),
@@ -59,6 +71,19 @@ export function StudioTransformGeometryFields({
 
   return (
     <>
+      <label className="mb-2 flex items-center justify-between gap-2 text-xs text-fg-2">
+        길이 표시 단위
+        <select
+          className="min-h-11 rounded border border-line bg-card px-2 text-xs text-fg"
+          data-inspector-priority="chrome"
+          data-inspector-control-id="selection.length-display-unit"
+          value={unit}
+          onChange={(event) => setStudioTransformLengthUnit(event.currentTarget.value === "percent" ? "percent" : "px")}
+        >
+          <option value="px">픽셀</option>
+          <option value="percent">페이지 너비 %</option>
+        </select>
+      </label>
       <div className="grid grid-cols-2 gap-2">
         <StudioTransformField
           key={`x:${metrics.selectionKey}`}
@@ -72,6 +97,7 @@ export function StudioTransformGeometryFields({
           fineStep={0.1}
           suffix="px"
           lengthReference={CANVAS_W}
+          hideUnitButton
           onCommit={(x) => onChange({ x })}
         />
         <StudioTransformField
@@ -86,6 +112,7 @@ export function StudioTransformGeometryFields({
           fineStep={0.1}
           suffix="px"
           lengthReference={CANVAS_W}
+          hideUnitButton
           onCommit={(y) => onChange({ y })}
         />
         <StudioTransformField
@@ -101,6 +128,7 @@ export function StudioTransformGeometryFields({
           fineStep={0.1}
           suffix="px"
           lengthReference={CANVAS_W}
+          hideUnitButton
           onCommit={(width) => onChange(sizePatch("width", width))}
         />
         <StudioTransformField
@@ -116,6 +144,7 @@ export function StudioTransformGeometryFields({
           fineStep={0.1}
           suffix="px"
           lengthReference={CANVAS_W}
+          hideUnitButton
           onCommit={(height) => onChange(sizePatch("height", height))}
         />
         <StudioTransformField

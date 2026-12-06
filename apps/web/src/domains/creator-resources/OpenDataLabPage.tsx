@@ -1,23 +1,33 @@
+import { Download, Link2 } from "lucide-react";
+import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
-import {
-  OPEN_DATA_KEYLESS_PROVIDERS,
-  OPEN_DATA_PROVIDERS,
-  RESOURCE_SEARCH_CONFIG,
-} from "./resource-search-config";
 import { RESOURCE_BUTTON } from "./navigation";
-import { OpenDataPurposeFilterBar } from "./OpenDataPurposeFilterBar";
+import {
+  buildOpenDataProvidersCsv,
+  matchesOpenDataAccessFilter,
+  parseOpenDataAccessFilter,
+  type OpenDataAccessFilter,
+} from "./open-data-providers-csv";
 import {
   OPEN_DATA_PURPOSE_FILTERS,
   matchesOpenDataPurpose,
   type OpenDataPurposeId,
 } from "./open-data-purpose-filters";
 import { resolveOpenDataRightsTier } from "./open-data-rights-tier";
+import { OpenDataPurposeFilterBar } from "./OpenDataPurposeFilterBar";
 import { researchSourceArtSrc, researchSourceIdentity } from "./research-source-identity";
+import {
+  OPEN_DATA_KEYLESS_PROVIDERS,
+  OPEN_DATA_PROVIDERS,
+  RESOURCE_SEARCH_CONFIG,
+} from "./resource-search-config";
 import { ResourceLayout } from "./ResourceLayout";
 import { ResearchSourceCardCover } from "./ResearchSourceCover";
-import { StaggerReveal } from "@/shared/components/stagger-reveal";
+import { downloadText } from "./workspace";
 
+import { StaggerReveal } from "@/shared/components/stagger-reveal";
+import { copyText } from "@/shared/lib/copy-text";
 import { RESOURCE_LABELS } from "@/shared/lib/creator-resources";
 import {
   translateCurrentStaticSourceText,
@@ -56,7 +66,9 @@ function parsePurposeParam(raw: string | null): OpenDataPurposeId {
 export function OpenDataLabPage() {
   useBilingualI18nRevision();
   const [searchParams, setSearchParams] = useSearchParams();
+  const [copiedLink, setCopiedLink] = useState(false);
   const purpose = parsePurposeParam(searchParams.get("purpose"));
+  const access = parseOpenDataAccessFilter(searchParams.get("access"));
   const commercialSafeOnly = searchParams.get("rights") === "safe";
   const query = searchParams.get("q") ?? "";
   const normalizedQuery = query.normalize("NFC").trim().toLocaleLowerCase();
@@ -65,6 +77,7 @@ export function OpenDataLabPage() {
     nextPurpose: OpenDataPurposeId,
     nextQuery: string,
     nextSafeOnly: boolean = commercialSafeOnly,
+    nextAccess: OpenDataAccessFilter = access,
   ) => {
     setSearchParams(
       (prev) => {
@@ -73,6 +86,8 @@ export function OpenDataLabPage() {
         else next.set("purpose", nextPurpose);
         if (nextSafeOnly) next.set("rights", "safe");
         else next.delete("rights");
+        if (nextAccess === "all") next.delete("access");
+        else next.set("access", nextAccess);
         if (nextQuery.trim()) next.set("q", nextQuery);
         else next.delete("q");
         return next;
@@ -84,6 +99,7 @@ export function OpenDataLabPage() {
   const filteredProviders = OPEN_DATA_PROVIDERS.filter((provider) => {
     const isKeyless = KEYLESS.has(provider);
     const rightsTier = resolveOpenDataRightsTier(provider);
+    if (!matchesOpenDataAccessFilter(isKeyless, access)) return false;
     if (!matchesOpenDataPurpose(provider, purpose, isKeyless)) return false;
     if (commercialSafeOnly && !rightsTier.commercialFastTrack) return false;
     if (!normalizedQuery) return true;
@@ -105,6 +121,37 @@ export function OpenDataLabPage() {
 
   const keylessCount = OPEN_DATA_PROVIDERS.filter((provider) => KEYLESS.has(provider)).length;
   const keyedCount = OPEN_DATA_PROVIDERS.filter((provider) => !KEYLESS.has(provider)).length;
+
+  const exportCatalogCsv = () => {
+    const rows = filteredProviders.map((provider) => {
+      const rightsMeta = resolveOpenDataRightsTier(provider);
+      const identity = researchSourceIdentity(provider);
+      return {
+        providerId: provider,
+        providerLabel: RESOURCE_LABELS[provider],
+        workflow: tx(WORKFLOW[provider]),
+        keyless: KEYLESS.has(provider),
+        rightsTier: rightsMeta.tier,
+        commercialFastTrack: rightsMeta.commercialFastTrack,
+        rightsBadge: tx(rightsMeta.badgeKo),
+        tagline: identity.tagline,
+        searchPath: `/research/open-data/${provider}`,
+      };
+    });
+    downloadText(
+      "toonstudio-open-data-providers.csv",
+      buildOpenDataProvidersCsv(rows),
+      "text/csv;charset=utf-8",
+    );
+  };
+
+  const copyFilterLink = async () => {
+    const suffix = searchParams.toString();
+    const url = `${window.location.origin}/research/open-data${suffix ? `?${suffix}` : ""}`;
+    const ok = await copyText(url);
+    setCopiedLink(ok);
+  };
+
   const heroIdentity = researchSourceIdentity("nasa");
   const heroArt = researchSourceArtSrc(heroIdentity);
   const stats = [
@@ -193,8 +240,54 @@ export function OpenDataLabPage() {
       onSelectPurpose={(nextPurpose) => updateFilterParams(nextPurpose, query, commercialSafeOnly)}
       onToggleCommercialSafe={() => updateFilterParams(purpose, query, !commercialSafeOnly)}
       onChangeQuery={(nextQuery) => updateFilterParams(purpose, nextQuery, commercialSafeOnly)}
-      onReset={() => updateFilterParams("all", "", false)}
+      onReset={() => updateFilterParams("all", "", false, "all")}
     />
+    <section
+      aria-label={tx("연동 방식 필터 및 카탈로그 내보내기")}
+      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel p-4"
+    >
+      <div role="group" aria-label={tx("API 연동 방식 필터")} className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          aria-pressed={access === "all"}
+          onClick={() => updateFilterParams(purpose, query, commercialSafeOnly, "all")}
+          className={`${RESOURCE_BUTTON} ${access === "all" ? "border-accent bg-accent-soft font-bold" : ""}`}
+        >
+          {tx("전체 연동 방식")}
+        </button>
+        <button
+          type="button"
+          aria-pressed={access === "keyless"}
+          onClick={() => updateFilterParams(purpose, query, commercialSafeOnly, "keyless")}
+          className={`${RESOURCE_BUTTON} ${access === "keyless" ? "border-accent bg-accent-soft font-bold" : ""}`}
+        >
+          {`${tx("무키 즉시 연동")} (${keylessCount})`}
+        </button>
+        <button
+          type="button"
+          aria-pressed={access === "keyed"}
+          onClick={() => updateFilterParams(purpose, query, commercialSafeOnly, "keyed")}
+          className={`${RESOURCE_BUTTON} ${access === "keyed" ? "border-accent bg-accent-soft font-bold" : ""}`}
+        >
+          {`${tx("서버 키 연동")} (${keyedCount})`}
+        </button>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" className={RESOURCE_BUTTON} onClick={() => void copyFilterLink()}>
+          <Link2 size={15} aria-hidden="true" />
+          {copiedLink ? tx("필터 링크 복사됨") : tx("필터 링크 복사")}
+        </button>
+        <button
+          type="button"
+          className={RESOURCE_BUTTON}
+          disabled={!filteredProviders.length}
+          onClick={exportCatalogCsv}
+        >
+          <Download size={15} aria-hidden="true" />
+          {tx("제공처 권리표 CSV 내보내기")}
+        </button>
+      </div>
+    </section>
     <section aria-labelledby="open-data-providers-title">
       <h2 id="open-data-providers-title" className="sr-only">{tx("공개 데이터 제공처")}</h2>
       {filteredProviders.length === 0 ? (
@@ -202,7 +295,7 @@ export function OpenDataLabPage() {
           <p className="font-bold text-fg">{tx("조건에 맞는 공개 데이터 제공처가 없어요.")}</p>
           <button
             type="button"
-            onClick={() => updateFilterParams("all", "", false)}
+            onClick={() => updateFilterParams("all", "", false, "all")}
             className={`${RESOURCE_BUTTON} mt-3 bg-accent-soft`}
           >
             {tx("전체 14개 제공처 다시 보기")}

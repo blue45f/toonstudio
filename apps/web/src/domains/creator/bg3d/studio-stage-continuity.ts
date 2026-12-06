@@ -1,6 +1,10 @@
 /** Local Stage composition helpers: eyeline geometry, suggested balloon positions and joint poses. */
 import type { ProjectedComicActorOverlay } from "./studio-stage-comic-cut-director";
 import {
+  STUDIO_STAGE_MESHY_PROP_PACK,
+  STUDIO_STAGE_TRIPO_SET_PACK,
+} from "./studio-stage-mcp-asset-packs";
+import {
   resolveStageHumanoidJointMap,
   stageEulerDegreesToQuaternion,
   type StageHumanoidBoneSlot,
@@ -206,4 +210,58 @@ export function buildStagePropGripJointOverrides(
     });
   }
   return Object.freeze(overrides);
+}
+
+export interface StudioStageRightsBomRecord {
+  readonly assetId: string;
+  readonly labelKo: string;
+  readonly providerId: "tripo-3d" | "meshy-3d";
+  readonly licenseTier: "paid-api-commercial";
+  readonly sha256Short: string;
+  readonly sourceTaskId: string | null;
+}
+
+export interface StudioStageRightsBomManifest {
+  readonly uniqueAssetCount: number;
+  readonly uncataloguedCount: number;
+  readonly records: readonly StudioStageRightsBomRecord[];
+  readonly summaryKo: string;
+  readonly summaryEn: string;
+}
+
+/** 입력에 포함된 카탈로그 에셋의 출처 정보만 요약한다. 장면의 권리나 내보내기 적합성은 판정하지 않는다. */
+export function buildStudioStageMcpRightsBomManifest(
+  spawnedIds: readonly string[],
+): StudioStageRightsBomManifest {
+  const catalog = [...STUDIO_STAGE_TRIPO_SET_PACK, ...STUDIO_STAGE_MESHY_PROP_PACK];
+  const byId = new Map(catalog.map((item) => [item.id, item]));
+  const uniqueIds = Array.from(new Set(spawnedIds));
+  const records: StudioStageRightsBomRecord[] = [];
+
+  for (const id of uniqueIds) {
+    const found = byId.get(id);
+    if (!found) continue;
+    records.push(
+      Object.freeze({
+        assetId: found.id,
+        labelKo: found.labelKo,
+        providerId: found.providerId,
+        licenseTier: found.rightsLicenseTier,
+        sha256Short: found.sha256.slice(0, 12),
+        sourceTaskId: found.meshyTaskId ?? null,
+      }),
+    );
+  }
+
+  const uniqueAssetCount = records.length;
+  const uncataloguedCount = uniqueIds.length - uniqueAssetCount;
+  const unmatchedKo = uncataloguedCount > 0 ? ` · 카탈로그에 없는 항목 ${uncataloguedCount}종` : "";
+  const unmatchedEn = uncataloguedCount > 0 ? ` · ${uncataloguedCount} not in catalog` : "";
+  return Object.freeze({
+    uniqueAssetCount,
+    uncataloguedCount,
+    records: Object.freeze(records),
+    summaryKo: `카탈로그 출처 기록 ${uniqueAssetCount}종${unmatchedKo} · 이번 패널 배치 기록만 표시`,
+    summaryEn: `${uniqueAssetCount} catalog source records${unmatchedEn} · this panel's placement history only`,
+  });
 }

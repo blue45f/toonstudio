@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
+import { ArtBand } from "./ArtBand";
 import { RESOURCE_BUTTON, RESOURCE_INPUT } from "./navigation";
 import {
   BOARD_LIMIT, BOARD_PREFIX, KIT_FORMATS, OPEN_PROVIDERS, OPEN_TOPICS,
@@ -8,13 +9,21 @@ import {
   parseOpenReferences, readOpenBoard, readOpenCache, saveOpenReference, writeOpenCache,
 } from "./open-creation";
 import type { KitFormat, OpenProvider, OpenReference } from "./open-creation";
+import {
+  buildOpenCreationBoardCsv,
+  parseKitFormatParam,
+  parseOpenProviderParam,
+  parseOpenTabParam,
+  type OpenCreationTab,
+} from "./open-creation-board-csv";
 import { readOpenJson } from "./open-creation-transport";
-import { ArtBand } from "./ArtBand";
 import { ResourceLayout } from "./ResourceLayout";
-import { StaggerReveal } from "@/shared/components/stagger-reveal";
 import { TranslatedQueryNotice } from "./TranslatedQueryNotice";
 import { useTranslatedResearchQuery } from "./use-translated-research-query";
 import { downloadText, useCreatorWorkspace } from "./workspace";
+
+import { StaggerReveal } from "@/shared/components/stagger-reveal";
+import { copyText } from "@/shared/lib/copy-text";
 import {
   formatI18nTemplate,
   translateCurrentStaticSourceText,
@@ -57,7 +66,7 @@ function ReferenceTile({ item, saved, disabled, toggle, order }: { item: OpenRef
       <p className="text-xs font-semibold text-accent">{formatI18nTemplate(tx("{v0} · {v1}"), { v0: OPEN_PROVIDERS.find((provider) => provider.id === item.provider)?.name ?? tx("기존 저장 보드"), v1: item.rights })}</p>
       <h3 className="break-words text-base font-bold">{item.title}</h3>
       <p className="text-xs leading-6 text-fg-2">{item.creator || tx("저작자 원문 확인")}{item.date ? ` · ${item.date}` : ""}</p>
-      <details className="break-words text-xs leading-6 text-fg-2"><summary className="cursor-pointer py-1">{tx("출처·권리·조회일")}</summary>
+      <details className="break-words text-xs leading-6 text-fg-2"><summary className="flex min-h-11 cursor-pointer items-center py-1 font-medium text-fg">{tx("출처·권리·조회일")}</summary>
         <p>{item.credit || tx("원문의 크레딧을 확인하세요.")}</p><p>{formatI18nTemplate(tx("조회: {v0}"), { v0: item.fetchedAt })}</p>
         <p>{item.rights === "CC0" ? tx("제공처의 공개 이용 표시를 보존해요. 제3자 권리와 최신 원문 조건은 별도 확인하세요.") : tx("참고 링크이며 이미지·본문의 복제 또는 각색 허락을 의미하지 않아요.")}</p>
       </details>
@@ -68,8 +77,9 @@ function ReferenceTile({ item, saved, disabled, toggle, order }: { item: OpenRef
 
 export function OpenCreationPage() {
   useBilingualI18nRevision();
-  const [provider, setProvider] = useState<OpenProvider>("artic");
-  const [query, setQuery] = useState("");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [provider, setProvider] = useState<OpenProvider>(() => parseOpenProviderParam(searchParams.get("provider")));
+  const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
   const [submittedQuery, setSubmittedQuery] = useState("");
   // 자체 사전(openSearchQuery)이 1차 변환을 맡고, 공용 계층은 제출된 검색어에
   // 모델 보강·변환어 직접 수정을 얹는다. wikipedia는 한국어 위키라 변환 제외.
@@ -83,9 +93,9 @@ export function OpenCreationPage() {
   const [board, setBoard] = useState<OpenReference[]>([]);
   const [boardReady, setBoardReady] = useState(false);
   const [storageError, setStorageError] = useState("");
-  const [tab, setTab] = useState<"results" | "board" | "existing">("results");
+  const [tab, setTab] = useState<OpenCreationTab>(() => parseOpenTabParam(searchParams.get("tab")));
   const [selected, setSelected] = useState<string[]>([]);
-  const [format, setFormat] = useState<KitFormat>("comic");
+  const [format, setFormat] = useState<KitFormat>(() => parseKitFormatParam(searchParams.get("format")));
   const [subject, setSubject] = useState("");
   const [notes, setNotes] = useState("");
   const [output, setOutput] = useState("");
@@ -94,6 +104,22 @@ export function OpenCreationPage() {
   const requestNumber = useRef(0);
   const cooldowns = useRef<Partial<Record<OpenProvider, number>>>({});
   const { workspace, ready: existingReady, error: existingError } = useCreatorWorkspace();
+
+  const syncUrlParams = (patch: { provider?: OpenProvider; tab?: OpenCreationTab; format?: KitFormat; q?: string }) => {
+    const nextProvider = patch.provider ?? provider;
+    const nextTab = patch.tab ?? tab;
+    const nextFormat = patch.format ?? format;
+    const nextQuery = patch.q ?? query;
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (nextProvider === "artic") next.delete("provider"); else next.set("provider", nextProvider);
+      if (nextTab === "results") next.delete("tab"); else next.set("tab", nextTab);
+      if (nextFormat === "comic") next.delete("format"); else next.set("format", nextFormat);
+      if (nextQuery.trim()) next.set("q", nextQuery.trim()); else next.delete("q");
+      return next;
+    }, { replace: true });
+  };
+
   useEffect(() => {
     const sync = () => {
       try { setBoard(readOpenBoard(window.localStorage)); setStorageError(""); setBoardReady(true); }
@@ -113,6 +139,7 @@ export function OpenCreationPage() {
     try { url = openSearchUrl(provider, rawQuery, targetPage); effectiveQuery = openSearchQuery(provider, rawQuery); }
     catch (cause) { setSearchError(cause instanceof Error ? cause.message : tx("검색어를 확인하세요.")); return; }
     setSubmittedQuery(rawQuery);
+    syncUrlParams({ q: rawQuery, tab: "results" });
     const key = `${provider}:${effectiveQuery}:${targetPage}`;
     const id = ++requestNumber.current;
     controller.current?.abort();
@@ -156,6 +183,12 @@ export function OpenCreationPage() {
     try { downloadText(filename, value, mime); setCopyStatus(tx("파일 다운로드를 요청했어요. 브라우저 다운로드 목록을 확인하세요.")); }
     catch { setCopyStatus(tx("파일을 내보내지 못했어요. 초안 텍스트를 선택해 복사하세요. 저장 자료는 삭제하지 않았어요.")); }
   };
+  const copyWorkspaceLink = async () => {
+    const suffix = searchParams.toString();
+    const url = `${window.location.origin}/research/open-creation${suffix ? `?${suffix}` : ""}`;
+    const ok = await copyText(url);
+    setCopyStatus(ok ? tx("현재 구성 링크를 복사했어요.") : tx("링크 복사를 지원하지 않는 환경이에요."));
+  };
   const toggleBoard = (item: OpenReference) => {
     try {
       const remove = board.some((saved) => saved.id === item.id);
@@ -175,19 +208,19 @@ export function OpenCreationPage() {
       <div className="mt-3 flex flex-wrap gap-2"><Link className={RESOURCE_BUTTON} to="/research/packs">{tx("12개 장면 팩으로 연습하기")}</Link><Link className={RESOURCE_BUTTON} to="/insights/resources">{tx("API·출처 안내")}</Link><Link className={RESOURCE_BUTTON} to="/research/assets">{tx("기존 Met 자료 검색")}</Link><Link className={RESOURCE_BUTTON} to="/research/books">{tx("도서·판본 검색")}</Link><Link className={RESOURCE_BUTTON} to="/research/3d-assets">{tx("CC0 3D·HDRI 검색")}</Link><Link className={RESOURCE_BUTTON} to="/research/material-assets">{tx("PBR·3D 소재")}</Link><Link className={RESOURCE_BUTTON} to="/research/space-assets">{tx("우주·과학 자료")}</Link><Link className={RESOURCE_BUTTON} to="/research/vam">{tx("복식·디자인 고증")}</Link><Link className={RESOURCE_BUTTON} to="/research/fonts">{tx("폰트 매처")}</Link><Link className={RESOURCE_BUTTON} to="/opportunities">{tx("지원사업 찾기")}</Link></div>
     </section>
     <section aria-labelledby="open-pack-title" className="space-y-3"><h2 id="open-pack-title" className="text-xl font-bold">{tx("바로 시작하는 콘텐츠 기획")}</h2>
-      <StaggerReveal className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" itemClassName="h-full">{PACKS.map((pack) => <button key={pack.title} className="h-full w-full overflow-hidden rounded-2xl border border-line bg-panel p-4 text-left hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" onClick={() => { invalidateSearch(); setQuery(pack.query); setSubject(pack.title); setFormat(pack.format); setTab("results"); }}><ArtBand art={PACK_ART[pack.query] ?? "materials"} glyph={tx(pack.title).charAt(0)} className="-mx-4 -mt-4 mb-3 h-24 rounded-t-2xl" /><span className="block font-bold">{tx(pack.title)}</span><span className="mt-2 block text-sm leading-6 text-fg-2">{tx(pack.description)}</span></button>)}</StaggerReveal>
+      <StaggerReveal className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" itemClassName="h-full">{PACKS.map((pack) => <button key={pack.title} className="h-full w-full overflow-hidden rounded-2xl border border-line bg-panel p-4 text-left hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" onClick={() => { invalidateSearch(); setQuery(pack.query); setSubject(pack.title); setFormat(pack.format); setTab("results"); syncUrlParams({ q: pack.query, format: pack.format, tab: "results" }); }}><ArtBand art={PACK_ART[pack.query] ?? "materials"} glyph={tx(pack.title).charAt(0)} className="-mx-4 -mt-4 mb-3 h-24 rounded-t-2xl" /><span className="block font-bold">{tx(pack.title)}</span><span className="mt-2 block text-sm leading-6 text-fg-2">{tx(pack.description)}</span></button>)}</StaggerReveal>
     </section>
     <section aria-labelledby="open-creation-search-title">
     <h2 id="open-creation-search-title" className="sr-only">{tx("무료 자료 검색")}</h2>
     <form className="space-y-3 rounded-2xl border border-line bg-panel p-5" onSubmit={(event) => { event.preventDefault(); void search(); }}>
-      <div className="grid gap-3 sm:grid-cols-3"><label className="text-sm font-semibold">{tx("무료 제공처")}<select className={`${RESOURCE_INPUT} mt-2`} value={provider} onChange={(event) => { invalidateSearch(); setProvider(event.target.value as OpenProvider); }}>{OPEN_PROVIDERS.map((item) => <option key={item.id} value={item.id}>{tx(item.name)}</option>)}</select></label>
+      <div className="grid gap-3 sm:grid-cols-3"><label className="text-sm font-semibold">{tx("무료 제공처")}<select className={`${RESOURCE_INPUT} mt-2`} value={provider} onChange={(event) => { const nextProvider = event.target.value as OpenProvider; invalidateSearch(); setProvider(nextProvider); syncUrlParams({ provider: nextProvider }); }}>{OPEN_PROVIDERS.map((item) => <option key={item.id} value={item.id}>{tx(item.name)}</option>)}</select></label>
         <label className="text-sm font-semibold sm:col-span-2">{tx("찾을 소재")}<input className={`${RESOURCE_INPUT} mt-2`} type="search" onKeyDown={(event) => { if (event.key === "Enter" && event.nativeEvent.isComposing) event.preventDefault(); }} value={query} required minLength={1} maxLength={80} placeholder={tx("한복, 갑옷, 도자기, architecture…")} onChange={(event) => { invalidateSearch(); setQuery(event.target.value); }} /></label></div>
       <p className="text-xs leading-6 text-fg-2">{formatI18nTemplate(tx("{v0} · {v1}"), { v0: tx(OPEN_PROVIDERS.find((item) => item.id === provider)?.detail ?? ""), v1: tx("한글 추천어는 공개된 로컬 사전으로 치환하며, 지원하지 않는 단어는 그대로 검색해요.") })}</p>
-      <div className="flex flex-wrap gap-2">{OPEN_TOPICS.map((topic) => <button key={topic} className={RESOURCE_BUTTON} type="button" onClick={() => { invalidateSearch(); setQuery(topic); }}>{tx(topic)}</button>)}</div>
-      <div className="flex flex-wrap gap-2"><button className={`${RESOURCE_BUTTON} bg-accent-soft`} type="submit" disabled={pending}>{pending ? tx("자료 확인 중…") : tx("무료 자료 검색")}</button><a className={RESOURCE_BUTTON} href={OPEN_PROVIDERS.find((item) => item.id === provider)?.url} target="_blank" rel="noopener noreferrer">{tx("제공처 공식 안내 ↗")}</a></div>
+      <div className="flex flex-wrap gap-2">{OPEN_TOPICS.map((topic) => <button key={topic} className={RESOURCE_BUTTON} type="button" onClick={() => { invalidateSearch(); setQuery(topic); syncUrlParams({ q: topic }); }}>{tx(topic)}</button>)}</div>
+      <div className="flex flex-wrap gap-2"><button className={`${RESOURCE_BUTTON} bg-accent-soft`} type="submit" disabled={pending}>{pending ? tx("자료 확인 중…") : tx("무료 자료 검색")}</button><a className={RESOURCE_BUTTON} href={OPEN_PROVIDERS.find((item) => item.id === provider)?.url} target="_blank" rel="noopener noreferrer">{tx("제공처 공식 안내 ↗")}</a><button className={RESOURCE_BUTTON} type="button" onClick={() => void copyWorkspaceLink()}>{tx("구성 링크 복사")}</button></div>
     </form>
     </section>
-    <div className="flex flex-wrap gap-2" aria-label={tx("자료 보기")}><button className={RESOURCE_BUTTON} aria-pressed={tab === "results"} onClick={() => setTab("results")}>{tx("검색 결과")}</button><button className={RESOURCE_BUTTON} aria-pressed={tab === "board"} onClick={() => setTab("board")}>{formatI18nTemplate(tx("재료 보드 {v0}/{v1}"), { v0: board.length, v1: BOARD_LIMIT })}</button><button className={RESOURCE_BUTTON} aria-pressed={tab === "existing"} onClick={() => setTab("existing")}>{formatI18nTemplate(tx("기존 저장 자료 {v0}"), { v0: existing.length })}</button><button className={RESOURCE_BUTTON} disabled={!board.length} onClick={() => exportText("toonstudio-material-board.json", JSON.stringify({ version: 1, items: board }, null, 2), "application/json;charset=utf-8")}>{tx("보드 JSON 백업")}</button></div>
+    <div className="flex flex-wrap gap-2" aria-label={tx("자료 보기")}><button className={RESOURCE_BUTTON} aria-pressed={tab === "results"} onClick={() => { setTab("results"); syncUrlParams({ tab: "results" }); }}>{tx("검색 결과")}</button><button className={RESOURCE_BUTTON} aria-pressed={tab === "board"} onClick={() => { setTab("board"); syncUrlParams({ tab: "board" }); }}>{formatI18nTemplate(tx("재료 보드 {v0}/{v1}"), { v0: board.length, v1: BOARD_LIMIT })}</button><button className={RESOURCE_BUTTON} aria-pressed={tab === "existing"} onClick={() => { setTab("existing"); syncUrlParams({ tab: "existing" }); }}>{formatI18nTemplate(tx("기존 저장 자료 {v0}"), { v0: existing.length })}</button><button className={RESOURCE_BUTTON} disabled={!board.length} onClick={() => exportText("toonstudio-material-board.json", JSON.stringify({ version: 1, items: board }, null, 2), "application/json;charset=utf-8")}>{tx("보드 JSON 백업")}</button><button className={RESOURCE_BUTTON} disabled={!board.length} onClick={() => exportText("toonstudio-material-board-sources.csv", buildOpenCreationBoardCsv(board, selected), "text/csv;charset=utf-8")}>{tx("보드 출처 CSV 내보내기")}</button></div>
     <p role="status" className="text-sm leading-6 text-fg-2">{status}</p>
     {submittedQuery && provider !== "wikipedia" && (
       <TranslatedQueryNotice
@@ -217,11 +250,11 @@ export function OpenCreationPage() {
     <section aria-labelledby="creation-kit-title" className="space-y-4 rounded-2xl border border-line bg-panel p-5">
       <h2 id="creation-kit-title" className="text-xl font-bold">{tx("자료를 제작 브리프로")}</h2>
       <p className="text-sm leading-7 text-fg-2">{tx("유료 모델 대신 6종의 구성 규칙을 사용해요. 사실·각색·이미지·영상 자체를 자동 생성하지 않아요. 입력 중인 메모와 초안은 자동 저장되지 않으니 파일로 내보내세요.")}</p>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{KIT_FORMATS.map((item) => <button className={`${RESOURCE_BUTTON} flex-col items-start text-left ${format === item.id ? "bg-accent-soft" : ""}`} key={item.id} aria-pressed={format === item.id} onClick={() => { setFormat(item.id); setCopyStatus(""); }}><span>{tx(item.title)}</span><span className="text-xs font-normal text-fg-2">{tx(item.detail)}</span></button>)}</div>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{KIT_FORMATS.map((item) => <button className={`${RESOURCE_BUTTON} flex-col items-start text-left ${format === item.id ? "bg-accent-soft" : ""}`} key={item.id} aria-pressed={format === item.id} onClick={() => { setFormat(item.id); setCopyStatus(""); syncUrlParams({ format: item.id }); }}><span>{tx(item.title)}</span><span className="text-xs font-normal text-fg-2">{tx(item.detail)}</span></button>)}</div>
       <label className="block text-sm font-semibold">{tx("작품·콘텐츠 주제")}<input className={`${RESOURCE_INPUT} mt-2`} value={subject} maxLength={120} placeholder={tx("예: 잊힌 도자기를 고치는 소녀")} onChange={(event) => setSubject(event.target.value)} /></label>
       <label className="block text-sm font-semibold">{tx("작가 메모 (외부 전송 안 함)")}<textarea className={`${RESOURCE_INPUT} mt-2 min-h-24`} value={notes} maxLength={2000} placeholder={tx("장르, 주인공의 목표, 넣고 싶은 장면…")} onChange={(event) => setNotes(event.target.value)} /></label>
       <fieldset className="space-y-2"><legend className="font-semibold">{formatI18nTemplate(tx("브리프에 쓸 자료 {v0}/12"), { v0: selectedItems.length })}</legend><button className={RESOURCE_BUTTON} disabled={!board.length} onClick={() => setSelected(board.slice(0, 12).map((item) => item.id))}>{tx("앞 12개 선택")}</button><button className={RESOURCE_BUTTON} disabled={!selected.length} onClick={() => setSelected([])}>{tx("선택 해제")}</button>
-        <div className="grid gap-2 sm:grid-cols-2">{board.map((item) => <label key={item.id} className="flex min-w-0 items-start gap-2 rounded-lg bg-raised p-3 text-sm"><input type="checkbox" className="mt-1" checked={selected.includes(item.id)} disabled={!selected.includes(item.id) && selectedItems.length >= 12} onChange={(event) => setSelected((ids) => event.target.checked ? [...ids.filter((id) => id !== item.id), item.id].slice(0, 12) : ids.filter((id) => id !== item.id))} /><span className="break-words">{item.title}</span></label>)}</div>
+        <div className="grid gap-2 sm:grid-cols-2">{board.map((item) => <label key={item.id} className="flex min-h-11 min-w-0 items-start gap-2 rounded-lg bg-raised p-3 text-sm"><input type="checkbox" className="mt-1" checked={selected.includes(item.id)} disabled={!selected.includes(item.id) && selectedItems.length >= 12} onChange={(event) => setSelected((ids) => event.target.checked ? [...ids.filter((id) => id !== item.id), item.id].slice(0, 12) : ids.filter((id) => id !== item.id))} /><span className="break-words">{item.title}</span></label>)}</div>
       </fieldset>
       {output && <><label className="block text-sm font-semibold">{tx("제작 브리프 (직접 수정 가능)")}<textarea className={`${RESOURCE_INPUT} mt-2 min-h-96 font-mono text-sm`} value={output} maxLength={60000} onChange={(event) => { setOutput(event.target.value); setCopyStatus(""); }} /></label><p className="text-xs text-fg-2">{tx("Studio에는 자료가 자동 삽입되지 않아요. 내보낸 초안을 참고해 새 작업을 시작하세요.")}</p></>}
       <div className="sticky bottom-4 z-30 flex flex-wrap items-center gap-2 rounded-2xl border border-accent/40 bg-canvas/95 p-3 shadow-2xl backdrop-blur">

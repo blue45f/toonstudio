@@ -1,7 +1,14 @@
-import { ExternalLink, LibraryBig, Search } from "lucide-react";
+import { Download, ExternalLink, LibraryBig, Link2, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
+import {
+  BOOK_PROVIDER_FILTERS,
+  buildGlobalBooksBibliographyCsv,
+  filterBookResourcesByProvider,
+  parseBookProviderFilter,
+  type BookProviderFilter,
+} from "./global-books-bibliography-csv";
 import { RESOURCE_BUTTON, RESOURCE_INPUT } from "./navigation";
 import { ProviderStatus } from "./ProviderStatus";
 import { researchSourceIdentity } from "./research-source-identity";
@@ -13,6 +20,7 @@ import { downloadText, useCreatorWorkspace } from "./workspace";
 
 import type { CreatorResource, ResourceProvider, ResourceSearchResult } from "@/shared/lib/creator-resources";
 
+import { copyText } from "@/shared/lib/copy-text";
 import {
   attributionMarkdown,
   parseSearchResult,
@@ -141,6 +149,7 @@ export function GlobalBooksPage() {
   useBilingualI18nRevision();
   const [params, setParams] = useSearchParams();
   const query = params.get("q") ?? "";
+  const providerFilter = parseBookProviderFilter(params.get("provider"));
   // 글로벌 서지 인덱스는 영문 질의가 기본이라 한글 주제어는 공용 변환 계층으로
   // 영문 변환해 보낸다. ISBN 조회는 숫자 질의라 변환을 거치지 않는다.
   const translated = useTranslatedResearchQuery(query);
@@ -151,6 +160,7 @@ export function GlobalBooksPage() {
   const [loading, setLoading] = useState(false);
   const [requestError, setRequestError] = useState("");
   const [retry, setRetry] = useState(0);
+  const [copiedLink, setCopiedLink] = useState(false);
   const { workspace, update, error, ready, saving, writable } = useCreatorWorkspace();
 
   useEffect(() => { setDraft(query); }, [query]);
@@ -209,19 +219,27 @@ export function GlobalBooksPage() {
     () => states.flatMap((state) => state.result?.items ?? []),
     [states],
   );
+  const filteredItems = useMemo(
+    () => filterBookResourcesByProvider(items, providerFilter),
+    [items, providerFilter],
+  );
   // 같은 작품의 판본은 제목 정규화 키로 묶어 표지 타일을 나란히 비교하게 한다.
   const editionGroups = useMemo(() => {
     const groups = new Map<string, CreatorResource[]>();
-    for (const item of items) {
+    for (const item of filteredItems) {
       const key = item.title.toLowerCase().replace(/[\s\p{P}\p{S}]+/gu, "");
       const group = groups.get(key);
       if (group) group.push(item);
       else groups.set(key, [item]);
     }
     return [...groups.values()];
-  }, [items]);
+  }, [filteredItems]);
   const paginatedResults = states.filter((state) => state.provider === "openlibrary" || state.provider === "googlebooks").flatMap((state) => state.result ? [state.result] : []);
   const savedItems = workspace.saved.filter((item) => SEARCH_PROVIDERS.includes(item.provider));
+  const csvTargets = useMemo(
+    () => (filteredItems.length > 0 ? filteredItems : filterBookResourcesByProvider(savedItems, providerFilter)),
+    [filteredItems, savedItems, providerFilter],
+  );
   const hasPartialFailure = states.some((state) => state.error || state.result?.status === "partial" || state.result?.status === "unavailable" || state.result?.status === "not_configured");
 
   const toggle = (item: CreatorResource) => {
@@ -235,7 +253,36 @@ export function GlobalBooksPage() {
           : [...value.saved, item],
     }));
   };
-  const searchFor = (value: string) => setParams({ q: value.trim(), page: "1" });
+
+  const applyParams = (nextQuery: string, nextPage: number, nextProvider: BookProviderFilter = providerFilter) => {
+    const next: Record<string, string> = {};
+    if (nextQuery.trim()) {
+      next.q = nextQuery.trim();
+      next.page = String(nextPage);
+    }
+    if (nextProvider !== "all") {
+      next.provider = nextProvider;
+    }
+    setParams(next);
+  };
+
+  const searchFor = (value: string) => applyParams(value, 1, providerFilter);
+
+  const selectProviderFilter = (nextProvider: BookProviderFilter) => {
+    setParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (nextProvider === "all") next.delete("provider");
+      else next.set("provider", nextProvider);
+      return next;
+    }, { replace: true });
+  };
+
+  const handleCopySearchLink = async () => {
+    const suffix = params.toString();
+    const url = `${window.location.origin}/research/books${suffix ? `?${suffix}` : ""}`;
+    const ok = await copyText(url);
+    setCopiedLink(ok);
+  };
 
   return (
     <ResourceLayout
@@ -263,91 +310,128 @@ export function GlobalBooksPage() {
         </div>
       </section>
 
-      <section aria-labelledby="global-books-search-title">
-      <h2 id="global-books-search-title" className="sr-only">{tx("도서 검색")}</h2>
-      <form className="space-y-3 rounded-2xl border border-line bg-panel p-5" onSubmit={(event) => { event.preventDefault(); searchFor(draft); }}>
-        <label htmlFor="global-book-query" className="block text-sm font-semibold">{tx("작품명·작가·ISBN 검색")}</label>
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <div className="relative min-w-0 flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-3" aria-hidden="true" />
-            <input
-              id="global-book-query"
-              className={`${RESOURCE_INPUT} pl-10`}
-              type="search"
-              required
-              minLength={2}
-              maxLength={80}
-              value={draft}
-              placeholder={tx("예: graphic novel, manga art, ISBN")}
-              onChange={(event) => setDraft(event.target.value)}
-            />
+      <section aria-labelledby="global-books-search-title" className="space-y-4">
+        <h2 id="global-books-search-title" className="sr-only">{tx("도서 검색")}</h2>
+        <form className="space-y-3 rounded-2xl border border-line bg-panel p-5" onSubmit={(event) => { event.preventDefault(); searchFor(draft); }}>
+          <label htmlFor="global-book-query" className="block text-sm font-semibold">{tx("작품명·작가·ISBN 검색")}</label>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <div className="relative min-w-0 flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-3" aria-hidden="true" />
+              <input
+                id="global-book-query"
+                className={`${RESOURCE_INPUT} pl-10`}
+                type="search"
+                required
+                minLength={2}
+                maxLength={80}
+                value={draft}
+                placeholder={tx("예: graphic novel, manga art, ISBN")}
+                onChange={(event) => setDraft(event.target.value)}
+              />
+            </div>
+            <button className={`${RESOURCE_BUTTON} shrink-0 bg-accent-soft`} type="submit">{tx("통합 검색")}</button>
           </div>
-          <button className={`${RESOURCE_BUTTON} shrink-0 bg-accent-soft`} type="submit">{tx("통합 검색")}</button>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {EXAMPLES.map((value) => <button key={value} type="button" className={RESOURCE_BUTTON} onClick={() => searchFor(value)}>{value}</button>)}
-        </div>
-      </form>
-      {query && <TranslatedQueryNotice state={translated} />}
+          <div className="flex flex-wrap gap-2">
+            {EXAMPLES.map((value) => <button key={value} type="button" className={RESOURCE_BUTTON} onClick={() => searchFor(value)}>{value}</button>)}
+          </div>
+        </form>
+        {query && <TranslatedQueryNotice state={translated} />}
 
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-panel px-4 py-2 text-sm font-semibold text-fg">
-          <LibraryBig size={16} aria-hidden="true" /> {formatI18nTemplate(tx("저장한 글로벌 판본 {v0}개"), { v0: savedItems.length })}
-        </span>
-        <button className={RESOURCE_BUTTON} disabled={!savedItems.length} onClick={() => downloadText("toonstudio-global-book-sources.md", attributionMarkdown(savedItems))}>{tx("출처 내보내기")}</button>
-        <Link className={RESOURCE_BUTTON} to="/research">{tx("전체 연구 보드")}</Link>
-        <Link className={RESOURCE_BUTTON} to="/search">{tx("기존 작품 검색")}</Link>
-      </div>
+        <div role="group" aria-label={tx("제공처 판본 필터")} className="flex flex-wrap items-center gap-2">
+          {BOOK_PROVIDER_FILTERS.map((entry) => {
+            const active = providerFilter === entry.id;
+            const label = entry.provider ? RESOURCE_LABELS[entry.provider] : tx("전체 제공처");
+            return (
+              <button
+                key={entry.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => selectProviderFilter(entry.id)}
+                className={`${RESOURCE_BUTTON} ${active ? "border-accent bg-accent-soft font-bold" : ""}`}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-panel px-4 py-2 text-sm font-semibold text-fg">
+            <LibraryBig size={16} aria-hidden="true" /> {formatI18nTemplate(tx("저장한 글로벌 판본 {v0}개"), { v0: savedItems.length })}
+          </span>
+          <button className={RESOURCE_BUTTON} disabled={!savedItems.length} onClick={() => downloadText("toonstudio-global-book-sources.md", attributionMarkdown(savedItems))}>{tx("출처 내보내기")}</button>
+          <button
+            type="button"
+            className={RESOURCE_BUTTON}
+            disabled={!csvTargets.length}
+            onClick={() => downloadText("toonstudio-global-books-bibliography.csv", buildGlobalBooksBibliographyCsv(csvTargets), "text/csv;charset=utf-8")}
+          >
+            <Download size={15} aria-hidden="true" /> {tx("서지 CSV 내보내기")}
+          </button>
+          <button type="button" className={RESOURCE_BUTTON} onClick={() => void handleCopySearchLink()}>
+            <Link2 size={15} aria-hidden="true" /> {copiedLink ? tx("검색 링크 복사됨") : tx("검색 링크 복사")}
+          </button>
+          <Link className={RESOURCE_BUTTON} to="/research">{tx("전체 연구 보드")}</Link>
+          <Link className={RESOURCE_BUTTON} to="/search">{tx("기존 작품 검색")}</Link>
+        </div>
       </section>
 
       <section aria-labelledby="global-books-results-title">
-      <h2 id="global-books-results-title" className="sr-only">{tx("검색 결과")}</h2>
-      <div aria-live="polite" aria-atomic="true" className="space-y-2 text-sm leading-6 text-fg-2">
-        {loading ? <MotionEmptyState kind="loading" title={tx("글로벌 도서 메타데이터를 확인하고 있어요")} description={tx("Open Library·Google Books·openBD 제공처에 검색을 요청하는 중이에요.")} /> : null}
-        {requestError ? <p role="alert">{requestError}</p> : null}
-        {!query ? <p>{tx("작품명·작가를 입력하면 Open Library와 Google Books를 검색하고, 정확한 ISBN을 입력하면 openBD 일본 판본도 함께 조회해요.")}</p> : null}
-        {!loading && query && !requestError && items.length === 0 ? <MotionEmptyState
-          kind="search"
-          title={tx("현재 검색 범위에서 표시할 판본을 찾지 못했어요")}
-          description={tx("다른 표기나 ISBN으로 다시 확인하세요.")}
-        /> : null}
-        {hasPartialFailure && items.length > 0 ? <p>{tx("일부 제공처는 응답하지 않았지만 확인된 결과는 계속 표시해요.")}</p> : null}
-        {states.map((state) => state.result?.message ? <p key={state.provider}>{RESOURCE_LABELS[state.provider]} · {state.result.message}</p> : null)}
-      </div>
-
-      {requestError || hasPartialFailure ? <button className={RESOURCE_BUTTON} type="button" onClick={() => setRetry((value) => value + 1)}>{tx("다시 시도")}</button> : null}
-
-      <div className="space-y-8" aria-busy={loading}>
-        {editionGroups.map((group) => (
-          <div key={group[0].id}>
-            {group.length > 1 ? (
-              <p className="mb-3 text-sm font-bold text-fg">
-                {group[0].title}
-                <span className="ml-2 font-semibold text-fg-3">{formatI18nTemplate(tx("판본 {v0}종"), { v0: group.length })}</span>
-              </p>
-            ) : null}
-            <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {group.map((item) => (
-                <BookResultCard
-                  key={item.id}
-                  item={item}
-                  saved={workspace.saved.some((saved) => saved.id === item.id)}
-                  disabled={!ready || !writable || saving}
-                  onToggle={() => toggle(item)}
-                />
-              ))}
+        <h2 id="global-books-results-title" className="sr-only">{tx("검색 결과")}</h2>
+        <div aria-live="polite" aria-atomic="true" className="space-y-2 text-sm leading-6 text-fg-2">
+          {loading ? <MotionEmptyState kind="loading" title={tx("글로벌 도서 메타데이터를 확인하고 있어요")} description={tx("Open Library·Google Books·openBD 제공처에 검색을 요청하는 중이에요.")} /> : null}
+          {requestError ? <p role="alert">{requestError}</p> : null}
+          {!query ? <p>{tx("작품명·작가를 입력하면 Open Library와 Google Books를 검색하고, 정확한 ISBN을 입력하면 openBD 일본 판본도 함께 조회해요.")}</p> : null}
+          {!loading && query && !requestError && items.length === 0 ? <MotionEmptyState
+            kind="search"
+            title={tx("현재 검색 범위에서 표시할 판본을 찾지 못했어요")}
+            description={tx("다른 표기나 ISBN으로 다시 확인하세요.")}
+          /> : null}
+          {!loading && items.length > 0 && filteredItems.length === 0 ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-panel p-4">
+              <span>{tx("선택한 제공처 필터에 해당하는 판본이 없어요.")}</span>
+              <button type="button" className={RESOURCE_BUTTON} onClick={() => selectProviderFilter("all")}>
+                {tx("전체 제공처 보기")}
+              </button>
             </div>
-          </div>
-        ))}
-      </div>
+          ) : null}
+          {hasPartialFailure && items.length > 0 ? <p>{tx("일부 제공처는 응답하지 않았지만 확인된 결과는 계속 표시해요.")}</p> : null}
+          {states.map((state) => state.result?.message ? <p key={state.provider}>{RESOURCE_LABELS[state.provider]} · {state.result.message}</p> : null)}
+        </div>
 
-      {paginatedResults.some((result) => result.status === "ready" || result.status === "partial") ? (
-        <nav className="flex items-center justify-center gap-4" aria-label={tx("글로벌 도서 검색 결과 페이지")}>
-          <button className={RESOURCE_BUTTON} type="button" disabled={page <= 1 || loading} onClick={() => setParams({ q: query, page: String(page - 1) })}>{tx("이전")}</button>
-          <span className="text-sm text-fg-2">{formatI18nTemplate(tx("{v0} 페이지"), { v0: page })}</span>
-          <button className={RESOURCE_BUTTON} type="button" disabled={page >= 20 || !paginatedResults.some((result) => result.hasMore) || loading} onClick={() => setParams({ q: query, page: String(page + 1) })}>{tx("다음")}</button>
-        </nav>
-      ) : null}
+        {requestError || hasPartialFailure ? <button className={RESOURCE_BUTTON} type="button" onClick={() => setRetry((value) => value + 1)}>{tx("다시 시도")}</button> : null}
+
+        <div className="space-y-8" aria-busy={loading}>
+          {editionGroups.map((group) => (
+            <div key={group[0].id}>
+              {group.length > 1 ? (
+                <p className="mb-3 text-sm font-bold text-fg">
+                  {group[0].title}
+                  <span className="ml-2 font-semibold text-fg-3">{formatI18nTemplate(tx("판본 {v0}종"), { v0: group.length })}</span>
+                </p>
+              ) : null}
+              <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {group.map((item) => (
+                  <BookResultCard
+                    key={item.id}
+                    item={item}
+                    saved={workspace.saved.some((saved) => saved.id === item.id)}
+                    disabled={!ready || !writable || saving}
+                    onToggle={() => toggle(item)}
+                  />
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {paginatedResults.some((result) => result.status === "ready" || result.status === "partial") ? (
+          <nav className="flex items-center justify-center gap-4" aria-label={tx("글로벌 도서 검색 결과 페이지")}>
+            <button className={RESOURCE_BUTTON} type="button" disabled={page <= 1 || loading} onClick={() => applyParams(query, page - 1)}>{tx("이전")}</button>
+            <span className="text-sm text-fg-2">{formatI18nTemplate(tx("{v0} 페이지"), { v0: page })}</span>
+            <button className={RESOURCE_BUTTON} type="button" disabled={page >= 20 || !paginatedResults.some((result) => result.hasMore) || loading} onClick={() => applyParams(query, page + 1)}>{tx("다음")}</button>
+          </nav>
+        ) : null}
       </section>
 
       <LocalSaveNotice error={error} writable={writable} saving={saving} />

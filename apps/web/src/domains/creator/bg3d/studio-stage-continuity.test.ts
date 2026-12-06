@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { suggestScrollBalloonOrder } from "./studio-stage-continuity";
+import {
+  buildStudioStageMcpRightsBomManifest,
+  suggestScrollBalloonOrder,
+} from "./studio-stage-continuity";
 
 describe("suggested balloon reading order", () => {
   it("separates coincident edge placements when space permits and retains exact tail anchors", () => {
@@ -20,5 +23,25 @@ describe("suggested balloon reading order", () => {
     const [x1, y1] = first!.balloonCenterUV;
     const [x2, y2] = second!.balloonCenterUV;
     expect(Math.hypot(x2 - x1, y2 - y1)).toBeGreaterThanOrEqual(0.2199);
+  });
+
+  it("builds deduplicated Rights BOM provenance records for verified MCP stage assets", () => {
+    const empty = buildStudioStageMcpRightsBomManifest([]);
+    expect(empty.uniqueAssetCount).toBe(0);
+    expect(empty.uncataloguedCount).toBe(0);
+
+    const manifest = buildStudioStageMcpRightsBomManifest([
+      "tripo-stage-convenience-store",
+      "meshy-prop-fantasy-longsword",
+      "tripo-stage-convenience-store",
+      "unknown-asset-id",
+    ]);
+    expect(manifest.uniqueAssetCount).toBe(2);
+    expect(manifest.uncataloguedCount).toBe(1);
+    expect(manifest.records).toHaveLength(2);
+    expect(manifest.records[0]?.sha256Short).toHaveLength(12);
+    expect(manifest.summaryKo).toContain("카탈로그에 없는 항목 1종");
+    expect(manifest.summaryEn).not.toMatch(/rights cleared/i);
+    expect(manifest.records[0]?.sourceTaskId).toBeNull();
   });
 });

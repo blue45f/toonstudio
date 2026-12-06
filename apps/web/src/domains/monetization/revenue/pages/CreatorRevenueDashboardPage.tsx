@@ -18,6 +18,7 @@ import { defineBilingualText } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { LoadingState } from "@/shared/components/LoadingState";
+import { copyText } from "@/shared/lib/copy-text";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { Container } from "@/shared/components/section";
@@ -103,6 +104,7 @@ export function CreatorRevenueDashboardPage() {
   const { data: session, ready, status } = useSession();
   const [payoutOpen, setPayoutOpen] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
+  const [linkCopyFailed, setLinkCopyFailed] = useState(false);
 
   const setPeriodKey = (next: PeriodKey) => {
     const params = new URLSearchParams(searchParams);
@@ -196,13 +198,10 @@ export function CreatorRevenueDashboardPage() {
   const amountSuffix = isKo ? "원" : " KRW";
 
   const handleCopyLink = async () => {
-    try {
-      await navigator.clipboard?.writeText(`${window.location.origin}${location.pathname}${location.search}`);
-      setLinkCopied(true);
-      window.setTimeout(() => setLinkCopied(false), 1800);
-    } catch {
-      setLinkCopied(false);
-    }
+    const copied = await copyText(`${window.location.origin}${location.pathname}${location.search}`);
+    setLinkCopied(copied);
+    setLinkCopyFailed(!copied);
+    if (copied) window.setTimeout(() => setLinkCopied(false), 1800);
   };
 
   const handleExportCsv = () => {
@@ -262,6 +261,11 @@ export function CreatorRevenueDashboardPage() {
             {linkCopied ? <Check className="h-3.5 w-3.5" aria-hidden /> : <Link2 className="h-3.5 w-3.5" aria-hidden />}
             {linkCopied ? pickLang("주소 복사됨", "Link copied") : pickLang("기간 주소 복사", "Copy period URL")}
           </button>
+          {linkCopyFailed ? (
+            <span role="alert" className="text-xs text-fg-2">
+              {pickLang("주소를 복사하지 못했어요. 브라우저 주소창에서 복사해 주세요.", "Could not copy the link. Copy it from your browser’s address bar.")}
+            </span>
+          ) : null}
           <button
             type="button"
             data-testid="revenue-export-csv"

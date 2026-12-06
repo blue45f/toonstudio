@@ -25,11 +25,21 @@ describe("StudioTransformField length unit", () => {
         onCommit={onCommit}
       />,
     );
-    fireEvent.contextMenu(screen.getByRole("spinbutton", { name: "너비 W" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "페이지 너비 %" }));
+    const unitButton = screen.getByRole("button", { name: "길이 단위" });
+    expect(unitButton.getAttribute("aria-expanded")).toBe("false");
+    expect(unitButton.getAttribute("data-inspector-control-id")).toBe("selection.width.unit");
+    expect(unitButton.getAttribute("data-inspector-priority")).toBe("contextual");
+    fireEvent.click(unitButton);
+    expect(unitButton.getAttribute("aria-expanded")).toBe("true");
+    const percentItem = screen.getByRole("menuitem", { name: "페이지 너비 %" });
+    expect(percentItem.getAttribute("data-inspector-priority")).toBe("contextual");
+    fireEvent.click(percentItem);
+    expect(unitButton.getAttribute("aria-expanded")).toBe("false");
     expect((screen.getByRole("spinbutton", { name: "너비 W" }) as HTMLInputElement).value).toBe("50");
     fireEvent.change(screen.getByRole("spinbutton", { name: "너비 W" }), { target: { value: "25" } });
     fireEvent.blur(screen.getByRole("spinbutton", { name: "너비 W" }));
     expect(onCommit).toHaveBeenCalledWith(200);
+    fireEvent.contextMenu(screen.getByRole("spinbutton", { name: "너비 W" }));
+    expect(unitButton.getAttribute("aria-expanded")).toBe("true");
   });
 });

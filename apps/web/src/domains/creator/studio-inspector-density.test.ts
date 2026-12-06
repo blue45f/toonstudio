@@ -63,6 +63,7 @@ const PANEL_SOURCE_FILES: Readonly<Record<StudioInspectorPanelId, readonly strin
     "StudioInspectorImageToolsSection.tsx",
     "StudioInspectorShapeSection.tsx",
     "StudioInspectorTypographySection.tsx",
+    "lettering/StudioAdvancedTypographyControls.tsx",
     "StudioInspectorOrderAlignSection.tsx",
     "StudioFigmaDesignPanel.tsx",
   ],
@@ -273,7 +274,7 @@ describe("inspector density — 컴포넌트가 실제로 접기를 렌더한다
  */
 describe("inspector density — 고급 조판은 마운트한 패널 수와 일치한다", () => {
   const TYPOGRAPHY_SOURCE = readFileSync(
-    path.join(__dirname, "StudioInspectorTypographySection.tsx"),
+    path.join(__dirname, "lettering/StudioAdvancedTypographyControls.tsx"),
     "utf-8",
   );
 
@@ -297,6 +298,9 @@ describe("inspector density — 고급 조판은 마운트한 패널 수와 일�
     );
     expect(group).toBeDefined();
 
+    const host = readFileSync(path.join(__dirname, "StudioInspectorTypographySection.tsx"), "utf-8");
+    expect(host).toContain('from "./lettering/StudioAdvancedTypographyControls"');
+    expect(host).toContain("<StudioAdvancedTypographyControls text={text} patchEl={patchEl} />");
     const panels = mountedPanels(sectionBody(TYPOGRAPHY_SOURCE, "element.typography-advanced"));
     expect(new Set(panels).size, panels.join(", ")).toBe(panels.length);
     expect(panels.length, `마운트된 패널: ${panels.join(", ")}`).toBe(group!.leaves);

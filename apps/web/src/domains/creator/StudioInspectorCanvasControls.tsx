@@ -91,19 +91,14 @@ export interface StudioInspectorCanvasControlsProps {
   readonly onWebtoonThemeChange: (theme: "classic" | "soft" | "vivid") => void;
 }
 
-function localizeText(
-  t: (key: string, fallback?: string) => string,
-  fallback: string,
-  key: string,
-): string {
+type Translate = (key: string, fallback?: string) => string;
+
+function localizeText(t: Translate, fallback: string, key: string): string {
   const translated = t(key, fallback);
   return translated === key ? fallback : translated;
 }
 
-function templateGutterUnavailableCopy(
-  t: (key: string, fallback?: string) => string,
-  reason: StudioTemplateGutterUnavailableReason,
-): string {
+function templateGutterUnavailableCopy(t: Translate, reason: StudioTemplateGutterUnavailableReason): string {
   const korean = {
     "no-template": "패널 템플릿을 적용하면 전체 패널의 여백을 한 번에 조절할 수 있어요.",
     "no-panels": "빈 캔버스에는 여백을 조절할 패널이 없어요.",

@@ -1,6 +1,6 @@
 "use no memo";
-import { Layers, RotateCcw, Compass, Upload } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Compass, Info, Layers, RotateCcw, Upload } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -8,6 +8,7 @@ import {
   STUDIO_STAGE_QUICK_PROP_CATALOG,
   type StudioStageActorCatalogEntry,
 } from "./studio-stage-actor-catalog";
+import { buildStudioStageMcpRightsBomManifest } from "./studio-stage-continuity";
 import {
   evaluateStudioStageMcpPackBudget,
   resolveGenreStarterBundleSpawnPlan,
@@ -27,7 +28,7 @@ export interface StudioUnifiedStageBuildSectionProps {
   readonly h: StudioUnifiedStageHostLike;
   readonly busy: boolean;
   readonly onNotice: (message: string) => void;
-  readonly onSpawnProp: (prop: StudioStageActorCatalogEntry) => void;
+  readonly onSpawnProp: (prop: StudioStageActorCatalogEntry) => Promise<boolean>;
   readonly onOpenFilePicker: () => void;
 }
 
@@ -42,41 +43,43 @@ export function StudioUnifiedStageBuildSection({
   const bt = useBilingual("StudioUnifiedStageInspector");
   const [spawnedMcpIds, setSpawnedMcpIds] = useState<readonly string[]>([]);
   const mcpBudget = useMemo(() => evaluateStudioStageMcpPackBudget(spawnedMcpIds), [spawnedMcpIds]);
+  const rightsBom = useMemo(() => buildStudioStageMcpRightsBomManifest(spawnedMcpIds), [spawnedMcpIds]);
 
-  const handleSpawnMcpAsset = (item: StudioStageVerifiedMcpAssetEntry) => {
-    onSpawnProp(item);
-    setSpawnedMcpIds((prev) => [...prev, item.id]);
-    const socketHintKo = item.socketBinding ? ` (${item.socketBinding.labelKo})` : "";
-    const socketHintEn = item.socketBinding ? ` (${item.socketBinding.labelEn})` : "";
-    onNotice(
-      bt(
-        `“${item.labelKo}”${socketHintKo} 에셋을 스테이지 바닥(Y=0)에 배치했어요.`,
-        `Placed "${item.labelEn}"${socketHintEn} onto the stage floor (Y=0).`,
-      ),
-    );
+  const placementPending = useRef(false);
+  const handleSpawnMcpAsset = async (item: StudioStageVerifiedMcpAssetEntry) => {
+    if (busy || placementPending.current) return;
+    placementPending.current = true;
+    try {
+      if (await onSpawnProp(item)) setSpawnedMcpIds((prev) => [...prev, item.id]);
+    } finally {
+      placementPending.current = false;
+    }
   };
 
-  const handleSpawnGenreBundle = (bundle: StudioStageGenreStarterBundle) => {
+  const handleSpawnGenreBundle = async (bundle: StudioStageGenreStarterBundle) => {
+    if (busy || placementPending.current) return;
     const plan = resolveGenreStarterBundleSpawnPlan(bundle.id, spawnedMcpIds);
     if (plan.length === 0) {
-      onNotice(
-        bt(
-          `“${bundle.labelKo}” 번들 에셋이 이미 모두 스테이지에 배치되어 있어요.`,
-          `All assets in "${bundle.labelEn}" are already placed on the stage.`,
-        ),
-      );
+      onNotice(bt("이 패널의 배치 기록에 이미 모두 있어요.", "All items are already in this panel's placement history."));
       return;
     }
-    for (const entry of plan) {
-      onSpawnProp(entry);
+    placementPending.current = true;
+    let placed = 0;
+    try {
+      for (const entry of plan) {
+        if (await onSpawnProp(entry)) {
+          placed += 1;
+          setSpawnedMcpIds((prev) => [...prev, entry.id]);
+        }
+      }
+      const remaining = plan.length - placed;
+      onNotice(bt(
+        `번들 ${placed}종 배치 · ${remaining}종 배치하지 못함`,
+        `Placed ${placed} bundle items; ${remaining} could not be placed.`,
+      ));
+    } finally {
+      placementPending.current = false;
     }
-    setSpawnedMcpIds((prev) => [...prev, ...plan.map((entry) => entry.id)]);
-    onNotice(
-      bt(
-        `“${bundle.labelKo}” 번들 ${plan.length}종을 바닥(Y=0)에 일괄 배치했어요.`,
-        `Placed ${plan.length} verified assets from "${bundle.labelEn}" onto Y=0.`,
-      ),
-    );
   };
 
   return (
@@ -145,7 +148,7 @@ export function StudioUnifiedStageBuildSection({
             <Compass size={13} className="text-accent" aria-hidden />
             {bt("Tripo × Meshy 검증 3D 에셋 팩", "Tripo × Meshy Verified 3D Packs")}
           </h3>
-          <span className="text-xs font-medium text-accent">{bt("GLBForge 100점", "100/100 Verified")}</span>
+          <span className="text-xs font-medium text-accent">{bt("카탈로그", "Catalog")}</span>
         </div>
         <div className="mb-2 flex items-center gap-1.5">
           <p
@@ -164,10 +167,20 @@ export function StudioUnifiedStageBuildSection({
               className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:border-accent/55 hover:text-fg"
             >
               <RotateCcw size={11} aria-hidden />
-              {bt("집계 초기화", "Reset")}
+              {bt("배치 기록 초기화", "Reset placement history")}
             </button>
           ) : null}
         </div>
+
+        {rightsBom.uniqueAssetCount > 0 ? (
+          <p
+            data-testid="unified-stage-rights-bom-summary"
+            className="mb-2 flex items-center gap-1.5 rounded-lg border border-accent/30 bg-accent-soft/45 px-2.5 py-1.5 text-xs font-semibold tabular-nums text-fg [word-break:keep-all]"
+          >
+            <Info size={12} className="shrink-0 text-accent" aria-hidden />
+            <span>{bt(rightsBom.summaryKo, rightsBom.summaryEn)}</span>
+          </p>
+        ) : null}
 
         <div className="mb-2.5 rounded-lg border border-line/80 bg-panel/60 p-2" data-testid="unified-stage-genre-bundle-grid">
           <div className="mb-1.5 flex items-center justify-between gap-1.5">

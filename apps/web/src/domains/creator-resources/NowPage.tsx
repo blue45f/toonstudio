@@ -1,4 +1,4 @@
-import { CalendarDays, Clock3, PanelsTopLeft, ShieldCheck, Shuffle } from "lucide-react";
+import { CalendarDays, Clock3, Download, PanelsTopLeft, ShieldCheck, Shuffle } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -19,6 +19,12 @@ import {
   type NowState,
 } from "./now";
 import {
+  buildNowMissionProgressCsv,
+  parseArchiveFilterParam,
+  parseSessionPresetParam,
+} from "./now-mission-progress-csv";
+import {
+  ACTION_BUTTON,
   ARCHIVE_DAYS,
   makeShareUrl,
   SESSION_PRESETS,
@@ -35,6 +41,7 @@ import { NowPlanning } from "./now-page/NowPlanning";
 import { NowSceneHero } from "./now-page/NowSceneHero";
 import { NowVariationLab } from "./now-page/NowVariationLab";
 import { LocalSaveNotice, ResourceLayout } from "./ResourceLayout";
+import { downloadText } from "./workspace";
 
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { SiteSectionTabs, SiteTabPanel, type SiteSectionTab } from "@/domains/legal/public/site-section-tabs";
@@ -119,8 +126,8 @@ export function NowPage() {
   const [storageError, setStorageError] = useState("");
   const [briefCopyStatus, copyBriefText] = useCopyFeedback();
   const [linkCopyStatus, copyLinkText] = useCopyFeedback();
-  const [archiveFilter, setArchiveFilter] = useState<ArchiveFilterId>("all");
-  const [sessionPresetId, setSessionPresetId] = useState<SessionPresetId>("focus");
+  const archiveFilter = parseArchiveFilterParam(searchParams.get("archiveFilter"));
+  const sessionPresetId = parseSessionPresetParam(searchParams.get("preset"));
   const { value: activeTab, select: selectTab, isMounted } = useSiteTabs({ ids: NOW_TABS, fallback: "mission", param: "view" });
   const { openAnchor } = useSiteTabAnchors(NOW_HASH_TABS, activeTab, selectTab);
 
@@ -177,6 +184,24 @@ export function NowPage() {
     });
   }
 
+  function selectSessionPreset(nextPreset: SessionPresetId) {
+    setSearchParams((current) => {
+      const nextParams = new URLSearchParams(current);
+      if (nextPreset === "focus") nextParams.delete("preset");
+      else nextParams.set("preset", nextPreset);
+      return nextParams;
+    }, { replace: true });
+  }
+
+  function selectArchiveFilter(nextFilter: ArchiveFilterId) {
+    setSearchParams((current) => {
+      const nextParams = new URLSearchParams(current);
+      if (nextFilter === "all") nextParams.delete("archiveFilter");
+      else nextParams.set("archiveFilter", nextFilter);
+      return nextParams;
+    }, { replace: true });
+  }
+
   function setMode(modeId: NowModeId) {
     setState((current) => ({ ...current, mode: modeId }));
   }
@@ -215,6 +240,20 @@ export function NowPage() {
 
   const copyBrief = () => void copyBriefText(makeBriefText(selected.day, theme, mode));
   const copyShareLink = () => void copyLinkText(makeShareUrl(selected.day.iso, today.iso));
+  const exportProgressCsv = () => {
+    const csv = buildNowMissionProgressCsv({
+      selectedDay: selected.day,
+      theme,
+      mode,
+      sessionPreset,
+      storyBeats,
+      selectedProgress,
+      archive,
+      state,
+      streak,
+    });
+    downloadText(`toonstudio-now-mission-${selected.day.iso}.csv`, csv, "text/csv;charset=utf-8");
+  };
 
   const tabs: readonly SiteSectionTab<NowTab>[] = [
     { id: "mission", icon: PanelsTopLeft, label: bt("오늘 미션", "Today's mission"), badge: `${progressPercent}%` },
@@ -274,7 +313,7 @@ export function NowPage() {
             sessionPreset={sessionPreset}
             mode={mode}
             modeId={state.mode}
-            onSessionPresetChange={setSessionPresetId}
+            onSessionPresetChange={selectSessionPreset}
             onModeChange={setMode}
           />
           <Storyboard mode={mode} storyBeats={storyBeats} onCopyBrief={copyBrief} />
@@ -291,11 +330,21 @@ export function NowPage() {
             selectedOffset={selectedOffset}
             state={state}
             archiveFilter={archiveFilter}
-            onArchiveFilterChange={setArchiveFilter}
+            onArchiveFilterChange={selectArchiveFilter}
             onSelectOffset={selectArchiveOffset}
           />
         </SiteTabPanel>
       </section>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-panel px-5 py-4">
+        <p className="text-sm text-fg-2">
+          {bt("선택한 날짜의 5컷 비트와 14일 완주·저장 기록을 표 파일로 보관할 수 있어요.", "Save the selected day's five beats and 14-day progress log as a spreadsheet.")}
+        </p>
+        <button type="button" className={ACTION_BUTTON} onClick={exportProgressCsv}>
+          <Download size={15} aria-hidden="true" />
+          {bt("미션·진행 CSV 내보내기", "Export mission & progress CSV")}
+        </button>
+      </div>
 
       <SiteDisclosure
         icon={ShieldCheck}

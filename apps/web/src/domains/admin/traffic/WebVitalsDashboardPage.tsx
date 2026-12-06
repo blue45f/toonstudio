@@ -1,11 +1,12 @@
 import { adminRestStatusText } from "../admin-i18n-loader";
-import { AlertTriangle, Gauge, RefreshCw, Search } from "lucide-react";
+import { AlertTriangle, Download, Gauge, Link2, RefreshCw, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { useT } from "@/shared/lib/i18n";
+import { useApiResource } from "@/platform/use-api-resource";
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useApiResource } from "@/platform/use-api-resource";
+import { copyText } from "@/shared/lib/copy-text";
+import { useT } from "@/shared/lib/i18n";
 
 import {
   formatWebVitalValue,
@@ -15,12 +16,19 @@ import {
   type WebVitalsPathSummary,
   type WebVitalsReport,
 } from "../admin-console-model";
+import {
+  buildWebVitalsReportCsv,
+  downloadWebVitalsCsv,
+  readWebVitalsUrlState,
+  syncWebVitalsUrlState,
+  type WebVitalsRangeDays,
+  type WebVitalsTriageStatus,
+} from "./web-vitals-dashboard-csv";
 
-const RANGE_OPTIONS = [7, 30, 90] as const;
-type TriageStatusFilter = "all" | "fail" | "pass" | "insufficient";
+const RANGE_OPTIONS: readonly WebVitalsRangeDays[] = [7, 30, 90];
 
 const TRIAGE_STATUS_OPTIONS: readonly {
-  readonly id: TriageStatusFilter;
+  readonly id: WebVitalsTriageStatus;
   readonly label: string;
 }[] = [
   { id: "all", label: "전체" },
@@ -117,13 +125,34 @@ function PathCard({ summary }: { summary: WebVitalsPathSummary }) {
 
 export function WebVitalsDashboardPage() {
   const t = useT();
-  const [days, setDays] = useState<number>(30);
-  const [statusFilter, setStatusFilter] = useState<TriageStatusFilter>("all");
-  const [pathQuery, setPathQuery] = useState<string>("");
+  const initialUrlState = useMemo(
+    () => readWebVitalsUrlState(typeof window !== "undefined" ? window.location.search : ""),
+    [],
+  );
+  const [days, setDays] = useState<WebVitalsRangeDays>(initialUrlState.days);
+  const [statusFilter, setStatusFilter] = useState<WebVitalsTriageStatus>(initialUrlState.status);
+  const [pathQuery, setPathQuery] = useState<string>(initialUrlState.query);
+  const [copiedLink, setCopiedLink] = useState(false);
+
   const { data, loading, error, reload } = useApiResource<WebVitalsReport>(
     `/api/admin/traffic/web-vitals?days=${days}`,
     t("adminWebVitals.error", "성능 실측을 불러오지 못했어요."),
   );
+
+  const applyTriageState = (patch: {
+    days?: WebVitalsRangeDays;
+    status?: WebVitalsTriageStatus;
+    query?: string;
+  }) => {
+    const nextDays = patch.days ?? days;
+    const nextStatus = patch.status ?? statusFilter;
+    const nextQuery = patch.query ?? pathQuery;
+    setCopiedLink(false);
+    setDays(nextDays);
+    setStatusFilter(nextStatus);
+    setPathQuery(nextQuery);
+    syncWebVitalsUrlState({ days: nextDays, status: nextStatus, query: nextQuery });
+  };
 
   const statusCounts = useMemo(() => {
     const paths = data?.paths ?? [];
@@ -150,6 +179,20 @@ export function WebVitalsDashboardPage() {
     });
   }, [data?.paths, pathQuery, statusFilter]);
 
+  const handleCopyTriageLink = async () => {
+    const url = `${window.location.origin}${window.location.pathname}${window.location.search}`;
+    const ok = await copyText(url);
+    setCopiedLink(ok);
+  };
+
+  const handleExportCsv = () => {
+    if (!data) return;
+    downloadWebVitalsCsv(
+      `toonstudio-web-vitals-${data.windowDays}d.csv`,
+      buildWebVitalsReportCsv(filteredPaths, data.alerts, data.windowDays),
+    );
+  };
+
   return (
     <Container className="max-w-none px-0 sm:px-0 lg:px-0">
       <header className="flex flex-wrap items-center justify-between gap-3">
@@ -162,7 +205,7 @@ export function WebVitalsDashboardPage() {
             <button
               key={option}
               type="button"
-              onClick={() => setDays(option)}
+              onClick={() => applyTriageState({ days: option })}
               aria-pressed={days === option}
               className={`${buttonClass({
                 variant: days === option ? "solid" : "outline",
@@ -172,6 +215,23 @@ export function WebVitalsDashboardPage() {
               {option}일
             </button>
           ))}
+          <button
+            type="button"
+            onClick={() => void handleCopyTriageLink()}
+            className={`${buttonClass({ variant: "outline", size: "sm" })} min-h-11`}
+          >
+            <Link2 className="mr-1 h-4 w-4" aria-hidden />
+            {copiedLink ? "링크 복사됨" : "필터 링크 복사"}
+          </button>
+          <button
+            type="button"
+            disabled={!data || (filteredPaths.length === 0 && data.alerts.length === 0)}
+            onClick={handleExportCsv}
+            className={`${buttonClass({ variant: "outline", size: "sm" })} min-h-11`}
+          >
+            <Download className="mr-1 h-4 w-4" aria-hidden />
+            실측 CSV
+          </button>
           <button
             type="button"
             onClick={() => reload()}
@@ -226,7 +286,7 @@ export function WebVitalsDashboardPage() {
                       type="button"
                       data-testid={`web-vitals-filter-${option.id}`}
                       aria-pressed={statusFilter === option.id}
-                      onClick={() => setStatusFilter(option.id)}
+                      onClick={() => applyTriageState({ status: option.id })}
                       className={`${buttonClass({
                         variant: statusFilter === option.id ? "solid" : "outline",
                         size: "sm",
@@ -243,7 +303,7 @@ export function WebVitalsDashboardPage() {
                     data-testid="web-vitals-path-search"
                     aria-label="성능 실측 경로 검색"
                     value={pathQuery}
-                    onChange={(event) => setPathQuery(event.currentTarget.value)}
+                    onChange={(event) => applyTriageState({ query: event.currentTarget.value })}
                     placeholder="경로 검색 (예: /studio, /discover)"
                     className="min-h-11 w-full rounded-xl border border-line bg-panel pl-9 pr-3 py-2 text-sm text-fg focus-visible:outline-2 focus-visible:outline-accent sm:w-64"
                   />
@@ -259,10 +319,7 @@ export function WebVitalsDashboardPage() {
                   </p>
                   <button
                     type="button"
-                    onClick={() => {
-                      setStatusFilter("all");
-                      setPathQuery("");
-                    }}
+                    onClick={() => applyTriageState({ status: "all", query: "" })}
                     className={`${buttonClass({ variant: "outline", size: "sm" })} mt-3 min-h-11`}
                   >
                     필터 초기화

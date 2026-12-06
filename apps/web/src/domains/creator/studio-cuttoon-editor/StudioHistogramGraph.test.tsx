@@ -95,12 +95,16 @@ describe("StudioHistogramGraph", () => {
     expect(logD).not.toBe(linearD);
   });
 
-  it("r/g/b 채널은 채널 상징색 틴트와 채널명 라벨을 쓴다", () => {
-    const histogram = computeHistogram(clippedImage, "r");
-    render(<StudioHistogramGraph histogram={histogram} channel="r" />);
+  it.each([
+    ["r", "빨강", "text-bad"],
+    ["g", "초록", "text-good"],
+    ["b", "파랑", "text-cool"],
+  ] as const)("%s 채널은 테마 색과 한국어 라벨을 쓴다", (channel, label, tint) => {
+    const histogram = computeHistogram(clippedImage, channel);
+    render(<StudioHistogramGraph histogram={histogram} channel={channel} />);
     const svg = screen.getByRole("img");
-    expect(svg.getAttribute("aria-label")).toContain("빨강 히스토그램");
-    expect(svg.getAttribute("class")).toContain("text-red-400");
+    expect(svg.getAttribute("aria-label")).toContain(`${label} 히스토그램`);
+    expect(svg.classList.contains(tint)).toBe(true);
   });
 });
 
