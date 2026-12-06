@@ -1,7 +1,10 @@
 import {
   AlertTriangle,
   ArrowRight,
+  Check,
   ChevronDown,
+  Download,
+  Link2,
   RefreshCw,
   Store,
 } from "lucide-react";
@@ -40,6 +43,14 @@ import {
 } from "../models/market-beginner-starter";
 import { isMarketPublicKeywordTag } from "../models/market-catalog-public";
 import { marketHomeJsonLd } from "../models/market-jsonld";
+import {
+  buildMarketHomeFeedCsv,
+  buildMarketHomeShareSearch,
+  downloadMarketHomeCsv,
+  parseMarketHomePresetParam,
+  parseMarketHomeRightsParam,
+  type MarketRightsFilterId,
+} from "./market-home-csv";
 
 import { SiteShowMoreButton } from "@/domains/legal/public/site-rail";
 import { useMobileShowMore } from "@/domains/legal/public/site-show-more";
@@ -48,6 +59,7 @@ import { introItemProps } from "@/shared/components/page-intro/page-intro-utils"
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
+import { normalizeLocaleCode, useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
@@ -64,8 +76,6 @@ import "./market-home-visual.css";
 
 const MOBILE_RECENT_LIMIT = 6;
 const POPULAR_TAG_LIMIT = 8;
-
-type MarketRightsFilterId = "all" | "free-cc0" | "commercial" | "no-ai" | "team-ready";
 
 function normalizeRightsFilter(id: MarketBeginnerQuickFilterId | undefined): MarketRightsFilterId {
   if (id === "free-cc0" || id === "commercial" || id === "no-ai" || id === "team-ready") {
@@ -89,9 +99,15 @@ const MARKET_RIGHTS_FILTERS: readonly {
 /** 기본 /market 진입에서는 통합 큐레이션 허브를 한눈에 펼치고, 명시적 ?section= 주소에서는 해당 구역에 집중한다. */
 export function MarketHomePage() {
   const t = useBilingual("MarketHomePage");
-  const { search } = useLocation();
+  const lang = useI18n((state) => state.lang);
+  const isKo = normalizeLocaleCode(lang) === "ko";
+  const location = useLocation();
+  const { search } = location;
   const section = marketHomeSectionFromSearch(search);
-  const explicitSectionParam = new URLSearchParams(search).get("section")?.trim().toLowerCase() ?? "";
+  const searchParamsSnapshot = new URLSearchParams(search);
+  const explicitSectionParam = searchParamsSnapshot.get("section")?.trim().toLowerCase() ?? "";
+  const urlPreset = parseMarketHomePresetParam(searchParamsSnapshot.get("preset"));
+  const urlRights = parseMarketHomeRightsParam(searchParamsSnapshot.get("rights"));
   const isUnifiedHub = section === "buy" && explicitSectionParam !== "buy";
   const showBand = (band: MarketHomeSection) => isUnifiedHub || section === band;
   const marketHomeDescription = t(
@@ -99,6 +115,7 @@ export function MarketHomePage() {
     "Find and preview webtoon templates, 2D/3D assets, brushes, palettes, and filters, then connect them straight to your ToonStudio project.",
   );
   const [searchDraft, setSearchDraft] = useState("");
+  const [copiedHomeLink, setCopiedHomeLink] = useState(false);
   const latest = useMarketResources({ limit: 12, sort: "newest" });
   const { isPaidMode } = useCommerceConfig();
   const hasLatestItems = latest.items.length > 0;
@@ -142,13 +159,13 @@ export function MarketHomePage() {
   const allPresetRef = useRef<HTMLButtonElement>(null);
   const initialStarterGoal = resolveMarketBeginnerGoal(loadSavedMarketBeginnerGoal());
   const [activePresetId, setActivePresetId] = useState<MarketEcosystemPresetId>(
-    () => initialStarterGoal?.presetId ?? "all",
+    () => urlPreset ?? initialStarterGoal?.presetId ?? "all",
   );
   const [quickFilterId, setQuickFilterId] = useState<MarketRightsFilterId>(
-    () => normalizeRightsFilter(initialStarterGoal?.quickFilterId),
+    () => urlRights ?? normalizeRightsFilter(initialStarterGoal?.quickFilterId),
   );
   const [beginnerGoalId, setBeginnerGoalId] = useState<MarketBeginnerGoalId | null>(
-    () => initialStarterGoal?.id ?? null,
+    () => (urlPreset || urlRights ? null : initialStarterGoal?.id ?? null),
   );
   const [quickPreviewRecord, setQuickPreviewRecord] =
     useState<CreatorMarketplaceResourceRecord | null>(null);
@@ -206,6 +223,30 @@ export function MarketHomePage() {
   }, [activePresetId, latest.items, quickFilterId]);
 
   const recentMore = useMobileShowMore(presetFilteredItems.length, MOBILE_RECENT_LIMIT);
+
+  async function handleCopyHomeShareLink() {
+    const nextSearch = buildMarketHomeShareSearch(search, activePresetId, quickFilterId);
+    try {
+      await navigator.clipboard?.writeText(
+        `${window.location.origin}${location.pathname}${nextSearch}${location.hash}`,
+      );
+      setCopiedHomeLink(true);
+      window.setTimeout(() => setCopiedHomeLink(false), 1800);
+    } catch {
+      setCopiedHomeLink(false);
+    }
+  }
+
+  function handleExportHomeCsv() {
+    if (presetFilteredItems.length === 0) return;
+    const csv = buildMarketHomeFeedCsv(
+      presetFilteredItems,
+      activePresetId,
+      quickFilterId,
+      isKo,
+    );
+    downloadMarketHomeCsv("market-recent-curated.csv", csv);
+  }
 
   const featuredPublishers = useMemo(() => {
     const map = new Map<
@@ -348,7 +389,7 @@ export function MarketHomePage() {
           </Container>
 
           <Container size="wide" className="pb-10 pt-4 sm:pb-12 sm:pt-8">
-            <div className="flex items-baseline justify-between gap-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-3">
               <div>
                 <h2 data-ink="line" className="text-base font-semibold text-fg [word-break:keep-all] sm:text-lg">
                   {t("최근 공유", "Recently shared")}
@@ -360,13 +401,38 @@ export function MarketHomePage() {
                   )}
                 </p>
               </div>
-              <Link
-                href="/market/browse"
-                className="ink-arrow inline-flex min-h-11 min-w-11 shrink-0 items-center gap-1 whitespace-nowrap rounded-[8px] px-2 text-xs font-medium text-accent hover:text-accent-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
-              >
-                <span>{t("전체 보기", "View all")}</span>
-                <ArrowRight size={14} aria-hidden="true" />
-              </Link>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  data-testid="market-home-copy-link"
+                  onClick={() => void handleCopyHomeShareLink()}
+                  className="inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-[8px] border border-line bg-panel px-3 text-xs font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+                >
+                  {copiedHomeLink ? (
+                    <Check className="size-3.5 text-good" aria-hidden="true" />
+                  ) : (
+                    <Link2 className="size-3.5" aria-hidden="true" />
+                  )}
+                  <span>{copiedHomeLink ? t("탐색 주소 복사됨", "Link copied") : t("탐색 주소 복사", "Copy filter link")}</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="market-home-export-csv"
+                  disabled={presetFilteredItems.length === 0}
+                  onClick={handleExportHomeCsv}
+                  className="inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-[8px] border border-line bg-panel px-3 text-xs font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+                >
+                  <Download className="size-3.5" aria-hidden="true" />
+                  <span>{t("최근 공유 CSV", "Export recent CSV")}</span>
+                </button>
+                <Link
+                  href="/market/browse"
+                  className="ink-arrow inline-flex min-h-11 min-w-11 shrink-0 items-center gap-1 whitespace-nowrap rounded-[8px] px-2 text-xs font-medium text-accent hover:text-accent-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+                >
+                  <span>{t("전체 보기", "View all")}</span>
+                  <ArrowRight size={14} aria-hidden="true" />
+                </Link>
+              </div>
             </div>
 
             {hasFatalLatestError && coveredByGlobalNotice ? (

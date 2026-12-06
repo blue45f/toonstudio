@@ -5,10 +5,12 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
+  Download,
   FlaskConical,
   GitCompareArrows,
   Heart,
   Layers,
+  Link2,
   Palette,
   Plus,
   ShieldCheck,
@@ -16,6 +18,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useMemo, useRef, useState, type CSSProperties } from "react";
+import { useLocation, useSearchParams } from "react-router-dom";
 
 import {
   MarketCompareEmptyState,
@@ -45,8 +48,14 @@ import {
   parseMarketProductionProfile,
 } from "../models/market-production-fit";
 import { marketStudioResourceHref } from "../models/market-studio-handoff";
-
-import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
+import {
+  buildComparisonMarkdown,
+  buildMarketCompareCsv,
+  downloadMarketCompareCsv,
+  filterMarketComparisonRows,
+  parseMarketCompareDiffOnlyParam,
+  parseMarketCompareRowQueryParam,
+} from "./market-compare-csv";
 
 import { introItemProps } from "@/shared/components/page-intro/page-intro-utils";
 import { Container } from "@/shared/components/section";
@@ -71,25 +80,12 @@ function readStoredProductionProfile() {
   }
 }
 
-function escapeMarkdownCell(value: string): string {
-  return value.replace(/\\/gu, "\\\\").replace(/\|/gu, "\\|").replace(/\r?\n/gu, " / ");
-}
-
-function buildComparisonMarkdown(
-  items: readonly CreatorMarketplaceResourceRecord[],
-  rows: readonly MarketComparisonRow[],
-  headerLabel: string,
-): string {
-  const header = `| ${escapeMarkdownCell(headerLabel)} | ${items.map((item) => escapeMarkdownCell(item.name)).join(" | ")} |`;
-  const divider = `| --- | ${items.map(() => "---").join(" | ")} |`;
-  const body = rows.map(
-    (row) => `| ${escapeMarkdownCell(row.label)} | ${row.values.map((val) => escapeMarkdownCell(val)).join(" | ")} |`,
-  );
-  return [header, divider, ...body].join("\n");
-}
-
 export function MarketComparePage() {
   const t = useBilingual("MarketComparePage");
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const onlyDiffs = parseMarketCompareDiffOnlyParam(searchParams.get("diff"));
+  const rowQuery = parseMarketCompareRowQueryParam(searchParams.get("row"));
   useDocumentTitle(t("소재 비교 · 창작 마켓", "Compare assets · Creator Market"));
   useMetaDescription(
     t(
@@ -105,8 +101,8 @@ export function MarketComparePage() {
       ? compare.toggleCompare
       : null;
   const { wishlistItems } = useMarketWishlist();
-  const [onlyDiffs, setOnlyDiffs] = useState(false);
   const [copiedMarkdown, setCopiedMarkdown] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
   const tableViewportRef = useRef<HTMLDivElement>(null);
   const productionProfile = useMemo(() => readStoredProductionProfile(), []);
 
@@ -144,8 +140,8 @@ export function MarketComparePage() {
   }, [compareItems, evaluations, t]);
 
   const visibleRows = useMemo(
-    () => (onlyDiffs ? rows.filter((row) => row.different) : rows),
-    [onlyDiffs, rows],
+    () => filterMarketComparisonRows(rows, onlyDiffs, rowQuery),
+    [onlyDiffs, rowQuery, rows],
   );
   const summary = useMemo(
     () => summarizeMarketComparison(compareItems),
@@ -155,6 +151,27 @@ export function MarketComparePage() {
     () => wishlistItems.filter((item) => !compareItems.some((compared) => compared.id === item.id)),
     [compareItems, wishlistItems],
   );
+
+  function toggleOnlyDiffs() {
+    setCopiedMarkdown(false);
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous);
+      if (onlyDiffs) next.delete("diff");
+      else next.set("diff", "1");
+      return next;
+    }, { replace: true });
+  }
+
+  function updateRowQuery(value: string) {
+    setCopiedMarkdown(false);
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous);
+      const trimmed = value.trim();
+      if (trimmed) next.set("row", trimmed);
+      else next.delete("row");
+      return next;
+    }, { replace: true });
+  }
 
   async function handleCopyMarkdown(): Promise<void> {
     if (compareItems.length === 0) return;
@@ -169,6 +186,28 @@ export function MarketComparePage() {
     } catch {
       setCopiedMarkdown(false);
     }
+  }
+
+  async function handleCopyCompareLink(): Promise<void> {
+    try {
+      await navigator.clipboard?.writeText(
+        `${window.location.origin}${location.pathname}${location.search}${location.hash}`,
+      );
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 1800);
+    } catch {
+      setCopiedLink(false);
+    }
+  }
+
+  function handleExportCsv(): void {
+    if (compareItems.length === 0) return;
+    const csv = buildMarketCompareCsv(
+      compareItems,
+      visibleRows,
+      t("비교 항목", "Compared items"),
+    );
+    downloadMarketCompareCsv("market-compare-matrix.csv", csv);
   }
 
   function scrollComparison(direction: -1 | 1): void {
@@ -462,14 +501,23 @@ export function MarketComparePage() {
                       "If the table is wide, use the move buttons to see other columns.",
                     )}
                   </p>
+                  <label className="sr-only" htmlFor="market-compare-row-search">
+                    {t("비교 항목 필터", "Filter comparison rows")}
+                  </label>
+                  <input
+                    id="market-compare-row-search"
+                    type="search"
+                    data-testid="market-compare-row-search"
+                    value={rowQuery}
+                    onChange={(event) => updateRowQuery(event.target.value)}
+                    placeholder={t("비교 항목 검색", "Filter rows")}
+                    className="min-h-11 rounded-[8px] border border-line bg-panel px-3 text-xs text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+                  />
                   <button
                     type="button"
                     aria-pressed={onlyDiffs}
                     data-testid="market-compare-diff-toggle"
-                    onClick={() => {
-                      setCopiedMarkdown(false);
-                      setOnlyDiffs((prev) => !prev);
-                    }}
+                    onClick={toggleOnlyDiffs}
                     className={buttonClass({
                       variant: onlyDiffs ? "solid" : "outline",
                       size: "sm",
@@ -497,6 +545,38 @@ export function MarketComparePage() {
                     {copiedMarkdown
                       ? t("비교표 복사됨", "Table copied")
                       : t("비교표 Markdown 복사", "Copy Markdown table")}
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="market-compare-copy-link"
+                    onClick={() => void handleCopyCompareLink()}
+                    className={buttonClass({
+                      variant: "outline",
+                      size: "sm",
+                      className: "min-h-11 min-w-11 gap-1.5 rounded-[8px] text-xs",
+                    })}
+                  >
+                    {copiedLink ? (
+                      <Check className="size-3.5 text-good" aria-hidden="true" />
+                    ) : (
+                      <Link2 className="size-3.5" aria-hidden="true" />
+                    )}
+                    {copiedLink
+                      ? t("주소 복사됨", "Link copied")
+                      : t("비교 주소 복사", "Copy compare link")}
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="market-compare-export-csv"
+                    onClick={handleExportCsv}
+                    className={buttonClass({
+                      variant: "outline",
+                      size: "sm",
+                      className: "min-h-11 min-w-11 gap-1.5 rounded-[8px] text-xs",
+                    })}
+                  >
+                    <Download className="size-3.5" aria-hidden="true" />
+                    {t("비교표 CSV 저장", "Export CSV")}
                   </button>
                 </div>
                 <div className="flex gap-2">
