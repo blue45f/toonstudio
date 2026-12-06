@@ -1,5 +1,6 @@
 import {
   AlertTriangle,
+  Download,
   Eye,
   KeyRound,
   LoaderCircle,
@@ -9,7 +10,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -22,6 +23,12 @@ import {
   type ResolvedVersionShare,
   type VersionShareResolution,
 } from "./production-manuscript-version-share-api";
+import {
+  buildVersionShareMetadataCsv,
+  downloadVersionShareCsv,
+  parseVersionSharePanelParam,
+  type VersionSharePanelFilter,
+} from "./version-share-csv";
 import { VersionShareBriefVoiceCard } from "./VersionShareBriefVoiceCard";
 
 /**
@@ -31,14 +38,10 @@ import { VersionShareBriefVoiceCard } from "./VersionShareBriefVoiceCard";
  * 해석 결과를 상태별로 보여주고, 실제 원고 작업은 스튜디오로 이어 준다.
  */
 
-/** 비밀번호 화면에서 폼 아래에 알릴 직전 시도의 결과. 서로 배타적이라 한 번에 하나만 보여 준다. */
 type PasswordNotice =
   | { readonly kind: "none" }
-  /** 비밀번호가 맞지 않았다. */
   | { readonly kind: "invalid" }
-  /** 여러 번 틀려 서버가 잠갔다. 풀릴 때까지 남은 초(모르면 null). */
   | { readonly kind: "locked"; readonly seconds: number | null }
-  /** 틀린 것도 잠긴 것도 아니고, 같은 링크의 다른 비밀번호 확인이 처리 중이라 이번 요청을 검증하지 못했다. */
   | { readonly kind: "busy" };
 
 type PageState =
@@ -64,11 +67,6 @@ function shortHash(hash: string): string {
   return hash.length > 12 ? `${hash.slice(0, 8)}…${hash.slice(-4)}` : hash;
 }
 
-/**
- * 해석 전 상태(확인 중·비밀번호·차단·오류)의 공통 첫 화면.
- * 링크를 받은 사람은 아직 작품을 보지 못한 상태라, 본 화면과 같은
- * "ToonStudio 버전 공유" 정체성을 먼저 보여 줘 누구의 링크인지 알게 한다.
- */
 function ShareStateShell({ children }: { readonly children: ReactNode }) {
   const bt = useBilingual("VersionSharePage");
   return <div className="flex min-h-dvh flex-col items-center justify-center bg-canvas p-6 text-fg">
@@ -82,9 +80,26 @@ function ShareStateShell({ children }: { readonly children: ReactNode }) {
 export function VersionSharePage() {
   const bt = useBilingual("VersionSharePage");
   const { token } = useParams<{ token: string }>();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [panelFilter, setPanelFilter] = useState<VersionSharePanelFilter>(() =>
+    parseVersionSharePanelParam(searchParams.get("panel")),
+  );
   const [state, setState] = useState<PageState>({ kind: "loading" });
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  const selectPanelFilter = (nextPanel: VersionSharePanelFilter) => {
+    setPanelFilter(nextPanel);
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (nextPanel === "all") next.delete("panel");
+        else next.set("panel", nextPanel);
+        return next;
+      },
+      { replace: true },
+    );
+  };
 
   const applyResolution = useCallback((resolution: VersionShareResolution) => {
     switch (resolution.status) {
@@ -192,7 +207,7 @@ export function VersionSharePage() {
           autoComplete="current-password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
-          className="mt-1.5 w-full rounded-xl border border-line bg-panel px-3.5 py-2.5 text-sm font-semibold text-fg outline-none focus:border-accent"
+          className="mt-1.5 min-h-11 w-full rounded-xl border border-line bg-panel px-3.5 py-2.5 text-sm font-semibold text-fg outline-none focus:border-accent"
         />
         {state.notice.kind !== "none" ? <p role="alert" className="mt-2.5 text-sm font-semibold text-bad">
           {passwordNoticeText(state.notice)}
@@ -200,7 +215,7 @@ export function VersionSharePage() {
         <button
           type="submit"
           disabled={!password || submitting}
-          className={cn(buttonClass({ variant: "solid" }), "mt-5 w-full")}
+          className={cn(buttonClass({ variant: "solid", className: "min-h-11" }), "mt-5 w-full")}
         >
           {submitting
             ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
@@ -235,17 +250,17 @@ export function VersionSharePage() {
         <h1 className="mt-4 text-xl font-bold">{title}</h1>
         <p className="mt-2 text-sm leading-6 text-fg-2">{description}</p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
-          {blocked === "login_required" ? <Link to="/auth/login" className={buttonClass({ variant: "solid" })}>
+          {blocked === "login_required" ? <Link to="/auth/login" className={buttonClass({ variant: "solid", className: "min-h-11" })}>
             {bt("로그인하기", "Sign in")}
           </Link> : null}
           {state.kind === "error" ? <button
             type="button"
             onClick={() => load()}
-            className={buttonClass({ variant: "solid" })}
+            className={buttonClass({ variant: "solid", className: "min-h-11" })}
           >
             {bt("다시 시도", "Try again")}
           </button> : null}
-          <Link to="/production" className={buttonClass({ variant: "outline" })}>
+          <Link to="/production" className={buttonClass({ variant: "outline", className: "min-h-11" })}>
             {bt("제작 허브로 가기", "Go to production hub")}
           </Link>
         </div>
@@ -277,55 +292,96 @@ export function VersionSharePage() {
     [bt("원본 해시", "Source hash"), shortHash(share.revision.rootGraphHash)],
   ];
 
+  const handleExportManifestCsv = () => {
+    const csv = buildVersionShareMetadataCsv(share);
+    downloadVersionShareCsv("toonstudio-version-share-manifest.csv", csv);
+  };
+
   return <div data-creator-workflow="version-share" className="min-h-dvh bg-canvas text-fg">
     <header className="creator-workflow-topbar border-b border-line bg-card">
       <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full border border-accent/35 bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent">
-            {bt("ToonStudio 버전 공유", "ToonStudio version share")}
-          </span>
-          {share.watermark ? <span className="rounded-full border border-line bg-raised px-2.5 py-1 text-xs font-bold text-fg-2">
-            {bt("워터마크 보호", "Watermark on")}
-          </span> : null}
-          <span className="inline-flex items-center gap-1 rounded-full border border-line bg-raised px-2.5 py-1 text-xs font-bold text-fg-2">
-            <PermissionIcon className="size-3" aria-hidden="true" /> {permissionLabel}
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full border border-accent/35 bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent">
+              {bt("ToonStudio 버전 공유", "ToonStudio version share")}
+            </span>
+            {share.watermark ? <span className="rounded-full border border-line bg-raised px-2.5 py-1 text-xs font-bold text-fg-2">
+              {bt("워터마크 보호", "Watermark on")}
+            </span> : null}
+            <span className="inline-flex items-center gap-1 rounded-full border border-line bg-raised px-2.5 py-1 text-xs font-bold text-fg-2">
+              <PermissionIcon className="size-3" aria-hidden="true" /> {permissionLabel}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={handleExportManifestCsv}
+            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
+          >
+            <Download className="size-4" aria-hidden="true" />
+            {bt("버전 명세 CSV", "Export manifest CSV")}
+          </button>
         </div>
         <h1 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">{share.workTitle}</h1>
         <p className="mt-2 text-sm text-fg-2">{share.artifactTitle}</p>
+        <div role="group" aria-label={bt("공유 버전 패널 필터", "Shared version panel filter")} className="mt-4 flex flex-wrap gap-1.5">
+          {(
+            [
+              { id: "all" as const, ko: "전체 보기", en: "All panels" },
+              { id: "details" as const, ko: "버전 명세", en: "Version details" },
+              { id: "voice" as const, ko: "음성 브리핑", en: "Voice brief" },
+            ]
+          ).map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              aria-pressed={panelFilter === item.id}
+              onClick={() => selectPanelFilter(item.id)}
+              className={cn(
+                "min-h-11 rounded-full border px-3.5 text-xs font-semibold transition-colors",
+                panelFilter === item.id
+                  ? "border-accent bg-accent text-on-accent"
+                  : "border-line bg-panel text-fg-2 hover:text-fg",
+              )}
+            >
+              {bt(item.ko, item.en)}
+            </button>
+          ))}
+        </div>
       </div>
     </header>
-    <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6">
-      <section className="rounded-3xl border border-line bg-card p-5 sm:p-6" aria-label={bt("공유된 버전 정보", "Shared version details")}>
-        <p className="text-xs font-bold uppercase tracking-[0.12em] text-accent">
-          {bt("공유된 버전", "Shared version")}
-        </p>
-        <h2 className="mt-2 text-xl font-bold">{share.snapshot.name}</h2>
-        <dl className="mt-4 space-y-2.5">
-          {rows.map(([term, value]) => <div key={term} className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-2 text-sm">
-            <dt className="font-bold text-fg-3">{term}</dt>
-            <dd className="break-all font-semibold text-fg">{value}</dd>
-          </div>)}
-        </dl>
-        <div className="mt-5 flex items-start gap-2 rounded-2xl bg-panel px-4 py-3 text-xs leading-5 text-fg-2">
-          <ShieldCheck className="mt-0.5 size-4 shrink-0 text-good" aria-hidden="true" />
-          <p>
-            {bt(
-              "이 페이지는 공유한 시점의 버전 정보를 보여 줘요. 원고 본문과 댓글, 편집은 권한이 있으면 스튜디오에서 이어서 볼 수 있어요.",
-              "This page shows the version as shared. Open the studio to read the manuscript and continue with comments or edits within your permission.",
-            )}
+    <div className="mx-auto max-w-4xl space-y-5 px-4 py-6 sm:px-6">
+      {panelFilter !== "voice" ? (
+        <section className="rounded-3xl border border-line bg-card p-5 sm:p-6" aria-label={bt("공유된 버전 정보", "Shared version details")}>
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-accent">
+            {bt("공유된 버전", "Shared version")}
           </p>
-        </div>
-        <div className="mt-6 flex flex-wrap gap-2">
-          <Link to={`/studio/p/${share.workId}`} className={buttonClass({ variant: "solid" })}>
-            {bt("스튜디오에서 이 작품 열기", "Open this work in the studio")}
-          </Link>
-          <Link to="/production" className={buttonClass({ variant: "outline" })}>
-            {bt("제작 허브로 가기", "Go to production hub")}
-          </Link>
-        </div>
-      </section>
-      <VersionShareBriefVoiceCard share={share} />
+          <h2 className="mt-2 text-xl font-bold">{share.snapshot.name}</h2>
+          <dl className="mt-4 space-y-2.5">
+            {rows.map(([term, value]) => <div key={term} className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-2 text-sm">
+              <dt className="font-bold text-fg-3">{term}</dt>
+              <dd className="break-all font-semibold text-fg">{value}</dd>
+            </div>)}
+          </dl>
+          <div className="mt-5 flex items-start gap-2 rounded-2xl bg-panel px-4 py-3 text-xs leading-5 text-fg-2">
+            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-good" aria-hidden="true" />
+            <p>
+              {bt(
+                "이 페이지는 공유한 시점의 버전 정보를 보여 줘요. 원고 본문과 댓글, 편집은 권한이 있으면 스튜디오에서 이어서 볼 수 있어요.",
+                "This page shows the version as shared. Open the studio to read the manuscript and continue with comments or edits within your permission.",
+              )}
+            </p>
+          </div>
+          <div className="mt-6 flex flex-wrap gap-2">
+            <Link to={`/studio/p/${share.workId}`} className={buttonClass({ variant: "solid", className: "min-h-11" })}>
+              {bt("스튜디오에서 이 작품 열기", "Open this work in the studio")}
+            </Link>
+            <Link to="/production" className={buttonClass({ variant: "outline", className: "min-h-11" })}>
+              {bt("제작 허브로 가기", "Go to production hub")}
+            </Link>
+          </div>
+        </section>
+      ) : null}
+      {panelFilter !== "details" ? <VersionShareBriefVoiceCard share={share} /> : null}
     </div>
   </div>;
 }

@@ -1,7 +1,8 @@
 import "./production-hub-i18n";
 import "../studio-shell/creator-workflow-surfaces.css";
+import { Download, Link2 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import type {
   TeamWorkspaceDetail,
   TeamWorkspaceRole,
@@ -12,7 +13,14 @@ import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-i
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { getApiErrorMessage, httpStatus } from "@/platform/api";
 import { TeamAreaNavigation } from "@/shared/components/TeamAreaNavigation";
+import { copyText } from "@/shared/lib/copy-text";
 import { getTeamUsage, getTeamWorkspace } from "./team-workspace-api";
+import {
+  buildTeamWorkspaceUsageCsv,
+  downloadTeamUsageCsv,
+  parseUsageGaugeScopeParam,
+  type UsageGaugeScope,
+} from "./team-workspace-usage-csv";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useT } from "@/shared/lib/i18n";
 
@@ -43,8 +51,6 @@ interface GaugeSpec {
   readonly emptyNote?: string;
 }
 
-/** 한도와 현재 사용량을 함께 보여 주는 게이지 한 줄. 0인 카운터는 오류가 아니라
- *  정상 상태로 표시하고, 항목별 빈 안내를 곁들인다. */
 function UsageGauge({ gauge }: { gauge: GaugeSpec }) {
   const t = useT();
   const percent = gauge.limit > 0 ? Math.min(100, Math.round((gauge.current / gauge.limit) * 100)) : 0;
@@ -70,7 +76,6 @@ function UsageGauge({ gauge }: { gauge: GaugeSpec }) {
   </div>;
 }
 
-/** 사용량 로딩 스켈레톤. 게이지 3줄과 한도 목록이 앉을 자리를 같은 크기로 채운다. */
 function UsagePageSkeleton() {
   return <div aria-hidden="true" data-testid="workspace-usage-page-skeleton" className="space-y-5 motion-reduce:animate-none">
     <section className="creator-workflow-panel rounded-2xl border border-line bg-card p-5">
@@ -108,8 +113,6 @@ function TeamWorkspaceUsageConsole({ userId, workspaceId }: { userId: string | n
   const [state, setState] = useState<UsagePageState>({ kind: "loading" });
   const [refresh, setRefresh] = useState(0);
 
-  // 사용량 화면은 정식 /team/people 패밀리 아래에만 있고, 상세 복귀도 같은 패밀리로 고정한다.
-  // (옛 /production/workspaces 주소는 라우트에서 이쪽으로 리다이렉트된다.)
   const detailPath = `/team/people/${workspaceId}`;
 
   useEffect(() => {
@@ -122,7 +125,6 @@ function TeamWorkspaceUsageConsole({ userId, workspaceId }: { userId: string | n
         detail = await getTeamWorkspace(workspaceId);
       } catch (cause) {
         if (!active) return;
-        // 서버는 비구성원에게 상세를 404로 감춘다(접근 가능한 워크스페이스가 없습니다).
         if (httpStatus(cause) === 404) setState({ kind: "not-found" });
         else setState({ kind: "error", message: await getApiErrorMessage(cause, bt("워크스페이스를 불러오지 못했어요. 다시 시도해 주세요.", "Couldn't load the workspace.")) });
         return;
@@ -134,7 +136,6 @@ function TeamWorkspaceUsageConsole({ userId, workspaceId }: { userId: string | n
       } catch (cause) {
         if (!active) return;
         const status = httpStatus(cause);
-        // 사용량 API의 권한 판정(관리자 전용 403)을 화면 분기와 일치시킨다.
         if (status === 403) setState({ kind: "forbidden", detail });
         else if (status === 404) setState({ kind: "not-found" });
         else setState({ kind: "error", message: await getApiErrorMessage(cause, bt("사용량을 불러오지 못했어요. 다시 시도해 주세요.", "Couldn't load usage.")) });
@@ -166,28 +167,58 @@ function TeamWorkspaceUsageConsole({ userId, workspaceId }: { userId: string | n
       </div>
     </Section> : <>
     {state.kind === "loading" && <><p role="status">{bt("사용량을 불러오는 중이에요.", "Loading usage…")}</p><UsagePageSkeleton /></>}
-    {state.kind === "error" && <div role="alert" className="rounded-xl border border-bad p-4">
-      {state.message}
-      <button type="button" className="ml-3 underline" onClick={() => setRefresh((value) => value + 1)}>{bt("다시 시도", "Retry")}</button>
+    {state.kind === "error" && <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-bad p-4">
+      <span>{state.message}</span>
+      <button type="button" className="inline-flex min-h-11 items-center px-2 underline" onClick={() => setRefresh((value) => value + 1)}>{bt("다시 시도", "Retry")}</button>
     </div>}
     {state.kind === "not-found" && <Section title={bt("접근할 수 있는 워크스페이스가 없어요", "No workspace you can access")}>
       <p className="text-sm leading-6 text-fg-2">{bt("참여 중인 워크스페이스가 아니거나 주소가 잘못됐어요. 내가 속한 팀은 전체 팀 목록에서 확인할 수 있어요.", "You're not a member of this workspace, or the address is incorrect. Find your teams in the full list.")}</p>
-      <Link className={`${buttonClass({ variant: "outline" })} mt-4`} to="/team/people">{bt("전체 팀 보기", "View all teams")}</Link>
+      <Link className={`${buttonClass({ variant: "outline", className: "min-h-11" })} mt-4`} to="/team/people">{bt("전체 팀 보기", "View all teams")}</Link>
     </Section>}
     {state.kind === "forbidden" && state.detail && <Section title={bt("사용량은 관리자만 확인할 수 있어요", "Only admins can see usage")}>
       <p className="text-sm leading-6 text-fg-2">{bt(`운영 사용량은 워크스페이스 소유자와 관리자만 볼 수 있어요. 지금은 ${ROLE_LABELS[state.detail.workspace.role].ko} 역할이라 볼 수 없어요.`, `Operational usage is visible only to the workspace owner and admins. Your current role is ${ROLE_LABELS[state.detail.workspace.role].en}.`)}</p>
       <p className="mt-2 text-sm leading-6 text-fg-2">{bt("구성원과 초대 현황은 워크스페이스 상세에서 계속 확인할 수 있어요.", "You can still check members and invites on the workspace detail page.")}</p>
-      <Link className={`${buttonClass({ variant: "outline" })} mt-4`} to={detailPath}>{bt("워크스페이스 상세로", "Go to workspace detail")}</Link>
+      <Link className={`${buttonClass({ variant: "outline", className: "min-h-11" })} mt-4`} to={detailPath}>{bt("워크스페이스 상세로", "Go to workspace detail")}</Link>
     </Section>}
-    {state.kind === "ready" && <UsageSections usage={state.usage} />}
+    {state.kind === "ready" && <UsageSections workspaceId={workspaceId} workspaceName={state.detail.workspace.name} usage={state.usage} />}
     </>}
     </div></div>;
 }
 
-function UsageSections({ usage }: { usage: WorkspaceUsageResponse }) {
+function UsageSections({ workspaceId, workspaceName, usage }: { workspaceId: string; workspaceName: string; usage: WorkspaceUsageResponse }) {
   const bt = useBilingual("TeamWorkspaceUsagePage");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [scope, setScope] = useState<UsageGaugeScope>(() => parseUsageGaugeScopeParam(searchParams.get("scope")));
+  const [copiedLink, setCopiedLink] = useState(false);
   const { counters, policy } = usage;
   const resetLabel = new Date(usage.nextDailyResetAt).toLocaleString(bt("ko-KR", "en-US"), { month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" });
+
+  const selectScope = (nextScope: UsageGaugeScope) => {
+    setScope(nextScope);
+    setCopiedLink(false);
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (nextScope === "all") next.delete("scope");
+        else next.set("scope", nextScope);
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
+  const handleCopyUsageLink = async () => {
+    const suffix = searchParams.toString();
+    const url = `${window.location.origin}/team/people/${workspaceId}/usage${suffix ? `?${suffix}` : ""}`;
+    const ok = await copyText(url);
+    setCopiedLink(ok);
+  };
+
+  const handleExportUsageCsv = () => {
+    const csv = buildTeamWorkspaceUsageCsv(workspaceName, usage);
+    downloadTeamUsageCsv("toonstudio-workspace-usage.csv", csv);
+  };
+
   const gauges: readonly GaugeSpec[] = [
     {
       key: "projects",
@@ -213,9 +244,56 @@ function UsageSections({ usage }: { usage: WorkspaceUsageResponse }) {
       detail: bt("내가 소유한 워크스페이스 전체 개수예요.", "Workspaces you own in total."),
     },
   ];
+
+  const visibleGauges = gauges.filter((g) => {
+    const reached = g.limit > 0 && g.current >= g.limit;
+    if (scope === "reached") return reached;
+    if (scope === "available") return !reached;
+    return true;
+  });
+
   return <>
     <Section title={bt("현재 사용량", "Current usage")}>
-      <dl className="space-y-6">{gauges.map((gauge) => <UsageGauge key={gauge.key} gauge={gauge} />)}</dl>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div role="group" aria-label={bt("사용량 상태 필터", "Usage status filter")} className="flex flex-wrap gap-1.5">
+          {(
+            [
+              { id: "all" as const, ko: "전체 항목", en: "All gauges" },
+              { id: "available" as const, ko: "여유 있음", en: "Within limit" },
+              { id: "reached" as const, ko: "한도 도달", en: "At limit" },
+            ]
+          ).map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              aria-pressed={scope === item.id}
+              onClick={() => selectScope(item.id)}
+              className={`min-h-11 rounded-full border px-3.5 text-xs font-semibold transition-colors ${
+                scope === item.id ? "border-accent bg-accent text-on-accent" : "border-line bg-panel text-fg-2 hover:text-fg"
+              }`}
+            >
+              {bt(item.ko, item.en)}
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => void handleCopyUsageLink()} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
+            <Link2 className="size-4" aria-hidden="true" />
+            {copiedLink ? bt("사용량 링크 복사됨", "Copied link") : bt("사용량 링크 복사", "Copy usage link")}
+          </button>
+          <button type="button" onClick={handleExportUsageCsv} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
+            <Download className="size-4" aria-hidden="true" />
+            {bt("사용량·한도 CSV", "Export usage CSV")}
+          </button>
+        </div>
+      </div>
+      {visibleGauges.length > 0 ? (
+        <dl className="space-y-6">{visibleGauges.map((gauge) => <UsageGauge key={gauge.key} gauge={gauge} />)}</dl>
+      ) : (
+        <p className="rounded-xl border border-dashed border-line p-4 text-sm text-fg-2">
+          {bt("선택한 조건에 해당하는 항목이 없어요.", "No usage items match this filter.")}
+        </p>
+      )}
     </Section>
     <Section title={bt("공통 이용 한도", "Plan limits")}>
       <dl className="grid gap-3 sm:grid-cols-2">
