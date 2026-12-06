@@ -28,6 +28,7 @@ import {
   type PerspectiveMode,
   type TimeOfDay,
 } from "./auto-bg-crowd-engine";
+import { AutoBgCrowd3dExportSection } from "./AutoBgCrowd3dExportSection";
 
 import { cn } from "@/shared/lib/utils";
 
@@ -503,6 +504,16 @@ export function StudioAutoBgCrowdDrawerPanel({
           </label>
         </div>
       </details>
+
+      <AutoBgCrowd3dExportSection
+        theme={theme}
+        timeOfDay={timeOfDay}
+        seed={seed}
+        cutWidth={safeW}
+        vanishingPointX={vanishingPointX}
+        protagonistBox={effectiveProtagonist}
+        onStatusMessage={setStatusMessage}
+      />
 
       {/* 레이어 바로 삽입 CTA */}
       <div className="flex flex-col gap-1.5">

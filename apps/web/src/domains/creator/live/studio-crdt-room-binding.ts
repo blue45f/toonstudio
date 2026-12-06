@@ -1,15 +1,10 @@
 import { subscribeStudioCrdtRoomEventsInOrder } from "./studio-crdt-room-event-queue";
 import { studioCrdtBg3dReaderMetadata, studioCrdtBg3dPublishedRequest, studioCrdtPeerSyncResponse, applyStudioCrdtBg3dReaderUpdate, applyStudioCrdtBg3dSyncResponse } from "./studio-crdt-bg3d-reader-fence";
-import {
-  classifyStudioCrdtFailure,
-  shouldRetainNonAuthoritativePendingUpdate,
-  tryCoalescePendingCrdtUpdate,
-  type CoalesceablePendingCrdtUpdate,
-  type StudioCrdtFailureClassification,
-} from "./studio-crdt-operation-error";
+import { classifyStudioCrdtFailure, shouldRetainNonAuthoritativePendingUpdate, tryCoalescePendingCrdtUpdate, type CoalesceablePendingCrdtUpdate, type StudioCrdtFailureClassification } from "./studio-crdt-operation-error";
 import { createStudioCrdtOutbox, type StudioCrdtOutbox } from "./studio-crdt-outbox";
 import { defaultSetTimeout, defaultClearTimeout } from "./studio-crdt-binding-timers";
 import { bindStudioCrdtWriteBoundary, captureStudioCrdtWriteContext } from "./studio-crdt-write-context";
+import { computeOfflineCrdtResyncRetryDelayMs, deduplicateOfflineCrdtUpdateRequests } from "./studio-offline-crdt-resync";
 import type { StudioScopedCrdtPublisher } from "../studio-collab/studio-scoped-write-authority";
 import {
   STUDIO_CRDT_ORIGIN_REMOTE,
@@ -974,7 +969,7 @@ export class StudioCrdtRoomBinding {
   }
 
   private retryDelay(attempt: number): number {
-    return Math.min(RETRY_MAX_MS, RETRY_MIN_MS * 2 ** Math.min(5, attempt - 1));
+    return computeOfflineCrdtResyncRetryDelayMs(attempt, { minDelayMs: RETRY_MIN_MS, maxDelayMs: RETRY_MAX_MS, maxExponent: 5 });
   }
 
   private async persistRetryMetadata(
@@ -1002,7 +997,7 @@ export class StudioCrdtRoomBinding {
 
   private scheduleSyncRetry(attempt = 1): void {
     if (this.closed || this.recoveryState || this.syncRetryTimer !== null) return;
-    const delay = Math.min(RETRY_MAX_MS, RETRY_MIN_MS * 2 ** Math.min(5, attempt - 1));
+    const delay = this.retryDelay(attempt);
     this.syncRetryTimer = this.scheduleTimeout(() => {
       this.syncRetryTimer = null;
       if (this.closed) return;
@@ -1268,7 +1263,9 @@ export class StudioCrdtRoomBinding {
       const rejectedRecoveryCopies = storedRequests.filter(({ updateId }) =>
         recoveryUpdateIds.has(updateId)
       );
-      requests = storedRequests.filter(({ updateId }) => !recoveryUpdateIds.has(updateId));
+      requests = deduplicateOfflineCrdtUpdateRequests(
+        storedRequests.filter(({ updateId }) => !recoveryUpdateIds.has(updateId)),
+      );
       // The recovery vault is the durable source for these rejected operations. Best-effort
       // tombstoning keeps an interrupted old outbox cleanup from accumulating resend rows, while
       // filtering above remains the fail-safe that prevents replay even if cleanup fails again.
