@@ -1,12 +1,6 @@
-import {
-  ArrowLeft,
-  ChevronDown,
-  ChevronUp,
-  FileCode2,
-  Filter,
-  Search,
-} from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, ChevronUp, Copy, Download, FileCode2, Filter, Search } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useLocation, useSearchParams } from "react-router-dom";
 
 import { AboutSectionNav } from "../../AboutSectionNav";
 import { BENCHMARK_3D_STUDIO_DATASET } from "./benchmark-3d-studio-data";
@@ -15,6 +9,7 @@ import { BENCHMARK_BRUSHES_DATASET } from "./benchmark-brushes-data";
 import { BENCHMARK_COLLAB_OFFICE_DATASET } from "./benchmark-collab-office-data";
 import { BENCHMARK_FILTERS_DATASET } from "./benchmark-filters-data";
 import { BENCHMARK_CATEGORY_ICONS } from "./benchmark-datasets";
+import { downloadBenchmarkDetailCsv, parseBenchmarkLevelFilter } from "./benchmark-detail-csv";
 import {
   BenchmarkCategoryNavBar,
   BenchmarkCellView,
@@ -43,6 +38,9 @@ const COPY = {
     suiteNavAria: "세부 벤치마크 5대 영역 전환",
     hubTab: "벤치마크 허브",
     backToHub: "5대 벤치마크 허브로",
+    copyLink: "필터 링크 복사",
+    linkCopied: "링크 복사됨",
+    exportCsv: "비교표 CSV",
     factItems: "1:1 대조 항목",
     factTools: "비교 대상 도구",
     factFull: "ToonStudio 완전 지원",
@@ -87,6 +85,9 @@ const COPY = {
     suiteNavAria: "Switch across 5 granular benchmark areas",
     hubTab: "Benchmark hub",
     backToHub: "Back to benchmark hub",
+    copyLink: "Copy filter link",
+    linkCopied: "Link copied",
+    exportCsv: "Export CSV",
     factItems: "1:1 criteria",
     factTools: "Tools compared",
     factFull: "ToonStudio full support",
@@ -133,22 +134,62 @@ export function BenchmarkDetailPage({ dataset }: { readonly dataset: BenchmarkDa
   const lang = useI18n((state) => state.lang);
   const locale: BenchmarkLocale = lang === "en" ? "en" : "ko";
   const copy = COPY[locale];
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const competitors = useMemo(
     () => dataset.tools.filter((tool) => tool.id !== "toonstudio"),
     [dataset.tools],
   );
   const toonstudioProfile = dataset.tools[0];
+  const validSubGroups = useMemo(() => new Set(dataset.subGroups.map((g) => g.id)), [dataset.subGroups]);
 
-  const [activeSubGroup, setActiveSubGroup] = useState<string>("all");
-  const [query, setQuery] = useState<string>("");
-  const [levelFilter, setLevelFilter] = useState<"all" | "full" | "watch">("all");
+  const [activeSubGroup, setActiveSubGroup] = useState<string>(() => {
+    const raw = searchParams.get("group");
+    return raw && validSubGroups.has(raw) ? raw : "all";
+  });
+  const [query, setQuery] = useState<string>(() => searchParams.get("q") ?? "");
+  const [levelFilter, setLevelFilter] = useState<"all" | "full" | "watch">(() =>
+    parseBenchmarkLevelFilter(searchParams.get("level")),
+  );
+  const [copied, setCopied] = useState(false);
   const [selectedCompetitorIds, setSelectedCompetitorIds] = useState<readonly string[]>(() =>
     competitors.map((tool) => tool.id),
   );
   const [expandedRowIds, setExpandedRowIds] = useState<ReadonlySet<string>>(
     () => new Set(dataset.rows[0] ? [dataset.rows[0].id] : []),
   );
+
+  function syncUrl(nextGroup: string, nextQuery: string, nextLevel: "all" | "full" | "watch") {
+    const next = new URLSearchParams(searchParams);
+    if (nextGroup === "all") next.delete("group");
+    else next.set("group", nextGroup);
+    if (nextQuery.trim()) next.set("q", nextQuery.trim());
+    else next.delete("q");
+    if (nextLevel === "all") next.delete("level");
+    else next.set("level", nextLevel);
+    setSearchParams(next, { replace: true });
+  }
+
+  function updateSubGroup(nextGroup: string) {
+    setActiveSubGroup(nextGroup);
+    syncUrl(nextGroup, query, levelFilter);
+  }
+
+  function updateQuery(nextQuery: string) {
+    setQuery(nextQuery);
+    syncUrl(activeSubGroup, nextQuery, levelFilter);
+  }
+
+  function updateLevel(nextLevel: "all" | "full" | "watch") {
+    setLevelFilter(nextLevel);
+    syncUrl(activeSubGroup, query, nextLevel);
+  }
+
+  async function copyFilterLink() {
+    await navigator.clipboard?.writeText(`${window.location.origin}${location.pathname}${location.search}`);
+    setCopied(true);
+  }
 
   const visibleTools = useMemo<readonly BenchmarkToolProfile[]>(() => {
     const picked = competitors.filter((tool) => selectedCompetitorIds.includes(tool.id));
@@ -189,6 +230,7 @@ export function BenchmarkDetailPage({ dataset }: { readonly dataset: BenchmarkDa
     setActiveSubGroup("all");
     setQuery("");
     setLevelFilter("all");
+    syncUrl("all", "", "all");
   }
 
   const CategoryIcon = BENCHMARK_CATEGORY_ICONS[dataset.id];
@@ -214,13 +256,33 @@ export function BenchmarkDetailPage({ dataset }: { readonly dataset: BenchmarkDa
             <CategoryIcon size={15} aria-hidden="true" />
             {dataset.eyebrow}
           </p>
-          <Link
-            href={BENCHMARK_HUB_PATH}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-          >
-            <ArrowLeft size={14} aria-hidden="true" />
-            {copy.backToHub}
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="benchmark-detail-copy-link"
+              onClick={() => void copyFilterLink()}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+              {copied ? copy.linkCopied : copy.copyLink}
+            </button>
+            <button
+              type="button"
+              data-testid="benchmark-detail-export-csv"
+              onClick={() => downloadBenchmarkDetailCsv(dataset, filteredRows, visibleTools, locale)}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <Download size={14} aria-hidden="true" />
+              {copy.exportCsv}
+            </button>
+            <Link
+              href={BENCHMARK_HUB_PATH}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <ArrowLeft size={14} aria-hidden="true" />
+              {copy.backToHub}
+            </Link>
+          </div>
         </div>
 
         <h1 className="mt-3 max-w-4xl break-keep text-2xl font-bold tracking-tight text-fg sm:text-4xl">
@@ -232,22 +294,22 @@ export function BenchmarkDetailPage({ dataset }: { readonly dataset: BenchmarkDa
 
         <dl className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <div className="rounded-2xl border border-line/75 bg-card/85 px-4 py-3.5">
-            <dd className="font-display text-2xl font-bold tabular-nums text-fg">{dataset.rows.length}</dd>
-            <dt className="mt-0.5 break-keep text-xs font-semibold text-fg-3">{copy.factItems}</dt>
+            <dt className="break-keep text-xs font-semibold text-fg-3">{copy.factItems}</dt>
+            <dd className="mt-0.5 font-display text-2xl font-bold tabular-nums text-fg">{dataset.rows.length}</dd>
           </div>
           <div className="rounded-2xl border border-line/75 bg-card/85 px-4 py-3.5">
-            <dd className="font-display text-2xl font-bold tabular-nums text-fg">{dataset.tools.length}</dd>
-            <dt className="mt-0.5 break-keep text-xs font-semibold text-fg-3">{copy.factTools}</dt>
+            <dt className="break-keep text-xs font-semibold text-fg-3">{copy.factTools}</dt>
+            <dd className="mt-0.5 font-display text-2xl font-bold tabular-nums text-fg">{dataset.tools.length}</dd>
           </div>
           <div className="rounded-2xl border border-line/75 bg-card/85 px-4 py-3.5">
-            <dd className="font-display text-2xl font-bold tabular-nums text-good">
+            <dt className="break-keep text-xs font-semibold text-fg-3">{copy.factFull}</dt>
+            <dd className="mt-0.5 font-display text-2xl font-bold tabular-nums text-good">
               {toonFullCount}/{dataset.rows.length}
             </dd>
-            <dt className="mt-0.5 break-keep text-xs font-semibold text-fg-3">{copy.factFull}</dt>
           </div>
           <div className="rounded-2xl border border-line/75 bg-card/85 px-4 py-3.5">
-            <dd className="font-display text-2xl font-bold tabular-nums text-accent">₩0</dd>
-            <dt className="mt-0.5 break-keep text-xs font-semibold text-fg-3">{copy.factCost}</dt>
+            <dt className="break-keep text-xs font-semibold text-fg-3">{copy.factCost}</dt>
+            <dd className="mt-0.5 font-display text-2xl font-bold tabular-nums text-accent">₩0</dd>
           </div>
         </dl>
 
@@ -264,7 +326,7 @@ export function BenchmarkDetailPage({ dataset }: { readonly dataset: BenchmarkDa
           <button
             type="button"
             aria-pressed={activeSubGroup === "all"}
-            onClick={() => setActiveSubGroup("all")}
+            onClick={() => updateSubGroup("all")}
             className={cx(
               "inline-flex min-h-11 min-w-11 items-center rounded-full border px-4 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
               activeSubGroup === "all"
@@ -281,7 +343,7 @@ export function BenchmarkDetailPage({ dataset }: { readonly dataset: BenchmarkDa
                 key={group.id}
                 type="button"
                 aria-pressed={active}
-                onClick={() => setActiveSubGroup(group.id)}
+                onClick={() => updateSubGroup(group.id)}
                 className={cx(
                   "inline-flex min-h-11 min-w-11 items-center rounded-full border px-4 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
                   active
@@ -306,7 +368,7 @@ export function BenchmarkDetailPage({ dataset }: { readonly dataset: BenchmarkDa
             <input
               type="search"
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => updateQuery(event.target.value)}
               placeholder={copy.searchPlaceholder}
               className="min-h-11 w-full rounded-xl border border-line bg-card pl-10 pr-4 text-sm text-fg placeholder:text-fg-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             />
@@ -324,7 +386,7 @@ export function BenchmarkDetailPage({ dataset }: { readonly dataset: BenchmarkDa
                 key={value}
                 type="button"
                 aria-pressed={levelFilter === value}
-                onClick={() => setLevelFilter(value)}
+                onClick={() => updateLevel(value)}
                 className={cx(
                   "inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
                   levelFilter === value

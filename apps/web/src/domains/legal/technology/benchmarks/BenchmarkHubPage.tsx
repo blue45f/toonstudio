@@ -1,21 +1,12 @@
-import {
-  ArrowRight,
-  CheckCircle2,
-  ChevronDown,
-  FileCode2,
-  GitCompareArrows,
-  Scale,
-  ShieldCheck,
-} from "lucide-react";
+import { ArrowRight, Check, CheckCircle2, ChevronDown, Copy, Download, FileCode2, GitCompareArrows, Scale, ShieldCheck } from "lucide-react";
 import { useState } from "react";
+import { useLocation, useSearchParams } from "react-router-dom";
 
 import { AboutSectionNav } from "../../AboutSectionNav";
 import { AtelierBeforeAfterSplitCurtain } from "./AtelierBeforeAfterSplitCurtain";
 import { ALL_BENCHMARK_DATASETS, BENCHMARK_CATEGORY_ICONS } from "./benchmark-datasets";
-import {
-  CREATOR_BENCHMARK_ROLES,
-  type CreatorBenchmarkRoleId,
-} from "./benchmark-hub-roles-data";
+import { downloadBenchmarkHubCsv, parseBenchmarkRoleParam } from "./benchmark-hub-csv";
+import { CREATOR_BENCHMARK_ROLES, type CreatorBenchmarkRoleId } from "./benchmark-hub-roles-data";
 import { BenchmarkHubRoleExplorer } from "./BenchmarkHubRoleExplorer";
 import {
   BENCHMARK_CROSS_LINKS,
@@ -45,6 +36,9 @@ const COPY = {
     docTitle: "ToonStudio 세부 항목별 기술 벤치마크 5종",
     metaDescription:
       "브러시, 필터, 실시간 협업과 가상 오피스, 3D/CAD/조형, AI 보조와 Rights BOM을 경쟁 도구와 1:1로 실측 대조한 기술 벤치마크 허브입니다.",
+    copyLink: "직군 링크 복사",
+    linkCopied: "링크 복사됨",
+    exportCsv: "5대 영역 요약 CSV",
     statAreas: "세부 벤치마크 영역",
     statItems: "1:1 실측 대조 항목",
     statTools: "비교 대상 도구 (중복 제외)",
@@ -87,6 +81,9 @@ const COPY = {
     docTitle: "ToonStudio 5-Domain Granular Technical Benchmarks",
     metaDescription:
       "Inspect granular 1:1 benchmarks across brushes, filters, realtime collaboration, 3D/CAD/sculpt and deterministic AI assist with verified codebase evidence.",
+    copyLink: "Copy role link",
+    linkCopied: "Link copied",
+    exportCsv: "Export 5-suite CSV",
     statAreas: "Benchmark domains",
     statItems: "1:1 verified criteria",
     statTools: "Unique tools compared",
@@ -127,7 +124,25 @@ export function BenchmarkHubPage() {
   const lang = useI18n((state) => state.lang);
   const locale: BenchmarkLocale = lang === "en" ? "en" : "ko";
   const copy = COPY[locale];
-  const [selectedRoleId, setSelectedRoleId] = useState<CreatorBenchmarkRoleId>("all");
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [selectedRoleId, setSelectedRoleId] = useState<CreatorBenchmarkRoleId>(() =>
+    parseBenchmarkRoleParam(searchParams.get("role")),
+  );
+  const [copied, setCopied] = useState(false);
+
+  const handleSelectRole = (nextRole: CreatorBenchmarkRoleId) => {
+    setSelectedRoleId(nextRole);
+    const next = new URLSearchParams(searchParams);
+    if (nextRole === "all") next.delete("role");
+    else next.set("role", nextRole);
+    setSearchParams(next, { replace: true });
+  };
+
+  const copyRoleLink = async () => {
+    await navigator.clipboard?.writeText(`${window.location.origin}${location.pathname}${location.search}`);
+    setCopied(true);
+  };
 
   useDocumentTitle(copy.docTitle);
   useMetaDescription(copy.metaDescription);
@@ -157,10 +172,32 @@ export function BenchmarkHubPage() {
       <AboutSectionNav variant="compact" />
 
       <header className="mt-5 rounded-[2rem] border border-line/75 bg-panel/80 p-6 shadow-sm sm:p-8 lg:p-10">
-        <p className="inline-flex items-center gap-2 font-display text-xs font-bold tracking-[0.12em] text-accent uppercase">
-          <Scale size={15} aria-hidden="true" />
-          {copy.eyebrow}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="inline-flex items-center gap-2 font-display text-xs font-bold tracking-[0.12em] text-accent uppercase">
+            <Scale size={15} aria-hidden="true" />
+            {copy.eyebrow}
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="benchmark-hub-copy-link"
+              onClick={() => void copyRoleLink()}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+              {copied ? copy.linkCopied : copy.copyLink}
+            </button>
+            <button
+              type="button"
+              data-testid="benchmark-hub-export-csv"
+              onClick={() => downloadBenchmarkHubCsv(ALL_BENCHMARK_DATASETS, locale)}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <Download size={14} aria-hidden="true" />
+              {copy.exportCsv}
+            </button>
+          </div>
+        </div>
         <h1 className="mt-3 max-w-4xl break-keep text-3xl font-bold tracking-tight text-fg sm:text-4xl">
           {copy.title}
         </h1>
@@ -217,50 +254,17 @@ export function BenchmarkHubPage() {
                 const partialW = (row.partial / total) * barW;
                 return (
                   <g key={row.id}>
-                    <text
-                      x="0"
-                      y={y + 13}
-                      fill="var(--color-fg-2)"
-                      fontSize="11.5"
-                      fontWeight="600"
-                    >
+                    <text x="0" y={y + 13} fill="var(--color-fg-2)" fontSize="11.5" fontWeight="600">
                       {row.label}
                     </text>
-                    <rect
-                      x={barX}
-                      y={y + 2}
-                      width={barW}
-                      height="14"
-                      rx="7"
-                      fill="var(--color-raised)"
-                    />
+                    <rect x={barX} y={y + 2} width={barW} height="14" rx="7" fill="var(--color-raised)" />
                     {fullW > 0 ? (
-                      <rect
-                        x={barX}
-                        y={y + 2}
-                        width={fullW}
-                        height="14"
-                        rx="7"
-                        fill="var(--color-good)"
-                      />
+                      <rect x={barX} y={y + 2} width={fullW} height="14" rx="7" fill="var(--color-good)" />
                     ) : null}
                     {partialW > 0 ? (
-                      <rect
-                        x={barX + fullW}
-                        y={y + 2}
-                        width={partialW}
-                        height="14"
-                        rx="4"
-                        fill="var(--color-warn)"
-                      />
+                      <rect x={barX + fullW} y={y + 2} width={partialW} height="14" rx="4" fill="var(--color-warn)" />
                     ) : null}
-                    <text
-                      x={barX + barW + 10}
-                      y={y + 13}
-                      fill="var(--color-fg)"
-                      fontSize="11.5"
-                      fontWeight="700"
-                    >
+                    <text x={barX + barW + 10} y={y + 13} fill="var(--color-fg)" fontSize="11.5" fontWeight="700">
                       {row.full}/{row.total}
                     </text>
                   </g>
@@ -336,44 +340,14 @@ export function BenchmarkHubPage() {
         steps={
           locale === "en"
             ? [
-                {
-                  id: "pick-domain",
-                  label: "Pick 1 of 5 suites",
-                  detail: "Choose brushes, filters, collaboration, 3D/CAD, or AI assist.",
-                  previewTimeSec: 0,
-                },
-                {
-                  id: "toggle-tools",
-                  label: "Toggle tool columns",
-                  detail: "Filter sub-groups and compare specific tools side by side.",
-                  previewTimeSec: 1.4,
-                },
-                {
-                  id: "verify-code",
-                  label: "Verify repo paths",
-                  detail: "Expand any row to inspect unit-tested codebase evidence and limits.",
-                  previewTimeSec: 2.8,
-                },
+                { id: "pick-domain", label: "Pick 1 of 5 suites", detail: "Choose brushes, filters, collaboration, 3D/CAD, or AI assist.", previewTimeSec: 0 },
+                { id: "toggle-tools", label: "Toggle tool columns", detail: "Filter sub-groups and compare specific tools side by side.", previewTimeSec: 1.4 },
+                { id: "verify-code", label: "Verify repo paths", detail: "Expand any row to inspect unit-tested codebase evidence and limits.", previewTimeSec: 2.8 },
               ]
             : [
-                {
-                  id: "pick-domain",
-                  label: "5대 영역 선택",
-                  detail: "브러시·필터·실시간 협업·3D 배경·AI 보조 중 궁금한 분야를 고릅니다.",
-                  previewTimeSec: 0,
-                },
-                {
-                  id: "toggle-tools",
-                  label: "비교 툴 열 필터",
-                  detail: "원하는 비교 도구 열만 켜고 끄며 현재 지원 수준을 대조합니다.",
-                  previewTimeSec: 1.4,
-                },
-                {
-                  id: "verify-code",
-                  label: "저장소 코드 근거",
-                  detail: "행마다 자동 검증되는 코드 경로와 정직한 제약을 직접 확인합니다.",
-                  previewTimeSec: 2.8,
-                },
+                { id: "pick-domain", label: "5대 영역 선택", detail: "브러시·필터·실시간 협업·3D 배경·AI 보조 중 궁금한 분야를 고릅니다.", previewTimeSec: 0 },
+                { id: "toggle-tools", label: "비교 툴 열 필터", detail: "원하는 비교 도구 열만 켜고 끄며 현재 지원 수준을 대조합니다.", previewTimeSec: 1.4 },
+                { id: "verify-code", label: "저장소 코드 근거", detail: "행마다 자동 검증되는 코드 경로와 정직한 제약을 직접 확인합니다.", previewTimeSec: 2.8 },
               ]
         }
         cta={{
@@ -389,24 +363,17 @@ export function BenchmarkHubPage() {
         }
       />
 
-      {/* 전 영역 11대 상호 비교 커버리지 요약 + 창작자 직군 포커스 필터 */}
       <BenchmarkHubRoleExplorer
         locale={locale}
         granularSuiteCount={ALL_BENCHMARK_DATASETS.length}
         selectedRoleId={selectedRoleId}
-        onSelectRole={setSelectedRoleId}
+        onSelectRole={handleSelectRole}
       />
 
-      {/* 생태계 25개 검증 사이트 정직 비교 · 4대 인터랙티브 SVG 시각화 데크 */}
       <EcosystemBenchmarkVisualDeck locale={locale} className="mt-10 sm:mt-12" />
-
-      {/* 4모드 버전 비교(스플릿 커튼·어니언 스킨·AI 검수 핀) 및 1컷 6정거장 지하철 노선도 인스펙터 */}
       <AtelierBeforeAfterSplitCurtain locale={locale} className="mt-10 sm:mt-12" />
-
-      {/* UI/UX 6대 축 경쟁사 비교 및 시각 검수·조명·리듬 7대 구현 */}
       <UiUxDesignComparisonSection locale={locale} className="mt-10 sm:mt-12" />
 
-      {/* 5대 세부 벤치마크 카드 */}
       <section className="mt-10 sm:mt-12" aria-labelledby="benchmark-suites-heading">
         <p className="font-display text-xs font-bold tracking-[0.12em] text-accent uppercase">
           {copy.suitesEyebrow}
@@ -446,7 +413,7 @@ export function BenchmarkHubPage() {
                   data-role-highlighted={isRoleHighlighted ? "true" : "false"}
                   data-spectrum-domain={domainAccent}
                   className={cn(
-                    "spectrum-gallery-frame flex w-full flex-col gap-4 rounded-3xl border bg-card p-5 transition-[border-color,box-shadow,transform,opacity] duration-200 hover:-translate-y-0.5 sm:p-6 motion-reduce:transform-none motion-reduce:transition-none",
+                    "spectrum-gallery-frame flex w-full flex-col gap-4 rounded-3xl border bg-card p-5 transition-[border-color,box-shadow,transform,opacity] duration-200 hover:-translate-y-0.5 sm:p-6 motion-reduce:transition-none",
                     isRoleHighlighted
                       ? "border-accent ring-1 ring-accent/40"
                       : "border-line/80 hover:border-line-strong",
@@ -490,10 +457,7 @@ export function BenchmarkHubPage() {
                       <span className="text-fg-2">{coveragePct}%</span>
                     </div>
                     <div className="h-2 w-full overflow-hidden rounded-full bg-raised" aria-hidden="true">
-                      <span
-                        className="block h-full rounded-full bg-good"
-                        style={{ width: `${coveragePct}%` }}
-                      />
+                      <span className="block h-full rounded-full bg-good" style={{ width: `${coveragePct}%` }} />
                     </div>
                   </div>
 
@@ -524,10 +488,8 @@ export function BenchmarkHubPage() {
         </ul>
       </section>
 
-      {/* 국내외 159종 경쟁 제품·사이트·AI 모델 전수 비교 및 부재·열세 16대 기능 내재화 */}
       <GlobalCompetitorLandscapeSection locale={locale} className="mt-10 sm:mt-12" />
 
-      {/* 측정 및 정직성 원칙 (접이식 방법론 패널로 세로 밀도 정돈) */}
       <section className="mt-10 sm:mt-12" aria-labelledby="benchmark-charter-heading">
         <details className="group rounded-3xl border border-line/80 bg-panel/80 p-5 sm:p-6">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
@@ -565,14 +527,8 @@ export function BenchmarkHubPage() {
         </details>
       </section>
 
-      {/* 비교표시·광고 심사지침 및 타사 상표권 비제휴 고지 */}
-      <CompetitorTrademarkDisclaimer
-        locale={locale}
-        snapshotDate={BENCHMARK_SNAPSHOT_DATE}
-        className="mt-10"
-      />
+      <CompetitorTrademarkDisclaimer locale={locale} snapshotDate={BENCHMARK_SNAPSHOT_DATE} className="mt-10" />
 
-      {/* 교차 이동 링크 */}
       <section
         className="mt-12 rounded-[2rem] border border-line/75 bg-panel/75 p-6 sm:p-8"
         aria-labelledby="benchmark-cross-heading"
@@ -604,7 +560,7 @@ export function BenchmarkHubPage() {
                 </p>
               </div>
               <span className="inline-flex items-center gap-1 text-xs font-bold text-accent">
-                <ArrowRight size={13} className="transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none" aria-hidden="true" />
+                <ArrowRight size={13} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
               </span>
             </Link>
           ))}

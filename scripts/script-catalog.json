@@ -109,6 +109,8 @@
       "recommendedCommands": [
         "pnpm run test:fast",
         "pnpm run local:test:check",
+        "pnpm run test:postgres:local",
+        "pnpm run test:local:exhaustive",
         "pnpm run test:a11y",
         "pnpm run test:collab-stability",
         "pnpm run audit:sitewide-visual-ux"
@@ -116,6 +118,7 @@
       "entrypoints": [
         "scripts/run-changed-unit-tests.mjs",
         "scripts/run-postgres-integration-tests.mjs",
+        "scripts/run-local-exhaustive-suite.mjs",
         "scripts/run-redis-integration-tests.mjs",
         "scripts/local-test-stack.mjs",
         "scripts/verify-local-full-stack.mjs",

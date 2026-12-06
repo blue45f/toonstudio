@@ -18,6 +18,7 @@ import { Link, useSearchParams } from "react-router-dom";
 
 import { buildGrowthExperimentsCsv } from "./creator-growth-csv";
 import { CreatorGrowthFiveLensPanel } from "./CreatorGrowthFiveLensPanel";
+import { ReaderInsightSimulatorPanel } from "./ReaderInsightSimulatorPanel";
 import {
   assessGrowthExperiment,
   normalizedGrowthMetrics,
@@ -446,6 +447,10 @@ export function CreatorGrowthLabPage() {
 
       <div className="mt-8">
         <ProjectGrowthDashboard experiments={experiments} />
+      </div>
+
+      <div className="mt-8">
+        <ReaderInsightSimulatorPanel />
       </div>
 
       {experiments.length > 0 ? (

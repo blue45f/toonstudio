@@ -2,12 +2,22 @@ import {
   AlertCircle,
   ArrowRight,
   Award,
+  Check,
+  Compass,
+  Download,
   GitCompareArrows,
   Layers3,
+  Link2,
   Scale,
-  Compass,
 } from "lucide-react";
+import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
+import {
+  buildDrawingToolComparisonCsv,
+  downloadDrawingToolComparisonCsv,
+  parseDrawingFocusToolParam,
+} from "./drawing-tool-comparison-csv";
 import {
   COMPETITOR_ADVANTAGES,
   DRAWING_COMPARE_SNAPSHOT_DATE,
@@ -18,6 +28,7 @@ import {
   countToolSupportStats,
   getDrawingToolProfile,
   type BilingualText,
+  type DrawingToolId,
 } from "./drawing-tool-comparison-data";
 import { DrawingToolComparisonMatrix } from "./DrawingToolComparisonMatrix";
 import { EngineeringPageFrame, EngineeringPageIntro } from "./EngineeringStoryUi";
@@ -41,6 +52,9 @@ const COPY = {
       "ToonStudio와 Clip Studio Paint, Krita, Magma Studio, Procreate, Rebelle 7, Photoshop, ibisPaint/MediBang을 7개 기술 영역, 37개 세부 기능으로 비교했습니다. 항목을 펼치면 실제 저장소의 구현 근거와 경쟁 툴 사이의 아키텍처 차이를 바로 볼 수 있습니다.",
     openStudio: "₩0 브라우저 캔버스 열기",
     overallCompare: "전체 제작 도구 비교(/about/compare)",
+    copyLink: "비교 주소 복사",
+    linkCopied: "주소 복사됨",
+    exportCsv: "8종×37항목 CSV",
     kpiAria: "드로잉 툴 비교 기준 요약",
     kpiToolsLabel: "비교 대상 드로잉 툴",
     kpiCriteriaLabel: "세부 기술 비교 항목 (7개 영역)",
@@ -83,6 +97,9 @@ const COPY = {
       "A factual 7-domain, 37-criterion technical comparison of ToonStudio against Clip Studio Paint, Krita, Magma Studio, Procreate, Rebelle 7, Photoshop and ibisPaint/MediBang. Expand any row to inspect repository paths and architectural differences.",
     openStudio: "Open KRW 0 browser canvas",
     overallCompare: "Full production tool matrix (/about/compare)",
+    copyLink: "Copy matrix link",
+    linkCopied: "Link copied",
+    exportCsv: "Export 8x37 CSV",
     kpiAria: "Drawing tool comparison summary",
     kpiToolsLabel: "Drawing tools compared",
     kpiCriteriaLabel: "Detailed criteria across 7 domains",
@@ -121,9 +138,48 @@ export function DrawingToolComparisonPage() {
   const lang = useI18n((state) => state.lang);
   const locale: "ko" | "en" = lang === "en" ? "en" : "ko";
   const copy = COPY[locale];
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [focusTool, setFocusTool] = useState<DrawingToolId | "">(
+    () => parseDrawingFocusToolParam(searchParams.get("tool")),
+  );
+  const [copiedLink, setCopiedLink] = useState(false);
 
   useDocumentTitle(copy.docTitle);
   useMetaDescription(copy.metaDescription);
+
+  const toggleFocusTool = (toolId: DrawingToolId) => {
+    const nextTool = focusTool === toolId ? "" : toolId;
+    setFocusTool(nextTool);
+    const next = new URLSearchParams(searchParams);
+    if (nextTool) next.set("tool", nextTool);
+    else next.delete("tool");
+    setSearchParams(next, { replace: true });
+  };
+
+  const handleCopyMatrixLink = async () => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams();
+    if (focusTool) params.set("tool", focusTool);
+    const qs = params.toString();
+    const shareUrl = `${window.location.origin}${window.location.pathname}${qs ? `?${qs}` : ""}`;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        setCopiedLink(true);
+      }
+    } catch {
+      setCopiedLink(false);
+    }
+  };
+
+  const handleExportMatrixCsv = () => {
+    const csv = buildDrawingToolComparisonCsv(
+      DRAWING_COMPARISON_CATEGORIES,
+      DRAWING_TOOL_PROFILES,
+      locale,
+    );
+    downloadDrawingToolComparisonCsv(`toonstudio-drawing-compare-${locale}.csv`, csv);
+  };
 
   const totalCriteria = countDrawingCriteria();
   const toonStats = countToolSupportStats("toonstudio");
@@ -140,13 +196,11 @@ export function DrawingToolComparisonPage() {
       label: copy.kpiCriteriaLabel,
     },
     {
-      value: locale === "ko"
-        ? `${toonStats.supported} / ${toonStats.partial}`
-        : `${toonStats.supported} / ${toonStats.partial}`,
+      value: `${toonStats.supported} / ${toonStats.partial}`,
       label: copy.kpiCurrentLabel,
     },
     {
-      value: "₩0",
+      value: locale === "ko" ? "₩0" : "KRW 0",
       label: copy.kpiCostLabel,
     },
   ];
@@ -174,11 +228,28 @@ export function DrawingToolComparisonPage() {
               <GitCompareArrows size={14} aria-hidden="true" />
               <span>{copy.overallCompare}</span>
             </Link>
+            <button
+              type="button"
+              data-testid="drawing-compare-copy-link"
+              onClick={() => void handleCopyMatrixLink()}
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line-strong bg-card px-4 py-2.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent"
+            >
+              {copiedLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
+              <span>{copiedLink ? copy.linkCopied : copy.copyLink}</span>
+            </button>
+            <button
+              type="button"
+              data-testid="drawing-compare-export-csv"
+              onClick={handleExportMatrixCsv}
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line-strong bg-card px-4 py-2.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent"
+            >
+              <Download size={14} aria-hidden="true" />
+              <span>{copy.exportCsv}</span>
+            </button>
           </div>
         }
       />
 
-      {/* 실측 기준 KPI 요약 */}
       <section className="mt-4" aria-label={copy.kpiAria}>
         <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {summaryFacts.map((fact) => (
@@ -195,10 +266,8 @@ export function DrawingToolComparisonPage() {
         </p>
       </section>
 
-      {/* 7개 영역 · 37개 항목 인터랙티브 비교 매트릭스 */}
       <DrawingToolComparisonMatrix locale={locale} />
 
-      {/* 8종 드로잉 툴 프로필 카드 */}
       <section className="mt-12 sm:mt-16" aria-labelledby="drawing-profiles-heading">
         <p className="eyebrow text-accent">{copy.profilesEyebrow}</p>
         <h2
@@ -214,15 +283,19 @@ export function DrawingToolComparisonPage() {
         <div className="mt-5 grid gap-4 md:grid-cols-2">
           {DRAWING_TOOL_PROFILES.map((profile) => {
             const isToonStudio = profile.id === "toonstudio";
+            const isFocused = focusTool === profile.id;
             const stats = countToolSupportStats(profile.id);
             return (
               <article
                 key={profile.id}
                 data-testid={`drawing-profile-${profile.id}`}
+                data-focused={isFocused ? "true" : undefined}
                 className={
-                  isToonStudio
-                    ? "flex flex-col rounded-3xl border border-accent/55 bg-panel/90 p-5"
-                    : "flex flex-col rounded-3xl border border-line/75 bg-card/75 p-5"
+                  isFocused
+                    ? "flex flex-col rounded-3xl border border-accent bg-panel/90 p-5 ring-2 ring-accent/40"
+                    : isToonStudio
+                      ? "flex flex-col rounded-3xl border border-accent/55 bg-panel/90 p-5"
+                      : "flex flex-col rounded-3xl border border-line/75 bg-card/75 p-5"
                 }
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
@@ -232,11 +305,16 @@ export function DrawingToolComparisonPage() {
                       {pick(profile.engineSummary, locale)}
                     </p>
                   </div>
-                  <span className="rounded-full border border-line bg-panel px-2.5 py-1 text-xs font-bold tabular-nums text-fg-2">
+                  <button
+                    type="button"
+                    aria-pressed={isFocused}
+                    onClick={() => toggleFocusTool(profile.id)}
+                    className="inline-flex min-h-11 items-center rounded-full border border-line bg-panel px-3 py-1 text-xs font-bold tabular-nums text-fg-2 transition-colors hover:border-accent/50 hover:text-accent"
+                  >
                     {locale === "ko"
                       ? `지원 ${stats.supported} · 부분 ${stats.partial}${stats.plugin > 0 ? ` · 외부 ${stats.plugin}` : ""}`
                       : `Full ${stats.supported} · Partial ${stats.partial}${stats.plugin > 0 ? ` · Plugin ${stats.plugin}` : ""}`}
-                  </span>
+                  </button>
                 </div>
 
                 <dl className="mt-4 space-y-2.5 border-t border-line/60 pt-3.5 text-xs leading-5">
@@ -263,7 +341,6 @@ export function DrawingToolComparisonPage() {
         </div>
       </section>
 
-      {/* 정직한 한계 & 경쟁 툴 강점 vs 브라우저 WebGPU 차별점 */}
       <section
         className="mt-12 rounded-[2rem] border border-line/80 bg-panel/75 p-5 shadow-sm sm:mt-16 sm:p-7"
         aria-labelledby="drawing-honesty-heading"
@@ -283,7 +360,6 @@ export function DrawingToolComparisonPage() {
           {copy.honestySubtitle}
         </p>
 
-        {/* 경쟁 툴이 실제로 앞서는 지점 */}
         <div className="mt-6">
           <h3 className="flex items-center gap-2 text-sm font-bold text-fg sm:text-base">
             <Award size={16} className="text-cool" aria-hidden="true" />
@@ -315,7 +391,6 @@ export function DrawingToolComparisonPage() {
           </div>
         </div>
 
-        {/* ToonStudio 현재 한계 vs 브라우저 WebGPU 차별점 */}
         <div className="mt-8 border-t border-line/70 pt-6">
           <h3 className="flex items-center gap-2 text-sm font-bold text-fg sm:text-base">
             <Layers3 size={16} className="text-accent" aria-hidden="true" />
@@ -362,7 +437,6 @@ export function DrawingToolComparisonPage() {
         </div>
       </section>
 
-      {/* 관련 문서 연결 */}
       <section
         className="mt-10 rounded-3xl border border-line/75 bg-card/75 p-5 sm:p-6"
         aria-labelledby="drawing-next-heading"

@@ -1,7 +1,15 @@
-import type {
-  WORKFLOW_HANDOFFS,
-  WORKFLOW_STAGES,
-} from "@/domains/marketing/public/workflow-stages";
+export interface WorkflowStageCsvRow {
+  readonly id?: string;
+  readonly href: string;
+  readonly ko: { readonly title: string; readonly summary: string; readonly outputs: readonly string[] };
+  readonly en: { readonly title: string; readonly summary: string; readonly outputs: readonly string[] };
+}
+
+export interface WorkflowHandoffCsvRow {
+  readonly id: string;
+  readonly ko: { readonly title: string; readonly detail: string };
+  readonly en: { readonly title: string; readonly detail: string };
+}
 
 const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/;
 
@@ -20,9 +28,9 @@ export function parseWorkflowQueryParam(raw: string | null): string {
 }
 
 export function buildWebtoonWorkflowCsv(
-  stages: typeof WORKFLOW_STAGES,
-  handoffs: typeof WORKFLOW_HANDOFFS,
-  locale: "ko" | "en",
+  stages: readonly WorkflowStageCsvRow[],
+  handoffs: readonly WorkflowHandoffCsvRow[],
+  locale: string,
 ): string {
   const headers =
     locale === "en"

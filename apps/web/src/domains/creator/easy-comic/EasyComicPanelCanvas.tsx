@@ -1,0 +1,287 @@
+/**
+ * 쉬운 웹툰 제작실 인터랙티브 컷 캔버스 — 격자·세로 스크롤 미리보기,
+ * 컷 클릭 선택, 말풍선 드래그·미세 이동 및 화자 입 자석 꼬리 안내선을 제공한다.
+ */
+
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, RotateCcw } from "lucide-react";
+import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+
+import {
+  getEasyComicFormat,
+  type EasyComicCharacter,
+  type EasyComicFormatId,
+  type EasyComicPanel,
+} from "./easy-comic-catalog";
+import {
+  computeSmartBubbleLayout,
+  renderComicPanelSvg,
+} from "./easy-comic-director";
+
+export interface EasyComicPanelCanvasProps {
+  readonly panels: readonly EasyComicPanel[];
+  readonly characters: readonly EasyComicCharacter[];
+  readonly formatId: EasyComicFormatId;
+  readonly previewMode: "grid" | "vertical";
+  readonly selectedIndex: number;
+  readonly onSelectPanel: (index: number) => void;
+  readonly onNudgeBubble: (panelIndex: number, nextOffsetX: number, nextOffsetY: number) => void;
+}
+
+interface DragState {
+  readonly panelIndex: number;
+  readonly pointerId: number;
+  readonly startClientX: number;
+  readonly startClientY: number;
+  readonly originOffsetX: number;
+  readonly originOffsetY: number;
+  readonly scaleX: number;
+  readonly scaleY: number;
+}
+
+const NUDGE_STEP = 14;
+
+export function EasyComicPanelCanvas({
+  panels,
+  characters,
+  formatId,
+  previewMode,
+  selectedIndex,
+  onSelectPanel,
+  onNudgeBubble,
+}: EasyComicPanelCanvasProps) {
+  const format = getEasyComicFormat(formatId);
+  const dragRef = useRef<DragState | null>(null);
+  const [draggingPanelIndex, setDraggingPanelIndex] = useState<number | null>(null);
+
+  const selectedPanel = panels[selectedIndex] ?? panels[0];
+
+  const handleBubblePointerDown = (
+    event: ReactPointerEvent<SVGRectElement>,
+    panelIndex: number,
+    panel: EasyComicPanel,
+  ) => {
+    event.stopPropagation();
+    onSelectPanel(panelIndex);
+    const svg = event.currentTarget.ownerSVGElement;
+    if (!svg) return;
+    const rect = svg.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+
+    dragRef.current = {
+      panelIndex,
+      pointerId: event.pointerId,
+      startClientX: event.clientX,
+      startClientY: event.clientY,
+      originOffsetX: panel.bubble.offsetX,
+      originOffsetY: panel.bubble.offsetY,
+      scaleX: format.panelWidth / rect.width,
+      scaleY: format.panelHeight / rect.height,
+    };
+    setDraggingPanelIndex(panelIndex);
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+  };
+
+  const handleBubblePointerMove = (event: ReactPointerEvent<SVGRectElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    event.stopPropagation();
+    const dx = Math.round((event.clientX - drag.startClientX) * drag.scaleX);
+    const dy = Math.round((event.clientY - drag.startClientY) * drag.scaleY);
+    onNudgeBubble(
+      drag.panelIndex,
+      Math.max(-110, Math.min(110, drag.originOffsetX + dx)),
+      Math.max(-24, Math.min(140, drag.originOffsetY + dy)),
+    );
+  };
+
+  const handleBubblePointerUp = (event: ReactPointerEvent<SVGRectElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    event.stopPropagation();
+    dragRef.current = null;
+    setDraggingPanelIndex(null);
+    event.currentTarget.releasePointerCapture?.(event.pointerId);
+  };
+
+  const gridClass = previewMode === "vertical"
+    ? "mx-auto flex max-w-[440px] flex-col gap-4"
+    : "grid grid-cols-1 gap-4 sm:grid-cols-2";
+
+  return (
+    <section
+      aria-label="웹툰 컷 미리보기 캔버스"
+      data-testid="easy-comic-canvas"
+      data-preview-mode={previewMode}
+      className="rounded-2xl border border-line bg-panel p-3 sm:p-4"
+    >
+      <div className={gridClass}>
+        {panels.map((panel, index) => {
+          const isSelected = index === selectedIndex;
+          const svgMarkup = renderComicPanelSvg(panel, characters, formatId, index + 1);
+          const svgDataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgMarkup)}`;
+          const bubbleLayout = computeSmartBubbleLayout(
+            panel.bubble,
+            panel.shotAngle,
+            format.panelWidth,
+            format.panelHeight,
+          );
+
+          return (
+            <article
+              key={panel.id}
+              data-testid={`easy-comic-panel-${index + 1}`}
+              data-selected={isSelected ? "true" : "false"}
+              className={`group relative overflow-hidden rounded-xl border bg-card p-2 transition-colors duration-150 motion-reduce:transition-none ${
+                isSelected
+                  ? "border-accent ring-2 ring-accent/35"
+                  : "border-line hover:border-line-strong"
+              }`}
+            >
+              <div className="mb-2 flex items-center justify-between gap-2 px-1">
+                <button
+                  type="button"
+                  onClick={() => onSelectPanel(index)}
+                  aria-pressed={isSelected}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-left text-xs font-semibold text-fg transition-colors duration-150 hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+                >
+                  <span className="inline-flex min-w-7 items-center justify-center rounded-md bg-raised px-1.5 py-0.5 font-mono text-xs font-bold tabular-nums text-fg">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <span className="truncate [word-break:keep-all]">
+                    {panel.caption || `장면 ${index + 1}`}
+                  </span>
+                </button>
+                <span className="shrink-0 rounded-full bg-raised px-2 py-0.5 text-xs font-medium tabular-nums text-fg-2">
+                  {panel.sfxText ? panel.sfxText : panel.bgmMood.split(" ")[0]}
+                </span>
+              </div>
+
+              <div className="relative overflow-hidden rounded-lg bg-canvas outline-1 -outline-offset-1 outline-line/50">
+                <button
+                  type="button"
+                  onClick={() => onSelectPanel(index)}
+                  aria-label={`${index + 1}번 컷 선택`}
+                  className="block w-full cursor-pointer p-0 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                  <img
+                    src={svgDataUrl}
+                    alt={`${index + 1}번 컷 — ${panel.bubble.text}`}
+                    width={format.panelWidth}
+                    height={format.panelHeight}
+                    draggable={false}
+                    className="block h-auto w-full select-none"
+                  />
+                </button>
+
+                {isSelected ? (
+                  <svg
+                    viewBox={`0 0 ${format.panelWidth} ${format.panelHeight}`}
+                    className="pointer-events-none absolute inset-0 h-full w-full"
+                    aria-hidden="true"
+                  >
+                    {bubbleLayout.hasTail ? (
+                      <g data-testid="easy-comic-magnetic-tail-guide">
+                        <line
+                          x1={Math.round(bubbleLayout.centerX)}
+                          y1={bubbleLayout.y + bubbleLayout.height}
+                          x2={bubbleLayout.mouthAnchor.x}
+                          y2={bubbleLayout.mouthAnchor.y}
+                          stroke="var(--color-accent)"
+                          strokeWidth="1.8"
+                          strokeDasharray="4 4"
+                          opacity="0.72"
+                        />
+                        <circle
+                          cx={bubbleLayout.mouthAnchor.x}
+                          cy={bubbleLayout.mouthAnchor.y}
+                          r="6"
+                          fill="none"
+                          stroke="var(--color-accent)"
+                          strokeWidth="2"
+                        />
+                      </g>
+                    ) : null}
+
+                    <rect
+                      x={bubbleLayout.x}
+                      y={bubbleLayout.y}
+                      width={bubbleLayout.width}
+                      height={bubbleLayout.height}
+                      rx="18"
+                      fill="transparent"
+                      stroke="var(--color-accent)"
+                      strokeWidth={draggingPanelIndex === index ? "2.4" : "1.4"}
+                      strokeDasharray="5 3"
+                      className="pointer-events-auto cursor-grab active:cursor-grabbing"
+                      onPointerDown={(event) => handleBubblePointerDown(event, index, panel)}
+                      onPointerMove={handleBubblePointerMove}
+                      onPointerUp={handleBubblePointerUp}
+                      onPointerCancel={handleBubblePointerUp}
+                    />
+                  </svg>
+                ) : null}
+              </div>
+            </article>
+          );
+        })}
+      </div>
+
+      {selectedPanel ? (
+        <div
+          className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-card px-3 py-2"
+          aria-label="선택한 컷 말풍선 위치 빠른 조절"
+        >
+          <p className="text-xs leading-5 text-fg-2 [word-break:keep-all]">
+            <strong className="font-semibold text-fg tabular-nums">
+              {selectedIndex + 1}번 컷
+            </strong>
+            {" · "}
+            말풍선을 드래그하거나 버튼으로 옮겨도 꼬리가 화자 입 위치를 자동으로 따라가요.
+          </p>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              aria-label="말풍선 왼쪽으로 이동"
+              onClick={() => onNudgeBubble(selectedIndex, Math.max(-110, selectedPanel.bubble.offsetX - NUDGE_STEP), selectedPanel.bubble.offsetY)}
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-line bg-panel text-fg transition-colors duration-150 hover:border-line-strong hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+            >
+              <ArrowLeft size={16} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              aria-label="말풍선 위로 이동"
+              onClick={() => onNudgeBubble(selectedIndex, selectedPanel.bubble.offsetX, Math.max(-24, selectedPanel.bubble.offsetY - NUDGE_STEP))}
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-line bg-panel text-fg transition-colors duration-150 hover:border-line-strong hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+            >
+              <ArrowUp size={16} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              aria-label="말풍선 아래로 이동"
+              onClick={() => onNudgeBubble(selectedIndex, selectedPanel.bubble.offsetX, Math.min(140, selectedPanel.bubble.offsetY + NUDGE_STEP))}
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-line bg-panel text-fg transition-colors duration-150 hover:border-line-strong hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+            >
+              <ArrowDown size={16} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              aria-label="말풍선 오른쪽으로 이동"
+              onClick={() => onNudgeBubble(selectedIndex, Math.min(110, selectedPanel.bubble.offsetX + NUDGE_STEP), selectedPanel.bubble.offsetY)}
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-line bg-panel text-fg transition-colors duration-150 hover:border-line-strong hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+            >
+              <ArrowRight size={16} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onNudgeBubble(selectedIndex, 0, 0)}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-medium text-fg-2 transition-colors duration-150 hover:border-line-strong hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+            >
+              <RotateCcw size={14} aria-hidden="true" />
+              위치 초기화
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </section>
+  );
+}

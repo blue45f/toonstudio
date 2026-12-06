@@ -1,6 +1,13 @@
 import type { EngineeringStatus } from "./technology/engineering-story-content";
-import type { PUBLISHED_ENGINEERING_CHAPTERS } from "./technology/engineering-story-published-content";
 import type { EngineeringPageEntry } from "./technology/engineering-tech-pages";
+
+export interface TechnologyHubChapterCsvRow {
+  readonly id: string;
+  readonly order?: number;
+  readonly status: string;
+  readonly title: { readonly ko: string; readonly en: string };
+  readonly readingMinutes?: number;
+}
 
 const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/;
 
@@ -30,8 +37,8 @@ export function parseTechHubStatusParam(raw: string | null): "all" | Engineering
 
 export function buildTechnologyHubCsv(
   pathPages: readonly EngineeringPageEntry[],
-  chapters: typeof PUBLISHED_ENGINEERING_CHAPTERS,
-  locale: "ko" | "en",
+  chapters: readonly TechnologyHubChapterCsvRow[],
+  locale: string,
 ): string {
   const headers =
     locale === "en"
@@ -56,7 +63,7 @@ export function buildTechnologyHubCsv(
       sanitizeCsvCell(chapter.id),
       sanitizeCsvCell(locale === "en" ? chapter.title.en : chapter.title.ko),
       sanitizeCsvCell(chapter.status),
-      sanitizeCsvCell(chapter.readingMinutes),
+      sanitizeCsvCell(chapter.readingMinutes ?? ""),
       sanitizeCsvCell(`/about/technology/story#${chapter.id}`),
     ]);
   }

@@ -1,30 +1,22 @@
 import { formatI18nTemplate, translateCurrentStaticSourceText, translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import { useState } from "react";
-import {
-  ArrowRight,
-  Captions,
-  FileVideo2,
-  MonitorPlay,
-  Play,
-  ShieldCheck,
-  Subtitles,
-  Workflow,
-} from "lucide-react";
+import { useLocation, useSearchParams } from "react-router-dom";
+import { ArrowRight, Captions, Check, Copy, Download, FileVideo2, MonitorPlay, Play, ShieldCheck, Subtitles, Workflow } from "lucide-react";
 
 import { ENGINEERING_FILM_CUTS } from "./engineering-playbook-content";
 import { ENGINEERING_VIDEO_FORMATS } from "./engineering-story-content";
-import {
-  EngineeringKeySummary,
-  EngineeringMetaChip,
-} from "./EngineeringLongform";
+import { downloadEngineeringVideosCsv } from "./engineering-videos-csv";
+import { EngineeringKeySummary, EngineeringMetaChip } from "./EngineeringLongform";
 import {
   EngineeringPageFrame,
   EngineeringPageIntro,
   EngineeringStatusBadge,
 } from "./EngineeringStoryUi";
 import technologyFilmScript from "./technology-film-script.json";
+import { useEngineeringLocale } from "./use-engineering-locale";
 
 import Link from "@/shared/navigation/router-link";
+import { cx } from "@/shared/lib/cx";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { ServiceStoryJourney } from "@/shared/components/service-story-journey";
 import { MotionEmptyState } from "@/shared/motion-assets/motion-assets-empty";
@@ -62,9 +54,25 @@ const RENDER_PIPELINE = [
 
 export function EngineeringVideosPage() {
   useBilingualI18nRevision();
-  // 렌더 결과물은 검수 후 배포되므로 파일이 아직 없으면 폴백 플레이스홀더를 명시한다.
+  const locale = useEngineeringLocale();
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [selectedFormat, setSelectedFormat] = useState(() => searchParams.get("format") ?? "all");
+  const [copied, setCopied] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
 
+  const selectFormat = (nextId: string) => {
+    setSelectedFormat(nextId);
+    const next = new URLSearchParams(searchParams);
+    if (nextId === "all") next.delete("format");
+    else next.set("format", nextId);
+    setSearchParams(next, { replace: true });
+  };
+
+  const copyFilterLink = async () => {
+    await navigator.clipboard?.writeText(`${window.location.origin}${location.pathname}${location.search}${location.hash}`);
+    setCopied(true);
+  };
 
   useDocumentTitle(
     bi("ToonStudio 기술 영상 · Remotion 제작 구조", "ToonStudio engineering film · Remotion production structure"),
@@ -88,9 +96,28 @@ export function EngineeringVideosPage() {
               {bi("컴포지션과 렌더 workflow 연결 완료", "Composition and render workflow connected")}
             </p>
             <p className="mt-2 text-xs leading-6 text-fg-3">
-              {bi("공개 MP4는 검수 후 별도 배포하므로 페이지가 아직 없는 파일을 성공 영상처럼 재생하지 않습니다.", "Public MP4s are distributed only after review, so the page never pretends a missing file is a successful film.")
-              }
+              {bi("공개 MP4는 검수 후 별도 배포하므로 페이지가 아직 없는 파일을 성공 영상처럼 재생하지 않습니다.", "Public MP4s are distributed only after review, so the page never pretends a missing file is a successful film.")}
             </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button
+                type="button"
+                data-testid="videos-copy-link"
+                onClick={() => void copyFilterLink()}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+                {copied ? bi("링크 복사됨", "Link copied") : bi("포맷 링크 복사", "Copy format link")}
+              </button>
+              <button
+                type="button"
+                data-testid="videos-export-csv"
+                onClick={() => downloadEngineeringVideosCsv(STORYBOARD, locale)}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <Download size={14} aria-hidden="true" />
+                {bi("스토리보드 CSV", "Storyboard CSV")}
+              </button>
+            </div>
           </div>
         }
       />
@@ -137,11 +164,10 @@ export function EngineeringVideosPage() {
                 {bi("브라우저 제작실을 만든 판단과 검증", "Decisions and evidence behind a browser studio")}
               </h2>
               <p className="mt-4 max-w-lg text-xs leading-6 text-fg-2 sm:text-sm sm:leading-7">
-                {bi("문제, 도메인 경계, 로컬 실행, 전문 엔진, 데이터, 검증, 재사용 순서", "Problem → domain boundary → local execution → specialist engines → data → verification → reuse")
-                }
+                {bi("문제, 도메인 경계, 로컬 실행, 전문 엔진, 데이터, 검증, 재사용 순서", "Problem → domain boundary → local execution → specialist engines → data → verification → reuse")}
               </p>
             </div>
-            <div className="rounded-3xl border border-line bg-raised/60 p-4 backdrop-blur">
+            <div className="rounded-3xl border border-line bg-raised/75 p-4">
               <div className="flex items-center justify-between text-xs text-fg-2">
                 <span>{translateCurrentStaticSourceText("domains.legal.technology.EngineeringVideosPage", "en", "ARCHITECTURE MAP")}</span>
                 <span>{`01 / ${String(STORYBOARD.length).padStart(2, "0")}`}</span>
@@ -173,27 +199,38 @@ export function EngineeringVideosPage() {
         </div>
 
         <div className="space-y-4">
-          {ENGINEERING_VIDEO_FORMATS.map((format) => (
-            <article key={format.id} className="rounded-3xl border border-line/70 bg-card/65 p-5">
-              <div className="flex items-start justify-between gap-4">
-                <span className="grid size-10 place-items-center rounded-2xl border border-line bg-panel text-accent">
-                  <FileVideo2 size={19} aria-hidden="true" />
-                </span>
-                <span className="rounded-full border border-line bg-raised px-3 py-1.5 font-display text-xs font-bold text-fg-3">
-                  {format.duration}
-                </span>
-              </div>
-              <h3 className="mt-5 text-lg font-bold text-fg">{bi((format.title).ko, (format.title).en)}</h3>
-              <p className="mt-2 text-sm leading-7 text-fg-3">{bi((format.purpose).ko, (format.purpose).en)}</p>
-              <code className="mt-4 block max-w-full whitespace-pre-wrap break-words rounded-xl bg-panel px-3 py-2 text-xs text-fg-2">
-                {format.composition}
-              </code>
-            </article>
-          ))}
+          {ENGINEERING_VIDEO_FORMATS.map((format) => {
+            const active = selectedFormat === format.id;
+            return (
+              <article key={format.id} className={cx("rounded-3xl border bg-card/65 p-5 transition-colors", active ? "border-accent ring-1 ring-accent" : "border-line/70")}>
+                <div className="flex items-start justify-between gap-4">
+                  <span className="grid size-10 place-items-center rounded-2xl border border-line bg-panel text-accent">
+                    <FileVideo2 size={19} aria-hidden="true" />
+                  </span>
+                  <button
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => selectFormat(active ? "all" : format.id)}
+                    className={cx(
+                      "inline-flex min-h-11 items-center rounded-full border px-3 py-1.5 font-display text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                      active ? "border-accent bg-accent text-on-accent" : "border-line bg-raised text-fg-3 hover:border-accent/40 hover:text-fg",
+                    )}
+                  >
+                    {format.duration}
+                  </button>
+                </div>
+                <h3 className="mt-5 text-lg font-bold text-fg">{bi((format.title).ko, (format.title).en)}</h3>
+                <p className="mt-2 text-sm leading-7 text-fg-3">{bi((format.purpose).ko, (format.purpose).en)}</p>
+                <code className="mt-4 block max-w-full whitespace-pre-wrap break-words rounded-xl bg-panel px-3 py-2 text-xs text-fg-2">
+                  {format.composition}
+                </code>
+              </article>
+            );
+          })}
         </div>
       </section>
 
-      <section aria-labelledby="rendered-sample-title" className="rounded-[2rem] border border-line/70 bg-card/65 p-6 sm:p-8">
+      <section aria-labelledby="rendered-sample-title" className="mt-8 rounded-[2rem] border border-line/70 bg-card/65 p-6 sm:p-8">
         <div className="flex items-center gap-2">
           <MonitorPlay size={20} className="text-accent" aria-hidden="true" />
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent">
@@ -303,24 +340,21 @@ export function EngineeringVideosPage() {
             <Captions size={22} className="text-accent" aria-hidden="true" />
             <h2 className="mt-4 text-xl font-bold text-fg">{bi("무음으로도 이해", "Understandable without sound")}</h2>
             <p className="mt-3 text-sm leading-7 text-fg-2">
-              {bi("모든 핵심 메시지는 화면 텍스트로 전달하고, 한국어·영어 VTT와 전체 대본을 영상 artifact와 함께 생성하도록 설계합니다.", "Every key message appears on screen, with Korean and English VTT captions and a complete transcript designed to ship with the artifact.")
-              }
+              {bi("모든 핵심 메시지는 화면 텍스트로 전달하고, 한국어·영어 VTT와 전체 대본을 영상 artifact와 함께 생성하도록 설계합니다.", "Every key message appears on screen, with Korean and English VTT captions and a complete transcript designed to ship with the artifact.")}
             </p>
           </article>
           <article className="rounded-[2rem] border border-line/70 bg-card/65 p-6">
             <ShieldCheck size={22} className="text-accent" aria-hidden="true" />
             <h2 className="mt-4 text-xl font-bold text-fg">{bi("자동 공개 없음", "No automatic publication")}</h2>
             <p className="mt-3 text-sm leading-7 text-fg-2">
-              {bi("workflow 권한은 contents: read로 제한되고 렌더 결과는 artifact에만 올라갑니다. 운영 사이트 반영은 검수된 파일을 별도 변경으로 제출합니다.", "Workflow permission stays at contents: read and rendered output is uploaded only as an artifact. Publishing requires a separate reviewed change.")
-              }
+              {bi("workflow 권한은 contents: read로 제한되고 렌더 결과는 artifact에만 올라갑니다. 운영 사이트 반영은 검수된 파일을 별도 변경으로 제출합니다.", "Workflow permission stays at contents: read and rendered output is uploaded only as an artifact. Publishing requires a separate reviewed change.")}
             </p>
           </article>
           <article className="rounded-[2rem] border border-line/70 bg-card/65 p-6">
             <Subtitles size={22} className="text-accent" aria-hidden="true" />
             <h2 className="mt-4 text-xl font-bold text-fg">{bi("접근성 폴백", "Accessible fallback")}</h2>
             <p className="mt-3 text-sm leading-7 text-fg-2">
-              {bi("영상이 없거나 모션 감소가 설정돼도 스토리 페이지와 웹 발표 모드에서 동일한 내용을 읽을 수 있습니다.", "When film is unavailable or reduced motion is preferred, the story page and web deck expose the same content.")
-              }
+              {bi("영상이 없거나 모션 감소가 설정돼도 스토리 페이지와 웹 발표 모드에서 동일한 내용을 읽을 수 있습니다.", "When film is unavailable or reduced motion is preferred, the story page and web deck expose the same content.")}
             </p>
           </article>
         </div>
@@ -376,8 +410,7 @@ export function EngineeringVideosPage() {
               {bi("영상 렌더 전에도 웹 발표를 바로 사용할 수 있습니다.", "The web presentation works before a film is rendered.")}
             </h2>
             <p className="mt-3 max-w-3xl text-sm leading-7 text-fg-2">
-              {bi("발표 모드는 같은 콘텐츠를 사용하며 키보드, 전체 화면, 발표자 노트와 인쇄·PDF를 지원합니다.", "Presentation mode uses the same content with keyboard controls, fullscreen, speaker notes and print or PDF.")
-              }
+              {bi("발표 모드는 같은 콘텐츠를 사용하며 키보드, 전체 화면, 발표자 노트와 인쇄·PDF를 지원합니다.", "Presentation mode uses the same content with keyboard controls, fullscreen, speaker notes and print or PDF.")}
             </p>
           </div>
           <Link

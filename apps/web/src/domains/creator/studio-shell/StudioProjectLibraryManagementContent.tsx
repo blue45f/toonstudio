@@ -16,6 +16,7 @@ import { StudioProjectLibraryCardActions, StudioProjectLibraryCompactCard } from
 import { useStudioProjectCardRename } from "./use-studio-project-card-rename";
 import { studioCanvasHref } from "../studio-workspace-route";
 import { StudioProjectLibraryResumeCard } from "./StudioProjectLibraryResumeCard";
+import { StudioIntuitiveWorkflowBar } from "./StudioIntuitiveWorkflowBar";
 import { StudioProjectLibraryFastStartStrip } from "./StudioProjectLibraryFastStartStrip";
 import { StudioProjectLibrarySearchRow } from "./StudioProjectLibraryManagementHeader";
 import { STUDIO_PROJECT_LIBRARY_MANAGEMENT_DESCRIPTIONS, STUDIO_PROJECT_LIBRARY_MANAGEMENT_LABELS, studioProjectLibraryDateLabel, studioProjectLibraryManagementViewHref } from "./studio-project-library-management-model";
@@ -357,6 +358,7 @@ export function StudioProjectLibraryManagementContent({
       {view === "active" ? (
         <div className="studio-library-workspace" data-studio-project-sections="true" data-has-recent-work={Boolean(recentProps || showServerResume)}>
           {homeBento}
+          {!query.trim() ? <StudioIntuitiveWorkflowBar /> : null}
           <StudioProjectLibrarySearchRow controller={controller} />
           {visibleProjects.length > 0 ? (
             <section className="studio-library-other-work" aria-labelledby="studio-library-work-list-title">

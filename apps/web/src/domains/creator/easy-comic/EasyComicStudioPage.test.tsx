@@ -1,0 +1,102 @@
+// @vitest-environment jsdom
+
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { CreateStartPage } from "@/domains/creator/CreateStartPage";
+import {
+  auditStudioRouteRegistry,
+  canonicalStudioRoutePath,
+  resolveStudioRouteRegistration,
+  studioRoutePath,
+} from "@/domains/creator/studio-route-registry";
+import * as studioExport from "../export/studio-export";
+import { EasyComicStudioPage } from "./EasyComicStudioPage";
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+describe("EasyComicStudioPage (쉬운 웹툰 제작실)", () => {
+  it("기본 4컷 예시를 띄우고 한 줄 스토리로 6컷 세로 웹툰을 즉시 조립한다", () => {
+    render(
+      <MemoryRouter initialEntries={["/studio/easy-comic"]}>
+        <EasyComicStudioPage />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole("heading", { level: 1, name: "쉬운 웹툰 제작실" })).toBeTruthy();
+    expect(screen.getByTestId("easy-comic-panel-1")).toBeTruthy();
+    expect(screen.getByTestId("easy-comic-panel-4")).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId("easy-comic-format-vertical-scroll"));
+    expect(screen.getByTestId("easy-comic-canvas").getAttribute("data-preview-mode")).toBe("vertical");
+
+    const premiseInput = screen.getByLabelText("한 줄 이야기 입력") as HTMLInputElement;
+    fireEvent.change(premiseInput, { target: { value: "노을 진 옥상에서 비밀 편지를 발견한 날" } });
+    fireEvent.change(screen.getByLabelText("스토리 장르"), { target: { value: "romance" } });
+    fireEvent.click(screen.getByTestId("easy-comic-assemble-btn"));
+
+    expect(screen.getByTestId("easy-comic-panel-6")).toBeTruthy();
+    expect(screen.getByTestId("easy-comic-status").textContent).toContain("6컷을 자동으로 완성했어요");
+  });
+
+  it("대사 감정 자동 연출, 화자 전환, 컷 추가·삭제, 전 컷 캐릭터 외형 변경과 JSON 저장이 동작한다", () => {
+    const downloadSpy = vi.spyOn(studioExport, "downloadBlob").mockImplementation(() => undefined);
+
+    render(
+      <MemoryRouter initialEntries={["/studio/easy-comic"]}>
+        <EasyComicStudioPage />
+      </MemoryRouter>,
+    );
+
+    // 2번 컷 선택 후 충격 대사 입력 -> 자동 감정 연출 적용
+    fireEvent.click(within(screen.getByTestId("easy-comic-panel-2")).getByRole("button", { name: "2번 컷 선택" }));
+    const dialogue = screen.getByLabelText("선택한 컷 대사 입력") as HTMLTextAreaElement;
+    fireEvent.change(dialogue, { target: { value: "뭐?! 진짜?! 말도 안 돼!" } });
+    fireEvent.click(screen.getByTestId("easy-comic-apply-emotion-btn"));
+
+    expect(screen.getByTestId("easy-comic-status").textContent).toContain("깜짝 반전");
+    expect(screen.getByTestId("easy-comic-bgm-badge").textContent).toContain("긴박한 신스 브라스");
+
+    // 화자 위치 변경 -> 자석 꼬리 안내 유지
+    fireEvent.click(screen.getByRole("button", { name: "오른쪽 인물" }));
+    expect(screen.getByTestId("easy-comic-magnetic-tail-guide")).toBeTruthy();
+
+    // 컷 추가 후 삭제
+    fireEvent.click(screen.getByRole("button", { name: "컷 추가" }));
+    expect(screen.getByTestId("easy-comic-panel-5")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "선택한 컷 삭제" }));
+    expect(screen.queryByTestId("easy-comic-panel-5")).toBeNull();
+
+    // 캐릭터 외형 커스터마이징
+    const customizer = screen.getByTestId("easy-comic-character-customizer");
+    fireEvent.click(within(customizer).getByText("캐릭터 외형 맞춤 (전 컷 일관 유지)"));
+    fireEvent.click(within(customizer).getByRole("button", { name: "머리색 버건디" }));
+    expect(screen.getByTestId("easy-comic-status").textContent).toContain("모든 컷에 똑같이 반영");
+
+    // JSON 저장 및 예고편/프로 에디터 링크 확인
+    fireEvent.click(screen.getByRole("button", { name: "JSON 저장" }));
+    expect(downloadSpy).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("link", { name: /예고편\(Google Flow\) 연결/ }).getAttribute("href")).toMatch(/^\/showcase\/promo\?/u);
+    expect(screen.getByRole("link", { name: /프로 에디터로 열기/ }).getAttribute("href")).toMatch(/^\/studio\/new\?/u);
+  });
+
+  it("/studio/easy-comic 경로가 스튜디오 레지스트리에 정식으로 등록되고 /create 입구 카드와 연결된다", () => {
+    expect(auditStudioRouteRegistry()).toEqual([]);
+    expect(studioRoutePath("easy-comic")).toBe("/studio/easy-comic");
+    expect(resolveStudioRouteRegistration("/studio/easy-comic")?.id).toBe("easy-comic");
+    expect(canonicalStudioRoutePath("/studio/easy-comic/")).toBe("/studio/easy-comic");
+
+    render(
+      <MemoryRouter initialEntries={["/create"]}>
+        <CreateStartPage />
+      </MemoryRouter>,
+    );
+    const cta = screen.getByTestId("create-start-easy-comic-cta");
+    expect(cta.getAttribute("href")).toBe("/studio/easy-comic");
+    expect(cta.textContent).toContain("그림 없이 3분 웹툰 · 쉬운 웹툰 제작실");
+  });
+});

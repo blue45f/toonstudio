@@ -1,19 +1,12 @@
-import {
-  AlertTriangle,
-  Check,
-  CheckCircle2,
-  Code2,
-  KeyRound,
-  ListOrdered,
-  ShieldCheck,
-  Workflow,
-} from "lucide-react";
+import { AlertTriangle, Check, CheckCircle2, Code2, Copy, Download, KeyRound, ListOrdered, ShieldCheck, Workflow } from "lucide-react";
 import { useState } from "react";
+import { useLocation, useSearchParams } from "react-router-dom";
 
 import { EngineeringCodeBlock } from "./EngineeringCodeBlock";
 import { EngineeringCompanionDevicesSection } from "./EngineeringCompanionDevicesSection";
 import { COMPANION_DEVICE_MANUALS } from "./engineering-companion-devices-guide";
 import type { EngineeringCodeLanguage } from "./engineering-atlas-types";
+import { downloadEngineeringGuidesCsv } from "./engineering-guides-csv";
 import { ENGINEERING_REUSE_BLUEPRINTS } from "./engineering-playbook-content";
 import { PUBLISHED_ENGINEERING_GUIDES as ENGINEERING_GUIDES } from "./engineering-story-published-content";
 import type { EngineeringGuide, EngineeringStatus } from "./engineering-story-content";
@@ -29,6 +22,7 @@ import {
   EngineeringPageIntro,
   EngineeringStatusBadge,
 } from "./EngineeringStoryUi";
+import { useEngineeringLocale } from "./use-engineering-locale";
 
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
@@ -44,7 +38,6 @@ const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
 
 const BODY_ID = "engineering-guides-body";
 
-/** 가이드 `code`는 대부분 구조 예시(화살표 흐름)다. 타입·함수 선언처럼 보이는 것만 TypeScript 로 강조한다. */
 function guideCodeLanguage(code: string): EngineeringCodeLanguage {
   return /(?:^|\n)\s*(?:type|interface|const|let|function|export)\s/u.test(code) ? "ts" : "text";
 }
@@ -58,6 +51,11 @@ const FILTERS: readonly { readonly id: GuideFilter; readonly ko: string; readonl
   { id: "experimental", ko: "실험", en: "Experimental" },
   { id: "documented", ko: "문서", en: "Documented" },
 ];
+
+function parseGuideFilter(raw: string | null): GuideFilter {
+  if (!raw) return "all";
+  return FILTERS.some((item) => item.id === raw) ? (raw as GuideFilter) : "all";
+}
 
 function GuideArticle({ guide }: { readonly guide: EngineeringGuide }) {
   useBilingualI18nRevision();
@@ -130,7 +128,25 @@ function GuideArticle({ guide }: { readonly guide: EngineeringGuide }) {
 
 export function EngineeringGuidesPage() {
   useBilingualI18nRevision();
-  const [filter, setFilter] = useState<GuideFilter>("all");
+  const locale = useEngineeringLocale();
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [filter, setFilter] = useState<GuideFilter>(() => parseGuideFilter(searchParams.get("status")));
+  const [copied, setCopied] = useState(false);
+
+  const updateFilter = (nextFilter: GuideFilter) => {
+    setFilter(nextFilter);
+    const next = new URLSearchParams(searchParams);
+    if (nextFilter === "all") next.delete("status");
+    else next.set("status", nextFilter);
+    setSearchParams(next, { replace: true });
+  };
+
+  const copyFilterLink = async () => {
+    await navigator.clipboard?.writeText(`${window.location.origin}${location.pathname}${location.search}${location.hash}`);
+    setCopied(true);
+  };
+
   const guides: readonly EngineeringGuide[] = filter === "all"
     ? ENGINEERING_GUIDES
     : ENGINEERING_GUIDES.filter((guide) => guide.status === filter);
@@ -167,6 +183,28 @@ export function EngineeringGuidesPage() {
           "먼저 재사용 청사진으로 첫 경계와 첫 완료 기준을 정합니다. 그다음 가이드마다 완성 결과, 구현 순서, 완료 체크를 차례로 따라 합니다.",
           "Start with a reuse blueprint to pick the first boundary and milestone, then follow each guide from outcome to steps to completion checks.",
         )}
+        aside={
+          <div className="flex flex-wrap gap-2 lg:justify-end">
+            <button
+              type="button"
+              data-testid="guides-copy-link"
+              onClick={() => void copyFilterLink()}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              {copied ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
+              {copied ? bi("링크 복사됨", "Link copied") : bi("상태 링크 복사", "Copy status link")}
+            </button>
+            <button
+              type="button"
+              data-testid="guides-export-csv"
+              onClick={() => downloadEngineeringGuidesCsv(guides, locale)}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <Download size={15} aria-hidden="true" />
+              {bi("가이드 CSV", "Guides CSV")}
+            </button>
+          </div>
+        }
       />
 
       <EngineeringKeySummary
@@ -234,7 +272,7 @@ export function EngineeringGuidesPage() {
                     key={item.id}
                     type="button"
                     aria-pressed={filter === item.id}
-                    onClick={() => setFilter(item.id)}
+                    onClick={() => updateFilter(item.id)}
                     className={cx(
                       "min-h-11 rounded-2xl border px-4 py-2 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
                       filter === item.id
