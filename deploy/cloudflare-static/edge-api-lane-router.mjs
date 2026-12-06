@@ -24,8 +24,11 @@ const EXACT_SENSITIVE_REQUEST_HEADERS = Object.freeze(new Set([
   "authorization",
   "proxy-authorization",
   "cookie",
+  "proxy-cookie",
   "x-session-token",
   "x-api-key",
+  "x-id-token",
+  "cf-access-jwt-assertion",
   "x-toonstudio-origin-secret",
 ]));
 
@@ -35,6 +38,8 @@ const SENSITIVE_REQUEST_HEADER_PREFIXES = Object.freeze([
   "x-user-",
   "x-admin-",
   "x-csrf-",
+  "x-forwarded-user",
+  "x-authorization",
 ]);
 
 const REALTIME_PREFIXES = Object.freeze([
@@ -46,20 +51,35 @@ const REALTIME_PREFIXES = Object.freeze([
 
 const SENSITIVE_CORE_PREFIXES = Object.freeze([
   "/api/auth",
+  "/api/oauth",
+  "/api/session",
+  "/api/sessions",
+  "/api/tokens",
   "/api/admin",
   "/api/billing",
+  "/api/payment",
   "/api/payments",
   "/api/checkout",
+  "/api/orders",
+  "/api/webhooks",
   "/api/subscriptions",
+  "/api/entitlements",
   "/api/me",
   "/api/account",
   "/api/users",
   "/api/projects",
   "/api/health/ready",
+  "/api/health/capabilities",
   "/api/config",
   "/api/catalog/ingest",
   "/api/catalog/admin",
   "/api/catalog/sync",
+  "/api/catalog/personal",
+  "/api/catalog/bookmarks",
+  "/api/rankings/personal",
+  "/api/ranking/personal",
+  "/api/titles/purchase",
+  "/api/titles/entitlements",
   "/api/studio/ai/billing",
   "/api/studio/ai/credits",
   "/api/studio-ai/billing",
@@ -242,6 +262,10 @@ export function classifyApiLane(request) {
   const method = String(request.method ?? "").toUpperCase();
   const pathname = normalizePathname(parsedUrl.pathname);
 
+  if (hasSuspiciousPathSyntax(pathname)) {
+    return coreBypassDescriptor("core-stateful", "suspicious-path-syntax");
+  }
+
   if (REALTIME_PREFIXES.some((prefix) => pathWithin(pathname, prefix))) {
     return makeDescriptor(
       API_LANES.REALTIME_DO,
@@ -415,4 +439,109 @@ export function isEdgeCacheablePublicRead(request, response) {
   }
 
   return true;
+}
+
+const SUSPICIOUS_ENCODED_PATH_PATTERN = /%(?:2e|2f|5c|00)/i;
+
+function containsControlChar(value) {
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) return true;
+  }
+  return false;
+}
+
+function hasSuspiciousPathSyntax(normalizedPathname) {
+  return (
+    SUSPICIOUS_ENCODED_PATH_PATTERN.test(normalizedPathname)
+    || normalizedPathname.includes("\\")
+    || normalizedPathname.includes("//")
+    || containsControlChar(normalizedPathname)
+  );
+}
+
+/**
+ * 동시 요청 병합(Singleflight) 키를 정규화해 생성한다.
+ * 공개 읽기(`edge-public-read`) 익명 GET/HEAD 요청만 키를 발급하고,
+ * 인증·세션·결제·비공개 경로는 null(병합 금지, fail-closed)을 반환한다.
+ */
+export function buildEdgeSingleflightKey(request) {
+  const classification = classifyApiLane(request);
+  if (classification.lane !== API_LANES.EDGE_PUBLIC_READ || !classification.cacheable) {
+    return null;
+  }
+  const method = String(request.method ?? "GET").toUpperCase();
+  const canonicalUrl = buildCanonicalEdgeCacheKey(request);
+  const acceptHeader =
+    classification.routeKey === "discovery" && new URL(canonicalUrl).pathname === "/api/cover"
+      ? `|accept=${String(request.headers.get("accept") ?? "*/*").toLowerCase().trim()}`
+      : "";
+  return {
+    key: `${method}:${canonicalUrl}${acceptHeader}`,
+    routeKey: classification.routeKey,
+    lane: classification.lane,
+    staleIfErrorSeconds: classification.staleIfErrorSeconds,
+  };
+}
+
+/**
+ * 원점 장애(5xx 또는 네트워크 오류) 시 `stale-if-error` 백업 서빙 가능 여부를 판정한다.
+ * 공개 읽기 외 레인(인증/결제/ready/capabilities 등)과 4xx 응답은 항상 fail-closed로 거부한다.
+ */
+export function evaluateStaleIfErrorWindow(
+  classification,
+  {
+    storedAtMs,
+    nowMs = Date.now(),
+    upstreamStatus = null,
+    hasNetworkError = false,
+  } = {},
+) {
+  if (
+    !classification
+    || classification.lane !== API_LANES.EDGE_PUBLIC_READ
+    || classification.cacheable !== true
+  ) {
+    return { eligible: false, reason: "non-cacheable-lane", remainingSeconds: 0 };
+  }
+
+  const sieSeconds =
+    typeof classification.staleIfErrorSeconds === "number"
+    && Number.isFinite(classification.staleIfErrorSeconds)
+    && classification.staleIfErrorSeconds > 0
+      ? classification.staleIfErrorSeconds
+      : 0;
+  if (sieSeconds <= 0) {
+    return { eligible: false, reason: "stale-if-error-disabled", remainingSeconds: 0 };
+  }
+
+  const isTransientUpstreamFailure =
+    hasNetworkError === true
+    || (typeof upstreamStatus === "number" && upstreamStatus >= 500 && upstreamStatus < 600);
+  if (!isTransientUpstreamFailure) {
+    return { eligible: false, reason: "non-transient-upstream-status", remainingSeconds: 0 };
+  }
+
+  if (!Number.isFinite(storedAtMs) || !Number.isFinite(nowMs) || nowMs < storedAtMs) {
+    return { eligible: false, reason: "invalid-timestamps", remainingSeconds: 0 };
+  }
+
+  const freshBaseSeconds =
+    typeof classification.sMaxAgeSeconds === "number" && classification.sMaxAgeSeconds > 0
+      ? classification.sMaxAgeSeconds
+      : Math.max(0, Number(classification.ttlSeconds ?? 0));
+  const swrSeconds = Math.max(0, Number(classification.swrSeconds ?? 0));
+  const retentionSeconds = freshBaseSeconds + Math.max(swrSeconds, sieSeconds);
+  const elapsedSeconds = (nowMs - storedAtMs) / 1000;
+  if (elapsedSeconds >= retentionSeconds) {
+    return { eligible: false, reason: "retention-window-expired", remainingSeconds: 0 };
+  }
+
+  return {
+    eligible: true,
+    reason: "stale-if-error-active",
+    remainingSeconds: Math.max(0, Math.floor(retentionSeconds - elapsedSeconds)),
+    fallbackHeaderValue: "stale-if-error",
+    cacheHeaderValue: "STALE",
+  };
 }

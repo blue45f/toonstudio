@@ -8,8 +8,10 @@ import {
   EDGE_CACHE_HEADER,
   EDGE_FALLBACK_HEADER,
   buildCanonicalEdgeCacheKey,
+  buildEdgeSingleflightKey,
   buildPublicCacheControl,
   classifyApiLane,
+  evaluateStaleIfErrorWindow,
   isEdgeCacheablePublicRead,
 } from "./edge-api-lane-router.mjs";
 import {
@@ -874,5 +876,122 @@ describe("createEdgeApiCacheCoalescer — Singleflight·SWR·보안 격리 증�
       throw new Error("cache should be populated");
     });
     assert.equal(cachedHit.headers.get(EDGE_CACHE_HEADER), EDGE_CACHE_STATUS.HIT);
+  });
+});
+
+describe("엣지 Singleflight·경로 우회 차단·stale-if-error 경계 검증", () => {
+  it("경로 역탐색·인코딩 우회·중복 슬래시·신규 민감 헤더는 fail-closed로 core-stateful-onpod에 격리한다", () => {
+    const bypassRequests = [
+      new Request(`${BASE}/api/catalog/%2e%2e/auth/session`),
+      new Request(`${BASE}/api/rankings/%2e/personal`),
+      new Request(`${BASE}/api/catalog/%2fadmin%2fusers`),
+      new Request(`${BASE}/api/catalog//items`),
+      new Request(`${BASE}/api/catalog/personal`),
+      new Request(`${BASE}/api/rankings/personal`),
+      new Request(`${BASE}/api/titles/purchase/item-1`),
+      new Request(`${BASE}/api/health/capabilities`),
+      new Request(`${BASE}/api/payment/webhook`),
+      new Request(`${BASE}/api/sessions/current`),
+      new Request(`${BASE}/api/catalog/brushes`, { headers: { "CF-Access-Jwt-Assertion": "jwt-1" } }),
+      new Request(`${BASE}/api/rankings/weekly`, { headers: { "X-Api-Key": "secret-key" } }),
+      new Request(`${BASE}/api/home`, { headers: { "X-Id-Token": "oidc-token" } }),
+    ];
+
+    for (const req of bypassRequests) {
+      const classified = classifyApiLane(req);
+      assert.equal(classified.lane, API_LANES.CORE_STATEFUL_ONPOD, req.url);
+      assert.equal(classified.cacheable, false, req.url);
+      assert.equal(classified.cacheControl, CORE_BYPASS_CACHE_CONTROL, req.url);
+      assert.equal(buildEdgeSingleflightKey(req), null, `singleflight must stay disabled for ${req.url}`);
+    }
+  });
+
+  it("공개 카탈로그·랭킹은 정규화된 Singleflight 키와 stale-if-error 폴백 창을 갖고, 4xx 및 민감 경로는 폴백을 거부한다", () => {
+    const catalogReqA = new Request(`${BASE}/api/catalog/brushes?sort=popular&page=1`);
+    const catalogReqB = new Request(`${BASE}/api/catalog/brushes?page=1&sort=popular`);
+    const keyA = buildEdgeSingleflightKey(catalogReqA);
+    const keyB = buildEdgeSingleflightKey(catalogReqB);
+    assert.ok(keyA);
+    assert.deepEqual(keyA, keyB);
+    assert.equal(keyA.routeKey, "catalog");
+
+    const catalogClass = classifyApiLane(catalogReqA);
+    const storedAtMs = 1_780_000_000_000;
+    const withinWindow = evaluateStaleIfErrorWindow(catalogClass, {
+      storedAtMs,
+      nowMs: storedAtMs + 10_000 * 1000,
+      upstreamStatus: 503,
+    });
+    assert.equal(withinWindow.eligible, true);
+    assert.equal(withinWindow.fallbackHeaderValue, "stale-if-error");
+    assert.equal(withinWindow.cacheHeaderValue, "STALE");
+
+    const onClient404 = evaluateStaleIfErrorWindow(catalogClass, {
+      storedAtMs,
+      nowMs: storedAtMs + 10_000 * 1000,
+      upstreamStatus: 404,
+    });
+    assert.equal(onClient404.eligible, false);
+    assert.equal(onClient404.reason, "non-transient-upstream-status");
+
+    const readyClass = classifyApiLane(new Request(`${BASE}/api/health/ready`));
+    const onReadyFail = evaluateStaleIfErrorWindow(readyClass, {
+      storedAtMs,
+      nowMs: storedAtMs + 10_000,
+      upstreamStatus: 503,
+    });
+    assert.equal(onReadyFail.eligible, false);
+    assert.equal(onReadyFail.reason, "non-cacheable-lane");
+  });
+
+  it("동시 100건의 공개 랭킹·카탈로그 폭주에서도 Singleflight 1회 호출 후 장애 시 stale-if-error로 버틴다", async () => {
+    let now = 2_000_000;
+    let originCalls = 0;
+    let mode = "healthy";
+
+    const cache = createMemoryEdgeCache();
+    const rankedCoalescer = createEdgeApiCacheCoalescer({ cache, now: () => now });
+
+    const originFetch = async () => {
+      originCalls += 1;
+      if (mode === "outage") {
+        return new Response(JSON.stringify({ error: "ORIGIN_DOWN" }), { status: 503 });
+      }
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      return new Response(JSON.stringify({ ranking: ["top-1", "top-2"] }), {
+        status: 200,
+        headers: {
+          "content-type": "application/json",
+          "cache-control": "public, max-age=60, s-maxage=300, stale-while-revalidate=1800, stale-if-error=86400",
+        },
+      });
+    };
+
+    const storm = await Promise.all(
+      Array.from({ length: 100 }, (_, i) =>
+        rankedCoalescer.handle(
+          new Request(
+            i % 2 === 0
+              ? `${BASE}/api/rankings/weekly?tab=all&tag=action`
+              : `${BASE}/api/rankings/weekly?tag=action&tab=all`,
+          ),
+          originFetch,
+        ),
+      ),
+    );
+    assert.equal(originCalls, 1);
+    for (const res of storm) {
+      assert.equal(res.status, 200);
+    }
+
+    now += 2_400 * 1000; // s-maxage(300)+SWR(1800)=2100s 경과, stale-if-error(86400s) 내부
+    mode = "outage";
+    const failoverRes = await rankedCoalescer.handle(
+      new Request(`${BASE}/api/rankings/weekly?tag=action&tab=all`),
+      originFetch,
+    );
+    assert.equal(failoverRes.status, 200);
+    assert.equal(failoverRes.headers.get(EDGE_CACHE_HEADER), EDGE_CACHE_STATUS.STALE);
+    assert.equal(failoverRes.headers.get(EDGE_FALLBACK_HEADER), "stale-if-error");
   });
 });

@@ -569,4 +569,53 @@ describe("HealthService", () => {
     });
   });
 
+  it("clears previous ready cache when readiness degrades and bounds hung coordination probes fail-closed", async () => {
+    let pingResolved = false;
+    const { service, repository, coordination } = dependencies({
+      environment: {
+        ...VALID_DISTRIBUTED_COORDINATION_ENVIRONMENT,
+        UPSTASH_COORDINATION_TIMEOUT_MS: "100",
+      },
+    });
+    vi.spyOn(coordination, "ping").mockImplementation(async () => {
+      if (!pingResolved) {
+        return await new Promise<boolean>(() => {
+          // 의도적으로 응답 없는 네트워크 지연을 재현한다.
+        });
+      }
+      return true;
+    });
+
+    const timedOut = await service.checkReadiness();
+    expect(timedOut).toMatchObject({
+      ready: false,
+      database: true,
+      coordination: false,
+    });
+
+    pingResolved = true;
+    let fakeNow = Date.now() + 10_000;
+    const nowSpy = vi.spyOn(Date, "now").mockImplementation(() => fakeNow);
+    try {
+      const recovered = await service.checkReadiness();
+      expect(recovered.ready).toBe(true);
+      expect(recovered.coordination).toBe(true);
+
+      fakeNow += 6_000;
+      repository.isDatabaseReachable.mockResolvedValueOnce(false);
+      const degraded = await service.checkReadiness();
+      expect(degraded.ready).toBe(false);
+
+      repository.isDatabaseReachable.mockClear();
+      repository.isDatabaseReachable.mockResolvedValue(true);
+      const concurrent = await Promise.all(
+        Array.from({ length: 12 }, () => service.checkReadiness()),
+      );
+      expect(concurrent.every((r) => r.ready === true)).toBe(true);
+      expect(repository.isDatabaseReachable).toHaveBeenCalledTimes(1);
+    } finally {
+      nowSpy.mockRestore();
+    }
+  });
+
 });

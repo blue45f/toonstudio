@@ -65,3 +65,8 @@ CI runner·아티팩트 보관·R2 작업량 등의 비용 가능성이 미확�
 4. **원격 `origin/main` 반영·필수 CI**: 푸시 여부와 해당 SHA의 `core`·`verify` 실제 상태(실패·미확인 알림을 통과로 간주 금지)
 5. **빌드 산출물**: `dist/.vite/build-meta.json` `gitSha` 또는 GHCR `<40자리-sha>` 이미지 발행 여부
 6. **운영 배포·사후 스모크**: 실제 배포 실행 여부, 배포 버전/이미지 ID, 원점 `ready` 200 확인 여부
+
+## 5. 다중 ENV · 멀티 클라우드 · 무과금 AI 운영 참조
+
+- `local` / `preview` / `production` 환경변수 검증·정규화(시크릿 마스킹 포함): `node scripts/multi-env-dynamic-deploy.mjs --env <local|preview|production> --validate-env`
+- 멀티 클라우드 장애 조치, AI 구독 풀 무과금 분배, `turbo.json` 캐시 진단 상세 전략: [multi-env-cloud-ai-strategy.md](multi-env-cloud-ai-strategy.md)

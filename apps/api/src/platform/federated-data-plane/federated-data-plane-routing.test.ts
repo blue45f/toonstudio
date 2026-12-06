@@ -195,4 +195,91 @@ describe("federated data-plane routing", () => {
     });
     expect(source.readSnapshot).not.toHaveBeenCalled();
   });
+
+  it("coordinates half-open jitter circuit failover for public reads while keeping auth/commerce fail-closed", async () => {
+    const {
+      FederatedDataPlaneCircuitBreaker,
+      FederatedDataPlaneFailoverCoordinator,
+      FederatedDataPlaneFailoverError,
+    } = await import("./federated-data-plane-failover");
+    let currentMs = NOW;
+    const dataPlane = new FederatedDataPlaneRouter({
+      enabledShardIds: ["d1-edge-index", "turso-public-catalog", "tidb-commerce"],
+      now: () => currentMs,
+      snapshots: {
+        readSnapshot: async (shardId) => ({
+          shardId,
+          providerId:
+            shardId === "d1-edge-index"
+              ? "cloudflare-d1"
+              : shardId === "turso-public-catalog"
+                ? "turso-libsql"
+                : "tidb-cloud-starter",
+          health: "healthy",
+          usageRatio: 0.1,
+          observedAtEpochMs: currentMs - 1_000,
+          staleAfterMs: 120_000,
+        }),
+      },
+    });
+    const coordinator = new FederatedDataPlaneFailoverCoordinator({
+      router: dataPlane,
+      circuitBreaker: new FederatedDataPlaneCircuitBreaker({
+        failureThreshold: 1,
+        baseCooldownMs: 3_000,
+        halfOpenJitterRatio: 0.5,
+        random: () => 0.4, // 3000 + 600 = 3600ms
+        now: () => currentMs,
+      }),
+      now: () => currentMs,
+    });
+
+    let primaryDown = true;
+    const plan = await coordinator.planWithCircuitFilter({
+      routeId: "public-catalog-read",
+      routingKey: "home-rank",
+    });
+    if (!plan || plan.outcome !== "selected") {
+      throw new Error("Expected selected plan");
+    }
+    const primaryId = plan.primary.shardId;
+    const secondaryId = plan.retries[0]?.shardId;
+    expect(secondaryId).toBeDefined();
+
+    const failover = await coordinator.executeWithFailover(
+      { routeId: "public-catalog-read", routingKey: "home-rank" },
+      async (target) => {
+        if (target.shardId === primaryId && primaryDown) {
+          throw new Error("edge replica unavailable");
+        }
+        return target.shardId;
+      },
+    );
+    expect(failover.usedFallback).toBe(true);
+    expect(failover.value).toBe(secondaryId);
+    expect(coordinator.circuitBreaker.getSnapshot(primaryId).nextProbeAtMs).toBe(
+      NOW + 3_600,
+    );
+
+    currentMs = NOW + 3_600;
+    primaryDown = false;
+    const recovered = await coordinator.executeWithFailover(
+      { routeId: "public-catalog-read", routingKey: "home-rank" },
+      async (target) => target.shardId,
+    );
+    expect(recovered.value).toBe(primaryId);
+    expect(coordinator.circuitBreaker.getSnapshot(primaryId).state).toBe("closed");
+
+    const forbiddenFallback = vi.fn(async () => "never");
+    await expect(
+      coordinator.executeWithFailover(
+        { routeId: "commerce-read" },
+        async () => {
+          throw new Error("commerce read failed");
+        },
+        { primaryDbReadFallback: forbiddenFallback },
+      ),
+    ).rejects.toThrow(FederatedDataPlaneFailoverError);
+    expect(forbiddenFallback).not.toHaveBeenCalled();
+  });
 });

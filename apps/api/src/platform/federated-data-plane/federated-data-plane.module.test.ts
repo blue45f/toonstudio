@@ -65,5 +65,17 @@ describe("FederatedDataPlaneModule", () => {
       outcome: "selected",
       primary: { shardId: "firestore-notifications" },
     });
+
+    await expect(
+      service.executeWithFailover(
+        { routeId: "notification-write" },
+        async (target) => ({ shardId: target.shardId, ok: true }),
+      ),
+    ).resolves.toMatchObject({
+      usedFallback: false,
+      primaryDbFallback: false,
+      value: { shardId: "firestore-notifications", ok: true },
+    });
+    expect(service.getCircuitBreaker().getSnapshot("firestore-notifications").state).toBe("closed");
   });
 });
