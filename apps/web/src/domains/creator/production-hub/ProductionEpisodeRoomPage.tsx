@@ -6,9 +6,9 @@ import {
   type ReviewDecision,
   type ReviewLane,
 } from "@toonstudio/core/production";
-import { ArrowLeft, Layers3, PenLine, Compass } from "lucide-react";
+import { ArrowLeft, Compass, Download, Layers3, Link2, PenLine } from "lucide-react";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Link, Navigate, useParams } from "react-router-dom";
+import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 
 import { ProductionClarificationAnswer } from "./ProductionClarificationAnswer";
 import { ProductionCollabInboxSection } from "./ProductionCollabInboxSection";
@@ -43,6 +43,14 @@ import {
   type ProductionManuscriptProcess,
 } from "./production-manuscript-model";
 import { productionDemoAdapter } from "./production-demo-adapter";
+import {
+  buildProductionEpisodeRoomCsv,
+  downloadEpisodeRoomCsv,
+  parseHandoffGateParam,
+  parseRedlineLayerParam,
+  type HandoffGateId,
+  type RedlineLayerId,
+} from "./production-episode-room-csv";
 import { resolveEpisodeActiveReviewRoundId } from "./production-episode-room-model";
 import {
   clarificationCategoryLabel,
@@ -64,6 +72,7 @@ import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { FlowProgress } from "@/shared/components/layout/FlowProgress";
 import { LAYOUT_TOKENS } from "@/shared/components/layout/layout-tokens";
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { copyText } from "@/shared/lib/copy-text";
 import { getCurrentUiLocale, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { useApp } from "@/shared/lib/store";
@@ -74,9 +83,6 @@ const LazyTeamVotePanel = lazyRetry(
   () => import("./TeamVotePanel").then((m) => ({ default: m.TeamVotePanel })),
   "TeamVotePanel",
 );
-
-type RedlineLayerId = "anatomical-pose-fix" | "balloon-tail-lead" | "lighting-continuity";
-type HandoffGateId = "zero-blocking-threads" | "pd-art-dual-signoff" | "emergency-hotfix-lane";
 
 const REDLINE_LAYER_OPTIONS: ReadonlyArray<{
   readonly id: RedlineLayerId;
@@ -117,29 +123,56 @@ function RoomState({ children, kind }: { readonly children: ReactNode; readonly 
   );
 }
 
-/**
- * 회차 룸: 한 회차의 원고 검수(핀 코멘트·버전 비교·승인), 스토리 의도, 막힌 질문,
- * 변경 영향을 한 화면에 모은다. 샘플 프로젝트는 서버 없이 이 브라우저에서만 동작한다.
- */
 export function ProductionEpisodeRoomPage() {
   const params = useParams<{ projectId: string; episodeId: string }>();
+  const [searchParams, setSearchParams] = useSearchParams();
   const actorId = useApp((state) => state.userId);
   const { ready: authReady } = useSession();
   const project = useProductionProjectSession(params.projectId, actorId, productionDemoAdapter, { authReady });
   const [roleLens, setRoleLens] = usePreferredRoleLens("art");
   const [planningOpen, setPlanningOpen] = useState(false);
   const [teamVoteOpen, setTeamVoteOpen] = useState(false);
-  const [redlineLayer, setRedlineLayer] = useState<RedlineLayerId>("anatomical-pose-fix");
-  const [handoffGate, setHandoffGate] = useState<HandoffGateId>("zero-blocking-threads");
+  const [copiedRoomUrl, setCopiedRoomUrl] = useState(false);
+  const [redlineLayer, setRedlineLayer] = useState<RedlineLayerId>(() =>
+    parseRedlineLayerParam(searchParams.get("redline")),
+  );
+  const [handoffGate, setHandoffGate] = useState<HandoffGateId>(() =>
+    parseHandoffGateParam(searchParams.get("gate")),
+  );
   const bt = useBilingual("ProductionEpisodeRoomPage");
   const isKo = getCurrentUiLocale().startsWith("ko");
   const pickLang = (ko: string, en: string) => (isKo ? ko : en);
   const activeLayerOption = REDLINE_LAYER_OPTIONS.find((item) => item.id === redlineLayer) ?? REDLINE_LAYER_OPTIONS[0];
   const activeGateOption = HANDOFF_GATE_OPTIONS.find((item) => item.id === handoffGate) ?? HANDOFF_GATE_OPTIONS[0];
 
-  // 비교 검수 실데이터: 원고·버전 표면(ProductionManuscriptWorkspace)과 같은 로드 패턴으로
-  // 이 회차의 공정·리비전을 불러와 룸의 비교 탭에 넘긴다. 실패해도 룸 전체를 막지 않는다
-  // (비교 풀은 외부 이미지 추가만으로도 동작한다).
+  const selectRedlineLayer = (nextLayer: RedlineLayerId) => {
+    setRedlineLayer(nextLayer);
+    setCopiedRoomUrl(false);
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (nextLayer === "anatomical-pose-fix") next.delete("redline");
+        else next.set("redline", nextLayer);
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
+  const selectHandoffGate = (nextGate: HandoffGateId) => {
+    setHandoffGate(nextGate);
+    setCopiedRoomUrl(false);
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (nextGate === "zero-blocking-threads") next.delete("gate");
+        else next.set("gate", nextGate);
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
   const [compareProcesses, setCompareProcesses] = useState<readonly ProductionManuscriptProcess[]>([]);
   const [compareLoadState, setCompareLoadState] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const [previousEpisodePages, setPreviousEpisodePages] = useState<readonly ComparePoolItem[]>([]);
@@ -149,20 +182,17 @@ export function ProductionEpisodeRoomPage() {
   const compareEpisodeId = params.episodeId ?? null;
   const compareProjectId = project.aggregate?.projectId ?? null;
   const compareIsDemo = project.isDemo;
-  // 지난 회차(바로 앞 회차)는 회차 기획의 번호로 정한다. 룸이 뜨기 전에도 계산할 수 있게
-  // aggregate 스냅샷만으로 도출한다(기획이 없으면 회차 목록 순서 폴백).
   const previousEpisode = useMemo(
     () => (project.aggregate && compareEpisodeId ? findPreviousEpisode(project.aggregate, compareEpisodeId) : null),
     [project.aggregate, compareEpisodeId],
   );
   const previousEpisodeId = previousEpisode?.episodeId ?? null;
   const previousEpisodeLabel = previousEpisode?.episodeLabel ?? "지난 회차";
-  // 리비전 렌더 URL 해석기: 프리뷰 서명 URL 맵을 동기 조회로 바꾼 것이다.
-  // 맵에 없는 리비전은 null → 뷰어가 플레이스홀더 아트로 표시한다(기존 관습).
   const resolveCompareImageUrl = useCallback(
     (processId: string, revisionId: string) => resolveCompareImageUrlFromMap(compareImageUrls)(processId, revisionId),
     [compareImageUrls],
   );
+
   useEffect(() => {
     if (compareIsDemo || !compareWorkId || !compareEpisodeId) return;
     const current = ++compareLoadGeneration.current;
@@ -198,9 +228,6 @@ export function ProductionEpisodeRoomPage() {
         const previousProcesses = previousEpisodeId
           ? all.filter((process) => process.artifact.scope.episodeId === previousEpisodeId)
           : [];
-        // 렌더 URL 실연결: 검수가 고정된 리비전에 한해 서버 프리뷰(서명 URL)를 받아
-        // 동기 해석기 맵으로 바꾼다. 프리뷰 발급 실패·미지원(레거시 blob)은 해당
-        // 리비전만 플레이스홀더로 떨어지고, 비교 로드 전체를 실패로 만들지 않는다.
         const previewRequests = buildComparePreviewRequests(
           [...currentProcesses, ...previousProcesses],
           { projectId: studioProject.id, workId: compareWorkId },
@@ -238,8 +265,6 @@ export function ProductionEpisodeRoomPage() {
           : []);
         setCompareLoadState("ready");
       } catch {
-        // 비교 소스 로드 실패는 룸 전체를 막지 않는다. 룸이 에러 배너와
-        // 외부 이미지 추가를 제공하고, 버전 풀만 비어 있게 된다.
         if (cancelled || current !== compareLoadGeneration.current) return;
         setCompareLoadState("error");
       }
@@ -286,10 +311,27 @@ export function ProductionEpisodeRoomPage() {
   const openChanges = aggregate.changeRequests.filter((request) =>
     request.episodeId === episode.episodeId && !["completed", "cancelled", "rejected"].includes(request.status));
 
-  // 회차 진행 단계 — 전시용 타임라인이 아니라 각 단계의 작업 화면으로 가는
-  // 링크 + 첫 미완료 단계의 다음 행동이다. 단계별 목적지는 제작 표면의
-  // 정본 경로(productionSurfacePath)로만 만들고, 공개 준비는 회차 단계 정본
-  // (EPISODE_STAGES의 publish)과 같은 게시 센터 경로로 간다.
+  const handleCopyEpisodeRoomUrl = async () => {
+    const query = searchParams.toString();
+    const path = `/production/projects/${encodeURIComponent(aggregate.projectId)}/episodes/${encodeURIComponent(episode.episodeId)}`;
+    const ok = await copyText(`${window.location.origin}${path}${query ? `?${query}` : ""}`);
+    setCopiedRoomUrl(ok);
+  };
+
+  const handleExportEpisodeCsv = () => {
+    const csv = buildProductionEpisodeRoomCsv({
+      projectTitle: aggregate.title,
+      episodeTitle,
+      episodeState: episodeStateLabel(episode.state, bt),
+      readinessScore: readiness ? readiness.score : null,
+      redlineLayer,
+      handoffGate,
+      clarifications,
+      openChanges,
+    });
+    downloadEpisodeRoomCsv("toonstudio-episode-room-report.csv", csv);
+  };
+
   const flowSteps = [
     { label: bt("스토리 확정", "Story locked"), done: episode.storyLockApproved, active: episode.state.startsWith("story"), href: productionSurfacePath(aggregate.projectId, "planning") },
     { label: bt("인계", "Handoff"), done: Boolean(episode.activeHandoffId), active: episode.state === "art-clarification", href: productionSurfacePath(aggregate.projectId, "handoff") },
@@ -348,6 +390,22 @@ export function ProductionEpisodeRoomPage() {
                   {bt(`인계 준비도 ${readiness.score}`, `Handoff readiness ${readiness.score}`)}
                 </ProductionPill>
               ) : null}
+              <button
+                type="button"
+                onClick={() => void handleCopyEpisodeRoomUrl()}
+                className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
+              >
+                <Link2 className="size-4" aria-hidden="true" />
+                {copiedRoomUrl ? bt("회차 룸 링크 복사됨", "Copied link") : bt("회차 룸 링크 복사", "Copy episode link")}
+              </button>
+              <button
+                type="button"
+                onClick={handleExportEpisodeCsv}
+                className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
+              >
+                <Download className="size-4" aria-hidden="true" />
+                {bt("회차 점검·질문 CSV", "Export episode CSV")}
+              </button>
               <Link className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })} to={productionSurfacePath(aggregate.projectId, "manuscripts", `episode=${encodeURIComponent(episode.episodeId)}`)}>
                 <Layers3 className="size-4" aria-hidden="true" />
                 {bt("원고·버전", "Manuscripts")}
@@ -385,10 +443,7 @@ export function ProductionEpisodeRoomPage() {
                 SyncSketch · Frame.io · ShotGrid Review · Kitsu
               </p>
               <h2 className="mt-1 text-sm font-bold text-fg">
-                {pickLang(
-                  "레드라인과 인계 기준 미리보기",
-                  "Redline and handoff criteria preview",
-                )}
+                {pickLang("레드라인과 인계 기준 미리보기", "Redline and handoff criteria preview")}
               </h2>
               <p className="mt-1 text-xs leading-relaxed text-fg-2">
                 {pickLang(
@@ -404,8 +459,8 @@ export function ProductionEpisodeRoomPage() {
                   type="button"
                   data-testid={`episode-room-rea-layer-${opt.id}`}
                   aria-pressed={redlineLayer === opt.id}
-                  onClick={() => setRedlineLayer(opt.id)}
-                  className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border px-3 py-2 text-xs font-semibold [word-break:keep-all] ${
+                  onClick={() => selectRedlineLayer(opt.id)}
+                  className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border px-3 py-2 text-xs font-semibold transition-colors [word-break:keep-all] ${
                     redlineLayer === opt.id
                       ? "border-accent bg-accent/10 text-accent"
                       : "border-line bg-panel text-fg-2"
@@ -427,8 +482,8 @@ export function ProductionEpisodeRoomPage() {
                   type="button"
                   data-testid={`episode-room-rea-gate-${opt.id}`}
                   aria-pressed={handoffGate === opt.id}
-                  onClick={() => setHandoffGate(opt.id)}
-                  className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border px-3 py-2 text-xs font-semibold [word-break:keep-all] ${
+                  onClick={() => selectHandoffGate(opt.id)}
+                  className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border px-3 py-2 text-xs font-semibold transition-colors [word-break:keep-all] ${
                     handoffGate === opt.id
                       ? "border-accent bg-accent/10 text-accent"
                       : "border-line bg-panel text-fg-2"

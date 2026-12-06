@@ -1,9 +1,11 @@
+import { Download, Link2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { useAccountGate } from "@/domains/auth/public/account-gate";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { computeBalance, useCurrentOwnerAssetPointEvents } from "@/domains/account/public/asset-points";
+import { copyText } from "@/shared/lib/copy-text";
 
 import { LESSONS } from "./learning-content";
 import {
@@ -22,6 +24,12 @@ import {
   type ClassEnrollmentState,
   type ClassProduct,
 } from "./learning-classes";
+import {
+  buildLearningClassesCsv,
+  downloadLearningClassesCsv,
+  parseClassLevelFilterParam,
+  type ClassLevelFilter,
+} from "./learning-classes-csv";
 import { getLessonState, type LearningLevel } from "./learning-paths";
 import { learnStatusText } from "./learn-status-i18n";
 import { useLearningProgress, type LearningStore } from "./use-learning-progress";
@@ -45,6 +53,11 @@ function lessonUrl(id: string): string {
 function formatEnrolledDate(iso: string): string {
   const date = new Date(iso);
   return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString("ko-KR");
+}
+
+function readInitialLevelFilter(): ClassLevelFilter {
+  if (typeof window === "undefined") return "all";
+  return parseClassLevelFilterParam(new URLSearchParams(window.location.search).get("level"));
 }
 
 type FlowStage = "idle" | "confirming" | "insufficient";
@@ -77,8 +90,6 @@ function ClassCard({
   const missingPoints = Math.max(0, product.pointPrice - shortageBalance);
 
   function beginEnroll() {
-    // 게스트·미로그인은 표준 계정 게이트가 로그인 유도를 띄우고, 등록은 시작되지 않는다.
-    // 포인트 지갑과 수강 기록이 계정에 귀속되므로 로그인이 필요하다.
     if (!ensureAccount("save")) return;
     setNotice("");
     if (isFree) {
@@ -156,7 +167,7 @@ function ClassCard({
                   const lesson = learningStore.progress.lessons[lessonId];
                   const title = lessonTitle(lessonId);
                   return title ? (
-                    <Link key={lessonId} to={lessonUrl(lessonId)}>
+                    <Link key={lessonId} className="inline-flex min-h-11 items-center" to={lessonUrl(lessonId)}>
                       {title}{lesson?.completed ? " · 완료" : ""}
                     </Link>
                   ) : null;
@@ -180,7 +191,7 @@ function ClassCard({
         {enrolledAt ? (
           <div className="learn-class-enrolled">
             <p role="status">수강 중{enrolledDate ? ` · ${enrolledDate} 등록` : ""}</p>
-            <button type="button" className="learn-secondary" onClick={handleCancel}>수강 취소</button>
+            <button type="button" className="learn-secondary min-h-11" onClick={handleCancel}>수강 취소</button>
           </div>
         ) : stage === "confirming" ? (
           <div className="learn-class-confirm" role="group" aria-label={`${product.title} 등록 확인`}>
@@ -190,10 +201,10 @@ function ClassCard({
               현금 결제는 없어요.
             </p>
             <div className="learn-actions">
-              <button type="button" className="learn-primary" disabled={submitting} onClick={() => void submitEnroll()}>
+              <button type="button" className="learn-primary min-h-11" disabled={submitting} onClick={() => void submitEnroll()}>
                 {submitting ? "등록 중…" : "포인트 사용하고 등록"}
               </button>
-              <button type="button" className="learn-secondary" disabled={submitting} onClick={() => setStage("idle")}>
+              <button type="button" className="learn-secondary min-h-11" disabled={submitting} onClick={() => setStage("idle")}>
                 돌아가기
               </button>
             </div>
@@ -209,13 +220,13 @@ function ClassCard({
               하루 첫 로그인 10P, 컷츠 클립 게시 30P처럼 작품 활동과 학습을 이어 가면 쌓여요.
             </p>
             <div className="learn-actions">
-              <button type="button" className="learn-secondary" onClick={() => setStage("idle")}>
+              <button type="button" className="learn-secondary min-h-11" onClick={() => setStage("idle")}>
                 닫기
               </button>
             </div>
           </div>
         ) : (
-          <button type="button" className="learn-primary" disabled={submitting} onClick={beginEnroll}>
+          <button type="button" className="learn-primary min-h-11" disabled={submitting} onClick={beginEnroll}>
             {submitting ? "등록 중…" : "수강 등록하기"}
           </button>
         )}
@@ -232,21 +243,52 @@ function lessonTitle(lessonId: string): string | null {
 export function LearningClassesPage() {
   const { data: session } = useSession();
   const learningStore = useLearningProgress();
-  // 수강 등록은 계정 전용 — 저장 키를 계정으로 나눈다(게스트는 빈 파티션).
   const enrollmentOwnerKey = session?.user?.id ?? "guest";
   const [enrollments, setEnrollments] = useState<ClassEnrollmentState>(() =>
     loadClassEnrollments(browserStorage(), enrollmentOwnerKey),
   );
-  // 세션은 비동기로 확정되므로, 소유자가 정해지면 그 파티션을 다시 읽는다.
+  const [levelFilter, setLevelFilter] = useState<ClassLevelFilter>(readInitialLevelFilter);
+  const [copiedClassesUrl, setCopiedClassesUrl] = useState(false);
+
   useEffect(() => {
     setEnrollments(loadClassEnrollments(browserStorage(), enrollmentOwnerKey));
   }, [enrollmentOwnerKey]);
-  // 잔액은 지갑 스토어 구독으로 파생한다 — 차감·환불·하이드레이션이 끝나면 자동으로 갱신된다.
   const pointEvents = useCurrentOwnerAssetPointEvents();
   const balance = computeBalance(pointEvents, new Date());
   const [warning, setWarning] = useState("");
 
   useEffect(() => { document.title = "클래스 · 툰스튜디오 아카데미"; }, []);
+
+  const selectLevelFilter = (nextLevel: ClassLevelFilter) => {
+    setLevelFilter(nextLevel);
+    setCopiedClassesUrl(false);
+    const url = new URL(window.location.href);
+    if (nextLevel === "all") url.searchParams.delete("level");
+    else url.searchParams.set("level", nextLevel);
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+  };
+
+  const visibleProducts =
+    levelFilter === "all"
+      ? CLASS_PRODUCTS
+      : CLASS_PRODUCTS.filter((product) => product.level === levelFilter);
+
+  const handleCopyClassesUrl = async () => {
+    const query = window.location.search;
+    const ok = await copyText(`${window.location.origin}/learn/classes${query}`);
+    setCopiedClassesUrl(ok);
+  };
+
+  const handleExportClassesCsv = () => {
+    const completedByClass: Record<string, number> = {};
+    for (const product of visibleProducts) {
+      completedByClass[product.id] = getClassLessonIds(product).filter(
+        (id) => getLessonState(learningStore.progress, id) === "completed",
+      ).length;
+    }
+    const csv = buildLearningClassesCsv(visibleProducts, enrollments, completedByClass);
+    downloadLearningClassesCsv("toonstudio-learning-classes.csv", csv);
+  };
 
   function persist(next: ClassEnrollmentState): boolean {
     setEnrollments(next);
@@ -264,7 +306,6 @@ export function LearningClassesPage() {
     if (result.kind === "enrolled") {
       const saved = persist(result.state);
       if (!saved && result.spendEventId) {
-        // 등록 기록을 저장하지 못하면 차감만 남지 않도록 포인트를 되돌린다.
         refundClassPoints(result.spendEventId);
       }
     }
@@ -296,8 +337,42 @@ export function LearningClassesPage() {
         </p>
         <p className="learn-small">
           클래스는 개인이 직접 등록해 듣는 수강 상품이에요. 교육기관에서 커리큘럼을 짜는 도구를 찾는다면{" "}
-          <Link to="/learn/classroom">클래스룸(교육기관)</Link>으로 가세요.
+          <Link className="inline-flex min-h-11 items-center" to="/learn/classroom">클래스룸(교육기관)</Link>으로 가세요.
         </p>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+          <div role="group" aria-label="클래스 단계 필터" className="flex flex-wrap gap-1.5">
+            {(
+              [
+                { id: "all" as const, label: "전체 단계" },
+                { id: "starter" as const, label: LEVEL_LABELS.starter },
+                { id: "growing" as const, label: LEVEL_LABELS.growing },
+                { id: "advanced" as const, label: LEVEL_LABELS.advanced },
+              ]
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                aria-pressed={levelFilter === opt.id}
+                onClick={() => selectLevelFilter(opt.id)}
+                className={`min-h-11 rounded-full border px-3.5 text-xs font-semibold transition-colors ${
+                  levelFilter === opt.id ? "border-accent bg-accent text-on-accent" : "border-line bg-panel text-fg-2 hover:text-fg"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={() => void handleCopyClassesUrl()} className="learn-secondary inline-flex min-h-11 items-center gap-1.5 px-3 text-xs font-semibold">
+              <Link2 className="size-4" aria-hidden="true" />
+              {copiedClassesUrl ? "클래스 주소 복사됨" : "클래스 주소 복사"}
+            </button>
+            <button type="button" onClick={handleExportClassesCsv} className="learn-secondary inline-flex min-h-11 items-center gap-1.5 px-3 text-xs font-semibold">
+              <Download className="size-4" aria-hidden="true" />
+              커리큘럼·수강 현황 CSV
+            </button>
+          </div>
+        </div>
       </header>
 
       <aside className="learn-caution">
@@ -312,7 +387,7 @@ export function LearningClassesPage() {
       {enrolledCount > 0 && <p className="learn-small" role="status">내 수강 클래스 {enrolledCount}건 · 등록 내역은 이 브라우저에 저장돼요.</p>}
 
       <div className="learn-class-grid">
-        {CLASS_PRODUCTS.map((product) => (
+        {visibleProducts.map((product) => (
           <ClassCard
             key={product.id}
             product={product}
@@ -330,7 +405,7 @@ export function LearningClassesPage() {
           <h2>먼저 무료 강좌로 시작해 보세요.</h2>
           <p>클래스의 모든 연결 강좌는 무료로 열려 있어요. 진도를 쌓으며 포인트도 함께 모아 보세요.</p>
         </div>
-        <Link className="learn-secondary" to="/learn">전체 강좌 보기 →</Link>
+        <Link className="learn-secondary inline-flex min-h-11 items-center" to="/learn">전체 강좌 보기 →</Link>
       </section>
     </div>
   );

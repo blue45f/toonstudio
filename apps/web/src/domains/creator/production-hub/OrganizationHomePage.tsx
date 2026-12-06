@@ -1,6 +1,7 @@
 import "../studio-shell/creator-workflow-surfaces.css";
+import { Download, Link2 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import type { TeamWorkspaceRole, TeamWorkspaceSummary } from "@toonstudio/contracts/production-workspace";
 import {
   isOrganizationManager,
@@ -16,6 +17,7 @@ import { getApiErrorMessage } from "@/platform/api";
 import { TaskScreenNavigation } from "@/shared/components/task-screen-navigation";
 import { useTaskScreen } from "@/shared/components/use-task-screen";
 import { TeamAreaNavigation } from "@/shared/components/TeamAreaNavigation";
+import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { listTeamWorkspaces } from "./team-workspace-api";
 import { OrganizationBackupPanel } from "./OrganizationBackupPanel";
@@ -33,6 +35,12 @@ import {
   previewOrganizationInvite,
 } from "./organization-api";
 import { organizationDirectory } from "./organization-directory";
+import {
+  buildOrganizationHomeCsv,
+  downloadOrganizationHomeCsv,
+  parseOrgMemberRoleFilterParam,
+  type OrganizationMemberRoleFilter,
+} from "./organization-home-csv";
 import {
   ORGANIZATION_KIND_LABELS,
   ORGANIZATION_ROLE_LABELS,
@@ -78,6 +86,11 @@ export function OrganizationHomePage() {
 
 function OrganizationConsole({ userId }: { userId: string | null }) {
   const bt = useBilingual("OrganizationHomePage");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [memberRoleFilter, setMemberRoleFilter] = useState<OrganizationMemberRoleFilter>(() =>
+    parseOrgMemberRoleFilterParam(searchParams.get("memberRole")),
+  );
+  const [copiedOrgUrl, setCopiedOrgUrl] = useState(false);
   const { activeScreen } = useTaskScreen({ ids: ["teams", "members", "invite", "notices", "settings", "worldview", "sso", "billing", "quotation", "subscription"] as const, defaultScreen: "teams" });
   const screens = [
     { id: "teams", label: bt("팀·현황", "Teams & overview") }, { id: "members", label: bt("구성원·초대", "Members & invitations") },
@@ -111,6 +124,32 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
   const selectedIdRef = useRef<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
+  const selectMemberRoleFilter = (nextRole: OrganizationMemberRoleFilter) => {
+    setMemberRoleFilter(nextRole);
+    setCopiedOrgUrl(false);
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (nextRole === "all") next.delete("memberRole");
+        else next.set("memberRole", nextRole);
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
+  const handleCopyOrganizationUrl = async () => {
+    const query = searchParams.toString();
+    const url = `${window.location.origin}/team/organization${query ? `?${query}` : ""}`;
+    const ok = await copyText(url);
+    setCopiedOrgUrl(ok);
+  };
+
+  const handleExportOrganizationCsv = () => {
+    const csv = buildOrganizationHomeCsv(organizations, detail, workspaces, memberRoleFilter);
+    downloadOrganizationHomeCsv("toonstudio-organization-rollup.csv", csv);
+  };
+
   function selectOrganization(id: string | null) {
     selectedIdRef.current = id;
     setSelectedId(id);
@@ -141,7 +180,6 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
       }
     })();
     return () => { active = false; };
-    // 선택 조직은 ref로 유지한다 — 새로고침 때 선택이 풀리지 않게 하기 위해서다.
   }, [bt, userId, refresh]);
 
   async function switchOrganization(id: string) {
@@ -182,6 +220,11 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
   const canRollup = myRole ? organizationRoleCan(myRole, "view-rollup") : false;
   const canManageMembers = myRole ? isOrganizationManager(myRole) : false;
   const rollup = detail ? summarizeOrganizationRollup(workspaces, detail.linkedWorkspaceIds) : null;
+  const visibleMembers = detail
+    ? memberRoleFilter === "all"
+      ? detail.members
+      : detail.members.filter((m) => m.role === memberRoleFilter)
+    : [];
 
   function submitProfile(event: FormEvent) {
     event.preventDefault();
@@ -281,7 +324,7 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
           const linked = await commandOrganization(created.organizationId, revision, { type: "link-workspace", workspaceId });
           revision = linked.revision;
         } catch {
-          // 이미 사라졌거나 권한이 없는 팀 연결은 건너뛴다. 나머지는 그대로 가져온다.
+          // 권한이 없는 팀 연결은 건너뛴다.
         }
       }
       for (const item of [...legacy.notices].reverse()) {
@@ -315,8 +358,8 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
       <label className="flex flex-col gap-2 text-sm font-semibold sm:col-span-2">{bt("소개", "Description")}
         <textarea maxLength={200} rows={2} className="rounded-lg border border-line bg-canvas px-3 py-2 text-fg" value={description} onChange={(event) => setDescription(event.target.value)} placeholder={bt("어떤 작품을 만드는 조직인지 짧게 적어 주세요.", "A short line about what this organization makes.")} /></label>
       <div className="flex flex-wrap gap-2 sm:col-span-2">
-        <button type="submit" disabled={!name.trim() || busy} className={buttonClass()}>{profile ? bt("프로필 저장", "Save profile") : bt("조직 만들기", "Create organization")}</button>
-        {profile && editing && <button type="button" className={buttonClass({ variant: "outline" })} onClick={() => setEditing(false)}>{bt("취소", "Cancel")}</button>}
+        <button type="submit" disabled={!name.trim() || busy} className={buttonClass({ className: "min-h-11" })}>{profile ? bt("프로필 저장", "Save profile") : bt("조직 만들기", "Create organization")}</button>
+        {profile && editing && <button type="button" className={buttonClass({ variant: "outline", className: "min-h-11" })} onClick={() => setEditing(false)}>{bt("취소", "Cancel")}</button>}
       </div>
     </form>
   );
@@ -326,8 +369,24 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
       <div className="mx-auto max-w-6xl space-y-5">
         <TeamAreaNavigation />
         <header className="rounded-3xl border border-line bg-panel p-5 sm:p-6">
-          <p className="eyebrow text-accent">{bt("조직 · 회사·스튜디오", "ORGANIZATION · Company & Studio")}</p>
-          <h1 className="mt-2 text-2xl font-bold">{bt("조직", "Organization")} · {screens.find((screen) => screen.id === activeScreen)?.label}</h1>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="eyebrow text-accent">{bt("조직 · 회사·스튜디오", "ORGANIZATION · Company & Studio")}</p>
+              <h1 className="mt-2 text-2xl font-bold">{bt("조직", "Organization")} · {screens.find((screen) => screen.id === activeScreen)?.label}</h1>
+            </div>
+            {userId ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <button type="button" onClick={() => void handleCopyOrganizationUrl()} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
+                  <Link2 className="size-4" aria-hidden="true" />
+                  {copiedOrgUrl ? bt("조직 화면 링크 복사됨", "Copied link") : bt("조직 화면 링크 복사", "Copy organization link")}
+                </button>
+                <button type="button" onClick={handleExportOrganizationCsv} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
+                  <Download className="size-4" aria-hidden="true" />
+                  {bt("조직·팀 현황 CSV", "Export organization CSV")}
+                </button>
+              </div>
+            ) : null}
+          </div>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
             {bt("회사나 스튜디오 단위로 팀과 작품 현황을 모아 봐요. 조직은 기존 팀(워크스페이스)을 묶기만 하고, 팀과 작품 권한은 바꾸지 않아요.",
               "See your teams and projects rolled up at company or studio level. An organization only links existing teams (workspaces) — team and project permission contracts stay exactly as they are.")}
@@ -370,7 +429,7 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
                 <ul className="flex flex-wrap gap-2">
                   {organizations.map((org) => (
                     <li key={org.id}>
-                      <button type="button" aria-pressed={org.id === selectedId} className={buttonClass({ variant: org.id === selectedId ? "solid" : "outline", size: "sm" })} onClick={() => void switchOrganization(org.id)}>
+                      <button type="button" aria-pressed={org.id === selectedId} className={buttonClass({ variant: org.id === selectedId ? "solid" : "outline", size: "sm", className: "min-h-11" })} onClick={() => void switchOrganization(org.id)}>
                         {org.name} · {bt(ORGANIZATION_ROLE_LABELS[org.role].ko, ORGANIZATION_ROLE_LABELS[org.role].en)}
                       </button>
                     </li>
@@ -382,7 +441,7 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
             {!detail && organizations.length === 0 && legacy?.profile && (
               <Card hidden={activeScreen !== "settings"} title={bt("이 기기의 조직 가져오기", "Import the organization on this device")}>
                 <p className="text-sm leading-6 text-fg-2">{bt(`"${legacy.profile.name}" 조직이 이 기기에만 저장돼 있어요. 서버로 가져오면 구성원을 초대하고 여러 기기에서 함께 쓸 수 있어요.`, `An organization "${legacy.profile.name}" is stored only on this device. Import it to the server to unlock member invites and cross-device sync.`)}</p>
-                <button type="button" disabled={busy} className={`${buttonClass()} mt-4`} onClick={() => void importLegacy()}>{bt("서버로 가져오기", "Import to server")}</button>
+                <button type="button" disabled={busy} className={`${buttonClass({ className: "min-h-11" })} mt-4`} onClick={() => void importLegacy()}>{bt("서버로 가져오기", "Import to server")}</button>
               </Card>
             )}
 
@@ -392,7 +451,7 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
                   <p className="text-xl font-bold">{profile.name}</p>
                   <p className="mt-1 text-sm text-fg-2">{bt(ORGANIZATION_KIND_LABELS[profile.kind].ko, ORGANIZATION_KIND_LABELS[profile.kind].en)}{myRole && <> · {bt("내 역할", "Your role")}: {bt(ORGANIZATION_ROLE_LABELS[myRole].ko, ORGANIZATION_ROLE_LABELS[myRole].en)}</>}</p>
                   {profile.description && <p className="mt-2 text-sm leading-6 text-fg-2">{profile.description}</p>}
-                  {canEdit && <button type="button" className={`${buttonClass({ variant: "outline" })} mt-4`} onClick={startEdit}>{bt("프로필 편집", "Edit profile")}</button>}
+                  {canEdit && <button type="button" className={`${buttonClass({ variant: "outline", className: "min-h-11" })} mt-4`} onClick={startEdit}>{bt("프로필 편집", "Edit profile")}</button>}
                 </div>
               ) : (
                 <>
@@ -417,9 +476,6 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
 
             {profile && detail && canRollup && (
               <Card hidden={activeScreen !== "settings"} title={bt("조직 백업·내보내기", "Organization backup & export")}>
-                {/* 조직 백업 왕복 (C5): 서버 조직 상세에서 로컬 백업 모델이 쓰는
-                    모양(프로필·공지·연결 목록)을 조립해 패널에 넘긴다. 패널은
-                    마운트 시 API를 부르지 않고 내려받기·검증 클릭 때만 동작한다. */}
                 <OrganizationBackupPanel
                   local={{
                     profile,
@@ -434,7 +490,7 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
             {detail && canRollup && (
               <Card hidden={activeScreen !== "teams"} title={bt("팀 연결", "Link teams")}>
                 {workspaces.length === 0 && !loading && (
-                  <p className="text-sm leading-6 text-fg-2">{bt("아직 참여한 팀이 없어요. 팀을 만들거나 초대를 수락하면 여기서 조직에 연결할 수 있어요.", "No teams yet. Create a team or accept an invite, then link it to this organization here.")} <Link className="underline" to="/team/people">{bt("팀 관리로 이동", "Go to team management")}</Link></p>
+                  <p className="text-sm leading-6 text-fg-2">{bt("아직 참여한 팀이 없어요. 팀을 만들거나 초대를 수락하면 여기서 조직에 연결할 수 있어요.", "No teams yet. Create a team or accept an invite, then link it to this organization here.")} <Link className="inline-flex min-h-11 items-center underline" to="/team/people">{bt("팀 관리로 이동", "Go to team management")}</Link></p>
                 )}
                 <ul className="space-y-3">
                   {workspaces.map((workspace) => {
@@ -443,12 +499,12 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
                       <li key={workspace.id} className="flex flex-wrap items-center gap-3 rounded-lg border border-line p-3">
                         <strong className="mr-auto">{workspace.name}</strong>
                         <span className="text-sm text-fg-2">{bt(WORKSPACE_ROLE_LABELS[workspace.role].ko, WORKSPACE_ROLE_LABELS[workspace.role].en)} · {bt(`작품 ${workspace.projectCount}개 · 구성원 ${workspace.memberCount}명`, `${workspace.projectCount} projects · ${workspace.memberCount} members`)}</span>
-                        <Link className="underline" to={`/team/people/${workspace.id}`}>{bt("팀 열기", "Open team")}</Link>
+                        <Link className="inline-flex min-h-11 items-center px-2 underline" to={`/team/people/${workspace.id}`}>{bt("팀 열기", "Open team")}</Link>
                         <button
                           type="button"
                           aria-pressed={linked}
                           disabled={!canLinks || busy}
-                          className={buttonClass({ variant: linked ? "outline" : "solid", size: "sm" })}
+                          className={buttonClass({ variant: linked ? "outline" : "solid", size: "sm", className: "min-h-11" })}
                           onClick={() => void runMutation(
                             () => commandOrganization(detail.organization.id, detail.organization.revision, { type: linked ? "unlink-workspace" : "link-workspace", workspaceId: workspace.id }),
                             linked ? bt("팀 연결을 해제했어요.", "Team unlinked.") : bt("팀을 조직에 연결했어요.", "Team linked to the organization."),
@@ -466,44 +522,58 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
 
             {detail && myRole && myRole !== "guest" && activeScreen === "worldview" && (
               <Card title={bt("조직 세계관·공유 소재", "Organization worldview & shared assets")}>
-                {/* 조직 소유 세계관(서버 동기화)·작품별 권한·변경 내역·조직 공유 소재.
-                    세계관 화면을 열 때만 마운트해서, 다른 화면에서는 API를 부르지 않는다. */}
                 <OrgWorldviewPanel organizationId={detail.organization.id} myRole={myRole} />
               </Card>
             )}
 
             {detail && myRole && myRole !== "guest" && activeScreen === "sso" && (
               <Card title={bt("회사 계정 로그인(SSO)", "Company account login (SSO)")}>
-                {/* 조직 SSO 제공자 설정·연결된 구성원 관리. SSO 화면을 열 때만 마운트한다. */}
                 <OrganizationSsoPanel organizationId={detail.organization.id} myRole={myRole} />
               </Card>
             )}
 
             {detail && myRole && myRole !== "guest" && activeScreen === "billing" && (
               <Card title={bt("법인 결제·세금계산서", "Corporate billing & tax invoices")}>
-                {/* 월별 법인 정산 보고서·세금계산서 발급·법인 결제 기록. 법인 결제 화면을 열 때만 마운트해서, 다른 화면에서는 API를 부르지 않는다. */}
                 <CorporateBillingPanel organizationId={detail.organization.id} myRole={myRole} />
               </Card>
             )}
 
             {detail && myRole && myRole !== "guest" && activeScreen === "quotation" && (
               <Card title={bt("법인 견적서", "Corporate quotations")}>
-                {/* 법인 견적서 초안·발행·수락·전환. 견적서 화면을 열 때만 마운트한다. */}
                 <CorporateQuotationPanel organizationId={detail.organization.id} myRole={myRole} />
               </Card>
             )}
 
             {detail && myRole && myRole !== "guest" && activeScreen === "subscription" && (
               <Card title={bt("팀 구독", "Team subscription")}>
-                {/* 팀 요금제 선택·장부 기록·정산 상태·해지. 팀 구독 화면을 열 때만 마운트해서, 다른 화면에서는 API를 부르지 않는다. */}
                 <TeamSubscriptionPanel organizationId={detail.organization.id} myRole={myRole} />
               </Card>
             )}
 
             {detail && myRole !== "guest" && (
               <Card hidden={activeScreen !== "members"} title={bt("조직 구성원", "Organization members")}>
+                <div role="group" aria-label={bt("조직 구성원 역할 필터", "Organization member role filter")} className="mb-3 flex flex-wrap gap-1.5">
+                  {(
+                    [
+                      { id: "all" as const, ko: "전체 역할", en: "All roles" },
+                      ...ROLES.map((r) => ({ id: r, ko: ORGANIZATION_ROLE_LABELS[r].ko, en: ORGANIZATION_ROLE_LABELS[r].en })),
+                    ]
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      aria-pressed={memberRoleFilter === opt.id}
+                      onClick={() => selectMemberRoleFilter(opt.id)}
+                      className={`min-h-11 rounded-full border px-3.5 text-xs font-semibold transition-colors ${
+                        memberRoleFilter === opt.id ? "border-accent bg-accent text-on-accent" : "border-line bg-panel text-fg-2 hover:text-fg"
+                      }`}
+                    >
+                      {bt(opt.ko, opt.en)}
+                    </button>
+                  ))}
+                </div>
                 <ul className="space-y-3">
-                  {detail.members.map((member) => (
+                  {visibleMembers.map((member) => (
                     <li key={member.userId} className="flex flex-wrap items-center gap-3 rounded-lg border border-line p-3">
                       <strong className="mr-auto">{member.displayName}{member.userId === userId && <span className="ml-2 text-xs text-fg-3">{bt("(나)", "(you)")}</span>}</strong>
                       <span className="text-sm text-fg-2">{bt(ORGANIZATION_ROLE_LABELS[member.role].ko, ORGANIZATION_ROLE_LABELS[member.role].en)}</span>
@@ -512,7 +582,7 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
                           <label className="sr-only" htmlFor={`org-role-${member.userId}`}>{bt("역할 변경", "Change role")}</label>
                           <select
                             id={`org-role-${member.userId}`}
-                            className="min-h-9 rounded-lg border border-line bg-canvas px-2 text-sm text-fg"
+                            className="min-h-11 rounded-lg border border-line bg-canvas px-2.5 text-sm text-fg"
                             value={member.role}
                             disabled={busy}
                             onChange={(event) => void runMutation(
@@ -524,12 +594,12 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
                               <option key={role} value={role}>{bt(ORGANIZATION_ROLE_LABELS[role].ko, ORGANIZATION_ROLE_LABELS[role].en)}</option>
                             ))}
                           </select>
-                          <button type="button" disabled={busy} className="underline" onClick={() => void runMutation(
+                          <button type="button" disabled={busy} className="inline-flex min-h-11 items-center px-2 underline" onClick={() => void runMutation(
                             () => commandOrganization(detail.organization.id, detail.organization.revision, { type: "remove-member", userId: member.userId }),
                             bt("구성원을 내보냈어요.", "Member removed."),
                           )}>{bt("내보내기", "Remove")}</button>
                           {myRole === "owner" && (
-                            <button type="button" disabled={busy} className="underline" onClick={() => {
+                            <button type="button" disabled={busy} className="inline-flex min-h-11 items-center px-2 underline" onClick={() => {
                               if (!window.confirm(bt("대표 권한을 이 구성원에게 넘길까요? 회원님은 운영 관리자가 돼요.", "Transfer the owner role to this member? You will become an admin."))) return;
                               void runMutation(
                                 () => commandOrganization(detail.organization.id, detail.organization.revision, { type: "transfer-owner", userId: member.userId }),
@@ -540,7 +610,7 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
                         </>
                       )}
                       {member.userId === userId && member.role !== "owner" && (
-                        <button type="button" disabled={busy} className="underline" onClick={() => void runMutation(
+                        <button type="button" disabled={busy} className="inline-flex min-h-11 items-center px-2 underline" onClick={() => void runMutation(
                           () => commandOrganization(detail.organization.id, detail.organization.revision, { type: "remove-member", userId: member.userId }),
                           bt("조직에서 나갔어요.", "You left the organization."),
                         )}>{bt("나가기", "Leave")}</button>
@@ -548,6 +618,11 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
                     </li>
                   ))}
                 </ul>
+                {visibleMembers.length === 0 && (
+                  <p className="rounded-lg border border-dashed border-line p-4 text-sm text-fg-2">
+                    {bt("선택한 역할에 해당하는 조직 구성원이 없어요.", "No organization members match the selected role.")}
+                  </p>
+                )}
 
                 {canManageMembers && (
                   <>
@@ -560,7 +635,7 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
                             <option key={role} value={role} disabled={role === "admin" && myRole !== "owner"}>{bt(ORGANIZATION_ROLE_LABELS[role].ko, ORGANIZATION_ROLE_LABELS[role].en)}</option>
                           ))}
                         </select></label>
-                      <button type="submit" disabled={!inviteEmail.trim() || busy} className={`${buttonClass()} self-end`}>{bt("초대 만들기", "Create invite")}</button>
+                      <button type="submit" disabled={!inviteEmail.trim() || busy} className={`${buttonClass({ className: "min-h-11" })} self-end`}>{bt("초대 만들기", "Create invite")}</button>
                     </form>
                     {inviteToken && (
                       <div className="mt-3 rounded-lg border border-line p-3">
@@ -575,7 +650,7 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
                           <li key={invite.id} className="flex flex-wrap items-center gap-3 rounded-lg border border-line p-3 text-sm">
                             <span className="mr-auto">{invite.email} · {bt(ORGANIZATION_ROLE_LABELS[invite.role].ko, ORGANIZATION_ROLE_LABELS[invite.role].en)}</span>
                             <span className="text-fg-3">{new Date(invite.expiresAt).toLocaleDateString(bt("ko-KR", "en-US"))} {bt("만료", "expires")}</span>
-                            <button type="button" disabled={busy} className="underline" onClick={() => void runMutation(
+                            <button type="button" disabled={busy} className="inline-flex min-h-11 items-center px-2 underline" onClick={() => void runMutation(
                               () => commandOrganization(detail.organization.id, detail.organization.revision, { type: "revoke-invite", invitationId: invite.id }),
                               bt("초대를 취소했어요.", "Invite revoked."),
                             )}>{bt("초대 취소", "Revoke")}</button>
@@ -592,7 +667,7 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
               <form className="flex flex-col gap-3" onSubmit={submitPreview}>
                 <label className="flex flex-col gap-2 text-sm font-semibold">{bt("초대 토큰", "Invite token")}
                   <input maxLength={43} className={fieldClass} value={acceptToken} onChange={(event) => { setAcceptToken(event.target.value); setPreview(null); }} placeholder={bt("전달받은 토큰을 붙여 넣으세요", "Paste the token you received")} /></label>
-                <button type="submit" disabled={acceptToken.trim().length !== 43 || busy} className={`${buttonClass({ variant: "outline" })} self-start`}>{bt("초대 확인", "Check invite")}</button>
+                <button type="submit" disabled={acceptToken.trim().length !== 43 || busy} className={`${buttonClass({ variant: "outline", className: "min-h-11" })} self-start`}>{bt("초대 확인", "Check invite")}</button>
               </form>
               {preview && (
                 <div className="mt-4 rounded-lg border border-line p-3 text-sm leading-6">
@@ -600,7 +675,7 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
                   <p className="text-fg-2">{bt(`부여 역할: ${ORGANIZATION_ROLE_LABELS[preview.role].ko} · 초대한 사람: ${preview.inviterName} · 만료: ${new Date(preview.expiresAt).toLocaleDateString(bt("ko-KR", "en-US"))}`, `Role: ${ORGANIZATION_ROLE_LABELS[preview.role].en} · Invited by: ${preview.inviterName} · Expires: ${new Date(preview.expiresAt).toLocaleDateString("en-US")}`)}</p>
                   {preview.alreadyMember
                     ? <p className="mt-2 text-fg-2">{bt("이미 이 조직의 구성원이에요.", "You are already a member of this organization.")}</p>
-                    : <button type="button" disabled={busy} className={`${buttonClass()} mt-2`} onClick={() => void submitAccept()}>{bt("초대 수락하고 합류", "Accept and join")}</button>}
+                    : <button type="button" disabled={busy} className={`${buttonClass({ className: "min-h-11" })} mt-2`} onClick={() => void submitAccept()}>{bt("초대 수락하고 합류", "Accept and join")}</button>}
                 </div>
               )}
             </Card>
@@ -627,7 +702,7 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
                   <form className="flex flex-col gap-3" onSubmit={submitNotice}>
                     <label className="flex flex-col gap-2 text-sm font-semibold">{bt("새 공지", "New notice")}
                       <textarea maxLength={300} rows={2} className="rounded-lg border border-line bg-canvas px-3 py-2 text-fg" value={noticeBody} onChange={(event) => setNoticeBody(event.target.value)} placeholder={bt("예: 다음 주 월요일 전체 회의", "e.g. All-hands next Monday")} /></label>
-                    <button type="submit" disabled={!noticeBody.trim() || busy} className={`${buttonClass()} self-start`}>{bt("공지 등록", "Post notice")}</button>
+                    <button type="submit" disabled={!noticeBody.trim() || busy} className={`${buttonClass({ className: "min-h-11" })} self-start`}>{bt("공지 등록", "Post notice")}</button>
                   </form>
                 )}
                 {detail.notices.length === 0
@@ -636,7 +711,7 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
                     <li key={item.id} className="flex flex-wrap items-start gap-3 rounded-lg border border-line p-3">
                       <p className="min-w-0 flex-1 whitespace-pre-wrap text-sm leading-6">{item.body}</p>
                       <span className="text-xs text-fg-3">{item.authorName} · {new Date(item.createdAt).toLocaleDateString(bt("ko-KR", "en-US"))}</span>
-                      {canNotice && <button type="button" disabled={busy} className="underline" onClick={() => void runMutation(
+                      {canNotice && <button type="button" disabled={busy} className="inline-flex min-h-11 items-center px-2 underline" onClick={() => void runMutation(
                         () => commandOrganization(detail.organization.id, detail.organization.revision, { type: "delete-notice", noticeId: item.id }),
                         bt("공지를 삭제했어요.", "Notice deleted."),
                       )}>{bt("삭제", "Delete")}</button>}

@@ -8,11 +8,13 @@ import {
   ChevronDown,
   ClipboardCheck,
   Columns2,
+  Download,
   GalleryVerticalEnd,
   Info,
   Kanban,
   Layers3,
   LayoutDashboard,
+  Link2,
   MessageSquareMore,
   Plus,
   RefreshCw,
@@ -20,7 +22,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import {
   getProductionPersonalInbox,
@@ -29,6 +31,12 @@ import {
   type ProductionPersonalInboxItem,
   type ProductionProjectSummary,
 } from "./production-dashboard-api";
+import {
+  buildProductionPortfolioCsv,
+  downloadProductionPortfolioCsv,
+  parsePortfolioHealthFilterParam,
+  type PortfolioHealthFilter,
+} from "./production-landing-csv";
 import { formatProductionDay } from "./production-format";
 import { canonicalProductionProcessKey } from "@toonstudio/contracts/production-workflow";
 import { ProductionLandingOverview } from "./ProductionLandingOverview";
@@ -62,6 +70,7 @@ import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { CampusObjectSource } from "@/shared/components/spatial-campus/CampusObjectSource";
 import { getApiErrorMessage } from "@/platform/api";
+import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useApp } from "@/shared/lib/store";
 import { cn } from "@/shared/lib/utils";
@@ -85,7 +94,6 @@ interface FlowStep {
   readonly href: string;
 }
 
-/** 샘플 진입 뒤 바로 선택할 수 있는 세 가지 제작 목적. */
 const FLOW_STEPS: readonly FlowStep[] = [
   {
     id: "board",
@@ -140,7 +148,6 @@ const INBOX_BUCKETS: Readonly<Record<ProductionPersonalInboxItem["bucket"], { re
   waitingInput: { label: { ko: "입력 대기", en: "Waiting for input" }, tone: "warning" },
   blockingOthers: { label: { ko: "다른 작업 차단", en: "Blocking others" }, tone: "danger" },
 };
-
 
 function FlowCards() {
   const bt = useBilingual("ProductionLandingPage");
@@ -254,6 +261,44 @@ function PortfolioSection({
   readonly onMarkAllCollabRead: () => void;
 }) {
   const bt = useBilingual("ProductionLandingPage");
+  const { pathname } = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [healthFilter, setHealthFilter] = useState<PortfolioHealthFilter>(() =>
+    parsePortfolioHealthFilterParam(searchParams.get("health")),
+  );
+  const [copiedPortfolioUrl, setCopiedPortfolioUrl] = useState(false);
+
+  const selectHealthFilter = (nextHealth: PortfolioHealthFilter) => {
+    setHealthFilter(nextHealth);
+    setCopiedPortfolioUrl(false);
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (nextHealth === "all") next.delete("health");
+        else next.set("health", nextHealth);
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
+  const visibleProjects = projects.filter((project) => {
+    if (healthFilter === "risk") return project.healthScore < 64;
+    if (healthFilter === "healthy") return project.healthScore >= 64;
+    return true;
+  });
+
+  const handleCopyPortfolioUrl = async () => {
+    const query = searchParams.toString();
+    const ok = await copyText(`${window.location.origin}${pathname}${query ? `?${query}` : ""}`);
+    setCopiedPortfolioUrl(ok);
+  };
+
+  const handleExportPortfolioCsv = () => {
+    const csv = buildProductionPortfolioCsv(visibleProjects, inboxItems);
+    downloadProductionPortfolioCsv("toonstudio-production-portfolio.csv", csv);
+  };
+
   const sum = (pick: (project: ProductionProjectSummary) => number) => projects.reduce((total, project) => total + pick(project), 0);
   return (
     <section className="creator-workflow-panel mt-8 rounded-2xl border border-line bg-card p-4 sm:p-5" aria-labelledby="production-portfolio-title">
@@ -262,7 +307,17 @@ function PortfolioSection({
           <h2 id="production-portfolio-title" className="text-base font-semibold text-fg">{bt("내 제작 포트폴리오", "My production portfolio")}</h2>
           <p className="mt-1 max-w-3xl text-xs leading-relaxed text-fg-2">{bt("작품마다 다음 연재, 막힌 작업, 검수 대기, 담당 없는 작업을 같은 기준으로 비교해요. 위험한 작품이 먼저 보여요.", "Compare upcoming releases, blocked work, pending reviews and unassigned tasks across projects. Riskier projects come first.")}</p>
         </div>
-        <Link className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })} to="/create"><Plus className="size-4" aria-hidden="true" />{bt("작품 시작하기", "Start a work")}</Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => void handleCopyPortfolioUrl()} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
+            <Link2 className="size-4" aria-hidden="true" />
+            {copiedPortfolioUrl ? bt("포트폴리오 링크 복사됨", "Copied link") : bt("포트폴리오 링크 복사", "Copy portfolio link")}
+          </button>
+          <button type="button" onClick={handleExportPortfolioCsv} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
+            <Download className="size-4" aria-hidden="true" />
+            {bt("포트폴리오·작업함 CSV", "Export portfolio CSV")}
+          </button>
+          <Link className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })} to="/create"><Plus className="size-4" aria-hidden="true" />{bt("작품 시작하기", "Start a work")}</Link>
+        </div>
       </header>
       {loading ? (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3" aria-label={bt("프로젝트 목록 불러오는 중", "Loading projects")} role="status">
@@ -279,19 +334,45 @@ function PortfolioSection({
       ) : projects.length > 0 ? (
         <div className="space-y-5">
           <ProductionLandingOverview projects={projects} inboxItems={inboxItems} />
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-3 text-xs tabular-nums text-fg-2">
-            <span className="inline-flex items-center gap-1.5">
-              <span>{bt("위험 작품", "At risk")}</span>
-              <ProductionPill tone={projects.some((project) => project.healthScore < 64) ? "danger" : "success"}>
-                {bt(`${projects.filter((project) => project.healthScore < 64).length}개`, String(projects.filter((project) => project.healthScore < 64).length))}
-              </ProductionPill>
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span>{bt("미배정 작업", "Unassigned")}</span>
-              <ProductionPill tone={sum((project) => project.unassignedTaskCount) > 0 ? "warning" : "neutral"}>
-                {bt(`${sum((project) => project.unassignedTaskCount)}건`, String(sum((project) => project.unassignedTaskCount)))}
-              </ProductionPill>
-            </span>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3 text-xs tabular-nums text-fg-2">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <span className="inline-flex items-center gap-1.5">
+                <span>{bt("위험 작품", "At risk")}</span>
+                <ProductionPill tone={projects.some((project) => project.healthScore < 64) ? "danger" : "success"}>
+                  {bt(`${projects.filter((project) => project.healthScore < 64).length}개`, String(projects.filter((project) => project.healthScore < 64).length))}
+                </ProductionPill>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span>{bt("미배정 작업", "Unassigned")}</span>
+                <ProductionPill tone={sum((project) => project.unassignedTaskCount) > 0 ? "warning" : "neutral"}>
+                  {bt(`${sum((project) => project.unassignedTaskCount)}건`, String(sum((project) => project.unassignedTaskCount)))}
+                </ProductionPill>
+              </span>
+            </div>
+            <div role="group" aria-label={bt("포트폴리오 상태 필터", "Portfolio health filter")} className="flex flex-wrap gap-1.5">
+              {(
+                [
+                  { id: "all" as const, ko: "전체 작품", en: "All projects" },
+                  { id: "risk" as const, ko: "위험 집중", en: "At risk" },
+                  { id: "healthy" as const, ko: "안정 진행", en: "On track" },
+                ]
+              ).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-pressed={healthFilter === item.id}
+                  onClick={() => selectHealthFilter(item.id)}
+                  className={cn(
+                    "min-h-11 rounded-full border px-3 text-xs font-semibold transition-colors",
+                    healthFilter === item.id
+                      ? "border-accent bg-accent text-on-accent"
+                      : "border-line bg-panel text-fg-2 hover:text-fg",
+                  )}
+                >
+                  {bt(item.ko, item.en)}
+                </button>
+              ))}
+            </div>
           </div>
           <div className="border-t border-line pt-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -353,7 +434,7 @@ function PortfolioSection({
             <p className="mt-3 text-xs leading-5 text-fg-3">{bt("읽음 표시는 이 기기에 저장돼요.", "Read marks are stored on this device.")}</p>
           </div>
           <div className="grid gap-3 border-t border-line pt-4 md:grid-cols-2 xl:grid-cols-3">
-            {projects.map((project) => {
+            {visibleProjects.map((project) => {
               const healthTone: ProductionTone = project.healthScore >= 82 ? "success" : project.healthScore >= 64 ? "warning" : "danger";
               return (
                 <Link
@@ -377,6 +458,11 @@ function PortfolioSection({
                 </Link>
               );
             })}
+            {visibleProjects.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-line p-4 text-xs text-fg-2 md:col-span-2 xl:col-span-3">
+                {bt("선택한 건강 상태 조건에 해당하는 프로젝트가 없어요.", "No projects match the selected health filter.")}
+              </p>
+            ) : null}
           </div>
         </div>
       ) : (
@@ -409,7 +495,6 @@ export function ProductionLandingPage() {
   const [collabLoading, setCollabLoading] = useState(false);
   const [loadedAggregates, setLoadedAggregates] = useState<readonly ProductionProjectAggregate[]>([]);
   const [demoAggregate] = useState(() => openProductionDemoSession());
-  /** 프로젝트 목록 API 오류 시 "다시 불러오기" 버튼용 재시도 트리거. */
   const [projectsReloadToken, setProjectsReloadToken] = useState(0);
   const [guestCreateNoticeOpen, setGuestCreateNoticeOpen] = useState(false);
 
@@ -441,12 +526,6 @@ export function ProductionLandingPage() {
     };
   }, [userId, projectsReloadToken, t]);
 
-  /**
-   * 통합 협업 알림 투영. 개인 작업함(검수 요청)은 이미 불러온 데이터로 즉시
-   * 만들고, 프로젝트 aggregate(서버 알림·승인 결과·인계)와 팀 댓글(핀 멘션)은
-   * 프로젝트별로 불러오되 한 프로젝트의 실패가 전체를 죽이지 않게 격리한다.
-   * 읽음은 서버 알림의 읽음 상태 + 이 기기 로컬 저장(spec §3)을 합친다.
-   */
   useEffect(() => {
     if (!userId) {
       setCollabItems([]);
@@ -522,76 +601,76 @@ export function ProductionLandingPage() {
   const IntroHeading = userId ? "h2" : "h1";
   const intro = (
     <header className="creator-workflow-intro production-front-intro relative overflow-hidden rounded-2xl border border-line bg-panel p-4 sm:p-8 lg:p-10">
-          <div className="relative grid items-center gap-10">
-            <div>
-              <IntroHeading className="max-w-3xl text-3xl font-semibold leading-tight tracking-tight text-fg [text-wrap:balance] [word-break:keep-all] sm:text-5xl">
-                {directoryMode
-                  ? bt("제작 프로젝트를 찾고 바로 운영하세요", "Find a production project and run it")
-                  : bt("웹툰 팀 제작 관리", "Webtoon team production")}
-              </IntroHeading>
-              <p className="mt-4 max-w-2xl text-sm leading-7 text-fg-2 [word-break:keep-all] sm:text-base">
-                {bt(
-                  "공정을 정리하고, 원고에 피드백을 남기고, 검수하세요. 샘플로 먼저 둘러볼 수 있어요.",
-                  "Organize production, give manuscript feedback and review. Explore the sample first.",
-                )}
-              </p>
-              <div className="production-front-actions mt-7 flex flex-wrap gap-3">
-                <Link className={buttonClass({ size: "lg", className: "min-h-12 w-full gap-2 sm:w-auto" })} to={`${SAMPLE_BASE}/overview`}>
-                  {bt("샘플 프로젝트로 체험하기", "Try the sample project")} <ArrowRight className="size-4" aria-hidden="true" />
-                </Link>
-                <Link className={buttonClass({ variant: "outline", size: "lg", className: "min-h-11" })} to="/create">
-                  {bt("작품 시작하기", "Start a work")}
-                </Link>
-                {userId ? (
-                  <ProductionCreateProjectEntry key={userId} actorId={userId} />
-                ) : (
-                  <button
-                    type="button"
-                    aria-expanded={guestCreateNoticeOpen}
-                    onClick={() => setGuestCreateNoticeOpen((current) => !current)}
-                    className={buttonClass({ variant: "outline", size: "lg", className: "min-h-11 gap-2" })}
-                  >
-                    <Plus className="size-4" aria-hidden="true" />
-                    <span>{bt("제작 프로젝트 만들기", "Create production project")}</span>
-                  </button>
-                )}
-              </div>
-              {!userId && guestCreateNoticeOpen ? (
-                <div
-                  role="status"
-                  data-testid="production-guest-create-notice"
-                  className="mt-3 rounded-xl border border-accent/35 bg-card p-3.5 text-xs leading-5 text-fg-2 [word-break:keep-all]"
-                >
-                  <p className="font-semibold text-fg">
-                    {bt("실제 팀 제작 프로젝트를 만들려면 로그인이 필요해요.", "Sign in to create a saved team production project.")}
-                  </p>
-                  <p className="mt-1">
-                    {bt("지금 바로 로그인해 내 작품을 연결하거나, 가입 없이 샘플 프로젝트에서 공정·검수 흐름을 먼저 체험해 볼 수 있어요.", "Sign in to connect your saved work, or explore the full production flow in the sample project first.")}
-                  </p>
-                  <div className="mt-2.5 flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "production-landing", mode: "login" })}
-                      className={buttonClass({ size: "sm", className: "min-h-11 px-3.5 text-xs" })}
-                    >
-                      {bt("로그인하고 만들기", "Sign in to create")}
-                    </button>
-                    <Link
-                      to={`${SAMPLE_BASE}/overview`}
-                      className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 px-3.5 text-xs" })}
-                    >
-                      {bt("샘플로 먼저 체험하기", "Try sample first")}
-                    </Link>
-                  </div>
-                </div>
-              ) : null}
-              <p className="mt-4 flex items-center gap-2 text-xs text-fg-3 [word-break:keep-all]">
-                <Info className="size-3.5 shrink-0" aria-hidden="true" />
-                {bt("로그인 없이 보는 예시예요. 바꾼 내용은 이 탭에서만 남고, 새로고침하면 처음 상태로 돌아가요.", "A sample without sign-in. Changes last in this tab and reset on reload.")}
-              </p>
-            </div>
+      <div className="relative grid items-center gap-10">
+        <div>
+          <IntroHeading className="max-w-3xl text-3xl font-semibold leading-tight tracking-tight text-fg [text-wrap:balance] [word-break:keep-all] sm:text-5xl">
+            {directoryMode
+              ? bt("제작 프로젝트를 찾고 바로 운영하세요", "Find a production project and run it")
+              : bt("웹툰 팀 제작 관리", "Webtoon team production")}
+          </IntroHeading>
+          <p className="mt-4 max-w-2xl text-sm leading-7 text-fg-2 [word-break:keep-all] sm:text-base">
+            {bt(
+              "공정을 정리하고, 원고에 피드백을 남기고, 검수하세요. 샘플로 먼저 둘러볼 수 있어요.",
+              "Organize production, give manuscript feedback and review. Explore the sample first.",
+            )}
+          </p>
+          <div className="production-front-actions mt-7 flex flex-wrap gap-3">
+            <Link className={buttonClass({ size: "lg", className: "min-h-12 w-full gap-2 sm:w-auto" })} to={`${SAMPLE_BASE}/overview`}>
+              {bt("샘플 프로젝트로 체험하기", "Try the sample project")} <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+            <Link className={buttonClass({ variant: "outline", size: "lg", className: "min-h-11" })} to="/create">
+              {bt("작품 시작하기", "Start a work")}
+            </Link>
+            {userId ? (
+              <ProductionCreateProjectEntry key={userId} actorId={userId} />
+            ) : (
+              <button
+                type="button"
+                aria-expanded={guestCreateNoticeOpen}
+                onClick={() => setGuestCreateNoticeOpen((current) => !current)}
+                className={buttonClass({ variant: "outline", size: "lg", className: "min-h-11 gap-2" })}
+              >
+                <Plus className="size-4" aria-hidden="true" />
+                <span>{bt("제작 프로젝트 만들기", "Create production project")}</span>
+              </button>
+            )}
           </div>
-        </header>
+          {!userId && guestCreateNoticeOpen ? (
+            <div
+              role="status"
+              data-testid="production-guest-create-notice"
+              className="mt-3 rounded-xl border border-accent/35 bg-card p-3.5 text-xs leading-5 text-fg-2 [word-break:keep-all]"
+            >
+              <p className="font-semibold text-fg">
+                {bt("실제 팀 제작 프로젝트를 만들려면 로그인이 필요해요.", "Sign in to create a saved team production project.")}
+              </p>
+              <p className="mt-1">
+                {bt("지금 바로 로그인해 내 작품을 연결하거나, 가입 없이 샘플 프로젝트에서 공정·검수 흐름을 먼저 체험해 볼 수 있어요.", "Sign in to connect your saved work, or explore the full production flow in the sample project first.")}
+              </p>
+              <div className="mt-2.5 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "production-landing", mode: "login" })}
+                  className={buttonClass({ size: "sm", className: "min-h-11 px-3.5 text-xs" })}
+                >
+                  {bt("로그인하고 만들기", "Sign in to create")}
+                </button>
+                <Link
+                  to={`${SAMPLE_BASE}/overview`}
+                  className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 px-3.5 text-xs" })}
+                >
+                  {bt("샘플로 먼저 체험하기", "Try sample first")}
+                </Link>
+              </div>
+            </div>
+          ) : null}
+          <p className="mt-4 flex items-center gap-2 text-xs text-fg-3 [word-break:keep-all]">
+            <Info className="size-3.5 shrink-0" aria-hidden="true" />
+            {bt("로그인 없이 보는 예시예요. 바꾼 내용은 이 탭에서만 남고, 새로고침하면 처음 상태로 돌아가요.", "A sample without sign-in. Changes last in this tab and reset on reload.")}
+          </p>
+        </div>
+      </div>
+    </header>
   );
   return (
     <div

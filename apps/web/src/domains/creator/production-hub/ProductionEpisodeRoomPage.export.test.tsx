@@ -1,0 +1,75 @@
+// @vitest-environment jsdom
+
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { ProductionEpisodeRoomPage } from "./ProductionEpisodeRoomPage";
+import {
+  buildProductionEpisodeRoomCsv,
+  escapeEpisodeRoomCsvCell,
+  parseHandoffGateParam,
+  parseRedlineLayerParam,
+} from "./production-episode-room-csv";
+
+afterEach(() => {
+  cleanup();
+});
+
+describe("ProductionEpisodeRoomPage deep-link & CSV export", () => {
+  it("parses redline/gate query params and escapes formula prefixes with UTF-8 BOM", () => {
+    expect(parseRedlineLayerParam("lighting-continuity")).toBe("lighting-continuity");
+    expect(parseRedlineLayerParam("other")).toBe("anatomical-pose-fix");
+    expect(parseHandoffGateParam("pd-art-dual-signoff")).toBe("pd-art-dual-signoff");
+    expect(parseHandoffGateParam("other")).toBe("zero-blocking-threads");
+    expect(escapeEpisodeRoomCsvCell("-컷질문")).toBe("'-컷질문");
+
+    const csv = buildProductionEpisodeRoomCsv({
+      projectTitle: "=샘플작품",
+      episodeTitle: "12화",
+      episodeState: "검수 중",
+      readinessScore: 88,
+      redlineLayer: "balloon-tail-lead",
+      handoffGate: "pd-art-dual-signoff",
+      clarifications: [],
+      openChanges: [],
+    });
+    expect(csv.startsWith("\uFEFF")).toBe(true);
+    expect(csv).toContain("'=샘플작품");
+    expect(csv).toContain("인계준비도:88");
+  });
+
+  it("hydrates redline and gate selection from URL and exports episode CSV", async () => {
+    const createObjectUrl = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:episode-csv");
+    const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+
+    render(
+      <MemoryRouter
+        initialEntries={[
+          "/production/projects/sample-project/episodes/episode-12?redline=lighting-continuity&gate=pd-art-dual-signoff",
+        ]}
+      >
+        <Routes>
+          <Route
+            path="/production/projects/:projectId/episodes/:episodeId"
+            element={<ProductionEpisodeRoomPage />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    const lightingBtn = await screen.findByTestId("episode-room-rea-layer-lighting-continuity");
+    const dualBtn = screen.getByTestId("episode-room-rea-gate-pd-art-dual-signoff");
+    expect(lightingBtn.getAttribute("aria-pressed")).toBe("true");
+    expect(dualBtn.getAttribute("aria-pressed")).toBe("true");
+
+    const exportBtn = screen.getByRole("button", { name: "회차 점검·질문 CSV" });
+    expect(exportBtn.className).toContain("min-h-11");
+    fireEvent.click(exportBtn);
+    expect(createObjectUrl).toHaveBeenCalledTimes(1);
+    expect(anchorClick).toHaveBeenCalledTimes(1);
+
+    createObjectUrl.mockRestore();
+    anchorClick.mockRestore();
+  });
+});
