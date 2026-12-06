@@ -17,11 +17,17 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import { useMemo, useState, type ChangeEvent, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useState, type ChangeEvent, type KeyboardEvent } from "react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
+
+import {
+  getStudioWasmDrawingToolsTelemetry,
+  subscribeStudioWasmDrawingToolsTelemetry,
+  type StudioWasmDrawingToolsTelemetry,
+} from "../wasm64-runtime-bridge/studio-wasm64-drawing-tools-bridge";
 
 import {
   STUDIO_QUICK_INTENT_CHIPS,
@@ -64,6 +70,25 @@ export function StudioIntuitiveWorkflowBar({
   const [lens, setLens] = useState<StudioWorkflowLensId>(defaultLens);
   const [intentQuery, setIntentQuery] = useState("");
   const [showAllStages, setShowAllStages] = useState(defaultLens === "pro");
+  const [wasmTelemetry, setWasmTelemetry] = useState<StudioWasmDrawingToolsTelemetry>(() =>
+    getStudioWasmDrawingToolsTelemetry(),
+  );
+
+  useEffect(() => {
+    setWasmTelemetry(getStudioWasmDrawingToolsTelemetry());
+    return subscribeStudioWasmDrawingToolsTelemetry((next) => {
+      setWasmTelemetry(next);
+    });
+  }, []);
+
+  const wasmReadyActive = wasmTelemetry.enabled && wasmTelemetry.wasmReady;
+  const wasmMemory64Active =
+    wasmReadyActive && wasmTelemetry.memory64Active && wasmTelemetry.addressBits === 64;
+  const wasmStatusLabel = wasmMemory64Active
+    ? bi("Rust WASM64 64-bit 활성", "Rust WASM64 64-bit Active")
+    : wasmReadyActive
+      ? bi("WASM32 가속", "WASM32 Accelerated")
+      : bi("엔진 예열 중", "Warming Engine");
 
   const result = useMemo(() => filterWorkflowByIntent(intentQuery, lens), [intentQuery, lens]);
   const normalizedInput = result.normalizedQuery;
@@ -248,32 +273,63 @@ export function StudioIntuitiveWorkflowBar({
           </div>
         </div>
 
-        <div
-          role="group"
-          aria-label={bi("제작 숙련도 보기", "Workflow experience lens")}
-          data-workflow-lens-switcher="true"
-          className="inline-flex max-w-full shrink-0 flex-wrap items-center gap-1 rounded-xl border border-line bg-panel p-1"
-        >
-          {STUDIO_WORKFLOW_LENSES.map((item) => {
-            const active = item.id === lens;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                aria-pressed={active}
-                data-workflow-lens-option={item.id}
-                onClick={() => handleSelectLens(item.id)}
-                className={cn(
-                  "inline-flex min-h-11 items-center justify-center rounded-lg px-3.5 text-xs font-semibold transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 motion-reduce:transform-none motion-reduce:transition-none [word-break:keep-all]",
-                  active
-                    ? "bg-accent text-on-accent"
-                    : "text-fg-2 hover:bg-raised hover:text-fg",
-                )}
-              >
-                {bi(item.labelKo, item.labelEn)}
-              </button>
-            );
-          })}
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <div
+            data-studio-wasm-telemetry-chip="true"
+            data-wasm-ready={wasmReadyActive ? "true" : "false"}
+            data-wasm-address-bits={String(wasmTelemetry.addressBits)}
+            data-wasm-memory64={wasmMemory64Active ? "true" : "false"}
+            className={cn(
+              "inline-flex min-h-11 max-w-full shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold tabular-nums [word-break:keep-all]",
+              wasmMemory64Active
+                ? "border-accent/50 bg-accent-soft/25 text-fg"
+                : wasmReadyActive
+                  ? "border-line-strong bg-panel text-fg"
+                  : "border-line bg-panel text-fg-2",
+            )}
+          >
+            <Cpu
+              size={14}
+              strokeWidth={1.7}
+              aria-hidden="true"
+              className={wasmMemory64Active ? "shrink-0 text-accent" : "shrink-0 text-fg-3"}
+            />
+            <span>{wasmStatusLabel}</span>
+            <span aria-hidden="true" className="text-fg-3">·</span>
+            <span data-studio-wasm-exec-count={wasmTelemetry.wasmExecCount} className="text-fg-2 tabular-nums">
+              {formatI18nTemplate(String(bi("{value0}회", "{value0} runs")), {
+                value0: wasmTelemetry.wasmExecCount.toLocaleString("en-US"),
+              })}
+            </span>
+          </div>
+
+          <div
+            role="group"
+            aria-label={bi("제작 숙련도 보기", "Workflow experience lens")}
+            data-workflow-lens-switcher="true"
+            className="inline-flex max-w-full shrink-0 flex-wrap items-center gap-1 rounded-xl border border-line bg-panel p-1"
+          >
+            {STUDIO_WORKFLOW_LENSES.map((item) => {
+              const active = item.id === lens;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-pressed={active}
+                  data-workflow-lens-option={item.id}
+                  onClick={() => handleSelectLens(item.id)}
+                  className={cn(
+                    "inline-flex min-h-11 items-center justify-center rounded-lg px-3.5 text-xs font-semibold transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 motion-reduce:transform-none motion-reduce:transition-none [word-break:keep-all]",
+                    active
+                      ? "bg-accent text-on-accent"
+                      : "text-fg-2 hover:bg-raised hover:text-fg",
+                  )}
+                >
+                  {bi(item.labelKo, item.labelEn)}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 

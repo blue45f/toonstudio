@@ -10,7 +10,7 @@ import { Maximize2 } from "lucide-react";
 import { StudioDocumentLayoutContext } from "../studio-router/studio-document-layout-context";
 import { StudioLiveCollaborationProviderLazy as StudioLiveCollaborationProvider } from "../live/StudioLiveCollaborationProviderLazy";
 import { STUDIO_ICON_SIZE, STUDIO_ICON_STROKE, studioChromeIconClass } from "../studio-chrome-ui";
-import { lazy, Suspense, useContext, useLayoutEffect, useState } from "react";
+import { lazy, Suspense, useContext, useEffect, useLayoutEffect, useState } from "react";
 import { cancelPendingStudioAllTools } from "../studio-toolbar-channel";
 import { StudioHelpCenterHost } from "../StudioHelpCenterHost";
 import { useStudioDrawingPresentation } from "../studio-drawing-presentation";
@@ -130,6 +130,33 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
     const scope = studioRootRef.current;
     return () => { if (scope) cancelPendingStudioAllTools(scope); };
   }, [studioRootRef, studioAuthUserId, effectiveWorkId, s.saveIntentScope?.documentKey]);
+  useEffect(() => {
+    let cancelled = false;
+    let timerId: ReturnType<typeof setTimeout> | null = null;
+    let idleId: number | null = null;
+    const idleWin = typeof window !== "undefined" ? (window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    }) : null;
+    const boot = () => {
+      if (cancelled) return;
+      void import("../wasm64-runtime-bridge/studio-wasm64-studio-bootstrap")
+        .then(({ ensureStudioWasm64SuiteBootstrapped }) => {
+          if (!cancelled) void ensureStudioWasm64SuiteBootstrapped();
+        })
+        .catch(() => undefined);
+    };
+    if (idleWin && typeof idleWin.requestIdleCallback === "function") {
+      idleId = idleWin.requestIdleCallback(boot, { timeout: 600 });
+    } else {
+      timerId = setTimeout(boot, 0);
+    }
+    return () => {
+      cancelled = true;
+      if (idleId !== null && idleWin && typeof idleWin.cancelIdleCallback === "function") idleWin.cancelIdleCallback(idleId);
+      if (timerId !== null) clearTimeout(timerId);
+    };
+  }, []);
   const drawingPresentation = clarity?.presentation ?? "integrated";
   const drawingAppPresentation = drawingPresentation === "app";
   const hybridDccDialogVisible = s.hybridDccRouteRequested || s.hybridDccOpen;

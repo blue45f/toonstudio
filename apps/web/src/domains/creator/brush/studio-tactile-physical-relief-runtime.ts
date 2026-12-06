@@ -13,6 +13,7 @@
  */
 
 import { resolveStudioBrushRenderFamily } from "../studio-brush";
+import { tryWasmApplyImpastoSobelReliefRgba } from "../wasm64-runtime-bridge/studio-wasm64-drawing-tools-bridge";
 import { resolveStudioDocumentPaperSurface } from "./studio-paper-granulation-runtime";
 
 export type StudioTactileReliefMode = "off" | "sculpted" | "vivid";
@@ -39,14 +40,12 @@ export interface StudioTactileReliefRgbaOptions {
   readonly innerHeight?: number;
 }
 
-// 35도 좌상단 측면 광원(Raking Light) 단위 벡터 및 블린-퐁 반각 벡터
+// 35도 좌상단 측면 광원(Raking Light) 단위 벡터 및 Rust WASM64 Sobel 셰이더 방위/고도각
 const LIGHT_X = -0.6;
 const LIGHT_Y = -0.56;
 const LIGHT_Z = 0.571314274;
-const HALF_LEN = Math.hypot(LIGHT_X, LIGHT_Y, LIGHT_Z + 1);
-const HALF_X = LIGHT_X / HALF_LEN;
-const HALF_Y = LIGHT_Y / HALF_LEN;
-const HALF_Z = (LIGHT_Z + 1) / HALF_LEN;
+const IMPASTO_LIGHT_AZIMUTH_DEG = Math.fround((Math.atan2(LIGHT_Y, LIGHT_X) * 180) / Math.PI);
+const IMPASTO_LIGHT_ELEVATION_DEG = Math.fround((Math.asin(LIGHT_Z) * 180) / Math.PI);
 
 // 비주기 이중 회전 종이 격자(contact-tooth-v2와 동일한 황금비·무리 회전각)
 const DETILE_RATIO = 0.618033988749895;
@@ -61,6 +60,17 @@ const reliefListeners = new Set<(mode: StudioTactileReliefMode) => void>();
 
 let scratchCanvas: HTMLCanvasElement | null = null;
 let scratchCtx: CanvasRenderingContext2D | null = null;
+let reusableHeightField: Float32Array | null = null;
+
+function acquireReusableHeightField(total: number): Float32Array {
+  if (total <= 1_048_576) {
+    if (!reusableHeightField || reusableHeightField.length < total) {
+      reusableHeightField = new Float32Array(Math.max(total, 65536));
+    }
+    return reusableHeightField.subarray(0, total);
+  }
+  return new Float32Array(total);
+}
 
 function clamp01(value: number): number {
   return value <= 0 ? 0 : value >= 1 ? 1 : value;
@@ -69,6 +79,109 @@ function clamp01(value: number): number {
 function clampByte(value: number): number {
   const rounded = Math.round(value);
   return rounded <= 0 ? 0 : rounded >= 255 ? 255 : rounded;
+}
+
+function clampByteRoundHalfUp(value: number): number {
+  if (!Number.isFinite(value) || value <= 0) return 0;
+  if (value >= 255) return 255;
+  return Math.floor(value + 0.5);
+}
+
+function resolveImpastoSobelParams5(
+  profile: "impasto-oil" | "wet-bristle-ink",
+  mode: Exclude<StudioTactileReliefMode, "off">,
+): readonly [number, number, number, number, number] {
+  if (profile === "impasto-oil") {
+    return [
+      IMPASTO_LIGHT_AZIMUTH_DEG,
+      IMPASTO_LIGHT_ELEVATION_DEG,
+      Math.fround(mode === "vivid" ? 1.35 : 0.95),
+      Math.fround(mode === "vivid" ? 0.85 : 0.68),
+      Math.fround(mode === "vivid" ? 0.92 : 0.78),
+    ];
+  }
+  return [
+    IMPASTO_LIGHT_AZIMUTH_DEG,
+    IMPASTO_LIGHT_ELEVATION_DEG,
+    Math.fround(mode === "vivid" ? 0.72 : 0.48),
+    Math.fround(mode === "vivid" ? 0.44 : 0.28),
+    Math.fround(mode === "vivid" ? 0.62 : 0.48),
+  ];
+}
+
+function applyImpastoSobelFallbackSlice(
+  rgba: Uint8ClampedArray,
+  heightField: Float32Array,
+  width: number,
+  height: number,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  params5: readonly [number, number, number, number, number],
+): void {
+  const azRad = (params5[0] * Math.PI) / 180;
+  const elRad = (Math.max(12, Math.min(82, params5[1])) * Math.PI) / 180;
+  const reliefDepth = Math.max(0.1, params5[2]);
+  const specularStrength = clamp01(params5[3]);
+  const shadowStrength = clamp01(params5[4]);
+
+  const lx = Math.cos(elRad) * Math.cos(azRad);
+  const ly = Math.cos(elRad) * Math.sin(azRad);
+  const lz = Math.sin(elRad);
+  const hLen = Math.hypot(lx, ly, lz + 1);
+  const hx = lx / hLen;
+  const hy = ly / hLen;
+  const hz = (lz + 1) / hLen;
+  const reliefScale = 2.6 * reliefDepth;
+  const lastX = width - 1;
+  const lastY = height - 1;
+
+  for (let y = y0; y < y1; y += 1) {
+    const ym1 = y > 0 ? y - 1 : 0;
+    const yp1 = y < lastY ? y + 1 : lastY;
+    const row = y * width;
+    const rowM1 = ym1 * width;
+    const rowP1 = yp1 * width;
+
+    for (let x = x0; x < x1; x += 1) {
+      const idx = row + x;
+      const centerH = heightField[idx] ?? 0;
+      const xm1 = x > 0 ? x - 1 : 0;
+      const xp1 = x < lastX ? x + 1 : lastX;
+
+      const tl = heightField[rowM1 + xm1] ?? 0;
+      const tc = heightField[rowM1 + x] ?? 0;
+      const tr = heightField[rowM1 + xp1] ?? 0;
+      const ml = heightField[row + xm1] ?? 0;
+      const mr = heightField[row + xp1] ?? 0;
+      const bl = heightField[rowP1 + xm1] ?? 0;
+      const bc = heightField[rowP1 + x] ?? 0;
+      const br = heightField[rowP1 + xp1] ?? 0;
+
+      const gx = tr + 2 * mr + br - (tl + 2 * ml + bl);
+      const gy = bl + 2 * bc + br - (tl + 2 * tc + tr);
+      const slopeMag = Math.hypot(gx, gy);
+      if (centerH <= 0.002 && slopeMag <= 0.002) continue;
+
+      const invN = 1 / Math.hypot(-gx * reliefScale, -gy * reliefScale, 1);
+      const nx = -gx * reliefScale * invN;
+      const ny = -gy * reliefScale * invN;
+      const diffuseDelta = clamp01(nx * lx + ny * ly + invN * lz) - lz;
+      const spec =
+        Math.pow(clamp01(nx * hx + ny * hy + invN * hz), 22) *
+        specularStrength *
+        clamp01(slopeMag * 1.45) *
+        clamp01(centerH * 1.35 + 0.15);
+      const diffShift = diffuseDelta >= 0 ? diffuseDelta * 68 : diffuseDelta * 82 * shadowStrength;
+      const shift = diffShift * reliefDepth + spec * 104;
+
+      const p = idx * 4;
+      rgba[p] = clampByteRoundHalfUp((rgba[p] ?? 0) + shift);
+      rgba[p + 1] = clampByteRoundHalfUp((rgba[p + 1] ?? 0) + shift);
+      rgba[p + 2] = clampByteRoundHalfUp((rgba[p + 2] ?? 0) + shift);
+    }
+  }
 }
 
 function smoothstep(edge0: number, edge1: number, x: number): number {
@@ -143,6 +256,7 @@ export function subscribeStudioTactileReliefMode(
 export function resetStudioTactileReliefRuntimeForTests(): void {
   currentTactileReliefMode = "off";
   hydratedInteractiveDefault = false;
+  reusableHeightField = null;
   reliefListeners.clear();
 }
 
@@ -244,10 +358,11 @@ export function applyStudioTactilePhysicalReliefToRgba(
   const originY = options.worldOriginY ?? 0;
   const seed = options.paperSeed ?? 42;
 
+  const isSobelReliefProfile = profile === "impasto-oil" || profile === "wet-bristle-ink";
   const total = width * height;
-  const alphaField = new Float32Array(total);
-  const heightField = new Float32Array(total);
-  const toothField = new Float32Array(total);
+  const heightField = isSobelReliefProfile ? acquireReusableHeightField(total) : new Float32Array(total);
+  const alphaField = isSobelReliefProfile ? null : new Float32Array(total);
+  const toothField = isSobelReliefProfile ? null : new Float32Array(total);
   let touchedPixels = 0;
 
   for (let y = 0; y < height; y += 1) {
@@ -256,13 +371,14 @@ export function applyStudioTactilePhysicalReliefToRgba(
     for (let x = 0; x < width; x += 1) {
       const idx = rowOff + x;
       const a = rgba[idx * 4 + 3] ?? 0;
-      if (a <= 0) continue;
+      if (a <= 0) {
+        if (isSobelReliefProfile) heightField[idx] = 0;
+        continue;
+      }
       touchedPixels += 1;
       const aNorm = a / 255;
-      alphaField[idx] = aNorm;
       const wx = originX + x * invScale;
       const tooth = sampleDeterministicPaperToothHeight(wx, wy, seed);
-      toothField[idx] = tooth;
 
       if (profile === "impasto-oil") {
         // 붓모 결 고조파 + 물감 두께 + 종이 미세 요철을 결합한 물리 높이장
@@ -272,6 +388,8 @@ export function applyStudioTactilePhysicalReliefToRgba(
         const bristleGroove = 0.5 + 0.5 * Math.sin((wx * 0.85 - wy * 0.52) * 1.7 + tooth * 1.8);
         heightField[idx] = aNorm * 0.82 + bristleGroove * aNorm * 0.12 + tooth * aNorm * 0.06;
       } else {
+        alphaField![idx] = aNorm;
+        toothField![idx] = tooth;
         heightField[idx] = tooth * 0.68 + aNorm * 0.32;
       }
     }
@@ -283,6 +401,33 @@ export function applyStudioTactilePhysicalReliefToRgba(
   const y0 = Math.max(0, options.innerY ?? 0);
   const x1 = Math.min(width, x0 + (options.innerWidth ?? width));
   const y1 = Math.min(height, y0 + (options.innerHeight ?? height));
+
+  if (profile === "impasto-oil" || profile === "wet-bristle-ink") {
+    const params5 = resolveImpastoSobelParams5(profile, mode);
+    const fullFrame = x0 === 0 && y0 === 0 && x1 === width && y1 === height;
+    const wasmLit = tryWasmApplyImpastoSobelReliefRgba(
+      rgba,
+      heightField,
+      heightField,
+      width,
+      height,
+      params5,
+      fullFrame ? rgba : undefined,
+    );
+    if (wasmLit) {
+      if (!fullFrame) {
+        const rowBytes = (x1 - x0) * 4;
+        for (let y = y0; y < y1; y += 1) {
+          const offset = (y * width + x0) * 4;
+          rgba.set(wasmLit.rgba.subarray(offset, offset + rowBytes), offset);
+        }
+      }
+      return touchedPixels;
+    }
+    applyImpastoSobelFallbackSlice(rgba, heightField, width, height, x0, y0, x1, y1, params5);
+    return touchedPixels;
+  }
+
   const lastX = width - 1;
   const lastY = height - 1;
 
@@ -295,7 +440,7 @@ export function applyStudioTactilePhysicalReliefToRgba(
 
     for (let x = x0; x < x1; x += 1) {
       const idx = row + x;
-      const aNorm = alphaField[idx] ?? 0;
+      const aNorm = alphaField![idx] ?? 0;
       if (aNorm <= 0.015) continue;
 
       const xm1 = x > 0 ? x - 1 : 0;
@@ -306,51 +451,14 @@ export function applyStudioTactilePhysicalReliefToRgba(
       let g = rgba[p + 1] ?? 0;
       let b = rgba[p + 2] ?? 0;
       let a = rgba[p + 3] ?? 0;
-      const tooth = toothField[idx] ?? 0.5;
+      const tooth = toothField![idx] ?? 0.5;
 
-      if (profile === "impasto-oil" || profile === "wet-bristle-ink") {
-        const tl = heightField[rowM1 + xm1] ?? 0;
-        const tc = heightField[rowM1 + x] ?? 0;
-        const tr = heightField[rowM1 + xp1] ?? 0;
-        const ml = heightField[row + xm1] ?? 0;
-        const mr = heightField[row + xp1] ?? 0;
-        const bl = heightField[rowP1 + xm1] ?? 0;
-        const bc = heightField[rowP1 + x] ?? 0;
-        const br = heightField[rowP1 + xp1] ?? 0;
-
-        const gx = tr + 2 * mr + br - (tl + 2 * ml + bl);
-        const gy = bl + 2 * bc + br - (tl + 2 * tc + tr);
-        const reliefGain = (profile === "impasto-oil" ? 2.35 : 1.15) * strength;
-        const nx = -gx * reliefGain;
-        const ny = -gy * reliefGain;
-        const nLen = Math.hypot(nx, ny, 1);
-        const unx = nx / nLen;
-        const uny = ny / nLen;
-        const unz = 1 / nLen;
-
-        const ndotl = clamp01(unx * LIGHT_X + uny * LIGHT_Y + unz * LIGHT_Z);
-        const deltaLight = ndotl - LIGHT_Z;
-        const diffuseMul = 1 + deltaLight * (profile === "impasto-oil" ? 0.66 : 0.32) * strength;
-
-        const ndoth = clamp01(unx * HALF_X + uny * HALF_Y + unz * HALF_Z);
-        const specPow = Math.pow(ndoth, profile === "impasto-oil" ? 18 : 26);
-        const specWeight =
-          specPow *
-          (profile === "impasto-oil" ? 0.38 : 0.16) *
-          strength *
-          smoothstep(0.18, 0.82, aNorm);
-
-        // 측면 광원 그림자 이랑에서는 미세하게 채도를 깊게 눌러 안료 입체감 강화
-        const shadowCool = deltaLight < 0 ? Math.abs(deltaLight) * 0.08 * strength : 0;
-        r = r * (diffuseMul - shadowCool * 0.5) + 255 * specWeight;
-        g = g * (diffuseMul - shadowCool * 0.25) + 252 * specWeight;
-        b = b * (diffuseMul + shadowCool * 0.35) + 246 * specWeight;
-      } else if (profile === "watercolor-granulation") {
+      if (profile === "watercolor-granulation") {
         // 알파 경계 기울기(|∇α|)로 수채화 물고임 가장자리(Coffee-Ring Backrun) 검출
-        const aL = alphaField[row + xm1] ?? 0;
-        const aR = alphaField[row + xp1] ?? 0;
-        const aT = alphaField[rowM1 + x] ?? 0;
-        const aB = alphaField[rowP1 + x] ?? 0;
+        const aL = alphaField![row + xm1] ?? 0;
+        const aR = alphaField![row + xp1] ?? 0;
+        const aT = alphaField![rowM1 + x] ?? 0;
+        const aB = alphaField![rowP1 + x] ?? 0;
         const edgeGrad = Math.hypot(aR - aL, aB - aT);
         const backrunEdge = clamp01(edgeGrad * 2.1) * smoothstep(0.06, 0.72, aNorm);
 
@@ -364,9 +472,9 @@ export function applyStudioTactilePhysicalReliefToRgba(
       } else if (profile === "dry-contact-tooth") {
         // 연필·목탄 봉우리 접촉(Contact-Tooth): 약·중 필압에서 골짜기 미세 여백과 봉우리 흑연 광택 강조
         const toothSlope =
-          (toothField[row + xp1] ?? tooth) -
-          (toothField[row + xm1] ?? tooth) +
-          ((toothField[rowP1 + x] ?? tooth) - (toothField[rowM1 + x] ?? tooth));
+          (toothField![row + xp1] ?? tooth) -
+          (toothField![row + xm1] ?? tooth) +
+          ((toothField![rowP1 + x] ?? tooth) - (toothField![rowM1 + x] ?? tooth));
         const sheen = clamp01(-toothSlope * 1.4) * 22 * strength * smoothstep(0.12, 0.75, aNorm);
         const valleyCut = (1 - aNorm * 0.72) * (1 - tooth) * 0.36 * strength;
         const peakLift = (tooth - 0.5) * 0.22 * strength;
