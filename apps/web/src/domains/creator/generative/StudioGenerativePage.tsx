@@ -1,24 +1,17 @@
-import { Box, Download, FileVideo, History, ImageIcon, LoaderCircle, Play, Plus, Square, X } from "lucide-react";
+import { Box, Download, FileVideo, History, ImageIcon, Link2, LoaderCircle, Play, Plus, Square, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import { Container } from "@/shared/components/section";
 import { SiteArtSurfaceSpotlight } from "@/shared/components/site-experience/SiteArtSurfaceSpotlight";
+import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
-import { formatStudio3dByteLimit, resolveStudio3dUploadLimitPolicy } from "../import-safety/studio-3d-upload-limit-policy";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
 import { AiStudioPageHeader } from "../ai/AiStudioSurfaceNav";
+import { formatStudio3dByteLimit, resolveStudio3dUploadLimitPolicy } from "../import-safety/studio-3d-upload-limit-policy";
 import { localSpatialImage } from "../spatial-reader/spatial-book";
-import { GlbCapture } from "./GlbCapture";
-import {
-  FileDropZone,
-  GenerativeModePicker,
-  InferenceStepper,
-  MediaServerStatusCard,
-  PromoClipAssembler,
-  type PromoClip,
-} from "./GenerativeParts";
 import { exportGeneratedClips } from "./generated-video-export";
 import {
   ASPECT_OPTIONS,
@@ -33,7 +26,22 @@ import {
   VIDEO_FRAMES_PER_SECOND,
   type GenerativeMode,
 } from "./generative-modes";
+import {
+  FileDropZone,
+  GenerativeModePicker,
+  InferenceStepper,
+  MediaServerStatusCard,
+  PromoClipAssembler,
+  type PromoClip,
+} from "./GenerativeParts";
+import { GlbCapture } from "./GlbCapture";
 import { isInferenceTerminal, type InferenceKind, type InferenceRequest } from "./media-inference-client";
+import {
+  buildGenerativeJobsAndModesCsv,
+  downloadGenerativeCsv,
+  parseGenerativeAspectParam,
+  parseGenerativeKindParam,
+} from "./studio-generative-csv";
 import { useMediaInference, type MediaInferenceError } from "./useMediaInference";
 
 const INPUT = "min-h-11 w-full rounded-xl border border-line bg-panel px-3 py-2 text-sm text-fg outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/35";
@@ -69,8 +77,9 @@ export function StudioGenerativePage() {
   const bt = useBilingual("StudioGenerativePage");
   useDocumentTitle(bt("생성 실험실 · ToonStudio", "Generative lab · ToonStudio"));
   const formId = useId();
+  const [searchParams, setSearchParams] = useSearchParams();
   const inference = useMediaInference();
-  const [kind, setKind] = useState<InferenceKind>("image-to-video");
+  const [kind, setKind] = useState<InferenceKind>(() => parseGenerativeKindParam(searchParams.get("mode")));
   const mode = generativeMode(kind);
   const [image, setImage] = useState<PreparedInputImage | null>(null);
   const [imageReading, setImageReading] = useState(false);
@@ -79,15 +88,28 @@ export function StudioGenerativePage() {
   const [negative, setNegative] = useState("");
   const [seed, setSeed] = useState(42);
   const [frames, setFrames] = useState<InferenceRequest["frames"]>(81);
-  const [aspect, setAspect] = useState<InferenceRequest["aspect"]>("landscape");
+  const [aspect, setAspect] = useState<InferenceRequest["aspect"]>(() => parseGenerativeAspectParam(searchParams.get("aspect")));
   const [strength, setStrength] = useState(0.45);
   const [localError, setLocalError] = useState("");
   const [clips, setClips] = useState<readonly PromoClip[]>([]);
   const [exportProgress, setExportProgress] = useState<number | null>(null);
+  const [copiedLink, setCopiedLink] = useState(false);
   const exportAbort = useRef<AbortController | null>(null);
   const imageSequence = useRef(0);
 
   useEffect(() => () => exportAbort.current?.abort(), []);
+
+  const syncGenerativeUrl = (patch: { mode?: InferenceKind; aspect?: InferenceRequest["aspect"] }) => {
+    const nextMode = patch.mode ?? kind;
+    const nextAspect = patch.aspect ?? aspect;
+    setCopiedLink(false);
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (nextMode === "image-to-video") next.delete("mode"); else next.set("mode", nextMode);
+      if (nextAspect === "landscape") next.delete("aspect"); else next.set("aspect", nextAspect);
+      return next;
+    }, { replace: true });
+  };
 
   const status = inference.probe.phase === "ready" ? inference.probe.status : null;
   const statusFailed = inference.probe.phase === "failed";
@@ -100,9 +122,9 @@ export function StudioGenerativePage() {
   const chooseMode = (next: GenerativeMode) => {
     if (next.kind === kind) return;
     setKind(next.kind);
+    syncGenerativeUrl({ mode: next.kind });
     inference.clearResult();
     setLocalError("");
-    // 사용자가 고친 설명은 유지하고, 기본 문구일 때만 새 방식의 기본 문구로 바꾼다.
     if (DEFAULT_PROMPTS.has(prompt.trim())) setPrompt(bt(next.defaultPrompt.ko, next.defaultPrompt.en));
   };
 
@@ -117,7 +139,6 @@ export function StudioGenerativePage() {
     } catch (cause) {
       if (revision !== imageSequence.current) return;
       setLocalError(cause instanceof Error ? cause.message : String(cause));
-      // 교체에 실패하면 미리보기에 남은 확인된 입력을 다시 쓸 수 있다.
       setImage((previous) => previous ? { ...previous, revision } : null);
     } finally {
       if (revision === imageSequence.current) setImageReading(false);
@@ -153,6 +174,23 @@ export function StudioGenerativePage() {
     }
   };
 
+  const copyModeLink = async () => {
+    const suffix = searchParams.toString();
+    const url = `${window.location.origin}/studio/generate${suffix ? `?${suffix}` : ""}`;
+    const ok = await copyText(url);
+    setCopiedLink(ok);
+  };
+
+  const exportGenerativeCsv = () => {
+    const states: Record<InferenceKind, string> = {
+      "image-to-video": readinessOf("image-to-video").state,
+      "image-to-3d": readinessOf("image-to-3d").state,
+      "render-to-2d": readinessOf("render-to-2d").state,
+    };
+    const csv = buildGenerativeJobsAndModesCsv(states, inference.history);
+    downloadGenerativeCsv("toonstudio-generative-lab-report.csv", csv);
+  };
+
   const result = inference.result;
   const resultKind = result?.blob.type.startsWith("video/")
     ? "video"
@@ -182,6 +220,17 @@ export function StudioGenerativePage() {
         />
 
         <SiteArtSurfaceSpotlight cardId="nb-spatial-stage" defaultLensId="workflow" compact />
+
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <button type="button" className={SECONDARY_BUTTON} onClick={() => void copyModeLink()}>
+            <Link2 size={14} aria-hidden="true" />
+            {copiedLink ? bt("모드 링크 복사됨", "Copied link") : bt("모드 링크 복사", "Copy mode link")}
+          </button>
+          <button type="button" className={SECONDARY_BUTTON} onClick={exportGenerativeCsv}>
+            <Download size={14} aria-hidden="true" />
+            {bt("작업·모드 현황 CSV", "Export lab status CSV")}
+          </button>
+        </div>
 
         <GenerativeModePicker selected={kind} readinessOf={readinessOf} disabled={inference.busy || active} onSelect={chooseMode} />
 
@@ -287,7 +336,7 @@ export function StudioGenerativePage() {
                       </label>
                       <label className="grid gap-1 text-xs font-bold text-fg-2">
                         {bt("화면 비율", "Aspect ratio")}
-                        <select className={INPUT} value={aspect} onChange={(event) => { if (isAspectOption(event.target.value)) setAspect(event.target.value); }}>
+                        <select className={INPUT} value={aspect} onChange={(event) => { if (isAspectOption(event.target.value)) { setAspect(event.target.value); syncGenerativeUrl({ aspect: event.target.value }); } }}>
                           {ASPECT_OPTIONS.map((option) => <option key={option.value} value={option.value}>{bt(option.label.ko, option.label.en)}</option>)}
                         </select>
                       </label>
@@ -392,6 +441,7 @@ export function StudioGenerativePage() {
                       onClick={() => {
                         setGlb(new File([result.blob], `${result.job.id}.glb`, { type: result.blob.type }));
                         setKind("render-to-2d");
+                        syncGenerativeUrl({ mode: "render-to-2d" });
                         clearImage();
                       }}
                     >

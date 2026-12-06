@@ -1,12 +1,13 @@
-import { ChevronDown, Cpu } from "lucide-react";
+import { ChevronDown, Cpu, Download, Link2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 
 import { useUnifiedAiAuxSettings } from "@/shared/ai/unified-ai-settings";
 import { setUserAiConfiguration, useUserAi } from "@/shared/ai/user-ai-store";
 import type { UserAiConfiguration, UserAiConnection } from "@/shared/ai/user-ai-types";
 import { Container } from "@/shared/components/section";
 import { SiteArtSurfaceSpotlight } from "@/shared/components/site-experience/SiteArtSurfaceSpotlight";
+import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
@@ -31,6 +32,12 @@ import { AiStudioPageHeader, AiStudioSurfaceCards } from "./AiStudioSurfaceNav";
 import { PersonalRuntimeWorkspace } from "./PersonalRuntimeWorkspace";
 import { AI_DIRECTOR_ANCHOR, AI_RUNTIME_ANCHOR } from "./ai-studio-hub";
 import { CLOUD_BYOK_ENDPOINT_SPECS, detectByokFromConfiguration } from "./personal-inference-byok";
+import {
+  buildPersonalInferenceStageCsv,
+  downloadPersonalInferenceCsv,
+  parseAiStageCategoryParam,
+  type AiStageCategory,
+} from "./personal-inference-csv";
 import { useHashAnchorScroll } from "./useHashAnchorScroll";
 
 const GENERATION_SETTINGS_ANCHOR = "ai-generation-settings";
@@ -81,8 +88,6 @@ function writeStoredSimpleAiPreferences(next: AiSimpleModePreferences): void {
     // 저장 공간 제한 시에도 현재 세션 상태는 유지한다.
   }
 }
-
-type AiStageCategory = "all" | "story" | "art" | "spatial" | "review";
 
 interface AiStageAssistantCard {
   readonly id: string;
@@ -187,8 +192,7 @@ const AI_STAGE_CARDS: readonly AiStageAssistantCard[] = [
 /**
  * `/studio/ai-lab` — AI 창작 허브.
  * 1) Luna 제안 목록으로 시작하고, 2) AI 화면별 비용·키·데이터 조건을 한눈에 비교한 뒤,
- * 3) 필요하면 내 Creator Runtime으로 영상·3D 변환을 이어간다. 3)은 고급 기능이라
- *    런타임을 이미 연결했거나 해시로 찾아온 경우에만 펼쳐 두어, 처음 오는 사람의 페이지를 길게 만들지 않는다.
+ * 3) 필요하면 내 Creator Runtime으로 영상·3D 변환을 이어간다.
  */
 export function PersonalInferencePage() {
   const bt = useBilingual("PersonalInferencePage");
@@ -196,13 +200,15 @@ export function PersonalInferencePage() {
   useHashAnchorScroll(HUB_ANCHORS);
 
   const { hash } = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const stageCategory = parseAiStageCategoryParam(searchParams.get("stage"));
   const aux = useUnifiedAiAuxSettings();
   const userAi = useUserAi();
   const runtimeConnected = Boolean(aux.settings.creatorRuntimeBaseUrl && aux.settings.creatorRuntimeToken);
   const [runtimeOpen, setRuntimeOpen] = useState(() => runtimeConnected || RUNTIME_HASHES.includes(hash));
   const [toolsOpen, setToolsOpen] = useState(() => hash === "#ai-tools");
   const [simpleAiSetupOpen, setSimpleAiSetupOpen] = useState(false);
-  const [stageCategory, setStageCategory] = useState<AiStageCategory>("all");
+  const [copiedLink, setCopiedLink] = useState(false);
   const [serverAiStatus, setServerAiStatus] = useState<ServerAiStatusWithPremium | null>(null);
   const [serverStatusChecked, setServerStatusChecked] = useState(false);
   const [localOllamaByok, setLocalOllamaByok] = useState<AiWaterfallState["userByok"]>(null);
@@ -234,6 +240,19 @@ export function PersonalInferencePage() {
     };
   }, []);
 
+  const selectStageCategory = (nextStage: AiStageCategory) => {
+    setCopiedLink(false);
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (nextStage === "all") next.delete("stage");
+        else next.set("stage", nextStage);
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
   const userKeyFromStore = useMemo(
     () => detectByokFromConfiguration(userAi.configuration),
     [userAi.configuration],
@@ -244,7 +263,7 @@ export function PersonalInferencePage() {
 
   const waterfallState = useMemo<AiWaterfallState>(() => {
     const quotaLimit = serverAiStatus?.quota?.dailyTokenLimit ?? 120_000;
-    const base = createInitialAiWaterfallState({
+    return createInitialAiWaterfallState({
       tier1GeminiFree: {
         totalTokens: quotaLimit,
         remainingTokens: serverPoolConnected ? quotaLimit : 0,
@@ -257,7 +276,6 @@ export function PersonalInferencePage() {
       localOfflineReady: true,
       serverPoolConnected,
     });
-    return base;
   }, [serverAiStatus, activeUserByok, serverPoolConnected]);
 
   const handleSaveUserApiKey = (payload: StudioSimpleAiKeyRegistrationPayload) => {
@@ -349,6 +367,29 @@ export function PersonalInferencePage() {
   const visibleStageCards = stageCategory === "all"
     ? AI_STAGE_CARDS
     : AI_STAGE_CARDS.filter((card) => card.category === stageCategory);
+
+  const handleCopyWorkbenchLink = async () => {
+    const suffix = searchParams.toString();
+    const url = `${window.location.origin}/studio/ai-lab${suffix ? `?${suffix}` : ""}${hash}`;
+    const ok = await copyText(url);
+    setCopiedLink(ok);
+  };
+
+  const handleExportWorkbenchCsv = () => {
+    const rows = visibleStageCards.map((card) => ({
+      id: card.id,
+      category: card.category,
+      badgeKo: card.badge.ko,
+      titleKo: card.title.ko,
+      href: card.href,
+    }));
+    const csv = buildPersonalInferenceStageCsv(rows, {
+      serverConnected: serverPoolConnected,
+      userByokConnected: Boolean(activeUserByok?.configured),
+      preferOfflineZeroCost: Boolean(simplePreferences.preferOfflineZeroCost),
+    });
+    downloadPersonalInferenceCsv("toonstudio-ai-stage-workbench.csv", csv);
+  };
 
   return (
     <div data-ai-hub="director" className="min-w-0 break-keep">
@@ -462,26 +503,44 @@ export function PersonalInferencePage() {
                 )}
               </p>
             </div>
-            <div role="group" aria-label={bt("창작 공정 필터", "Creation stage filter")} className="flex flex-wrap gap-1.5">
-              {AI_STAGE_CATEGORIES.map((cat) => {
-                const active = stageCategory === cat.id;
-                return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setStageCategory(cat.id)}
-                    className={cn(
-                      "min-h-11 min-w-11 rounded-full px-3.5 text-xs font-bold transition-colors",
-                      active
-                        ? "bg-accent text-on-accent"
-                        : "bg-raised/70 text-fg-2 hover:bg-raised hover:text-fg",
-                    )}
-                  >
-                    {bt(cat.label.ko, cat.label.en)}
-                  </button>
-                );
-              })}
+            <div className="flex flex-wrap items-center gap-2">
+              <div role="group" aria-label={bt("창작 공정 필터", "Creation stage filter")} className="flex flex-wrap gap-1.5">
+                {AI_STAGE_CATEGORIES.map((cat) => {
+                  const active = stageCategory === cat.id;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => selectStageCategory(cat.id)}
+                      className={cn(
+                        "min-h-11 min-w-11 rounded-full px-3.5 text-xs font-bold transition-colors",
+                        active
+                          ? "bg-accent text-on-accent"
+                          : "bg-raised/70 text-fg-2 hover:bg-raised hover:text-fg",
+                      )}
+                    >
+                      {bt(cat.label.ko, cat.label.en)}
+                    </button>
+                  );
+                })}
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleCopyWorkbenchLink()}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:bg-raised hover:text-fg"
+              >
+                <Link2 size={14} aria-hidden="true" />
+                {copiedLink ? bt("공정 링크 복사됨", "Copied link") : bt("공정 링크 복사", "Copy stage link")}
+              </button>
+              <button
+                type="button"
+                onClick={handleExportWorkbenchCsv}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:bg-raised hover:text-fg"
+              >
+                <Download size={14} aria-hidden="true" />
+                {bt("AI 공정표 CSV", "Export AI stage CSV")}
+              </button>
             </div>
           </div>
 
