@@ -1,4 +1,6 @@
 import { assertPlacementGridInput, assertPlacementInput, assertPlacementExport } from "./placement-input-contract";
+import { recommendCutSfxAndBgm, type CutSfxAndBgmRecommendation } from "./emotion-sfx-bgm-recommender";
+import { computeMagneticTailAnchor, mapEmotionToneToSmartKind } from "./smart-tail-anchor";
 
 /**
  * Wave 48C — 얼굴 회피 네거티브 스페이스 & 세로 스크롤 읽기 순서 기반
@@ -45,7 +47,7 @@ export interface PlacedSfx { readonly text: string; readonly tone: EmotionTone; 
 export interface LayoutProposalMetrics { readonly faceOcclusionPct: number; readonly totalProtectedOcclusionPct: number; readonly readingOrderValid: boolean; readonly marginBalanceScore: number; readonly balloonOverlapCount: number; readonly overallScore: number }
 export interface BalloonSfxLayoutProposal { readonly id: string; readonly rank: 1 | 2 | 3; readonly strategyId: LayoutStrategyId; readonly titleKo: string; readonly titleEn: string; readonly summaryKo: string; readonly summaryEn: string; readonly balloons: readonly PlacedBalloon[]; readonly sfx: PlacedSfx; readonly metrics: LayoutProposalMetrics; readonly warningsKo: readonly string[]; readonly warningsEn: readonly string[] }
 export interface ProposeLayoutsInput { readonly canvasWidth?: number; readonly canvasHeight?: number; readonly safeMargin?: number; readonly protectedZones: readonly ProtectedZone[]; readonly dialogues: readonly DialogueItem[] }
-export interface BalloonSfxRecommendationBundle { readonly sourceDialogues?: readonly DialogueItem[]; readonly canvasWidth: number; readonly canvasHeight: number; readonly safeMargin: number; readonly grid: NegativeSpaceGrid; readonly proposals: readonly [BalloonSfxLayoutProposal, BalloonSfxLayoutProposal, BalloonSfxLayoutProposal] }
+export interface BalloonSfxRecommendationBundle { readonly sourceDialogues?: readonly DialogueItem[]; readonly canvasWidth: number; readonly canvasHeight: number; readonly safeMargin: number; readonly grid: NegativeSpaceGrid; readonly proposals: readonly [BalloonSfxLayoutProposal, BalloonSfxLayoutProposal, BalloonSfxLayoutProposal]; readonly directingCue?: CutSfxAndBgmRecommendation }
 export interface CutLayoutSnapshot { readonly labelKo: string; readonly labelEn: string; readonly proposalId: string | null; readonly strategyId: LayoutStrategyId | null; readonly balloons: readonly PlacedBalloon[]; readonly sfx: PlacedSfx | null; readonly faceOcclusionPct: number; readonly readingOrderValid: boolean; readonly marginBalanceScore: number }
 export interface PlacementSessionState { readonly status: PlacementSessionStatus; readonly baseline: CutLayoutSnapshot; readonly current: CutLayoutSnapshot; readonly previewingProposalId: string | null; readonly appliedProposalId: string | null; readonly canRevert: boolean; readonly revision: number }
 export interface EmotionToneMeta { readonly id: EmotionTone; readonly labelKo: string; readonly labelEn: string; readonly defaultStyle: BalloonStyle; readonly tailStyle: TailStyle; readonly sfxPool: readonly string[]; readonly accentStyle: SfxAccentStyle }
@@ -317,45 +319,25 @@ function estimateBalloonSize(dialogue: DialogueItem, innerWidth: number, compact
   return { width, height: Math.round(clamp((54 + lines * 24 + (dialogue.emotion === "shout" ? 14 : 6)) * compactScale, 76, 134)) };
 }
 
-function computeTailGeometry(box: RectBox, mouthX: number, mouthY: number, eyesZones: readonly ProtectedZone[]) {
-  const c = boxCenter(box);
-  const dx = mouthX - c.x;
-  const dy = mouthY - c.y;
-  const fullDist = Math.max(1, Math.hypot(dx, dy));
-  const ux = dx / fullDist;
-  const uy = dy / fullDist;
-  const scale = 1 / Math.max(0.001, Math.hypot(ux / (box.width * 0.44), uy / (box.height * 0.44)));
-  const originX = c.x + ux * scale;
-  const originY = c.y + uy * scale;
-  const desiredLen = clamp(Math.max(0, fullDist - scale) - 30, 26, 148);
-  let tipX = originX + ux * desiredLen;
-  let tipY = originY + uy * desiredLen;
-
-  for (const eye of eyesZones) {
-    const p = expandRect(eye.box, 8);
-    if (tipX >= p.x && tipX <= p.x + p.width && tipY >= p.y && tipY <= p.y + p.height) {
-      const safeLen = Math.max(22, desiredLen * 0.52);
-      tipX = originX + ux * safeLen;
-      tipY = originY + uy * safeLen;
-    }
-  }
-
-  const deg = (Math.atan2(dy, dx) * 180) / Math.PI;
-  const tailDirection: TailDirection =
-    deg >= -22.5 && deg < 22.5 ? "right"
-      : deg >= 22.5 && deg < 67.5 ? "bottom-right"
-        : deg >= 67.5 && deg < 112.5 ? "bottom"
-          : deg >= 112.5 && deg < 157.5 ? "bottom-left"
-            : deg >= 157.5 || deg < -157.5 ? "left"
-              : deg >= -157.5 && deg < -112.5 ? "top-left"
-                : deg >= -112.5 && deg < -67.5 ? "top" : "top-right";
-
+function computeTailGeometry(
+  box: RectBox, dialogue: DialogueItem, protectedZones: readonly ProtectedZone[],
+  canvasWidth: number, canvasHeight: number, safeMargin: number,
+) {
+  const anchor = computeMagneticTailAnchor({
+    balloonBox: box,
+    bubbleKind: mapEmotionToneToSmartKind(dialogue.emotion),
+    mouthTarget: { x: dialogue.mouthX, y: dialogue.mouthY },
+    protectedZones,
+    panelBounds: { x: 0, y: 0, width: canvasWidth, height: canvasHeight },
+    safeMargin,
+    allowBodyReposition: false,
+  });
   return {
-    tailOriginX: Math.round(originX), tailOriginY: Math.round(originY),
-    tailTipX: Math.round(tipX), tailTipY: Math.round(tipY),
-    tailBaseLeftX: Math.round(originX - uy * 13), tailBaseLeftY: Math.round(originY + ux * 13),
-    tailBaseRightX: Math.round(originX + uy * 13), tailBaseRightY: Math.round(originY - ux * 13),
-    tailDirection, mouthDistancePx: Math.round(fullDist),
+    tailOriginX: anchor.tailOriginX, tailOriginY: anchor.tailOriginY,
+    tailTipX: anchor.tailTipX, tailTipY: anchor.tailTipY,
+    tailBaseLeftX: anchor.tailBaseLeftX, tailBaseLeftY: anchor.tailBaseLeftY,
+    tailBaseRightX: anchor.tailBaseRightX, tailBaseRightY: anchor.tailBaseRightY,
+    tailDirection: anchor.tailDirection, mouthDistancePx: anchor.mouthDistancePx,
   };
 }
 
@@ -551,7 +533,6 @@ export function proposeBalloonSfxLayoutsTop3(input: ProposeLayoutsInput): Balloo
   const safeMargin = clampSafeMargin(input.safeMargin ?? DEFAULT_SAFE_MARGIN);
   const dialogues = input.dialogues.slice(0, MAX_DIALOGUE_BALLOONS);
   const faceZones = input.protectedZones.filter(isFaceCritical);
-  const eyesZones = input.protectedZones.filter((zone) => zone.kind === "eyes");
   const otherZones = input.protectedZones.filter((zone) => !isFaceCritical(zone));
 
   const grid = computeNegativeSpaceGrid({
@@ -571,7 +552,7 @@ export function proposeBalloonSfxLayoutsTop3(input: ProposeLayoutsInput): Balloo
       placedBalloons.push({
         order: i + 1, dialogueId: d.id, speakerNameKo: d.speakerNameKo, speakerNameEn: d.speakerNameEn,
         text: d.text, emotion: d.emotion, style: toneMeta.defaultStyle, box, tailStyle: toneMeta.tailStyle,
-        ...computeTailGeometry(box, d.mouthX, d.mouthY, eyesZones),
+        ...computeTailGeometry(box, d, input.protectedZones, canvasWidth, canvasHeight, safeMargin),
         faceOcclusionPct: computeZoneOcclusionPct([box], faceZones),
       });
     }
@@ -617,7 +598,11 @@ export function proposeBalloonSfxLayoutsTop3(input: ProposeLayoutsInput): Balloo
 
   const [first, second, third] = ranked;
   if (!first || !second || !third) throw new Error("Top-3 proposals failed to materialize.");
-  return { sourceDialogues: input.dialogues.map((item) => ({ id: item.id, speakerNameKo: item.speakerNameKo, speakerNameEn: item.speakerNameEn, text: item.text, mouthX: item.mouthX, mouthY: item.mouthY, emotion: item.emotion })), canvasWidth, canvasHeight, safeMargin, grid, proposals: [first, second, third] };
+  const directingCue = recommendCutSfxAndBgm({ dialogues });
+  return {
+    sourceDialogues: input.dialogues.map((item) => ({ id: item.id, speakerNameKo: item.speakerNameKo, speakerNameEn: item.speakerNameEn, text: item.text, mouthX: item.mouthX, mouthY: item.mouthY, emotion: item.emotion })),
+    canvasWidth, canvasHeight, safeMargin, grid, proposals: [first, second, third], directingCue,
+  };
 }
 
 export function createBaselineSnapshot(): CutLayoutSnapshot {

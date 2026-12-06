@@ -307,3 +307,10 @@ export const BranchingCuttoonLabPage = lazyRetry(
   })),
   "BranchingCuttoonLabPage",
 );
+
+export const EasyComicStudioPage = lazyRetry(
+  () => import("@/domains/creator/easy-comic/EasyComicStudioPage").then((module) => ({
+    default: module.EasyComicStudioPage,
+  })),
+  "EasyComicStudioPage",
+);

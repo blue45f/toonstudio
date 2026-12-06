@@ -1,5 +1,5 @@
 // 작품 시작 시트(/create) — 작품을 시작하는 유일한 정문(S2-6).
-import { ArrowLeft, ArrowRight, BookHeart, BookOpen, ChevronDown, Clapperboard, FileUp, LayoutTemplate, MessageSquareText, Plus, Ruler, Upload } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookHeart, BookOpen, ChevronDown, Clapperboard, FileUp, LayoutTemplate, MessageSquareText, Plus, Ruler, Upload, Wand2 } from "lucide-react";
 import { Suspense, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Navigate, useLocation, useSearchParams } from "react-router-dom";
 
@@ -382,6 +382,30 @@ export function CreateStartPage() {
               </Link>
             </nav>
           </div>
+
+          <Link
+            href="/studio/easy-comic"
+            data-testid="create-start-easy-comic-cta"
+            className="ink-frame ink-arrow mt-4 flex min-h-14 flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel px-4 py-3 text-left transition-colors duration-150 hover:border-line-strong hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+          >
+            <span className="flex min-w-0 items-center gap-3 [word-break:keep-all]">
+              <span className="create-start-disclosure-icon" aria-hidden="true">
+                <Wand2 size={18} strokeWidth={1.6} aria-hidden="true" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold text-fg">
+                  {bt("그림 없이 3분 웹툰 · 쉬운 웹툰 제작실", "3-Minute Webtoon Without Drawing · Easy Comic Studio")}
+                </span>
+                <span className="mt-0.5 block text-xs text-fg-2">
+                  {bt("캐릭터 표정·배경·자석 말풍선을 클릭으로 골라 바로 4컷·세로 웹툰을 완성해요", "Assemble 4-cut or vertical webtoons by picking characters, scenes, and smart speech bubbles")}
+                </span>
+              </span>
+            </span>
+            <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-accent">
+              {bt("쉬운 제작실 열기", "Open Easy Studio")}
+              <ArrowRight size={15} strokeWidth={1.6} aria-hidden="true" />
+            </span>
+          </Link>
 
           <details
             onToggle={(event) => {

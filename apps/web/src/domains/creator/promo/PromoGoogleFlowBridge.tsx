@@ -341,10 +341,10 @@ export function PromoGoogleFlowBridge({
           }}
         >
           <option value="veo-3-1-fast">
-            {bt("Veo 3.1 Fast · 샷당 10 크레딧 (무료 일일 50 크레딧 우선)", "Veo 3.1 Fast · 10 credits/shot")}
+            {bt("Veo 3.1 Fast · 10크레딧/샷 (일일 무료)", "Veo 3.1 Fast · 10 credits/shot")}
           </option>
           <option value="veo-3-1-quality">
-            {bt("Veo 3.1 Quality · 샷당 20 크레딧 (Pro·Ultra 월간 풀)", "Veo 3.1 Quality · 20 credits/shot")}
+            {bt("Veo 3.1 Quality · 20크레딧/샷 (Pro·Ultra)", "Veo 3.1 Quality · 20 credits/shot")}
           </option>
         </select>
       </label>

@@ -186,4 +186,48 @@ describe("StudioUnifiedStageBuildSection (Tripo × Meshy MCP Stage Integration)"
     ]);
     expect(screen.getByTestId("unified-stage-rights-bom-summary").textContent).toContain("카탈로그 출처 기록 5종");
   });
+
+  it("renders classroom chair, cafe cake showcase, and smartphone tripod props and spawns dessert/creator bundles", async () => {
+    const onNotice = vi.fn();
+    const onSpawnProp = vi.fn<StudioUnifiedStageBuildSectionProps["onSpawnProp"]>(async () => true);
+
+    render(
+      <StudioUnifiedStageBuildSection
+        h={{ addSceneTemplate: () => true }}
+        busy={false}
+        onNotice={onNotice}
+        onSpawnProp={onSpawnProp}
+        onOpenFilePicker={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId("unified-meshy-item-meshy-prop-classroom-chair").textContent).toContain(
+      "교실 의자 바닥 스냅",
+    );
+    expect(screen.getByTestId("unified-meshy-item-meshy-prop-cafe-cake-display").textContent).toContain(
+      "카페 카운터 바닥 스냅",
+    );
+    expect(screen.getByTestId("unified-meshy-item-meshy-prop-smartphone-tripod").textContent).toContain(
+      "촬영 데스크 상판 스냅",
+    );
+
+    fireEvent.click(screen.getByTestId("unified-genre-bundle-boutique-dessert-cafe"));
+    await waitFor(() => expect(screen.getByTestId("unified-stage-mcp-budget-badge").textContent).toContain("3종 배치"));
+    expect(onSpawnProp.mock.calls.map((call) => call[0].id)).toEqual([
+      "tripo-stage-street-cafe",
+      "meshy-prop-cafe-cake-display",
+      "meshy-prop-cafe-espresso-machine",
+    ]);
+
+    fireEvent.click(screen.getByTestId("unified-genre-bundle-creator-studio-desk"));
+    await waitFor(() => expect(screen.getByTestId("unified-stage-mcp-budget-badge").textContent).toContain("8종 배치"));
+    expect(onSpawnProp.mock.calls.slice(3).map((call) => call[0].id)).toEqual([
+      "tripo-stage-classroom-kit",
+      "meshy-prop-korean-school-desk",
+      "meshy-prop-classroom-chair",
+      "meshy-prop-smartphone-tripod",
+      "meshy-prop-open-laptop",
+    ]);
+    expect(screen.getByTestId("unified-stage-rights-bom-summary").textContent).toContain("카탈로그 출처 기록 8종");
+  });
 });

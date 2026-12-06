@@ -18,7 +18,7 @@ import {
   StudioVirtualSpacePage, StudioProductionToolchainPage, StudioEngineCenterPage,
   StudioProductionJobsPage, StudioMcpCliGuidePage, StudioMultiDeviceGuidePage, StudioGenerativePage, StudioSpatialReaderPage,
   StudioTemplatesPage, StudioRouter, CreatorAnalyticsPage, StudioPoserPage,
-  PdfWorkbenchPage,
+  PdfWorkbenchPage, EasyComicStudioPage,
 } from "./creator-route-pages";
 import { creatorCreateRoutes, creatorShowcaseRoutes } from "./creator-showcase-routes";
 
@@ -113,6 +113,9 @@ export const creatorRoutes = defineAppRoutes([
   // 가상 오피스·온보딩 직관 별칭: 404 대신 실제 가상 스튜디오·캐릭터 온보딩으로 안전 안내한다.
   { id: "creator-studio-office-alias", path: "/studio/office", element: <Navigate to={studioRoutePath("personal-space")} replace /> },
   { id: "creator-studio-onboarding-alias", path: "/studio/onboarding", element: <Navigate to="/onboarding/character" replace /> },
+  // 쉬운 웹툰 제작실: 그림 없이 클릭 프리셋으로 3분 만에 웹툰을 조립하는 입문 작업실.
+  // /studio/* 와일드카드보다 먼저 둔다.
+  { id: "creator-studio-easy-comic", path: studioRoutePath("easy-comic"), element: <EasyComicStudioPage /> },
 
   // /studio/canvas and all scoped editor/production routes continue through the established router.
   { id: "creator-studio", path: "/studio/*", element: <StudioRouter /> },

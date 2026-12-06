@@ -24,6 +24,7 @@ import {
   StudioMannequinPoserPanel,
   type StudioMannequinCaptureResult, type StudioMannequinApplyBody,
 } from "./StudioMannequinPoserPanel";
+import { MultiActorPhysicsCompositorPanel } from "./MultiActorPhysicsCompositorPanel";
 import { StudioPoserBootNotice } from "./StudioPoserBootNotice";
 import { StudioPoserStoryboardStagingBar } from "./StudioPoserStoryboardStagingBar";
 import { StudioAsset3dInspectorWorkbench } from "./StudioAsset3dInspectorWorkbench";
@@ -419,6 +420,17 @@ export function StudioPoserPage(): ReactElement {
                 setActivePosePresetId(snapshot.posePresetId ?? null);
               }
               return restored;
+            }}
+          />
+
+          <MultiActorPhysicsCompositorPanel
+            isKo={isKo}
+            onApplyPrimaryProportion={(payload) => {
+              void applyBodyRef.current?.({
+                headCount: payload.headCount,
+                heightCm: payload.heightCm,
+                shoulderWidth: payload.shoulderWidth,
+              });
             }}
           />
 

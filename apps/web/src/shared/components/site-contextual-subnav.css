@@ -33,6 +33,7 @@
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: -0.01em;
+  word-break: keep-all;
 }
 
 .site-contextual-subnav__icon {
@@ -89,6 +90,7 @@
   color: var(--color-fg-2);
   font-size: 0.8125rem;
   font-weight: 500;
+  font-variant-numeric: tabular-nums;
   text-decoration: none;
   word-break: keep-all;
   transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -162,7 +164,7 @@
 }
 
 .site-contextual-subnav__more > summary > svg {
-  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .site-contextual-subnav__more[open] > summary > svg {
@@ -175,10 +177,13 @@
   border-top: 1px solid var(--color-line);
   border-radius: 8px;
   background: var(--color-card);
+  overscroll-behavior: contain;
 }
 
 .site-contextual-subnav__additional > p {
   margin: 0;
+  word-break: keep-all;
+  text-wrap: pretty;
 }
 
 .site-contextual-subnav__list--overflow {
@@ -254,6 +259,11 @@
   .site-contextual-subnav__hub-chip {
     font-size: 0.75rem;
     padding: 2px 6px 0;
+  }
+
+  .site-contextual-subnav__link,
+  .site-contextual-subnav__more > summary {
+    border-radius: 6px;
   }
 
   .site-contextual-subnav__link {

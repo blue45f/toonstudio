@@ -1,0 +1,196 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  EASY_COMIC_BACKGROUNDS,
+  EASY_COMIC_BUBBLE_STYLES,
+  EASY_COMIC_DEFAULT_CHARACTERS,
+  EASY_COMIC_EXPRESSIONS,
+  EASY_COMIC_FORMATS,
+  EASY_COMIC_POSES,
+  EASY_COMIC_SHOT_ANGLES,
+  type EasyComicBubble,
+} from "./easy-comic-catalog";
+import {
+  addComicPanel,
+  assembleStoryToComic,
+  buildPromoHandoffUrl,
+  buildProStudioHandoffUrl,
+  computeSmartBubbleLayout,
+  createStarterEasyComicProject,
+  duplicateComicPanel,
+  exportEasyComicJson,
+  moveComicPanel,
+  recommendEmotionDirection,
+  removeComicPanel,
+  renderComicPanelSvg,
+  renderComicStripSvg,
+  switchProjectFormat,
+  updateComicCharacter,
+  wrapKoreanDialogue,
+} from "./easy-comic-director";
+
+describe("쉬운 웹툰 제작실 카탈로그 정본", () => {
+  it("포맷 4종, 커스터마이즈 캐릭터 6명, 표정 10종, 포즈 10종, 앵글 4종, 배경 8종, 말풍선 5종을 갖춘다", () => {
+    expect(EASY_COMIC_FORMATS).toHaveLength(4);
+    expect(EASY_COMIC_DEFAULT_CHARACTERS).toHaveLength(6);
+    expect(EASY_COMIC_EXPRESSIONS).toHaveLength(10);
+    expect(EASY_COMIC_POSES).toHaveLength(10);
+    expect(EASY_COMIC_SHOT_ANGLES).toHaveLength(4);
+    expect(EASY_COMIC_BACKGROUNDS).toHaveLength(8);
+    expect(EASY_COMIC_BUBBLE_STYLES).toHaveLength(5);
+  });
+});
+
+describe("스마트 말풍선 자석 꼬리 및 한국어 줄바꿈 (computeSmartBubbleLayout)", () => {
+  it("화자 위치(왼쪽/가운데/오른쪽)에 따라 자석 꼬리 끝점이 화자 입 방향으로 자동 이동한다", () => {
+    const base: EasyComicBubble = {
+      id: "b1",
+      text: "오늘 정말 고마웠어! 내일도 카페에서 만나자.",
+      style: "speech",
+      speakerSlot: "left",
+      offsetX: 0,
+      offsetY: 0,
+    };
+    const left = computeSmartBubbleLayout({ ...base, speakerSlot: "left" }, "bust", 420, 330);
+    const center = computeSmartBubbleLayout({ ...base, speakerSlot: "center" }, "bust", 420, 330);
+    const right = computeSmartBubbleLayout({ ...base, speakerSlot: "right" }, "bust", 420, 330);
+
+    expect(left.hasTail).toBe(true);
+    expect(left.mouthAnchor.x).toBeLessThan(center.mouthAnchor.x);
+    expect(center.mouthAnchor.x).toBeLessThan(right.mouthAnchor.x);
+    expect(left.tailTip.x).toBeLessThan(center.tailTip.x);
+    expect(center.tailTip.x).toBeLessThan(right.tailTip.x);
+  });
+
+  it("내레이션 스타일은 꼬리를 생략하고, 극단적 드래그 오프셋에도 컷 경계 안에 머문다", () => {
+    const narration = computeSmartBubbleLayout(
+      { id: "n1", text: "그날 밤 옥상에 바람이 불었다.", style: "narration", speakerSlot: "center", offsetX: 999, offsetY: -500 },
+      "full",
+      420,
+      330,
+    );
+    expect(narration.hasTail).toBe(false);
+    expect(narration.x).toBeGreaterThanOrEqual(16);
+    expect(narration.x + narration.width).toBeLessThanOrEqual(420 - 16);
+    expect(narration.y).toBeGreaterThanOrEqual(16);
+  });
+
+  it("한국어 어절 경계를 유지하며 줄을 나누고 긴 문장은 폰트 크기를 자동 조절한다", () => {
+    const wrapped = wrapKoreanDialogue("마감 십 분 전에 단골 카페에서 드디어 결말이 떠올랐어", 12);
+    expect(wrapped.length).toBeGreaterThanOrEqual(2);
+    expect(wrapped.every((line) => line.length <= 12)).toBe(true);
+
+    const shortLayout = computeSmartBubbleLayout(
+      { id: "s1", text: "안녕!", style: "speech", speakerSlot: "left", offsetX: 0, offsetY: 0 },
+      "bust",
+      420,
+      330,
+    );
+    const longLayout = computeSmartBubbleLayout(
+      { id: "s2", text: "오늘 마감 전까지 네 컷을 다 정리하고 예고편까지 바로 연결해 보려고 해, 같이 도와줄래?", style: "speech", speakerSlot: "left", offsetX: 0, offsetY: 0 },
+      "bust",
+      420,
+      330,
+    );
+    expect(longLayout.fontSize).toBeLessThan(shortLayout.fontSize);
+  });
+});
+
+describe("감정 기반 연출·SFX·BGM 추천 (recommendEmotionDirection)", () => {
+  it.each([
+    ["설마 지금 고백하는 거야? 심장이 두근거려!", "flutter", "두근", "bloom-hearts"],
+    ["뭐?! 진짜?! 말도 안 돼, 깜짝 놀랐어!", "shock", "번쩍", "speedlines"],
+    ["당장 그만해! 정말 화나서 참을 수가 없어!!", "anger", "콰앙!", "anger-vein"],
+    ["헐 ㅋㅋ 오늘도 지각해서 마감 망했어!", "comic", "스윽", "sweat"],
+    ["조심해… 저 그림자 뒤에 수상한 누군가 비밀을 숨겼어.", "tension", "덜덜", "gloom-lines"],
+    ["오늘도 수고 많았어, 함께라서 정말 고마워.", "warmth", "탁!", "sparkles"],
+  ] as const)("대사 %s 에서 %s 감정과 %s 효과음, %s 효과를 추천한다", (dialogue, emotion, sfx, effect) => {
+    const rec = recommendEmotionDirection(dialogue);
+    expect(rec.emotion).toBe(emotion);
+    expect(rec.sfxText).toBe(sfx);
+    expect(rec.effect).toBe(effect);
+    expect(rec.bgmMood.length).toBeGreaterThan(2);
+    expect(rec.reasonKo.length).toBeGreaterThan(5);
+  });
+});
+
+describe("한 줄 스토리 자동 콘티 조립 및 내보내기 (assembleStoryToComic)", () => {
+  it("포맷별 기본 컷 수와 일관된 캐릭터, 프롬프트 묶음을 오프라인으로 즉시 생성한다", () => {
+    const vertical = assembleStoryToComic({
+      premise: "비 오는 정류장에서 우산을 나눠 쓴 두 사람",
+      genre: "romance",
+      formatId: "vertical-scroll",
+    });
+    expect(vertical.panels).toHaveLength(6);
+    expect(vertical.panels[0]?.backgroundId).toBe("rainy-bus-stop");
+    expect(vertical.promptBundle).toHaveLength(6);
+    expect(new Set(vertical.panels.map((panel) => panel.shotAngle)).size).toBeGreaterThanOrEqual(3);
+
+    const twoCut = assembleStoryToComic({
+      premise: "고궁 회랑에서 만난 수상한 기사",
+      genre: "fantasy",
+      formatId: "two-cut-dialogue",
+    });
+    expect(twoCut.panels).toHaveLength(2);
+    expect(twoCut.panels[0]?.backgroundId).toBe("palace-hall");
+  });
+
+  it("컷 추가·복제·이동·삭제와 전 컷 캐릭터 외형 일관성 업데이트가 안전하게 동작한다", () => {
+    const starter = createStarterEasyComicProject("four-cut-grid");
+    const added = addComicPanel(starter);
+    expect(added.panels).toHaveLength(5);
+
+    const dup = duplicateComicPanel(added, 0);
+    expect(dup.panels).toHaveLength(6);
+    expect(dup.panels[1]?.caption).toContain("복제");
+
+    const moved = moveComicPanel(dup, 1, -1);
+    expect(moved.panels[0]?.caption).toContain("복제");
+
+    const removed = removeComicPanel(moved, 0);
+    expect(removed.panels).toHaveLength(5);
+
+    const restyled = updateComicCharacter(removed, "char-haneul", {
+      hairColor: "#6E2E3A",
+      accessory: "beret",
+    });
+    expect(restyled.characters.find((c) => c.id === "char-haneul")).toMatchObject({
+      hairColor: "#6E2E3A",
+      accessory: "beret",
+    });
+
+    const switched = switchProjectFormat(restyled, "two-cut-dialogue");
+    expect(switched.formatId).toBe("two-cut-dialogue");
+    expect(switched.panels.length).toBeLessThanOrEqual(6);
+  });
+
+  it("SVG 렌더링이 특수문자를 안전하게 이스케이프하고 JSON·예고편·프로 에디터 링크를 생성한다", () => {
+    const project = createStarterEasyComicProject("insta-square");
+    const injectedPanel = {
+      ...project.panels[0]!,
+      bubble: {
+        ...project.panels[0]!.bubble,
+        text: '<script>alert("x")</script> & 대사',
+      },
+    };
+    const svg = renderComicPanelSvg(injectedPanel, project.characters, project.formatId, 1);
+    expect(svg).toContain("<svg");
+    expect(svg).not.toContain("<script>");
+    expect(svg).toContain("&lt;script&gt;");
+
+    const stripSvg = renderComicStripSvg(project);
+    expect(stripSvg).toContain(project.title);
+
+    const json = JSON.parse(exportEasyComicJson(project)) as { schema: string; project: { panels: unknown[] } };
+    expect(json.schema).toBe("toonstudio.easy-comic");
+    expect(json.project.panels).toHaveLength(4);
+
+    const promoUrl = buildPromoHandoffUrl(project);
+    expect(promoUrl).toMatch(/^\/showcase\/promo\?/u);
+    expect(promoUrl).toContain("source=easy-comic");
+
+    const proUrl = buildProStudioHandoffUrl(project);
+    expect(proUrl).toMatch(/^\/studio\/new\?/u);
+    expect(proUrl).toContain("lane=storyboard");
+  });
+});

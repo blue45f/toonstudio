@@ -25,9 +25,9 @@ function resolveRepoRoot(): string {
 describe("studio-stage-mcp-asset-packs", () => {
   const repoRoot = resolveRepoRoot();
 
-  it("verifies all 6 Tripo H3.1/P2.0 stage sets and 11 Meshy AI MCP webtoon props exist on disk with exact SHA-256 and 100/100 GLBForge scores", () => {
+  it("verifies all 6 Tripo H3.1/P2.0 stage sets and 14 Meshy AI MCP webtoon props exist on disk with exact SHA-256 and 100/100 GLBForge scores", () => {
     expect(STUDIO_STAGE_TRIPO_SET_PACK).toHaveLength(6);
-    expect(STUDIO_STAGE_MESHY_PROP_PACK).toHaveLength(11);
+    expect(STUDIO_STAGE_MESHY_PROP_PACK).toHaveLength(14);
 
     for (const entry of [...STUDIO_STAGE_TRIPO_SET_PACK, ...STUDIO_STAGE_MESHY_PROP_PACK]) {
       expect(entry.kind).toBe("stage-prop");
@@ -46,7 +46,7 @@ describe("studio-stage-mcp-asset-packs", () => {
     }
   });
 
-  it("attaches humanoid/surface/floor socket bindings to all 11 Meshy props and deduplicates genre starter bundles", () => {
+  it("attaches humanoid/surface/floor socket bindings to all 14 Meshy props and deduplicates genre starter bundles with zero orphan props", () => {
     const taskIds = new Set<string>();
     for (const prop of STUDIO_STAGE_MESHY_PROP_PACK) {
       expect(prop.meshyTaskId).toMatch(/^[0-9a-f-]{36}$/);
@@ -57,7 +57,11 @@ describe("studio-stage-mcp-asset-packs", () => {
     }
     expect(taskIds.size).toBe(STUDIO_STAGE_MESHY_PROP_PACK.length);
 
-    expect(STUDIO_STAGE_GENRE_STARTER_BUNDLES).toHaveLength(6);
+    expect(STUDIO_STAGE_GENRE_STARTER_BUNDLES).toHaveLength(8);
+    const bundledIds = new Set(STUDIO_STAGE_GENRE_STARTER_BUNDLES.flatMap((bundle) => bundle.assetIds));
+    for (const prop of STUDIO_STAGE_MESHY_PROP_PACK) {
+      expect(bundledIds.has(prop.id)).toBe(true);
+    }
     const fullPlan = resolveGenreStarterBundleSpawnPlan("rofan-knight-oath", []);
     expect(fullPlan.map((item) => item.id)).toEqual([
       "tripo-stage-rofan-courtyard",
@@ -101,6 +105,7 @@ describe("studio-stage-mcp-asset-packs", () => {
     expect(academyPlan.map((item) => item.id)).toEqual([
       "tripo-stage-classroom-kit",
       "meshy-prop-korean-school-desk",
+      "meshy-prop-classroom-chair",
       "meshy-prop-star-wand",
       "meshy-prop-cat-ear-headband",
     ]);
@@ -119,6 +124,23 @@ describe("studio-stage-mcp-asset-packs", () => {
       "meshy-prop-atelier-desk-lamp",
     ]);
 
+    const dessertPlan = resolveGenreStarterBundleSpawnPlan("boutique-dessert-cafe", []);
+    expect(dessertPlan.map((item) => item.id)).toEqual([
+      "tripo-stage-street-cafe",
+      "meshy-prop-cafe-cake-display",
+      "meshy-prop-cafe-espresso-machine",
+    ]);
+
+    const creatorDeskPlan = resolveGenreStarterBundleSpawnPlan("creator-studio-desk", [
+      "tripo-stage-classroom-kit",
+    ]);
+    expect(creatorDeskPlan.map((item) => item.id)).toEqual([
+      "meshy-prop-korean-school-desk",
+      "meshy-prop-classroom-chair",
+      "meshy-prop-smartphone-tripod",
+      "meshy-prop-open-laptop",
+    ]);
+
     const genrePropsBudget = evaluateStudioStageMcpPackBudget([
       "meshy-prop-korean-school-desk",
       "meshy-prop-fantasy-grimoire",
@@ -127,6 +149,15 @@ describe("studio-stage-mcp-asset-packs", () => {
     expect(genrePropsBudget.selectedCount).toBe(3);
     expect(genrePropsBudget.totalTriangles).toBe(36_000);
     expect(genrePropsBudget.grade).toBe("optimal");
+
+    const everydayPropsBudget = evaluateStudioStageMcpPackBudget([
+      "meshy-prop-classroom-chair",
+      "meshy-prop-cafe-cake-display",
+      "meshy-prop-smartphone-tripod",
+    ]);
+    expect(everydayPropsBudget.selectedCount).toBe(3);
+    expect(everydayPropsBudget.totalTriangles).toBe(42_500);
+    expect(everydayPropsBudget.grade).toBe("optimal");
 
     expect(resolveGenreStarterBundleSpawnPlan("unknown-bundle", [])).toEqual([]);
   });

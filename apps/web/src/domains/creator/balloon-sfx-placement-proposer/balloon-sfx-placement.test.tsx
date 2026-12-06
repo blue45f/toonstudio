@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+/// <reference types="node" />
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -505,7 +506,22 @@ describe("6. 코드 위생·탈-바이올렛·Calm Atelier 자가 검증", () =>
     }
 
     const files = readdirSync(dir).filter((f) => /\.(?:ts|tsx)$/u.test(f));
-    expect(files.sort()).toEqual(["CutPlacementPreviewSvg.tsx", "PlacementOperationStatus.tsx", "StudioBalloonSfxProposerPanel.tsx", "balloon-sfx-placement-engine.ts", "balloon-sfx-placement.test.tsx", "index.ts", "placement-boundaries.test.tsx", "placement-input-contract.ts", "placement-output.ts", "use-placement-notification.ts"]);
+    expect(files.sort()).toEqual([
+      "CutPlacementPreviewSvg.tsx",
+      "PlacementOperationStatus.tsx",
+      "StudioBalloonSfxProposerPanel.tsx",
+      "balloon-sfx-placement-engine.ts",
+      "balloon-sfx-placement.test.tsx",
+      "emotion-sfx-bgm-recommender.test.ts",
+      "emotion-sfx-bgm-recommender.ts",
+      "index.ts",
+      "placement-boundaries.test.tsx",
+      "placement-input-contract.ts",
+      "placement-output.ts",
+      "smart-tail-anchor.test.ts",
+      "smart-tail-anchor.ts",
+      "use-placement-notification.ts",
+    ]);
     for (const file of files) {
       const src = readFileSync(path.join(dir, file), "utf8");
       expect(src.split(/\r?\n/).length).toBeLessThanOrEqual(800);
