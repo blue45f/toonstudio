@@ -1,13 +1,20 @@
-import { Loader2, CheckCircle2, AlertCircle } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { AlertCircle, CheckCircle2, FileSpreadsheet, Loader2, RotateCw } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { ToonStudioMark } from "@/shared/components/toonstudio-mark";
-import { Container } from "@/shared/components/section";
-import { useT } from "@/shared/lib/i18n";
+import {
+  buildOAuthCallbackReceiptCsv,
+  sanitizeOAuthReturnPath,
+  type OAuthCallbackMode,
+} from "./oauth-callback-receipt";
+
 import { completeOAuthLogin } from "@/domains/auth/public/session/auth-session-store";
-import Link from "@/shared/navigation/router-link";
 import { api, apiPath } from "@/platform/api";
+import { Container } from "@/shared/components/section";
+import { ToonStudioMark } from "@/shared/components/toonstudio-mark";
+import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import Link from "@/shared/navigation/router-link";
 
 type Phase = "working" | "done" | "error";
 
@@ -36,14 +43,37 @@ function parseHash(): Record<string, string> {
   return Object.fromEntries(new URLSearchParams(raw));
 }
 
+function parseQuery(): Record<string, string> {
+  const raw = typeof window !== "undefined" ? globalThis.location.search.replace(/^\?/, "") : "";
+  return Object.fromEntries(new URLSearchParams(raw));
+}
+
+function detectCallbackMode(params: Record<string, string>): OAuthCallbackMode {
+  if (params.linked) return "linked";
+  if (params.session === "1") return "session";
+  if (params.t) return "exchange";
+  if (params.demo === "google" || params.demo === "kakao" || params.demo === "naver") return "demo";
+  return "invalid";
+}
+
 export function AuthCallbackPage() {
   const navigate = useNavigate();
   const [phase, setPhase] = useState<Phase>("working");
   const [messageKey, setMessageKey] = useState("auth.callback.message.working");
   const [demo, setDemo] = useState(false);
   const [slow, setSlow] = useState(false);
+  const [checkedAtIso, setCheckedAtIso] = useState("");
   const ran = useRef(false); // 콜백 완료 요청은 한 번만 실행 — StrictMode 이중 실행 방지
   const t = useT();
+  const bt = useBilingual("domains.account.AuthCallbackPage");
+
+  const hashParams = parseHash();
+  const queryParams = parseQuery();
+  const safeNext = sanitizeOAuthReturnPath(queryParams.next ?? hashParams.next);
+  const loginHref = safeNext ? `/auth/login?next=${encodeURIComponent(safeNext)}` : "/auth/login";
+  const callbackMode = detectCallbackMode(hashParams);
+  const resolvedDestination = hashParams.linked ? "/settings#account-security" : (safeNext ?? "/");
+  const canRetry = phase === "error" && !hashParams.error && callbackMode !== "invalid";
 
   // 처리가 길어지면 멈춘 화면으로 남지 않게, 돌아갈 길을 상태 안에 함께 보여 준다.
   useEffect(() => {
@@ -52,16 +82,18 @@ export function AuthCallbackPage() {
     return () => globalThis.clearTimeout(timer);
   }, [phase]);
 
-  useEffect(() => {
-    if (ran.current) return;
-    ran.current = true;
+  const runCallback = useCallback(async () => {
     const params = parseHash();
+    const qParams = parseQuery();
+    const nextPath = sanitizeOAuthReturnPath(qParams.next ?? params.next);
+    const defaultDestination = nextPath ?? "/";
 
     const finish = (
       user: { id?: string } | null | undefined,
       isDemo: boolean,
-      destination = "/",
+      destination = defaultDestination,
     ) => {
+      setCheckedAtIso(new Date().toISOString());
       if (!user?.id) {
         setPhase("error");
         setMessageKey("auth.callback.error.noUser");
@@ -77,60 +109,92 @@ export function AuthCallbackPage() {
       );
     };
 
-    async function run() {
-      if (params.error) {
-        setPhase("error");
-        setMessageKey(ERROR_LABEL_KEYS[params.error] ?? "auth.callback.error.generic");
+    setSlow(false);
+    setPhase("working");
+    setMessageKey("auth.callback.message.working");
+
+    if (params.error) {
+      setCheckedAtIso(new Date().toISOString());
+      setPhase("error");
+      setMessageKey(ERROR_LABEL_KEYS[params.error] ?? "auth.callback.error.generic");
+      return;
+    }
+    try {
+      if (params.session === "1" || params.linked) {
+        const res = await api.raw(apiPath("/auth/session"), {
+          method: "GET",
+          cache: "no-store",
+          throwHttpErrors: false,
+        });
+        const data = await res.json<OAuthSessionResult>().catch(() => null);
+        if (!res.ok || data?.authenticated !== true || !data.user) {
+          throw new Error(data?.error ?? "session-failed");
+        }
+        finish(
+          data.user,
+          false,
+          params.linked ? "/settings#account-security" : defaultDestination,
+        );
         return;
       }
-      try {
-        if (params.session === "1" || params.linked) {
-          const res = await api.raw(apiPath("/auth/session"), {
-            method: "GET",
-            cache: "no-store",
-            throwHttpErrors: false,
-          });
-          const data = await res.json<OAuthSessionResult>().catch(() => null);
-          if (!res.ok || data?.authenticated !== true || !data.user) {
-            throw new Error(data?.error ?? "session-failed");
-          }
-          finish(
-            data.user,
-            false,
-            params.linked ? "/settings#account-security" : "/",
-          );
-          return;
-        }
-        if (params.t) {
-          const res = await api.raw(apiPath("/auth/oauth/exchange"), {
-            method: "POST",
-            throwHttpErrors: false,
-            json: { token: params.t },
-          });
-          const data = await res.json<OAuthResult>().catch(() => null);
-          if (!res.ok || !data?.user) throw new Error(data?.error ?? "exchange-failed");
-          finish(data.user, false);
-          return;
-        }
-        if (params.demo && (params.demo === "google" || params.demo === "kakao" || params.demo === "naver")) {
-          const res = await api.raw(apiPath(`/auth/oauth/${params.demo}/demo`), {
-            method: "POST",
-            throwHttpErrors: false,
-          });
-          const data = await res.json<OAuthResult>().catch(() => null);
-          if (!res.ok || !data?.user) throw new Error(data?.error ?? "demo-failed");
-          finish(data.user, true);
-          return;
-        }
-        setPhase("error");
-        setMessageKey("auth.callback.error.invalidAccess");
-      } catch {
-        setPhase("error");
-        setMessageKey("auth.callback.error.failed");
+      if (params.t) {
+        const res = await api.raw(apiPath("/auth/oauth/exchange"), {
+          method: "POST",
+          throwHttpErrors: false,
+          json: { token: params.t },
+        });
+        const data = await res.json<OAuthResult>().catch(() => null);
+        if (!res.ok || !data?.user) throw new Error(data?.error ?? "exchange-failed");
+        finish(data.user, false, defaultDestination);
+        return;
       }
+      if (params.demo && (params.demo === "google" || params.demo === "kakao" || params.demo === "naver")) {
+        const res = await api.raw(apiPath(`/auth/oauth/${params.demo}/demo`), {
+          method: "POST",
+          throwHttpErrors: false,
+        });
+        const data = await res.json<OAuthResult>().catch(() => null);
+        if (!res.ok || !data?.user) throw new Error(data?.error ?? "demo-failed");
+        finish(data.user, true, defaultDestination);
+        return;
+      }
+      setCheckedAtIso(new Date().toISOString());
+      setPhase("error");
+      setMessageKey("auth.callback.error.invalidAccess");
+    } catch {
+      setCheckedAtIso(new Date().toISOString());
+      setPhase("error");
+      setMessageKey("auth.callback.error.failed");
     }
-    void run();
   }, [navigate]);
+
+  useEffect(() => {
+    if (ran.current) return;
+    ran.current = true;
+    void runCallback();
+  }, [runCallback]);
+
+  const handleExportReceiptCsv = () => {
+    if (phase === "working") return;
+    const nowIso = checkedAtIso || new Date().toISOString();
+    const provider = hashParams.linked || hashParams.demo || "session";
+    const csv = buildOAuthCallbackReceiptCsv({
+      checkedAt: nowIso,
+      phase,
+      mode: callbackMode,
+      provider,
+      destination: resolvedDestination,
+    });
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `toonstudio-oauth-callback-${nowIso.slice(0, 10)}.csv`;
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    globalThis.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
 
   return (
     <Container size="prose" className="py-24">
@@ -149,7 +213,7 @@ export function AuthCallbackPage() {
           {phase === "working" && slow && (
             <p className="max-w-xs text-xs leading-relaxed text-fg-3">
               {t("auth.callback.slowHelp")}{" "}
-              <Link href="/auth/login" className="font-semibold text-accent hover:underline">
+              <Link href={loginHref} className="inline-flex min-h-11 items-center font-semibold text-accent hover:underline">
                 {t("auth.callback.backToLogin")}
               </Link>
             </p>
@@ -160,17 +224,39 @@ export function AuthCallbackPage() {
             </p>
           )}
           {phase === "error" && (
-            <div className="flex flex-col items-center gap-2.5">
+            <div className="flex w-full flex-col items-center gap-2.5">
+              {canRetry && (
+                <button
+                  type="button"
+                  data-testid="auth-callback-retry"
+                  onClick={() => void runCallback()}
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-line-strong bg-card px-4 text-sm font-semibold text-fg transition-colors hover:bg-raised"
+                >
+                  <RotateCw className="size-4" aria-hidden />
+                  {bt("인증 확인 다시 시도", "Retry verification")}
+                </button>
+              )}
               <Link
-                href="/auth/login"
-                className="inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-4 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90"
+                href={loginHref}
+                className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-accent px-4 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90"
               >
                 {t("auth.callback.backToLogin")}
               </Link>
-              <Link href="/" className="text-xs font-semibold text-accent hover:underline">
+              <Link href="/" className="inline-flex min-h-11 items-center px-3 text-xs font-semibold text-accent hover:underline">
                 {t("common.backToHome")}
               </Link>
             </div>
+          )}
+          {phase !== "working" && (
+            <button
+              type="button"
+              data-testid="auth-callback-export-csv"
+              onClick={handleExportReceiptCsv}
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-line bg-card px-4 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/60 hover:text-fg"
+            >
+              <FileSpreadsheet className="size-4" aria-hidden />
+              {bt("인증 처리 기록 CSV", "Export callback receipt CSV")}
+            </button>
           )}
         </div>
       </div>

@@ -1,14 +1,16 @@
-import { ArrowLeft, Bookmark, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeft, Bookmark, Check, FileSpreadsheet, Link2, Pencil, Trash2 } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { COLLABORATION_MODES, COLLABORATION_PAY, COLLABORATION_ROLES, COLLABORATION_STATUS, COLLABORATION_TYPES, collaborationBudget } from "../../../../../packages/core/src/collaboration";
 import { ApplicationPanel, ApplicationsPanel } from "./collaboration-application-panel";
 import { CollaborationConflictPanel, isCollaborationConflictError } from "./collaboration-conflict";
+import { buildCollaborationPostSpecCsv } from "./collaboration-post-spec-csv";
 import { ReportForm } from "./collaboration-report-form";
 import { CollabField, CollabLogin, CollabNotice, CollaborationSafety, PortfolioLink, collabButton, collabInput, collabPrimary } from "./collaboration-ui";
 import type { CollaborationDetail } from "../../../../../packages/core/src/collaboration";
 import type { CollaborationAction } from "./collaboration-application-panel";
 import Link from "@/shared/navigation/router-link";
+import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import {
   useDocumentTitle,
@@ -79,6 +81,7 @@ function PostContent({ id, userId }: { id: string; userId: string | null }) {
   const [busy, setBusy] = useState(false);
   const [reload, setReload] = useState(0);
   const [conflict, setConflict] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
   const post = data?.post;
   const shareable = post ? canShareCollaborationPost(post) : false;
   const sharePath = id ? `/collaborate/${encodeURIComponent(id)}` : "/collaborate";
@@ -132,6 +135,26 @@ function PostContent({ id, userId }: { id: string; userId: string | null }) {
     try { await collaborationClient.remove(id); navigate("/collaborate?view=mine"); }
     catch (reason) { setError(await getApiErrorMessage(reason, bt("공고를 삭제하지 못했어요.", "Couldn't delete the post."))); setBusy(false); }
   }
+  async function handleCopyPostLink() {
+    const ok = await copyText(`${window.location.origin}${sharePath}`);
+    if (ok) {
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 2000);
+    }
+  }
+  function handleExportSpecCsv() {
+    if (!post) return;
+    const csv = buildCollaborationPostSpecCsv(post);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `toonstudio-collab-post-${post.id}.csv`;
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
   const label = (ko: string) => bt(ko, EN_LABELS[ko] ?? ko);
   if (notFound) return <NotFoundPage />;
   return <Container size="wide" className="py-8 sm:py-12">
@@ -153,7 +176,7 @@ function PostContent({ id, userId }: { id: string; userId: string | null }) {
           <div className="flex flex-wrap gap-2 text-xs font-semibold"><span className="rounded-full bg-accent/10 px-3 py-2 text-accent">{label(COLLABORATION_TYPES[post.type])}</span><span className="rounded-full bg-raised px-3 py-2 text-fg-2">{label(COLLABORATION_ROLES[post.role])}</span><span className="rounded-full bg-raised px-3 py-2 text-fg-2">{label(COLLABORATION_STATUS[post.status === "open" && post.expired ? "closed" : post.status])}</span></div>
           <h1 className="mt-5 break-words text-2xl font-bold leading-snug text-fg sm:text-4xl">{post.title}</h1>
           <p className="mt-5 text-2xl font-bold text-accent">{collaborationBudget(post)}</p>
-          <p className="mt-4 text-sm text-fg-3"><Link href={`/u/${encodeURIComponent(post.author.id)}`} className="font-semibold text-fg-2 underline-offset-4 hover:text-accent hover:underline">{post.author.name}</Link> · {new Date(post.createdAt).toLocaleDateString("ko-KR")} {bt("등록", "posted")}</p>
+          <p className="mt-4 flex flex-wrap items-center gap-1.5 text-sm text-fg-3"><Link href={`/u/${encodeURIComponent(post.author.id)}`} className="inline-flex min-h-11 items-center font-semibold text-fg-2 underline-offset-4 hover:text-accent hover:underline">{post.author.name}</Link><span>· {new Date(post.createdAt).toLocaleDateString("ko-KR")} {bt("등록", "posted")}</span></p>
           {post.hidden && <div className="mt-4"><CollabNotice error>{bt("운영자가 비공개 처리한 공고예요. 공개 목록에는 나타나지 않으며 새 지원을 받지 않아요.", "This post was hidden by a moderator. It doesn't appear in public lists and takes no new applications.")}</CollabNotice></div>}
         </header>
         {userId ? <HiringPostPanel key={`${id}:${reload}`} postId={id} postVersion={post.version} canManage={data.canManage} /> : <HiringPublicPositions postId={id} />}
@@ -191,6 +214,8 @@ function PostContent({ id, userId }: { id: string; userId: string | null }) {
               />
             </Suspense>
           )}
+          <button type="button" data-testid="collab-post-copy-link" className={`${collabButton} mt-4 w-full`} onClick={() => { void handleCopyPostLink(); }}>{copiedLink ? <Check size={16} aria-hidden="true" /> : <Link2 size={16} aria-hidden="true" />}{copiedLink ? bt("공고 주소 복사됨", "Post link copied") : bt("공고 주소 복사", "Copy post link")}</button>
+          <button type="button" data-testid="collab-post-export-csv" className={`${collabButton} mt-3 w-full`} onClick={handleExportSpecCsv}><FileSpreadsheet size={16} aria-hidden="true" />{bt("협업 조건 사양서 CSV", "Export post spec CSV")}</button>
           {userId ? <button type="button" disabled={busy} aria-pressed={post.saved} className={`${collabButton} mt-4 w-full`} onClick={() => { void act(() => collaborationClient.save(id, !post.saved), post.saved ? bt("저장을 취소했어요.", "Removed from saved.") : bt("공고를 저장했어요.", "Post saved.")); }}><Bookmark size={16} aria-hidden="true" fill={post.saved ? "currentColor" : "none"} />{post.saved ? bt("저장 취소", "Unsave") : bt("공고 저장", "Save post")}</button> : <div className="mt-4"><CollabLogin /></div>}
         </section>
         {data.canManage && <section className="space-y-3 rounded-2xl border border-line bg-panel p-5">
