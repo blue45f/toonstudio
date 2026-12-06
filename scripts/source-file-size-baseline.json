@@ -237,7 +237,7 @@
     "apps/web/src/domains/creator/live/studio-crdt-outbox.ts": 1141,
     "apps/web/src/domains/creator/live/studio-crdt-raster-patch-publisher.ts": 904,
     "apps/web/src/domains/creator/live/studio-crdt-raster-replay-runtime.ts": 1135,
-    "apps/web/src/domains/creator/live/studio-crdt-room-binding.ts": 1541,
+    "apps/web/src/domains/creator/live/studio-crdt-room-binding.ts": 1538,
     "apps/web/src/domains/creator/live/studio-crdt-scene-publisher.ts": 881,
     "apps/web/src/domains/creator/live/studio-crdt-shared-3d-stage.ts": 965,
     "apps/web/src/domains/creator/live/studio-live-collaboration-protocol.ts": 827,
