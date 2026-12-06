@@ -27,6 +27,7 @@ import {
 } from "./studio-dialogue-batch";
 
 import type { CutLightingAtmospherePresetId } from "./studio-cut-lighting-atmosphere-seed";
+import { resolveSeedCutGutterPx, type CutPanelSlantPresetId } from "./studio-cut-panel-slant-gutter-seed";
 import type { CutKineticPresetId } from "./studio-kinetic-lines-seed";
 import { applyScriptCutSfx } from "./studio-script-cut-sfx";
 import type { TextPathConfig, TextPathShape } from "./studio-text-path";
@@ -93,6 +94,8 @@ export interface SeedPanelsFromScriptOptions {
   readonly autoKineticLines?: boolean;
   readonly lightingPresetByCut?: Readonly<Record<number, CutLightingAtmospherePresetId>>;
   readonly autoLightingAtmosphere?: boolean;
+  readonly slantPresetByCut?: Readonly<Record<number, CutPanelSlantPresetId>>;
+  readonly autoPanelSlantGutter?: boolean;
 }
 
 export interface SeededScriptCanvasResult {
@@ -462,9 +465,9 @@ export function seedPanelsFromScript(
         totalDialogueCount += 1;
       });
 
-      applyScriptCutSfx(cut, frameElementId, { x: sideMarginPx, y: cursorY, width: panelWidth, height: panelHeight }, options, elements, dialogueBindings);
+      applyScriptCutSfx(cut, frameElementId, frameRect, options, elements, dialogueBindings, parsed.cuts.length);
       bindings.push({ cutNumber: cut.cutNumber, pageId, frameElementId, dialogueBindings });
-      cursorY += panelHeight + gutterPx;
+      cursorY += panelHeight + resolveSeedCutGutterPx(cut, parsed.cuts.length, options, gutterPx);
     }
 
     rawPages.push({
@@ -706,9 +709,7 @@ function escapeRegExpLiteral(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 }
 
-/**
- * 스토리 에디터의 모든 페이지 대사에서 읽기 순서대로 매치 목록을 수집한다.
- */
+/** 스토리 에디터의 모든 페이지 대사에서 읽기 순서대로 매치 목록을 수집한다. */
 export function collectStoryDialogueMatches(
   pages: readonly DialoguePageLike[],
   query: string,
@@ -718,25 +719,21 @@ export function collectStoryDialogueMatches(
   const caseSensitive = options.caseSensitive ?? false;
   const scope = options.scope ?? "all";
   const regex = new RegExp(escapeRegExpLiteral(query), caseSensitive ? "gu" : "giu");
-  const items = collectDialogueItems(pages);
   const matches: StoryDialogueMatch[] = [];
-
-  for (const item of items) {
+  for (const item of collectDialogueItems(pages)) {
     if (scope === "current" && item.pageId !== options.currentPageId) continue;
     regex.lastIndex = 0;
     let occurrenceIndex = 0;
     let found = regex.exec(item.text);
     while (found !== null) {
-      const start = found.index;
-      const end = start + found[0].length;
       matches.push({
         matchId: `${item.pageId}:${item.id}:${occurrenceIndex}`,
         pageId: item.pageId,
         pageIndex: item.pageIndex,
         elementId: item.id,
         occurrenceIndex,
-        start,
-        end,
+        start: found.index,
+        end: found.index + found[0].length,
         fullText: item.text,
         locked: item.locked,
       });
@@ -745,14 +742,10 @@ export function collectStoryDialogueMatches(
       found = regex.exec(item.text);
     }
   }
-
   return matches;
 }
 
-/**
- * 단일 매치(특정 요소 내 특정 위치)만 치환한 새 페이지 배열을 반환한다.
- * 잠긴 요소거나 범위가 유효하지 않으면 입력 배열을 그대로(참조 동일) 반환한다.
- */
+/** 단일 매치만 치환한 새 페이지 배열을 반환한다(잠긴 요소면 무변경). */
 export function replaceSingleStoryMatch(
   pages: readonly DialoguePageLike[],
   match: StoryDialogueMatch,
@@ -765,11 +758,8 @@ export function replaceSingleStoryMatch(
     let pageChanged = false;
     const elements = page.elements.map((element) => {
       if (element.id !== match.elementId || !isDialogueElement(element)) return element;
-      if (match.start < 0 || match.end > element.text.length || match.end < match.start) {
-        return element;
-      }
-      const nextText =
-        element.text.slice(0, match.start) + replacement + element.text.slice(match.end);
+      if (match.start < 0 || match.end > element.text.length || match.end < match.start) return element;
+      const nextText = element.text.slice(0, match.start) + replacement + element.text.slice(match.end);
       if (nextText === element.text) return element;
       pageChanged = true;
       return { ...element, text: nextText };
@@ -781,9 +771,7 @@ export function replaceSingleStoryMatch(
   return changed ? next : pages;
 }
 
-/**
- * 전 페이지 또는 현재 페이지의 대사를 일괄 치환하고 계획과 결과 페이지를 함께 반환한다.
- */
+/** 전 페이지 또는 현재 페이지의 대사를 일괄 치환하고 계획과 결과 페이지를 함께 반환한다. */
 export function runStoryBatchFindReplace(
   pages: readonly DialoguePageLike[],
   find: string,

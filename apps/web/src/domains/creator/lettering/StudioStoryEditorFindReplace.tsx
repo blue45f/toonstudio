@@ -1,6 +1,6 @@
 /**
  * 스토리 에디터 전 페이지 대사 일괄 검색·치환 + `[컷 N]` 대본 시드 +
- * Konva 단일·합창 꼬리 스냅 · 연속 대사 이중 로브(`double`) 병합/분할 · S-커브 시선 스태거 · 다국어 리플로우 연동 패널.
+ * Konva 꼬리 스냅 · 이중 로브(`double`) 병합/분할 · S-커브 스태거 · 연출선 · 조명 분위기 · 사선 프레임 · 다국어 리플로우 패널.
  */
 import {
   ChevronDown,
@@ -49,10 +49,13 @@ import {
   type PendingStudioScriptSeedPayload,
 } from "./studio-pending-script-seed";
 import {
+  extractSeededVisualStyleOptions,
+  formatAutoSlantGutterStatusKo,
   renderExcerptSegments,
   runCanvasToScriptReverseSync,
   seedPendingScriptWithLocaleReflow,
   type CanvasReverseSyncDispatchResult,
+  type SeededVisualStyleOptions,
 } from "./studio-canvas-script-reverse-sync";
 import {
   collectStoryDialogueMatches,
@@ -63,10 +66,10 @@ import {
   type SeededScriptCanvasResult,
 } from "./studio-script-to-panels-seed";
 import { autoApplyLightingAtmosphereInPages } from "./studio-cut-lighting-atmosphere-seed";
+import { autoApplyPanelSlantAndGutterInPages } from "./studio-cut-panel-slant-gutter-seed";
 import { autoInjectKineticLinesInPages } from "./studio-kinetic-lines-seed";
 import { autoStyleSfxElementsInPages } from "./studio-sfx-shot-curve-seed";
 import { StudioStoryEditorBalloonActionBar } from "./StudioStoryEditorBalloonActionBar";
-
 import { StudioStoryScriptSeedSection } from "./StudioStoryScriptSeedSection";
 
 import { cn } from "@/shared/lib/utils";
@@ -77,17 +80,13 @@ export interface StudioStoryEditorFindReplaceProps {
   readonly projectId?: string;
   readonly disabled?: boolean;
   readonly className?: string;
-  /** 단건/일괄 치환·꼬리 스냅·이중 로브 병합·시선 스태거·리플로우·시드 결과를 호스트 문서 상태에 단일 히스토리 커밋으로 반영한다. */
   readonly onApplyPages: (
     nextPages: readonly DialoguePageLike[],
     summary: { readonly replacedCount: number; readonly plan?: DialogueReplacePlan },
   ) => void;
-  /** 매치 항목 클릭 또는 이전/다음 이동 시 해당 페이지·말풍선으로 점프한다. */
   readonly captureExactUndo?: () => () => boolean;
   readonly onNavigateMatch?: (pageId: string, elementId: string) => void;
-  /** 대본 `[컷 N]` 시드 결과를 호스트에 넘긴다(선택 — 미지정 시 onApplyPages 로 커밋). */
   readonly onSeedFromScript?: (result: SeededScriptCanvasResult) => void;
-  /** 캔버스→대본 역동기화 시 페이스 보드·리빙 스펙 Diff 동기화 결과를 호스트에 알린다. */
   readonly onCanvasReverseSync?: (result: CanvasReverseSyncDispatchResult) => void;
 }
 
@@ -126,9 +125,7 @@ export function StudioStoryEditorFindReplace({
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [scriptDraft, setScriptDraft] = useState("");
   const [scriptDrawerOpen, setScriptDrawerOpen] = useState(false);
-  const [lastSeedResult, setLastSeedResult] = useState<SeededScriptCanvasResult | null>(
-    null,
-  );
+  const [lastSeedResult, setLastSeedResult] = useState<SeededScriptCanvasResult | null>(null);
   const [lastSeedPresets, setLastSeedPresets] = useState<
     Readonly<Record<number, SpeakerAnchorPreset>> | undefined
   >(undefined);
@@ -137,7 +134,7 @@ export function StudioStoryEditorFindReplace({
     readonly sourceLabelKo?: string;
   }>({});
   const [syncToPlanningSpec, setSyncToPlanningSpec] = useState(true);
-  const [lastSeedSfx, setLastSeedSfx] = useState<Pick<PendingStudioScriptSeedPayload, "sfxPresetByCut" | "sfxShapeByCut" | "kineticPresetByCut" | "autoKineticLines" | "lightingPresetByCut" | "autoLightingAtmosphere">>({});
+  const [lastSeedSfx, setLastSeedSfx] = useState<SeededVisualStyleOptions>({});
   const [pendingSeed, setPendingSeed] = useState<PendingStudioScriptSeedPayload | null>(() =>
     peekPendingStudioScriptSeedForWork(projectId),
   );
@@ -146,17 +143,11 @@ export function StudioStoryEditorFindReplace({
     setPendingSeed(peekPendingStudioScriptSeedForWork(projectId));
     const handleSeedUpdate = () => setPendingSeed(peekPendingStudioScriptSeedForWork(projectId));
     window.addEventListener(STUDIO_PENDING_SCRIPT_SEED_EVENT, handleSeedUpdate);
-    return () =>
-      window.removeEventListener(STUDIO_PENDING_SCRIPT_SEED_EVENT, handleSeedUpdate);
+    return () => window.removeEventListener(STUDIO_PENDING_SCRIPT_SEED_EVENT, handleSeedUpdate);
   }, [projectId]);
 
   const matches = useMemo(
-    () =>
-      collectStoryDialogueMatches(pages, findQuery, {
-        caseSensitive,
-        scope,
-        currentPageId,
-      }),
+    () => collectStoryDialogueMatches(pages, findQuery, { caseSensitive, scope, currentPageId }),
     [caseSensitive, currentPageId, findQuery, pages, scope],
   );
 
@@ -171,8 +162,7 @@ export function StudioStoryEditorFindReplace({
     [caseSensitive, currentPageId, findQuery, pages, replaceText, scope],
   );
 
-  const clampedActiveIndex =
-    matches.length === 0 ? 0 : Math.min(activeIndex, matches.length - 1);
+  const clampedActiveIndex = matches.length === 0 ? 0 : Math.min(activeIndex, matches.length - 1);
   const activeMatch = matches[clampedActiveIndex] ?? null;
 
   const jumpToIndex = useCallback(
@@ -181,9 +171,7 @@ export function StudioStoryEditorFindReplace({
       const wrapped = ((nextIndex % matches.length) + matches.length) % matches.length;
       setActiveIndex(wrapped);
       const target = matches[wrapped];
-      if (target) {
-        onNavigateMatch?.(target.pageId, target.elementId);
-      }
+      if (target) onNavigateMatch?.(target.pageId, target.elementId);
     },
     [matches, onNavigateMatch],
   );
@@ -202,30 +190,21 @@ export function StudioStoryEditorFindReplace({
     const nextPages = replaceSingleStoryMatch(pages, activeMatch, replaceText);
     if (nextPages === pages) return;
     captureUndo();
-    setStatusMessage(
-      `${activeMatch.pageIndex + 1}페이지 대사 1건을 "${replaceText}"(으)로 바꿨어요.`,
-    );
+    setStatusMessage(`${activeMatch.pageIndex + 1}페이지 대사 1건을 "${replaceText}"(으)로 바꿨어요.`);
     onApplyPages(nextPages, { replacedCount: 1 });
   }, [captureUndo, activeMatch, disabled, onApplyPages, pages, replaceText]);
 
   const handleReplaceAll = useCallback(() => {
     if (disabled || replacePlan.totalCount === 0) return;
-    const { pages: nextPages, plan } = runStoryBatchFindReplace(
-      pages,
-      findQuery,
-      replaceText,
-      {
-        caseSensitive,
-        scope,
-        currentPageId,
-        includeLocked: false,
-      },
-    );
+    const { pages: nextPages, plan } = runStoryBatchFindReplace(pages, findQuery, replaceText, {
+      caseSensitive,
+      scope,
+      currentPageId,
+      includeLocked: false,
+    });
     if (nextPages === pages) return;
     captureUndo();
-    setStatusMessage(
-      `${plan.pageCount}페이지에서 총 ${plan.totalCount}건을 일괄 치환했어요.`,
-    );
+    setStatusMessage(`${plan.pageCount}페이지에서 총 ${plan.totalCount}건을 일괄 치환했어요.`);
     onApplyPages(nextPages, { replacedCount: plan.totalCount, plan });
   }, [
     captureUndo,
@@ -253,8 +232,7 @@ export function StudioStoryEditorFindReplace({
       snapResult.multiTailBubbleCount > 0 ? ` · 합창 다중 꼬리 ${snapResult.multiTailBubbleCount}건` : "";
     const clampNote =
       snapResult.frameClampedCount > 0 ? ` · 프레임 경계 보정 ${snapResult.frameClampedCount}건` : "";
-    const lockNote =
-      snapResult.lockedSkipped > 0 ? ` · 잠김 제외 ${snapResult.lockedSkipped}건` : "";
+    const lockNote = snapResult.lockedSkipped > 0 ? ` · 잠김 제외 ${snapResult.lockedSkipped}건` : "";
     setStatusMessage(
       `말풍선 꼬리 ${snapResult.snappedCount}건을 화자 방향으로 자동 스냅했어요${chorusNote}${clampNote}${lockNote}.`,
     );
@@ -284,9 +262,7 @@ export function StudioStoryEditorFindReplace({
     }
     captureUndo();
     onApplyPages(result.pages, { replacedCount: result.splitCount });
-    setStatusMessage(
-      `이중 로브 말풍선 ${result.splitCount}건을 개별 연속 말풍선으로 분할했어요.`,
-    );
+    setStatusMessage(`이중 로브 말풍선 ${result.splitCount}건을 개별 연속 말풍선으로 분할했어요.`);
   }, [captureUndo, currentPageId, disabled, onApplyPages, pages, scope]);
 
   const handleStaggerEyeFlow = useCallback(() => {
@@ -352,6 +328,19 @@ export function StudioStoryEditorFindReplace({
     );
   }, [captureUndo, currentPageId, disabled, onApplyPages, pages, scope]);
 
+  const handleAutoStyleSlantGutter = useCallback(() => {
+    if (disabled) return;
+    const result = autoApplyPanelSlantAndGutterInPages(pages, { scope, currentPageId });
+    const total = result.slantedFrameCount + result.gutterAdjustedCount + result.insetClampedCount;
+    if (result.pages === pages || total === 0) {
+      setStatusMessage("사선 프레임·여백 리듬을 적용할 대상 컷 프레임이 없어요.");
+      return;
+    }
+    captureUndo();
+    onApplyPages(result.pages, { replacedCount: Math.max(1, total) });
+    setStatusMessage(formatAutoSlantGutterStatusKo(result));
+  }, [captureUndo, currentPageId, disabled, onApplyPages, pages, scope]);
+
   const handleLocaleReflowSnap = useCallback(
     (targetLocale: BubbleReflowLocale) => {
       if (disabled) return;
@@ -389,18 +378,14 @@ export function StudioStoryEditorFindReplace({
   const handleSeedScript = useCallback(() => {
     if (disabled || !scriptDraft.trim()) return;
     const seeded = seedPanelsFromScript(scriptDraft, {
-      speakerAnchorPresetByCut: lastSeedPresets, ...lastSeedSfx,
+      speakerAnchorPresetByCut: lastSeedPresets,
+      ...lastSeedSfx,
     });
     captureUndo();
     setLastSeedResult(seeded);
-    if (onSeedFromScript) {
-      onSeedFromScript(seeded);
-    } else {
-      onApplyPages(seeded.pages, { replacedCount: seeded.totalDialogueCount });
-    }
-    setStatusMessage(
-      `대본에서 ${seeded.totalCutCount}컷 · 대사 ${seeded.totalDialogueCount}개를 시드했어요.`,
-    );
+    if (onSeedFromScript) onSeedFromScript(seeded);
+    else onApplyPages(seeded.pages, { replacedCount: seeded.totalDialogueCount });
+    setStatusMessage(`대본에서 ${seeded.totalCutCount}컷 · 대사 ${seeded.totalDialogueCount}개를 시드했어요.`);
   }, [captureUndo, disabled, lastSeedSfx, lastSeedPresets, onApplyPages, onSeedFromScript, scriptDraft]);
 
   const handleApplyPendingSeed = useCallback(() => {
@@ -411,23 +396,13 @@ export function StudioStoryEditorFindReplace({
     setScriptDraft(consumed.scriptText);
     setLastSeedPresets(consumed.speakerAnchorPresetByCut);
     setLastSeedMeta({ packetId: consumed.packetId, sourceLabelKo: consumed.sourceLabelKo });
-    setLastSeedSfx({
-      sfxPresetByCut: consumed.sfxPresetByCut,
-      sfxShapeByCut: consumed.sfxShapeByCut,
-      kineticPresetByCut: consumed.kineticPresetByCut,
-      autoKineticLines: consumed.autoKineticLines,
-      lightingPresetByCut: consumed.lightingPresetByCut,
-      autoLightingAtmosphere: consumed.autoLightingAtmosphere,
-    });
+    setLastSeedSfx(extractSeededVisualStyleOptions(consumed));
     setScriptDrawerOpen(true);
     const { seeded, statusMessageKo } = seedPendingScriptWithLocaleReflow(consumed);
     captureUndo();
     setLastSeedResult(seeded);
-    if (onSeedFromScript) {
-      onSeedFromScript(seeded);
-    } else {
-      onApplyPages(seeded.pages, { replacedCount: seeded.totalDialogueCount });
-    }
+    if (onSeedFromScript) onSeedFromScript(seeded);
+    else onApplyPages(seeded.pages, { replacedCount: seeded.totalDialogueCount });
     setStatusMessage(statusMessageKo);
   }, [captureUndo, disabled, onApplyPages, onSeedFromScript, projectId]);
 
@@ -459,25 +434,21 @@ export function StudioStoryEditorFindReplace({
 
   const handleReconcileSeedWithCanvasEdits = useCallback(() => {
     if (disabled || !lastSeedResult || !scriptDraft.trim()) return;
-    const reconciled = reconcileScriptWithCanvasEdits(
-      lastSeedResult,
-      scriptDraft,
-      pages,
-      { speakerAnchorPresetByCut: lastSeedPresets, ...lastSeedSfx },
-    );
+    const reconciled = reconcileScriptWithCanvasEdits(lastSeedResult, scriptDraft, pages, {
+      speakerAnchorPresetByCut: lastSeedPresets,
+      ...lastSeedSfx,
+    });
     captureUndo();
     onApplyPages(reconciled.pages, { replacedCount: reconciled.addedElementIds.length });
     setLastSeedResult({
       parsed: seedPanelsFromScript(scriptDraft, {
-        speakerAnchorPresetByCut: lastSeedPresets, ...lastSeedSfx,
+        speakerAnchorPresetByCut: lastSeedPresets,
+        ...lastSeedSfx,
       }).parsed,
       pages: reconciled.pages,
       bindings: reconciled.bindings,
       totalCutCount: reconciled.bindings.length,
-      totalDialogueCount: reconciled.bindings.reduce(
-        (acc, item) => acc + item.dialogueBindings.length,
-        0,
-      ),
+      totalDialogueCount: reconciled.bindings.reduce((acc, item) => acc + item.dialogueBindings.length, 0),
     });
     setStatusMessage(
       `캔버스 수동 수정 ${reconciled.preservedCanvasEditIds.length}건을 보존하며 신규 말풍선 ${reconciled.addedElementIds.length}건을 병합했어요.`,
@@ -560,10 +531,10 @@ export function StudioStoryEditorFindReplace({
         onAutoStyleSfx={handleAutoStyleSfx}
         onAutoStyleKineticLines={handleAutoStyleKineticLines}
         onAutoStyleLighting={handleAutoStyleLighting}
+        onAutoStyleSlantGutter={handleAutoStyleSlantGutter}
         onLocaleReflowSnap={handleLocaleReflowSnap}
       />
 
-      {/* 찾기 입력 + 이전/다음 매치 이동 */}
       <div className="flex flex-wrap items-center gap-1.5">
         <label className="sr-only" htmlFor="story-find-input">
           찾을 대사
@@ -584,14 +555,9 @@ export function StudioStoryEditorFindReplace({
             FOCUS_RING,
           )}
         />
-
-        <span
-          aria-live="polite"
-          className="min-w-16 text-center text-xs font-semibold tabular-nums text-fg-2"
-        >
+        <span aria-live="polite" className="min-w-16 text-center text-xs font-semibold tabular-nums text-fg-2">
           {matches.length > 0 ? `${clampedActiveIndex + 1} / ${matches.length}건` : "0건"}
         </span>
-
         <button
           type="button"
           disabled={disabled || matches.length === 0}
@@ -620,7 +586,6 @@ export function StudioStoryEditorFindReplace({
         </button>
       </div>
 
-      {/* 바꿀 내용 입력 + 단건/일괄 치환 버튼 */}
       <div className="flex flex-wrap items-center gap-1.5">
         <label className="sr-only" htmlFor="story-replace-input">
           바꿀 대사
@@ -637,7 +602,6 @@ export function StudioStoryEditorFindReplace({
             FOCUS_RING,
           )}
         />
-
         <label className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2">
           <input
             type="checkbox"
@@ -651,7 +615,6 @@ export function StudioStoryEditorFindReplace({
           />
           <span>대소문자 구분</span>
         </label>
-
         <button
           type="button"
           disabled={disabled || !activeMatch || activeMatch.locked}
@@ -665,7 +628,6 @@ export function StudioStoryEditorFindReplace({
           <Replace size={14} aria-hidden />
           <span>이 항목 바꾸기</span>
         </button>
-
         <button
           type="button"
           disabled={disabled || replacePlan.totalCount === 0}
@@ -741,9 +703,7 @@ export function StudioStoryEditorFindReplace({
                   </span>
                   <span className="min-w-0 flex-1 truncate">
                     {excerpt.before}
-                    <mark className="rounded bg-accent px-0.5 text-on-accent">
-                      {excerpt.hit}
-                    </mark>
+                    <mark className="rounded bg-accent px-0.5 text-on-accent">{excerpt.hit}</mark>
                     {excerpt.after}
                   </span>
                   {match.locked ? (
@@ -758,7 +718,6 @@ export function StudioStoryEditorFindReplace({
         </ul>
       ) : null}
 
-      {/* 접이식 [컷 N] 대본 시드 입력 및 양방향 동기화 */}
       <StudioStoryScriptSeedSection
         open={scriptDrawerOpen}
         onToggleOpen={setScriptDrawerOpen}

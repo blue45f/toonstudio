@@ -71,6 +71,7 @@ function toKonvaElement(
       bgColor: el.bgColor ?? "#ffffff",
       stroke: "#111111",
       strokeWidth: 4,
+      ...(el.points && el.points.length >= 6 ? { points: [...el.points] } : {}),
       ...(el.name ? { name: el.name } : {}),
       ...(el.hidden !== undefined ? { hidden: el.hidden } : {}),
       ...(el.locked !== undefined ? { locked: el.locked } : {}),
@@ -298,10 +299,19 @@ function patchExistingElement(existing: El, updated: DialogueElementLike): El {
     };
   }
   if (existing.type === "frame" && updated.type === "frame") {
-    return {
+    const nextFrame: FrameEl = {
       ...existing,
+      ...(updated.x !== undefined ? { x: updated.x } : {}),
+      ...(updated.y !== undefined ? { y: updated.y } : {}),
+      ...(updated.width !== undefined ? { width: updated.width } : {}),
+      ...(updated.height !== undefined ? { height: updated.height } : {}),
       ...(updated.bgColor !== undefined ? { bgColor: updated.bgColor } : {}),
+      ...(updated.points && updated.points.length >= 6 ? { points: [...updated.points] } : {}),
     };
+    if (updated.slantPresetId === "rect" && (!updated.points || updated.points.length < 6)) {
+      delete nextFrame.points;
+    }
+    return nextFrame;
   }
   if (existing.type === "draw" && updated.type === "draw" && updated.kind === "rect") {
     return {

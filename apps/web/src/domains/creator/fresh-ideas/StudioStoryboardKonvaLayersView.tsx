@@ -2,11 +2,11 @@ import type { ReactNode } from "react";
 /**
  * StudioStoryboardKonvaLayersView.tsx
  *
- * 720px Konva 2D 웹툰 캔버스 프레임·실벡터 조명 분위기(`FrameEl.bgColor` + `DrawEl` 그라데이션) +
- * 집중선(`focusLines`)·스피드선(`speedLines`) + 말풍선(`bubblePathData` / `doubleBubblePathData`) +
- * 4개 국어(`ko|en|ja|es`) 리플로우·꼬리 재스냅 프리뷰 컴포넌트.
+ * 720px Konva 2D 웹툰 캔버스 사선 폴리곤 프레임(`FrameEl.points` + `studioFrameClip`) ·
+ * 실벡터 조명 분위기(`FrameEl.bgColor` + `DrawEl` 그라데이션) · 집중선(`focusLines`)·스피드선(`speedLines`) ·
+ * 말풍선(`bubblePathData` / `doubleBubblePathData`) + 4개 국어(`ko|en|ja|es`) 리플로우 프리뷰 컴포넌트.
  */
-import { Crosshair, Eye, GitMerge, Globe2, Sparkles, SunMoon } from "lucide-react";
+import { Crosshair, Eye, GitMerge, Globe2, Scan, Sparkles, SunMoon } from "lucide-react";
 
 import {
   BUBBLE_REFLOW_LOCALES,
@@ -27,6 +27,7 @@ import {
   thoughtTailDots,
 } from "../lettering/studio-bubble-path";
 import type { SpeakerAnchorPreset } from "../lettering/studio-bubble-viewport-tail-snap";
+import { getSlantPresetLabelKo } from "../lettering/studio-cut-panel-slant-gutter-seed";
 import type { DialogueElementLike } from "../lettering/studio-dialogue-batch";
 import type { ScriptPanelSeedBinding } from "../lettering/studio-script-to-panels-seed";
 import { isSfxTextElement } from "../lettering/studio-sfx-shot-curve-seed";
@@ -36,6 +37,7 @@ import {
   StudioStoryboardKineticLinesShape,
   StudioStoryboardSfxShape,
 } from "./StudioStoryboardSfxLayerControl";
+import { StudioStoryboardFrameClipGroup } from "./StudioStoryboardSlantGutterControl";
 
 const MOTION_BTN =
   "transition-[background-color,border-color,color,opacity,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none";
@@ -91,6 +93,8 @@ export interface StudioStoryboardKonvaLayersViewProps {
   readonly onToggleAutoKineticLines?: () => void;
   readonly autoLightingAtmosphere?: boolean;
   readonly onToggleAutoLightingAtmosphere?: () => void;
+  readonly autoPanelSlantGutter?: boolean;
+  readonly onToggleAutoPanelSlantGutter?: () => void;
   readonly canvasEyeFlow: EyeFlowEvaluationReport;
 }
 
@@ -116,6 +120,8 @@ export function StudioStoryboardKonvaLayersView({
   onToggleAutoKineticLines,
   autoLightingAtmosphere = false,
   onToggleAutoLightingAtmosphere,
+  autoPanelSlantGutter = false,
+  onToggleAutoPanelSlantGutter,
   canvasEyeFlow,
 }: StudioStoryboardKonvaLayersViewProps) {
   return (
@@ -126,7 +132,7 @@ export function StudioStoryboardKonvaLayersView({
       <div className="flex flex-col gap-2 rounded-xl border border-line bg-panel p-3 lg:col-span-7">
         <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs tabular-nums text-fg-3">
           <span className="font-medium text-fg">
-            720 × {firstPageCanvasH}px Konva 2D 조명 분위기·연출선·말풍선 와이어프레임
+            720 × {firstPageCanvasH}px Konva 2D 사선 프레임·조명 분위기·연출선·말풍선 와이어프레임
           </span>
           <span
             data-testid="fresh-ideas-canvas-eyeflow-score"
@@ -138,7 +144,7 @@ export function StudioStoryboardKonvaLayersView({
 
         <div
           role="group"
-          aria-label="720px 이중 로브·시선 스태거·연출선·조명 분위기·다국어 리플로우 제어"
+          aria-label="720px 이중 로브·시선 스태거·연출선·조명 분위기·사선 프레임·다국어 리플로우 제어"
           className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-card px-2.5 py-1.5"
         >
           <div className="flex flex-wrap items-center gap-1">
@@ -206,6 +212,23 @@ export function StudioStoryboardKonvaLayersView({
                 <span>추천 조명 분위기·비네팅 자동 배치</span>
               </button>
             ) : null}
+            {onToggleAutoPanelSlantGutter ? (
+              <button
+                type="button"
+                disabled={disabled}
+                aria-pressed={autoPanelSlantGutter}
+                data-testid="fresh-ideas-canvas-slant-toggle"
+                onClick={onToggleAutoPanelSlantGutter}
+                className={`inline-flex min-h-11 items-center gap-1 rounded-lg border px-2.5 text-xs ${
+                  autoPanelSlantGutter
+                    ? "border-accent bg-raised font-semibold text-fg"
+                    : "border-line bg-panel text-fg-3 hover:bg-raised"
+                } ${MOTION_BTN}`}
+              >
+                <Scan size={12} className="text-accent" aria-hidden />
+                <span>추천 사선 프레임·여백 리듬 자동 배치</span>
+              </button>
+            ) : null}
             <span className="inline-flex items-center gap-1 pl-1 pr-1 font-mono text-xs text-fg-2">
               <Globe2 size={12} className="text-accent" aria-hidden />
               리플로우:
@@ -262,6 +285,7 @@ export function StudioStoryboardKonvaLayersView({
                   <span className="font-medium text-fg">{frame.name}</span>
                   <span>
                     ({fx}, {fy}) · {fw}×{fh}px
+                    {frame.gutterAfterPx ? ` · 하단여백 ${frame.gutterAfterPx}px` : ""}
                   </span>
                 </div>
 
@@ -295,7 +319,7 @@ export function StudioStoryboardKonvaLayersView({
 
                 {renderCutExtra?.(cutNumber, childDialogues)}
 
-                {/* Konva 2D 동일 수식 실벡터 미니 스테이지 (z-order: 분위기 그라데이션 -> 연출선 -> 말풍선·내레이션·효과음) */}
+                {/* Konva 2D 동일 수식 실벡터 미니 스테이지 (studioFrameClip 폴리곤 내부 클리핑 적용) */}
                 <svg
                   viewBox={`0 0 ${fw} ${fh}`}
                   role="img"
@@ -303,171 +327,178 @@ export function StudioStoryboardKonvaLayersView({
                   data-testid={`fresh-ideas-konva-svg-stage-${cutNumber}`}
                   className="h-auto max-h-48 w-full overflow-hidden rounded-md border border-line bg-card"
                 >
-                  <StudioStoryboardAtmosphereBackdropShape
-                    frameBgColor={frame.bgColor}
-                    element={childAtmosphere}
+                  <StudioStoryboardFrameClipGroup
+                    cutNumber={cutNumber}
+                    frame={frame}
                     frameWidth={fw}
                     frameHeight={fh}
-                  />
-                  {childKinetics.map((kin) => (
-                    <StudioStoryboardKineticLinesShape
-                      key={kin.id}
-                      element={kin}
-                      frameX={fx}
-                      frameY={fy}
+                  >
+                    <StudioStoryboardAtmosphereBackdropShape
+                      frameBgColor={frame.bgColor}
+                      element={childAtmosphere}
+                      frameWidth={fw}
+                      frameHeight={fh}
                     />
-                  ))}
-                  {childDialogues.map((dlg) => {
-                    if (dlg.type !== "bubble") {
-                      if (isSfxTextElement(dlg)) {
+                    {childKinetics.map((kin) => (
+                      <StudioStoryboardKineticLinesShape
+                        key={kin.id}
+                        element={kin}
+                        frameX={fx}
+                        frameY={fy}
+                      />
+                    ))}
+                    {childDialogues.map((dlg) => {
+                      if (dlg.type !== "bubble") {
+                        if (isSfxTextElement(dlg)) {
+                          return (
+                            <StudioStoryboardSfxShape
+                              key={dlg.id}
+                              element={dlg}
+                              frameX={fx}
+                              frameY={fy}
+                            />
+                          );
+                        }
+                        const nx = (dlg.x ?? fx + 28) - fx;
+                        const ny = (dlg.y ?? fy + 36) - fy;
                         return (
-                          <StudioStoryboardSfxShape
+                          <text
                             key={dlg.id}
-                            element={dlg}
-                            frameX={fx}
-                            frameY={fy}
-                          />
+                            data-testid={`fresh-ideas-konva-caption-text-${dlg.id}`}
+                            x={nx + 12}
+                            y={ny + 36}
+                            fontSize={22}
+                            fontWeight={600}
+                            fill={dlg.textFill ?? dlg.fill ?? "var(--color-fg)"}
+                            stroke={dlg.stroke}
+                            strokeWidth={dlg.strokeWidth ?? 0}
+                            paintOrder="stroke"
+                          >
+                            {(dlg.text ?? "").slice(0, 26)}
+                          </text>
                         );
                       }
-                      const nx = (dlg.x ?? fx + 28) - fx;
-                      const ny = (dlg.y ?? fy + 36) - fy;
+                      const bx = (dlg.x ?? fx + 28) - fx;
+                      const by = (dlg.y ?? fy + 32) - fy;
+                      const bw = dlg.width ?? 320;
+                      const bh = dlg.height ?? 96;
+                      const anchorPt = dlg.tailAnchorPoint;
+                      const ax = anchorPt ? anchorPt.x - fx : bx + bw * 0.5;
+                      const ay = anchorPt ? anchorPt.y - fy : by + bh + 48;
+                      const extraTails = normalizeExtraTails(dlg.extraTails);
+                      const geom = computeBubbleShapeGeometry({
+                        width: bw,
+                        height: bh,
+                        theme: "classic",
+                        tail: dlg.tail ?? "left",
+                        tailDirection: dlg.tailDirection ?? "bottom",
+                        tailXRatio: dlg.tailXRatio ?? 0.35,
+                        tailHeight: dlg.tailHeight ?? 30,
+                        extraTails,
+                      });
+                      const pathD =
+                        dlg.variant === "double"
+                          ? doubleBubblePathData(bw, bh, geom.tailSpec)
+                          : dlg.variant === "shout"
+                            ? burstStarPathData(
+                                bw,
+                                bh,
+                                BURST_STAR_VARIANT_PARAMS.shout.points,
+                                36,
+                                68,
+                              )
+                            : dlg.variant === "thought"
+                              ? thoughtBubbleBodyPath(bw, bh)
+                              : geom.extraTails.length > 0
+                                ? bubblePathDataMulti(bw, bh, geom.radius, [
+                                    ...(geom.tailSpec ? [geom.tailSpec] : []),
+                                    ...geom.extraTails,
+                                  ])
+                                : bubblePathData(bw, bh, geom.radius, geom.tailSpec);
+                      const thoughtDots =
+                        dlg.variant === "thought"
+                          ? thoughtTailDots({
+                              width: bw,
+                              height: bh,
+                              direction: dlg.tailDirection ?? "bottom",
+                              mirror: dlg.tail === "right" ? "right" : "left",
+                              ratio: dlg.tailXRatio,
+                              length: dlg.tailHeight,
+                            })
+                          : [];
                       return (
-                        <text
-                          key={dlg.id}
-                          data-testid={`fresh-ideas-konva-caption-text-${dlg.id}`}
-                          x={nx + 12}
-                          y={ny + 36}
-                          fontSize={22}
-                          fontWeight={600}
-                          fill={dlg.textFill ?? dlg.fill ?? "var(--color-fg)"}
-                          stroke={dlg.stroke}
-                          strokeWidth={dlg.strokeWidth ?? 0}
-                          paintOrder="stroke"
-                        >
-                          {(dlg.text ?? "").slice(0, 26)}
-                        </text>
-                      );
-                    }
-                    const bx = (dlg.x ?? fx + 28) - fx;
-                    const by = (dlg.y ?? fy + 32) - fy;
-                    const bw = dlg.width ?? 320;
-                    const bh = dlg.height ?? 96;
-                    const anchorPt = dlg.tailAnchorPoint;
-                    const ax = anchorPt ? anchorPt.x - fx : bx + bw * 0.5;
-                    const ay = anchorPt ? anchorPt.y - fy : by + bh + 48;
-                    const extraTails = normalizeExtraTails(dlg.extraTails);
-                    const geom = computeBubbleShapeGeometry({
-                      width: bw,
-                      height: bh,
-                      theme: "classic",
-                      tail: dlg.tail ?? "left",
-                      tailDirection: dlg.tailDirection ?? "bottom",
-                      tailXRatio: dlg.tailXRatio ?? 0.35,
-                      tailHeight: dlg.tailHeight ?? 30,
-                      extraTails,
-                    });
-                    const pathD =
-                      dlg.variant === "double"
-                        ? doubleBubblePathData(bw, bh, geom.tailSpec)
-                        : dlg.variant === "shout"
-                          ? burstStarPathData(
-                              bw,
-                              bh,
-                              BURST_STAR_VARIANT_PARAMS.shout.points,
-                              36,
-                              68,
-                            )
-                          : dlg.variant === "thought"
-                            ? thoughtBubbleBodyPath(bw, bh)
-                            : geom.extraTails.length > 0
-                              ? bubblePathDataMulti(bw, bh, geom.radius, [
-                                  ...(geom.tailSpec ? [geom.tailSpec] : []),
-                                  ...geom.extraTails,
-                                ])
-                              : bubblePathData(bw, bh, geom.radius, geom.tailSpec);
-                    const thoughtDots =
-                      dlg.variant === "thought"
-                        ? thoughtTailDots({
-                            width: bw,
-                            height: bh,
-                            direction: dlg.tailDirection ?? "bottom",
-                            mirror: dlg.tail === "right" ? "right" : "left",
-                            ratio: dlg.tailXRatio,
-                            length: dlg.tailHeight,
-                          })
-                        : [];
-                    return (
-                      <g key={`vec-${dlg.id}`}>
-                        <line
-                          x1={bx + bw * 0.5}
-                          y1={by + bh * 0.5}
-                          x2={ax}
-                          y2={ay}
-                          stroke="currentColor"
-                          strokeOpacity={0.32}
-                          strokeWidth={2}
-                          strokeDasharray="6 5"
-                        />
-                        <circle
-                          cx={ax}
-                          cy={ay}
-                          r={8}
-                          fill="var(--color-accent)"
-                          opacity={0.85}
-                        />
-                        {(dlg.extraTailAnchorPoints ?? []).map((ept, eIdx) => {
-                          const eax = ept.x - fx;
-                          const eay = ept.y - fy;
-                          return (
-                            <g
-                              key={`extra-ray-${eIdx}`}
-                              data-testid={`fresh-ideas-konva-extra-tail-ray-${cutNumber}-${eIdx + 1}`}
-                            >
-                              <line
-                                x1={bx + bw * 0.5}
-                                y1={by + bh * 0.5}
-                                x2={eax}
-                                y2={eay}
-                                stroke="currentColor"
-                                strokeOpacity={0.28}
-                                strokeWidth={2}
-                                strokeDasharray="4 4"
-                              />
-                              <circle
-                                cx={eax}
-                                cy={eay}
-                                r={7}
-                                fill="var(--color-accent)"
-                                opacity={0.75}
-                              />
-                            </g>
-                          );
-                        })}
-                        <g transform={`translate(${bx}, ${by})`}>
-                          <path
-                            d={pathD}
-                            data-variant={dlg.variant ?? "round"}
-                            fill="var(--color-raised)"
-                            stroke="var(--color-fg)"
-                            strokeWidth={3}
-                            strokeLinejoin="round"
+                        <g key={`vec-${dlg.id}`}>
+                          <line
+                            x1={bx + bw * 0.5}
+                            y1={by + bh * 0.5}
+                            x2={ax}
+                            y2={ay}
+                            stroke="currentColor"
+                            strokeOpacity={0.32}
+                            strokeWidth={2}
+                            strokeDasharray="6 5"
                           />
-                          {thoughtDots.map((dot, dotIdx) => (
-                            <ellipse
-                              key={dotIdx}
-                              cx={dot.x}
-                              cy={dot.y}
-                              rx={dot.rx}
-                              ry={dot.ry}
+                          <circle
+                            cx={ax}
+                            cy={ay}
+                            r={8}
+                            fill="var(--color-accent)"
+                            opacity={0.85}
+                          />
+                          {(dlg.extraTailAnchorPoints ?? []).map((ept, eIdx) => {
+                            const eax = ept.x - fx;
+                            const eay = ept.y - fy;
+                            return (
+                              <g
+                                key={`extra-ray-${eIdx}`}
+                                data-testid={`fresh-ideas-konva-extra-tail-ray-${cutNumber}-${eIdx + 1}`}
+                              >
+                                <line
+                                  x1={bx + bw * 0.5}
+                                  y1={by + bh * 0.5}
+                                  x2={eax}
+                                  y2={eay}
+                                  stroke="currentColor"
+                                  strokeOpacity={0.28}
+                                  strokeWidth={2}
+                                  strokeDasharray="4 4"
+                                />
+                                <circle
+                                  cx={eax}
+                                  cy={eay}
+                                  r={7}
+                                  fill="var(--color-accent)"
+                                  opacity={0.75}
+                                />
+                              </g>
+                            );
+                          })}
+                          <g transform={`translate(${bx}, ${by})`}>
+                            <path
+                              d={pathD}
+                              data-variant={dlg.variant ?? "round"}
                               fill="var(--color-raised)"
                               stroke="var(--color-fg)"
-                              strokeWidth={2.4}
+                              strokeWidth={3}
+                              strokeLinejoin="round"
                             />
-                          ))}
+                            {thoughtDots.map((dot, dotIdx) => (
+                              <ellipse
+                                key={dotIdx}
+                                cx={dot.x}
+                                cy={dot.y}
+                                rx={dot.rx}
+                                ry={dot.ry}
+                                fill="var(--color-raised)"
+                                stroke="var(--color-fg)"
+                                strokeWidth={2.4}
+                              />
+                            ))}
+                          </g>
                         </g>
-                      </g>
-                    );
-                  })}
+                      );
+                    })}
+                  </StudioStoryboardFrameClipGroup>
                 </svg>
 
                 <div className="flex flex-col gap-2 py-1">
@@ -525,27 +556,37 @@ export function StudioStoryboardKonvaLayersView({
         className="flex flex-col gap-2 rounded-xl border border-line bg-panel p-3 lg:col-span-5"
       >
         <span className="text-xs font-medium text-fg">
-          비파괴 Konva 캔버스 레이어 트리 &amp; 화자 꼬리·명도비 바인딩
+          비파괴 Konva 캔버스 레이어 트리 &amp; 사선 프레임·꼬리·명도비 바인딩
         </span>
         <p className="text-xs leading-4 text-fg-3">
-          스토리 에디터 주입 시 <code>FrameEl.bgColor</code> + <code>DrawEl(rect·gradient)</code> 분위기 레이어가{" "}
-          <code>focusLines</code>/<code>speedLines</code>·말풍선 아래로 삽입되며 WCAG AA(4.5:1+) 대비율이 보존돼요.
+          스토리 에디터 주입 시 <code>FrameEl.points</code> 4점 사선 폴리곤, <code>FrameEl.bgColor</code> +{" "}
+          <code>DrawEl(rect·gradient)</code> 분위기 레이어, <code>focusLines</code>/<code>speedLines</code>,
+          WCAG AA 대비율 및 예각 안전 여백이 함께 보존돼요.
         </p>
         <ul className="space-y-1.5 font-mono text-xs tabular-nums">
           {bindings.map((binding) => {
+            const cutFrame = frameElements.find((el) => el.id === binding.frameElementId);
             const cutAtmo = atmosphereElements.find(
               (el) => el.frameId === binding.frameElementId,
             );
             const cutKinetics = kineticElements.filter(
               (el) => el.frameId === binding.frameElementId,
             );
+            const slantNote =
+              cutFrame?.slantPresetId && cutFrame.slantPresetId !== "rect"
+                ? ` · ${getSlantPresetLabelKo(cutFrame.slantPresetId)}`
+                : "";
+            const gutterNote = cutFrame?.gutterAfterPx
+              ? ` · 여백 ${cutFrame.gutterAfterPx}px`
+              : "";
             return (
               <li
                 key={binding.frameElementId}
                 className="rounded-lg border border-line bg-card px-2.5 py-2 text-fg-2"
               >
                 <div className="font-medium text-fg">
-                  [Frame] 컷 {binding.cutNumber} ({binding.frameElementId})
+                  [Frame] 컷 {binding.cutNumber} ({binding.frameElementId}){slantNote}
+                  {gutterNote}
                 </div>
                 {cutAtmo ? (
                   <div className="mt-1 pl-2 text-good">

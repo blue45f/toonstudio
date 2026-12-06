@@ -1,6 +1,6 @@
 /**
  * 스토리 에디터 양방향 역동기화(Live 2D Canvas -> 대본 · 페이스 보드 · Living Spec Diff 게이트)
- * 및 예약 콘티 시드 다국어 리플로우 보존 헬퍼.
+ * 및 예약 콘티 시드 다국어 리플로우·사선 프레임 보존 헬퍼.
  */
 import { publishStoryboardToPaceBoard } from "../fresh-ideas/fresh-ideas-spark-pace-bridge";
 import { enqueuePendingAiProposal } from "../planning/studio-story-living-spec-store";
@@ -15,6 +15,7 @@ import {
   type BubbleReflowLocale,
 } from "./multilingual-bubble-reflow-solver";
 import { reflowAndSnapPagesForLocale } from "./studio-bubble-multitail-reflow-sync";
+import type { AutoApplyPanelSlantAndGutterResult } from "./studio-cut-panel-slant-gutter-seed";
 import type { DialoguePageLike } from "./studio-dialogue-batch";
 import type { PendingStudioScriptSeedPayload } from "./studio-pending-script-seed";
 import {
@@ -25,6 +26,43 @@ import {
   type SeededScriptCanvasResult,
   type StoryDialogueMatch,
 } from "./studio-script-to-panels-seed";
+
+export type SeededVisualStyleOptions = Pick<
+  PendingStudioScriptSeedPayload,
+  | "sfxPresetByCut"
+  | "sfxShapeByCut"
+  | "kineticPresetByCut"
+  | "autoKineticLines"
+  | "lightingPresetByCut"
+  | "autoLightingAtmosphere"
+  | "slantPresetByCut"
+  | "autoPanelSlantGutter"
+>;
+
+export function extractSeededVisualStyleOptions(
+  consumed: PendingStudioScriptSeedPayload,
+): SeededVisualStyleOptions {
+  return {
+    sfxPresetByCut: consumed.sfxPresetByCut,
+    sfxShapeByCut: consumed.sfxShapeByCut,
+    kineticPresetByCut: consumed.kineticPresetByCut,
+    autoKineticLines: consumed.autoKineticLines,
+    lightingPresetByCut: consumed.lightingPresetByCut,
+    autoLightingAtmosphere: consumed.autoLightingAtmosphere,
+    slantPresetByCut: consumed.slantPresetByCut,
+    autoPanelSlantGutter: consumed.autoPanelSlantGutter,
+  };
+}
+
+export function formatAutoSlantGutterStatusKo(
+  result: AutoApplyPanelSlantAndGutterResult,
+): string {
+  const insetNote =
+    result.insetClampedCount > 0 ? ` · 예각 경계 보정 ${result.insetClampedCount}건` : "";
+  const lockNote =
+    result.lockedSkipped > 0 ? ` · 잠김 제외 ${result.lockedSkipped}건` : "";
+  return `사선 폴리곤 프레임 ${result.slantedFrameCount}건 · 호흡 여백 정렬 ${result.gutterAdjustedCount}건을 반영했어요${insetNote}${lockNote}.`;
+}
 
 function livingSpecStorageKey(projectId: string): string {
   return `toonstudio:story-living-spec:v1:${encodeURIComponent(projectId.trim())}`;
@@ -66,12 +104,7 @@ export function seedPendingScriptWithLocaleReflow(
 } {
   const baseSeeded = seedPanelsFromScript(consumed.scriptText, {
     speakerAnchorPresetByCut: consumed.speakerAnchorPresetByCut,
-    sfxPresetByCut: consumed.sfxPresetByCut,
-    sfxShapeByCut: consumed.sfxShapeByCut,
-    kineticPresetByCut: consumed.kineticPresetByCut,
-    autoKineticLines: consumed.autoKineticLines,
-    lightingPresetByCut: consumed.lightingPresetByCut,
-    autoLightingAtmosphere: consumed.autoLightingAtmosphere,
+    ...extractSeededVisualStyleOptions(consumed),
     cutsPerPage: consumed.cutCountOption,
   });
 
