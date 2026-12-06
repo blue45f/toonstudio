@@ -7,7 +7,7 @@ import {
   BRUSH_LAB_MEASUREMENT_PENDING_TAG,
   CHARACTER_LAB_MEASUREMENT_PENDING_TAG,
   useCrossLabsMeasuredTelemetry,
-} from "../character-shaper/character-lab-fresh-ideas-telemetry";
+} from "../character-shaper/character-lab-cross-labs-telemetry";
 import { buildCrossLabsEnvelopeFromBg3dInputs } from "../fresh-ideas/fresh-ideas-cross-labs-adapter";
 import type { FreshIdeasThreeCutStoryboardPacket } from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
 import { buildBg3dEpisodeTelemetrySource } from "../fresh-ideas/fresh-ideas-studio-host-telemetry";
@@ -18,7 +18,7 @@ import { StudioBg3dDirectorLiveApplyBar } from "./StudioBg3dDirectorLiveApplyBar
 import { StudioBg3dSharedDatumProofingCard } from "./StudioBg3dSharedDatumProofingCard";
 import { StudioBg3dStoryboardArchetypeBridgeBar } from "./StudioBg3dStoryboardArchetypeBridgeBar";
 import { StudioBg3dVerifyAiPreflightCards } from "./StudioBg3dVerifyAiPreflightCards";
-import type { BlenderSceneVerifyAiReport, FreshIdeaLensId, FreshIdeaLensRemix } from "./studio-bg3d-fresh-ideas-verify-ai";
+import type { BlenderSceneVerifyAiReport, FreshIdeaLensId, FreshIdeaLensRemix } from "./studio-bg3d-five-lens-verify-ai";
 import type { MultiPassToonPsdExportPlan, RightsBomCommercialAuditResult, ToonRenderQualityTier, VerifyAiAutoRemediationPlan } from "./studio-bg3d-multipass-rights-remediation";
 import type { StudioBg3dProSuiteRuntimeValue } from "./studio-bg3d-pro-suite-runtime-context";
 import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document-types";
@@ -54,7 +54,7 @@ export interface StudioBg3dCrossLabsLiveTelemetry {
   readonly brushPresetNameKo?: string;
 }
 
-export interface StudioBg3dFreshIdeasVerifyAiSectionProps {
+export interface StudioBg3dFiveLensVerifyAiSectionProps {
   readonly disabled?: boolean;
   readonly verifyAiReport: BlenderSceneVerifyAiReport;
   readonly activeLensRemix: FreshIdeaLensRemix;
@@ -97,7 +97,7 @@ export interface StudioBg3dFreshIdeasVerifyAiSectionProps {
   readonly onStatusChange?: (summaryKo: string) => void;
 }
 
-export function StudioBg3dFreshIdeasVerifyAiSection({
+export function StudioBg3dFiveLensVerifyAiSection({
   disabled = false,
   verifyAiReport,
   activeLensRemix,
@@ -138,7 +138,7 @@ export function StudioBg3dFreshIdeasVerifyAiSection({
   onApplySceneCamera,
   onSyncSceneLineArt,
   onStatusChange,
-}: StudioBg3dFreshIdeasVerifyAiSectionProps) {
+}: StudioBg3dFiveLensVerifyAiSectionProps) {
   const [latestStoryboardPacket, setLatestStoryboardPacket] =
     useState<FreshIdeasThreeCutStoryboardPacket | null>(null);
   const measuredTelemetry = useCrossLabsMeasuredTelemetry();

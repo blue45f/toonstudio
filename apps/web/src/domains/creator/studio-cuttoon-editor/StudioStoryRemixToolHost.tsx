@@ -23,7 +23,7 @@ import {
 
 type ActiveLiveTab = "fresh-ideas-workbench" | "story-find-replace-panel";
 
-export interface StudioFreshIdeasToolHostProps {
+export interface StudioStoryRemixToolHostProps {
   readonly projectId?: string;
   readonly documentTitleKo?: string;
   readonly pages: readonly PageState[];
@@ -35,14 +35,14 @@ export interface StudioFreshIdeasToolHostProps {
   readonly onClose?: () => void;
 }
 
-export function StudioFreshIdeasToolHost({
+export function StudioStoryRemixToolHost({
   projectId,
   documentTitleKo,
   pages,
   currentPageId,
   commitPages,
   onClose,
-}: StudioFreshIdeasToolHostProps): ReactElement | null {
+}: StudioStoryRemixToolHostProps): ReactElement | null {
   const [dismissed, setDismissed] = useState(false);
   const [activeTab, setActiveTab] = useState<ActiveLiveTab>("fresh-ideas-workbench");
   const [loadedModule, setLoadedModule] = useState<Record<string, unknown> | null>(null);

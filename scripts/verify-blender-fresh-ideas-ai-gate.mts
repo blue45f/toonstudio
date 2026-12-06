@@ -14,7 +14,7 @@ import { formatStudioAiQualityEvaluationMarkdown } from "../apps/web/src/domains
 import {
   evaluateBlenderSceneWithVerifyAi,
   type BlenderSceneVerifyAiSynthesisInput,
-} from "../apps/web/src/domains/creator/bg3d/studio-bg3d-fresh-ideas-verify-ai";
+} from "../apps/web/src/domains/creator/bg3d/studio-bg3d-five-lens-verify-ai";
 import {
   applyVerifyAiAutoRemediation,
   evaluateMultiPassToonPsdExportPlan,

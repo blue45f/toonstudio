@@ -11,7 +11,7 @@ import {
 } from "../growth-ip/creator-growth-ip-model";
 import { SocialShareSection } from "../growth-ip/sections/GrowthExpansionSections";
 import { consumePendingStudioScriptSeedForWork } from "../lettering/studio-pending-script-seed";
-import { StudioFreshIdeasPlanningHandoffBar } from "../planning/StudioFreshIdeasPlanningHandoffBar";
+import { StudioStorySeedPlanningHandoffBar } from "../planning/StudioStorySeedPlanningHandoffBar";
 import {
   ensureStudioProjectPlanning,
   readStudioProjectPlanning,
@@ -226,7 +226,7 @@ describe("@generate-fresh-ideas v2.6 — SQLite/OPFS 설정 영속성 및 다회
     let bannerMsg = "";
 
     render(
-      <StudioFreshIdeasPlanningHandoffBar
+      <StudioStorySeedPlanningHandoffBar
         projectId={projectId}
         targetPlan={initialPlanning.plans[0]}
         bibleCharacters={[{ id: "char-1", name: "서윤" }]}

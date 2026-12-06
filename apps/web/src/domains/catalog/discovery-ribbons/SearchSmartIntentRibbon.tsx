@@ -12,7 +12,7 @@ import type { CatalogDiscoveryState } from "@/shared/lib/catalog-discovery-state
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { countActiveTitleFilters } from "@/shared/lib/title-filters";
 
-import "./catalog-wave4-fresh-ideas.css";
+import "./catalog-discovery-ribbons.css";
 import {
   buildSearchIntentSearchParams,
   clearSearchIntentParams,

@@ -14,7 +14,7 @@ import {
   buildBg3dFiveLensChoreography,
   resolveFullSixPassLtSettings,
 } from "./studio-bg3d-5lens-choreography-bridge";
-import type { FreshIdeaLensId } from "./studio-bg3d-fresh-ideas-verify-ai";
+import type { FreshIdeaLensId } from "./studio-bg3d-five-lens-verify-ai";
 import {
   useStudioBg3dProSuiteRuntime,
   type StudioBg3dProSuiteRuntimeValue,

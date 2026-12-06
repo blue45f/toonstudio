@@ -22,12 +22,12 @@ import {
   STUDIO_GENERATED_ELEMENT_ITEMS_V2,
   STUDIO_GENERATED_GUIDE_ITEMS_V2,
   STUDIO_GENERATED_PROP_ITEMS_V2,
-} from "./studio-generated-2d-wave-2";
+} from "./generated-2d/studio-generated-2d-ambient-scenes";
 import {
   STUDIO_GENERATED_2D_PACK_V3_INFO,
   STUDIO_GENERATED_BG_SCENES_V3,
   STUDIO_GENERATED_ENVIRONMENT_KEYWORDS,
-} from "./studio-generated-2d-wave-3";
+} from "./generated-2d/studio-generated-2d-illustrated-scenes";
 
 import type { BgScene } from "./studio-bg-scenes";
 import type { StudioElementItem } from "./studio-elements-catalog";

@@ -8,7 +8,7 @@
  */
 import type { CoreLensId } from "../fresh-ideas/fresh-ideas-contracts";
 import type { StoryboardCameraShotCode } from "../fresh-ideas/fresh-ideas-storyboard-blueprints";
-import type { FreshIdeaLensId } from "./studio-bg3d-fresh-ideas-verify-ai";
+import type { FreshIdeaLensId } from "./studio-bg3d-five-lens-verify-ai";
 import type { StudioBg3dProductionSceneSummary } from "./studio-bg3d-production-workflow";
 import type {
   StudioBg3dCameraSettings,

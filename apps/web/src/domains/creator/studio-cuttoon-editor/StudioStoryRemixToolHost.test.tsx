@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PageState } from "../studio-page-state";
-import { StudioFreshIdeasToolHost } from "./StudioFreshIdeasToolHost";
+import { StudioStoryRemixToolHost } from "./StudioStoryRemixToolHost";
 import { mergeSeededDialoguePagesIntoLiveCanvasPages } from "./studio-seeded-canvas-pages-merge";
 
 const { database } = vi.hoisted(() => {
@@ -93,11 +93,11 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
-describe("StudioFreshIdeasToolHost & live Konva canvas injection", () => {
+describe("StudioStoryRemixToolHost & live Konva canvas injection", () => {
   it("loads fresh-ideas-workbench lazily, feeds live Konva canvas pages into real telemetry, and commits seeded Konva frames & bubbles via commitPages", async () => {
     const commitPages = vi.fn<(nextPages: PageState[], options?: { readonly bypassReviewLock?: boolean }) => boolean>(() => true);
     render(
-      <StudioFreshIdeasToolHost
+      <StudioStoryRemixToolHost
         projectId="proj-live-canvas"
         documentTitleKo="지하 서고 3화"
         pages={SAMPLE_LIVE_PAGES}

@@ -16,7 +16,7 @@ import {
 
 import type { StudioCommentPinReanchorPayload } from "./live/StudioLiveCanvasOverlay";
 import type { StudioTeamCommentCapabilities } from "./studio-team-comment-client";
-import type { StudioTeamCommentLiveEvent } from "./studio-team-comment-live-event";
+import type { StudioTeamCommentLiveEvent } from "./contracts/studio-team-comment-live-event";
 import type { StudioTeamCommentOperationScopeRegistry } from "./studio-team-comment-operation-scope";
 import type { StudioTeamCommentRefreshSession } from "./studio-team-comment-refresh-session";
 import type { StudioViewRotation } from "./studio-view-controls";

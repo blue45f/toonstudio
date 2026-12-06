@@ -6,7 +6,7 @@
  * 산출하고, Blender 5.2 라이브 오브젝트(11종)와 1:1 동기화되는 매니페스트를 생성한다.
  */
 
-import type { FreshIdeaLensId } from "./studio-bg3d-fresh-ideas-verify-ai";
+import type { FreshIdeaLensId } from "./studio-bg3d-five-lens-verify-ai";
 import type { WebtoonCutArchetypeId } from "./studio-bg3d-shot-continuity-linked-ink";
 
 export interface SpeechBubbleSafeZoneBox {

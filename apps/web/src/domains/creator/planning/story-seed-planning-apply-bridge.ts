@@ -1,5 +1,5 @@
 /**
- * fresh-ideas-planning-apply-bridge.ts
+ * story-seed-planning-apply-bridge.ts
  *
  * 프로젝트 스토리 기획실(`StudioProjectStoryPlanning.tsx`)에서 Fresh Ideas v3.5의
  * 스토리 컷 시드(`FreshIdeasStorySeedPayload`) 및 3컷 스토리보드 패킷(`FreshIdeasThreeCutStoryboardPacket`)을

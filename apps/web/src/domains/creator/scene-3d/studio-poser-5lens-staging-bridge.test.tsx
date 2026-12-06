@@ -9,7 +9,7 @@ import { useI18n } from "@/shared/lib/i18n";
 import {
   loadCrossLabsMeasuredTelemetry,
   resetCrossLabsMeasuredTelemetry,
-} from "../character-shaper/character-lab-fresh-ideas-telemetry";
+} from "../character-shaper/character-lab-cross-labs-telemetry";
 import {
   deconstructFreshIdeasThesis,
   ingestFreshIdeasSources,

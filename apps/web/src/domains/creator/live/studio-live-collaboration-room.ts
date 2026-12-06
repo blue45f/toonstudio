@@ -1,7 +1,7 @@
 import {
   parseStudioTeamCommentLiveEvent,
   type StudioTeamCommentLiveEvent,
-} from "../studio-team-comment-live-event";
+} from "../contracts/studio-team-comment-live-event";
 import type { StudioConversationInvalidation } from "@toonstudio/studio-project-model/world-conversation";
 import { parseStudioLiveAcousticInvalidation, type StudioLiveAcousticCoreBinding } from "./studio-live-acoustic-control";
 

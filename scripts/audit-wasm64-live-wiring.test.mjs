@@ -8,7 +8,7 @@ import {
   extractModuleImportSpecifiers,
   main,
   parseArguments,
-} from "./audit-wave-live-wiring.mjs";
+} from "./audit-wasm64-live-wiring.mjs";
 
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 

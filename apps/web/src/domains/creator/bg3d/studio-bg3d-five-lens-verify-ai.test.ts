@@ -26,7 +26,7 @@ import {
   evaluateWeeklyEpisodeTeamRoi,
   generateBlenderWebtoonFreshIdeasRemix,
   type BlenderSceneVerifyAiSynthesisInput,
-} from "./studio-bg3d-fresh-ideas-verify-ai";
+} from "./studio-bg3d-five-lens-verify-ai";
 import { evaluateAftermathReadabilityAndVtt } from "./studio-bg3d-aftermath-readability-vtt";
 import {
   evaluateDuoOtsRemotionAndOffline,
@@ -99,7 +99,7 @@ function createSampleSynthesisInput(): BlenderSceneVerifyAiSynthesisInput {
   };
 }
 
-describe("studio-bg3d-fresh-ideas-verify-ai", () => {
+describe("studio-bg3d-five-lens-verify-ai", () => {
   it("generates all 5 creative remix lenses grounded in live Blender 5.3 metrics, weekly 70-cut ROI, genre lock, and scene isolation", () => {
     const input = createSampleSynthesisInput();
     const { headerKo, remixes, cycleTimeBenchmark, weeklyEpisodeRoi } =

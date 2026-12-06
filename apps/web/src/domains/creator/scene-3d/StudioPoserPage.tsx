@@ -16,7 +16,7 @@ import { ArrowLeft, Download, Layers, SlidersHorizontal } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactElement } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
-import { recordCharacterLabTelemetry } from "../character-shaper/character-lab-fresh-ideas-telemetry";
+import { recordCharacterLabTelemetry } from "../character-shaper/character-lab-cross-labs-telemetry";
 import { StudioPageIntro } from "../page-intro/StudioPageIntro";
 import { Studio3dModeSwitcher } from "../studio-shell/StudioSpecialistSuiteBar";
 

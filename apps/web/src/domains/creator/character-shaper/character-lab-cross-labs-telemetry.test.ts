@@ -12,9 +12,9 @@ import {
   recordCharacterLabTelemetry,
   resetCrossLabsMeasuredTelemetry,
   subscribeCrossLabsMeasuredTelemetry,
-} from "./character-lab-fresh-ideas-telemetry";
+} from "./character-lab-cross-labs-telemetry";
 
-describe("character-lab-fresh-ideas-telemetry", () => {
+describe("character-lab-cross-labs-telemetry", () => {
   afterEach(() => {
     resetCrossLabsMeasuredTelemetry();
     sessionStorage.clear();

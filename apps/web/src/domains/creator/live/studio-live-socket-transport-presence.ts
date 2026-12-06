@@ -1,5 +1,5 @@
 /** Implementation helpers for `StudioLiveSocketTransport`; not a public entry. */
-import { parseStudioTeamCommentLiveEvent } from "../studio-team-comment-live-event";
+import { parseStudioTeamCommentLiveEvent } from "../contracts/studio-team-comment-live-event";
 
 import {
   STUDIO_LIVE_CHAT_TEXT_MAX_LENGTH,

@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { StudioLiveGesturePreviewRoomAdapter } from "../../live/studio-live-gesture-preview-room-adapter";
 
 import type { StudioLiveRoom } from "../../live/studio-live-collaboration-room";
-import type { StudioTeamCommentLiveEvent } from "../../studio-team-comment-live-event";
+import type { StudioTeamCommentLiveEvent } from "../../contracts/studio-team-comment-live-event";
 
 /**
  * Mutable transport-side state for one mounted Studio live session.

@@ -16,7 +16,7 @@ import { SiteSectionTabs, SiteTabPanel, type SiteSectionTab } from "@/domains/le
 import { TitleDetailBreadcrumb } from "./TitleDetailBreadcrumb";
 import { TitleDetailCreationBridgeCard } from "./TitleDetailCreationBridgeCard";
 import { TitleDetailHero } from "./TitleDetailHero";
-import { TitleDetailQuickDecisionRibbon } from "./fresh-ideas/TitleDetailQuickDecisionRibbon";
+import { TitleDetailQuickDecisionRibbon } from "./discovery-ribbons/TitleDetailQuickDecisionRibbon";
 import { TitleEpisodeSection } from "./TitleEpisodeSection";
 import { TitleNotFound } from "./TitleNotFound";
 import { WorldWikiSection } from "./WorldWikiSection";

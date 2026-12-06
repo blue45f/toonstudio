@@ -42,8 +42,8 @@ import { StudioBg3dFantasyRigsSection } from "./StudioBg3dFantasyRigsSection";
 import {
   evaluateBlenderSceneWithVerifyAi,
   type FreshIdeaLensId,
-} from "./studio-bg3d-fresh-ideas-verify-ai";
-import { StudioBg3dFreshIdeasVerifyAiSection } from "./StudioBg3dFreshIdeasVerifyAiSection";
+} from "./studio-bg3d-five-lens-verify-ai";
+import { StudioBg3dFiveLensVerifyAiSection } from "./StudioBg3dFiveLensVerifyAiSection";
 import {
   applyVerifyAiAutoRemediation,
   buildVerifyAiAutoRemediationPlan,
@@ -531,7 +531,7 @@ export function StudioBg3dBlenderFantasyWebtoonPanel({
         }}
       />
 
-      <StudioBg3dFreshIdeasVerifyAiSection
+      <StudioBg3dFiveLensVerifyAiSection
         disabled={disabled}
         verifyAiReport={verifyAiReport}
         activeLensRemix={activeLensRemix}

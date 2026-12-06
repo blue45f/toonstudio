@@ -189,9 +189,9 @@ describe("4) P2P 자가 치유 머클 복구 프로토콜 (`p2p-self-healing-mer
   });
 });
 
-describe("6) 실연결 AST 감사 CLI (`scripts/audit-wave-live-wiring.mjs`) 검증", () => {
+describe("6) 실연결 AST 감사 CLI (`scripts/audit-wasm64-live-wiring.mjs`) 검증", () => {
   const repoRoot = process.cwd();
-  const cliPath = path.join(repoRoot, "scripts/audit-wave-live-wiring.mjs");
+  const cliPath = path.join(repoRoot, "scripts/audit-wasm64-live-wiring.mjs");
 
   it("합성 픽스처 저장소에서 Tier A/B/C 분류 및 --min-tier-a 회귀 게이트를 정확히 판정한다", () => {
     const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "toonstudio-wave-audit-"));

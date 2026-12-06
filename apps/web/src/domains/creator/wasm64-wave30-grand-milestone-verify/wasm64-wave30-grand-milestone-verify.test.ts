@@ -21,7 +21,7 @@ import {
   type SuperGapWaveDescriptor,
 } from "./index";
 
-describe("supergap-wave-capability-registry (Waves 1–30 순수 디스크립터 & 3계층 폴백 리졸버)", () => {
+describe("supergap-capability-registry (Waves 1–30 순수 디스크립터 & 3계층 폴백 리졸버)", () => {
   it("Waves 1..30 전 항목이 누락·중복 없이 순서대로 등록되고 서버 비용 ₩0·초기 번들 0B를 보장한다", () => {
     const audit = auditWaveCapabilityCatalog();
     expect(audit.isValid).toBe(true);

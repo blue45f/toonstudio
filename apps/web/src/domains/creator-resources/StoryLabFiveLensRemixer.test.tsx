@@ -7,7 +7,7 @@ import {
   loadFreshIdeasBridgeEnvelope,
 } from "@/domains/creator/public/fresh-ideas-bridges";
 
-import { StoryLabFreshIdeasRemixer } from "./StoryLabFreshIdeasRemixer";
+import { StoryLabFiveLensRemixer } from "./StoryLabFiveLensRemixer";
 import { buildStoryLabFreshIdeasAngles } from "./story-lab-remix-angles";
 
 const PENDING_SCRIPT_SEED_KEY = "toonstudio:pending-script-seed";
@@ -22,7 +22,7 @@ afterEach(() => {
   window.sessionStorage.clear();
 });
 
-describe("StoryLabFreshIdeasRemixer bilingual 5-lens narrative twists (AC-R2-05)", () => {
+describe("StoryLabFiveLensRemixer bilingual 5-lens narrative twists (AC-R2-05)", () => {
   it("generates 5 orthogonal Korean narrative angles using protagonist, desire, and world", () => {
     const koAngles = buildStoryLabFreshIdeasAngles(
       { protagonist: "유진", desire: "봉인된 기록소 복원", world: "태엽 성채" },
@@ -50,7 +50,7 @@ describe("StoryLabFreshIdeasRemixer bilingual 5-lens narrative twists (AC-R2-05)
 
     const onApply = vi.fn();
     const { container } = render(
-      <StoryLabFreshIdeasRemixer
+      <StoryLabFiveLensRemixer
         story={{ protagonist: "Aria", desire: "restore the archive", world: "the clockwork citadel" }}
         locale="en"
         onApplyFields={onApply}
@@ -89,7 +89,7 @@ describe("StoryLabFreshIdeasRemixer bilingual 5-lens narrative twists (AC-R2-05)
     ]);
 
     render(
-      <StoryLabFreshIdeasRemixer
+      <StoryLabFiveLensRemixer
         story={{
           title: "태엽 기록소 1화",
           protagonist: "유진",
@@ -152,7 +152,7 @@ describe("StoryLabFreshIdeasRemixer bilingual 5-lens narrative twists (AC-R2-05)
     vi.spyOn(freshIdeasIdeaBank, "append").mockRejectedValue(new Error("OPFS busy"));
 
     const { container } = render(
-      <StoryLabFreshIdeasRemixer
+      <StoryLabFiveLensRemixer
         story={{
           title: "Clockwork Archive Ep 1",
           protagonist: "Aria",

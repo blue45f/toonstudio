@@ -12,7 +12,7 @@ import {
   applySerializedArcBibleToGrowthIpState,
   applyStoryboardPacketToGrowthIpState,
   type GrowthFreshIdeasUndoSnapshot,
-} from "../growth-fresh-ideas-bridge";
+} from "../growth-story-seed-bridge";
 import { StudioIpMarketAndInteractiveGuideHub } from "../../ip-market-guide-hub";
 import { StudioIpExpansionPanel } from "../../storyworld/StudioIpExpansionPanel";
 import { useCallback, useMemo, useState } from "react";

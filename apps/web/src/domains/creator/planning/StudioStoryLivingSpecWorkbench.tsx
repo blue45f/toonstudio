@@ -51,7 +51,7 @@ import {
   enqueueFreshIdeasBatchIntoLivingSpecState,
   ensureParentEdgesForStoryNodes,
   type FreshIdeasLivingSpecProposalBatch,
-} from "./studio-fresh-ideas-living-spec-bridge";
+} from "./studio-story-seed-living-spec-bridge";
 
 const LazyPlotrStoryAtelierWorkbench = lazy(() =>
   import("./plotr/PlotrStoryAtelierWorkbench").then((m) => ({

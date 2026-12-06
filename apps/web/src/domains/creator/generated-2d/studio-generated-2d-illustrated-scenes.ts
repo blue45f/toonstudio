@@ -1,5 +1,5 @@
 /** Distinct, self-contained vector environments. No remote art, fonts, scripts or raster data. */
-import type { BgScene } from "./studio-bg-scenes";
+import type { BgScene } from "../studio-bg-scenes";
 
 const W = 1280;
 const H = 720;

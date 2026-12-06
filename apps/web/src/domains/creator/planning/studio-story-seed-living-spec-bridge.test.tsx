@@ -19,7 +19,7 @@ import {
   enqueueFreshIdeasBatchIntoLivingSpecState,
   ensureParentEdgesForStoryNodes,
   normalizeFreshIdeasScriptForPlotr,
-} from "./studio-fresh-ideas-living-spec-bridge";
+} from "./studio-story-seed-living-spec-bridge";
 import { updateStudioProjectStory } from "../studio-project-feature-adapters";
 import { EMPTY_STORY_BIBLE_NARRATIVE } from "./studio-character-profile";
 import { ensureStudioProjectPlanning, saveStudioEpisodePlan } from "./studio-planning-store";
@@ -115,7 +115,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("studio-fresh-ideas-living-spec-bridge 순수 변환·멱등 큐·6관점 역피드백 검증", () => {
+describe("studio-story-seed-living-spec-bridge 순수 변환·멱등 큐·6관점 역피드백 검증", () => {
   it("4컷 콘티 패킷을 리빙 스펙 제안 배치(EP + 4컷)로 변환하고 승인 후 6관점 증분 검수에서 사각지대 역피드백을 도출한다", () => {
     const lens = buildFixtureLenses()[0]!;
     const packet = buildThreeCutStoryboardSeedPacket({

@@ -14,7 +14,7 @@ import type { Title } from "@/shared/lib/types";
 import Link from "@/shared/navigation/router-link";
 
 import type { TitleEpisode } from "../title-episodes";
-import "./catalog-wave4-fresh-ideas.css";
+import "./catalog-discovery-ribbons.css";
 import {
   buildTitleQuickDecision,
   type TitleReadingPaceId,

@@ -35,7 +35,7 @@ interface StagedStudioPacketStatus {
   readonly bankRecordCount: number | null;
 }
 
-export interface StoryLabFreshIdeasRemixerProps {
+export interface StoryLabFiveLensRemixerProps {
   readonly story: Readonly<Partial<Record<StoryField, string>>>;
   readonly locale: AiBlueprintLocale;
   readonly disabled?: boolean;
@@ -45,12 +45,12 @@ export interface StoryLabFreshIdeasRemixerProps {
   ) => void;
 }
 
-export function StoryLabFreshIdeasRemixer({
+export function StoryLabFiveLensRemixer({
   story,
   locale,
   disabled = false,
   onApplyFields,
-}: StoryLabFreshIdeasRemixerProps) {
+}: StoryLabFiveLensRemixerProps) {
   const isKo = locale === "ko";
   const [selectedLensId, setSelectedLensId] = useState<StoryLabRemixLensId>("contrarian");
   const [cutCount, setCutCount] = useState<StoryboardCutCountOption>(3);

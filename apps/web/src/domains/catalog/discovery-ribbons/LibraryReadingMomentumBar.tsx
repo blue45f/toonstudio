@@ -16,7 +16,7 @@ import { useApp } from "@/shared/lib/store";
 import type { ReadState, Title } from "@/shared/lib/types";
 import Link from "@/shared/navigation/router-link";
 
-import "./catalog-wave4-fresh-ideas.css";
+import "./catalog-discovery-ribbons.css";
 import {
   buildLibraryFilterSearchParams,
   buildLibraryMomentumSummary,

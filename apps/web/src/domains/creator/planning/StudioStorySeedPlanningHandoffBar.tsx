@@ -15,7 +15,7 @@ import {
   handoffFreshIdeasScriptToEditor,
   undoFreshIdeasPlanningApply,
   type FreshIdeasPlanningUndoToken,
-} from "./fresh-ideas-planning-apply-bridge";
+} from "./story-seed-planning-apply-bridge";
 import type { EpisodePlanWithSynopsis } from "./studio-episode-synopsis";
 import { readStudioProjectPlanning, type StudioProjectPlanningState } from "./studio-planning-store";
 import type { PlotrDocumentState } from "./plotr/plotr-types";
@@ -25,9 +25,9 @@ import {
   buildLivingSpecProposalsFromStoryboardPacket,
   buildPlotrDocumentFromFreshIdeas,
   type FreshIdeasLivingSpecProposalBatch,
-} from "./studio-fresh-ideas-living-spec-bridge";
+} from "./studio-story-seed-living-spec-bridge";
 
-export interface StudioFreshIdeasPlanningHandoffBarProps {
+export interface StudioStorySeedPlanningHandoffBarProps {
   readonly projectId: string;
   readonly targetPlan: EpisodePlanWithSynopsis | undefined;
   readonly bibleCharacters: readonly { readonly id: string; readonly name: string }[];
@@ -51,7 +51,7 @@ const ACTION_BTN_PRIMARY =
 const ACTION_BTN_SECONDARY =
   "inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors duration-150 hover:bg-raised hover:text-fg motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
-export function StudioFreshIdeasPlanningHandoffBar({
+export function StudioStorySeedPlanningHandoffBar({
   projectId,
   targetPlan,
   bibleCharacters,
@@ -68,7 +68,7 @@ export function StudioFreshIdeasPlanningHandoffBar({
   onSetBannerMessage,
   onEnqueueLivingSpecBatch,
   onPlotrAtelierSynced,
-}: StudioFreshIdeasPlanningHandoffBarProps) {
+}: StudioStorySeedPlanningHandoffBarProps) {
   const t = useBilingual("StudioProjectStoryPlanning.handoff");
   const [planningApplyUndo, setPlanningApplyUndo] = useState<FreshIdeasPlanningUndoToken | null>(null);
 

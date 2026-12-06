@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Wasm64 Wave 실연결 AST 감사 CLI (`scripts/audit-wave-live-wiring.mjs`).
+ * Wasm64 Wave 실연결 AST 감사 CLI (`scripts/audit-wasm64-live-wiring.mjs`).
  *
  * 실제 Vite 엔트리포인트(`apps/web/src/app/main.tsx`)에서 출발해 TypeScript AST
  * (`ts.preProcessFile`)로 정적 + 동적 import 그래프를 추적하고, `wasm64-wave*`
@@ -11,7 +11,7 @@
  * - Tier C: 저장소에 존재하지만 `main.tsx` 기준 런타임 도달 호출자 0건
  *
  * 사용법:
- *   node scripts/audit-wave-live-wiring.mjs [--json] [--min-tier-a <n>] [--verbose]
+ *   node scripts/audit-wasm64-live-wiring.mjs [--json] [--min-tier-a <n>] [--verbose]
  *        [--root <dir>] [--entry <path>] [--hub-dir <path>] [--waves-dir <path>]
  *
  * 종료 코드: 0 통과 / 1 `--min-tier-a` 회귀 게이트 실패 / 2 인자·환경 오류.
@@ -40,7 +40,7 @@ const TEST_FILE_PATTERN = /(?:\.test|\.spec)\.[cm]?[jt]sx?$/u;
 const WAVE_DIR_PATTERN = /^wasm64-wave(\d+)(?:-|$)/u;
 
 const USAGE = [
-  "사용법: node scripts/audit-wave-live-wiring.mjs [--json] [--min-tier-a <n>] [--verbose]",
+  "사용법: node scripts/audit-wasm64-live-wiring.mjs [--json] [--min-tier-a <n>] [--verbose]",
   "        [--root <dir>] [--entry <path>] [--hub-dir <path>] [--waves-dir <path>]",
 ].join("\n");
 
@@ -535,7 +535,7 @@ export function main(argv = process.argv.slice(2), { log = console.log, error = 
       error(
         `회귀 게이트 실패: Tier A 실연결 Wave 수(${String(report.summary.tierA)})가 ` +
           `최소 기준(--min-tier-a ${String(options.minTierA)})보다 적어요. ` +
-          `상세 확인: node scripts/audit-wave-live-wiring.mjs --verbose`,
+          `상세 확인: node scripts/audit-wasm64-live-wiring.mjs --verbose`,
       );
       return 1;
     }

@@ -385,9 +385,9 @@ describe("Wave 4 #4: /calendar 오늘의 연재 펄스 & 7요일 OKLCH 컬러 �
   });
 });
 
-describe("Wave 4 품질 가드레일 (CSS OKLCH · reduced-motion · 금지 규칙 0건)", () => {
+describe("카탈로그 탐색 리본 품질 가드레일 (CSS OKLCH · reduced-motion · 금지 규칙 0건)", () => {
   it("신규 CSS와 컴포넌트에 하드코딩 HEX, transition-all, 금지 모션, any가 없다", () => {
-    const css = readFileSync(resolve(import.meta.dirname, "catalog-wave4-fresh-ideas.css"), "utf8");
+    const css = readFileSync(resolve(import.meta.dirname, "catalog-discovery-ribbons.css"), "utf8");
     expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
     expect(css).not.toContain("transition: all");
     expect(css).not.toContain("transition-all");

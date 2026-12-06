@@ -1,5 +1,5 @@
 /**
- * Real Cross-Labs Fresh Ideas Telemetry Bus (`character-lab-fresh-ideas-telemetry.ts`).
+ * Real Cross-Labs Telemetry Bus (`character-lab-cross-labs-telemetry.ts`).
  *
  * Lightweight reactive in-memory + `sessionStorage` + `CustomEvent` store that captures
  * real measured state from Character Lab (`StudioCharacterShaper`) and 3D Poser

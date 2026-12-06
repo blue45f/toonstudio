@@ -21,7 +21,7 @@ import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSe
 
 const PoserCutHandoff = lazy(() => import("./StudioPoserCutHandoffHost").then(({ StudioPoserCutHandoffHost: defaultExport }) => ({ default: defaultExport })));
 const TemplateHandoff = lazy(() => import("./StudioTemplateHandoffHost").then(({ StudioTemplateHandoffHost: defaultExport }) => ({ default: defaultExport })));
-const FreshIdeasToolHost = lazy(() => import("./StudioFreshIdeasToolHost").then(({ StudioFreshIdeasToolHost: defaultExport }) => ({ default: defaultExport })));
+const StoryRemixToolHost = lazy(() => import("./StudioStoryRemixToolHost").then(({ StudioStoryRemixToolHost: defaultExport }) => ({ default: defaultExport })));
 
 export function StudioCuttoonEditorHosts(s: StudioCuttoonEditorViewSession) {
   const locationSearchParams = new URLSearchParams(useLocation().search);
@@ -100,7 +100,7 @@ export function StudioCuttoonEditorHosts(s: StudioCuttoonEditorViewSession) {
     <Suspense fallback={null}><TemplateHandoff /></Suspense>
     {requestedFreshIdeasTool ? (
       <Suspense fallback={null}>
-        <FreshIdeasToolHost
+        <StoryRemixToolHost
           projectId={s.effectiveWorkId ?? s.workId ?? undefined}
           documentTitleKo={s.title}
           pages={s.pages}

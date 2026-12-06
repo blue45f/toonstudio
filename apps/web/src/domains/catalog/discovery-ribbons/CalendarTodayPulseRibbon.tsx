@@ -10,7 +10,7 @@ import { useMemo, useRef, type CSSProperties, type KeyboardEvent } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
-import "./catalog-wave4-fresh-ideas.css";
+import "./catalog-discovery-ribbons.css";
 import {
   buildCalendarTodayPulse,
   type CalendarDayBucketLike,

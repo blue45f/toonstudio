@@ -16,7 +16,7 @@ import { releaseStudioLiveMutationLocks } from "./studio-live-mutation-lock-coor
 
 import type { PageState } from "../studio-page-state";
 import type { StudioSharedDocument } from "../studio-shared-document-client";
-import type { StudioTeamCommentLiveEvent } from "../studio-team-comment-live-event";
+import type { StudioTeamCommentLiveEvent } from "../contracts/studio-team-comment-live-event";
 import type { StudioCrdtDocument } from "./studio-crdt-document";
 import type { StudioLiveRoom } from "./studio-live-collaboration-room";
 import type { StudioLiveGesturePreviewRoomAdapter } from "./studio-live-gesture-preview-room-adapter";
