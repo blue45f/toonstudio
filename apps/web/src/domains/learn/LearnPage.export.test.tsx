@@ -1,0 +1,43 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { LearnPage } from "./LearnPage";
+import { buildLearnCurriculumRoutesCsv, escapeLearnRoutesCsvCell } from "./learn-routes-csv";
+
+afterEach(() => {
+  cleanup();
+  window.localStorage.clear();
+  vi.restoreAllMocks();
+});
+
+describe("LearnPage Curriculum CSV & Share", () => {
+  it("UTF-8 BOM과 수식 인젝션 방어를 포함해 학습 커리큘럼 목차 CSV를 생성한다", () => {
+    expect(escapeLearnRoutesCsvCell("=LEARN()")).toBe("'=LEARN()");
+    const csv = buildLearnCurriculumRoutesCsv("ko");
+    expect(csv.startsWith("\uFEFF")).toBe(true);
+    expect(csv).toContain("영역,과정명,경로");
+    expect(csv).toContain("/learn/contract-checklist");
+  });
+
+  it("44px 이상의 학습 목차 CSV 다운로드 버튼과 링크 복사를 렌더링한다", () => {
+    const createObjectURL = vi.fn(() => "blob:learn-csv");
+    const revokeObjectURL = vi.fn();
+    Object.defineProperty(URL, "createObjectURL", { configurable: true, value: createObjectURL });
+    Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: revokeObjectURL });
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+
+    render(
+      <MemoryRouter initialEntries={["/learn"]}>
+        <LearnPage />
+      </MemoryRouter>,
+    );
+
+    const exportBtn = screen.getByTestId("learn-export-curriculum-csv");
+    expect(exportBtn.className).toContain("min-h-11");
+    fireEvent.click(exportBtn);
+    expect(createObjectURL).toHaveBeenCalledTimes(1);
+    expect(clickSpy).toHaveBeenCalledTimes(1);
+  });
+});
