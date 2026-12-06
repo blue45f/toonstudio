@@ -17,6 +17,7 @@ const repositorySource = readFileSync(
   new URL("./creator-marketplace.repository.ts", import.meta.url),
   "utf8"
 );
+const filtersSource = readFileSync(new URL("./creator-marketplace.repository-filters.ts", import.meta.url), "utf8");
 const controllerSource = readFileSync(
   new URL("./creator-marketplace.controller.ts", import.meta.url),
   "utf8"
@@ -101,8 +102,9 @@ describe("creator marketplace distributed persistence boundary", () => {
     }
     expect(migration).toContain('USING gin ("searchText" gin_trgm_ops)');
     expect(migration).toContain('USING gin ("tags" jsonb_path_ops)');
-    expect(repositorySource).toContain("creatorMarketplaceResources.searchText");
-    expect(repositorySource).not.toContain("ilike(");
+    expect(repositorySource).toContain("./creator-marketplace.repository-filters");
+    expect(filtersSource).toContain("creatorMarketplaceResources.searchText");
+    expect(repositorySource + filtersSource).not.toContain("ilike(");
   });
 
   it("uses a deterministic relevance keyset without inventing popularity", () => {

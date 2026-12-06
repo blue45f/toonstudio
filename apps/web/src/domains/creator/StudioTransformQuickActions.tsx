@@ -1,4 +1,4 @@
-import { FlipHorizontal2, FlipVertical2, ScanSearch } from "lucide-react";
+import { FlipHorizontal2, FlipVertical2, RotateCw, ScanSearch } from "lucide-react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 
@@ -8,6 +8,8 @@ export interface StudioTransformQuickActionsProps {
   readonly onZoomToSelection?: () => void;
   readonly onFlipHorizontal?: () => void;
   readonly onFlipVertical?: () => void;
+  readonly onRotateQuarter?: () => void;
+  readonly onShear?: () => void;
 }
 
 export function StudioTransformQuickActions({
@@ -16,6 +18,8 @@ export function StudioTransformQuickActions({
   onZoomToSelection,
   onFlipHorizontal,
   onFlipVertical,
+  onRotateQuarter,
+  onShear,
 }: StudioTransformQuickActionsProps) {
   const className = "size-9 gap-0 px-0 pointer-coarse:size-11";
   return (
@@ -32,6 +36,34 @@ export function StudioTransformQuickActions({
           className={buttonClass({ size: "sm", variant: "quiet", className })}
         >
           <ScanSearch size={14} aria-hidden />
+        </button>
+      ) : null}
+      {onRotateQuarter ? (
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={onRotateQuarter}
+          title={disabledReason ?? "선택한 레이어를 90° 돌리기"}
+          aria-label="선택 90도 회전"
+          data-inspector-control-id="selection.rotate-quarter"
+          data-inspector-priority="advanced"
+          className={buttonClass({ size: "sm", variant: "quiet", className })}
+        >
+          <RotateCw size={14} aria-hidden />
+        </button>
+      ) : null}
+      {onShear ? (
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={onShear}
+          title={disabledReason ?? "선택한 레이어를 가로로 15° 기울이기"}
+          aria-label="선택 가로 기울이기"
+          data-inspector-control-id="selection.shear"
+          data-inspector-priority="advanced"
+          className={buttonClass({ size: "sm", variant: "quiet", className })}
+        >
+          <span aria-hidden className="text-[0.7rem] font-bold leading-none">/</span>
         </button>
       ) : null}
       {onFlipHorizontal ? (

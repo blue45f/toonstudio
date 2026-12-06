@@ -1,7 +1,7 @@
 import type { StudioDynamicBrushDab } from "./studio-brush-dynamics";
 
 export interface StudioBrushSymmetrySpec {
-  type: "none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk";
+  type: "none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk" | "interval";
   centerX: number;
   centerY: number;
   radialCount?: number;
@@ -27,6 +27,9 @@ const IDENTITY: StudioBrushSymmetryTransform = { a: 1, b: 0, c: 0, d: 1, e: 0, f
 export const STUDIO_BRUSH_MAX_RADIAL_SYMMETRY_DIRECTIONS = 32;
 export const STUDIO_BRUSH_MAX_SYMMETRY_VARIATIONS =
   STUDIO_BRUSH_MAX_RADIAL_SYMMETRY_DIRECTIONS * 2;
+/** 간격 복사는 원본을 포함해 최대 8개, 한 칸은 32px이다. */
+export const STUDIO_BRUSH_INTERVAL_STEP_PX = 32;
+export const STUDIO_BRUSH_INTERVAL_COPY_LIMIT = 8;
 
 /**
  * Symmetry copies of ONE active draft whose per-stroke planners are worth retaining at once.
@@ -89,6 +92,24 @@ export function studioBrushSymmetryTransforms(
   }
   if (symmetry.type === "horizontal") {
     return [{ ...IDENTITY }, aroundCenter(1, 0, 0, -1, centerX, centerY)];
+  }
+  if (symmetry.type === "interval") {
+    const copies = Math.min(
+      STUDIO_BRUSH_INTERVAL_COPY_LIMIT,
+      Math.max(2, Math.round(finite(symmetry.radialCount, 3))),
+    );
+    const transforms: StudioBrushSymmetryTransform[] = [{ ...IDENTITY }];
+    for (let index = 1; index < copies; index += 1) {
+      transforms.push({
+        a: 1,
+        b: 0,
+        c: 0,
+        d: 1,
+        e: index * STUDIO_BRUSH_INTERVAL_STEP_PX,
+        f: 0,
+      });
+    }
+    return transforms;
   }
 
   // Silk generative: kaleidoscope family with denser default arms.

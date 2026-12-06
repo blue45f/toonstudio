@@ -37,7 +37,8 @@ export type StudioSymmetryHud =
   | "horizontal"
   | "radial"
   | "kaleidoscope"
-  | "silk";
+  | "silk"
+  | "interval";
 
 export function studioSymmetryHudLabel(type: StudioSymmetryHud): string | null {
   switch (type) {
@@ -53,6 +54,8 @@ export function studioSymmetryHudLabel(type: StudioSymmetryHud): string | null {
       return "대칭 만화경";
     case "silk":
       return "대칭 실크";
+    case "interval":
+      return "간격 복사";
   }
 }
 

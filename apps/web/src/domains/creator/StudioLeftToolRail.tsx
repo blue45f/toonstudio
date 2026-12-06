@@ -41,7 +41,7 @@ import { cn } from "@/shared/lib/utils";
 type StudioRailToolDefinition = StudioRailToolButtonProps & { [key: `data-${string}`]: string | boolean | undefined };
 
 const RASTER_RETOUCH_AUTO_TARGET_GUIDANCE = STUDIO_RETOUCH_EDITABLE_COPY_NOTE;
-const STUDIO_CANVAS_IMAGE_ACCEPT = "image/*,.bmp,.dib,.tga,.icb,.vda,.vst,.ppm,.pam,.qoi,.tif,.tiff";
+const STUDIO_CANVAS_IMAGE_ACCEPT = "image/*,.bmp,.dib,.tga,.icb,.vda,.vst,.ppm,.pam,.qoi,.tif,.tiff,.hdr";
 const STUDIO_RAIL_MORE_GAP_PX = 4;
 const STUDIO_RAIL_MORE_MARGIN_PX = 8;
 const STUDIO_RAIL_MORE_MAX_HEIGHT_PX = 43 * 16;

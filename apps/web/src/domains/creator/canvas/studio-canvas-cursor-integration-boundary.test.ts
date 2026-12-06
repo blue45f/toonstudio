@@ -62,6 +62,8 @@ describe("Studio canvas cursor integration boundary", () => {
     expect(studioCanvasViewportStageHostSource).toContain(
       "data-studio-canvas-cursor={canvasCursorClassName",
     );
+    expect(studioCanvasViewportStageHostSource).toContain("studioEraserLatchActive");
+    expect(studioRouteCssSource).toContain('[data-studio-eraser-latch="true"]');
   });
 
   it("wires saved brush cursor preferences to a renderer-specific contact cursor", () => {
@@ -139,7 +141,7 @@ describe("Studio canvas cursor integration boundary", () => {
     expect(cursorRenderer).toContain("if (brushCursorDrawRafRef.current !== null) return;");
     expect(cursorRenderer).toContain("globalThis.requestAnimationFrame(() => {");
     expect(cursorRenderer.match(/paintBrushCursorLayer\(\);/gu)).toHaveLength(2);
-    expect(studioPageSource).toMatch(/layer\.drawScene\(\);[\s\S]*?toggleAttribute\("data-studio-brush-cursor-visible", cursor\?\.isVisible\(\) === true\)/u);
+    expect(studioPageSource).toMatch(/layer\.drawScene\(\);[\s\S]*?toggleAttribute\?\.\("data-studio-brush-cursor-visible", cursor\?\.isVisible\?\.\(\) === true\)/u);
     expect(studioRouteCssSource).toContain(
       '[data-studio-canvas-cursor="crosshair"] .konvajs-content:has(> canvas[data-studio-brush-cursor-visible])',
     );

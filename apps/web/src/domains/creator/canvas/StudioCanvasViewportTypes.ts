@@ -574,7 +574,7 @@ export interface StudioCanvasViewportProps {
   symmetryCenterX: number;
   symmetryCenterY: number;
   symmetryRadialCount: number;
-  symmetryType: "none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk";
+  symmetryType: "none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk" | "interval";
   textAiConfigured: boolean;
   timelapseCapturing: boolean;
   timelineFocusedTrackId: string | null;

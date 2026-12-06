@@ -1,3 +1,5 @@
+import { MARKET_UPDATE_FEATURED_PRODUCT } from "./studio-market-update-featured-product";
+
 /**
  * 공개 릴리스 노트 스냅샷. 페이지를 열 때 외부 사이트를 다시 받지 않는다.
  * 설계 문장은 모두 제안이며, 이 모듈은 그리기 기능을 추가하지 않는다.
@@ -140,13 +142,14 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
       },
       {
         id: "head-paint-guides",
+        live: true,
         title: {
           ko: "3D 두상 칠하기와 얼굴 가이드",
           en: "Paint on a 3D head, with face guides",
         },
         detail: {
-          ko: "두상 표면에 칠하고 눈·코·입 영역을 가이드로 보여주는 방향이다. 5.2.1이 고친 것은 예전 파일의 두상 스케일이므로, 저장 호환을 같이 설계해야 한다.",
-          en: "Paint on the head surface and show eye, nose, and mouth regions as guides. The 5.2.1 fix is about older files with a rescaled head, so file compatibility belongs in the same design.",
+          ko: "두상 텍스처에 직접 칠하고, 눈·코·입 가이드를 켜고 끌 수 있다. 가이드는 화면에만 보이고 칠한 텍스처는 바꾸지 않는다.",
+          en: "Paint directly on a head texture, and show or hide eye, nose, and mouth guides. The guides stay on screen and do not change the painted texture.",
         },
       },
       {
@@ -162,88 +165,68 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
         },
       },
       {
+        id: "os-clipboard-image",
+        live: true,
+        title: {
+          ko: "운영체제 클립보드 이미지를 캔버스에 붙이기",
+          en: "Paste an OS clipboard image onto the canvas",
+        },
+        detail: {
+          ko: "붙여넣기에 파일이 없어도 운영체제 클립보드의 PNG·JPEG·WebP·GIF를 읽어 캔버스 레이어로 넣는다. 글자를 입력 중인 칸에서는 붙이지 않는다.",
+          en: "When a paste carries no file, a PNG, JPEG, WebP, or GIF on the OS clipboard still becomes a canvas layer. It does not paste while typing in a field.",
+        },
+      },
+      {
+        id: "cross-track-copy",
+        live: true,
+        title: {
+          ko: "트랙 사이 레이어 키프레임 복사",
+          en: "Copy a layer's keys onto another track",
+        },
+        detail: {
+          ko: "타임라인을 연 뒤 고른 레이어의 키프레임을 다른 레이어 트랙에 복사한다. 원본 트랙은 그대로 두고, 같은 프레임 번호는 복사본이 이긴다.",
+          en: "With the timeline open, the focused layer's keyframes copy onto another layer track. The source track stays, and a copied key wins on the same frame.",
+        },
+      },
+      {
         id: "hands-together",
+        live: true,
         title: {
           ko: "여러 손 포즈를 한 번에",
           en: "Pose several hands at once",
         },
         detail: {
-          ko: "선택된 손 모델의 형태를 같이 맞추는 방향이다. 한 손만 고치는 현재 흐름과 나란히 두고, 선택 범위가 분명할 때만 적용한다.",
-          en: "Match the shape of every selected hand model together. Keep the one-hand flow, and apply the group edit only when the selection is explicit.",
+          ko: "양손을 같이 고르면 같은 손 프리셋이 양쪽에 적용된다. 상대 인형의 손도 선택된 쪽만 한 번에 바뀐다.",
+          en: "Choosing both hands applies one hand preset to each side. A partner figure's hands change together only for the sides that are selected.",
+        },
+      },
+      {
+        id: "hand-model-drop",
+        live: true,
+        title: {
+          ko: "손 모델을 놓으면 양손이 바뀐다",
+          en: "Drop a hand model to replace both hands",
+        },
+        detail: {
+          ko: "마법 포즈 탭에서 손 모델을 고르거나 놓으면 주인공 인형의 왼손과 오른손이 그 모델로 바뀐다.",
+          en: "On the magic pose tab, choosing or dropping a hand model replaces the lead figure's left and right hands with that model.",
+        },
+      },
+      {
+        id: "surface-look-switch",
+        live: true,
+        title: {
+          ko: "표면 색과 재질을 저장해 전환",
+          en: "Save a surface color and texture, then switch",
+        },
+        detail: {
+          ko: "도형이나 모델에서 지금 색과 재질을 이름으로 저장한다. 저장한 조합을 고르면 그 색과 재질로 돌아간다. 목록은 이 편집 화면에 남는다.",
+          en: "On a shape or a model, name the current color and material. Choosing that saved look restores both. The list stays on this editing screen.",
         },
       },
     ],
   },
-  {
-    id: "krita",
-    name: "Krita",
-    notes: [
-      {
-        id: "krita-5-3-5",
-        version: "5.3.5",
-        releasedOn: "2026-11-25",
-        sourceUrl: "https://krita.org/en/posts/2026/krita-5.3.5-released/",
-        sourceLabel: {
-          ko: "Krita 5.3.5 발표",
-          en: "Krita 5.3.5 announcement",
-        },
-        highlights: [
-          {
-            ko: "버그 수정 릴리스다. 앱이 두 번 떠서 브러시와 메뉴가 빠지던 문제, Qt 6와 Wayland의 창·툴팁 문제를 고쳤다.",
-            en: "A bugfix release. It fixes a double launch that dropped brushes and menu items, plus Qt 6 and Wayland window and tooltip issues.",
-          },
-          {
-            ko: "발표문은 5.3.5를 작업용으로 보고, Qt 6로 옮긴 6.0.5는 더 실험적이라고 적는다.",
-            en: "The announcement calls 5.3.5 suitable for production work and describes the Qt 6 line, 6.0.5, as more experimental.",
-          },
-        ],
-      },
-      {
-        id: "krita-5-3-0",
-        version: "5.3.0",
-        releasedOn: "2026-03-24",
-        sourceUrl: "https://krita.org/en/release-notes/krita-5-3-release-notes/",
-        sourceLabel: {
-          ko: "Krita 5.3 릴리스 노트",
-          en: "Krita 5.3 release notes",
-        },
-        highlights: [
-          {
-            ko: "글자를 캔버스 위에서 고친다. 영역 안 줄바꿈, 경로를 따라가는 글, 글리프 팔레트가 있다.",
-            en: "Text is edited on the canvas, with wrapped text, text on a path, and a glyph palette.",
-          },
-          {
-            ko: "벡터 오브젝트를 나누고 합치는 만화 칸 편집 도구, 채우기 틈 메우기, 획 속도에 따라 보정을 줄이는 설정이 추가됐다.",
-            en: "A comic panel tool splits and merges vector objects. Fill-tool gap closing and smoothing that eases off with stroke speed were added.",
-          },
-        ],
-      },
-    ],
-    responses: [
-      {
-        id: "on-canvas-text",
-        title: {
-          ko: "캔버스 위 글자와 글리프",
-          en: "On-canvas text and glyphs",
-        },
-        detail: {
-          ko: "말풍선 밖 본문도 캔버스에서 고치고, 한글·한자 대체 글리프를 고르는 방향을 기존 텍스트 도구와 대조한다.",
-          en: "Compare an on-canvas text edit, including alternate glyphs for Hangul and Han, with the text tool we already have.",
-        },
-      },
-      {
-        id: "panel-split",
-        title: {
-          ko: "칸 나누기·합치기 대조",
-          en: "Compare panel split and merge",
-        },
-        detail: {
-          ko: "벡터 칸을 나누고 합치는 공개 도구를 우리 칸 편집 옆에 두고, 없는 동작만 설계 후보로 남긴다.",
-          en: "Place their vector panel split and merge next to our panel editing, and keep only the missing actions as design candidates.",
-        },
-      },
-    ],
-  },
+  MARKET_UPDATE_FEATURED_PRODUCT,
   {
     id: "ibis-paint",
     name: "ibisPaint",
@@ -360,13 +343,38 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
     responses: [
       {
         id: "quick-compare",
+        live: true,
         title: {
           ko: "보정 전과 후를 한 화면에서",
           en: "Before and after on one screen",
         },
         detail: {
-          ko: "로컬 보정 레이어의 적용 전과 후를 가르거나 바꿔 보는 방향만 제안한다. 클라우드 생성형 편집은 이 브리프의 설계 대상이 아니다.",
-          en: "The proposal is only a local before-and-after split for adjustment layers. Cloud generative editing is outside this brief.",
+          ko: "필터 대화상자에서 원본과 적용 결과를 한 화면에서 가른다. 클라우드 생성형 편집은 이 브리프의 대상이 아니다.",
+          en: "The filter dialog splits the original and the filtered result on one screen. Cloud generative editing is outside this brief.",
+        },
+      },
+      {
+        id: "text-style-copy",
+        live: true,
+        title: {
+          ko: "글자 모양을 다른 글에 붙이기",
+          en: "Copy a character style onto another text block",
+        },
+        detail: {
+          ko: "조판에서 글꼴·크기·색·자간·행간을 복사해 다른 글 블록에 붙인다. 문장과 위치는 따라가지 않는다.",
+          en: "Typesetting can copy font, size, color, tracking, and leading onto another text block. The words and position stay put.",
+        },
+      },
+      {
+        id: "dynamic-text-style",
+        live: true,
+        title: {
+          ko: "동적 글자를 켜고 꺼도 속성이 남음",
+          en: "Character attributes survive the dynamic text switch",
+        },
+        detail: {
+          ko: "동적 글자를 켜거나 꺼도 문장·글꼴·크기·색은 지워지지 않는다.",
+          en: "Turning dynamic text on or off keeps the words, font, size, and color.",
         },
       },
     ],
@@ -403,13 +411,14 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
     responses: [
       {
         id: "brush-library-search",
+        live: true,
         title: {
           ko: "브러시 검색과 획 흔들림",
           en: "Brush search and stroke jitter",
         },
         detail: {
-          ko: "라이브러리 검색, 획을 따라 찍히는 간격의 흔들림, 브러시마다 다른 필압 곡선을 기존 브러시 스튜디오와 대조한다.",
-          en: "Compare library search, spacing jitter along the stroke, and a per-brush pressure curve with the brush studio we already have.",
+          ko: "내 브러시를 이름으로 찾고, 브러시마다 필압 곡선과 간격 흔들림을 둔다.",
+          en: "Search saved brushes by name. Each brush keeps its own pressure curve and spacing jitter.",
         },
       },
     ],

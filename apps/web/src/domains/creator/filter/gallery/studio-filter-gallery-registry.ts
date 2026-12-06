@@ -40,6 +40,7 @@ import { STUDIO_FILTER_GALLERY_RADIAL_WARP_EFFECTS } from "./studio-filter-galle
 import { STUDIO_FILTER_GALLERY_ZIGZAG_WAVE_EFFECTS } from "./studio-filter-gallery-zigzag-wave";
 import { STUDIO_FILTER_GALLERY_CSP_DISTORT_EFFECTS } from "./studio-filter-gallery-mesh-distort";
 import { STUDIO_FILTER_GALLERY_PROCEDURAL_NOISE_EFFECTS } from "./studio-filter-gallery-procedural-noise";
+import { STUDIO_FILTER_GALLERY_PROPAGATE_COLORS_EFFECTS } from "./studio-filter-gallery-propagate-colors";
 import { STUDIO_FILTER_GALLERY_QR_CODE_EFFECTS } from "./studio-filter-gallery-qr-code";
 import { STUDIO_FILTER_GALLERY_TABLE_EFFECTS } from "./studio-filter-gallery-table";
 import { STUDIO_FILTER_GALLERY_REMOVE_TONES_EFFECTS } from "./studio-filter-gallery-remove-tones";
@@ -123,6 +124,7 @@ const FAMILIES: readonly (readonly StudioFilterGalleryEffectDef[])[] = [
   STUDIO_FILTER_GALLERY_PATH_BLUR_EFFECTS,
   STUDIO_FILTER_GALLERY_DIRECTIONAL_BLUR_EFFECTS,
   STUDIO_FILTER_GALLERY_COLOR_EFFECTS,
+  STUDIO_FILTER_GALLERY_PROPAGATE_COLORS_EFFECTS,
   STUDIO_FILTER_GALLERY_SPECTRAL_PIGMENT_EFFECTS,
   STUDIO_FILTER_GALLERY_REPLACE_COLOR_EFFECTS,
   STUDIO_FILTER_GALLERY_RETRO_FILM_EFFECTS,

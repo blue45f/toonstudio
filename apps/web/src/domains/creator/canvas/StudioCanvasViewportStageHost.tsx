@@ -22,7 +22,7 @@ import {
 import { colorBlindFilterStyle } from "../StudioColorBlindPreview";
 import { resolveStudioRasterReplayError } from "../status-i18n/studio-producer-error-i18n-live-raster";
 
-import { isStudioBrushCursorMode } from "./studio-canvas-cursor";
+import { isStudioBrushCursorMode, studioEraserLatchActive } from "./studio-canvas-cursor";
 import {
   recordStudioRenderProfile,
   studioElementIdOf,
@@ -551,6 +551,7 @@ export function StudioCanvasViewportStageHost({
           <div
             ref={bindZoomHost}
             data-studio-canvas-cursor={canvasCursorClassName.replace("cursor-", "")}
+            data-studio-eraser-latch={studioEraserLatchActive({ drawMode, tool, cursorClassName: canvasCursorClassName }) ? "true" : undefined}
             data-studio-brush-cursor-style={
               tool === "draw" && isStudioBrushCursorMode(drawMode)
                 ? brushCursorStyle

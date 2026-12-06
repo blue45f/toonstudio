@@ -13,7 +13,7 @@ export const BAKER_TILE_BYTES = BAKER_TILE_PIXELS * 4;
 export const DEFAULT_BAKER_MAX_MEMORY_BYTES = 64 * 1024 * 1024;
 export const DEFAULT_POOL_MAX_BUFFERS = 12;
 
-export type TileCompositeMode = "source-over" | "kubelka-munk" | "erase";
+export type TileCompositeMode = "source-over" | "kubelka-munk" | "erase" | "marker";
 export interface TileCompositeOptions {
   readonly mode?: TileCompositeMode;
   readonly opacity?: number;
@@ -121,6 +121,17 @@ export function compositeRgbaPixelInto(
   const dr = dst[dstOffset] ?? 0;
   const dg = dst[dstOffset + 1] ?? 0;
   const db = dst[dstOffset + 2] ?? 0;
+
+  if (mode === "marker") {
+    const srcOverA = sa + da * invSa;
+    const wDst = da * invSa;
+    const colorDenom = srcOverA > 1e-6 ? srcOverA : 1;
+    dst[dstOffset] = clampByte((sr * sa + dr * wDst) / colorDenom);
+    dst[dstOffset + 1] = clampByte((sg * sa + dg * wDst) / colorDenom);
+    dst[dstOffset + 2] = clampByte((sb * sa + db * wDst) / colorDenom);
+    dst[dstOffset + 3] = clampByte(Math.max(sa, da) * 255);
+    return;
+  }
 
   if (mode === "kubelka-munk") {
     const wetStrength = clamp01(options.wetMixStrength ?? 0.85);

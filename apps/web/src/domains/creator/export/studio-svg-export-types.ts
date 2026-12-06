@@ -185,7 +185,7 @@ export interface SvgDrawElLike extends SvgElMeta {
   shapeParams?: ShapeParams;
   sketch?: StudioSketchStyle;
   symmetry?: {
-    type: "none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk";
+    type: "none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk" | "interval";
     centerX: number;
     centerY: number;
     radialCount?: number;

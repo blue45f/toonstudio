@@ -44,7 +44,10 @@ export function exploreMarketLibrary(
   items: readonly CreatorMarketplaceCloudLibraryItem[],
   filters: MarketLibraryFilters,
 ): CreatorMarketplaceCloudLibraryItem[] {
-  const rawTokens = normalize(filters.search).trim().split(/\s+/u).filter(Boolean);
+  const rawTokens = filters.search.trim().split(/\s+/u).filter(Boolean).map((token) => {
+    const positive = token.replace(/^[-!#]/u, "");
+    return isMarketChoseongToken(positive) ? token : normalize(token);
+  });
   let inlineKind: CreatorMarketplaceResourceKind | null = null;
   let versionPrefix: string | null = null;
   const includeTerms: string[] = [];
@@ -82,22 +85,24 @@ export function exploreMarketLibrary(
       const headVer = item.catalog.state === "available" ? item.catalog.head.resourceVersion.toLowerCase() : "";
       if (!addedVer.startsWith(versionPrefix) && !headVer.startsWith(versionPrefix)) return false;
     }
-    const text = normalize([
-      item.name, item.packageId, marketKindMeta(item.kind).label, marketKindMeta(item.kind).english,
+    const contentText = normalize([
+      item.name, item.packageId,
       item.addedFrom.resourceVersion,
       item.catalog.state === "available" ? `${item.catalog.head.name} ${item.catalog.head.resourceVersion}` : "",
     ].join(" "));
+    const kind = marketKindMeta(item.kind);
+    const text = `${contentText} ${normalize(kind.label)} ${normalize(kind.english)}`;
     const choseongText = extractMarketChoseong(item.name).replace(/\s+/gu, "");
 
     for (const ex of excludeTerms) {
-      if (expandMarketSearchTerm(ex).some((v) => text.includes(v))) return false;
+      if (text.includes(ex)) return false;
       if (isMarketChoseongToken(ex) && choseongText.includes(ex)) return false;
     }
 
     return includeTerms.every((term) => {
       if (text.includes(term)) return true;
       if (isMarketChoseongToken(term) && choseongText.includes(term)) return true;
-      return expandMarketSearchTerm(term).some((syn) => text.includes(syn));
+      return expandMarketSearchTerm(term).some((syn) => contentText.includes(syn));
     });
   }).sort((left, right) => {
     const difference = filters.sort === "name"

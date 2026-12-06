@@ -9,6 +9,7 @@ import {
   studioPressureCurvePreset,
   studioPressureCurvePresetIds,
   studioPressureCurveToProfile,
+  toggleStudioPressureCurveCorner,
   STUDIO_PRESSURE_CURVE_MAX_INTERIOR_POINTS,
 } from "./studio-pressure-curve-editor";
 import { studioStylusPressureProfileMap } from "./studio-stylus-pressure-profile";
@@ -101,5 +102,15 @@ describe("studio-pressure-curve-editor", () => {
     });
     expect(profile.deadZone).toBeCloseTo(0.05, 10);
     expect(profile.saturation).toBeCloseTo(0.95, 10);
+  });
+
+  it("각진 점은 이웃 구간을 직선으로 잇는다", () => {
+    const added = addStudioPressureCurvePoint(studioPressureCurvePreset("linear"), 0.5, 0.2);
+    const corner = toggleStudioPressureCurveCorner(added.points, 1);
+    expect(corner.points[1]?.corner).toBe(true);
+    const profile = studioPressureCurveToProfile(corner.points);
+    expect(studioStylusPressureProfileMap(0.25, profile)).toBeCloseTo(0.1, 2);
+    const smooth = toggleStudioPressureCurveCorner(corner.points, 1);
+    expect(smooth.points[1]?.corner).toBeUndefined();
   });
 });

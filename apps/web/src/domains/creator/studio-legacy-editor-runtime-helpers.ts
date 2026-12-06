@@ -174,9 +174,9 @@ export function studioLivingInkSamplesFromDrawElement(
 }
 
 export const STUDIO_CANVAS_IMAGE_ACCEPT =
-  "image/*,.bmp,.dib,.tga,.icb,.vda,.vst,.ppm,.pam,.qoi,.tif,.tiff";
+  "image/*,.bmp,.dib,.tga,.icb,.vda,.vst,.ppm,.pam,.qoi,.tif,.tiff,.hdr";
 
-const STUDIO_OPEN_RASTER_FILE_EXTENSION = /\.(?:bmp|dib|tga|icb|vda|vst|ppm|pam|qoi|tif|tiff)$/iu;
+const STUDIO_OPEN_RASTER_FILE_EXTENSION = /\.(?:bmp|dib|tga|icb|vda|vst|ppm|pam|qoi|tif|tiff|hdr)$/iu;
 
 export function isStudioOpenRasterDropFile(file: Pick<File, "name">): boolean {
   return STUDIO_OPEN_RASTER_FILE_EXTENSION.test(file.name);

@@ -1001,7 +1001,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
         menu("view/zoom-in", { shortcut: "=" }),
         help("view.zoomIn", { shortcut: "⌘ +" }),
       ],
-      note: "동일 식 setZoom((c)=>stepStudioViewZoom(c,1)) 이 7곳에 복붙돼 있다(ux-audit-v5 §2.4).",
+      note: "키보드 확대·축소는 보기 영역 중앙을 고정한다. 휠 확대는 포인터를 고정한다.",
     }),
     defineCommand({
       id: "view.zoom-out",

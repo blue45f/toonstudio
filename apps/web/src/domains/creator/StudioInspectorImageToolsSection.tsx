@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 
 import { useStudioPersonalImageRoute } from "./ai/studio-ai-personal-image-route";
+import { StudioRadianceExportButton } from "./canvas/StudioRadianceExportButton";
 import { DEFAULT_STUDIO_ADVANCED_FILL_SETTINGS } from "./studio-advanced-fill-settings";
 import { isCropRectNoop, initialCropRect, cropAspectRatio, applyCropAspect } from "./studio-crop";
 import { uid } from "./studio-id";
@@ -22,6 +23,7 @@ import {
   expandContractSelection, rotateSelection, flipSelection, translateSelection, scaleSelection, isSelectionUsable,
 } from "./studio-selection-tools";
 import { StudioGapRepairPenControl } from "./selection/StudioGapRepairPenControl";
+import { StudioSelectionFrameScale } from "./selection/StudioSelectionFrameScale";
 import { useStudioSelectionBorderDraw } from "./selection/useStudioSelectionBorderDraw";
 import { StudioBgRemoveButton } from "./StudioBgRemoveButton";
 import { StudioRasterVectorizeButton } from "./StudioRasterVectorizeButton";
@@ -58,7 +60,7 @@ export function StudioInspectorSelectedImageTools({
     advancedFillReferenceLayerCount, advancedFillSettings, advancedFillColorDropView, advancedFillStatus,
     advancedFillUnsupportedReason, advancedFillVisibleRasterCount, aiColorizeBusy, aiColorizeError,
     aiColorizeExtras, aiColorizePrompt, aiSettings, applyContentAwareFill, applyCropToSelectedImage,
-    applyPixelSelectionAdjust, applyPixelSelectionContentTransform, applyPuppetWarpToSelectedImage,
+    applyPixelSelectionAdjust, applyPixelSelectionContentTransform, applySelectionFrameScale, applyPuppetWarpToSelectedImage,
     autoColorCanvasSeedHit, autoColorCanvasSeedHits, autoColorScribbleCanvasArmed,
     clearHealCloneSource, clearPolyLassoDraft, color, colorRangeFuzziness, colorRangePickActive,
     colorRangePreviewEnabled, colorRangeSamples, commit, commitPixelSelectionState, commitQuickMask,
@@ -134,6 +136,7 @@ export function StudioInspectorSelectedImageTools({
                         <Suspense fallback={<StudioPanelLoading labelKey="studio.canvas.panelLoading.quickImageTools" labelFallback="빠른 이미지 도구를 여는 중..." />}>
                           {!selectedWorkAssetDestructiveEditReason ? (
                             <>
+                              <StudioRadianceExportButton src={selected.src} />
                               <StudioBgRemoveButton
                                 src={selected.src}
                                 onResult={(dataUrl) => patchEl(selected.id, { src: dataUrl })}
@@ -390,6 +393,7 @@ export function StudioInspectorSelectedImageTools({
                           <StudioGapRepairPenControl active={Boolean(model.gapRepairPenActive)} disabled={pixelBusy || inspectorInteractionPolicy.selection.disabled}
                             radius={pixelBrushRadius} onRadiusChange={setPixelBrushRadius} onToggle={() => activatePixelSelectionToolFromInspector("brush", "gap-repair")} />
                         )}
+                        <StudioSelectionFrameScale disabled={pixelBusy || inspectorInteractionPolicy.selection.disabled} onScaleAlong={(scaleX, scaleY, angle) => { void applySelectionFrameScale(scaleX, scaleY, angle); }} />
                         <StudioSelectionToolsPanel
                           selection={pixelSel}
                           activeTool={model.gapRepairPenActive || pixelTool === "wand" || pixelTool === "quick-select" ? null : pixelTool}

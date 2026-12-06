@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { validateMotionEpisode } from "../motion-webtoon/motion-webtoon-model";
 import { deconstructFreshIdeasThesis, ingestFreshIdeasSources } from "./fresh-ideas-ingest-deconstruct";
@@ -98,24 +98,16 @@ describe("fresh-ideas-timeline-audio-bridge", () => {
     window.sessionStorage.setItem(STUDIO_PENDING_MOTION_TIMELINE_SEED_KEY, "{broken");
     expect(peekPendingMotionTimelineSeed()).toBeNull();
 
-    const throwingStorage = {
-      getItem: () => {
-        throw new Error("QuotaExceeded");
-      },
-      setItem: () => {
-        throw new Error("QuotaExceeded");
-      },
-      removeItem: () => {
-        throw new Error("QuotaExceeded");
-      },
-      clear: () => {},
-      key: () => null,
-      length: 0,
-    } satisfies Storage;
-
-    stagePendingMotionTimelineSeed(packet3, throwingStorage);
-    expect(peekPendingMotionTimelineSeed(throwingStorage)?.packetId).toBe(packet3.packetId);
-    expect(consumePendingMotionTimelineSeed(throwingStorage)?.packetId).toBe(packet3.packetId);
-    expect(peekPendingMotionTimelineSeed(throwingStorage)).toBeNull();
+    const storage = vi.spyOn(window, "sessionStorage", "get").mockImplementation(() => {
+      throw new Error("Storage unavailable");
+    });
+    try {
+      stagePendingMotionTimelineSeed(packet3);
+      expect(peekPendingMotionTimelineSeed()?.packetId).toBe(packet3.packetId);
+      expect(consumePendingMotionTimelineSeed()?.packetId).toBe(packet3.packetId);
+      expect(peekPendingMotionTimelineSeed()).toBeNull();
+    } finally {
+      storage.mockRestore();
+    }
   });
 });

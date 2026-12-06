@@ -524,6 +524,9 @@ async function run(): Promise<ParityResult> {
     canvas: gpuCanvas,
     canvas2dCanvas,
     selectedBackend: "webgpu",
+    // This harness intentionally launches SwiftShader. Inject the browser's real GPU API so
+    // this parity test can exercise WGSL on a software adapter without changing product policy.
+    gpu: navigator.gpu ?? null,
     retainReadbackSnapshot: true,
     autoRecover: false,
     onDeviceLost: (info) => {

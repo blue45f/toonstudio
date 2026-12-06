@@ -9,6 +9,8 @@ import {
   type StudioCanvasGuideOverlayLayersProps,
   type StudioUserGuide,
 } from "./StudioCanvasGuideLayers";
+import { resetStudioGuideColorForTests, setStudioGuideColor } from "./studio-guide-color";
+import { resetStudioRectGridAxisForTests, setStudioRectGridAxis } from "./studio-rect-grid-axis";
 
 import type { ReactNode } from "react";
 
@@ -145,6 +147,8 @@ function executeCapturedGridScene(shapeProps: Record<string, unknown>) {
 beforeEach(clearCapture);
 
 afterEach(() => {
+  resetStudioRectGridAxisForTests();
+  resetStudioGuideColorForTests();
   cleanup();
   vi.restoreAllMocks();
 });
@@ -244,6 +248,29 @@ describe("StudioCanvasGuideUnderlay", () => {
     expect(major.segments.every((segment) => !minorPathKeys.has(segment.join(",")))).toBe(true);
   });
 
+  it("draws only horizontal grid lines when that direction is selected", () => {
+    setStudioRectGridAxis("horizontal");
+    render(
+      <StudioCanvasGuideUnderlay
+        canvasWidth={100}
+        canvasHeight={50}
+        effScale={1}
+        gridSize={10}
+        showGrid
+        showWebtoonGuides={false}
+        webtoonGuides={null}
+      />,
+    );
+    const minor = executeCapturedGridScene(capture.shapes[0]);
+    expect(minor.segments).toEqual([
+      [0, 10, 100, 10],
+      [0, 20, 100, 20],
+      [0, 30, 100, 30],
+      [0, 40, 100, 40],
+    ]);
+    resetStudioRectGridAxisForTests();
+  });
+
   it("does not instantiate either grid Shape while pixel-grid display is disabled", () => {
     render(
       <StudioCanvasGuideUnderlay
@@ -258,6 +285,25 @@ describe("StudioCanvasGuideUnderlay", () => {
     );
 
     expect(capture.shapes).toEqual([]);
+  });
+
+  it("paints the rectangular grid with the page guide color", () => {
+    setStudioGuideColor("#ff0000");
+    render(
+      <StudioCanvasGuideUnderlay
+        canvasWidth={100}
+        canvasHeight={50}
+        effScale={1}
+        gridSize={10}
+        showGrid
+        showWebtoonGuides={false}
+        webtoonGuides={null}
+      />,
+    );
+    expect(capture.shapes.map((shape) => shape.stroke)).toEqual([
+      "rgba(255, 0, 0, 0.20)",
+      "rgba(255, 0, 0, 0.42)",
+    ]);
   });
 });
 

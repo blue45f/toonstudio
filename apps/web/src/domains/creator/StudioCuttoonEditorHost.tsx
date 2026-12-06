@@ -19,6 +19,7 @@ import { StudioColorProofProvider } from "./color/StudioColorProofContext";
 import { applyStudioBundleSourcePatch, createStudio2dCanvasImage, studioBundleFrameBackgroundPatch } from "./studio-2d-source-size";
 import { useStudioSmartShapeEditing } from "./useStudioSmartShapeEditing";
 import { useStudioRecentColors } from "./useStudioRecentColors";
+import { readStudioColorHistoryScope, studioRecentColorOwnerScope, subscribeStudioColorHistoryScope } from "./color/studio-color-history-scope";
 import { useWatchRemoteCanvasBridge } from "./studio-cuttoon-editor/use-watch-remote-canvas-bridge";
 import { copyStudioSmartShapeSnapshot } from "./studio-smart-shape-copy";
 /** Editor host extracted from the /studio page entry.
@@ -139,6 +140,9 @@ import {
   studioLiveBrushPressure,
 } from "./brush/studio-draw-rendering";
 import { isStudioCanvasInteractionBlocked } from "./canvas/studio-canvas-cursor";
+import { setStudioGuideColor, STUDIO_GUIDE_COLOR_DEFAULT, STUDIO_GUIDE_COLOR_EVENT, studioGuideColorForDocument } from "./canvas/studio-guide-color";
+import { studioViewportCenterClientPoint } from "./canvas/studio-keyboard-zoom";
+import { setStudioRectGridAxis, STUDIO_RECT_GRID_AXIS_EVENT, studioRectGridAxisForDocument, type StudioRectGridAxis } from "./canvas/studio-rect-grid-axis";
 import { studioCreationLinkParams } from "./creator-studio-links";
 import type { StudioAppSettings } from "./studio-app-settings";
 import { bindStudioSavedBg3dInsertion } from "./studio-cuttoon-editor/studio-saved-bg3d-insertion";
@@ -503,7 +507,7 @@ import {
   type StudioInspectorRoute,
 } from "./studio-inspector-layout";
 import { resolveStudioInteractiveThreeDSurfaceAdmission } from "./studio-interactive-3d-surface";
-import { clampIsometricCellSize, type IsometricAxisRay } from "./studio-isometric-grid";
+import { clampIsometricCellSize, setStudioGuideLattice, STUDIO_GUIDE_LATTICE_EVENT, studioGuideLatticeForDocument, type IsometricAxisRay, type StudioGuideLattice } from "./studio-isometric-grid";
 import type { ImageFilterFields } from "./render/studio-konva-filter-fields";
 import { studioKonvaRuntime as KonvaRuntime } from "./render/studio-konva-runtime";
 import {
@@ -953,6 +957,10 @@ import {
   type SelectionToolKind,
   type SelPoint,
 } from "./studio-selection-tools";
+import {
+  applySelectionFrameScaleToCanvas,
+  scaleSelectionAlongFrame,
+} from "./selection/studio-selection-frame-scale";
 import { studioMagneticLassoFieldKey, type StudioMagneticLassoFieldState } from "./studio-magnetic-lasso-authority";
 import type {
   StudioServerAiProviderPreference,
@@ -2400,6 +2408,57 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     const nextPages = pages.map((p) => (p.id === activePage.id ? { ...p, ...patch } : p));
     commitPages(nextPages);
   }
+  const applyGuideColorRef = useRef<(color: string) => void>(() => {});
+  applyGuideColorRef.current = (color: string) => {
+    if ((activePage.guideColor ?? STUDIO_GUIDE_COLOR_DEFAULT) === color) return;
+    if (!markStudioDocumentChanged()) return;
+    updateActivePage({ guideColor: studioGuideColorForDocument(color) });
+  };
+  useEffect(() => {
+    const onGuideColor = (event: Event) => {
+      const detail = (event as CustomEvent<string>).detail;
+      if (typeof detail === "string") applyGuideColorRef.current(detail);
+    };
+    window.addEventListener(STUDIO_GUIDE_COLOR_EVENT, onGuideColor);
+    return () => window.removeEventListener(STUDIO_GUIDE_COLOR_EVENT, onGuideColor);
+  }, []);
+  useEffect(() => {
+    setStudioGuideColor(activePage.guideColor);
+  }, [activePage.id, activePage.guideColor]);
+  const applyGuideLatticeRef = useRef<(lattice: StudioGuideLattice) => void>(() => {});
+  applyGuideLatticeRef.current = (lattice: StudioGuideLattice) => {
+    if ((activePage.guideLattice ?? "isometric") === lattice) return;
+    if (!markStudioDocumentChanged()) return;
+    updateActivePage({ guideLattice: studioGuideLatticeForDocument(lattice) });
+  };
+  useEffect(() => {
+    const onGuideLattice = (event: Event) => {
+      const detail = (event as CustomEvent<StudioGuideLattice>).detail;
+      if (detail === "hex" || detail === "isometric") applyGuideLatticeRef.current(detail);
+    };
+    window.addEventListener(STUDIO_GUIDE_LATTICE_EVENT, onGuideLattice);
+    return () => window.removeEventListener(STUDIO_GUIDE_LATTICE_EVENT, onGuideLattice);
+  }, []);
+  useEffect(() => {
+    setStudioGuideLattice(activePage.guideLattice ?? "isometric");
+  }, [activePage.id, activePage.guideLattice]);
+  const applyGuideAxisRef = useRef<(axis: StudioRectGridAxis) => void>(() => {});
+  applyGuideAxisRef.current = (axis: StudioRectGridAxis) => {
+    if ((activePage.guideAxis ?? "both") === axis) return;
+    if (!markStudioDocumentChanged()) return;
+    updateActivePage({ guideAxis: studioRectGridAxisForDocument(axis) });
+  };
+  useEffect(() => {
+    const onGuideAxis = (event: Event) => {
+      const detail = (event as CustomEvent<StudioRectGridAxis>).detail;
+      if (detail === "both" || detail === "horizontal" || detail === "vertical") applyGuideAxisRef.current(detail);
+    };
+    window.addEventListener(STUDIO_RECT_GRID_AXIS_EVENT, onGuideAxis);
+    return () => window.removeEventListener(STUDIO_RECT_GRID_AXIS_EVENT, onGuideAxis);
+  }, []);
+  useEffect(() => {
+    setStudioRectGridAxis(activePage.guideAxis ?? "both");
+  }, [activePage.id, activePage.guideAxis]);
   // ── 페이지 색보정(그레이드) ──────────────────────────────────────────────
   // 그레이드 슬라이더는 연속 입력이라 저장 중 차단(fail-closed)을 쓰면 드래그가 끊긴다.
   // 대신 저장 중이 아닐 때 조용히 범프해 오토세이브 게이트가 이 커밋을 버리지 않게 한다.
@@ -4093,8 +4152,17 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       setLayerSoloState, setLocalHiddenElementIds, announceDrawingShortcut,
     });
   }
+  const colorHistoryScope = useSyncExternalStore(
+    subscribeStudioColorHistoryScope,
+    readStudioColorHistoryScope,
+    readStudioColorHistoryScope,
+  );
   const { recentColors, ensureRecentColorsLoaded, rememberColor, clearRecentColors } = useStudioRecentColors({
-    ownerScope: currentWorkspaceOwnerScope,
+    ownerScope: studioRecentColorOwnerScope({
+      workspaceScope: currentWorkspaceOwnerScope,
+      scope: colorHistoryScope,
+      workId,
+    }),
     onPersistenceUnavailable: () => setAppSettingsPersistenceState("session-only"),
   });
   // 저장된 클립 복원 — 클립 메뉴를 열 때만 V12 SQLite repository를 로드해 초기 진입을 가볍게
@@ -4842,7 +4910,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   }
   const drawingShortcutStateRef = useRef({ tool, drawMode, strokeWidth, brushOpacity, brushEnginePrograms });
   drawingShortcutStateRef.current = { tool, drawMode, strokeWidth, brushOpacity, brushEnginePrograms };
-  const [symmetryType, setSymmetryType] = useState<"none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk">("none");
+  const [symmetryType, setSymmetryType] = useState<"none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk" | "interval">("none");
   const [symmetryCenterX, setSymmetryCenterX] = useState<number>(() => CANVAS_W / 2);
   const [symmetryCenterY, setSymmetryCenterY] = useState<number>(540);
   const [symmetryRadialCount, setSymmetryRadialCount] = useState<number>(6);
@@ -4859,7 +4927,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     // can finally reproduce it.
   }
   function changeStudioSymmetryType(
-    next: "none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk",
+    next: "none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk" | "interval",
   ) {
     if (
       next !== "none"
@@ -5868,6 +5936,19 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     stepZoomGestureRef,
   });
   zoomLockedRef.current = zoomLocked;
+  const zoomFromKeyboard = useCallback((direction: 1 | -1) => {
+    const rect = wrapRef.current?.getBoundingClientRect();
+    if (!rect) {
+      setZoom((current) => stepStudioViewZoom(current, direction));
+      return;
+    }
+    const center = studioViewportCenterClientPoint(rect);
+    stepZoomGestureRef.current(
+      (current) => stepStudioViewZoom(current, direction),
+      center.clientX,
+      center.clientY,
+    );
+  }, [setZoom]);
   // 핀치 줌 제스처가 최신 zoom을 stale 없이 읽도록 ref로 동기화.
   useEffect(() => {
     zoomRef.current = zoom;
@@ -13230,6 +13311,7 @@ const puppetWarpArmed =
     cancelStudioDrawingAssistPreview,
     resetIsometricOrigin,
     addAdvancedRuler,
+    duplicateAdvancedRuler,
     patchAdvancedRuler,
     previewAdvancedRuler,
     removeAdvancedRuler,
@@ -13881,6 +13963,8 @@ const puppetWarpArmed =
     nudgeSelected,
     alignSelected,
     flipSelected,
+    rotateSelectedQuarter,
+    shearSelected,
     applyFigmaSelectionLayoutPatch,
     reorder,
   } = useStudioSelectionTransform({
@@ -14531,6 +14615,7 @@ const puppetWarpArmed =
         setViewTool,
         setWetMixActive,
         setZoom,
+        zoomFromKeyboard,
         shortcutsOpen,
         smudgeActive,
         smudgeDragRef,
@@ -16006,6 +16091,57 @@ const puppetWarpArmed =
       setError(null);
     } catch (err) {
       console.error("Failed to apply selection content transform:", err);
+      setError(err instanceof Error ? err.message : t("studio.hostStatus.selectionTransformFailed", "선택 내용 변형에 실패했어요."));
+    } finally {
+      setPixelBusy(false);
+    }
+  }
+
+  async function applySelectionFrameScale(scaleX: number, scaleY: number, angleDeg: number) {
+    if (pixelBusy || (scaleX === 1 && scaleY === 1)) return;
+    if (selected?.type !== "image" || !pixelSel || !isSelectionUsable(pixelSel)) return;
+    const target = selected;
+    const mutationTicket = captureStudioMutationTicket();
+    if (activeSurfaceReviewLocked || isEffectivelyLocked(target, groups)) return;
+    const sel = pixelSel;
+    setPixelBusy(true);
+    try {
+      const { runStudioPixelEditBakePipeline } = await import("./studio-pixel-edit-async");
+      const img = await loadStudioPixelEditImage(target.src);
+      const w = img.naturalWidth || img.width;
+      const h = img.naturalHeight || img.height;
+      const featherScale = target.width > 0 ? w / target.width : 1;
+      const maskPlan = buildSelectionMaskPlan(sel, w, h, {
+        featherScale,
+        flipX: target.flipped,
+        flipY: target.flippedY,
+      });
+      if (!maskPlan) return;
+      const boundsN = selectionBoundsNorm(sel);
+      const boundsPx = boundsN
+        ? { x: boundsN.x * w, y: boundsN.y * h, w: boundsN.w * w, h: boundsN.h * h }
+        : undefined;
+      const src = await runStudioPixelEditBakePipeline({
+        rasterize: () => rasterizeSelectionMask(maskPlan, createStudioPixelEditCanvas),
+        apply: (mask) => applySelectionFrameScaleToCanvas(
+          img, w, h, mask, scaleX, scaleY, angleDeg, createStudioPixelEditCanvas, boundsPx,
+        ),
+        encode: (out) => encodeStudioPixelEditResultPng(out as HTMLCanvasElement),
+        yieldControl: yieldStudioPixelEditMainThread,
+      });
+      if (!src) return;
+      if (!canApplyStudioMutation(mutationTicket)) return;
+      if (isLatestLayerContentMutationLocked(target.id)) return;
+      if (!patchEl(target.id, { src } as Partial<El>)) return;
+      const aspect = target.width > 0 ? target.height / target.width : 1;
+      const nextSel = scaleSelectionAlongFrame(sel, scaleX, scaleY, angleDeg, { aspect });
+      if (nextSel) {
+        resetPixelSelectionHistoryState(target.id, nextSel);
+        pixelSelectionDocumentHistoryOwnsLatestEditRef.current = true;
+      }
+      setError(null);
+    } catch (err) {
+      console.error("Failed to scale selection along frame:", err);
       setError(err instanceof Error ? err.message : t("studio.hostStatus.selectionTransformFailed", "선택 내용 변형에 실패했어요."));
     } finally {
       setPixelBusy(false);
@@ -20624,14 +20760,14 @@ function clearSelectionForEdit() {
       forwarded: {
         ...studioLayerCompHandlers,
         activateCanvasTool: activatePrimaryCanvasTool, activatePixelSelectionToolFromInspector,
-        applyBuiltInBrushPreset, addAdvancedRuler, addBubbleShapePointFromInspector, addFilterMask,
+        applyBuiltInBrushPreset, addAdvancedRuler, duplicateAdvancedRuler, addBubbleShapePointFromInspector, addFilterMask,
         addLayerGroup, addLayerMask, createLayerMaskFromSelection, addVanishingPointHandler,
-        alignPerspectiveToEyeLevel, alignSelected, zoomToSelection, flipSelected,
+        alignPerspectiveToEyeLevel, alignSelected, zoomToSelection, flipSelected, rotateSelectedQuarter, shearSelected,
         applyFigmaSelectionLayoutPatch, announceDrawingShortcut, applyBgPreset,
         onBrushEngineProgramsChange: setBrushEnginePrograms, applyContentAwareFill,
         extractPixelSelectionToLayer, applyCropToSelectedImage, applyDynamicsPreset,
         applyMagicResizePreset, applyPageGrade, applyPixelSelectionAdjust,
-        applyPixelSelectionContentTransform, applyPuppetWarpToSelectedImage, applySavedBrush,
+        applyPixelSelectionContentTransform, applySelectionFrameScale, applyPuppetWarpToSelectedImage, applySavedBrush,
         assignElementToGroup, changeInspectorLayout, clearHealCloneSource, clearPolyLassoDraft,
         commit, commitCoalesced, createEditableRasterCopyForInspector, deleteFilterMask,
         deleteLayerMask, detachBubbleAnchor, disarmAllPixelTools, duplicateSelected,

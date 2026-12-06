@@ -12,6 +12,8 @@ export const STUDIO_STYLUS_PRESSURE_PROFILE_POINT_LIMIT = 8 as const;
 export interface StudioStylusPressurePoint {
   readonly input: number;
   readonly output: number;
+  /** 이 점에서 곡선을 꺾는다. 없으면 매끄러운 3차 보간을 쓴다. */
+  readonly corner?: boolean;
 }
 
 export interface StudioStylusPressureProfile {
@@ -104,8 +106,8 @@ function clamp01(value: unknown, fallback = 0): number {
   return clamp(finiteOr(value, fallback), 0, 1);
 }
 
-function readonlyPoint(input: number, output: number): StudioStylusPressurePoint {
-  return Object.freeze({ input, output });
+function readonlyPoint(input: number, output: number, corner = false): StudioStylusPressurePoint {
+  return Object.freeze(corner ? { input, output, corner: true } : { input, output });
 }
 
 function normalizePressurePoints(value: unknown): readonly StudioStylusPressurePoint[] {
@@ -118,12 +120,12 @@ function normalizePressurePoints(value: unknown): readonly StudioStylusPressureP
       const output = clamp01(point.output, Number.NaN);
       if (!Number.isFinite(input) || !Number.isFinite(output)) return null;
       if (input <= MIN_POINT_DISTANCE || input >= 1 - MIN_POINT_DISTANCE) return null;
-      return { input, output };
+      return { input, output, corner: point.corner === true };
     })
-    .filter((point): point is { input: number; output: number } => point !== null)
+    .filter((point): point is { input: number; output: number; corner: boolean } => point !== null)
     .sort((left, right) => left.input - right.input);
 
-  const deduplicated: Array<{ input: number; output: number }> = [];
+  const deduplicated: typeof interior = [];
   for (const point of interior) {
     const previous = deduplicated.at(-1);
     if (previous && point.input - previous.input < MIN_POINT_DISTANCE) {
@@ -148,7 +150,7 @@ function normalizePressurePoints(value: unknown): readonly StudioStylusPressureP
   let minimumOutput = 0;
   const monotone = bounded.map((point) => {
     minimumOutput = Math.max(minimumOutput, point.output);
-    return readonlyPoint(point.input, minimumOutput);
+    return readonlyPoint(point.input, minimumOutput, point.corner === true);
   });
   return Object.freeze([
     readonlyPoint(0, 0),
@@ -236,8 +238,11 @@ function interpolateMonotonePressure(
   const right = points[segment + 1]!;
   const span = right.input - left.input;
   if (!(span > 0)) return right.output;
-  const tangents = monotoneTangents(points);
   const progress = clamp01((normalizedInput - left.input) / span);
+  if (left.corner === true || right.corner === true) {
+    return clamp(left.output + (right.output - left.output) * progress, left.output, right.output);
+  }
+  const tangents = monotoneTangents(points);
   const progress2 = progress * progress;
   const progress3 = progress2 * progress;
   const h00 = 2 * progress3 - 3 * progress2 + 1;

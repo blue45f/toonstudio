@@ -21,6 +21,7 @@ import {
   StudioBrushStudio,
 } from "./studio-page-lazy-ui";
 import { QUICKSHAPE_KIND_LABELS } from "./studio-quickshape-labels";
+import { StudioBrushMutatorControls } from "./brush/StudioBrushMutatorControls";
 import { StudioBrushSizePresetGrid } from "./StudioBrushSizePresetGrid";
 import { StudioHokusaiNaturalMediaInspectorMount } from "./StudioHokusaiNaturalMediaInspectorMount";
 import { StudioInspectorDrawModeControls } from "./StudioInspectorDrawModeControls";
@@ -171,6 +172,7 @@ export function StudioInspectorDrawingSection({
     onCorrectCurrentStroke,
     recentBrushSizes,
     rememberRecentBrushSize,
+    duplicateAdvancedRuler,
     removeAdvancedRuler,
     removeVanishingPointHandler,
     replaceDrawWithHokusaiNaturalMedia,
@@ -466,6 +468,17 @@ export function StudioInspectorDrawingSection({
                       recentSizes={recentBrushSizes}
                       onCommit={commitBrushSizePreset}
                     />
+                    <StudioBrushMutatorControls
+                      strokeWidth={strokeWidth}
+                      tipAngle={tipAngle}
+                      color={color}
+                      onStrokeWidth={(next) => {
+                        setStrokeWidth(next);
+                        rememberRecentBrushSize(next);
+                      }}
+                      onTipAngle={setTipAngle}
+                      onColor={setColor}
+                    />
                   </div>
                 ) : null}
 
@@ -757,6 +770,7 @@ export function StudioInspectorDrawingSection({
                   insertIsometricPrimitive={insertIsometricPrimitive}
                   insertIsometricSolid={insertIsometricSolid}
                   addAdvancedRuler={addAdvancedRuler}
+                  duplicateAdvancedRuler={duplicateAdvancedRuler}
                   patchAdvancedRuler={patchAdvancedRuler}
                   removeAdvancedRuler={removeAdvancedRuler}
                   selectAdvancedRuler={selectAdvancedRuler}

@@ -1,3 +1,4 @@
+import { CANVAS_W } from "./studio-assets";
 import {
   STUDIO_TRANSFORM_FIELD_SYNTAX_HINT,
   StudioTransformField,
@@ -26,6 +27,8 @@ export interface StudioTransformGeometryFieldsProps {
   readonly onZoomToSelection?: () => void;
   readonly onFlipHorizontal?: () => void;
   readonly onFlipVertical?: () => void;
+  readonly onRotateQuarter?: () => void;
+  readonly onShear?: () => void;
 }
 
 export function StudioTransformGeometryFields({
@@ -43,6 +46,8 @@ export function StudioTransformGeometryFields({
   onZoomToSelection,
   onFlipHorizontal,
   onFlipVertical,
+  onRotateQuarter,
+  onShear,
 }: StudioTransformGeometryFieldsProps) {
   const sizePatch = (dimension: "width" | "height", value: number) => ({
     [dimension]: value,
@@ -66,6 +71,7 @@ export function StudioTransformGeometryFields({
           coarseStep={10}
           fineStep={0.1}
           suffix="px"
+          lengthReference={CANVAS_W}
           onCommit={(x) => onChange({ x })}
         />
         <StudioTransformField
@@ -79,6 +85,7 @@ export function StudioTransformGeometryFields({
           coarseStep={10}
           fineStep={0.1}
           suffix="px"
+          lengthReference={CANVAS_W}
           onCommit={(y) => onChange({ y })}
         />
         <StudioTransformField
@@ -93,6 +100,7 @@ export function StudioTransformGeometryFields({
           coarseStep={10}
           fineStep={0.1}
           suffix="px"
+          lengthReference={CANVAS_W}
           onCommit={(width) => onChange(sizePatch("width", width))}
         />
         <StudioTransformField
@@ -107,6 +115,7 @@ export function StudioTransformGeometryFields({
           coarseStep={10}
           fineStep={0.1}
           suffix="px"
+          lengthReference={CANVAS_W}
           onCommit={(height) => onChange(sizePatch("height", height))}
         />
         <StudioTransformField
@@ -129,6 +138,8 @@ export function StudioTransformGeometryFields({
           onZoomToSelection={onZoomToSelection}
           onFlipHorizontal={onFlipHorizontal}
           onFlipVertical={onFlipVertical}
+          onRotateQuarter={onRotateQuarter}
+          onShear={onShear}
         />
       </div>
 

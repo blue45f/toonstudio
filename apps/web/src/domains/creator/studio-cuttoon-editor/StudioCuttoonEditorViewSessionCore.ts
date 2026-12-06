@@ -167,7 +167,7 @@ export type StudioCuttoonEditorViewSessionCore = {
   changeStudioCommentThreadReplyDraft: (threadId: string, body: string) => void;
   changeStudioCommentThreadResolution: (threadId: string, resolved: boolean) => Promise<boolean>;
   changeStudioQuickAccessState: (next: import("../studio-quick-access").StudioQuickAccessState) => void;
-  changeStudioSymmetryType: (next: "none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk") => void;
+  changeStudioSymmetryType: (next: "none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk" | "interval") => void;
   characterBible: { version: 1; characters: { id: string; name: string; role: string; appearance: string; costume: string; colors: string[]; voice: string; goal: string; relationships: string[]; props: string[]; lockedFields: ("colors" | "relationships" | "props" | "name" | "role" | "appearance" | "costume" | "voice" | "goal")[]; }[]; };
   characterBibleOpen: boolean;
   checkpointError: string | null;

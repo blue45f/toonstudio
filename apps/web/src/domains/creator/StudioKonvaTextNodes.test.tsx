@@ -465,3 +465,63 @@ describe("StudioKonvaStickerNode", () => {
     );
   });
 });
+
+describe("StudioKonvaTextNode range runs", () => {
+  it("drops a smaller span onto the base alphabetic line", () => {
+    render(
+      <StudioKonvaTextNode
+        {...commonProps()}
+        el={textElement({
+          text: "가나다",
+          fontSize: 32,
+          letterSpacing: 0,
+          rangeFormats: [{ start: 1, end: 2, fontSize: 16 }],
+        })}
+      />,
+    );
+    expect(konvaCapture.texts.map((node) => ({ text: node.text, x: node.x, y: node.y, fontSize: node.fontSize }))).toEqual([
+      { text: "가", x: 0, y: 0, fontSize: 32 },
+      { text: "나", x: 32, y: 16, fontSize: 16 },
+      { text: "다", x: 48, y: 0, fontSize: 32 },
+    ]);
+  });
+});
+
+describe("StudioKonvaTextNode paint order", () => {
+  it("keeps the outline behind the letters unless the order is fill", () => {
+    const view = render(
+      <StudioKonvaTextNode
+        {...commonProps()}
+        el={textElement({ stroke: "#000000", strokeWidth: 4 })}
+      />,
+    );
+    expect(konvaCapture.texts.at(-1)).toMatchObject({ fillAfterStrokeEnabled: true });
+    view.rerender(
+      <StudioKonvaTextNode
+        {...commonProps()}
+        el={textElement({ stroke: "#000000", strokeWidth: 4, paintOrder: "fill" })}
+      />,
+    );
+    expect(konvaCapture.texts.at(-1)).toMatchObject({ fillAfterStrokeEnabled: false });
+  });
+});
+
+describe("StudioKonvaTextNode glyph offsets", () => {
+  it("draws each glyph on its own when one leaves its place", () => {
+    render(
+      <StudioKonvaTextNode
+        {...commonProps()}
+        el={textElement({
+          text: "가나",
+          fontSize: 20,
+          letterSpacing: 0,
+          glyphOffsets: [{ dx: 4, dy: 6 }, { dx: 0, dy: 0 }],
+        })}
+      />,
+    );
+    expect(konvaCapture.texts.map((node) => ({ text: node.text, x: node.x, y: node.y }))).toEqual([
+      { text: "가", x: 4, y: -6 },
+      { text: "나", x: 20, y: 0 },
+    ]);
+  });
+});

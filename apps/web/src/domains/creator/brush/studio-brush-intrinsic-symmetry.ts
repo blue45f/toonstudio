@@ -75,7 +75,7 @@ export const STUDIO_BRUSH_INTRINSIC_SYMMETRY_IDS: readonly string[] = Object.fre
 
 /** The symmetry shape a stroke element carries. */
 export interface StudioStrokeSymmetry {
-  readonly type: "none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk";
+  readonly type: "none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk" | "interval";
   readonly centerX: number;
   readonly centerY: number;
   readonly radialCount?: number;
