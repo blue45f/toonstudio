@@ -1,6 +1,9 @@
 import {
   AlertTriangle,
+  Check,
   ChevronDown,
+  Download,
+  Link2,
   RefreshCw,
   RotateCcw,
   Search,
@@ -8,7 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { useNavigationType, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigationType, useSearchParams } from "react-router-dom";
 
 import { MarketBrowseAppliedFilterChips } from "../components/MarketBrowseAppliedFilterChips";
 import {
@@ -51,6 +54,12 @@ import {
   sortMarketResourcesForDisplay,
   type MarketDisplaySortMode,
 } from "../models/market-similar-resources";
+import {
+  buildMarketBrowseResultsCsv,
+  buildMarketBrowseShareSearch,
+  downloadMarketBrowseCsv,
+  parseMarketBrowseDisplaySortParam,
+} from "./market-browse-csv";
 
 import { Container } from "@/shared/components/section";
 import { InfiniteScrollFooter } from "@/shared/components/infinite-scroll-footer";
@@ -58,6 +67,7 @@ import { ListTemplate } from "@/shared/components/layout/ListTemplate";
 import { MarketBrowseGuideSection, MarketCatalogEyebrowBadge } from "../components/MarketBrowseGuideSection";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { introItemProps } from "@/shared/components/page-intro/page-intro-utils";
+import { normalizeLocaleCode, useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useInfiniteScrollSentinel } from "@/shared/hooks/use-infinite-scroll-sentinel";
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
@@ -82,6 +92,9 @@ const PAGE_SIZE = 12;
 
 export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boolean } = {}) {
   const t = useBilingual("MarketBrowsePage");
+  const lang = useI18n((state) => state.lang);
+  const isKo = normalizeLocaleCode(lang) === "ko";
+  const location = useLocation();
   const mobile = useMediaQuery("(max-width: 639px)");
   const searchInputId = useId();
   const searchInput = useRef<HTMLInputElement>(null);
@@ -89,6 +102,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
   const filterTrigger = useRef<HTMLButtonElement>(null);
   const filterPanel = useRef<HTMLElement>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [copiedBrowseLink, setCopiedBrowseLink] = useState(false);
   const filterPanelId = `${searchInputId}-filters`;
   useEffect(() => {
     const owner = supplementaryMenus.current;
@@ -115,14 +129,16 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
   const { compareCount, clearCompare } = useMarketCompare();
   const { isAcquired, totalCount: acquiredCount } = useMarketLibrary();
   const { recordRecentSearch } = useMarketSearchHistory();
-  const [displaySort, setDisplaySort] = useState<MarketDisplaySortMode>("server");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [displaySort, setDisplaySort] = useState<MarketDisplaySortMode>(() =>
+    parseMarketBrowseDisplaySortParam(searchParams.get("displaySort")),
+  );
   const [quickPreviewRecord, setQuickPreviewRecord] =
     useState<CreatorMarketplaceResourceRecord | null>(null);
   const marketBrowseDescription = t(
     "웹툰 템플릿, 2D·3D 소재, 브러시, 팔레트와 필터를 제작 목적과 사용권으로 찾아보세요.",
     "Find webtoon templates, 2D/3D assets, brushes, palettes, and filters by production purpose and license.",
   );
-  const [searchParams, setSearchParams] = useSearchParams();
   const navigationType = useNavigationType();
   const requestedLayout = searchParams.get("layout");
   const layout = requestedLayout === "grid" || requestedLayout === "list"
@@ -249,6 +265,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
       origin: null,
       exclude: null,
       hideAcquired: null,
+      displaySort: null,
     });
   }, [cancelPendingSearchCommit, patchParams]);
 
@@ -301,6 +318,25 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
   });
 
   const visibleItems = sortMarketResourcesForDisplay(filteredItems, displaySort, query.search);
+
+  const handleCopyBrowseLink = async () => {
+    const nextSearch = buildMarketBrowseShareSearch(location.search, displaySort);
+    try {
+      await navigator.clipboard?.writeText(
+        `${window.location.origin}${location.pathname}${nextSearch}${location.hash}`,
+      );
+      setCopiedBrowseLink(true);
+      window.setTimeout(() => setCopiedBrowseLink(false), 1800);
+    } catch {
+      setCopiedBrowseLink(false);
+    }
+  };
+
+  const handleExportBrowseCsv = () => {
+    if (visibleItems.length === 0) return;
+    const csv = buildMarketBrowseResultsCsv(visibleItems, displaySort, isKo);
+    downloadMarketBrowseCsv("market-browse-results.csv", csv);
+  };
 
   const recoveryActions = useMemo(
     () => buildMarketEmptyRecoveryActions(parsedUrlQuery.values),
@@ -533,6 +569,25 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
                       {t("현재", "Showing")} <span className="numeral tnum font-medium text-fg tabular-nums">{visibleItems.length}</span>{t("개 표시", " items")}
                     </p>
                   ) : null}
+                  <button
+                    type="button"
+                    data-testid="market-browse-copy-link"
+                    onClick={() => void handleCopyBrowseLink()}
+                    className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 rounded-[9px] text-xs" })}
+                  >
+                    {copiedBrowseLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
+                    {copiedBrowseLink ? t("주소 복사됨", "Copied") : t("탐색 주소 복사", "Copy link")}
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="market-browse-export-csv"
+                    disabled={visibleItems.length === 0}
+                    onClick={handleExportBrowseCsv}
+                    className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 rounded-[9px] text-xs" })}
+                  >
+                    <Download size={14} aria-hidden="true" />
+                    {t("결과 CSV", "Export CSV")}
+                  </button>
                   <MarketViewToggle value={layout} onChange={(value) => patchParams({ layout: value })} />
                 </div>
               </div>

@@ -1,9 +1,30 @@
 import { defineBilingualText, translateParallelBilingualCopy, useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import { SITE_URL } from "@toonstudio/core/business";
-import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, Clapperboard, Film, MonitorPlay, Ratio, Subtitles } from "lucide-react";
-import { useRef, type MouseEvent } from "react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  ChevronDown,
+  Clapperboard,
+  Download,
+  Film,
+  Link2,
+  MonitorPlay,
+  Ratio,
+  Subtitles,
+} from "lucide-react";
+import { useMemo, useRef, useState, type MouseEvent } from "react";
+import { useLocation, useSearchParams } from "react-router-dom";
 
 import { BRAND_FILM_CLOSING_CLIP } from "./brand-clips";
+import {
+  buildBrandFilmSpecsCsv,
+  downloadBrandFilmCsv,
+  filterBrandFilmEditionSpecs,
+  parseBrandFilmEditionParam,
+  type BrandFilmEditionId,
+} from "./brand-film-csv";
 import { BrandFilmStoryboard } from "./BrandFilmStoryboard";
 import { CreatorBrandFilm } from "./CreatorBrandFilm";
 import { CREATOR_FILM, HOME_COPY, creatorHomeLocale } from "./creator-home-content";
@@ -19,6 +40,7 @@ import {
   usePageSocialMeta,
 } from "@/shared/seo/use-document-title";
 import { normalizeLocaleCode, useI18n, useT } from "@/shared/lib/i18n";
+import { cn } from "@/shared/lib/utils";
 import { ServiceStoryJourney } from "@/shared/components/service-story-journey";
 
 import "./marketing-page.css";
@@ -105,12 +127,21 @@ const BRAND_FILM_POSTER = `${SITE_URL}/brand/toonstudio-film-poster.jpg`;
 export function BrandFilmPage() {
   const t = useT();
   const bi = useBilingualLocalizer("domains.marketing.BrandFilmPage");
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const editionFilter = parseBrandFilmEditionParam(searchParams.get("edition"));
+  const [copiedLink, setCopiedLink] = useState(false);
   const language = useI18n((state) => state.lang);
   const locale = creatorHomeLocale(language);
+  const isKo = locale === "ko";
   const documentLocale = normalizeLocaleCode(language) || "en";
   const copy = translateParallelBilingualCopy(t, "brandFilmPage", PAGE_COPY);
   const filmCopy = bi(HOME_COPY.ko, HOME_COPY.en);
   const filmController = useRef<CreatorBrandFilmController>(null);
+  const visibleSpecs = useMemo(
+    () => filterBrandFilmEditionSpecs(editionFilter),
+    [editionFilter],
+  );
 
   /** 히어로 버튼도 포스터와 같은 사용자 입력 경로로 바로 재생한다(재생 전에는 영상을 받지 않는다). */
   const playFilm = (event: MouseEvent<HTMLAnchorElement>) => {
@@ -120,6 +151,39 @@ export function BrandFilmPage() {
     document.getElementById("creator-film")?.scrollIntoView({ block: "start" });
     controller.playFrom(0);
   };
+
+  const editionOptions: readonly { id: BrandFilmEditionId; label: string }[] = [
+    { id: "all", label: bi("전체 비율", "All editions") },
+    { id: "landscape", label: "16:9" },
+    { id: "portrait", label: "9:16" },
+    { id: "square", label: "1:1" },
+  ];
+
+  function selectEdition(nextEdition: BrandFilmEditionId) {
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous);
+      if (nextEdition === "all") next.delete("edition");
+      else next.set("edition", nextEdition);
+      return next;
+    }, { replace: true });
+  }
+
+  async function handleCopyFilmLink() {
+    try {
+      await navigator.clipboard?.writeText(
+        `${window.location.origin}${location.pathname}${location.search}${location.hash}`,
+      );
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 1800);
+    } catch {
+      setCopiedLink(false);
+    }
+  }
+
+  function handleExportFilmSpecsCsv() {
+    const csv = buildBrandFilmSpecsCsv(visibleSpecs, CREATOR_FILM.duration, isKo);
+    downloadBrandFilmCsv("toonstudio-brand-film-specs.csv", csv);
+  }
 
   useDocumentTitle(copy.pageTitle);
   useMetaDescription(copy.metaDescription);
@@ -156,11 +220,11 @@ export function BrandFilmPage() {
         </div>
         <div className="brand-film-page__hero-side">
           <div className="mk-actions">
-            <a href="#creator-film" className="mk-button mk-button--primary" onClick={playFilm}>
+            <a href="#creator-film" className="mk-button mk-button--primary min-h-11" onClick={playFilm}>
               <MonitorPlay size={18} aria-hidden="true" />
               {copy.watch}
             </a>
-            <Link href="/product-tour" className="mk-button">
+            <Link href="/product-tour" className="mk-button min-h-11">
               {t(FULL_TOUR_KEY)}
               <ArrowRight size={17} aria-hidden="true" />
             </Link>
@@ -168,6 +232,55 @@ export function BrandFilmPage() {
           <ul className="mk-chip-list mk-chip-list--rail" aria-label={copy.factsLabel}>
             {copy.facts.map((fact) => <li key={fact} className="mk-chip">{fact}</li>)}
           </ul>
+          <div
+            data-testid="brand-film-edition-bar"
+            className="mt-3 flex flex-wrap items-center gap-2"
+          >
+            <div
+              role="group"
+              aria-label={bi("배포 비율 필터", "Delivery ratio filter")}
+              className="flex flex-wrap items-center gap-1.5"
+            >
+              {editionOptions.map((option) => {
+                const active = editionFilter === option.id;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    aria-pressed={active}
+                    data-testid={`brand-film-edition-${option.id}`}
+                    onClick={() => selectEdition(option.id)}
+                    className={cn(
+                      "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border px-3 text-xs font-semibold transition-colors",
+                      active
+                        ? "border-accent bg-accent text-on-accent"
+                        : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
+                    )}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
+            <button
+              type="button"
+              data-testid="brand-film-copy-link"
+              onClick={() => void handleCopyFilmLink()}
+              className="mk-button min-h-11"
+            >
+              {copiedLink ? <Check size={15} aria-hidden="true" /> : <Link2 size={15} aria-hidden="true" />}
+              {copiedLink ? bi("링크 복사됨", "Link copied") : bi("필름 주소 복사", "Copy film link")}
+            </button>
+            <button
+              type="button"
+              data-testid="brand-film-export-csv"
+              onClick={handleExportFilmSpecsCsv}
+              className="mk-button min-h-11"
+            >
+              <Download size={15} aria-hidden="true" />
+              {bi("제작 사양 CSV", "Export specs CSV")}
+            </button>
+          </div>
         </div>
       </header>
 
@@ -180,7 +293,7 @@ export function BrandFilmPage() {
       {/* 영상을 어떻게 만들었는지는 궁금한 사람만 펼쳐 본다. */}
       <div className="mk-shell brand-film-page__more">
         <details className="mk-fold brand-film-page__production">
-          <summary>
+          <summary className="min-h-11">
             <span className="mk-fold__text">
               <span className="mk-eyebrow">{copy.productionEyebrow}</span>
               <span id="brand-film-production-title" className="mk-fold__title">{copy.productionTitle}</span>
@@ -190,11 +303,11 @@ export function BrandFilmPage() {
           <p className="mk-body brand-film-page__production-body">{copy.productionBody}</p>
           <p className="mk-body brand-film-page__production-note">{copy.productionNote}</p>
           <div className="brand-film-page__production-links">
-            <Link href="/about/technology/videos" className="mk-link">
+            <Link href="/about/technology/videos" className="mk-link inline-flex min-h-11 items-center">
               {copy.productionLinkVideos}
               <ArrowUpRight size={14} aria-hidden="true" />
             </Link>
-            <Link href="/about/technology/atlas#remotion-composition-player" className="mk-link">
+            <Link href="/about/technology/atlas#remotion-composition-player" className="mk-link inline-flex min-h-11 items-center">
               {copy.productionLinkAtlas}
               <ArrowUpRight size={14} aria-hidden="true" />
             </Link>
@@ -237,31 +350,31 @@ export function BrandFilmPage() {
             </span>
           </div>
           <div className="mk-actions">
-            <Link href="/studio/new" className="mk-button mk-button--primary">
+            <Link href="/studio/new" className="mk-button mk-button--primary min-h-11">
               {copy.start}
               <ArrowRight size={17} aria-hidden="true" />
             </Link>
-            <Link href="/showcase/promo" className="mk-button">
+            <Link href="/showcase/promo" className="mk-button min-h-11">
               {copy.promo}
             </Link>
-            <Link href="/promo-library" className="mk-button">
+            <Link href="/promo-library" className="mk-button min-h-11">
               {bi("홍보 영상 자료실 204편", "Promo video library (204 clips)")}
             </Link>
-            <Link href="/community/promote" className="mk-button">
+            <Link href="/community/promote" className="mk-button min-h-11">
               {bi("신작·작가 홍보 게시판", "Creator promotion board")}
             </Link>
           </div>
         </section>
 
         <div className="brand-film-page__back">
-          <Link href="/about" className="mk-back">
+          <Link href="/about" className="mk-back inline-flex min-h-11 items-center">
             <ArrowLeft size={16} aria-hidden="true" />
             {copy.back}
           </Link>
         </div>
 
         <details className="mk-fold">
-          <summary>
+          <summary className="min-h-11">
             <span className="mk-fold__text"><span className="mk-fold__title">{bi("기술·발표 자료 이어 보기", "Continue with the engineering and presentation material")}</span></span>
             <ChevronDown size={18} aria-hidden="true" />
           </summary>
