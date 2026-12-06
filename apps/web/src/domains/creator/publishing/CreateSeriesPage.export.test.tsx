@@ -4,11 +4,11 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { CreateSeriesPage } from "./CreateSeriesPage";
+import { CreateSeriesPage } from "../CreateSeriesPage";
 import {
   buildSeriesEpisodesCsv,
   parseSeriesEpisodeSortOrder,
-} from "./publishing/series-episodes-csv";
+} from "./series-episodes-csv";
 
 import type { SeriesDetail, WorkSummary } from "@/platform/creator-client";
 
