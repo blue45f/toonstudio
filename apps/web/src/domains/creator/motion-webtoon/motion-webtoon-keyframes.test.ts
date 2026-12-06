@@ -131,11 +131,34 @@ describe("buildCameraKeyframes — 카메라 무브 프리셋 트랙", () => {
   });
 });
 
-describe("cameraTransformCss", () => {
+describe("cameraTransformCss & focusStart/focusEnd 궤적 보간", () => {
   it("translate %·scale·rotate 문자열을 만든다", () => {
     expect(cameraTransformCss({ x: 4, y: -2, scale: 1.15, rotationDeg: 0, opacity: 1 })).toBe(
       "translate(4%, -2%) scale(1.15) rotate(0deg)",
     );
     expect(cameraTransformCss(IDENTITY_TRANSFORM)).toBe("translate(0%, 0%) scale(1) rotate(0deg)");
+  });
+
+  it("focusStart·focusEnd 지정 시 static·zoom-in 모두 시작 포커스 A에서 종료 포커스 B로 오버스캔 팬/줌한다", () => {
+    const dir: CutDirection = {
+      cameraMove: "static",
+      durationSeconds: 4,
+      intensity: 0.5,
+      easing: "linear",
+      focusStart: { x: 0.25, y: 0.3 },
+      focusEnd: { x: 0.75, y: 0.7 },
+    };
+    const atStart = sampleCameraTransform(dir, 0);
+    const atMid = sampleCameraTransform(dir, 2);
+    const atEnd = sampleCameraTransform(dir, 4);
+
+    expect(atStart.x).toBeGreaterThan(0);
+    expect(atStart.y).toBeGreaterThan(0);
+    expect(atEnd.x).toBeLessThan(0);
+    expect(atEnd.y).toBeLessThan(0);
+    expect(atMid.x).toBeCloseTo(0, 3);
+    expect(atMid.y).toBeCloseTo(0, 3);
+    expect(atStart.scale).toBeGreaterThan(1.2);
+    expect(atEnd.scale).toBeGreaterThan(1.2);
   });
 });

@@ -5,12 +5,15 @@
  * 순수 계산 모듈. 채널은 분석(EffectCraft 대조)에서 확정한 5종 —
  * X/Y 이동(%), 스케일, 회전(deg), 불투명도 — 이다.
  *
- * 카메라 무브(줌·팬·흔들림)는 이 코어 위의 프리셋 트랙으로 표현한다.
- * 진폭 매핑은 기존 CSS 재생(@keyframes mw-*)과 강도 기본값 0.5에서 정확히
- * 일치하도록 잡았다 — 줌 1→1.18, 팬 scale 1.15·이동 ±4%, 흔들림 오프셋 그대로.
- * 그래서 키프레임 샘플링으로 바꿔도 기본 연출의 겉모습은 변하지 않는다.
+ * 컷에 사용자 지정 `focusStart`·`focusEnd`가 있으면 해당 포커스 궤적과
+ * 무여백 오버스캔 배율을 합성해 라이브 CSS와 오프스크린 내보내기가 일치하게 한다.
  */
 
+import {
+  applyFocusPointToTransform,
+  hasCustomCameraFocus,
+  resolveCutFocusEndpoints,
+} from "./motion-webtoon-camera-focus";
 import {
   applyMotionEasing,
   DEFAULT_MOTION_EASING_PRESET_ID,
@@ -100,18 +103,12 @@ export function sampleMotionKeyframes(
 
 // ── 카메라 무브 → 키프레임 트랙 ───────────────────────────────────────
 
-/**
- * 컷 연출에 실제로 적용할 이징.
- * 흔들림은 기존 CSS가 linear 고정이었고 구간마다 방향이 바뀌는 지터라,
- * 이징을 따로 지정하지 않았으면 linear를 유지한다. 그 외 무브는 기본 ease-in-out.
- */
 export function resolveCutEasing(direction: CutDirection): MotionEasing {
   if (direction.easing) return resolveMotionEasing(direction.easing);
   if (direction.cameraMove === "shake") return LINEAR_EASING;
   return resolveMotionEasing(undefined);
 }
 
-/** 에디터 표시용 — 컷에 실제로 적용 중인 이징 프리셋 ID(미지정 시 무브별 기본값). */
 export function resolveCutEasingPresetId(direction: CutDirection): MotionEasingPresetId {
   if (direction.easing) return direction.easing;
   return direction.cameraMove === "shake" ? "linear" : DEFAULT_MOTION_EASING_PRESET_ID;
@@ -125,16 +122,12 @@ function keyframe(
   return { atSeconds, easing, values: { ...IDENTITY_TRANSFORM, ...values } };
 }
 
-/**
- * 카메라 무브 + 강도 → 컷 길이 전체를 덮는 키프레임 트랙.
- * 강도 0.5에서 기존 CSS @keyframes mw-*와 수치가 일치한다.
- */
-export function buildCameraKeyframes(direction: CutDirection): MotionKeyframe[] {
-  const duration = clampCutDuration(direction.durationSeconds);
+function buildBaseCameraKeyframes(
+  direction: CutDirection,
+  duration: number,
+  easing: MotionEasing,
+): MotionKeyframe[] {
   const intensity = clampIntensity(direction.intensity);
-  const easing = resolveCutEasing(direction);
-
-  // CSS 실측: zoom scale 1↔1.18 (Δ0.18 @ 강도 0.5), pan scale 1.15·이동 ±4%.
   const zoomScale = 1 + 0.36 * intensity;
   const panScale = 1 + 0.3 * intensity;
   const panOffset = 8 * intensity;
@@ -168,7 +161,6 @@ export function buildCameraKeyframes(direction: CutDirection): MotionKeyframe[] 
         keyframe(duration, easing, { scale: panScale, y: panOffset }),
       ];
     case "shake": {
-      // CSS mw-shake 오프셋(%) — 0/20/40/60/80/100% 지점. 구간 이징은 linear 고정.
       const offsets: readonly (readonly [number, number, number])[] = [
         [0, 0, 0],
         [0.2, -1.2, 0.8],
@@ -182,6 +174,43 @@ export function buildCameraKeyframes(direction: CutDirection): MotionKeyframe[] 
       );
     }
   }
+}
+
+/**
+ * 카메라 무브 + 강도 + 선택적 포커스(A→B) → 컷 길이 전체를 덮는 키프레임 트랙.
+ */
+export function buildCameraKeyframes(direction: CutDirection): MotionKeyframe[] {
+  const duration = clampCutDuration(direction.durationSeconds);
+  const easing = resolveCutEasing(direction);
+  const baseFrames = buildBaseCameraKeyframes(direction, duration, easing);
+
+  if (!hasCustomCameraFocus(direction)) {
+    return baseFrames;
+  }
+
+  const { start, end } = resolveCutFocusEndpoints(direction);
+  const expanded =
+    baseFrames.length === 1
+      ? [baseFrames[0]!, { ...baseFrames[0]!, atSeconds: duration }]
+      : baseFrames;
+
+  return expanded.map((frame) => {
+    const progress = duration > 0 ? Math.min(1, Math.max(0, frame.atSeconds / duration)) : 0;
+    const focusAtTime = {
+      x: lerp(start.x, end.x, progress),
+      y: lerp(start.y, end.y, progress),
+    };
+    const adjusted = applyFocusPointToTransform(frame.values, focusAtTime);
+    return {
+      ...frame,
+      values: {
+        ...frame.values,
+        x: adjusted.x,
+        y: adjusted.y,
+        scale: adjusted.scale,
+      },
+    };
+  });
 }
 
 /** 컷 안 시각(초)에서 카메라 변환을 샘플링한다 — 내보내기 렌더러·미리보기 공용. */
