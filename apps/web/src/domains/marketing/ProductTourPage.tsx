@@ -1,13 +1,27 @@
 import { getActiveI18nLocale, useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import { SITE_URL } from "@toonstudio/core/business";
-import { ArrowRight, ArrowUpRight, ChevronDown, CirclePlay, Download, FileText, Film, ImageIcon, Layers, Users } from "lucide-react";
-import { useRef, type MouseEvent } from "react";
-import { useSearchParams } from "react-router-dom";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  ChevronDown,
+  CirclePlay,
+  Download,
+  FileText,
+  Film,
+  ImageIcon,
+  Layers,
+  Link2,
+  Users,
+} from "lucide-react";
+import { useMemo, useRef, useState, type MouseEvent } from "react";
+import { useLocation, useSearchParams } from "react-router-dom";
 
 import Link from "@/shared/navigation/router-link";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { useDocumentTitle, useJsonLd, useMetaDescription, usePageSocialMeta } from "@/shared/seo/use-document-title";
 import { useI18n } from "@/shared/lib/i18n";
+import { cn } from "@/shared/lib/utils";
 import { ServiceStoryJourney } from "@/shared/components/service-story-journey";
 
 import { creatorHomeLocale } from "./creator-home-content";
@@ -29,6 +43,13 @@ import {
   productTourChapterHref,
   productTourIsoDuration,
 } from "./product-tour-content";
+import {
+  buildProductTourChaptersCsv,
+  downloadProductTourCsv,
+  filterProductTourChapters,
+  parseProductTourVisualParam,
+  type ProductTourVisualFilter,
+} from "./product-tour-csv";
 
 import "./marketing-page.css";
 import "./product-tour-page.css";
@@ -40,13 +61,21 @@ type TourMoreTab = "chapters" | "roles" | "new";
 
 export function ProductTourPage() {
   const bi = useBilingualLocalizer("domains.marketing.ProductTourPage");
+  const location = useLocation();
   const language = useI18n((state) => state.lang);
   const locale = creatorHomeLocale(language);
+  const isKo = locale === "ko";
   const copy = bi(PRODUCT_TOUR_COPY.ko, PRODUCT_TOUR_COPY.en);
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const visualFilter = parseProductTourVisualParam(searchParams.get("visual"));
+  const [copiedLink, setCopiedLink] = useState(false);
   const tourStartParam = searchParams.get("t") ?? "0";
   const heroStart = parseProductTourLocation(`?${searchParams.toString()}`).seconds;
   const playerController = useRef<ProductTourPlaybackController>(null);
+  const visibleChapters = useMemo(
+    () => filterProductTourChapters(PRODUCT_TOUR.chapters, visualFilter),
+    [visualFilter],
+  );
 
   useDocumentTitle(copy.pageTitle);
   useMetaDescription(copy.metaDescription);
@@ -95,6 +124,38 @@ export function ProductTourPage() {
     { id: "new", label: bi("새로 더해진 기능", "New since the tour"), icon: Layers },
   ];
 
+  const visualOptions: readonly { id: ProductTourVisualFilter; label: string }[] = [
+    { id: "all", label: bi("전체 챕터", "All chapters") },
+    { id: "capture", label: bi("제품 화면 캡처", "Product captures") },
+    { id: "concept", label: bi("개념 도해", "Concept illustrations") },
+  ];
+
+  function handleSelectVisual(nextVisual: ProductTourVisualFilter) {
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous);
+      if (nextVisual === "all") next.delete("visual");
+      else next.set("visual", nextVisual);
+      return next;
+    }, { replace: true });
+  }
+
+  async function handleCopyTourLink() {
+    try {
+      await navigator.clipboard?.writeText(
+        `${window.location.origin}${location.pathname}${location.search}${location.hash}`,
+      );
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 1800);
+    } catch {
+      setCopiedLink(false);
+    }
+  }
+
+  function handleExportChaptersCsv() {
+    const csv = buildProductTourChaptersCsv(visibleChapters, isKo);
+    downloadProductTourCsv("toonstudio-product-tour-chapters.csv", csv);
+  }
+
   return (
     <div className="mk-page product-tour" lang={locale}>
       <div className="mk-shell pt-4">
@@ -105,8 +166,26 @@ export function ProductTourPage() {
           <h1 className="mk-title">{copy.title[0]} <em>{copy.title[1]}</em></h1>
           <p className="mk-lead">{copy.intro}</p>
           <div className="mk-actions">
-            <a className="mk-button mk-button--primary" href="#product-tour-video" onClick={watchScene(heroStart)}><CirclePlay size={18} aria-hidden="true" />{copy.watch}</a>
-            <Link className="mk-button" href="/studio/new">{copy.start}<ArrowRight size={17} aria-hidden="true" /></Link>
+            <a className="mk-button mk-button--primary min-h-11" href="#product-tour-video" onClick={watchScene(heroStart)}><CirclePlay size={18} aria-hidden="true" />{copy.watch}</a>
+            <Link className="mk-button min-h-11" href="/studio/new">{copy.start}<ArrowRight size={17} aria-hidden="true" /></Link>
+            <button
+              type="button"
+              data-testid="product-tour-copy-link"
+              onClick={() => void handleCopyTourLink()}
+              className="mk-button min-h-11"
+            >
+              {copiedLink ? <Check size={16} aria-hidden="true" /> : <Link2 size={16} aria-hidden="true" />}
+              {copiedLink ? bi("링크 복사됨", "Link copied") : bi("투어 주소 복사", "Copy tour link")}
+            </button>
+            <button
+              type="button"
+              data-testid="product-tour-export-csv"
+              onClick={handleExportChaptersCsv}
+              className="mk-button min-h-11"
+            >
+              <Download size={16} aria-hidden="true" />
+              {bi("챕터 목록 CSV", "Export chapters CSV")}
+            </button>
           </div>
           <p className="mk-body product-tour__facts" aria-label={copy.factsLabel}>{copy.facts.join(" · ")}</p>
         </div>
@@ -132,9 +211,38 @@ export function ProductTourPage() {
         >
           {(id) => id === "chapters" ? (
             <>
-              <p className="mk-body product-tour__note">{copy.featuresBody}</p>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <p className="mk-body product-tour__note">{copy.featuresBody}</p>
+                <div
+                  role="group"
+                  aria-label={bi("챕터 화면 구분 필터", "Chapter visual filter")}
+                  data-testid="product-tour-visual-filter-bar"
+                  className="flex flex-wrap items-center gap-1.5"
+                >
+                  {visualOptions.map((option) => {
+                    const active = visualFilter === option.id;
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        aria-pressed={active}
+                        data-testid={`product-tour-visual-${option.id}`}
+                        onClick={() => handleSelectVisual(option.id)}
+                        className={cn(
+                          "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border px-3 text-xs font-semibold transition-colors",
+                          active
+                            ? "border-accent bg-accent text-on-accent"
+                            : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
+                        )}
+                      >
+                        {option.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
               <ol className="product-tour-page__journey-grid mk-rail">
-                {PRODUCT_TOUR.chapters.map((chapter) => {
+                {visibleChapters.map((chapter) => {
                   const title = bi(chapter.ko, chapter.en);
                   return (
                     <li key={chapter.id} className="product-tour__feature mk-card">
@@ -158,12 +266,12 @@ export function ProductTourPage() {
                         <p>{bi(chapter.summary.ko, chapter.summary.en)}</p>
                         <div className="product-tour__feature-actions">
                           <span className="product-tour__feature-open">
-                            <Link className="mk-link" href={chapter.feature.href}>
+                            <Link className="mk-link inline-flex min-h-11 items-center" href={chapter.feature.href}>
                               {copy.visualOpen}<span className="product-tour__feature-name">· {bi(chapter.feature.ko, chapter.feature.en)}</span><ArrowUpRight size={15} aria-hidden="true" />
                             </Link>
                             <RouteConditionBadges href={chapter.feature.href} />
                           </span>
-                          <a className="product-tour__scene-link" href={productTourChapterHref(chapter.start)} onClick={watchScene(chapter.start)}>
+                          <a className="product-tour__scene-link inline-flex min-h-11 items-center" href={productTourChapterHref(chapter.start)} onClick={watchScene(chapter.start)}>
                             <CirclePlay size={15} aria-hidden="true" />{copy.watchScene}
                           </a>
                         </div>
@@ -204,7 +312,7 @@ export function ProductTourPage() {
         <p className="mk-body product-tour__note">{bi("제품 소개서와 IR 검토본을 파일로 읽어 보세요.", "Read the product brief and the IR review deck as files.")}</p>
         <p className="mk-body product-tour__note" data-ir-deck-status={IR_DECK_STATUS}>
           {bi(`IR 파일은 ${IR_DECK_UPDATED_AT} 기준 검토본입니다. 웹 발표의 ${IR_DECK_SLIDE_COUNT}개 주제와 확인 근거를 반영했습니다.`, `The IR files are review copies dated ${IR_DECK_UPDATED_AT}, covering the web presentation’s ${IR_DECK_SLIDE_COUNT} topics and supporting evidence.`)}{" "}
-          <Link className="mk-link" href="/ir/present">{bi("최신 웹 발표 보기", "View the current web presentation")}<ArrowRight size={14} aria-hidden="true" /></Link>
+          <Link className="mk-link inline-flex min-h-11 items-center" href="/ir/present">{bi("최신 웹 발표 보기", "View the current web presentation")}<ArrowRight size={14} aria-hidden="true" /></Link>
         </p>
         <div className="product-tour__downloads-grid mk-rail">
           <a className="product-tour__download-card mk-card" href="/brand/toonstudio-intro.pdf" download>
@@ -231,17 +339,17 @@ export function ProductTourPage() {
       <section className="mk-shell product-tour__next" aria-label={bi("이어서 보기", "Keep exploring")}>
         <ServiceFlowNext current="tour" />
         <div className="product-tour__next-links">
-          <Link className="mk-link" href="/ir">{copy.irDeck}<ArrowRight size={14} aria-hidden="true" /></Link>
-          <Link className="mk-link" href="/brand-film">{copy.brandFilm}<ArrowRight size={14} aria-hidden="true" /></Link>
-          <Link className="mk-link" href="/promo-library">{bi("홍보 영상 자료실 204편", "Promo video library (204 clips)")}<ArrowRight size={14} aria-hidden="true" /></Link>
-          <Link className="mk-link" href="/showcase/promo">{bi("작품 홍보 영상 스튜디오", "Promo video studio")}<ArrowRight size={14} aria-hidden="true" /></Link>
-          <Link className="mk-link" href="/features">{copy.nextFeatures}<ArrowRight size={14} aria-hidden="true" /></Link>
-          <Link className="mk-link" href="/about/workflow">{copy.nextWorkflow}<ArrowRight size={14} aria-hidden="true" /></Link>
-          <Link className="mk-link" href="/about/technology">{copy.nextTechnology}<ArrowRight size={14} aria-hidden="true" /></Link>
+          <Link className="mk-link inline-flex min-h-11 items-center" href="/ir">{copy.irDeck}<ArrowRight size={14} aria-hidden="true" /></Link>
+          <Link className="mk-link inline-flex min-h-11 items-center" href="/brand-film">{copy.brandFilm}<ArrowRight size={14} aria-hidden="true" /></Link>
+          <Link className="mk-link inline-flex min-h-11 items-center" href="/promo-library">{bi("홍보 영상 자료실 204편", "Promo video library (204 clips)")}<ArrowRight size={14} aria-hidden="true" /></Link>
+          <Link className="mk-link inline-flex min-h-11 items-center" href="/showcase/promo">{bi("작품 홍보 영상 스튜디오", "Promo video studio")}<ArrowRight size={14} aria-hidden="true" /></Link>
+          <Link className="mk-link inline-flex min-h-11 items-center" href="/features">{copy.nextFeatures}<ArrowRight size={14} aria-hidden="true" /></Link>
+          <Link className="mk-link inline-flex min-h-11 items-center" href="/about/workflow">{copy.nextWorkflow}<ArrowRight size={14} aria-hidden="true" /></Link>
+          <Link className="mk-link inline-flex min-h-11 items-center" href="/about/technology">{copy.nextTechnology}<ArrowRight size={14} aria-hidden="true" /></Link>
         </div>
         <ProductTourMadeNote />
         <details className="mk-fold">
-          <summary>
+          <summary className="min-h-11">
             <span className="mk-fold__text"><span className="mk-fold__title">{bi("기술·발표 자료 이어 보기", "Continue with the engineering and presentation material")}</span></span>
             <ChevronDown size={18} aria-hidden="true" />
           </summary>

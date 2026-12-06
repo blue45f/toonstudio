@@ -1,5 +1,7 @@
 import { translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
-import { ArrowRight, LayoutGrid, Map as MapIcon } from "lucide-react";
+import { ArrowRight, Check, Download, LayoutGrid, Link2, Map as MapIcon } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useLocation, useSearchParams } from "react-router-dom";
 
 import { SitePageHeader } from "@/domains/legal/public/site-page-header";
 import { sitePageHeaderArtFor } from "@/domains/legal/public/site-page-header-art";
@@ -8,10 +10,18 @@ import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useI18n } from "@/shared/lib/i18n";
 import { resolveSiteRouteMetadata } from "@/shared/lib/site-route-metadata";
+import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle, useMetaDescription } from "@/shared/seo/use-document-title";
 
 import { DocumentDownloadSection } from "./DocumentDownloadSection";
+import {
+  buildFeaturesOverviewCsv,
+  downloadFeaturesOverviewCsv,
+  filterFeatureCategories,
+  parseFeaturesAreaParam,
+  parseFeaturesQueryParam,
+} from "./features-overview-csv";
 import { StudioFeatureAtlasMenu } from "./flagship-showcase/StudioFeatureAtlasMenu";
 import { buildFeaturesOverviewDocument } from "./technical-document-downloads";
 import {
@@ -109,10 +119,6 @@ interface ConditionBadge {
   readonly tone: "accent" | "warning" | "neutral";
 }
 
-/**
- * 항목의 사용 조건. 문구를 따로 적지 않고 사이트 라우트 메타데이터(성숙도·접근·기기)를 그대로 읽는다.
- * 같은 기준을 /sitemap의 조건 배지도 쓰므로 두 화면이 어긋나지 않는다.
- */
 function conditionBadgesFor(href: string): readonly ConditionBadge[] {
   const metadata = resolveSiteRouteMetadata(href);
   const badges: ConditionBadge[] = [];
@@ -152,25 +158,65 @@ function ConditionBadges({
   );
 }
 
-/**
- * `/features` — 전체 기능·콘텐츠 요약 페이지.
- *
- * 역할 구분: 이 페이지는 "무엇을 할 수 있는 곳인지"를 영역별 요약으로 읽는
- * 지도이고, `/sitemap`은 "원하는 페이지를 찾는" 검색형 디렉터리다. 그래서
- * 여기서는 대표 기능만 추리고, 전수 목록은 사이트맵으로 위임한다.
- * 데이터는 features-overview-data.ts가 소유하고 링크 무결성은 그 테스트가 고정한다.
- */
+const VALID_CATEGORY_IDS = FEATURE_OVERVIEW_CATEGORIES.map((c) => c.id);
+
 export function FeaturesOverviewPage() {
   useBilingualI18nRevision();
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const areaFilter = parseFeaturesAreaParam(searchParams.get("area"), VALID_CATEGORY_IDS);
+  const queryFilter = parseFeaturesQueryParam(searchParams.get("q"));
+  const [copiedLink, setCopiedLink] = useState(false);
   const language = useI18n((state) => state.lang);
   const copy = bi((PAGE_COPY).ko, (PAGE_COPY).en);
-  const locale = language.toLowerCase().startsWith("ko") ? "ko-KR" : "en-US";
-  const docLocale: "ko" | "en" = language.toLowerCase().startsWith("ko") ? "ko" : "en";
+  const isKo = language.toLowerCase().startsWith("ko");
+  const locale = isKo ? "ko-KR" : "en-US";
+  const docLocale: "ko" | "en" = isKo ? "ko" : "en";
 
   useDocumentTitle(copy.pageTitle);
   useMetaDescription(copy.metaDescription);
 
-  // 규모 수치의 정확한 범위: 건수는 수집 스냅샷이고 웹소설이 대부분이며, 정의된 플랫폼 수와 카탈로그에 실제로 담긴 수가 다르다.
+  const visibleCategories = useMemo(
+    () => filterFeatureCategories(FEATURE_OVERVIEW_CATEGORIES, areaFilter, queryFilter, isKo),
+    [areaFilter, isKo, queryFilter],
+  );
+
+  function updateAreaFilter(nextArea: string) {
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous);
+      if (nextArea === "all") next.delete("area");
+      else next.set("area", nextArea);
+      return next;
+    }, { replace: true });
+  }
+
+  function updateQueryFilter(value: string) {
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous);
+      const trimmed = value.trim();
+      if (trimmed) next.set("q", trimmed);
+      else next.delete("q");
+      return next;
+    }, { replace: true });
+  }
+
+  async function handleCopyFeaturesLink() {
+    try {
+      await navigator.clipboard?.writeText(
+        `${window.location.origin}${location.pathname}${location.search}${location.hash}`,
+      );
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 1800);
+    } catch {
+      setCopiedLink(false);
+    }
+  }
+
+  function handleExportFeaturesCsv() {
+    const csv = buildFeaturesOverviewCsv(visibleCategories, isKo);
+    downloadFeaturesOverviewCsv("toonstudio-features-map.csv", csv);
+  }
+
   const titles = FEATURE_OVERVIEW_CATALOG_TITLES.toLocaleString(locale);
   const webtoons = FEATURE_OVERVIEW_CATALOG_WEBTOON_TITLES.toLocaleString(locale);
   const webnovels = FEATURE_OVERVIEW_CATALOG_WEBNOVEL_TITLES.toLocaleString(locale);
@@ -211,6 +257,25 @@ export function FeaturesOverviewPage() {
               <MapIcon size={16} aria-hidden="true" />
               {copy.sitemap}
             </Link>
+            <button
+              type="button"
+              data-testid="features-overview-copy-link"
+              onClick={() => void handleCopyFeaturesLink()}
+              className={buttonClass({ variant: "outline", size: "md", className: "min-h-11 gap-1.5" })}
+            >
+              {copiedLink ? <Check size={15} className="text-good" aria-hidden="true" /> : <Link2 size={15} aria-hidden="true" />}
+              {copiedLink ? bi("링크 복사됨", "Link copied") : bi("기능 지도 주소 복사", "Copy map link")}
+            </button>
+            <button
+              type="button"
+              data-testid="features-overview-export-csv"
+              disabled={visibleCategories.length === 0}
+              onClick={handleExportFeaturesCsv}
+              className={buttonClass({ variant: "outline", size: "md", className: "min-h-11 gap-1.5" })}
+            >
+              <Download size={15} aria-hidden="true" />
+              {bi("기능 목록 CSV", "Export features CSV")}
+            </button>
           </>
         }
       />
@@ -232,8 +297,6 @@ export function FeaturesOverviewPage() {
         </div>
       </section>
 
-      {/* 제작 7단계: 영역별 기능 지도를 한 편의 제작 흐름으로 이어 읽는다.
-          단계·결과물·바로가기는 /about/workflow의 WORKFLOW_STAGES와 같은 원본이다. */}
       <section className="mt-12 sm:mt-16" aria-labelledby="features-workflow-title">
         <h2
           id="features-workflow-title"
@@ -300,7 +363,67 @@ export function FeaturesOverviewPage() {
         ))}
       </nav>
 
-      {FEATURE_OVERVIEW_CATEGORIES.map((category) => {
+      <div
+        data-testid="features-overview-filter-bar"
+        className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-card p-3"
+      >
+        <div
+          role="group"
+          aria-label={bi("기능 영역 필터", "Feature area filter")}
+          className="flex flex-wrap items-center gap-1.5"
+        >
+          <button
+            type="button"
+            aria-pressed={areaFilter === "all"}
+            data-testid="features-area-filter-all"
+            onClick={() => updateAreaFilter("all")}
+            className={cn(
+              "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border px-3 text-xs font-semibold transition-colors",
+              areaFilter === "all"
+                ? "border-accent bg-accent text-on-accent"
+                : "border-line bg-panel text-fg-2 hover:border-line-strong hover:text-fg",
+            )}
+          >
+            {bi("전체 영역", "All areas")}
+          </button>
+          {FEATURE_OVERVIEW_CATEGORIES.map((category) => {
+            const active = areaFilter === category.id;
+            return (
+              <button
+                key={category.id}
+                type="button"
+                aria-pressed={active}
+                data-testid={`features-area-filter-${category.id}`}
+                onClick={() => updateAreaFilter(category.id)}
+                className={cn(
+                  "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border px-3 text-xs font-semibold transition-colors",
+                  active
+                    ? "border-accent bg-accent text-on-accent"
+                    : "border-line bg-panel text-fg-2 hover:border-line-strong hover:text-fg",
+                )}
+              >
+                {text(category.title)}
+              </button>
+            );
+          })}
+        </div>
+        <div className="flex items-center gap-2">
+          <label className="sr-only" htmlFor="features-overview-search">
+            {bi("기능명·경로 검색", "Search features or routes")}
+          </label>
+          <input
+            id="features-overview-search"
+            type="search"
+            data-testid="features-overview-search-input"
+            value={queryFilter}
+            onChange={(event) => updateQueryFilter(event.target.value)}
+            placeholder={bi("기능명·경로 필터", "Filter features")}
+            className="min-h-11 rounded-lg border border-line bg-panel px-3 text-xs text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+          />
+        </div>
+      </div>
+
+      {visibleCategories.map((category) => {
         const Icon = category.icon;
         const titleId = `features-${category.id}-title`;
         return (

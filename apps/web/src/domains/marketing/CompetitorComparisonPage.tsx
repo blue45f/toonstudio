@@ -1,6 +1,25 @@
-import { ArrowRight, CheckCircle2, Compass, Layers, Scale, ShieldCheck, Target } from "lucide-react";
+import {
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  Compass,
+  Download,
+  Layers,
+  Link2,
+  Scale,
+  ShieldCheck,
+  Target,
+} from "lucide-react";
+import { useMemo, useState } from "react";
+import { useLocation, useSearchParams } from "react-router-dom";
 
 import { CompetitorComparisonMatrix } from "./CompetitorComparisonMatrix";
+import {
+  buildCompetitorComparisonCsv,
+  downloadCompetitorComparisonCsv,
+  filterDecisionScenarios,
+  parseCompetitorScenarioQueryParam,
+} from "./competitor-comparison-csv";
 import { CompetitorTrademarkDisclaimer } from "./components/CompetitorTrademarkDisclaimer";
 import { UiUxDesignComparisonSection } from "./components/UiUxDesignComparisonSection";
 import { DocumentDownloadSection } from "./DocumentDownloadSection";
@@ -132,14 +151,53 @@ const COPY = {
 } as const;
 
 export function CompetitorComparisonPage() {
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const scenarioQuery = parseCompetitorScenarioQueryParam(searchParams.get("scenario"));
+  const [copiedLink, setCopiedLink] = useState(false);
   const lang = useI18n((state) => state.lang);
   const locale: "ko" | "en" = lang === "en" ? "en" : "ko";
   const copy = COPY[locale];
   const totalCriteria = countComparisonCriteria();
   const evidencePaths = collectAllComparisonEvidencePaths();
+  const visibleScenarios = useMemo(
+    () => filterDecisionScenarios(DECISION_SCENARIOS, scenarioQuery, locale),
+    [locale, scenarioQuery],
+  );
 
   useDocumentTitle(copy.docTitle);
   useMetaDescription(copy.metaDescription);
+
+  function updateScenarioQuery(value: string) {
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous);
+      const trimmed = value.trim();
+      if (trimmed) next.set("scenario", trimmed);
+      else next.delete("scenario");
+      return next;
+    }, { replace: true });
+  }
+
+  async function handleCopyComparisonLink() {
+    try {
+      await navigator.clipboard?.writeText(
+        `${window.location.origin}${location.pathname}${location.search}${location.hash}`,
+      );
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 1800);
+    } catch {
+      setCopiedLink(false);
+    }
+  }
+
+  function handleExportComparisonCsv() {
+    const csv = buildCompetitorComparisonCsv(
+      COMPETITOR_PROFILES,
+      visibleScenarios,
+      locale,
+    );
+    downloadCompetitorComparisonCsv("toonstudio-competitor-comparison.csv", csv);
+  }
 
   const summaryFacts = [
     {
@@ -179,6 +237,26 @@ export function CompetitorComparisonPage() {
             <Link href="/pricing" className={buttonClass({ variant: "outline", size: "md", className: "min-h-11" })}>
               {copy.pricingCta}
             </Link>
+            <button
+              type="button"
+              data-testid="competitor-compare-copy-link"
+              onClick={() => void handleCopyComparisonLink()}
+              className={buttonClass({ variant: "outline", size: "md", className: "min-h-11 gap-1.5" })}
+            >
+              {copiedLink ? <Check size={15} className="text-good" aria-hidden="true" /> : <Link2 size={15} aria-hidden="true" />}
+              {copiedLink
+                ? (locale === "ko" ? "링크 복사됨" : "Link copied")
+                : (locale === "ko" ? "비교 주소 복사" : "Copy link")}
+            </button>
+            <button
+              type="button"
+              data-testid="competitor-compare-export-csv"
+              onClick={handleExportComparisonCsv}
+              className={buttonClass({ variant: "outline", size: "md", className: "min-h-11 gap-1.5" })}
+            >
+              <Download size={15} aria-hidden="true" />
+              {locale === "ko" ? "비교 프로필 CSV" : "Export CSV"}
+            </button>
           </>
         }
       />
@@ -274,24 +352,42 @@ export function CompetitorComparisonPage() {
 
       {/* 상황별 객관적 선택 가이드 */}
       <section className="mt-12 sm:mt-16" aria-labelledby="compare-decision-guide-heading">
-        <div className="flex items-center gap-2 text-accent">
-          <Compass size={16} aria-hidden="true" />
-          <p className="font-display text-xs font-bold tracking-[0.06em] uppercase">
-            {copy.guideEyebrow}
-          </p>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2 text-accent">
+              <Compass size={16} aria-hidden="true" />
+              <p className="font-display text-xs font-bold tracking-[0.06em] uppercase">
+                {copy.guideEyebrow}
+              </p>
+            </div>
+            <h2
+              id="compare-decision-guide-heading"
+              className="mt-1 break-keep text-xl font-bold tracking-[-0.02em] text-fg sm:text-2xl"
+            >
+              {copy.guideTitle}
+            </h2>
+            <p className="mt-2 max-w-3xl break-keep text-sm leading-6 text-fg-2">
+              {copy.guideSubtitle}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <label className="sr-only" htmlFor="compare-scenario-search">
+              {locale === "ko" ? "작업 상황·도구 검색" : "Filter decision scenarios"}
+            </label>
+            <input
+              id="compare-scenario-search"
+              type="search"
+              data-testid="competitor-scenario-search"
+              value={scenarioQuery}
+              onChange={(event) => updateScenarioQuery(event.target.value)}
+              placeholder={locale === "ko" ? "상황·도구 검색" : "Filter scenarios"}
+              className="min-h-11 rounded-xl border border-line bg-card px-3.5 text-xs text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+            />
+          </div>
         </div>
-        <h2
-          id="compare-decision-guide-heading"
-          className="mt-1 break-keep text-xl font-bold tracking-[-0.02em] text-fg sm:text-2xl"
-        >
-          {copy.guideTitle}
-        </h2>
-        <p className="mt-2 max-w-3xl break-keep text-sm leading-6 text-fg-2">
-          {copy.guideSubtitle}
-        </p>
 
         <div className="mt-5 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {DECISION_SCENARIOS.map((scenario) => (
+          {visibleScenarios.map((scenario) => (
             <article
               key={scenario.id}
               data-testid={`compare-scenario-${scenario.id}`}
