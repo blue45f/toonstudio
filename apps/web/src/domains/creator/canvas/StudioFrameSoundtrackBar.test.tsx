@@ -66,7 +66,11 @@ describe("StudioFrameSoundtrackBar", () => {
       sourceTitle: "셀 애니메이션 박자 테스트",
       cutCountOption: 3,
     });
-    stagePendingMotionTimelineSeed(packet);
+    stagePendingMotionTimelineSeed(packet, undefined, {
+      autoPanelSlantGutter: true,
+      autoGutterTransition: true,
+      gutterTransitionByCut: { 1: "flash-white", 3: "fade-black" },
+    });
 
     const onApplyFrameDurations = vi.fn();
     const onActiveFrameChange = vi.fn();
@@ -89,6 +93,9 @@ describe("StudioFrameSoundtrackBar", () => {
     const chip = screen.getByTestId("frame-soundtrack-5lens-beat-chip");
     expect(chip.textContent).toContain("5-Lens 오디오 박자 홀드");
     expect(chip.textContent).toContain("3컷 리듬");
+    expect(screen.getByTestId("frame-soundtrack-transition-cues").textContent).toContain(
+      "백색 플래시(-3dB·impact)",
+    );
 
     fireEvent.click(screen.getByTestId("frame-soundtrack-apply-beat-btn"));
     expect(onApplyFrameDurations).toHaveBeenCalledTimes(1);

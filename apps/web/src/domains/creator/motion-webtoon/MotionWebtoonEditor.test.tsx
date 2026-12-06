@@ -152,7 +152,11 @@ describe("MotionWebtoonEditor", () => {
       sourceTitle: "봉인된 옥상 1화",
       cutCountOption: 4,
     });
-    stagePendingMotionTimelineSeed(packet4);
+    stagePendingMotionTimelineSeed(packet4, undefined, {
+      autoPanelSlantGutter: true,
+      autoGutterTransition: true,
+      gutterTransitionByCut: { 1: "flash-white", 4: "fade-black" },
+    });
 
     const onChange = vi.fn();
     render(<MotionWebtoonEditor initialEpisode={makeEmptyEpisode()} onChange={onChange} />);
@@ -160,11 +164,16 @@ describe("MotionWebtoonEditor", () => {
     expect(screen.getByTestId("motion-webtoon-storyboard-seed-banner").textContent).toContain(
       "봉인된 옥상 1화",
     );
+    expect(screen.getByTestId("motion-webtoon-seed-bridge-meta").textContent).toContain(
+      "전환 브리지",
+    );
     fireEvent.click(screen.getByTestId("motion-webtoon-import-5lens-seed-btn"));
 
     expect(onChange).toHaveBeenCalledTimes(1);
     const imported = onChange.mock.calls[0]![0] as MotionEpisode;
     expect(imported.cuts).toHaveLength(4);
+    expect(imported.cuts[1]?.transitionIn).toBe("flash");
+    expect(imported.cuts[1]?.bgm.duckingDb).toBe(-3);
     expect(validateMotionEpisode(imported)).toEqual([]);
     expect(peekPendingMotionTimelineSeed()).toBeNull();
     expect(screen.queryByTestId("motion-webtoon-storyboard-seed-banner")).toBeNull();

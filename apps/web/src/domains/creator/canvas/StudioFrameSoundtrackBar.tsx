@@ -8,6 +8,7 @@ import {
   peekPendingMotionTimelineSeed,
   type PendingMotionTimelineSeedPayload,
 } from "../fresh-ideas/fresh-ideas-timeline-audio-bridge";
+import { playMotionSfxCues } from "../motion-webtoon/motion-webtoon-sfx-player";
 import {
   createFrameSoundtrack,
   frameIndexForSoundtrackTime,
@@ -176,6 +177,14 @@ export function StudioFrameSoundtrackBar({
             </span>
           </div>
           <p className="text-fg-2 tabular-nums">{fiveLensBeatPlan.summaryKo}</p>
+          {fiveLensBeatPlan.transitionCueSummaryKo ? (
+            <p
+              data-testid="frame-soundtrack-transition-cues"
+              className="font-mono text-xs tabular-nums text-accent"
+            >
+              {fiveLensBeatPlan.transitionCueSummaryKo}
+            </p>
+          ) : null}
           <p className="font-mono text-xs tabular-nums text-fg-3">
             {fiveLensBeatPlan.recommendedFrameDurationsMs
               .slice(0, 6)
@@ -191,6 +200,12 @@ export function StudioFrameSoundtrackBar({
               const firstMarker = fiveLensBeatPlan.beatMarkers[0];
               const targetFrame = firstMarker ? frames[firstMarker.frameIndex] : frames[0];
               if (targetFrame) onActiveFrameChange(targetFrame.id);
+              if (soundtrack && !soundtrack.muted) {
+                const sfxCues = fiveLensBeatPlan.beatMarkers
+                  .filter((m) => Boolean(m.sfxKind))
+                  .map((m) => ({ kind: m.sfxKind!, atSeconds: m.atMs / 1000 }));
+                if (sfxCues.length > 0) playMotionSfxCues(sfxCues, 0.35);
+              }
               setNotice(
                 `5-Lens 박자 홀드 제안(${fiveLensBeatPlan.recommendedFrameDurationsMs.map((ms) => `${ms}ms`).join(", ")})을 준비했어요.`,
               );

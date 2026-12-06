@@ -174,6 +174,8 @@ export {
   stagePendingMotionTimelineSeed,
   type CelFrameBeatMarker,
   type CelFrameSoundtrackBeatPlan,
+  type MotionSeedCutMeta,
+  type MotionTimelineVisualBridgeOptions,
   type PendingMotionTimelineSeedPayload,
 } from "../fresh-ideas/fresh-ideas-timeline-audio-bridge";
 export {

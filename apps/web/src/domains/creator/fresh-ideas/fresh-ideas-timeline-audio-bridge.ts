@@ -1,16 +1,19 @@
 /**
- * 5-Lens 콘티 패킷 -> 셀 애니메이션 사운드트랙 박자 플랜 & 모션 웹툰 타임라인 브리지.
- *
- * 순수 도메인 변환 + `sessionStorage` 메모리 폴백 핸드오프:
- * 1) `buildCelFrameSoundtrackBeatPlan`: 3/4컷 콘티 리듬과 체류 시간을 첨부 사운드트랙 길이(`ms`)에
- *    정렬해 셀 프레임별 권장 홀드 시간(`ms`)과 컷 전환 박자 마커를 산출한다.
- * 2) `buildMotionEpisodeFromStoryboardPacket`: 3/4컷 콘티 패킷을 바로 재생 가능한
- *    `MotionEpisode`(카메라 무브·BGM 무드·대사·체류 초·SRT 자막)로 변환한다.
- * 3) `stagePendingMotionTimelineSeed` / `peekPendingMotionTimelineSeed` /
- *    `consumePendingMotionTimelineSeed`: 콘티 작업대에서 모션 웹툰·셀 사운드트랙으로
- *    1클릭 전달하는 세션 브리지.
+ * 5-Lens 콘티 패킷 + 사선 폴리곤·여백 리듬·전환 브리지 ->
+ * 셀 애니메이션 사운드트랙 박자 플랜 & 모션 웹툰 타임라인(카메라·트랜지션·BGM 덕킹·SFX·SRT) 브리지.
  */
 
+import {
+  getGutterTransitionLabelKo,
+  isValidGutterTransitionPresetId,
+  recommendCutGutterTransition,
+  type CutGutterTransitionPresetId,
+} from "../lettering/studio-cut-gutter-transition-seed";
+import {
+  isValidSlantPresetId,
+  recommendCutPanelSlantAndGutter,
+  type CutPanelSlantPresetId,
+} from "../lettering/studio-cut-panel-slant-gutter-seed";
 import {
   analyzeDialogueEmotion,
   emotionToSceneMood,
@@ -25,8 +28,13 @@ import {
   type MotionCut,
   type MotionEpisode,
   type MotionSceneMood,
+  type MotionSfxCue,
 } from "../motion-webtoon/motion-webtoon-model";
 import { sampleCutImageUri } from "../motion-webtoon/motion-webtoon-sample-art";
+import {
+  buildCutSfxCues,
+  type StudioMotionSfxKind,
+} from "../motion-webtoon/motion-webtoon-sfx-auto";
 import type {
   FreshIdeasThreeCutStoryboardPacket,
   StoryboardCameraShotCode,
@@ -38,6 +46,13 @@ export const STUDIO_PENDING_MOTION_TIMELINE_SEED_KEY = "toonstudio:pending-motio
 export const STUDIO_PENDING_MOTION_TIMELINE_SEED_EVENT =
   "toonstudio:pending-motion-timeline-seed-updated";
 
+export interface MotionTimelineVisualBridgeOptions {
+  readonly slantPresetByCut?: Readonly<Record<number, CutPanelSlantPresetId>>;
+  readonly autoPanelSlantGutter?: boolean;
+  readonly gutterTransitionByCut?: Readonly<Record<number, CutGutterTransitionPresetId>>;
+  readonly autoGutterTransition?: boolean;
+}
+
 export interface CelFrameBeatMarker {
   readonly cutNumber: number;
   readonly beatRoleKo: string;
@@ -45,6 +60,10 @@ export interface CelFrameBeatMarker {
   readonly frameIndex: number;
   readonly atMs: number;
   readonly holdMs: number;
+  readonly gutterAfterPx?: number;
+  readonly gutterTransitionPresetId?: CutGutterTransitionPresetId;
+  readonly bgmDuckingDb?: number;
+  readonly sfxKind?: StudioMotionSfxKind;
 }
 
 export interface CelFrameSoundtrackBeatPlan {
@@ -57,6 +76,7 @@ export interface CelFrameSoundtrackBeatPlan {
   readonly recommendedFrameDurationsMs: readonly number[];
   readonly beatMarkers: readonly CelFrameBeatMarker[];
   readonly averageHoldMs: number;
+  readonly transitionCueSummaryKo?: string;
   readonly summaryKo: string;
 }
 
@@ -65,6 +85,11 @@ export interface MotionSeedCutMeta {
   readonly beatRoleKo: string;
   readonly cameraShotCode: StoryboardCameraShotCode;
   readonly dwellSeconds: number;
+  readonly slantPresetId?: CutPanelSlantPresetId;
+  readonly gutterAfterPx?: number;
+  readonly gutterTransitionPresetId?: CutGutterTransitionPresetId;
+  readonly bgmDuckingDb?: number;
+  readonly sfxKind?: StudioMotionSfxKind;
 }
 
 export interface PendingMotionTimelineSeedPayload {
@@ -77,6 +102,8 @@ export interface PendingMotionTimelineSeedPayload {
   readonly episode: MotionEpisode;
   readonly srtCaptionsKo: string;
   readonly totalDurationSeconds: number;
+  readonly transitionBridgeCount: number;
+  readonly sfxCueCount: number;
   readonly cutMetas: readonly MotionSeedCutMeta[];
   readonly stagedAtIso: string;
 }
@@ -109,6 +136,78 @@ function mapShotCodeToCameraMove(shotCode: StoryboardCameraShotCode): {
   }
 }
 
+function mapSlantOrShotToCameraMove(
+  slantPresetId: CutPanelSlantPresetId | undefined,
+  shotCode: StoryboardCameraShotCode,
+): { readonly move: CameraMove; readonly intensity: number } {
+  if (!slantPresetId || slantPresetId === "rect") {
+    return mapShotCodeToCameraMove(shotCode);
+  }
+  switch (slantPresetId) {
+    case "action-slash":
+      return { move: "shake", intensity: 0.78 };
+    case "dutch-right":
+      return { move: "pan-right", intensity: 0.66 };
+    case "dutch-left":
+      return { move: "pan-left", intensity: 0.66 };
+    case "taper-up":
+      return { move: "pan-up", intensity: 0.68 };
+    case "taper-down":
+      return { move: "pan-down", intensity: 0.58 };
+  }
+}
+
+interface TransitionAudioVisualSpec {
+  readonly transitionIn: CutTransition;
+  readonly crossfadeSeconds: number;
+  readonly bgmDuckingDb: number;
+  readonly sfxKind: StudioMotionSfxKind;
+}
+
+function mapGutterBridgeToAudioVisualSpec(
+  presetId: CutGutterTransitionPresetId,
+): TransitionAudioVisualSpec | null {
+  switch (presetId) {
+    case "none":
+      return null;
+    case "fade-black":
+      return {
+        transitionIn: "fade",
+        crossfadeSeconds: 2.8,
+        bgmDuckingDb: -9,
+        sfxKind: "dark",
+      };
+    case "flash-white":
+      return {
+        transitionIn: "flash",
+        crossfadeSeconds: 0.6,
+        bgmDuckingDb: -3,
+        sfxKind: "impact",
+      };
+    case "flashback-mist":
+      return {
+        transitionIn: "blur",
+        crossfadeSeconds: 2.4,
+        bgmDuckingDb: -6,
+        sfxKind: "soft",
+      };
+    case "time-dusk":
+      return {
+        transitionIn: "wipe-right",
+        crossfadeSeconds: 2.2,
+        bgmDuckingDb: -5,
+        sfxKind: "bright",
+      };
+    case "crimson-tension":
+      return {
+        transitionIn: "flash",
+        crossfadeSeconds: 1.0,
+        bgmDuckingDb: -4,
+        sfxKind: "heartbeat",
+      };
+  }
+}
+
 function mapShotCodeToTransition(
   shotCode: StoryboardCameraShotCode,
   cutIndex: number,
@@ -127,12 +226,118 @@ function fallbackMoodForLensId(lensId: string): MotionSceneMood {
   return "tension";
 }
 
-function shotRhythmWeight(shotCode: StoryboardCameraShotCode, isFinalCut: boolean): number {
-  let weight = 1;
+function gutterRhythmMultiplier(gutterAfterPx: number | undefined): number {
+  if (typeof gutterAfterPx !== "number" || !Number.isFinite(gutterAfterPx)) return 1;
+  if (gutterAfterPx <= 175) return 0.82;
+  if (gutterAfterPx >= 285) return 1.28;
+  return 1;
+}
+
+function shotRhythmWeight(
+  shotCode: StoryboardCameraShotCode,
+  isFinalCut: boolean,
+  gutterAfterPx?: number,
+): number {
+  let weight = gutterRhythmMultiplier(gutterAfterPx);
   if (shotCode === "ECU" || shotCode === "CU") weight *= 1.18;
   else if (shotCode === "WS" || shotCode === "EWS" || shotCode === "HIGH") weight *= 0.94;
   if (isFinalCut) weight *= 1.15;
   return weight;
+}
+
+function resolveCutBridgeMetaList(
+  packet: FreshIdeasThreeCutStoryboardPacket,
+  options: MotionTimelineVisualBridgeOptions = {},
+): MotionSeedCutMeta[] {
+  const preflight = evaluateStoryboardScrollPreflight(packet);
+  const hasSlantOpts =
+    options.autoPanelSlantGutter === true ||
+    Boolean(options.slantPresetByCut && Object.keys(options.slantPresetByCut).length > 0);
+  const hasTransitionOpts =
+    options.autoGutterTransition === true ||
+    Boolean(options.gutterTransitionByCut && Object.keys(options.gutterTransitionByCut).length > 0);
+
+  return packet.cuts.map((cut, idx) => {
+    const baseDwell = preflight.items[idx]?.dwellSeconds ?? 3.5;
+    const nextCut = packet.cuts[idx + 1];
+
+    let slantPresetId: CutPanelSlantPresetId | undefined;
+    let gutterAfterPx: number | undefined;
+    if (hasSlantOpts) {
+      const slantRec = recommendCutPanelSlantAndGutter({
+        cutNumber: cut.cutNumber,
+        totalCuts: packet.cuts.length,
+        cameraShotCode: cut.cameraShotCode,
+        compositionKo: cut.compositionKo,
+        beatRoleKo: cut.beatRoleKo,
+        dialogueText: cut.dialogueDraftKo,
+      });
+      const explicitSlant = options.slantPresetByCut?.[cut.cutNumber];
+      slantPresetId =
+        explicitSlant && isValidSlantPresetId(explicitSlant)
+          ? explicitSlant
+          : options.autoPanelSlantGutter
+            ? slantRec.presetId
+            : "rect";
+      gutterAfterPx = options.autoPanelSlantGutter ? slantRec.gutterAfterPx : 220;
+    }
+
+    let gutterTransitionPresetId: CutGutterTransitionPresetId | undefined;
+    let bgmDuckingDb: number | undefined;
+    let sfxKind: StudioMotionSfxKind | undefined;
+    if (hasTransitionOpts) {
+      const transRec = recommendCutGutterTransition({
+        cutNumber: cut.cutNumber,
+        totalCuts: packet.cuts.length,
+        beatRoleKo: cut.beatRoleKo,
+        lightingHintKo: cut.lightingHintKo,
+        directionNote: cut.compositionKo,
+        dialogueText: cut.dialogueDraftKo,
+        nextDirectionNote: nextCut?.compositionKo,
+      });
+      const explicitTrans = options.gutterTransitionByCut?.[cut.cutNumber];
+      gutterTransitionPresetId =
+        explicitTrans && isValidGutterTransitionPresetId(explicitTrans)
+          ? explicitTrans
+          : options.autoGutterTransition
+            ? transRec.presetId
+            : "none";
+      const spec = mapGutterBridgeToAudioVisualSpec(gutterTransitionPresetId);
+      if (spec) {
+        bgmDuckingDb = spec.bgmDuckingDb;
+        sfxKind = spec.sfxKind;
+      }
+    }
+
+    const calibratedDwell =
+      gutterAfterPx !== undefined
+        ? Math.max(2, Math.round(baseDwell * gutterRhythmMultiplier(gutterAfterPx) * 10) / 10)
+        : baseDwell;
+
+    return Object.freeze({
+      cutNumber: cut.cutNumber,
+      beatRoleKo: cut.beatRoleKo,
+      cameraShotCode: cut.cameraShotCode,
+      dwellSeconds: calibratedDwell,
+      ...(slantPresetId ? { slantPresetId } : {}),
+      ...(gutterAfterPx !== undefined ? { gutterAfterPx } : {}),
+      ...(gutterTransitionPresetId ? { gutterTransitionPresetId } : {}),
+      ...(bgmDuckingDb !== undefined ? { bgmDuckingDb } : {}),
+      ...(sfxKind ? { sfxKind } : {}),
+    });
+  });
+}
+
+function buildTransitionCueSummary(markers: readonly CelFrameBeatMarker[]): string | undefined {
+  const parts = markers
+    .filter((m) => m.gutterTransitionPresetId && m.gutterTransitionPresetId !== "none")
+    .map((m) => {
+      const label = getGutterTransitionLabelKo(m.gutterTransitionPresetId);
+      const duck = m.bgmDuckingDb !== undefined ? `${m.bgmDuckingDb}dB` : "";
+      const sfx = m.sfxKind ? `·${m.sfxKind}` : "";
+      return `컷${m.cutNumber} ${label}${duck ? `(${duck}${sfx})` : ""}`;
+    });
+  return parts.length > 0 ? parts.join(" · ") : undefined;
 }
 
 function distributeBeatPlanCore(params: {
@@ -144,10 +349,15 @@ function distributeBeatPlanCore(params: {
   readonly soundtrackDurationMs: number;
   readonly frameCount: number;
 }): CelFrameSoundtrackBeatPlan {
-  const safeFrameCount = Math.max(1, Math.floor(Number.isFinite(params.frameCount) ? params.frameCount : 1));
+  const safeFrameCount = Math.max(
+    1,
+    Math.floor(Number.isFinite(params.frameCount) ? params.frameCount : 1),
+  );
   const fallbackTotalMs = Math.max(
     400,
-    Math.round(params.cutMetas.reduce((sum, item) => sum + Math.max(1, item.dwellSeconds), 0) * 1000),
+    Math.round(
+      params.cutMetas.reduce((sum, item) => sum + Math.max(1, item.dwellSeconds), 0) * 1000,
+    ),
   );
   const safeDurationMs =
     Number.isFinite(params.soundtrackDurationMs) && params.soundtrackDurationMs >= 16
@@ -161,11 +371,13 @@ function distributeBeatPlanCore(params: {
 
   const cutWeights = safeCuts.map((cut, index) => {
     const baseDwell = Math.max(1, Number.isFinite(cut.dwellSeconds) ? cut.dwellSeconds : 3);
-    return baseDwell * shotRhythmWeight(cut.cameraShotCode, index === safeCuts.length - 1);
+    return (
+      baseDwell *
+      shotRhythmWeight(cut.cameraShotCode, index === safeCuts.length - 1, cut.gutterAfterPx)
+    );
   });
   const totalCutWeight = cutWeights.reduce((sum, w) => sum + w, 0) || 1;
 
-  // 각 셀 프레임을 대응 콘티 컷의 리듬 가중치로 배정해 총합이 정확히 safeDurationMs와 일치하도록 분배
   const frameWeights = Array.from({ length: safeFrameCount }, (_, frameIdx) => {
     const cutIdx = Math.min(
       safeCuts.length - 1,
@@ -174,7 +386,10 @@ function distributeBeatPlanCore(params: {
     return cutWeights[cutIdx] ?? 1;
   });
   const totalFrameWeight = frameWeights.reduce((sum, w) => sum + w, 0) || 1;
-  const minFloorMs = safeDurationMs >= safeFrameCount * 40 ? 40 : Math.max(16, Math.floor(safeDurationMs / safeFrameCount));
+  const minFloorMs =
+    safeDurationMs >= safeFrameCount * 40
+      ? 40
+      : Math.max(16, Math.floor(safeDurationMs / safeFrameCount));
 
   const durations = frameWeights.map((w) =>
     Math.max(minFloorMs, Math.round((safeDurationMs * w) / totalFrameWeight)),
@@ -205,6 +420,12 @@ function distributeBeatPlanCore(params: {
         frameIndex,
         atMs: Math.min(safeDurationMs, cursorMs),
         holdMs,
+        ...(cut.gutterAfterPx !== undefined ? { gutterAfterPx: cut.gutterAfterPx } : {}),
+        ...(cut.gutterTransitionPresetId
+          ? { gutterTransitionPresetId: cut.gutterTransitionPresetId }
+          : {}),
+        ...(cut.bgmDuckingDb !== undefined ? { bgmDuckingDb: cut.bgmDuckingDb } : {}),
+        ...(cut.sfxKind ? { sfxKind: cut.sfxKind } : {}),
       }),
     );
     cursorMs += holdMs;
@@ -213,6 +434,7 @@ function distributeBeatPlanCore(params: {
   const averageHoldMs = Math.round(
     durations.reduce((sum, ms) => sum + ms, 0) / Math.max(1, durations.length),
   );
+  const transitionCueSummaryKo = buildTransitionCueSummary(beatMarkers);
 
   return Object.freeze({
     packetId: params.packetId,
@@ -224,27 +446,22 @@ function distributeBeatPlanCore(params: {
     recommendedFrameDurationsMs: Object.freeze(durations),
     beatMarkers: Object.freeze(beatMarkers),
     averageHoldMs,
+    ...(transitionCueSummaryKo ? { transitionCueSummaryKo } : {}),
     summaryKo: `${params.lensIndexTag} ${safeCuts.length}컷 리듬 · ${safeFrameCount}셀 (평균 ${averageHoldMs}ms)`,
   });
 }
 
 /**
  * 3/4컷 콘티 패킷과 첨부 사운드트랙 길이(`ms`)를 기준으로 셀 애니메이션 프레임별 권장 홀드 시간(`ms`)과
- * 컷 전환 박자 마커를 계산한다.
+ * 전환 브리지·덕킹 박자 마커를 계산한다.
  */
 export function buildCelFrameSoundtrackBeatPlan(
   packet: FreshIdeasThreeCutStoryboardPacket,
   soundtrackDurationMs: number,
   frameCount: number,
+  options: MotionTimelineVisualBridgeOptions = {},
 ): CelFrameSoundtrackBeatPlan {
-  const preflight = evaluateStoryboardScrollPreflight(packet);
-  const cutMetas: MotionSeedCutMeta[] = packet.cuts.map((cut, idx) => ({
-    cutNumber: cut.cutNumber,
-    beatRoleKo: cut.beatRoleKo,
-    cameraShotCode: cut.cameraShotCode,
-    dwellSeconds: preflight.items[idx]?.dwellSeconds ?? 3,
-  }));
-
+  const cutMetas = resolveCutBridgeMetaList(packet, options);
   return distributeBeatPlanCore({
     packetId: packet.packetId,
     sourceTitleKo: packet.sourceTitleKo,
@@ -276,17 +493,21 @@ export function buildCelFrameBeatPlanFromMotionSeed(
 }
 
 /**
- * 3/4컷 콘티 패킷을 바로 재생·편집할 수 있는 `MotionEpisode`와 한국어 SRT 자막으로 변환한다.
+ * 3/4컷 콘티 패킷(+ 사선 프레임·여백 리듬·전환 브리지 설정)을 바로 재생·편집할 수 있는
+ * `MotionEpisode`와 동기화된 한국어 SRT 자막으로 변환한다.
  */
 export function buildMotionEpisodeFromStoryboardPacket(
   packet: FreshIdeasThreeCutStoryboardPacket,
+  options: MotionTimelineVisualBridgeOptions = {},
 ): {
   readonly episode: MotionEpisode;
   readonly srtCaptionsKo: string;
   readonly totalDurationSeconds: number;
+  readonly transitionBridgeCount: number;
+  readonly sfxCueCount: number;
   readonly cutMetas: readonly MotionSeedCutMeta[];
 } {
-  const preflight = evaluateStoryboardScrollPreflight(packet);
+  const cutMetas = resolveCutBridgeMetaList(packet, options);
   const characterByName = new Map<string, MotionCharacter>();
 
   const ensureCharacter = (speakerKo: string | null, dialogueText: string): MotionCharacter => {
@@ -304,12 +525,25 @@ export function buildMotionEpisodeFromStoryboardPacket(
     return created;
   };
 
-  const cutMetas: MotionSeedCutMeta[] = [];
+  let transitionBridgeCount = 0;
+  let sfxCueCount = 0;
+
   const cuts: MotionCut[] = packet.cuts.map((cut, index) => {
-    const preflightItem = preflight.items[index];
-    const dwellSeconds = preflightItem?.dwellSeconds ?? 3.5;
-    const durationSeconds = clampCutDuration(Math.round(dwellSeconds));
-    const camera = mapShotCodeToCameraMove(cut.cameraShotCode);
+    const meta = cutMetas[index]!;
+    const prevMeta = index > 0 ? cutMetas[index - 1] : undefined;
+    const incomingBridgeSpec = prevMeta?.gutterTransitionPresetId
+      ? mapGutterBridgeToAudioVisualSpec(prevMeta.gutterTransitionPresetId)
+      : null;
+    const ownBridgeSpec = meta.gutterTransitionPresetId
+      ? mapGutterBridgeToAudioVisualSpec(meta.gutterTransitionPresetId)
+      : null;
+
+    if (ownBridgeSpec) {
+      transitionBridgeCount += 1;
+    }
+
+    const durationSeconds = clampCutDuration(Math.round(meta.dwellSeconds));
+    const camera = mapSlantOrShotToCameraMove(meta.slantPresetId, cut.cameraShotCode);
     const detectedEmotion = analyzeDialogueEmotion(cut.dialogueDraftKo);
     const rawMood = emotionToSceneMood(detectedEmotion);
     const sceneMood: MotionSceneMood =
@@ -326,14 +560,29 @@ export function buildMotionEpisodeFromStoryboardPacket(
         ]
       : [];
 
-    cutMetas.push(
-      Object.freeze({
-        cutNumber: cut.cutNumber,
-        beatRoleKo: cut.beatRoleKo,
-        cameraShotCode: cut.cameraShotCode,
-        dwellSeconds,
-      }),
-    );
+    const transitionIn: CutTransition = incomingBridgeSpec
+      ? incomingBridgeSpec.transitionIn
+      : mapShotCodeToTransition(cut.cameraShotCode, index);
+
+    const crossfadeSeconds = incomingBridgeSpec ? incomingBridgeSpec.crossfadeSeconds : 2;
+    const duckingDb =
+      incomingBridgeSpec?.bgmDuckingDb ??
+      (index === packet.cuts.length - 1 ? ownBridgeSpec?.bgmDuckingDb : undefined) ??
+      (dialogues.length > 0 && meta.gutterAfterPx !== undefined ? -3 : undefined);
+
+    const autoDialogueCues = buildCutSfxCues({
+      dialogues: trimmedDialogue ? [trimmedDialogue] : [],
+      moodHint: `${cut.beatRoleKo} ${cut.lightingHintKo}`,
+    });
+    const combinedSfx: MotionSfxCue[] = [...autoDialogueCues];
+    if (incomingBridgeSpec && !combinedSfx.some((c) => c.kind === incomingBridgeSpec.sfxKind && c.atSeconds === 0)) {
+      combinedSfx.unshift({ kind: incomingBridgeSpec.sfxKind, atSeconds: 0 });
+    }
+    if (index === packet.cuts.length - 1 && ownBridgeSpec) {
+      const tailAt = Math.round(Math.max(0.4, durationSeconds - 0.8) * 10) / 10;
+      combinedSfx.push({ kind: ownBridgeSpec.sfxKind, atSeconds: tailAt });
+    }
+    sfxCueCount += combinedSfx.length;
 
     return Object.freeze({
       id: `cut-${packet.packetId}-${cut.cutNumber}`,
@@ -346,12 +595,14 @@ export function buildMotionEpisodeFromStoryboardPacket(
         intensity: camera.intensity,
         easing: "ease-in-out" as const,
       }),
-      transitionIn: mapShotCodeToTransition(cut.cameraShotCode, index),
+      transitionIn,
       bgm: Object.freeze({
         sceneMood,
-        crossfadeSeconds: 2,
+        crossfadeSeconds,
+        ...(duckingDb !== undefined ? { duckingDb } : {}),
       }),
       dialogues: Object.freeze(dialogues),
+      ...(combinedSfx.length > 0 ? { sfxCues: Object.freeze(combinedSfx) } : {}),
     });
   });
 
@@ -378,6 +629,8 @@ export function buildMotionEpisodeFromStoryboardPacket(
     episode,
     srtCaptionsKo,
     totalDurationSeconds,
+    transitionBridgeCount,
+    sfxCueCount,
     cutMetas: Object.freeze(cutMetas),
   });
 }
@@ -408,8 +661,9 @@ function isValidMotionTimelineSeed(value: unknown): value is PendingMotionTimeli
 export function stagePendingMotionTimelineSeed(
   packet: FreshIdeasThreeCutStoryboardPacket,
   stagedAtIso = new Date().toISOString(),
+  options: MotionTimelineVisualBridgeOptions = {},
 ): PendingMotionTimelineSeedPayload {
-  const built = buildMotionEpisodeFromStoryboardPacket(packet);
+  const built = buildMotionEpisodeFromStoryboardPacket(packet, options);
   const payload: PendingMotionTimelineSeedPayload = Object.freeze({
     seedId: `motion-seed-${packet.packetId}`,
     packetId: packet.packetId,
@@ -420,6 +674,8 @@ export function stagePendingMotionTimelineSeed(
     episode: built.episode,
     srtCaptionsKo: built.srtCaptionsKo,
     totalDurationSeconds: built.totalDurationSeconds,
+    transitionBridgeCount: built.transitionBridgeCount,
+    sfxCueCount: built.sfxCueCount,
     cutMetas: built.cutMetas,
     stagedAtIso,
   });
@@ -446,7 +702,13 @@ export function peekPendingMotionTimelineSeed(): PendingMotionTimelineSeedPayloa
     if (raw) {
       const parsed: unknown = JSON.parse(raw);
       if (isValidMotionTimelineSeed(parsed)) {
-        return parsed;
+        const rec = parsed as Partial<PendingMotionTimelineSeedPayload>;
+        return {
+          ...parsed,
+          transitionBridgeCount:
+            typeof rec.transitionBridgeCount === "number" ? rec.transitionBridgeCount : 0,
+          sfxCueCount: typeof rec.sfxCueCount === "number" ? rec.sfxCueCount : 0,
+        };
       }
     }
   } catch {

@@ -32,6 +32,7 @@ describe("TeamWorkspaceJoinPage export & readiness CSV", () => {
         inviterName: "@PD",
         expiresAt: "2026-12-31T00:00:00Z",
         alreadyMember: false,
+        alreadyAccepted: false,
       },
       onboardingPresetLabel: null,
     });
