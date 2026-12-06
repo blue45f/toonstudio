@@ -1,7 +1,7 @@
 /**
  * Fresh Ideas 패킷·시드 ↔ 회차 기획(Undo 사본 반영) / Story Living Spec 제안 큐 / Plotr 대본 아틀리에 / 편집기 콘티 양방향 핸드오프 배너.
  */
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type { FreshIdeasReviewFeedbackSignal } from "../fresh-ideas/fresh-ideas-lenses-engine";
 import type { FreshIdeasStorySeedPayload } from "../fresh-ideas/fresh-ideas-story-seed-bridge";
@@ -67,6 +67,47 @@ export function StudioFreshIdeasPlanningHandoffBar({
 }: StudioFreshIdeasPlanningHandoffBarProps) {
   const t = useBilingual("StudioProjectStoryPlanning.handoff");
   const [planningApplyUndo, setPlanningApplyUndo] = useState<FreshIdeasPlanningUndoToken | null>(null);
+
+  const [atelierSavingProjectId, setAtelierSavingProjectId] = useState<string | null>(null);
+  const atelierSaveRef = useRef<symbol | null>(null);
+  const atelierSaving = atelierSavingProjectId === projectId;
+
+  useLayoutEffect(() => () => { atelierSaveRef.current = null; }, [projectId]);
+
+  const openAtelier = async (
+    source: { seedPayload: FreshIdeasStorySeedPayload } | { packet: FreshIdeasThreeCutStoryboardPacket },
+  ) => {
+    if (atelierSaveRef.current) return;
+    const attempt = Symbol();
+    atelierSaveRef.current = attempt;
+    setAtelierSavingProjectId(projectId);
+    try {
+      const nextDoc = buildPlotrDocumentFromFreshIdeas({
+        baseDocument: loadPlotrDocumentSync(projectId),
+        episodeId: targetPlan?.episodeId,
+        ...source,
+      });
+      if (nextDoc.cuts.length === 0) {
+        onSetBannerMessage(t("넘길 컷이 없어요. 콘티를 먼저 확인해 주세요.", "There are no panels to send. Check the storyboard first."));
+        return;
+      }
+      const result = await savePlotrDocument(nextDoc);
+      if (atelierSaveRef.current !== attempt) return;
+      onPlotrAtelierSynced(result.document);
+      onSetBannerMessage(result.savedToDevice
+        ? t(`대본·컷 아틀리에에 ${result.document.cuts.length}컷을 연결했어요.`, `Sent ${result.document.cuts.length} panels to the atelier.`)
+        : t("아틀리에를 열었지만 기기 저장은 확인하지 못했어요.", "Opened the atelier, but device storage was not confirmed."));
+    } catch {
+      if (atelierSaveRef.current === attempt) {
+        onSetBannerMessage(t("아틀리에에 저장하지 못했어요. 원본은 그대로예요.", "Could not save to the atelier. The original is unchanged."));
+      }
+    } finally {
+      if (atelierSaveRef.current === attempt) {
+        atelierSaveRef.current = null;
+        setAtelierSavingProjectId(null);
+      }
+    }
+  };
 
   const hasAnyBanner =
     Boolean(storySeedNotice) ||
@@ -171,18 +212,8 @@ export function StudioFreshIdeasPlanningHandoffBar({
             <button
               type="button"
               data-testid="story-planning-send-seed-atelier-btn"
-              onClick={() => {
-                const nextDoc = buildPlotrDocumentFromFreshIdeas({
-                  baseDocument: loadPlotrDocumentSync(projectId),
-                  episodeId: targetPlan?.episodeId,
-                  seedPayload: storySeedNotice,
-                });
-                void savePlotrDocument(nextDoc);
-                onPlotrAtelierSynced(nextDoc);
-                onSetBannerMessage(
-                  `대본·컷 아틀리에에 ${nextDoc.cuts.length}컷 대본과 말풍선 초안을 연결했어요.`,
-                );
-              }}
+              disabled={atelierSaving}
+              onClick={() => void openAtelier({ seedPayload: storySeedNotice })}
               className={ACTION_BTN_SECONDARY}
             >
               {t("대본·컷 아틀리에로 열기", "Open in Script & Cut Atelier")}
@@ -274,18 +305,8 @@ export function StudioFreshIdeasPlanningHandoffBar({
             <button
               type="button"
               data-testid="story-planning-send-packet-atelier-btn"
-              onClick={() => {
-                const nextDoc = buildPlotrDocumentFromFreshIdeas({
-                  baseDocument: loadPlotrDocumentSync(projectId),
-                  episodeId: targetPlan?.episodeId,
-                  packet: storyboardPacketNotice,
-                });
-                void savePlotrDocument(nextDoc);
-                onPlotrAtelierSynced(nextDoc);
-                onSetBannerMessage(
-                  `대본·컷 아틀리에에 ${nextDoc.cuts.length}컷 콘티 대본과 말풍선을 연결했어요.`,
-                );
-              }}
+              disabled={atelierSaving}
+              onClick={() => void openAtelier({ packet: storyboardPacketNotice })}
               className={ACTION_BTN_SECONDARY}
             >
               {t("대본·컷 아틀리에로 열기", "Open in Script & Cut Atelier")}

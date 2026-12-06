@@ -8,16 +8,23 @@
 import type { BubbleReflowLocale } from "./multilingual-bubble-reflow-solver";
 import type { SpeakerAnchorPreset } from "./studio-bubble-viewport-tail-snap";
 
+import { isValidSfxPresetId } from "./studio-sfx-shot-curve-seed";
+import { TEXT_PATH_SHAPES, type TextPathShape } from "./studio-text-path";
+
 export const STUDIO_PENDING_SCRIPT_SEED_KEY = "toonstudio:pending-script-seed";
 export const STUDIO_PENDING_SCRIPT_SEED_EVENT = "toonstudio:pending-script-seed-updated";
 
 export interface PendingStudioScriptSeedPayload {
+  readonly targetWorkId?: string;
+  readonly publicTemplate?: true;
   readonly packetId: string;
   readonly sourceLabelKo: string;
   readonly scriptText: string;
   readonly cutCount: number;
   readonly dialogueCount: number;
   readonly stagedAtIso: string;
+  readonly sfxPresetByCut?: Readonly<Record<number, string>>;
+  readonly sfxShapeByCut?: Readonly<Record<number, TextPathShape>>;
   readonly speakerAnchorPresetByCut?: Readonly<Record<number, SpeakerAnchorPreset>>;
   readonly locale?: BubbleReflowLocale;
   readonly jaTategaki?: boolean;
@@ -60,6 +67,22 @@ function sanitizePresetMap(
   return hasAny ? Object.freeze(out) : undefined;
 }
 
+const ALLOWED_SFX_SHAPES = new Set<string>(TEXT_PATH_SHAPES.map(({ id }) => id));
+
+function sanitizeCutMap<T extends string>(raw: unknown, isAllowed: (value: unknown) => value is T) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const result: Record<number, T> = {};
+  for (const [key, value] of Object.entries(raw)) {
+    const cut = Number(key);
+    if (Number.isSafeInteger(cut) && cut > 0 && String(cut) === key && isAllowed(value)) result[cut] = value;
+  }
+  return Object.keys(result).length > 0 ? Object.freeze(result) : undefined;
+}
+
+function sanitizeSfxShape(value: unknown): value is TextPathShape {
+  return typeof value === "string" && ALLOWED_SFX_SHAPES.has(value);
+}
+
 function isValidPayload(value: unknown): value is PendingStudioScriptSeedPayload {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const rec = value as Record<string, unknown>;
@@ -97,10 +120,14 @@ export function stagePendingStudioScriptSeed(
       : sanitizedLocale === "ja"
         ? true
         : undefined;
+  const targetWorkId = input.targetWorkId?.trim();
   const payload: PendingStudioScriptSeedPayload = Object.freeze({
+    ...(targetWorkId ? { targetWorkId } : input.publicTemplate ? { publicTemplate: true } : {}),
     packetId: input.packetId.trim() || "conti-seed",
     sourceLabelKo: input.sourceLabelKo.trim() || "리믹스 콘티 시드",
     scriptText: input.scriptText,
+    sfxPresetByCut: sanitizeCutMap(input.sfxPresetByCut, isValidSfxPresetId),
+    sfxShapeByCut: sanitizeCutMap(input.sfxShapeByCut, sanitizeSfxShape),
     cutCount: Math.max(1, Math.floor(input.cutCount)),
     dialogueCount: Math.max(0, Math.floor(input.dialogueCount)),
     stagedAtIso: input.stagedAtIso ?? new Date().toISOString(),
@@ -138,6 +165,8 @@ export function peekPendingStudioScriptSeed(
           speakerAnchorPresetByCut?: unknown;
           locale?: unknown;
           jaTategaki?: unknown;
+          sfxPresetByCut?: unknown;
+          sfxShapeByCut?: unknown;
           cutCountOption?: unknown;
         };
         const sanitizedPresets = sanitizePresetMap(rawRec.speakerAnchorPresetByCut);
@@ -146,6 +175,9 @@ export function peekPendingStudioScriptSeed(
         const sanitizedJaTategaki =
           typeof rawRec.jaTategaki === "boolean" ? rawRec.jaTategaki : undefined;
         return {
+          ...(typeof parsed.targetWorkId === "string" && parsed.targetWorkId.trim()
+            ? { targetWorkId: parsed.targetWorkId.trim() }
+            : parsed.publicTemplate === true ? { publicTemplate: true as const } : {}),
           packetId: parsed.packetId,
           sourceLabelKo: parsed.sourceLabelKo,
           scriptText: parsed.scriptText,
@@ -153,6 +185,8 @@ export function peekPendingStudioScriptSeed(
           dialogueCount: parsed.dialogueCount,
           stagedAtIso: parsed.stagedAtIso,
           ...(sanitizedPresets ? { speakerAnchorPresetByCut: sanitizedPresets } : {}),
+          sfxPresetByCut: sanitizeCutMap(rawRec.sfxPresetByCut, isValidSfxPresetId),
+          sfxShapeByCut: sanitizeCutMap(rawRec.sfxShapeByCut, sanitizeSfxShape),
           ...(sanitizedLocale ? { locale: sanitizedLocale } : {}),
           ...(sanitizedJaTategaki !== undefined ? { jaTategaki: sanitizedJaTategaki } : {}),
           ...(sanitizedCutCountOption ? { cutCountOption: sanitizedCutCountOption } : {}),
@@ -186,4 +220,25 @@ export function consumePendingStudioScriptSeed(
     clearPendingStudioScriptSeed(storage);
   }
   return current;
+}
+
+
+/** Open-document consumers must use the scoped API; only explicitly public templates are portable. */
+export function peekPendingStudioScriptSeedForWork(
+  workId?: string,
+  storage?: Storage | null,
+): PendingStudioScriptSeedPayload | null {
+  const seed = peekPendingStudioScriptSeed(storage);
+  if (!seed) return null;
+  const target = workId?.trim() || undefined;
+  return seed.targetWorkId === target || (!seed.targetWorkId && seed.publicTemplate === true) ? seed : null;
+}
+
+export function consumePendingStudioScriptSeedForWork(
+  workId?: string,
+  storage?: Storage | null,
+): PendingStudioScriptSeedPayload | null {
+  const seed = peekPendingStudioScriptSeedForWork(workId, storage);
+  if (seed) clearPendingStudioScriptSeed(storage);
+  return seed;
 }

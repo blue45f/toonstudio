@@ -74,10 +74,10 @@ import {
   createSampleWallCutawayConfig,
 } from "./studio-expanded-tool-ui-samples";
 
-function renderModuleComponent<P extends object>(mod: Record<string, unknown>, exportName: string, props: P): ReactElement | null {
+function renderModuleComponent<P extends object>(mod: Record<string, unknown>, exportName: string, props: P, instanceKey?: string): ReactElement | null {
   const candidate = mod[exportName];
   if (typeof candidate !== "function") return null;
-  return createElement(candidate as ComponentType<P>, props);
+  return createElement(candidate as ComponentType<P>, instanceKey ? { ...props, key: instanceKey } : props);
 }
 
 export interface StudioExpandedToolUiStageProps {
@@ -89,7 +89,7 @@ export interface StudioExpandedToolUiStageProps {
   readonly onCloseDrawer?: () => void;
   readonly onActivity: (message: string) => void;
   /** 열린 2D Konva 캔버스 페이지에 시드·수정된 프레임 및 다중 꼬리 말풍선을 실행취소 지원 단일 커밋으로 반영한다. */
-  readonly onCommitSeededCanvasPages?: (pages: readonly PageState[], summary: string) => void;
+  readonly onCommitSeededCanvasPages?: (pages: readonly PageState[], summary: string) => boolean | void;
 }
 
 const CHIP_BTN = "min-h-11 rounded-lg border px-2.5 text-xs font-medium transition-colors";
@@ -188,8 +188,7 @@ export function StudioExpandedToolUiStage({
       incomingPages,
     );
     if (onCommitSeededCanvasPages) {
-      onCommitSeededCanvasPages(mergedPages, summaryKo);
-      return true;
+      return onCommitSeededCanvasPages(mergedPages, summaryKo) !== false;
     }
     if (liveCanvas) {
       return liveCanvas.commitPages(mergedPages);
@@ -362,6 +361,24 @@ export function StudioExpandedToolUiStage({
         pages: activeDialoguePages,
         currentPageId: activePageId,
         projectId: resolvedProjectId,
+        captureExactUndo: () => {
+          const snapshot = activeDialoguePages;
+          const canvasSnapshot = liveCanvas?.pages;
+          return () => {
+            const summaryKo = "직전 작업을 되돌렸어요.";
+            if (canvasSnapshot && liveCanvas) {
+              // Restore the original PageState objects, including heights, raster layers and frames.
+              const restored = onCommitSeededCanvasPages
+                ? onCommitSeededCanvasPages(canvasSnapshot, summaryKo) !== false
+                : liveCanvas.commitPages([...canvasSnapshot]);
+              if (!restored) return false;
+            }
+            setWorkspace(commitDialoguePagesToLivePlanning(resolvedProjectId, snapshot, 0));
+            setDialoguePages(snapshot);
+            onActivity(summaryKo);
+            return true;
+          };
+        },
         onApplyPages: (nextPages, summary) => {
           const summaryKo = `대사 ${summary.replacedCount}건을 열린 캔버스와 기획 스토어에 반영했어요.`;
           const committedLive = commitSeededPagesToCanvas(nextPages, summaryKo);
@@ -387,7 +404,7 @@ export function StudioExpandedToolUiStage({
         onCanvasReverseSync: (report) => {
           onActivity(report.statusMessageKo);
         },
-      });
+      }, resolvedProjectId);
     }
     case "fresh-ideas-workbench": {
       const liveTitleKo = liveCanvas?.documentTitleKo?.trim() || "현재 열린 원고";

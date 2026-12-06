@@ -356,7 +356,7 @@ export function StudioModeProjectCreatePage() {
       if (threeCutRemixBlueprint) {
         const presetId = rawPresetParam?.trim() || threeCutRemixBlueprint.templateId;
         const scriptText = threeCutRemixBlueprint.panels.map((p) => `[컷 ${p.index} - ${p.roleKo} · ${p.cameraHintKo}]\n주인공: ${normalizedTitle} ${p.roleKo} 대사 초안`).join("\n\n");
-        stagePendingStudioScriptSeed({ packetId: `remix-${threeCutRemixBlueprint.sourceSlug}-${presetId}`, sourceLabelKo: `${threeCutRemixBlueprint.templateNameKo} (${threeCutRemixBlueprint.sourceSlug})`, scriptText, cutCount: 3, dialogueCount: 3, locale: "ko", cutCountOption: 3 });
+        stagePendingStudioScriptSeed({ targetWorkId: result.document.id, packetId: `remix-${threeCutRemixBlueprint.sourceSlug}-${presetId}`, sourceLabelKo: `${threeCutRemixBlueprint.templateNameKo} (${threeCutRemixBlueprint.sourceSlug})`, scriptText, cutCount: 3, dialogueCount: 3, locale: "ko", cutCountOption: 3 });
         const moodId = presetId === "romance-beat" ? "flutter" : presetId === "slice-of-life" ? "afterglow" : "tension";
         const lensCfg = presetId === "romance-beat" ? { id: "personal-story-hook" as const, index: 1 } : presetId === "mystery-reveal" ? { id: "what-they-missed" as const, index: 4 } : { id: "contrarian-take" as const, index: 0 };
         publishSparkHandoffToFreshIdeas({

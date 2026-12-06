@@ -313,6 +313,7 @@ export function handoffFreshIdeasScriptToEditor(
     const dialogueCount = parsed.cuts.reduce((sum, cut) => sum + cut.dialogues.length, 0);
     stagePendingStudioScriptSeed(
       {
+        targetWorkId: projectId,
         packetId: options?.packetId ?? `planning-handoff-${projectId}`,
         sourceLabelKo: options?.sourceLabelKo ?? "기획실 5-Lens 콘티 핸드오프",
         scriptText: trimmedScript,

@@ -206,8 +206,9 @@ export function StudioFreshIdeasToolHost({
                 onCloseDrawer={handleClose}
                 onActivity={setActivityNotice}
                 onCommitSeededCanvasPages={(nextPages, summary) => {
-                  commitPages([...nextPages]);
-                  setActivityNotice(summary);
+                  const committed = commitPages([...nextPages]);
+                  if (committed) setActivityNotice(summary);
+                  return committed;
                 }}
               />
             )}

@@ -115,4 +115,21 @@ describe("IntegrationCenterPage URL deep-linking, executable toggle & CSV invent
     fireEvent.click(screen.getByRole("link", { name: "external" }));
     expect(screen.getByRole<HTMLInputElement>("textbox", inputName).value).toBe("외부");
   });
+  it.each(["missing", "rejected"])("offers manual copy when clipboard is %s", async (mode) => {
+    const original = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+    try {
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: mode === "missing" ? undefined : { writeText: vi.fn().mockRejectedValue(new Error("Denied")) },
+      });
+      render(<MemoryRouter initialEntries={["/settings/integrations?execOnly=1"]}><IntegrationCenterPage /></MemoryRouter>);
+      fireEvent.click(await screen.findByTestId("integration-copy-link"));
+      expect(await screen.findByText("복사하지 못했어요. 브라우저 주소를 직접 복사해 주세요.")).toBeTruthy();
+      expect(screen.queryByText("주소 복사됨")).toBeNull();
+    } finally {
+      if (original) Object.defineProperty(navigator, "clipboard", original);
+      else Reflect.deleteProperty(navigator, "clipboard");
+    }
+  });
+
 });

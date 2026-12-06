@@ -19,6 +19,10 @@ import { BUBBLE_VARIANTS } from "../studio-assets";
 import { isEffectivelyHidden, isEffectivelyLocked, type LayerGroup } from "../studio-layers";
 import type { BubbleTailSpec } from "./studio-bubble-path";
 
+import type { SfxCategory } from "../studio-sfx-presets";
+
+import type { TextPathConfig } from "./studio-text-path";
+
 // ── 구조 타입 — StudioPage 의 El/PageState 최소 부분집합(임포트 순환 방지) ──────
 
 /** StudioPage El 의 대사 편집에 필요한 최소 형태. */
@@ -37,9 +41,24 @@ export type DialogueElementLike = {
   width?: number;
   height?: number;
   fill?: string;
-  textFill?: string;
+  stroke?: string;
+  strokeWidth?: number;
+  font?: string;
+  fontStyle?: "normal" | "bold" | "italic" | "bold italic";
   fontSize?: number;
+  letterSpacing?: number;
   lineHeight?: number;
+  fillType?: "solid" | "gradient";
+  gradientColorStart?: string;
+  gradientColorEnd?: string;
+  gradientDirection?: "vertical" | "horizontal";
+  shadowColor?: string;
+  shadowBlur?: number;
+  shadowOpacity?: number;
+  textPath?: TextPathConfig;
+  sfxPresetId?: string;
+  sfxCategory?: SfxCategory;
+  textFill?: string;
   vertical?: boolean;
   rotation?: number;
   tail?: "left" | "right" | "none";

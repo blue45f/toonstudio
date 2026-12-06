@@ -64,6 +64,7 @@ function ideaBankErrorMessage(cause: unknown, fallback: string): string {
 }
 
 export interface StudioFreshIdeasV2WorkbenchCardProps {
+  readonly targetWorkId?: string;
   readonly sourceTitle: string;
   readonly sourceSummaryKo: string;
   readonly sourceMetricsSummaryKo?: string;
@@ -78,7 +79,7 @@ export interface StudioFreshIdeasV2WorkbenchCardProps {
 
 export function StudioFreshIdeasV2WorkbenchCard({
   sourceTitle, sourceSummaryKo, sourceMetricsSummaryKo, disabled = false,
-  crossLabsEnvelope, episodeTelemetrySource, reviewFeedback = null, onExportStorySeed, onCreateStoryboardSeedPacket, onStatusChange,
+  crossLabsEnvelope, episodeTelemetrySource, targetWorkId, reviewFeedback = null, onExportStorySeed, onCreateStoryboardSeedPacket, onStatusChange,
 }: StudioFreshIdeasV2WorkbenchCardProps) {
   const [userConfig, setUserConfig] = useState<FreshIdeasUserConfig>(() => loadFreshIdeasUserConfig());
   const [preferredCoreLensId, setPreferredCoreLensId] = useState<CoreLensId>(
@@ -524,6 +525,11 @@ export function StudioFreshIdeasV2WorkbenchCard({
         />
         <FreshIdeasSourceAndDeconstructDrawer
           disabled={disabled} draft={customDraft} bundle={pipeline.bundle}
+          privacyMaskEnabled={privacyMaskEnabled}
+          onApplyReviewCutCount={(count) => {
+            setPromotedHybridLens(null); setSelectedLensIndex(0); setSwapCoreWithExtended(false);
+            setActiveMode("mode-a-5-lens"); setStoryboardCutCount(count);
+          }}
           deconstruction={pipeline.deconstruction} blindSpotAxes={pipeline.blindSpotAxes}
           selectedBlindSpotAxis={effectiveBlindSpotAxis} onChangeDraft={setCustomDraft}
           onResetToLiveSource={() => {
@@ -586,6 +592,7 @@ export function StudioFreshIdeasV2WorkbenchCard({
       </div>
       {activeMode === "mode-a-5-lens" && (
         <FreshIdeasModeALensAndStoryboardPanel
+          targetWorkId={targetWorkId}
           disabled={disabled} activeLens={pipeline.activeLens} hasPromotedHybrid={Boolean(promotedHybridLens)}
           privacyMaskEnabled={privacyMaskEnabled} crossLabsBadgeKo={pipeline.crossLabsBadgeKo}
           crossLabsTelemetryState={pipeline.crossLabsTelemetryState} targetPersonaKo={pipeline.targetPersonaKo}
