@@ -31,6 +31,15 @@ STUDIO_EDITOR_ONLY_CHUNK = re.compile(
     r"-[A-Za-z0-9_-]{8}\.js$"
 )
 
+# 기본 QA에는 없는 고급 PPT 선택 탭과 원고 편집기 진단 팩은 같은 빌드의
+# 별도 사본으로 제공한다. 두 사본을 같은 디렉터리에 풀면 해당 파일도 복원된다.
+SUPPLEMENTAL_STUDIO_PACK = re.compile(
+    r"^(?:studio-supergap-extended-pack|auto-qa-collab-panels-pack|"
+    r"three-d-character-panels-pack|creator-hardware-lab-panels-pack|"
+    r"brush-wasm-frontier-panels-pack|open-ecosystem-panels-pack)"
+    r"-[A-Za-z0-9_-]{8}\.js$"
+)
+
 # /create의 분위기 선택에서 표시하는 기본 그림과 대체 그림이다.
 CREATE_MOOD_SPRITES = (
     "beginner-1-story.webp", "tool-bubble-sfx.webp",
@@ -98,19 +107,45 @@ def select_preview_files(root: Path) -> set[Path]:
     return files
 
 
-def package_preview(root: Path, output: Path) -> dict:
-    files = select_preview_files(root)
-    total = sum(path.stat().st_size for path in files)
-    result = {"files": len(files), "uncompressedBytes": total,
-              "scope": "offline non-Studio QA subset; full dist is used for CI browser tests"}
-    print(json.dumps(result))
-    if total > MAX_PREVIEW_BYTES:
-        raise SystemExit("QA preview exceeds 250 MB; inspect selection rather than upload an unbounded asset library")
+def preview_size(files: set[Path]) -> int:
+    return sum(path.stat().st_size for path in files)
+
+
+def write_archive(root: Path, output: Path, files: set[Path]) -> None:
     with tarfile.open(output, "w:gz") as archive:
         for path in sorted(files):
             archive.add(path, arcname=str(Path("dist") / path.relative_to(root)), recursive=False)
+
+
+def package_preview(root: Path, output: Path, *, supplement: Path | None = None) -> dict:
+    files = select_preview_files(root)
+    if supplement is not None and output.resolve() == supplement.resolve():
+        raise ValueError("Preview and supplement must use distinct output paths")
+    optional = {
+        path for path in files
+        if supplement is not None and path.parent == root / "assets"
+        and SUPPLEMENTAL_STUDIO_PACK.fullmatch(path.name)
+    }
+    primary = files - optional
+    total = preview_size(primary)
+    supplemental_total = preview_size(optional)
+    result = {"files": len(primary), "uncompressedBytes": total,
+              "scope": "offline non-Studio QA subset; full dist is used for CI browser tests"}
+    if supplement is not None:
+        result["supplementalFiles"] = len(optional)
+        result["supplementalUncompressedBytes"] = supplemental_total
+    print(json.dumps(result))
+    if max(total, supplemental_total) > MAX_PREVIEW_BYTES:
+        raise SystemExit("QA preview exceeds 250 MB; inspect selection rather than upload an unbounded asset library")
+    write_archive(root, output, primary)
+    if supplement is not None:
+        write_archive(root, supplement, optional)
     return result
 
 
 if __name__ == "__main__":
-    package_preview(Path(__file__).resolve().parents[1] / "dist", Path("/tmp/non-studio-web-preview.tar.gz"))
+    package_preview(
+        Path(__file__).resolve().parents[1] / "dist",
+        Path("/tmp/non-studio-web-preview.tar.gz"),
+        supplement=Path("/tmp/non-studio-web-preview-studio-supplement.tar.gz"),
+    )

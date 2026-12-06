@@ -197,7 +197,10 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: non-studio-web-preview
-          path: /tmp/non-studio-web-preview.tar.gz
+          path: |
+            /tmp/non-studio-web-preview.tar.gz
+            /tmp/non-studio-web-preview-studio-supplement.tar.gz
+          if-no-files-found: error
           retention-days: 3
       - run: pnpm exec playwright install --with-deps chromium
       - name: Axe serious and critical accessibility smoke
