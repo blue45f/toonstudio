@@ -83,12 +83,6 @@ export interface SerializedArcBiblePack {
   readonly combinedScriptTextKo: string;
 }
 
-const CLIFFHANGER_TAIL_BY_REGISTER: Readonly<Record<KoreanSpeechRegister, string>> = Object.freeze({
-  haera: "뒤의 진짜 방아쇠는 무엇인가?",
-  haeyo: "뒤의 진짜 방아쇠는 따로 있나요?",
-  hapsyo: "뒤의 진짜 방아쇠는 따로 있습니까?",
-});
-
 function extractCompactAnchorTopic(rawText: string, fallbackTitleKo: string): string {
   const stripped = rawText
     .replace(EPISODE_TELEMETRY_MEASUREMENT_NEEDED_TAG, "")

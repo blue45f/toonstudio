@@ -1,4 +1,4 @@
-import type { PlayGameEntry } from "./game-registry";
+import type { PlayGameMeta } from "./play-types";
 
 const FORMULA_PREFIX = /^[=+\-@\t\r]/;
 
@@ -14,7 +14,7 @@ export function escapePlayCatalogCsvCell(
 }
 
 export function buildPlayCatalogCsv(
-  games: readonly PlayGameEntry[],
+  games: readonly PlayGameMeta[],
   favoriteIds: readonly string[],
   todayCompletedCount: number,
   totalCompletedCount: number,

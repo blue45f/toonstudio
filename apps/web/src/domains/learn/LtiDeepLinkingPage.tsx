@@ -23,6 +23,13 @@ function errorMessage(cause: unknown, fallback: string): string {
   return cause instanceof Error && cause.message ? cause.message : fallback;
 }
 
+type AssignmentList = {
+  classId: string;
+  items: readonly EducationAssignment[];
+  selectedId: string;
+};
+const EMPTY_ASSIGNMENTS: readonly EducationAssignment[] = [];
+
 export function LtiDeepLinkingPage() {
   const bt = useBilingual("LtiDeepLinkingPage");
   const [params, setParams] = useSearchParams();
@@ -34,9 +41,8 @@ export function LtiDeepLinkingPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedClassId, setSelectedClassId] = useState<string>("");
-  const [assignments, setAssignments] = useState<readonly EducationAssignment[]>([]);
-  const [assignmentsLoading, setAssignmentsLoading] = useState(false);
-  const [selectedAssignmentId, setSelectedAssignmentId] = useState<string>("");
+  const [assignmentList, setAssignmentList] = useState<AssignmentList | null>(null);
+  const [failedClassId, setFailedClassId] = useState<string | null>(null);
   const [newAssignmentTitle, setNewAssignmentTitle] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [response, setResponse] = useState<{ returnUrl: string; jwt: string } | null>(null);
@@ -80,20 +86,21 @@ export function LtiDeepLinkingPage() {
   }, [bt, launchId]);
 
   useEffect(() => {
-    if (!selectedClassId) {
-      setAssignments([]);
-      return;
-    }
-    setAssignmentsLoading(true);
+    if (!selectedClassId) return;
+    let active = true;
     fetchEducationAssignments(selectedClassId)
-      .then((result) => {
-        setAssignments(result.items);
-        if (result.items.length > 0) setSelectedAssignmentId(result.items[0].id);
+      .then(({ items }) => {
+        if (!active) return;
+        setAssignmentList({
+          classId: selectedClassId,
+          items,
+          selectedId: items[0]?.id ?? "",
+        });
       })
       .catch(() => {
-        setAssignments([]);
-      })
-      .finally(() => setAssignmentsLoading(false));
+        if (active) setFailedClassId(selectedClassId);
+      });
+    return () => { active = false; };
   }, [selectedClassId]);
 
   useEffect(() => {
@@ -102,22 +109,35 @@ export function LtiDeepLinkingPage() {
     }
   }, [response]);
 
+  const selectedClass = launch?.classes.find((row) => row.id === selectedClassId);
+  const currentList = assignmentList?.classId === selectedClassId ? assignmentList : null;
+  const assignments = currentList?.items ?? EMPTY_ASSIGNMENTS;
+  const assignmentsReady = !!selectedClass && !!currentList;
+  const assignmentLoadFailed = failedClassId === selectedClassId;
+
   const visibleAssignments = useMemo(() => {
     const q = assignmentQuery.trim().toLowerCase();
     if (!q) return assignments;
     return assignments.filter((item) => item.title.toLowerCase().includes(q));
   }, [assignmentQuery, assignments]);
 
+  const selectedAssignment = visibleAssignments.find((item) => item.id === currentList?.selectedId);
+
+  function selectAssignment(id: string) {
+    setAssignmentList((current) => current?.classId === selectedClassId
+      ? { ...current, selectedId: id }
+      : current);
+  }
+
   const handleExportAssignmentsCsv = () => {
-    if (!launch) return;
-    const className = launch.classes.find((c) => c.id === selectedClassId)?.name ?? selectedClassId;
-    const csv = buildLtiAssignmentsCsv(launch.launch.platformName, className, visibleAssignments);
+    if (!launch || !selectedClass || !assignmentsReady) return;
+    const csv = buildLtiAssignmentsCsv(launch.launch.platformName, selectedClass.name, visibleAssignments);
     downloadLtiAssignmentsCsv("toonstudio-lti-assignments.csv", csv);
   };
 
   async function handleCreateAssignment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!selectedClassId || !newAssignmentTitle.trim()) return;
+    if (!assignmentsReady || !newAssignmentTitle.trim()) return;
     setError(null);
     try {
       const { assignment } = await createEducationAssignment(selectedClassId, {
@@ -125,8 +145,9 @@ export function LtiDeepLinkingPage() {
         week: 1,
         notes: "LMS 딥 링킹으로 연결된 과제",
       });
-      setAssignments((current) => [...current, assignment]);
-      setSelectedAssignmentId(assignment.id);
+      setAssignmentList((current) => current?.classId === selectedClassId
+        ? { ...current, items: [...current.items, assignment], selectedId: assignment.id }
+        : current);
       setNewAssignmentTitle("");
     } catch (cause) {
       setError(
@@ -139,9 +160,8 @@ export function LtiDeepLinkingPage() {
   }
 
   async function handleConfirm() {
-    if (!launch || !selectedAssignmentId) return;
-    const assignment = assignments.find((row) => row.id === selectedAssignmentId);
-    if (!assignment) return;
+    if (!launch || !assignmentsReady || !selectedAssignment || submitting) return;
+    const assignment = selectedAssignment;
     setError(null);
     setSubmitting(true);
     try {
@@ -204,6 +224,7 @@ export function LtiDeepLinkingPage() {
             </p>
             <button
               type="button"
+              disabled={!assignmentsReady}
               onClick={handleExportAssignmentsCsv}
               className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
             >
@@ -218,8 +239,9 @@ export function LtiDeepLinkingPage() {
               className="min-h-11"
               value={selectedClassId}
               onChange={(event) => {
+                setAssignmentList(null);
+                setFailedClassId(null);
                 setSelectedClassId(event.currentTarget.value);
-                setSelectedAssignmentId("");
               }}
             >
               {launch.classes.map((classRow) => (
@@ -253,10 +275,11 @@ export function LtiDeepLinkingPage() {
                 <select
                   id="lti-deep-linking-assignment"
                   className="min-h-11"
-                  value={selectedAssignmentId}
-                  disabled={assignmentsLoading}
-                  onChange={(event) => setSelectedAssignmentId(event.currentTarget.value)}
+                  value={selectedAssignment?.id ?? ""}
+                  disabled={!assignmentsReady}
+                  onChange={(event) => selectAssignment(event.currentTarget.value)}
                 >
+                  <option value="" disabled>{bt("과제 선택", "Choose an assignment")}</option>
                   {visibleAssignments.map((assignment) => (
                     <option key={assignment.id} value={assignment.id}>
                       {assignment.title}
@@ -264,7 +287,12 @@ export function LtiDeepLinkingPage() {
                   ))}
                 </select>
               </label>
-              {assignments.length === 0 && !assignmentsLoading && (
+              {assignmentLoadFailed && (
+                <p className="learn-caution" role="alert">
+                  {bt("반의 과제를 불러오지 못했어요.", "Could not load assignments for this class.")}
+                </p>
+              )}
+              {assignmentsReady && assignments.length === 0 && (
                 <p className="learn-small">{bt("아직 과제가 없어요. 아래에서 새로 만드세요.", "No assignments yet. Create one below.")}</p>
               )}
               <form className="academy-assignment-form" onSubmit={handleCreateAssignment}>
@@ -280,14 +308,14 @@ export function LtiDeepLinkingPage() {
                     onChange={(event) => setNewAssignmentTitle(event.currentTarget.value)}
                   />
                 </label>
-                <button type="submit" className={buttonClass({ variant: "outline", className: "min-h-11" })}>
+                <button type="submit" disabled={!assignmentsReady} className={buttonClass({ variant: "outline", className: "min-h-11" })}>
                   {bt("과제 만들기", "Create assignment")}
                 </button>
               </form>
               <button
                 type="button"
                 className={buttonClass({ variant: "solid", className: "min-h-11" })}
-                disabled={!selectedAssignmentId || submitting}
+                disabled={!assignmentsReady || !selectedAssignment || submitting}
                 onClick={() => void handleConfirm()}
               >
                 {submitting
