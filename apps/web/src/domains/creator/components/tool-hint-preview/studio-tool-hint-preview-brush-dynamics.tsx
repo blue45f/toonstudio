@@ -346,7 +346,9 @@ export function SymmetryPreview({
           ? "kaleidoscope"
           : previewVariantMatches(variant, "silk")
             ? "silk"
-            : "vertical";
+            : previewVariantMatches(variant, "interval")
+              ? "interval"
+              : "vertical";
 
   if (mode === "none") {
     const freePath = "M48 70c9-35 31-50 57-35 18 11 19 35 50 39";
@@ -433,6 +435,22 @@ export function SymmetryPreview({
             repeatCount="indefinite"
           />
         ) : null}
+      </g>
+    );
+  }
+
+  if (mode === "interval") {
+    const repeatedPath = "M0 68c5-24 13-34 22-27 4 3 6 10 14 9";
+    return (
+      <g data-preview-symmetry="interval">
+        {[34, 90, 146].map((offset, index) => (
+          <g key={offset} transform={`translate(${offset} 0)`}>
+            <path d="M0 20v64" stroke={COLOR.cool} strokeDasharray="3 4" strokeWidth="1.4" opacity=".65" />
+            <path d={repeatedPath} fill="none" stroke={COLOR.accent} strokeDasharray="80" strokeDashoffset={animate ? "80" : "0"} strokeLinecap="round" strokeWidth="4" opacity={index === 0 ? "1" : ".72"}>
+              {animate ? <animate attributeName="stroke-dashoffset" dur="2.7s" values="80;0;0" keyTimes="0;.65;1" repeatCount="indefinite" /> : null}
+            </path>
+          </g>
+        ))}
       </g>
     );
   }

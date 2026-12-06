@@ -36,6 +36,7 @@ export interface StudioTransformFieldProps {
   readonly suffix?: string;
   /** 있으면 우클릭으로 픽셀과 페이지 너비 퍼센트를 고른다. */
   readonly lengthReference?: number;
+  readonly hideUnitButton?: boolean;
   readonly percentMode?: StudioTransformPercentMode;
   readonly onCommit: (next: number) => void;
 }
@@ -56,13 +57,15 @@ export function StudioTransformField({
   max,
   suffix,
   lengthReference,
+  hideUnitButton = false,
   percentMode = "relative",
   onCommit,
 }: StudioTransformFieldProps) {
   const [draft, setDraft] = useState<string | null>(null);
   const [invalid, setInvalid] = useState(false);
   const [unitMenu, setUnitMenu] = useState(false);
-  const errorId = useId();
+  const fieldId = useId();
+  const errorId = `${fieldId}-error`;
   const lengthUnit = useSyncExternalStore(
     subscribeStudioTransformLengthUnit,
     readStudioTransformLengthUnit,
@@ -104,8 +107,8 @@ export function StudioTransformField({
   }
 
   return (
-    <label className="grid min-w-0 gap-0.5" title={inertHint}>
-      <span className="text-xs font-bold tracking-tight text-fg-3">{label}</span>
+    <div className="grid min-w-0 gap-0.5" title={inertHint}>
+      <label htmlFor={fieldId} className="text-xs font-bold tracking-tight text-fg-3">{label}</label>
       <span
         className={cn(
           "flex w-full min-w-0 items-center gap-0.5 overflow-hidden rounded-lg border bg-card px-1.5 py-1 focus-within:border-accent/50",
@@ -113,6 +116,7 @@ export function StudioTransformField({
         )}
       >
         <input
+          id={fieldId}
           type="text"
           role="spinbutton"
           inputMode="decimal"
@@ -172,10 +176,13 @@ export function StudioTransformField({
             }
           }}
         />
-        {lengthActive ? (
+        {lengthActive && !hideUnitButton ? (
           <button
             type="button"
             aria-label="길이 단위"
+            aria-expanded={unitMenu}
+            data-inspector-priority="contextual"
+            data-inspector-control-id={`${controlId}.unit`}
             className="min-h-11 shrink-0 px-1 text-[0.6875rem] font-semibold text-fg-3"
             onClick={() => setUnitMenu((open) => !open)}
             onContextMenu={(event) => {
@@ -186,13 +193,13 @@ export function StudioTransformField({
             {unit === "percent" ? "%" : (suffix ?? "px")}
           </button>
         ) : suffix ? (
-          <span className="shrink-0 text-xs font-semibold text-fg-3">{suffix}</span>
+          <span className="shrink-0 text-xs font-semibold text-fg-3">{unit === "percent" ? "%" : suffix}</span>
         ) : null}
       </span>
       {unitMenu ? (
         <span className="flex gap-1" role="menu" aria-label="길이 단위 고르기">
-          <button type="button" role="menuitem" className="min-h-11 rounded border border-line px-2 text-xs" onClick={() => { setStudioTransformLengthUnit("px"); setDraft(null); setUnitMenu(false); }}>픽셀</button>
-          <button type="button" role="menuitem" className="min-h-11 rounded border border-line px-2 text-xs" onClick={() => { setStudioTransformLengthUnit("percent"); setDraft(null); setUnitMenu(false); }}>페이지 너비 %</button>
+          <button type="button" role="menuitem" data-inspector-priority="contextual" className="min-h-11 rounded border border-line px-2 text-xs" onClick={() => { setStudioTransformLengthUnit("px"); setDraft(null); setUnitMenu(false); }}>픽셀</button>
+          <button type="button" role="menuitem" data-inspector-priority="contextual" className="min-h-11 rounded border border-line px-2 text-xs" onClick={() => { setStudioTransformLengthUnit("percent"); setDraft(null); setUnitMenu(false); }}>페이지 너비 %</button>
         </span>
       ) : null}
       {invalid ? (
@@ -200,6 +207,6 @@ export function StudioTransformField({
           {r3c07StatusText("studio.panelStatus.r3c07.transformField.invalidInput", "숫자 또는 안전한 수식을 입력해 주세요.")}
         </span>
       ) : null}
-    </label>
+    </div>
   );
 }
