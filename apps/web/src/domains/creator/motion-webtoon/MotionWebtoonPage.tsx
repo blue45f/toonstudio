@@ -5,15 +5,21 @@
  * 공유 링크(#motion-episode=<id>)로 들어오면 저장된 회차를 복원한다.
  */
 
+import { Check, FileSpreadsheet, Link2 } from "lucide-react";
 import type { JSX } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { copyText } from "@/shared/lib/copy-text";
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
 import { MotionWebtoonAnimeToonWizard } from "./MotionWebtoonAnimeToonWizard";
 import { MotionWebtoonEditor } from "./MotionWebtoonEditor";
+import {
+  buildMotionEpisodeCueSheetCsv,
+  parseMotionRigParams,
+} from "./motion-webtoon-cuesheet-csv";
 import { MOTION_WEBTOON_UI_LABELS } from "./motion-webtoon-labels";
 import {
   createMotionId,
@@ -98,8 +104,10 @@ export function MotionWebtoonPage(): JSX.Element {
   const lang = useI18n((state) => state.lang);
   const isKo = lang.startsWith("ko");
   const pickLang = (ko: string, en: string) => (isKo ? ko : en);
-  const [scrollRig, setScrollRig] = useState<(typeof SCROLL_RIGS)[number]["id"]>("zdepth-5layer-parallax");
-  const [syncPacing, setSyncPacing] = useState<(typeof SYNC_PACINGS)[number]["id"]>("scroll-velocity-1to1");
+  const initialRigParams = parseMotionRigParams(typeof window !== "undefined" ? window.location.search : "");
+  const [scrollRig, setScrollRig] = useState<(typeof SCROLL_RIGS)[number]["id"]>(initialRigParams.scrollRig);
+  const [syncPacing, setSyncPacing] = useState<(typeof SYNC_PACINGS)[number]["id"]>(initialRigParams.syncPacing);
+  const [copiedShareLink, setCopiedShareLink] = useState(false);
   const activeRig = SCROLL_RIGS.find((item) => item.id === scrollRig) ?? SCROLL_RIGS[0];
   const activePacing = SYNC_PACINGS.find((item) => item.id === syncPacing) ?? SYNC_PACINGS[0];
   useDocumentTitle(t("모션 웹툰", "Motion webtoon"));
@@ -119,6 +127,7 @@ export function MotionWebtoonPage(): JSX.Element {
     };
   }, [notice]);
 
+  const latestEpisodeRef = useRef<MotionEpisode>(initial.episode);
   const pendingEpisodeRef = useRef<MotionEpisode | null>(null);
   const saveTimerRef = useRef<number | null>(null);
 
@@ -139,9 +148,50 @@ export function MotionWebtoonPage(): JSX.Element {
   const handleChange = (episode: MotionEpisode): void => {
     // 키 입력마다 전체 회차를 직렬화해 동기 저장하면 긴 회차에서 입력이 버벅이고,
     // 저장 공간이 찬 뒤에는 입력마다 예외가 반복된다. 마지막 변경만 모아 저장한다.
+    latestEpisodeRef.current = episode;
     pendingEpisodeRef.current = episode;
     if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current);
     saveTimerRef.current = window.setTimeout(flushPendingSave, 600);
+  };
+
+  const syncRigQuery = (
+    nextRig: (typeof SCROLL_RIGS)[number]["id"],
+    nextPacing: (typeof SYNC_PACINGS)[number]["id"],
+  ): void => {
+    const params = new URLSearchParams(window.location.search);
+    params.set("rig", nextRig);
+    params.set("pacing", nextPacing);
+    const qs = params.toString();
+    window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);
+  };
+
+  const handleCopyMotionShareLink = async (): Promise<void> => {
+    flushPendingSave();
+    const ep = openedDraft ?? latestEpisodeRef.current;
+    saveMotionEpisode(ep);
+    const params = new URLSearchParams(window.location.search);
+    params.set("rig", scrollRig);
+    params.set("pacing", syncPacing);
+    const shareUrl = `${window.location.origin}${window.location.pathname}?${params.toString()}#motion-episode=${encodeURIComponent(ep.id)}`;
+    const ok = await copyText(shareUrl);
+    if (ok) {
+      setCopiedShareLink(true);
+      window.setTimeout(() => setCopiedShareLink(false), 2000);
+    }
+  };
+
+  const handleExportCueSheetCsv = (): void => {
+    const ep = openedDraft ?? latestEpisodeRef.current;
+    const csv = buildMotionEpisodeCueSheetCsv(ep, scrollRig, syncPacing);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `toonstudio-motion-cuesheet-${ep.id}.csv`;
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const noticeText = (current: Exclude<PageNotice, null>): string => {
@@ -206,7 +256,7 @@ export function MotionWebtoonPage(): JSX.Element {
               type="button"
               data-testid={`motion-rea-rig-${item.id}`}
               aria-pressed={scrollRig === item.id}
-              onClick={() => setScrollRig(item.id)}
+              onClick={() => { setScrollRig(item.id); syncRigQuery(item.id, syncPacing); }}
               className={
                 scrollRig === item.id
                   ? "min-h-11 min-w-11 rounded-xl bg-[var(--spectrum-pigment-3d-soft)] px-3.5 py-2 text-xs font-semibold text-pigment-3d ring-1 ring-inset ring-[var(--spectrum-pigment-3d-border)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
@@ -231,7 +281,7 @@ export function MotionWebtoonPage(): JSX.Element {
               type="button"
               data-testid={`motion-rea-pacing-${item.id}`}
               aria-pressed={syncPacing === item.id}
-              onClick={() => setSyncPacing(item.id)}
+              onClick={() => { setSyncPacing(item.id); syncRigQuery(scrollRig, item.id); }}
               className={
                 syncPacing === item.id
                   ? "min-h-11 min-w-11 rounded-xl bg-[var(--spectrum-pigment-draw-soft)] px-3.5 py-2 text-xs font-semibold text-pigment-draw ring-1 ring-inset ring-[var(--spectrum-pigment-draw-border)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
@@ -252,9 +302,33 @@ export function MotionWebtoonPage(): JSX.Element {
             `Rig: ${activeRig.en} (${scrollRig}) · Pacing: ${activePacing.en} (${syncPacing})`,
           )}
         </p>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            data-testid="motion-webtoon-copy-share-link"
+            onClick={() => { void handleCopyMotionShareLink(); }}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 py-2 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/50 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            {copiedShareLink ? <Check size={14} aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
+            {pickLang(
+              copiedShareLink ? "공유 링크 복사됨" : "회차 공유 링크 복사",
+              copiedShareLink ? "Share Link Copied" : "Copy Episode Share Link",
+            )}
+          </button>
+          <button
+            type="button"
+            data-testid="motion-webtoon-export-csv"
+            onClick={handleExportCueSheetCsv}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 py-2 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/50 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <FileSpreadsheet size={14} aria-hidden="true" />
+            {pickLang("연출 큐시트 CSV", "Export Cue Sheet CSV")}
+          </button>
+        </div>
       </section></details>
       <MotionWebtoonAnimeToonWizard
         onOpenDraft={(draft) => {
+          latestEpisodeRef.current = draft;
           setOpenedDraft(draft);
           setNotice(null);
         }}
