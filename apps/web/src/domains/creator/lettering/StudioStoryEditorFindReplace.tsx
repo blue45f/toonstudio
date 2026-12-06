@@ -313,12 +313,12 @@ export function StudioStoryEditorFindReplace({
       setStatusMessage("곡선 연출할 효과음이나 대상 컷 프레임이 없어요.");
       return;
     }
-    setLastUndoPages(pages);
+    captureUndo();
     onApplyPages(result.pages, { replacedCount: total });
     setStatusMessage(
       `효과음 곡선 타이포 ${result.styledCount}건 보정 · 카메라 샷 추천 효과음 ${result.injectedCount}건을 말풍선 비충돌 위치에 자동 배치했어요.`,
     );
-  }, [currentPageId, disabled, onApplyPages, pages, scope]);
+  }, [captureUndo, currentPageId, disabled, onApplyPages, pages, scope]);
 
   const handleLocaleReflowSnap = useCallback(
     (targetLocale: BubbleReflowLocale) => {

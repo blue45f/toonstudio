@@ -59,8 +59,6 @@ export type DialogueElementLike = {
   sfxPresetId?: string;
   sfxCategory?: SfxCategory;
   textFill?: string;
-  fontSize?: number;
-  lineHeight?: number;
   vertical?: boolean;
   rotation?: number;
   tail?: "left" | "right" | "none";

@@ -74,6 +74,36 @@ describe("StudioStoryEditorFindReplace", () => {
     );
   });
 
+  it("곡선 효과음 적용 전 원고 스냅샷을 잡고 정확히 복원한다", () => {
+    const pages: readonly DialoguePageLike[] = [
+      {
+        id: "p1",
+        elements: [
+          { id: "sfx", type: "text", text: "콰광!", sfxPresetId: "sfx-kwakwang" },
+        ],
+      },
+    ];
+    const onApplyPages = vi.fn();
+    const restore = vi.fn(() => true);
+    const captureExactUndo = vi.fn(() => restore);
+    render(
+      <StudioStoryEditorFindReplace
+        pages={pages}
+        projectId="test-work"
+        currentPageId="p1"
+        onApplyPages={onApplyPages}
+        captureExactUndo={captureExactUndo}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("story-editor-autostyle-sfx-btn"));
+    expect(captureExactUndo).toHaveBeenCalledTimes(1);
+    expect(onApplyPages).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "치환 되돌리기" }));
+    expect(restore).toHaveBeenCalledTimes(1);
+    expect(onApplyPages).toHaveBeenCalledTimes(1);
+  });
+
   it("접이식 대본 입력에서 [컷 N] 마커를 파싱해 시드 콜백을 호출한다", () => {
     const onSeedFromScript = vi.fn();
     render(<StatefulFindReplace onSeedFromScript={onSeedFromScript} />);
