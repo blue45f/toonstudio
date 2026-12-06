@@ -54,8 +54,16 @@ vi.mock("./environment-capabilities", () => ({
   ],
 }));
 
-vi.mock("./pwa-status", () => ({
-  usePwaInstallSnapshot: () => ({ status: "available", canPrompt: true }),
+vi.mock("./pwa-status", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./pwa-status")>()),
+  usePwaInstallSnapshot: () => ({
+    status: "available" as const,
+    platform: "desktop" as const,
+    serviceWorkerStatus: "active" as const,
+    canPrompt: true,
+    standalone: false,
+    online: true,
+  }),
   requestPwaInstallMessage: vi.fn().mockResolvedValue("설치 안내를 열었어요."),
 }));
 

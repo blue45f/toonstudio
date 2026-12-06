@@ -261,8 +261,9 @@ function ModerationBoard({ uid }: { uid: string }) {
   const [posts, setPosts] = useState<ModerationPost[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [searchText, setSearchText] = useState(urlQuery);
-  const [queryText, setQueryText] = useState(urlQuery.trim());
+  const [searchDraft, setSearchDraft] = useState<{ basedOn: string; text: string } | null>(null);
+  const searchText = searchDraft?.basedOn === urlQuery ? searchDraft.text : urlQuery;
+  const queryText = urlQuery.trim();
   const [refreshTick, setRefreshTick] = useState(0);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -273,14 +274,16 @@ function ModerationBoard({ uid }: { uid: string }) {
     visibility?: CommunityVisibilityFilter;
     q?: string;
   }) => {
-    const nextScope = patch.scope ?? scope;
-    const nextVis = patch.visibility ?? visibility;
-    const nextQ = patch.q ?? queryText;
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
-      if (nextScope === "all") next.delete("scope"); else next.set("scope", nextScope);
-      if (nextVis === "all") next.delete("visibility"); else next.set("visibility", nextVis);
-      if (nextQ.trim()) next.set("q", nextQ.trim()); else next.delete("q");
+      if (patch.scope === "all") next.delete("scope");
+      else if (patch.scope !== undefined) next.set("scope", patch.scope);
+      if (patch.visibility === "all") next.delete("visibility");
+      else if (patch.visibility !== undefined) next.set("visibility", patch.visibility);
+      if (patch.q !== undefined) {
+        const q = patch.q.trim();
+        if (q) next.set("q", q); else next.delete("q");
+      }
       return next;
     }, { replace: true });
   };
@@ -296,18 +299,18 @@ function ModerationBoard({ uid }: { uid: string }) {
   ] as const;
 
   useEffect(() => {
+    const q = searchText.trim();
+    if (q === queryText) return;
     const timer = setTimeout(() => {
-      const trimmed = searchText.trim();
-      setQueryText(trimmed);
+      setSearchDraft(null);
       setSearchParams((prev) => {
         const next = new URLSearchParams(prev);
-        if (trimmed) next.set("q", trimmed);
-        else next.delete("q");
+        if (q) next.set("q", q); else next.delete("q");
         return next;
       }, { replace: true });
     }, 250);
     return () => clearTimeout(timer);
-  }, [searchText, setSearchParams]);
+  }, [queryText, searchText, setSearchParams]);
 
   useEffect(() => {
     let alive = true;
@@ -391,7 +394,7 @@ function ModerationBoard({ uid }: { uid: string }) {
           <input
             type="search"
             value={searchText}
-            onChange={(event) => setSearchText(event.target.value)}
+            onChange={(event) => setSearchDraft({ basedOn: urlQuery, text: event.target.value })}
             maxLength={80}
             aria-label={t("admin.community.searchPostPlaceholder")}
             placeholder={t("admin.community.searchPostPlaceholder")}
@@ -434,8 +437,7 @@ function ModerationBoard({ uid }: { uid: string }) {
           <button
             type="button"
             onClick={() => {
-              setSearchText("");
-              setQueryText("");
+              setSearchDraft(null);
               updateFilterUrl({ scope: "all", visibility: "all", q: "" });
             }}
             className="inline-flex min-h-11 items-center rounded-xl border border-line px-3 text-xs font-semibold text-fg-2 hover:bg-raised"

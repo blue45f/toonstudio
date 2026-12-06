@@ -83,7 +83,7 @@ export function StudioCharacterOnboardingPage() {
 
   const handleExportProfileCsv = () => {
     const csv = buildCharacterOnboardingProfileCsv({
-      nickname: normalizeStudioVirtualSpaceNickname(nickname),
+      nickname: normalizeStudioVirtualSpaceNickname(nickname) ?? nickname.trim(),
       avatarIndex,
       artStyle,
       confirmed: initialPreference.confirmed,

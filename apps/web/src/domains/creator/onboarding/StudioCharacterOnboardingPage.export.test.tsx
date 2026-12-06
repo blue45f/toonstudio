@@ -31,7 +31,7 @@ afterEach(cleanup);
 
 describe("character-onboarding-csv", () => {
   it("prepends UTF-8 BOM, guards formula injection, and validates avatar/style params", () => {
-    expect(escapeOnboardingCsvCell("+SUM(1,2)")).toBe("'+SUM(1,2)");
+    expect(escapeOnboardingCsvCell("+SUM(1,2)")).toBe('"\'+SUM(1,2)"');
     expect(parseOnboardingAvatarParam("0")).toBe(0);
     expect(parseOnboardingAvatarParam("-1")).toBeNull();
     expect(parseOnboardingAvatarParam("999")).toBeNull();

@@ -737,4 +737,32 @@ describe("관리자 커뮤니티 모더레이션 URL 필터 및 CSV 내보내기
     fireEvent.click(screen.getByRole("button", { name: "필터 초기화" }));
     await waitFor(() => expect(screen.getByTestId("admin-community-location").textContent).toBe("/admin/community"));
   });
+
+  it("keeps rapid scope and visibility changes when the typed query settles", async () => {
+    mocks.listAssetQueue.mockResolvedValue([SAMPLE_REPORT]);
+    mocks.fetch.mockResolvedValue({ items: [SAMPLE_POST] });
+    render(
+      <MemoryRouter initialEntries={["/admin/community?scope=title&visibility=visible&tab=moderation"]}>
+        <AdminCommunityPage />
+        <CommunityLocationProbe />
+      </MemoryRouter>,
+    );
+    await screen.findByText("=광고 의심 게시글");
+    fireEvent.change(screen.getByRole("searchbox", { name: "admin.community.searchPostPlaceholder" }), {
+      target: { value: "fresh search" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^작가$/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^admin\.community\.hidePost$/ }));
+    await waitFor(() => {
+      const response = screen.getByTestId("admin-community-location").textContent ?? "";
+      const params = new URLSearchParams(response.split("?")[1]);
+      expect(Object.fromEntries(params)).toEqual({
+        scope: "author", visibility: "hidden", q: "fresh search", tab: "moderation",
+      });
+    });
+    expect(mocks.fetch).toHaveBeenCalledWith(
+      expect.stringMatching(/scope=author&visibility=hidden&q=fresh\+search/),
+      "admin-1",
+    );
+  });
 });

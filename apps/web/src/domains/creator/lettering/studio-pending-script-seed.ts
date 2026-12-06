@@ -132,7 +132,6 @@ function getSafeSessionStorage(explicit?: Storage | null): Storage | null {
 
 export function stagePendingStudioScriptSeed(
   input: Omit<PendingStudioScriptSeedPayload, "stagedAtIso"> & { readonly stagedAtIso?: string },
-  storage?: Storage | null,
 ): PendingStudioScriptSeedPayload {
   const sanitizedPresets = sanitizePresetMap(input.speakerAnchorPresetByCut);
   const sanitizedKinetic = sanitizeCutMap(input.kineticPresetByCut, isValidKineticPresetId);
@@ -174,15 +173,14 @@ export function stagePendingStudioScriptSeed(
   });
 
   memoryFallbackSeed = payload;
-  const targetStorage = getSafeSessionStorage(storage);
   const scopedKey = targetWorkId && documentTarget(targetWorkId)
     ? workSeedKey(targetWorkId) : isExplicitPublic(payload) ? publicSeedKey : undefined;
   const serialized = JSON.stringify(payload);
   if (scopedKey) {
     scopedFallbackSeeds.set(scopedKey, payload);
     try {
-      if (targetStorage) {
-        targetStorage.setItem(scopedKey, serialized);
+      if (typeof window !== "undefined") {
+        window.sessionStorage.setItem(scopedKey, serialized);
         scopedFallbackSeeds.delete(scopedKey);
       }
     } catch {
@@ -190,7 +188,7 @@ export function stagePendingStudioScriptSeed(
     }
   }
   try {
-    targetStorage?.setItem(STUDIO_PENDING_SCRIPT_SEED_KEY, serialized);
+    if (typeof window !== "undefined") window.sessionStorage.setItem(STUDIO_PENDING_SCRIPT_SEED_KEY, serialized);
   } catch {
     // 저장 용량 제한 시 메모리 폴백으로 유지
   }
