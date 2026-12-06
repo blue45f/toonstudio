@@ -179,6 +179,20 @@ export function MotionWebtoonPage(): JSX.Element {
     syncRigQuery(scrollRig, syncPacing, nextAspect);
   };
 
+  const handleCueSheetSessionImport = (session: {
+    readonly aspectRatio: MotionAspectRatioId | null;
+    readonly scrollRig: (typeof SCROLL_RIGS)[number]["id"] | null;
+    readonly syncPacing: (typeof SYNC_PACINGS)[number]["id"] | null;
+  }): void => {
+    const nextRig = session.scrollRig ?? scrollRig;
+    const nextPacing = session.syncPacing ?? syncPacing;
+    const nextAspect = session.aspectRatio ?? aspectRatio;
+    setScrollRig(nextRig);
+    setSyncPacing(nextPacing);
+    setAspectRatio(nextAspect);
+    syncRigQuery(nextRig, nextPacing, nextAspect);
+  };
+
   const handleCopyMotionShareLink = async (): Promise<void> => {
     flushPendingSave();
     const ep = openedDraft ?? latestEpisodeRef.current;
@@ -352,6 +366,7 @@ export function MotionWebtoonPage(): JSX.Element {
       <MotionWebtoonEditor
         aspectRatio={aspectRatio}
         onAspectRatioChange={handleAspectRatioChange}
+        onCueSheetSessionImport={handleCueSheetSessionImport}
         key={openedDraft?.id ?? initial.episode.id}
         initialEpisode={openedDraft ?? initial.episode}
         onChange={handleChange}

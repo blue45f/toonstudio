@@ -19,7 +19,7 @@ import { MotionWebtoonCameraFocusPicker } from "./MotionWebtoonCameraFocusPicker
 import { MotionWebtoonCaptionPanel } from "./MotionWebtoonCaptionPanel";
 import { MotionWebtoonCutAudioControls } from "./MotionWebtoonCutAudioControls";
 import { MotionWebtoonEasingControl } from "./MotionWebtoonEasingControl";
-import { MotionWebtoonExportPanel } from "./MotionWebtoonExportPanel";
+import { MotionWebtoonExportPanel, type MotionWebtoonExportPanelProps } from "./MotionWebtoonExportPanel";
 import { MotionWebtoonPlayer } from "./MotionWebtoonPlayer";
 import { MotionWebtoonStudioSeedBanner } from "./MotionWebtoonStudioSeedBanner";
 import { DEFAULT_MOTION_ASPECT_RATIO, type MotionAspectRatioId } from "./motion-webtoon-aspect-safezone";
@@ -75,6 +75,7 @@ export interface MotionWebtoonEditorProps {
   readonly onChange?: (episode: MotionEpisode) => void;
   readonly aspectRatio?: MotionAspectRatioId;
   readonly onAspectRatioChange?: (next: MotionAspectRatioId) => void;
+  readonly onCueSheetSessionImport?: MotionWebtoonExportPanelProps["onCueSheetSessionImport"];
 }
 
 const L = MOTION_WEBTOON_UI_LABELS;
@@ -770,9 +771,11 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
           </section>
           <MotionWebtoonExportPanel
             episode={episode}
+            onEpisodeChange={update}
             captionStyle={captionStyle}
             aspectRatio={aspectRatio}
             onAspectRatioChange={setAspectRatio}
+            onCueSheetSessionImport={(s) => { if (s.aspectRatio) setLocalAspect(s.aspectRatio); props.onCueSheetSessionImport?.(s); }}
           />
           <MotionWebtoonCaptionPanel
             episode={episode}

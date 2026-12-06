@@ -2,7 +2,8 @@
  * 모션 웹툰 내보내기 패널.
  *
  * 형식(GIF·MP4·WebM), 프레임레이트, 숏폼 화면비 프리셋(`9:16`·`3:4`·`1:1`), 오디오 트랙 멀티플렉싱,
- * 플랫폼 세이프존 기반 대사 자막 번인(Burn-in) 및 동반 `.srt`·`.vtt`·`.csv`(프로덕션 큐시트) 번들 생성을 제공한다.
+ * 플랫폼 세이프존 기반 대사 자막 번인(Burn-in) 및 동반 `.srt`·`.vtt`·`.csv`(프로덕션 큐시트) 번들 생성과
+ * 양방향 큐시트 CSV 재임포트를 제공한다.
  */
 
 import type { JSX } from "react";
@@ -11,6 +12,10 @@ import { useEffect, useRef, useState } from "react";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { getLang } from "@/shared/lib/i18n-core";
 
+import {
+  MotionWebtoonCueSheetImportBar,
+  type CueSheetAppliedPayload,
+} from "./MotionWebtoonCueSheetImportBar";
 import {
   DEFAULT_MOTION_ASPECT_RATIO,
   MOTION_ASPECT_RATIO_IDS,
@@ -34,9 +39,15 @@ import type { MotionEpisode } from "./motion-webtoon-model";
 
 export interface MotionWebtoonExportPanelProps {
   readonly episode: MotionEpisode;
+  readonly onEpisodeChange?: (next: MotionEpisode) => void;
   readonly captionStyle?: CaptionStyle;
   readonly aspectRatio?: MotionAspectRatioId;
   readonly onAspectRatioChange?: (next: MotionAspectRatioId) => void;
+  readonly onCueSheetSessionImport?: (session: {
+    readonly aspectRatio: MotionAspectRatioId | null;
+    readonly scrollRig: CueSheetAppliedPayload["importedScrollRig"];
+    readonly syncPacing: CueSheetAppliedPayload["importedSyncPacing"];
+  }) => void;
 }
 
 interface ExportDoneState {
@@ -88,9 +99,11 @@ function triggerAnchorDownload(url: string, fileName: string): void {
 export function MotionWebtoonExportPanel(props: MotionWebtoonExportPanelProps): JSX.Element {
   const {
     episode,
+    onEpisodeChange,
     captionStyle = DEFAULT_CAPTION_STYLE,
     aspectRatio: controlledAspectRatio,
     onAspectRatioChange,
+    onCueSheetSessionImport,
   } = props;
   const t = useBilingual("motion-webtoon");
   const [format, setFormat] = useState<MotionExportFormat>("mp4");
@@ -436,6 +449,28 @@ export function MotionWebtoonExportPanel(props: MotionWebtoonExportPanelProps): 
         <p className="mw-export-error" role="alert">
           {status.message}
         </p>
+      )}
+
+      {onEpisodeChange && (
+        <MotionWebtoonCueSheetImportBar
+          episode={episode}
+          aspectRatio={aspectRatio}
+          onApplyImport={(payload) => {
+            onEpisodeChange(payload.episode);
+            if (payload.importedAspectRatio) {
+              setLocalAspectRatio(payload.importedAspectRatio);
+            }
+            if (onCueSheetSessionImport) {
+              onCueSheetSessionImport({
+                aspectRatio: payload.importedAspectRatio,
+                scrollRig: payload.importedScrollRig,
+                syncPacing: payload.importedSyncPacing,
+              });
+            } else if (payload.importedAspectRatio) {
+              onAspectRatioChange?.(payload.importedAspectRatio);
+            }
+          }}
+        />
       )}
     </section>
   );
