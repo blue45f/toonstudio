@@ -11,21 +11,23 @@ import {
   CheckCircle2,
   CircleAlert,
   Clapperboard,
+  Compass,
+  Download,
   FileImage,
   Glasses,
   HardDrive,
   Layers3,
+  Link2,
   MonitorSmartphone,
   Move3d,
   RefreshCcw,
   ShieldCheck,
-  Compass,
   Upload,
   UserRound,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ComponentType } from "react";
+import { useLocation, useSearchParams } from "react-router-dom";
 
-import { useLocation } from "react-router-dom";
 import { StudioImmersiveTaskNavigation } from "./StudioImmersiveTaskNavigation";
 import { STUDIO_IMMERSIVE_TASKS } from "./studio-immersive-tasks";
 
@@ -33,6 +35,7 @@ import Link from "@/shared/navigation/router-link";
 import { XrWebtoonStudioHost } from "@/domains/creator/xr-webtoon/XrWebtoonStudioHost";
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { copyText } from "@/shared/lib/copy-text";
 import { cn } from "@/shared/lib/utils";
 import {
   inspectStudioImmersiveCapabilities,
@@ -40,6 +43,12 @@ import {
   type StudioImmersiveCapabilitySnapshot,
   type StudioImmersiveSupport,
 } from "./studio-immersive-capabilities";
+import {
+  buildStudioImmersiveHubCsv,
+  downloadImmersiveHubCsv,
+  parseImmersiveStageParam,
+  type ImmersiveStageFilter,
+} from "./studio-immersive-hub-csv";
 import {
   STUDIO_IMMERSIVE_STAGES,
   STUDIO_IMMERSIVE_STARTER_KITS,
@@ -62,7 +71,6 @@ const WORKFLOW_ICONS: Readonly<Record<StudioImmersiveIcon, Icon>> = Object.freez
   vr: Glasses,
   publish: Upload,
 });
-/** 단계별 색은 테마 토큰으로만 만든다(스타라이트·다크·라이트·고대비 자동 대응). */
 const STAGE_TONE: Readonly<Record<StudioImmersiveStage, string>> = Object.freeze({
   draw: "border-accent/40 bg-accent/12 text-accent",
   character: "border-bad/40 bg-bad/12 text-bad",
@@ -152,6 +160,9 @@ function ImmersiveHeroVisual() {
 export function StudioImmersiveHubPage() {
   const bt = useBilingual("StudioImmersiveHubPage");
   const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const stageFilter = parseImmersiveStageParam(searchParams.get("stage"));
+  const [copiedLink, setCopiedLink] = useState(false);
   const task = STUDIO_IMMERSIVE_TASKS.find(item => item.hash === location.hash);
   const activeTask = task?.id ?? "overview";
   const previousTask = useRef(activeTask);
@@ -172,6 +183,39 @@ export function StudioImmersiveHubPage() {
       });
     return () => { active = false; };
   }, []);
+
+  const selectStageFilter = (nextStage: ImmersiveStageFilter) => {
+    setCopiedLink(false);
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (nextStage === "all") next.delete("stage");
+        else next.set("stage", nextStage);
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
+  const handleCopyImmersiveLink = async () => {
+    const suffix = searchParams.toString();
+    const url = `${window.location.origin}/studio/immersive${suffix ? `?${suffix}` : ""}${location.hash}`;
+    const ok = await copyText(url);
+    setCopiedLink(ok);
+  };
+
+  const handleExportImmersiveCsv = () => {
+    const csv = buildStudioImmersiveHubCsv(STUDIO_IMMERSIVE_WORKFLOWS, capabilities, stageFilter);
+    downloadImmersiveHubCsv("toonstudio-immersive-workflows.csv", csv);
+  };
+
+  const visibleStarterKits = useMemo(
+    () =>
+      stageFilter === "all"
+        ? STUDIO_IMMERSIVE_STARTER_KITS
+        : STUDIO_IMMERSIVE_STARTER_KITS.filter((kit) => kit.stage === stageFilter),
+    [stageFilter],
+  );
 
   const workflowsByStage = useMemo(() => new Map(
     STUDIO_IMMERSIVE_STAGES.map((stage) => [
@@ -198,12 +242,28 @@ export function StudioImmersiveHubPage() {
               {bt("2D 브러시 원고에서 캐릭터, 포즈, 3D 배경, 모션을 거쳐 AR/VR 프리뷰까지 이어지는 제작 동선이에요. 몰입형 기능이 없는 기기에서도 모든 원고를 2D로 열 수 있어요.", "Move from 2D brush artwork through characters, poses, 3D backgrounds and motion to AR/VR previews. Every page remains readable in 2D on devices without immersive support.")}
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <Link href="/studio/new" className={buttonClass({ size: "lg", className: "gap-2" })}>
+              <Link href="/studio/new" className={buttonClass({ size: "lg", className: "min-h-11 gap-2" })}>
                 {bt("새 프로젝트 시작", "Start a project")}<ArrowRight size={17} aria-hidden />
               </Link>
-              <Link href={`${location.pathname}${location.search}#spatial-reader`} className={buttonClass({ variant: "outline", size: "lg", className: "gap-2" })}>
+              <Link href={`${location.pathname}${location.search}#spatial-reader`} className={buttonClass({ variant: "outline", size: "lg", className: "min-h-11 gap-2" })}>
                 <Glasses size={17} aria-hidden />{bt("내 원고 공간에서 보기", "Preview my pages")}
               </Link>
+              <button
+                type="button"
+                onClick={() => void handleCopyImmersiveLink()}
+                className={buttonClass({ variant: "quiet", className: "min-h-11 gap-1.5" })}
+              >
+                <Link2 size={15} aria-hidden />
+                {copiedLink ? bt("공간 동선 링크 복사됨", "Copied link") : bt("공간 동선 링크 복사", "Copy hub link")}
+              </button>
+              <button
+                type="button"
+                onClick={handleExportImmersiveCsv}
+                className={buttonClass({ variant: "quiet", className: "min-h-11 gap-1.5" })}
+              >
+                <Download size={15} aria-hidden />
+                {bt("공간 제작·진단 CSV", "Export spatial CSV")}
+              </button>
             </div>
             <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-xs font-semibold text-fg-3">
               <span className="inline-flex items-center gap-1.5"><ShieldCheck size={15} aria-hidden />{bt("버튼을 누르기 전 권한 요청 없음", "No permission prompt on load")}</span>
@@ -242,30 +302,10 @@ export function StudioImmersiveHubPage() {
             </p>
           ) : null}
           <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-live="polite">
-            <CapabilityCard
-              icon={MonitorSmartphone}
-              label={bt("공간 렌더링", "Spatial rendering")}
-              detail={bt("WebGL2 기반 3D·2.5D 프리뷰", "WebGL2-based 3D and 2.5D previews")}
-              state={capabilities?.webgl2 ?? unknown}
-            />
-            <CapabilityCard
-              icon={Camera}
-              label={bt("AR 배치", "AR placement")}
-              detail={bt("실공간 표면과 관람 크기 검수", "Real-world surface and scale review")}
-              state={capabilities?.immersiveAr ?? unknown}
-            />
-            <CapabilityCard
-              icon={Glasses}
-              label={bt("VR 감상", "VR reading")}
-              detail={bt("집중·곡면·벽면 원고 배치", "Focus, arc and wall page layouts")}
-              state={capabilities?.immersiveVr ?? unknown}
-            />
-            <CapabilityCard
-              icon={FileImage}
-              label={bt("로컬 원고", "Local pages")}
-              detail={bt("이미지 파일을 업로드 없이 열기", "Open image files without uploading")}
-              state={capabilities?.localFiles ?? unknown}
-            />
+            <CapabilityCard icon={MonitorSmartphone} label={bt("공간 렌더링", "Spatial rendering")} detail={bt("WebGL2 기반 3D·2.5D 프리뷰", "WebGL2-based 3D and 2.5D previews")} state={capabilities?.webgl2 ?? unknown} />
+            <CapabilityCard icon={Camera} label={bt("AR 배치", "AR placement")} detail={bt("실공간 표면과 관람 크기 검수", "Real-world surface and scale review")} state={capabilities?.immersiveAr ?? unknown} />
+            <CapabilityCard icon={Glasses} label={bt("VR 감상", "VR reading")} detail={bt("집중·곡면·벽면 원고 배치", "Focus, arc and wall page layouts")} state={capabilities?.immersiveVr ?? unknown} />
+            <CapabilityCard icon={FileImage} label={bt("로컬 원고", "Local pages")} detail={bt("이미지 파일을 업로드 없이 열기", "Open image files without uploading")} state={capabilities?.localFiles ?? unknown} />
           </div>
           {capabilities?.inAppBrowser.inApp ? (
             <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-warn/40 bg-warn/10 p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
@@ -354,41 +394,73 @@ export function StudioImmersiveHubPage() {
               {bt("전체 소재 허브", "All assets")}<ArrowRight size={15} aria-hidden />
             </Link>
           </div>
-          <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {STUDIO_IMMERSIVE_STARTER_KITS.map((kit) => (
-              <Link
-                key={kit.id}
-                href={kit.href}
+          <div role="group" aria-label={bt("스타터 단계 필터", "Starter stage filter")} className="mt-4 flex flex-wrap gap-2">
+            {(
+              [
+                { id: "all" as const, ko: "전체 단계", en: "All stages" },
+                ...STUDIO_IMMERSIVE_STAGES.map((s) => ({ id: s.id, ko: s.labelKo, en: s.labelEn })),
+              ]
+            ).map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={stageFilter === item.id}
+                onClick={() => selectStageFilter(item.id)}
                 className={cn(
-                  "group min-h-64 rounded-3xl border border-line bg-gradient-to-br p-5 shadow-sm transition-[background-color,border-color,color,transform,opacity] hover:-translate-y-0.5 hover:border-accent/45 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                  KIT_TONE[kit.accent],
+                  "min-h-11 min-w-11 rounded-full border px-3.5 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                  stageFilter === item.id
+                    ? "border-accent bg-accent text-on-accent"
+                    : "border-line bg-card text-fg-2 hover:bg-panel hover:text-fg",
                 )}
               >
-                <div className="flex items-center justify-between gap-3">
-                  <span className={cn("rounded-full border px-2.5 py-1 text-xs font-bold", STAGE_TONE[kit.stage])}>
-                    {(() => {
-                      const stage = STUDIO_IMMERSIVE_STAGES.find((candidate) => candidate.id === kit.stage);
-                      return stage ? bt(stage.labelKo, stage.labelEn) : kit.stage;
-                    })()}
-                  </span>
-                  <ArrowRight size={16} className="text-fg-3 transition-transform group-hover:translate-x-1 group-hover:text-accent" aria-hidden />
-                </div>
-                <h3 className="mt-5 text-lg font-bold text-fg">{bt(kit.titleKo, kit.titleEn)}</h3>
-                <p className="mt-2 text-sm leading-6 text-fg-2">{bt(kit.descriptionKo, kit.descriptionEn)}</p>
-                <ul className="mt-4 space-y-2 text-xs font-semibold text-fg-3">
-                  {kit.deliverablesKo.map((deliverableKo, index) => {
-                  const deliverable = bt(deliverableKo, kit.deliverablesEn[index] ?? deliverableKo);
-                  return (
-                    <li key={deliverable} className="flex items-start gap-2">
-                      <CheckCircle2 size={14} className="mt-0.5 shrink-0 text-accent" aria-hidden />
-                      <span>{deliverable}</span>
-                    </li>
-                  );
-                })}
-                </ul>
-              </Link>
+                {bt(item.ko, item.en)}
+              </button>
             ))}
           </div>
+          {visibleStarterKits.length > 0 ? (
+            <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {visibleStarterKits.map((kit) => (
+                <Link
+                  key={kit.id}
+                  href={kit.href}
+                  className={cn(
+                    "group min-h-64 rounded-3xl border border-line bg-gradient-to-br p-5 shadow-sm transition-[background-color,border-color,color,transform,opacity] hover:-translate-y-0.5 hover:border-accent/45 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                    KIT_TONE[kit.accent],
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <span className={cn("rounded-full border px-2.5 py-1 text-xs font-bold", STAGE_TONE[kit.stage])}>
+                      {(() => {
+                        const stage = STUDIO_IMMERSIVE_STAGES.find((candidate) => candidate.id === kit.stage);
+                        return stage ? bt(stage.labelKo, stage.labelEn) : kit.stage;
+                      })()}
+                    </span>
+                    <ArrowRight size={16} className="text-fg-3 transition-transform group-hover:translate-x-1 group-hover:text-accent" aria-hidden />
+                  </div>
+                  <h3 className="mt-5 text-lg font-bold text-fg">{bt(kit.titleKo, kit.titleEn)}</h3>
+                  <p className="mt-2 text-sm leading-6 text-fg-2">{bt(kit.descriptionKo, kit.descriptionEn)}</p>
+                  <ul className="mt-4 space-y-2 text-xs font-semibold text-fg-3">
+                    {kit.deliverablesKo.map((deliverableKo, index) => {
+                      const deliverable = bt(deliverableKo, kit.deliverablesEn[index] ?? deliverableKo);
+                      return (
+                        <li key={deliverable} className="flex items-start gap-2">
+                          <CheckCircle2 size={14} className="mt-0.5 shrink-0 text-accent" aria-hidden />
+                          <span>{deliverable}</span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <div className="mt-6 rounded-2xl border border-dashed border-line bg-card p-6 text-center text-sm text-fg-2">
+              <p>{bt("선택한 단계의 스타터 키트는 준비 중이에요. 전체 단계 보기로 전환해 보세요.", "No starter kits for this stage yet. Switch back to all stages.")}</p>
+              <button type="button" onClick={() => selectStageFilter("all")} className={buttonClass({ variant: "outline", className: "mt-3 min-h-11" })}>
+                {bt("전체 단계 보기", "Show all stages")}
+              </button>
+            </div>
+          )}
         </section>
 
         <section style={taskVisibility("reader")} data-immersive-task="reader" id="spatial-reader" className="mt-14 scroll-mt-24 rounded-[2rem] border border-accent/25 bg-[linear-gradient(135deg,var(--color-panel),oklch(0.68_0.16_285/0.08))] p-5 shadow-lg sm:p-8" aria-labelledby="spatial-reader-title">
@@ -403,10 +475,7 @@ export function StudioImmersiveHubPage() {
               </p>
             </div>
             <div>
-              <SpatialWebtoonReaderLauncher
-                workId="local:immersive-hub"
-                title={bt("내 공간 웹툰", "My spatial webtoon")}
-              />
+              <SpatialWebtoonReaderLauncher workId="local:immersive-hub" title={bt("내 공간 웹툰", "My spatial webtoon")} />
               <div className="mt-3 flex flex-wrap gap-2 text-xs">
                 <Link href="/read/spatial" className={buttonClass({ variant: "quiet", className: "min-h-11 gap-2" })}>
                   <Layers3 size={15} aria-hidden />
@@ -438,21 +507,9 @@ export function StudioImmersiveHubPage() {
 
         <section style={taskVisibility("device")} className="mt-10 grid gap-4 lg:grid-cols-3" aria-label={bt("공간 제작 안전 원칙", "Spatial creation safety principles")}>
           {[
-            {
-              icon: ShieldCheck,
-              title: bt("명시적 실행", "Explicit start"),
-              body: bt("카메라와 XR 세션은 사용자가 AR/VR 버튼을 누를 때만 요청해요.", "Camera and XR sessions are requested only after the artist presses an AR/VR button."),
-            },
-            {
-              icon: HardDrive,
-              title: bt("로컬 우선", "Local first"),
-              body: bt("가져온 원고 이미지는 임시 URL로 열고 리더를 닫을 때 해제해요.", "Imported pages use temporary object URLs that are released when the reader closes."),
-            },
-            {
-              icon: MonitorSmartphone,
-              title: bt("완전한 2D 폴백", "Complete 2D fallback"),
-              body: bt("헤드셋, WebXR, 보안 연결이 없어도 읽기와 제작 동선은 막히지 않아요.", "Reading and production remain usable without a headset, WebXR or secure context."),
-            },
+            { icon: ShieldCheck, title: bt("명시적 실행", "Explicit start"), body: bt("카메라와 XR 세션은 사용자가 AR/VR 버튼을 누를 때만 요청해요.", "Camera and XR sessions are requested only after the artist presses an AR/VR button.") },
+            { icon: HardDrive, title: bt("로컬 우선", "Local first"), body: bt("가져온 원고 이미지는 임시 URL로 열고 리더를 닫을 때 해제해요.", "Imported pages use temporary object URLs that are released when the reader closes.") },
+            { icon: MonitorSmartphone, title: bt("완전한 2D 폴백", "Complete 2D fallback"), body: bt("헤드셋, WebXR, 보안 연결이 없어도 읽기와 제작 동선은 막히지 않아요.", "Reading and production remain usable without a headset, WebXR or secure context.") },
           ].map(({ icon: Icon, title, body }) => (
             <article key={title} className="rounded-2xl border border-line bg-card p-4">
               <Icon size={19} className="text-accent" aria-hidden />

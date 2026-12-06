@@ -1,7 +1,9 @@
 import { Suspense, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import { EmptyTeach } from "@/shared/components/library-view-empty";
-import { Clapperboard } from "lucide-react";
+import { copyText } from "@/shared/lib/copy-text";
+import { Clapperboard, Download, Link2 } from "lucide-react";
 
 import { recordNaturalBrowserSpeechSequence } from "../../../shared/lib/natural-browser-speech";
 import { completeAutomaticFreeText } from "../studio-server-ai-client";
@@ -36,6 +38,13 @@ import {
   type PromoCloudVoiceGenerationRequest,
   type PromoVoiceGenerationRequest,
 } from "./PromoVoiceDirector";
+import {
+  buildStudioPromoTimelineCsv,
+  downloadStudioPromoCsv,
+  parsePromoHookParam,
+  parsePromoQualityParam,
+  type PromoHookArchetypeId,
+} from "./studio-promo-csv";
 
 import type { PromoPanel, PromoProject } from "./promo-model";
 
@@ -48,11 +57,11 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import Link from "@/shared/navigation/router-link";
 
-// 로케일 일괄 출력은 넘침 게이트·ZIP 같은 무거운 코드를 쓰므로, 사용자가 펼칠 때만 불러온다(배포 청크 실패는 앱 공용 복구를 따른다).
 const PromoLocaleBatch = lazyRetry(() => import("./PromoLocaleBatch").then((module) => ({ default: module.PromoLocaleBatch })), "PromoLocaleBatch");
 
 export function StudioPromoPage() {
   const bt = useBilingual("StudioPromoPage");
+  const [searchParams, setSearchParams] = useSearchParams();
   const aiStatus = "자동 무료 AI 우선 · 한도·요청 제한 시 개인 무료 연결";
   const [project, setProject] = useState<PromoProject>(emptyPromoProject);
   const [undo, setUndo] = useState<PromoProject[]>([]);
@@ -64,9 +73,10 @@ export function StudioPromoPage() {
   const [message, setMessage] = useState("컷을 추가하고 원하는 분위기를 골라보세요.");
   const [error, setError] = useState("");
   const [progress, setProgress] = useState(0);
-  const [quality, setQuality] = useState<720 | 1080>(720);
+  const [quality, setQuality] = useState<720 | 1080>(() => parsePromoQualityParam(searchParams.get("quality")));
   const [localeOpen, setLocaleOpen] = useState(false);
-  const [hookArchetype, setHookArchetype] = useState<"cliffhanger-0to3s" | "worldview-lore-reveal" | "character-voice-tease" | "action-beat-drop">("cliffhanger-0to3s");
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [hookArchetype, setHookArchetype] = useState<PromoHookArchetypeId>(() => parsePromoHookParam(searchParams.get("hook")));
   const operation = useRef<AbortController | null>(null);
   const mounted = useRef(true);
   const busy = phase !== "idle" || !draft.ready;
@@ -77,16 +87,25 @@ export function StudioPromoPage() {
     return () => { mounted.current = false; operation.current?.abort(); };
   }, []);
   useEffect(() => {
-    // 자동 저장이 끝난 변경까지 이탈 경고를 띄우지 않는다 — 기준은 저장 여부(dirty).
     if (!draft.dirty) return;
     const guard = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
     window.addEventListener("beforeunload", guard);
     return () => window.removeEventListener("beforeunload", guard);
   }, [draft.dirty]);
+  const syncPromoUrl = (patchUrl: { hook?: PromoHookArchetypeId; quality?: 720 | 1080 }) => {
+    const nextHook = patchUrl.hook ?? hookArchetype;
+    const nextQuality = patchUrl.quality ?? quality;
+    setCopiedLink(false);
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (nextHook === "cliffhanger-0to3s") next.delete("hook"); else next.set("hook", nextHook);
+      if (nextQuality === 720) next.delete("quality"); else next.set("quality", String(nextQuality));
+      return next;
+    }, { replace: true });
+  };
   const historyTrackerRef = useRef<PromoHistoryTracker | null>(null);
   historyTrackerRef.current ??= createPromoHistoryTracker();
   const apply = (next: PromoProject, coalesceKey?: string) => {
-    // 같은 필드의 연속 입력(글자·슬라이더)은 한 번의 undo 단위로 병합한다.
     if (historyTrackerRef.current?.shouldPush(coalesceKey)) {
       setUndo((history) => pushPromoSnapshot(history, project));
       setRedo([]);
@@ -99,7 +118,6 @@ export function StudioPromoPage() {
     if (!previous) return;
     if (direction === "undo") { setUndo(history.slice(0, -1)); setRedo((items) => [...items.slice(-29), project]); }
     else { setRedo(history.slice(0, -1)); setUndo((items) => [...items.slice(-29), project]); }
-    // 히스토리를 이동한 뒤의 첫 편집은 병합하지 않고 새 스냅샷부터 시작한다.
     historyTrackerRef.current?.reset();
     setProject(previous); setMessage(direction === "undo" ? "이전 구성을 복원했어요." : "편집을 다시 적용했어요.");
   };
@@ -162,33 +180,19 @@ export function StudioPromoPage() {
     const controller = start("import");
     if (!controller) throw new Error("다른 작업이 끝난 뒤 다시 녹음해 주세요.");
     try {
-      const extension = blob.type.includes("mp4")
-        ? "m4a"
-        : blob.type.includes("ogg")
-          ? "ogg"
-          : "webm";
-      const file = new File([blob], `toonstudio-microphone.${extension}`, {
-        type: blob.type || "audio/webm",
-      });
+      const extension = blob.type.includes("mp4") ? "m4a" : blob.type.includes("ogg") ? "ogg" : "webm";
+      const file = new File([blob], `toonstudio-microphone.${extension}`, { type: blob.type || "audio/webm" });
       const voice = await importPromoAudio(file, controller.signal);
       if (!controller.signal.aborted) {
         patch({ voiceover: { ...voice, volume: 0.9, startSec: 0 } });
         setMessage("마이크 녹음을 내레이션 트랙에 연결했어요.");
       }
-    } catch (reason) {
-      failed(reason, controller.signal);
-      throw reason;
-    } finally {
-      finish(controller);
-    }
+    } catch (reason) { failed(reason, controller.signal); throw reason; } finally { finish(controller); }
   };
   const generateFreeVoice = async (request: PromoVoiceGenerationRequest) => {
     const controller = start("voice"); if (!controller) return;
     try {
-      const blob = await recordNaturalBrowserSpeechSequence({
-        items: request.items,
-        signal: controller.signal,
-      });
+      const blob = await recordNaturalBrowserSpeechSequence({ items: request.items, signal: controller.signal });
       if (controller.signal.aborted) throw new DOMException("취소했어요.", "AbortError");
       const extension = blob.type.includes("ogg") ? "ogg" : "webm";
       const file = new File([blob], `toonstudio-system-voice.${extension}`, { type: blob.type || "audio/webm" });
@@ -205,16 +209,10 @@ export function StudioPromoPage() {
     try {
       const result = await renderPromoCloudVoiceTimeline(request, {
         signal: controller.signal,
-        onProgress: (completed, total) => {
-          if (mounted.current) setProgress(total > 0 ? completed / total : 0);
-        },
+        onProgress: (completed, total) => { if (mounted.current) setProgress(total > 0 ? completed / total : 0); },
       });
       if (controller.signal.aborted) throw new DOMException("취소했어요.", "AbortError");
-      const file = new File(
-        [result.blob],
-        `toonstudio-${result.provider}-voice.wav`,
-        { type: "audio/wav" },
-      );
+      const file = new File([result.blob], `toonstudio-${result.provider}-voice.wav`, { type: "audio/wav" });
       const voice = await importPromoAudio(file, controller.signal);
       if (!controller.signal.aborted) {
         patch({ voiceover: { ...voice, volume: 0.9, startSec: 0 } });
@@ -222,15 +220,9 @@ export function StudioPromoPage() {
         const overrun = result.overrunClipIds.length > 0
           ? ` 배정 구간을 넘은 대사 ${result.overrunClipIds.length}개는 자동으로 잘랐으니 문장을 줄여 다시 생성하는 편이 좋아요.`
           : "";
-        setMessage(
-          `${providerLabel} AI 음성 ${result.generatedClipCount}개를 자막 타임라인에 맞춰 내레이션 트랙으로 연결했어요.${overrun}`,
-        );
+        setMessage(`${providerLabel} AI 음성 ${result.generatedClipCount}개를 자막 타임라인에 맞춰 내레이션 트랙으로 연결했어요.${overrun}`);
       }
-    } catch (reason) {
-      failed(reason, controller.signal);
-    } finally {
-      finish(controller);
-    }
+    } catch (reason) { failed(reason, controller.signal); } finally { finish(controller); }
   };
   const uploadForeground = async (id: string, file: File) => {
     const controller = start("import"); if (!controller) return;
@@ -278,6 +270,16 @@ export function StudioPromoPage() {
   };
   const issues = promoPreflight(project);
   const steps = promoStepStatuses(project, issues);
+  const handleCopyPromoConfigLink = async () => {
+    const suffix = searchParams.toString();
+    const url = `${window.location.origin}/showcase/promo${suffix ? `?${suffix}` : ""}`;
+    const ok = await copyText(url);
+    setCopiedLink(ok);
+  };
+  const handleExportPromoCsv = () => {
+    const csv = buildStudioPromoTimelineCsv(project, hookArchetype, quality, issues);
+    downloadStudioPromoCsv("toonstudio-promo-timeline.csv", csv);
+  };
   const changeSeconds = (value: number) => {
     if (!isPromoSeconds(value)) return;
     const result = changePromoSeconds(project, value);
@@ -326,7 +328,19 @@ export function StudioPromoPage() {
         </div>
         <span className="promo-badge">{bt("10 / 15 / 30 / 60초", "10 / 15 / 30 / 60 s")}</span>
       </header>
-      <p className="promo-draft-status" role="status">{draft.status}</p>
+      <div className="my-2 flex flex-wrap items-center justify-between gap-2">
+        <p className="promo-draft-status" role="status">{draft.status}</p>
+        <div role="group" aria-label={bt("예고편 설정 공유 및 콘티 표 저장", "Share trailer config and export shot CSV")} className="flex flex-wrap items-center gap-2">
+          <button type="button" className="inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 py-2 text-xs font-semibold text-fg-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" onClick={() => void handleCopyPromoConfigLink()}>
+            <Link2 size={14} aria-hidden="true" />
+            {copiedLink ? bt("훅·해상도 링크 복사됨", "Copied link") : bt("훅·해상도 링크 복사", "Copy trailer link")}
+          </button>
+          <button type="button" className="inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 py-2 text-xs font-semibold text-fg-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" onClick={handleExportPromoCsv}>
+            <Download size={14} aria-hidden="true" />
+            {bt("콘티 타임라인 CSV", "Export timeline CSV")}
+          </button>
+        </div>
+      </div>
       <section
         data-testid="studio-promo-rea-hook-director-bar"
         aria-label={bt("REA 웹툰 예고편 3초 바이럴 훅 보존율 및 멀티포맷 디렉터", "REA webtoon trailer 3-second viral hook retention & multi-format director")}
@@ -355,7 +369,7 @@ export function StudioPromoPage() {
               type="button"
               aria-pressed={hookArchetype === hook.id}
               data-testid={`studio-promo-rea-hook-${hook.id}`}
-              onClick={() => setHookArchetype(hook.id)}
+              onClick={() => { setHookArchetype(hook.id); syncPromoUrl({ hook: hook.id }); }}
               className={`inline-flex min-h-11 min-w-11 items-center justify-start rounded-xl border px-3.5 py-2 text-left text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:justify-center sm:text-center ${hookArchetype === hook.id ? "border-accent bg-accent/15 font-bold text-accent" : "border-line bg-panel text-fg-2 hover:border-accent/50"}`}
             >
               {bt(hook.ko, hook.en)}
@@ -422,22 +436,9 @@ export function StudioPromoPage() {
             <div className="promo-button-row" role="group" aria-label={bt("로컬 합성 BGM 생성", "Generate local synth BGM")}><button type="button" className="min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" onClick={() => addSoundtrack("ambient")}>앰비언트 생성</button><button type="button" className="min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" onClick={() => addSoundtrack("pulse")}>펄스 생성</button><button type="button" className="min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" onClick={() => addSoundtrack("suspense")}>서스펜스 생성</button></div>
             <label htmlFor="promo-audio">BGM 파일 · 20MB / 3분 이하 · 사용 권한을 확보한 음원</label><input id="promo-audio" type="file" accept="audio/mpeg,audio/wav,audio/x-wav,audio/ogg,audio/mp4,audio/webm" onChange={(event) => { void uploadAudio(event.target.files?.[0]); event.target.value = ""; }} />
             {project.audio ? <div className="promo-button-row" role="group" aria-label={bt("BGM 음량 및 제거", "BGM volume and removal")}><label htmlFor="promo-volume">BGM 음량 {Math.round(project.audio.volume * 100)}%<input id="promo-volume" type="range" min={0} max={1} step={0.05} value={project.audio.volume} onChange={(event) => { if (project.audio) patch({ audio: { ...project.audio, volume: Number(event.target.value) } }, "audio:volume"); }} /></label><button type="button" className="min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" onClick={() => patch({ audio: null })}>BGM 제거</button></div> : <p className="promo-muted">무음 저장도 가능해요. 위의 합성 BGM은 브라우저에서 생성하며, 사람 목소리를 합성하거나 복제하지 않아요.</p>}
-            <PromoAudioMixer
-              project={project}
-              disabled={busy}
-              onChange={(mixer, field) => patch({ mixer }, scopedPromoCoalesceKey("mixer", field))}
-            />
-            <PromoVoiceDirector
-              project={project}
-              disabled={busy}
-              onChange={(voiceStudio, field) => patch({ voiceStudio }, scopedPromoCoalesceKey("voice-studio", field))}
-              onGenerate={(request) => { void generateFreeVoice(request); }}
-              onGenerateCloud={(request) => { void generateCloudVoice(request); }}
-            />
-            <PromoMicrophoneRecorder
-              disabled={busy}
-              onRecorded={importRecordedVoice}
-            />
+            <PromoAudioMixer project={project} disabled={busy} onChange={(mixer, field) => patch({ mixer }, scopedPromoCoalesceKey("mixer", field))} />
+            <PromoVoiceDirector project={project} disabled={busy} onChange={(voiceStudio, field) => patch({ voiceStudio }, scopedPromoCoalesceKey("voice-studio", field))} onGenerate={(request) => { void generateFreeVoice(request); }} onGenerateCloud={(request) => { void generateCloudVoice(request); }} />
+            <PromoMicrophoneRecorder disabled={busy} onRecorded={importRecordedVoice} />
             <label htmlFor="promo-voice">직접 만든 내레이션 파일 · 20MB / 3분 이하<input id="promo-voice" type="file" accept="audio/mpeg,audio/wav,audio/x-wav,audio/ogg,audio/mp4,audio/webm" onChange={(event) => { void uploadVoice(event.target.files?.[0]); event.target.value = ""; }} /></label>
             {project.voiceover ? <>
               <p className="promo-muted">음성 {project.voiceover.durationSec.toFixed(1)}초 · 반복하지 않고 영상 끝에서 종료 · 내레이션 재생 구간 BGM 자동 감쇠</p>
@@ -453,7 +454,7 @@ export function StudioPromoPage() {
           <PromoPreflight issues={issues} disabled={busy} onSeek={(frame) => setSeekRequest({ frame, token: Date.now() })} />
           <section className="promo-card" id={PROMO_STEP_ANCHOR.export} aria-labelledby="promo-export-title">
             <h2 id="promo-export-title">04 · 내보내기</h2>
-            <label htmlFor="promo-quality">브라우저 영상 해상도<select id="promo-quality" value={quality} disabled={busy} onChange={(event) => setQuality(Number(event.target.value) as 720 | 1080)}><option value={720}>720p · 빠른 저장</option><option value={1080}>1080p · 높은 해상도</option></select></label>
+            <label htmlFor="promo-quality">브라우저 영상 해상도<select id="promo-quality" value={quality} disabled={busy} onChange={(event) => { const nextQ = Number(event.target.value) as 720 | 1080; setQuality(nextQ); syncPromoUrl({ quality: nextQ }); }}><option value={720}>720p · 빠른 저장</option><option value={1080}>1080p · 높은 해상도</option></select></label>
             <button type="button" className="promo-primary promo-full min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" disabled={busy || !project.panels.length || !mime} onClick={() => void exportVideo()}>영상 저장 · {mime?.includes("mp4") ? "MP4" : "WebM"}</button>
             <p className="promo-muted">{mime ? "실시간 녹화 중 이 탭을 유지해 주세요. 다른 탭으로 이동하면 취소해요. 정확한 프레임 렌더링·H.264 MP4는 Remotion을 사용하세요." : subStatusText("studio.subStatus.promoPage.recordingUnsupported", "이 브라우저는 영상 녹화를 지원하지 않아요. Remotion 프로젝트로 내보낼 수 있어요.")}</p>
             <button type="button" className="promo-full min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" disabled={busy || !project.panels.length} onClick={exportRemotion}>Remotion 프로젝트 ZIP</button>
