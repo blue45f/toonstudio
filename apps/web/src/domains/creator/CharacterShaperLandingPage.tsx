@@ -1,7 +1,14 @@
 import { SITE_URL } from "@toonstudio/core/business";
+import { Download, Link2 } from "lucide-react";
 import { Suspense, useMemo, useState } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
 
+import {
+  buildCharacterShaperSpecCsv,
+  downloadCharacterShaperCsv,
+  parseShaperLandingSectionParam,
+  type ShaperLandingSection,
+} from "./character-shaper-landing-csv";
 import {
   CHARACTER_SHAPER_LANDING_PATH,
   characterShaperCanvasLocation,
@@ -16,15 +23,16 @@ import { useCharacterShaperEditorEntry } from "./character-shaper/landing/use-ch
 
 import "./studio-3d-ui/studio-3d-illustrated-chrome.css";
 
+import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
+import { copyText } from "@/shared/lib/copy-text";
+import { useBilingual, useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import {
   useDocumentTitle,
   useJsonLd,
   useMetaDescription,
   usePageSocialMeta,
 } from "@/shared/seo/use-document-title";
-import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
-import { useBilingual, useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
-import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { VibrantPageIdentityBanner } from "@/shared/ui/vibrant-identity/VibrantPageIdentityBanner";
 
 // 캐릭터 셰이퍼 워크벤치 진입(/studio/assets/characters/new, /shaper 별칭).
@@ -45,8 +53,15 @@ export function CharacterShaperLandingPage() {
   const bt = useBilingual("CharacterShaperLandingPage");
   const localize = useBilingualLocalizer("CharacterShaperLandingPage");
   const editor = useCharacterShaperEditorEntry();
-  const [searchParams] = useSearchParams();
-  const [unifiedWorkbenchOpen, setUnifiedWorkbenchOpen] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeSection = parseShaperLandingSectionParam(
+    searchParams.get("section"),
+    typeof window !== "undefined" ? window.location.hash : "",
+  );
+  const [unifiedWorkbenchOpen, setUnifiedWorkbenchOpen] = useState(
+    () => activeSection === "quick-setup",
+  );
+  const [copiedLink, setCopiedLink] = useState(false);
 
   const webglStatus = useMemo(() => {
     if (!editor.editorOpen || editor.webglBlocked) return null;
@@ -57,6 +72,26 @@ export function CharacterShaperLandingPage() {
 
   const handleCloseEditor = () => {
     editor.close();
+  };
+
+  const syncSectionParam = (nextSection: ShaperLandingSection) => {
+    setCopiedLink(false);
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (nextSection === "none") next.delete("section");
+        else next.set("section", nextSection);
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
+  const handleCopyStudioLink = async () => {
+    const suffix = searchParams.toString();
+    const url = `${window.location.origin}${SHAPER_PATH}${suffix ? `?${suffix}` : ""}`;
+    const ok = await copyText(url);
+    setCopiedLink(ok);
   };
 
   const shaperTitle = bt("3D 캐릭터 작업실", "3D Character Studio");
@@ -97,6 +132,31 @@ export function CharacterShaperLandingPage() {
     <div className="studio-character-guide">
       <div className="mx-auto max-w-7xl px-4 pt-4 sm:px-6">
         <SiteContextualSubNav pathnameOverride="/studio/assets/characters/new" className="mb-4" />
+        <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={() => void handleCopyStudioLink()}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-semibold text-fg transition-colors hover:bg-raised"
+          >
+            <Link2 size={14} aria-hidden="true" />
+            {copiedLink
+              ? bt("작업실 링크 복사됨", "Copied studio link")
+              : bt("작업실 링크 복사", "Copy studio link")}
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              downloadCharacterShaperCsv(
+                "toonstudio-character-studio-spec.csv",
+                buildCharacterShaperSpecCsv(),
+              )
+            }
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-semibold text-fg transition-colors hover:bg-raised"
+          >
+            <Download size={14} aria-hidden="true" />
+            {bt("입출력 규격표 CSV", "Export pipeline spec CSV")}
+          </button>
+        </div>
       </div>
       <CharacterShaperLandingHero
         editor={{ ...editor, webglBlocked: editor.webglBlocked || webglStatus === "unsupported", close: handleCloseEditor }}
@@ -105,7 +165,11 @@ export function CharacterShaperLandingPage() {
       <section className="mx-auto max-w-7xl space-y-4 px-4 pb-6 sm:px-6">
         <details
           data-testid="character-shaper-guide-disclosure"
-          open={typeof window !== "undefined" && window.location.hash === "#how-to"}
+          open={activeSection === "guide"}
+          onToggle={(event) => {
+            if (event.currentTarget.open) syncSectionParam("guide");
+            else if (activeSection === "guide") syncSectionParam("none");
+          }}
           className="rounded-2xl border border-line bg-panel p-4"
         >
           <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-sm font-semibold text-fg [word-break:keep-all]">
@@ -117,6 +181,11 @@ export function CharacterShaperLandingPage() {
         </details>
         <details
           data-testid="character-shaper-faq-disclosure"
+          open={activeSection === "faq"}
+          onToggle={(event) => {
+            if (event.currentTarget.open) syncSectionParam("faq");
+            else if (activeSection === "faq") syncSectionParam("none");
+          }}
           className="rounded-2xl border border-line bg-panel p-4"
         >
           <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-sm font-semibold text-fg [word-break:keep-all]">
@@ -136,8 +205,14 @@ export function CharacterShaperLandingPage() {
       <section className="mx-auto max-w-7xl px-4 pb-12 sm:px-6">
         <details
           data-testid="studio-character-shaper-unified-disclosure"
+          open={unifiedWorkbenchOpen || activeSection === "quick-setup"}
           className="rounded-2xl border border-line bg-panel p-4"
-          onToggle={(event) => setUnifiedWorkbenchOpen(event.currentTarget.open)}
+          onToggle={(event) => {
+            const nextOpen = event.currentTarget.open;
+            setUnifiedWorkbenchOpen(nextOpen);
+            if (nextOpen) syncSectionParam("quick-setup");
+            else if (activeSection === "quick-setup") syncSectionParam("none");
+          }}
         >
           <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-sm font-semibold text-fg">
             <span className="min-w-0 [word-break:keep-all]">
@@ -147,7 +222,7 @@ export function CharacterShaperLandingPage() {
               )}
             </span>
           </summary>
-          {unifiedWorkbenchOpen ? (
+          {unifiedWorkbenchOpen || activeSection === "quick-setup" ? (
             <div className="mt-4 border-t border-line pt-4">
               <Suspense
                 fallback={
