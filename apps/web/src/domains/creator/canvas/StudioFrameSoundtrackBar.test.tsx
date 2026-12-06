@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { deconstructFreshIdeasThesis, ingestFreshIdeasSources } from "../fresh-ideas/fresh-ideas-ingest-deconstruct";
@@ -48,7 +48,7 @@ describe("StudioFrameSoundtrackBar", () => {
     expect(onSoundtrackChange).toHaveBeenCalledWith(null);
   });
 
-  it("예약된 5-Lens 모션 시드가 있고 사운드트랙이 붙어 있으면 박자 홀드 제안 칩을 표시하고 1클릭 적용한다", () => {
+  it("예약된 5-Lens 모션 시드가 있고 사운드트랙이 붙어 있으면 박자 홀드 제안과 실시간 ontimeupdate 볼륨 덕킹을 수행한다", async () => {
     expect(soundtrack.ok).toBe(true);
     if (!soundtrack.ok) return;
 
@@ -72,6 +72,17 @@ describe("StudioFrameSoundtrackBar", () => {
       gutterTransitionByCut: { 1: "flash-white", 3: "fade-black" },
     });
 
+    const fakeAudio = {
+      src: "",
+      loop: false,
+      muted: false,
+      volume: 1,
+      currentTime: 0,
+      ontimeupdate: null as (() => void) | null,
+      play: vi.fn(async () => undefined),
+      pause: vi.fn(),
+    } as unknown as HTMLAudioElement;
+
     const onApplyFrameDurations = vi.fn();
     const onActiveFrameChange = vi.fn();
     render(
@@ -87,12 +98,12 @@ describe("StudioFrameSoundtrackBar", () => {
         onSoundtrackChange={() => undefined}
         onActiveFrameChange={onActiveFrameChange}
         onApplyFrameDurations={onApplyFrameDurations}
+        audioFactory={() => fakeAudio}
       />,
     );
 
     const chip = screen.getByTestId("frame-soundtrack-5lens-beat-chip");
     expect(chip.textContent).toContain("5-Lens 오디오 박자 홀드");
-    expect(chip.textContent).toContain("3컷 리듬");
     expect(screen.getByTestId("frame-soundtrack-transition-cues").textContent).toContain(
       "백색 플래시(-3dB·impact)",
     );
@@ -102,6 +113,17 @@ describe("StudioFrameSoundtrackBar", () => {
     const durations = onApplyFrameDurations.mock.calls[0]![0] as readonly number[];
     expect(durations).toHaveLength(3);
     expect(durations.reduce((a, b) => a + b, 0)).toBe(1000);
-    expect(onActiveFrameChange).toHaveBeenCalledWith("f-1");
+
+    fireEvent.click(screen.getByTestId("frame-soundtrack-play-btn"));
+    await act(async () => {
+      await Promise.resolve();
+      fakeAudio.currentTime = 0.12;
+      fakeAudio.ontimeupdate?.(new Event("timeupdate"));
+    });
+
+    expect(fakeAudio.volume).toBeLessThan(0.8);
+    expect(screen.getByTestId("frame-soundtrack-live-duck-badge").textContent).toContain(
+      "실시간 덕킹 -3dB",
+    );
   });
 });

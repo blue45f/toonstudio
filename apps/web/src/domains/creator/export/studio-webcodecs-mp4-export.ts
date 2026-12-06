@@ -1,17 +1,8 @@
 /**
  * Studio WebCodecs — H.264/MP4 내보내기 오케스트레이터.
- *
- * studio-webcodecs-video-export(WebM)의 짝이다. 인코더 루프(백프레셔·키프레임
- * 지정·취소·청크 수집)는 같은 규약을 따르고, 컨테이너 조립만 순수 muxer
- * (studio-webcodecs-mp4)가 맡는다. 브라우저 접촉은 WebCodecsVideoExportDeps
- * 주입 심으로 격리돼 있어 가짜 인코더로 전 흐름을 검증할 수 있다.
- *
- * MP4 전제: 인코더 설정에 avc.format="avc"를 넣어 청크가 AVCC 포맷으로 나오고,
- * output 메타데이터의 decoderConfig.description으로 avcC를 받아야 한다.
- * avcC가 끝내 오지 않으면 MP4를 만들 수 없어 오류로 끝낸다(폴백은 호출부의 몫).
  */
 
-import { mp4MimeType, muxMp4 } from "../studio-webcodecs-mp4";
+import { mp4MimeType, muxMp4, type Mp4PcmAudioTrackInput } from "../studio-webcodecs-mp4";
 import type { StudioVideoEncoderProbe } from "../studio-webcodecs-capability";
 import type { StudioVideoTimeline } from "../studio-webcodecs-timeline";
 
@@ -23,31 +14,26 @@ import {
 
 // ── AVC 인코더 설정 ───────────────────────────────────────────────────
 
-/** VideoEncoderConfig의 avc 확장 — TS 표준 타입에 없어 좁게 선언한다. */
 export interface Avc1VideoEncoderConfig extends VideoEncoderConfig {
   avc: { format: "avc" | "annexb" };
 }
 
-/** 탐지 순서 — 높은 프로파일/레벨부터. 문자열: profile_idc·제약 플래그·level_idc. */
 export const AVC1_CODEC_CANDIDATES: readonly string[] = [
-  "avc1.640033", // High @ 5.1
-  "avc1.640028", // High @ 4.0
-  "avc1.4d0028", // Main @ 4.0
-  "avc1.42001f", // Baseline @ 3.1
+  "avc1.640033",
+  "avc1.640028",
+  "avc1.4d0028",
+  "avc1.42001f",
 ];
 
-// 기존 WebM 경로와 같은 0.12bpp 기준선. H.264는 최신 코덱보다 효율이 낮아 1.3배.
 const AVC_BITS_PER_PIXEL = 0.12 * 1.3;
 const MIN_BITRATE = 2_500_000;
 const MAX_BITRATE = 16_000_000;
 
-/** 해상도·fps 기준 H.264 권장 비트레이트(bps). 순수. */
 export function recommendAvc1Bitrate(width: number, height: number, fps: number): number {
   const raw = width * height * fps * AVC_BITS_PER_PIXEL;
   return Math.round(Math.min(MAX_BITRATE, Math.max(MIN_BITRATE, raw)));
 }
 
-/** H.264 4:2:0은 짝수 크기를 요구한다 — 내림으로 맞춘다(최소 2). */
 export function evenDimension(value: number): number {
   const floored = Math.floor(value);
   return Math.max(2, floored - (floored % 2));
@@ -62,7 +48,6 @@ export interface Avc1EncoderConfigRequest {
   readonly hardwareAcceleration?: HardwareAcceleration;
 }
 
-/** avc.format="avc"(AVCC 청크 + avcC 설명)를 단 VideoEncoderConfig. 순수. */
 export function buildAvc1VideoEncoderConfig(request: Avc1EncoderConfigRequest): Avc1VideoEncoderConfig {
   const width = evenDimension(request.width);
   const height = evenDimension(request.height);
@@ -87,10 +72,6 @@ export interface Avc1ProbeResult {
   readonly hardwarePreferenceAccepted: boolean;
 }
 
-/**
- * 후보 코덱 문자열 × (prefer-hardware → no-preference) 순으로 탐지해
- * 처음 지원되는 설정을 돌려준다. 전부 미지원이면 null.
- */
 export async function probeAvc1EncoderConfig(
   request: Omit<Avc1EncoderConfigRequest, "codecString" | "hardwareAcceleration">,
   probe: StudioVideoEncoderProbe,
@@ -104,7 +85,7 @@ export async function probeAvc1EncoderConfig(
           return { config, codecString, hardwarePreferenceAccepted: hardwareAcceleration === "prefer-hardware" };
         }
       } catch {
-        // 미지원 코덱 문자열에 throw하는 구현이 있어 예외도 "미지원"으로 취급한다.
+        // 미지원 코덱 문자열 예외 무시
       }
     }
   }
@@ -118,6 +99,7 @@ export interface WebCodecsMp4ExportRequest {
   readonly config: Avc1VideoEncoderConfig;
   readonly codecString?: string;
   readonly maxQueueSize?: number;
+  readonly audioTrack?: Mp4PcmAudioTrackInput | null;
   readonly onProgress?: (progress: WebCodecsVideoExportProgress) => void;
   readonly deps: WebCodecsVideoExportDeps;
 }
@@ -129,6 +111,7 @@ export interface WebCodecsMp4ExportResult {
   readonly frameCount: number;
   readonly keyFrameCount: number;
   readonly codecString: string;
+  readonly hasAudioTrack: boolean;
 }
 
 export interface WebCodecsMp4ExportHandle {
@@ -138,7 +121,6 @@ export interface WebCodecsMp4ExportHandle {
 
 const DEFAULT_MAX_QUEUE_SIZE = 8;
 
-/** MP4 내보내기를 시작한다. 취소 규약은 WebM 경로와 같다(WebCodecsExportCancelledError). */
 export function startWebCodecsMp4Export(request: WebCodecsMp4ExportRequest): WebCodecsMp4ExportHandle {
   const state = { cancelled: false };
   return {
@@ -226,6 +208,7 @@ async function runWebCodecsMp4Export(
       height: request.config.height,
       codecPrivate,
       samples: chunks,
+      audioTrack: request.audioTrack,
     });
     const codecString = request.codecString ?? request.config.codec;
     return {
@@ -235,12 +218,13 @@ async function runWebCodecsMp4Export(
       frameCount: chunks.length,
       keyFrameCount: chunks.filter((chunk) => chunk.keyFrame).length,
       codecString,
+      hasAudioTrack: muxed.hasAudioTrack,
     };
   } finally {
     try {
       encoder.close();
     } catch {
-      // 이미 닫힌 인코더 — 무시
+      // 이미 닫힌 인코더 무시
     }
   }
 }
@@ -253,12 +237,10 @@ function toBytes(source: AllowSharedBufferSource): Uint8Array {
   return new Uint8Array(source.slice(0));
 }
 
-/** 결과 바이트를 다운로드 가능한 Blob으로 — 브라우저 통합 지점에서만 쓴다. */
 export function createWebCodecsMp4Blob(result: WebCodecsMp4ExportResult): Blob {
   return new Blob([result.bytes as unknown as BlobPart], { type: result.mimeType });
 }
 
-/** 파일명 규칙 — WebM 경로(`<제목>-motion.webm`)와 나란하게 유지한다. */
 export function webCodecsMp4FileName(title: string): string {
   return `${title.trim() || "toonstudio"}-motion.mp4`;
 }

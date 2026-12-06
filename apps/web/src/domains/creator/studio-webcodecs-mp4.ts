@@ -1,18 +1,14 @@
 /**
  * Studio WebCodecs — 순수 TypeScript MP4(ISO BMFF) muxer.
  *
- * WebCodecs VideoEncoder가 뱉은 H.264(avc) 청크를 재생 가능한 단일 파일 MP4로
- * 조립한다. studio-webcodecs-webm과 같은 원칙을 따른다:
+ * WebCodecs VideoEncoder가 뱉은 H.264(avc) 청크와 선택적 16-bit PCM 오디오(`sowt`)를
+ * 재생 가능한 단일 파일 MP4로 조립한다. studio-webcodecs-webm과 같은 원칙을 따른다:
  *  · 외부 의존성 없음 — 박스 구조를 직접 쓴다.
  *  · 결정적 — 생성/수정 시각을 0으로 고정해 같은 입력이면 같은 바이트가 나온다.
- *  · 단일 비디오 트랙, 단일 청크(mdat 하나), moov는 mdat 뒤(프로그레시브).
- *
- * 전제: 청크는 AVCC 길이 접두 포맷이어야 하고(VideoEncoderConfig의
- * avc.format="avc"), codecPrivate는 인코더가 준 AVCDecoderConfigurationRecord
- * (decoderConfig.description) 원본 바이트다. Annex B 청크는 받지 않는다.
+ *  · 비디오 트랙(#1) + 선택적 오디오 트랙(#2), 단일 mdat, moov는 mdat 뒤.
  */
 
-/** muxer에 넣는 인코딩 완료 샘플 1개. */
+/** muxer에 넣는 인코딩 완료 비디오 샘플 1개. */
 export interface Mp4SampleInput {
   readonly data: Uint8Array;
   /** 표시 시작 시각(µs). 단조 증가해야 한다. */
@@ -20,6 +16,13 @@ export interface Mp4SampleInput {
   /** 표시 길이(µs). 0이면 앞 샘플 간격으로 추정한다. */
   readonly durationUs: number;
   readonly keyFrame: boolean;
+}
+
+/** 선택적 16-bit Little-Endian Linear PCM 오디오 트랙 입력(`sowt`). */
+export interface Mp4PcmAudioTrackInput {
+  readonly pcmS16Le: Uint8Array;
+  readonly sampleRate: number;
+  readonly channels: 1 | 2;
 }
 
 export interface MuxMp4Request {
@@ -30,12 +33,15 @@ export interface MuxMp4Request {
   readonly samples: readonly Mp4SampleInput[];
   /** 미디어 타임스케일(초당 틱). 기본 1_000_000 — µs 타임스탬프를 정확히 담는다. */
   readonly timescale?: number;
+  /** 선택적 멀티플렉싱 오디오 트랙. 미지정이면 기존과 동일한 비디오 단일 트랙을 생성한다. */
+  readonly audioTrack?: Mp4PcmAudioTrackInput | null;
 }
 
 export interface MuxMp4Result {
   readonly bytes: Uint8Array;
   readonly sampleCount: number;
   readonly durationUs: number;
+  readonly hasAudioTrack: boolean;
 }
 
 const DEFAULT_TIMESCALE = 1_000_000;
@@ -70,7 +76,6 @@ class ByteBuilder {
   }
 
   fixed16(value: number): this {
-    // 16.16 고정소수점
     return this.u32(Math.round(value * 65_536) >>> 0);
   }
 
@@ -118,7 +123,6 @@ function fullBox(type: string, version: number, flags: number, body: ByteBuilder
 // ── 샘플 테이블 계산 ──────────────────────────────────────────────────
 
 interface SampleTiming {
-  /** 미디어 타임스케일 단위 표시 길이. */
   readonly deltaTicks: number;
   readonly durationUs: number;
 }
@@ -167,7 +171,7 @@ function writeMatrix(body: ByteBuilder): void {
   for (const value of IDENTITY_MATRIX) body.u32(value);
 }
 
-function buildMvhd(durationMs: number): ByteBuilder {
+function buildMvhd(durationMs: number, nextTrackId = 2): ByteBuilder {
   const body = new ByteBuilder();
   body.u32(0); // creation_time — 결정성 위해 0
   body.u32(0); // modification_time
@@ -179,61 +183,73 @@ function buildMvhd(durationMs: number): ByteBuilder {
   body.zeros(8); // reserved
   writeMatrix(body);
   body.zeros(24); // pre_defined
-  body.u32(2); // next_track_ID
+  body.u32(nextTrackId); // next_track_ID
   return fullBox("mvhd", 0, 0, body);
 }
 
-function buildTkhd(width: number, height: number, durationMs: number): ByteBuilder {
+function buildTkhd(
+  trackId: number,
+  width: number,
+  height: number,
+  durationMs: number,
+  volumeFixed88 = 0,
+): ByteBuilder {
   const body = new ByteBuilder();
   body.u32(0); // creation_time
   body.u32(0); // modification_time
-  body.u32(1); // track_ID
+  body.u32(trackId); // track_ID
   body.u32(0); // reserved
   body.u32(durationMs);
   body.zeros(8); // reserved
   body.u16(0); // layer
   body.u16(0); // alternate_group
-  body.u16(0); // volume (비디오는 0)
+  body.u16(volumeFixed88); // 비디오 0, 오디오 0x0100
   body.u16(0); // reserved
   writeMatrix(body);
   body.fixed16(width);
   body.fixed16(height);
-  // flags 0x7 = enabled | in_movie | in_preview
   return fullBox("tkhd", 0, 0x7, body);
 }
 
 function buildMdhd(timescale: number, durationTicks: number): ByteBuilder {
   const body = new ByteBuilder();
-  body.u32(0); // creation_time
-  body.u32(0); // modification_time
+  body.u32(0);
+  body.u32(0);
   body.u32(timescale);
   body.u32(durationTicks);
   body.u16(0x55c4); // language 'und'
-  body.u16(0); // pre_defined
+  body.u16(0);
   return fullBox("mdhd", 0, 0, body);
 }
 
-function buildHdlr(): ByteBuilder {
+function buildHdlr(handlerType: "vide" | "soun", handlerName: string): ByteBuilder {
   const body = new ByteBuilder();
-  body.u32(0); // pre_defined
-  body.ascii("vide");
-  body.zeros(12); // reserved
-  body.ascii("VideoHandler");
+  body.u32(0);
+  body.ascii(handlerType);
+  body.zeros(12);
+  body.ascii(handlerName);
   body.u8(0);
   return fullBox("hdlr", 0, 0, body);
 }
 
 function buildVmhd(): ByteBuilder {
   const body = new ByteBuilder();
-  body.u16(0); // graphicsmode
-  body.u16(0).u16(0).u16(0); // opcolor
+  body.u16(0);
+  body.u16(0).u16(0).u16(0);
   return fullBox("vmhd", 0, 1, body);
+}
+
+function buildSmhd(): ByteBuilder {
+  const body = new ByteBuilder();
+  body.u16(0); // balance 0.0
+  body.u16(0); // reserved
+  return fullBox("smhd", 0, 0, body);
 }
 
 function buildDinf(): ByteBuilder {
   const url = fullBox("url ", 0, 1, new ByteBuilder());
   const drefBody = new ByteBuilder();
-  drefBody.u32(1); // entry_count
+  drefBody.u32(1);
   drefBody.push(url.build());
   const dref = fullBox("dref", 0, 0, drefBody);
   const body = new ByteBuilder();
@@ -244,24 +260,42 @@ function buildDinf(): ByteBuilder {
 function buildAvc1Entry(width: number, height: number, codecPrivate: Uint8Array): ByteBuilder {
   const avcC = box("avcC", new ByteBuilder().push(codecPrivate));
   const body = new ByteBuilder();
-  body.zeros(6); // reserved
-  body.u16(1); // data_reference_index
-  body.zeros(16); // pre_defined + reserved
+  body.zeros(6);
+  body.u16(1);
+  body.zeros(16);
   body.u16(width);
   body.u16(height);
-  body.u32(0x00480000); // horizresolution 72dpi
-  body.u32(0x00480000); // vertresolution 72dpi
-  body.u32(0); // reserved
-  body.u16(1); // frame_count
-  body.u8(0); // compressorname length (빈 이름)
+  body.u32(0x00480000);
+  body.u32(0x00480000);
+  body.u32(0);
+  body.u16(1);
+  body.u8(0);
   body.zeros(31);
-  body.u16(0x0018); // depth
-  body.u16(0xffff); // pre_defined
+  body.u16(0x0018);
+  body.u16(0xffff);
   body.push(avcC.build());
 
   const entry = new ByteBuilder();
   entry.u32(body.byteLength + 8);
   entry.ascii("avc1");
+  entry.push(body.build());
+  return entry;
+}
+
+function buildSowtAudioEntry(sampleRate: number, channels: 1 | 2): ByteBuilder {
+  const body = new ByteBuilder();
+  body.zeros(6); // reserved
+  body.u16(1); // data_reference_index
+  body.zeros(8); // version(0) + revision(0) + vendor(0)
+  body.u16(channels);
+  body.u16(16); // sampleSize (16-bit signed LE PCM)
+  body.u16(0); // compressionId
+  body.u16(0); // packetSize
+  body.fixed16(sampleRate);
+
+  const entry = new ByteBuilder();
+  entry.u32(body.byteLength + 8);
+  entry.ascii("sowt");
   entry.push(body.build());
   return entry;
 }
@@ -275,34 +309,33 @@ function buildStbl(
   chunkOffset: number,
 ): ByteBuilder {
   const stsdBody = new ByteBuilder();
-  stsdBody.u32(1); // entry_count
+  stsdBody.u32(1);
   stsdBody.push(buildAvc1Entry(width, height, codecPrivate).build());
   const stsd = fullBox("stsd", 0, 0, stsdBody);
 
   const stts = fullBox("stts", 0, 0, buildSttsBody(timings));
 
   const stscBody = new ByteBuilder();
-  stscBody.u32(1); // entry_count
-  stscBody.u32(1); // first_chunk
-  stscBody.u32(samples.length); // samples_per_chunk — 전체를 청크 하나에
-  stscBody.u32(1); // sample_description_index
+  stscBody.u32(1);
+  stscBody.u32(1);
+  stscBody.u32(samples.length);
+  stscBody.u32(1);
   const stsc = fullBox("stsc", 0, 0, stscBody);
 
   const stszBody = new ByteBuilder();
-  stszBody.u32(0); // sample_size (0 = 샘플마다 다름)
+  stszBody.u32(0);
   stszBody.u32(samples.length);
   for (const sample of samples) stszBody.u32(sample.data.byteLength);
   const stsz = fullBox("stsz", 0, 0, stszBody);
 
   const stcoBody = new ByteBuilder();
-  stcoBody.u32(1); // entry_count
+  stcoBody.u32(1);
   stcoBody.u32(chunkOffset);
   const stco = fullBox("stco", 0, 0, stcoBody);
 
   const body = new ByteBuilder();
   body.push(stsd.build());
   body.push(stts.build());
-  // 키프레임이 아닌 샘플이 있을 때만 stss를 쓴다(전부 키프레임이면 생략이 규격).
   if (samples.some((sample) => !sample.keyFrame)) {
     const stssBody = new ByteBuilder();
     const keyIndices = samples
@@ -318,9 +351,71 @@ function buildStbl(
   return box("stbl", body);
 }
 
+function buildAudioTrak(
+  audio: Mp4PcmAudioTrackInput,
+  audioSampleFrames: number,
+  audioChunkOffset: number,
+): ByteBuilder {
+  const sampleRate = Math.max(8000, Math.floor(audio.sampleRate));
+  const bytesPerFrame = audio.channels * 2;
+  const audioDurationMs = Math.max(1, Math.round((audioSampleFrames / sampleRate) * 1000));
+
+  const stsdBody = new ByteBuilder();
+  stsdBody.u32(1);
+  stsdBody.push(buildSowtAudioEntry(sampleRate, audio.channels).build());
+  const stsd = fullBox("stsd", 0, 0, stsdBody);
+
+  const sttsBody = new ByteBuilder();
+  sttsBody.u32(1);
+  sttsBody.u32(audioSampleFrames);
+  sttsBody.u32(1);
+  const stts = fullBox("stts", 0, 0, sttsBody);
+
+  const stscBody = new ByteBuilder();
+  stscBody.u32(1);
+  stscBody.u32(1);
+  stscBody.u32(audioSampleFrames);
+  stscBody.u32(1);
+  const stsc = fullBox("stsc", 0, 0, stscBody);
+
+  const stszBody = new ByteBuilder();
+  stszBody.u32(bytesPerFrame);
+  stszBody.u32(audioSampleFrames);
+  const stsz = fullBox("stsz", 0, 0, stszBody);
+
+  const stcoBody = new ByteBuilder();
+  stcoBody.u32(1);
+  stcoBody.u32(audioChunkOffset);
+  const stco = fullBox("stco", 0, 0, stcoBody);
+
+  const stblBody = new ByteBuilder();
+  stblBody.push(stsd.build());
+  stblBody.push(stts.build());
+  stblBody.push(stsc.build());
+  stblBody.push(stsz.build());
+  stblBody.push(stco.build());
+  const stbl = box("stbl", stblBody);
+
+  const minfBody = new ByteBuilder();
+  minfBody.push(buildSmhd().build());
+  minfBody.push(buildDinf().build());
+  minfBody.push(stbl.build());
+  const minf = box("minf", minfBody);
+
+  const mdiaBody = new ByteBuilder();
+  mdiaBody.push(buildMdhd(sampleRate, audioSampleFrames).build());
+  mdiaBody.push(buildHdlr("soun", "SoundHandler").build());
+  mdiaBody.push(minf.build());
+  const mdia = box("mdia", mdiaBody);
+
+  const trakBody = new ByteBuilder();
+  trakBody.push(buildTkhd(2, 0, 0, audioDurationMs, 0x0100).build());
+  trakBody.push(mdia.build());
+  return box("trak", trakBody);
+}
+
 // ── 본체 ──────────────────────────────────────────────────────────────
 
-/** ftyp — isom 브랜드, avc1 호환 선언. */
 function buildFtyp(): ByteBuilder {
   const body = new ByteBuilder();
   body.ascii("isom");
@@ -330,8 +425,7 @@ function buildFtyp(): ByteBuilder {
 }
 
 /**
- * H.264 샘플들을 MP4 파일 바이트로 조립한다.
- * 샘플은 timestampUs 오름차순으로 정렬해 넣는다(입력 순서 비의존).
+ * H.264 샘플들과 선택적 PCM 오디오 트랙을 MP4 파일 바이트로 조립한다.
  */
 export function muxMp4(request: MuxMp4Request): MuxMp4Result {
   const timescale =
@@ -347,9 +441,29 @@ export function muxMp4(request: MuxMp4Request): MuxMp4Result {
   const durationMs = Math.round(durationUs / 1000);
 
   const ftyp = buildFtyp();
-  const chunkOffset = ftyp.byteLength + 8; // ftyp + mdat 헤더
+  const videoChunkOffset = ftyp.byteLength + 8; // ftyp + mdat 헤더
+  const totalVideoBytes = samples.reduce((sum, s) => sum + s.data.byteLength, 0);
 
-  const stbl = buildStbl(request.width, request.height, request.codecPrivate, samples, timings, chunkOffset);
+  const rawAudio = request.audioTrack;
+  const audioBytesPerFrame = rawAudio ? rawAudio.channels * 2 : 0;
+  const audioSampleFrames =
+    rawAudio && audioBytesPerFrame > 0
+      ? Math.floor(rawAudio.pcmS16Le.byteLength / audioBytesPerFrame)
+      : 0;
+  const hasAudioTrack = Boolean(rawAudio && audioSampleFrames > 0);
+  const trimmedAudioBytes =
+    hasAudioTrack && rawAudio
+      ? rawAudio.pcmS16Le.subarray(0, audioSampleFrames * audioBytesPerFrame)
+      : null;
+
+  const stbl = buildStbl(
+    request.width,
+    request.height,
+    request.codecPrivate,
+    samples,
+    timings,
+    videoChunkOffset,
+  );
   const minfBody = new ByteBuilder();
   minfBody.push(buildVmhd().build());
   minfBody.push(buildDinf().build());
@@ -358,22 +472,27 @@ export function muxMp4(request: MuxMp4Request): MuxMp4Result {
 
   const mdiaBody = new ByteBuilder();
   mdiaBody.push(buildMdhd(timescale, durationTicks).build());
-  mdiaBody.push(buildHdlr().build());
+  mdiaBody.push(buildHdlr("vide", "VideoHandler").build());
   mdiaBody.push(minf.build());
   const mdia = box("mdia", mdiaBody);
 
   const trakBody = new ByteBuilder();
-  trakBody.push(buildTkhd(request.width, request.height, durationMs).build());
+  trakBody.push(buildTkhd(1, request.width, request.height, durationMs, 0).build());
   trakBody.push(mdia.build());
-  const trak = box("trak", trakBody);
+  const videoTrak = box("trak", trakBody);
 
   const moovBody = new ByteBuilder();
-  moovBody.push(buildMvhd(durationMs).build());
-  moovBody.push(trak.build());
+  moovBody.push(buildMvhd(durationMs, hasAudioTrack ? 3 : 2).build());
+  moovBody.push(videoTrak.build());
+  if (hasAudioTrack && rawAudio) {
+    const audioChunkOffset = videoChunkOffset + totalVideoBytes;
+    moovBody.push(buildAudioTrak(rawAudio, audioSampleFrames, audioChunkOffset).build());
+  }
   const moov = box("moov", moovBody);
 
   const mdatBody = new ByteBuilder();
   for (const sample of samples) mdatBody.push(sample.data);
+  if (trimmedAudioBytes) mdatBody.push(trimmedAudioBytes);
   const mdat = box("mdat", mdatBody);
 
   const file = new ByteBuilder();
@@ -381,7 +500,7 @@ export function muxMp4(request: MuxMp4Request): MuxMp4Result {
   file.push(mdat.build());
   file.push(moov.build());
 
-  return { bytes: file.build(), sampleCount: samples.length, durationUs };
+  return { bytes: file.build(), sampleCount: samples.length, durationUs, hasAudioTrack };
 }
 
 /** 결과 MIME — 코덱 문자열이 있으면 함께 표기한다. */

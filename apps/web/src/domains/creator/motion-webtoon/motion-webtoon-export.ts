@@ -1,14 +1,5 @@
 /**
- * 모션 웹툰 내보내기 — GIF·MP4·WebM.
- *
- * 회차를 오프스크린 캔버스에 프레임 단위로 다시 그려(카메라 키프레임 샘플링 및
- * 컷 전환 오버레이 샘플링 재사용) 파일로 인코딩한다. 전부 클라이언트에서 일어나고 서버 비용은 없다.
- *
- * - GIF: 기존 순수 인코더(studio-gif-encoder) 재사용 — 모든 브라우저에서 된다.
- * - MP4: WebCodecs H.264(avc) + 순수 MP4 muxer. 미지원 브라우저에서는 WebM→GIF 순으로 폴백.
- * - WebM: 기존 WebCodecs 오케스트레이터 + VP 코덱 재사용. 미지원이면 MP4→GIF 순으로 폴백.
- *
- * 포맷 선택(resolveMotionExportPlan)은 순수 함수라 단위 테스트로 전 조합을 검증한다.
+ * 모션 웹툰 내보내기 — GIF·MP4·WebM (+ 오프라인 PCM/WAV 오디오 트랙 멀티플렉싱).
  */
 
 import { encodeGif, gifDelayCentiseconds, type GifEncoderFrame } from "../studio-gif-encoder";
@@ -33,6 +24,10 @@ import {
   startWebCodecsMp4Export,
   type Avc1ProbeResult,
 } from "../export/studio-webcodecs-mp4-export";
+import {
+  motionAudioWavFileName,
+  synthesizeMotionEpisodeAudio,
+} from "./motion-webtoon-audio-bounce";
 import { computeTransitionOverlayState } from "./motion-webtoon-ducking-envelope";
 import { sampleCameraTransform, type MotionTransformValues } from "./motion-webtoon-keyframes";
 import {
@@ -51,19 +46,15 @@ export type MotionExportPipeline = "gif" | "webcodecs-avc" | "webcodecs-vp";
 export const MOTION_EXPORT_FORMATS: readonly MotionExportFormat[] = ["mp4", "webm", "gif"];
 
 export interface MotionExportCapabilities {
-  /** WebCodecs H.264(avc1) 인코더 사용 가능. */
   readonly avc: boolean;
-  /** WebCodecs VP9/AV1/VP8 인코더 사용 가능. */
   readonly vp: boolean;
 }
 
 export interface MotionExportPlan {
   readonly requested: MotionExportFormat;
-  /** 실제로 만들 포맷 — 폴백이 걸리면 requested와 다르다. */
   readonly format: MotionExportFormat;
   readonly pipeline: MotionExportPipeline;
   readonly fellBack: boolean;
-  /** 사용자에게 그대로 보여줄 수 있는 선택 사유. */
   readonly reasonKo: string;
   readonly reasonEn: string;
 }
@@ -78,10 +69,6 @@ function plan(
   return { requested, format, pipeline, fellBack: format !== requested, reasonKo, reasonEn };
 }
 
-/**
- * 요청 포맷 + 브라우저 역량 → 실행 계획.
- * 폴백 순서: MP4 → WebM → GIF / WebM → MP4 → GIF. GIF는 항상 만들 수 있다.
- */
 export function resolveMotionExportPlan(
   requested: MotionExportFormat,
   caps: MotionExportCapabilities,
@@ -98,7 +85,6 @@ export function resolveMotionExportPlan(
     }
     return plan(requested, "gif", "gif", "이 브라우저에 영상 인코더가 없어 GIF로 대신 만들어요.", "This browser has no video encoder, so GIF is used instead.");
   }
-  // webm
   if (caps.vp) {
     return plan(requested, "webm", "webcodecs-vp", "WebCodecs 인코더로 WebM을 만들어요.", "Encoding WebM with the WebCodecs encoder.");
   }
@@ -119,7 +105,6 @@ export function motionExportMimeType(format: MotionExportFormat): string {
   }
 }
 
-/** 파일명 — 기존 `<제목>-motion.webm` 규칙과 나란하게 확장자만 갈린다. */
 export function motionExportFileName(title: string, format: MotionExportFormat): string {
   return `${title.trim() || "toonstudio"}-motion.${format}`;
 }
@@ -128,10 +113,8 @@ export function motionExportFileName(title: string, format: MotionExportFormat):
 
 export interface MotionExportFramePlan {
   readonly index: number;
-  /** 회차 시작 기준 시각(초). */
   readonly atSeconds: number;
   readonly cutIndex: number;
-  /** 컷 시작 기준 시각(초). */
   readonly cutLocalSeconds: number;
 }
 
@@ -141,7 +124,6 @@ export interface MotionExportTimelinePlan {
   readonly fps: number;
 }
 
-/** fps 그리드 위에 컷 경계를 보존하는 프레임 계획을 만든다. */
 export function planMotionExportFrames(episode: MotionEpisode, fps: number): MotionExportTimelinePlan {
   const safeFps = Math.min(60, Math.max(1, Math.round(fps) || 24));
   const durations = episode.cuts.map((cut) => clampCutDuration(cut.direction.durationSeconds));
@@ -166,7 +148,6 @@ export function planMotionExportFrames(episode: MotionEpisode, fps: number): Mot
   return { frames, durationSeconds: total, fps: safeFps };
 }
 
-/** object-fit: cover와 같은 맞춤 — 이미지가 프레임을 덮는 그리기 크기. 순수. */
 export function coverFitSize(
   imageWidth: number,
   imageHeight: number,
@@ -180,10 +161,8 @@ export function coverFitSize(
 
 // ── 프레임 그리기 ─────────────────────────────────────────────────────
 
-/** 무대 배경 — 플레이어 스테이지와 같은 짙은 색. */
 export const MOTION_STAGE_BACKGROUND = "#0b0b10";
 
-/** 그리기 소스 + 원본 크기(cover 맞춤 계산용). */
 export interface MotionFrameImage {
   readonly source: CanvasImageSource;
   readonly width: number;
@@ -195,10 +174,6 @@ export interface MotionFrameTransitionInput {
   readonly cutLocalSeconds: number;
 }
 
-/**
- * 프레임 한 장을 캔버스에 그린다. 카메라 변환은 키프레임 샘플링 결과를
- * 무대 중심 기준으로 적용하며, 컷 전환 오버레이(fade/flash/wipe/blur)도 함께 합성한다.
- */
 export function drawMotionFrame(
   ctx: CanvasRenderingContext2D,
   image: MotionFrameImage | null,
@@ -248,6 +223,8 @@ export interface MotionExportOptions {
   readonly fps?: number;
   readonly width?: number;
   readonly height?: number;
+  /** true이면 회차 BGM·덕킹·효과음을 오프라인 합성해 MP4/WebM 오디오 트랙에 멀티플렉싱하고 마스터 .wav를 함께 생성한다. */
+  readonly includeAudio?: boolean;
   readonly onProgress?: (ratio: number) => void;
 }
 
@@ -255,6 +232,9 @@ export interface MotionExportOutcome {
   readonly blob: Blob;
   readonly plan: MotionExportPlan;
   readonly fileName: string;
+  readonly audioMuxed: boolean;
+  readonly wavBlob: Blob | null;
+  readonly wavFileName: string | null;
 }
 
 export class MotionExportImageError extends Error {
@@ -310,10 +290,6 @@ function createBrowserEncoderDeps(
   };
 }
 
-/**
- * 회차를 파일로 내보낸다. 실패는 Error로 던진다 — CORS로 오염된 캔버스,
- * 이미지 로드 실패 등은 메시지로 구분한다.
- */
 export async function exportMotionEpisode(
   episode: MotionEpisode,
   options: MotionExportOptions,
@@ -330,7 +306,6 @@ export async function exportMotionEpisode(
       ? { avc: null, vp: null }
       : await probeMotionExportCodecs(probeWidth, probeHeight, framePlan.fps);
   const plan = resolveMotionExportPlan(options.format, { avc: probes.avc !== null, vp: probes.vp !== null });
-  // GIF는 파일 크기를 줄이기 위해 기본 해상도를 낮춘다(지정값이 있으면 우선).
   const width = options.width ?? (plan.format === "gif" ? 480 : 720);
   const height = options.height ?? (plan.format === "gif" ? 640 : 960);
 
@@ -341,7 +316,14 @@ export async function exportMotionEpisode(
     images.set(cut.id, image);
   }
 
-  // MP4는 인코더 설정의 짝수 정규화 크기로 그린다(설정이 곧 출력 크기).
+  const bouncedAudio = options.includeAudio
+    ? synthesizeMotionEpisodeAudio(episode, { sampleRate: 22050, channels: 1 })
+    : null;
+  const wavBlob = bouncedAudio
+    ? new Blob([bouncedAudio.wavBytes as unknown as BlobPart], { type: "audio/wav" })
+    : null;
+  const wavFileName = bouncedAudio ? motionAudioWavFileName(episode.titleKo) : null;
+
   const renderWidth = plan.pipeline === "webcodecs-avc" && probes.avc ? probes.avc.config.width : width;
   const renderHeight = plan.pipeline === "webcodecs-avc" && probes.avc ? probes.avc.config.height : height;
   const canvas = document.createElement("canvas");
@@ -387,7 +369,14 @@ export async function exportMotionEpisode(
       frames: gifFrames,
       onProgress: (progress) => options.onProgress?.(0.5 + progress.ratio / 2),
     });
-    return { blob: new Blob([bytes as unknown as BlobPart], { type: "image/gif" }), plan, fileName };
+    return {
+      blob: new Blob([bytes as unknown as BlobPart], { type: "image/gif" }),
+      plan,
+      fileName,
+      audioMuxed: false,
+      wavBlob,
+      wavFileName,
+    };
   }
 
   const timeline = planConstantRateTimeline({ frameCount: framePlan.frames.length, fps: framePlan.fps });
@@ -398,11 +387,25 @@ export async function exportMotionEpisode(
       timeline,
       config: probes.avc.config,
       codecString: probes.avc.codecString,
+      audioTrack: bouncedAudio
+        ? {
+            pcmS16Le: bouncedAudio.pcmS16Le,
+            sampleRate: bouncedAudio.sampleRate,
+            channels: bouncedAudio.channels,
+          }
+        : null,
       deps,
       onProgress: (progress) => options.onProgress?.(progress.ratio),
     });
     const result = await handle.done;
-    return { blob: createWebCodecsMp4Blob(result), plan, fileName };
+    return {
+      blob: createWebCodecsMp4Blob(result),
+      plan,
+      fileName,
+      audioMuxed: result.hasAudioTrack,
+      wavBlob,
+      wavFileName,
+    };
   }
 
   if (plan.pipeline === "webcodecs-vp" && probes.vp) {
@@ -417,14 +420,28 @@ export async function exportMotionEpisode(
       timeline,
       config,
       webmCodecId: probes.vp.webmCodecId,
+      audioTrack: bouncedAudio
+        ? {
+            codecId: "A_PCM/INT/LIT",
+            sampleRate: bouncedAudio.sampleRate,
+            channels: bouncedAudio.channels,
+            bitDepth: 16,
+          }
+        : null,
+      audioFrames: bouncedAudio ? bouncedAudio.packets : undefined,
       deps,
       onProgress: (progress) => options.onProgress?.(progress.ratio),
     });
     const result = await handle.done;
-    return { blob: createWebCodecsVideoBlob(result), plan, fileName };
+    return {
+      blob: createWebCodecsVideoBlob(result),
+      plan,
+      fileName,
+      audioMuxed: result.hasAudioTrack,
+      wavBlob,
+      wavFileName,
+    };
   }
 
-  // resolveMotionExportPlan은 탐지 결과와 같은 역량 값으로 만들었으므로
-  // 여기 도달하면 계획과 탐지가 어긋난 내부 오류다.
   throw new Error("내보내기 경로를 정하지 못했어요. 다시 시도해 주세요.");
 }

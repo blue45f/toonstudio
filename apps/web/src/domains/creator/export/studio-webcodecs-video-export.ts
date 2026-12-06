@@ -1,18 +1,14 @@
 /**
  * Studio WebCodecs — 하드웨어 가속 영상 내보내기 오케스트레이터.
- *
- * 기존 경로(MediaRecorder + canvas.captureStream)의 두 가지 근본 문제를 없앤다.
- *  · 속도: 실시간 녹화라 60초 영상이면 내보내기도 60초 걸렸다. 여기서는 프레임을 만드는 즉시
- *    VideoEncoder에 밀어 넣으므로 GPU/CPU가 허용하는 최고 속도로 진행된다(디코드 대기 없음).
- *  · 결정성: rAF 벽시계에 물려 있어 느린 기기에서 프레임이 드롭됐다. 여기서는 타임스탬프가
- *    studio-webcodecs-timeline의 순수 계산값이라 같은 문서면 같은 프레임 수·같은 시간축이 나온다.
- *
- * 브라우저 접촉은 전부 `WebCodecsVideoExportDeps` 주입 심으로 격리했다 — node에는 VideoEncoder도
- * VideoFrame도 없지만, 이 파일의 흐름(백프레셔·키프레임 지정·취소·chunk 수집·muxing)은 가짜
- * 인코더로 전부 검증된다. 컨테이너 조립은 studio-webcodecs-webm의 순수 muxer가 담당한다.
  */
 
-import { muxWebm, webmMimeType, type WebmVideoCodecId } from "../studio-webcodecs-webm";
+import {
+  muxWebm,
+  webmMimeType,
+  type WebmAudioFrameInput,
+  type WebmAudioTrackSpec,
+  type WebmVideoCodecId,
+} from "../studio-webcodecs-webm";
 
 import type { StudioVideoTimeline, StudioVideoTimelineFrame } from "../studio-webcodecs-timeline";
 
@@ -20,13 +16,12 @@ import type { StudioVideoTimeline, StudioVideoTimelineFrame } from "../studio-we
 
 export interface EncodedVideoChunkLike {
   readonly type: "delta" | "key";
-  readonly timestamp: number; // µs
+  readonly timestamp: number;
   readonly duration: number | null;
   readonly byteLength: number;
   copyTo(destination: AllowSharedBufferSource): void;
 }
 
-/** VideoEncoder output 콜백의 2번째 인자 중 우리가 쓰는 부분(AV1/VP9 CodecPrivate). */
 export interface EncodedVideoChunkMetadataLike {
   decoderConfig?: { description?: AllowSharedBufferSource | null } | null;
 }
@@ -48,13 +43,7 @@ export interface WebCodecsVideoExportDeps {
     output(chunk: EncodedVideoChunkLike, metadata?: EncodedVideoChunkMetadataLike): void;
     error(error: unknown): void;
   }): VideoEncoderLike;
-  /**
-   * 타임라인 프레임 1장을 그려 VideoFrame으로 만든다. 실구현은 캔버스에 sourceIndex 프레임을
-   * 렌더한 뒤 `new VideoFrame(canvas, { timestamp, duration })`을 돌려준다.
-   * 반드시 timestamp/duration을 프레임 스펙 그대로 써야 컨테이너 시간축이 어긋나지 않는다.
-   */
   createFrame(frame: StudioVideoTimelineFrame): Promise<VideoFrameLike> | VideoFrameLike;
-  /** 인코더 큐가 찼을 때 이벤트 루프에 양보한다(UI 프리즈 방지 + 큐 소진 대기). */
   yieldToUi(): Promise<void>;
 }
 
@@ -79,20 +68,19 @@ export function isWebCodecsExportCancelled(error: unknown): boolean {
 
 export interface WebCodecsVideoExportProgress {
   phase: "encode" | "finalize" | "flush";
-  /** 인코더에 투입 완료한 프레임 수. */
   encodedFrames: number;
   totalFrames: number;
-  ratio: number; // 0..1
+  ratio: number;
 }
 
 export interface WebCodecsVideoExportRequest {
   timeline: StudioVideoTimeline;
   config: VideoEncoderConfig;
   webmCodecId: WebmVideoCodecId;
-  /** 코덱 문자열(파일 MIME 힌트) — 보통 config.codec와 같다. */
   codecString?: string;
-  /** 인코더 큐 상한 — 넘으면 yieldToUi로 소진을 기다린다(메모리 상한 역할). */
   maxQueueSize?: number;
+  audioTrack?: WebmAudioTrackSpec | null;
+  audioFrames?: readonly WebmAudioFrameInput[];
   onProgress?: (progress: WebCodecsVideoExportProgress) => void;
   deps: WebCodecsVideoExportDeps;
 }
@@ -105,6 +93,7 @@ export interface WebCodecsVideoExportResult {
   keyFrameCount: number;
   clusterCount: number;
   codecString: string;
+  hasAudioTrack: boolean;
 }
 
 export interface WebCodecsVideoExportHandle {
@@ -118,11 +107,6 @@ interface RunState {
 
 const DEFAULT_MAX_QUEUE_SIZE = 8;
 
-/**
- * 내보내기를 시작한다. 반환 핸들의 done을 await — 취소 시 WebCodecsExportCancelledError로
- * reject된다(isWebCodecsExportCancelled로 판별). 통합 어댑터가 이를 기존 MotionExport 취소
- * 규약(MotionExportCancelledError)으로 감싸면 패널 UI는 그대로 재사용된다.
- */
 export function startWebCodecsVideoExport(
   request: WebCodecsVideoExportRequest
 ): WebCodecsVideoExportHandle {
@@ -130,7 +114,7 @@ export function startWebCodecsVideoExport(
   return {
     done: runWebCodecsVideoExport(request, state),
     cancel() {
-      state.cancelled = true; // 다음 프레임 경계에서 폴링해 중단한다
+      state.cancelled = true;
     },
   };
 }
@@ -176,7 +160,6 @@ async function runWebCodecsVideoExport(
     encoder.configure(request.config);
     for (let index = 0; index < total; index += 1) {
       throwIfBroken();
-      // 백프레셔 — 큐가 상한을 넘으면 소진될 때까지 양보한다(무한 대기 방지를 위해 오류도 폴링).
       let guard = 0;
       while (encoder.encodeQueueSize >= maxQueueSize && !state.cancelled && !encoderError) {
         await deps.yieldToUi();
@@ -190,13 +173,13 @@ async function runWebCodecsVideoExport(
       try {
         encoder.encode(frame, { keyFrame: spec.keyFrame });
       } finally {
-        frame.close(); // VideoFrame은 GC를 기다리면 안 된다 — 즉시 반납
+        frame.close();
       }
       request.onProgress?.({
         phase: "encode",
         encodedFrames: index + 1,
         totalFrames: total,
-        ratio: (index + 1) / (total + 1), // flush 몫 1프레임을 남겨둔다
+        ratio: (index + 1) / (total + 1),
       });
     }
 
@@ -221,6 +204,8 @@ async function runWebCodecsVideoExport(
         durationUs: chunk.durationUs,
         keyFrame: chunk.keyFrame,
       })),
+      audioTrack: request.audioTrack,
+      audioFrames: request.audioFrames,
     });
     const codecString = request.codecString ?? request.config.codec;
     return {
@@ -231,12 +216,13 @@ async function runWebCodecsVideoExport(
       keyFrameCount: chunks.filter((chunk) => chunk.keyFrame).length,
       clusterCount: muxed.clusterCount,
       codecString,
+      hasAudioTrack: muxed.hasAudioTrack,
     };
   } finally {
     try {
       encoder.close();
     } catch {
-      // 이미 닫힌 인코더 — 무시
+      // 이미 닫힌 인코더 무시
     }
   }
 }
@@ -249,12 +235,10 @@ function toBytes(source: AllowSharedBufferSource): Uint8Array {
   return new Uint8Array(source.slice(0));
 }
 
-/** 결과 바이트를 다운로드 가능한 Blob으로 — 브라우저 통합 지점에서만 쓴다. */
 export function createWebCodecsVideoBlob(result: WebCodecsVideoExportResult): Blob {
   return new Blob([result.bytes as unknown as BlobPart], { type: result.mimeType });
 }
 
-/** 파일명 규칙 — 기존 `<제목>-motion.webm` 계열과 나란하게 유지한다. */
 export function webCodecsVideoFileName(title: string, suffix: string): string {
   return `${title.trim() || "toonstudio"}-${suffix}.webm`;
 }

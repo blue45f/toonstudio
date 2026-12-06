@@ -14,6 +14,7 @@ import {
   frameIndexForSoundtrackTime,
   type StudioFrameSoundtrack,
 } from "./studio-frame-soundtrack";
+import { sampleSoundtrackBeatDucking } from "./studio-soundtrack-ducking";
 
 import type { StudioAnimFrame } from "../studio-frame-animation";
 
@@ -26,6 +27,7 @@ export function StudioFrameSoundtrackBar({
   onActiveFrameChange,
   onApplyFrameDurations,
   storyboardPacket,
+  audioFactory,
 }: {
   frames: readonly StudioAnimFrame[];
   fps: number | undefined;
@@ -35,10 +37,13 @@ export function StudioFrameSoundtrackBar({
   onActiveFrameChange: (frameId: string) => void;
   onApplyFrameDurations?: (durationsMs: readonly number[]) => void;
   storyboardPacket?: FreshIdeasThreeCutStoryboardPacket | null;
+  audioFactory?: () => HTMLAudioElement;
 }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const firedBeatSfxKeysRef = useRef<Set<string>>(new Set());
   const [notice, setNotice] = useState("");
   const [playing, setPlaying] = useState(false);
+  const [liveDuckingDb, setLiveDuckingDb] = useState<number>(0);
   const [pendingMotionSeed, setPendingMotionSeed] =
     useState<PendingMotionTimelineSeedPayload | null>(() => peekPendingMotionTimelineSeed());
 
@@ -68,21 +73,42 @@ export function StudioFrameSoundtrackBar({
   }, [frames.length, pendingMotionSeed, soundtrack, storyboardPacket]);
 
   function stop() {
-    audioRef.current?.pause();
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.volume = 1;
+    }
+    firedBeatSfxKeysRef.current.clear();
+    setLiveDuckingDb(0);
     setPlaying(false);
   }
 
   function playWithSound() {
     if (!soundtrack || soundtrack.muted) return;
-    const audio = audioRef.current ?? new Audio();
+    const audio = audioRef.current ?? (audioFactory ? audioFactory() : new Audio());
     audioRef.current = audio;
     if (audio.src !== soundtrack.dataUrl) audio.src = soundtrack.dataUrl;
     audio.loop = loop;
     audio.muted = false;
+    firedBeatSfxKeysRef.current.clear();
+
     audio.ontimeupdate = () => {
-      const index = frameIndexForSoundtrackTime(frames, fps, loop, soundtrack, audio.currentTime * 1000);
+      const elapsedMs = audio.currentTime * 1000;
+      const index = frameIndexForSoundtrackTime(frames, fps, loop, soundtrack, elapsedMs);
       const frame = index === null ? undefined : frames[index];
       if (frame) onActiveFrameChange(frame.id);
+
+      const duckSample = sampleSoundtrackBeatDucking(fiveLensBeatPlan, elapsedMs, loop, 1);
+      audio.volume = duckSample.volume;
+      setLiveDuckingDb(duckSample.activeDuckingDb);
+
+      if (
+        duckSample.triggerSfxKey &&
+        duckSample.sfxKind &&
+        !firedBeatSfxKeysRef.current.has(duckSample.triggerSfxKey)
+      ) {
+        firedBeatSfxKeysRef.current.add(duckSample.triggerSfxKey);
+        playMotionSfxCues([{ kind: duckSample.sfxKind, atSeconds: 0 }], 0.38);
+      }
     };
     void audio.play().then(() => setPlaying(true)).catch(() => setNotice("이 브라우저에서 소리를 재생하지 못했어요."));
   }
@@ -119,7 +145,17 @@ export function StudioFrameSoundtrackBar({
       aria-label="셀 애니메이션 소리"
       className="absolute bottom-24 right-3 z-40 w-[min(18rem,calc(100%-1.5rem))] rounded-xl border border-line bg-panel/95 p-2 shadow-xl backdrop-blur [word-break:keep-all]"
     >
-      <p className="px-1 text-xs font-semibold text-fg">셀 소리</p>
+      <div className="flex items-center justify-between gap-1 px-1">
+        <p className="text-xs font-semibold text-fg">셀 소리</p>
+        {fiveLensBeatPlan ? (
+          <span
+            data-testid="frame-soundtrack-live-duck-badge"
+            className="font-mono text-xs tabular-nums text-accent"
+          >
+            {liveDuckingDb < 0 ? `실시간 덕킹 ${liveDuckingDb}dB` : "실시간 볼륨 100%"}
+          </span>
+        ) : null}
+      </div>
       <p className="px-1 text-xs text-fg-2">{soundtrack ? soundtrack.label : "짧은 소리를 붙이면 셀이 소리에 맞춰 넘어가요."}</p>
       <div className="mt-1 grid grid-cols-2 gap-1">
         <label className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-line bg-card px-2 text-sm font-semibold text-fg">
@@ -137,6 +173,7 @@ export function StudioFrameSoundtrackBar({
         </label>
         <button
           type="button"
+          data-testid="frame-soundtrack-play-btn"
           className="min-h-11 rounded-lg border border-line bg-card px-2 text-sm font-semibold text-fg disabled:opacity-50"
           disabled={!soundtrack}
           aria-pressed={playing}

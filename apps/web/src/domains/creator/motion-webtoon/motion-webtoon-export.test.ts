@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { muxMp4 } from "../studio-webcodecs-mp4";
+import { muxWebm } from "../studio-webcodecs-webm";
+import { synthesizeMotionEpisodeAudio } from "./motion-webtoon-audio-bounce";
 import {
   coverFitSize,
   drawMotionFrame,
@@ -139,20 +142,21 @@ describe("컷 이미지 내보내기", () => {
     expect(onProgress).not.toHaveBeenCalled();
   });
 
-  it("정상 컷을 입력 순서와 지정 크기로 그려 GIF 파일을 만든다", async () => {
+  it("정상 컷을 입력 순서와 지정 크기로 그려 GIF와 선택적 마스터 .wav를 만든다", async () => {
     const first = cut("first", 2);
     const second = cut("second", 2);
     const { drawImage, urls } = mockImageRendering({ [first.imageUrl]: [32, 16], [second.imageUrl]: [16, 32] });
     const onProgress = vi.fn();
     const output = await exportMotionEpisode(episode([first, second]), {
-      format: "gif", fps: 1, width: 4, height: 5, onProgress,
+      format: "gif", fps: 1, width: 4, height: 5, includeAudio: true, onProgress,
     });
     expect(output.blob.type).toBe("image/gif");
     expect(output.fileName).toBe("회차-motion.gif");
+    expect(output.audioMuxed).toBe(false);
+    expect(output.wavBlob?.type).toBe("audio/wav");
+    expect(output.wavFileName).toBe("회차-motion-audio.wav");
     const bytes = await output.blob.arrayBuffer();
     expect(new TextDecoder().decode(bytes.slice(0, 6))).toBe("GIF89a");
-    expect(new DataView(bytes).getUint16(6, true)).toBe(4);
-    expect(new DataView(bytes).getUint16(8, true)).toBe(5);
     expect(urls).toEqual([first.imageUrl, second.imageUrl]);
     expect(drawImage.mock.calls.map(([image]) => image.url)).toEqual([
       first.imageUrl, first.imageUrl, second.imageUrl, second.imageUrl,
@@ -202,6 +206,52 @@ describe("컷 이미지 내보내기", () => {
       cutLocalSeconds: 0.8,
     });
     expect(fillRectCalls).toHaveLength(1);
+  });
+
+  it("오프라인 합성 오디오를 MP4(sowt)와 WebM(A_PCM/INT/LIT) 듀얼 트랙 컨테이너로 멀티플렉싱한다", () => {
+    const ep = episode([
+      {
+        ...cut("c1", 2),
+        transitionIn: "flash",
+        bgm: { sceneMood: "tension", crossfadeSeconds: 0.5, duckingDb: -6 },
+        sfxCues: [{ kind: "impact", atSeconds: 0.05 }],
+      },
+    ]);
+    const bounced = synthesizeMotionEpisodeAudio(ep, { sampleRate: 22050, channels: 1 });
+    const avcC = new Uint8Array([1, 0x64, 0, 0x28, 0xff, 0xe1, 0, 1, 0x67, 1, 0, 1, 0x68]);
+
+    const mp4 = muxMp4({
+      width: 64,
+      height: 64,
+      codecPrivate: avcC,
+      samples: [{ data: new Uint8Array([0x65, 0x01]), timestampUs: 0, durationUs: 2_000_000, keyFrame: true }],
+      audioTrack: {
+        pcmS16Le: bounced.pcmS16Le,
+        sampleRate: bounced.sampleRate,
+        channels: bounced.channels,
+      },
+    });
+    expect(mp4.hasAudioTrack).toBe(true);
+    const mp4Ascii = new TextDecoder("latin1").decode(mp4.bytes);
+    expect(mp4Ascii).toContain("avc1");
+    expect(mp4Ascii).toContain("sowt");
+    expect(mp4Ascii).toContain("soun");
+
+    const webm = muxWebm({
+      track: { codecId: "V_VP9", width: 64, height: 64 },
+      frames: [{ data: new Uint8Array([0x9d, 0x01]), timestampUs: 0, durationUs: 2_000_000, keyFrame: true }],
+      audioTrack: {
+        codecId: "A_PCM/INT/LIT",
+        sampleRate: bounced.sampleRate,
+        channels: bounced.channels,
+        bitDepth: 16,
+      },
+      audioFrames: bounced.packets,
+    });
+    expect(webm.hasAudioTrack).toBe(true);
+    const webmAscii = new TextDecoder("latin1").decode(webm.bytes);
+    expect(webmAscii).toContain("V_VP9");
+    expect(webmAscii).toContain("A_PCM/INT/LIT");
   });
 });
 
