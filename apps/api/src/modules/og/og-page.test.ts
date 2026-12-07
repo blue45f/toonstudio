@@ -87,6 +87,33 @@ describe("provider-neutral OG rendering", () => {
     expect(result.html).not.toContain("attacker.invalid");
   });
 
+  it("성인 등급 작품의 크롤러 HTML에 상세 화면과 같은 색인 제외 정책을 전달한다", async () => {
+    const result = await renderOgPage({
+      query: { slug: "adult-title" },
+      userAgent: crawler,
+      readers: { readTitle: () => ({ title: "성인 등급 작품", ageRating: "19" }) },
+    });
+
+    expect(result.source).toBe("title");
+    expect(result.robots).toBe("noindex,nofollow,noarchive");
+    expect(result.html).toContain('<meta name="robots" content="noindex,nofollow,noarchive" />');
+    expect(result.html).toContain('href="https://www.toonstudio.cloud/title/adult-title"');
+    expect(result.cacheControl).toBe("public, max-age=300, s-maxage=86400");
+  });
+
+  it.each([undefined, "all", "12", "15"])("일반 작품의 등급 %j에는 색인 제외를 추가하지 않는다", async (ageRating) => {
+    const result = await renderOgPage({
+      query: { slug: "public-title" },
+      userAgent: crawler,
+      readers: { readTitle: () => ({ title: "공개 작품", ageRating }) },
+    });
+
+    expect(result.source).toBe("title");
+    expect(result.robots).toBeUndefined();
+    expect(result.html).not.toContain('name="robots"');
+    expect(result.html).toContain('href="https://www.toonstudio.cloud/title/public-title"');
+  });
+
   it("escapes marketplace metadata and rechecks mutable visibility", async () => {
     const readMarketResource = vi.fn()
       .mockResolvedValueOnce({

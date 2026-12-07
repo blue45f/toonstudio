@@ -1,3 +1,5 @@
+/// <reference types="node" />
+
 // 정적 카탈로그 생성기 — 커밋된 gz 스냅샷을 읽어 apps/web/public/data/*.json 을 만든다.
 //
 //   pnpm catalog:gen                       # apps/api/data/catalog.json.gz → apps/web/public/data/*
@@ -86,7 +88,7 @@ const CORE_DATA_FILES: readonly string[] = [
   "news.json",
 ];
 
-// 랭킹 기본 뷰(축×타입, 필터 없음) 사전계산 — live 비활성(스냅샷 산식)으로 결정적.
+// 랭킹 기본 뷰(축×타입, 필터 없음) 사전계산 — 정적 스냅샷 산식으로 결정적.
 // /ranking 이 전체 카탈로그를 클라이언트에서 로드하지 않고 작은 정적 파일로 즉시 표시한다.
 // 항목의 title 은 경량 카드(toListTitle)로 줄인다 — rank-row·ranking-board·explainScore 가
 // 읽는 필드(스칼라 stats·platformId·pricing·축약 시놉시스 등)는 모두 유지된다.
@@ -94,7 +96,7 @@ async function buildRankingFiles(writeJson: (name: string, data: unknown) => voi
   for (const axis of RANK_AXES.map((a) => a.key)) {
     for (const type of RANK_TYPES) {
       const reader = { get: (n: string) => (n === "axis" ? axis : n === "type" ? type : null) };
-      const data = await getRankingData(reader, { disableLive: true });
+      const data = await getRankingData(reader);
       const slim = { ...data, items: data.items.map((item) => ({ ...item, title: toListTitle(item.title) })) };
       writeJson(`ranking/${axis}-${type}.json`, slim);
     }

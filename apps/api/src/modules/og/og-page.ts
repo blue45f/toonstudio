@@ -11,6 +11,7 @@ import {
 } from "./og-public-pages";
 
 const DEFAULT_CANONICAL_HOST = "www.toonstudio.cloud";
+const NOINDEX_PRIVATE_ROBOTS = "noindex,nofollow,noarchive";
 const CANONICAL_HOST_PATTERN = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/iu;
 const CRAWLER_USER_AGENT_PATTERN =
   /bot|crawl|spider|facebookexternalhit|kakaotalk|slack|twitter|discord|whatsapp|telegram|line|pinterest|embedly|preview|naver|daum|skype|vkshare/iu;
@@ -32,6 +33,7 @@ type TitleMetadata = Readonly<{
   title: string;
   synopsis?: string;
   coverImage?: string;
+  ageRating?: string;
   author?: string;
   genres?: readonly string[];
   releaseYear?: string | number;
@@ -64,6 +66,7 @@ type OgReaders = PublicShareOgReaders & PublicOgReaders & Readonly<{
 export type OgPageResult = Readonly<{
   html: string;
   cacheControl: string;
+  robots?: string;
   source:
     | "site"
     | "title"
@@ -88,6 +91,7 @@ type PageMetadata = Readonly<{
   image: string;
   imageAlt: string;
   type: string;
+  robots?: string;
 }>;
 
 function escapeHtml(value: unknown): string {
@@ -135,6 +139,7 @@ function renderHtml(metadata: PageMetadata, structuredData?: unknown): string {
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>${escapeHtml(metadata.title)}</title>
     <meta name="description" content="${escapeHtml(metadata.description)}" />
+    ${metadata.robots ? `<meta name="robots" content="${escapeHtml(metadata.robots)}" />` : ""}
     <link rel="canonical" href="${escapeHtml(metadata.url)}" />
     <meta property="og:type" content="${escapeHtml(metadata.type)}" />
     <meta property="og:site_name" content="툰스튜디오" />
@@ -351,6 +356,8 @@ async function renderTitle(
   ].filter(Boolean).join(" · ");
   const description = subheading ? `${subheading} — ${synopsis}` : synopsis;
   const url = `${origin}/title/${encodeURIComponent(slug)}`;
+  // HTML만 받는 크롤러에게도 작품 상세 화면과 같은 성인물 색인 제외 정책을 적용한다.
+  const robots = title.ageRating === "19" ? NOINDEX_PRIVATE_ROBOTS : undefined;
   const image = titleImage(title.coverImage, origin);
   const ratingCount = Number(title.stats?.ratingCount) || 0;
   const ratingValue = Number(title.stats?.ratingAvg) || 0;
@@ -383,6 +390,7 @@ async function renderTitle(
       image,
       imageAlt: `${title.title} 작품 표지`,
       type: "book",
+      robots,
     }, {
       "@context": "https://schema.org",
       "@graph": [
@@ -397,6 +405,7 @@ async function renderTitle(
       ],
     }),
     cacheControl: "public, max-age=300, s-maxage=86400",
+    ...(robots ? { robots } : {}),
     source: "title",
   };
 }
