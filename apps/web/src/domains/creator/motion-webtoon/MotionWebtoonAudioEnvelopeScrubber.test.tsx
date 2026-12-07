@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
@@ -37,9 +37,11 @@ describe("MotionWebtoonAudioEnvelopeScrubber", () => {
   it("포인터·키보드로 플레이헤드, 덕킹 깊이, 효과음·대사 핀을 조작하고 플레이헤드 효과음을 추가·삭제한다", () => {
     let latestCut = makeInitialCut();
 
-    function Harness() {
+    function Harness({ onCutChange }: { readonly onCutChange: (next: MotionCut) => void }) {
       const [cut, setCut] = useState<MotionCut>(() => makeInitialCut());
-      latestCut = cut;
+      useEffect(() => {
+        onCutChange(cut);
+      }, [cut, onCutChange]);
       return (
         <MotionWebtoonCutAudioControls
           cut={cut}
@@ -50,7 +52,13 @@ describe("MotionWebtoonAudioEnvelopeScrubber", () => {
       );
     }
 
-    render(<Harness />);
+    render(
+      <Harness
+        onCutChange={(next) => {
+          latestCut = next;
+        }}
+      />,
+    );
 
     const stage = screen.getByTestId("mw-envelope-stage");
     Object.defineProperty(stage, "getBoundingClientRect", {

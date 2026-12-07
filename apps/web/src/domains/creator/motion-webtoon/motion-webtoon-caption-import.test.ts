@@ -248,4 +248,24 @@ describe("motion-webtoon-caption-import", () => {
       code: "no_cues_in_range",
     });
   });
+
+  it("다중 클래스 WebVTT 보이스 태그를 파싱하고 미종결 반복 입력에서도 선형 시간에 종료한다", () => {
+    const styled = parseCaptionSidecar(
+      "WEBVTT\n\n00:00:01.000 --> 00:00:03.000\n<v.loud.whisper Arin>성문이 열렸다!</v>",
+    );
+    expect(styled.cues).toHaveLength(1);
+    expect(styled.cues[0]?.speaker).toBe("Arin");
+    expect(styled.cues[0]?.text).toBe("성문이 열렸다!");
+
+    const adversarialPayload = `<v.${"!.".repeat(20_000)}`;
+    const startedAt = performance.now();
+    const parsed = parseCaptionSidecar(
+      `WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n${adversarialPayload}`,
+    );
+    const elapsedMs = performance.now() - startedAt;
+
+    expect(elapsedMs).toBeLessThan(50);
+    expect(parsed.cues).toHaveLength(1);
+    expect(parsed.cues[0]?.speaker).toBe("");
+  });
 });

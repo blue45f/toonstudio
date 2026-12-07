@@ -106,4 +106,18 @@ describe("motion-webtoon-series-manager", () => {
       ok: false,
     });
   });
+
+  it("긴 반복 문자열 회차 제목에서도 선형 시간에 종료하고 안전 폴백 제목을 반환한다", () => {
+    const longDigits = `${"1".repeat(20_000)}!`;
+    const longEpTokens = `${"ep ".repeat(10_000)}!`;
+
+    const startedAt = performance.now();
+    const koResult = incrementEpisodeTitle(longDigits, "ko");
+    const enResult = incrementEpisodeTitle(longEpTokens, "en");
+    const elapsedMs = performance.now() - startedAt;
+
+    expect(elapsedMs).toBeLessThan(50);
+    expect(koResult).toBe(`${longDigits} 2화`);
+    expect(enResult).toBe(`${longEpTokens} Ep.2`);
+  });
 });
