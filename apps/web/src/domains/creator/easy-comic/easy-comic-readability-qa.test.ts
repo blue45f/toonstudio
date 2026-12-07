@@ -19,8 +19,8 @@ import {
   runGeminiFreeVisionReadabilityAudit,
 } from "./easy-comic-readability-qa";
 
-const TEST_GEMINI_FREE_KEY = "AIzaSyTestFreeKeyForUnitChecksOnly00001";
-const TEST_GEMINI_PAID_KEY = "AIzaSyTestPaidKeyForUnitChecksOnly00002";
+const TEST_GEMINI_FREE_KEY = "test-synthetic-gemini-free-key-fixture";
+const TEST_GEMINI_PAID_KEY = "test-synthetic-gemini-paid-key-fixture";
 
 function makeGeminiConfig(costPolicy: "provider-free-tier" | "user-funded-byok", apiKey: string): UserAiConfiguration {
   return {

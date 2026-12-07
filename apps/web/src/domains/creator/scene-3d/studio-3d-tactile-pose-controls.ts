@@ -243,10 +243,32 @@ export function recommendSceneStagingFromText(input: string): AiSceneStagingReco
   };
 }
 
+function isTrustedGeminiBaseUrl(baseUrl: string): boolean {
+  try {
+    const parsed = new URL(baseUrl);
+    return (
+      parsed.protocol === "https:" &&
+      !parsed.username &&
+      !parsed.password &&
+      parsed.hostname.toLowerCase() === "generativelanguage.googleapis.com"
+    );
+  } catch {
+    return false;
+  }
+}
+
 export async function requestFreeGeminiSceneStaging(input: string, fetchImpl: typeof fetch = fetch): Promise<AiSceneStagingRecommendation> {
   const fallback = recommendSceneStagingFromText(input);
   const clean = input.trim();
-  const conn = clean ? getUserAiSnapshot().configuration.connections.find((c) => c.enabled !== false && c.costPolicy === "provider-free-tier" && c.apiKey.trim() && c.baseUrl.includes("generativelanguage.googleapis.com")) : undefined;
+  const conn = clean
+    ? getUserAiSnapshot().configuration.connections.find(
+        (c) =>
+          c.enabled !== false &&
+          c.costPolicy === "provider-free-tier" &&
+          c.apiKey.trim() &&
+          isTrustedGeminiBaseUrl(c.baseUrl),
+      )
+    : undefined;
   if (!conn) return fallback;
   try {
     const res = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(conn.apiKey.trim())}`, {
