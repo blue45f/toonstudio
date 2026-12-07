@@ -5,11 +5,19 @@
  * verify-product-tour-live.mjs 실행이 담당한다.
  */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 // 루트 Vitest 스위트와 node --test 양쪽에서 도는 이중 모드 (기존 scripts 테스트 관행).
 const { describe, it } = process.env.VITEST ? await import("vitest") : await import("node:test");
 
-import { evaluateProductTourObservation } from "./verify-product-tour-live.mjs";
+import {
+  PRODUCT_TOUR_LIVE_EXPECTATIONS,
+  evaluateProductTourObservation,
+} from "./verify-product-tour-live.mjs";
+
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 const healthy = {
   engine: "remotion",
@@ -25,7 +33,7 @@ const healthy = {
   ],
   captionFound: true,
   chapterCount: 10,
-  frameAfterChapterSeek: 6845,
+  frameAfterChapterSeek: 3545,
 };
 
 describe("evaluateProductTourObservation", () => {
@@ -66,5 +74,19 @@ describe("evaluateProductTourObservation", () => {
     assert.equal(byId.get("G5-2.caption-visible"), false);
     assert.equal(byId.get("G5-2.chapter-seek"), false);
     assert.equal(byId.get("G5-2.chapter-count"), true);
+  });
+
+  it("기대 챕터 수와 5번 챕터 시작 시각이 product-tour-content.ts 정본과 일치한다", () => {
+    const contentSource = readFileSync(
+      resolve(REPO_ROOT, "apps/web/src/domains/marketing/product-tour-content.ts"),
+      "utf8",
+    );
+    const chapterStarts = [...contentSource.matchAll(/\bstart:\s*(\d+),/gu)].map((m) => Number(m[1]));
+
+    assert.equal(chapterStarts.length, PRODUCT_TOUR_LIVE_EXPECTATIONS.chapterCount);
+    assert.equal(
+      chapterStarts[PRODUCT_TOUR_LIVE_EXPECTATIONS.seekChapterIndex],
+      PRODUCT_TOUR_LIVE_EXPECTATIONS.seekChapterStartSeconds,
+    );
   });
 });
