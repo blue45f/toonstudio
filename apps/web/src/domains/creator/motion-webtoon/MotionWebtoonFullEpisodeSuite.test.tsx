@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
 
@@ -18,7 +18,7 @@ import { MotionWebtoonEditor } from "./MotionWebtoonEditor";
 import { MotionWebtoonPage } from "./MotionWebtoonPage";
 import type { MotionEpisode } from "./motion-webtoon-model";
 import { serializeMotionSeasonArchive } from "./motion-webtoon-series-manager";
-import { saveMotionEpisode } from "./motion-webtoon-storage";
+import { loadMotionEpisode, saveMotionEpisode } from "./motion-webtoon-storage";
 
 function makeEpisodeWithIssues(): MotionEpisode {
   return {
@@ -54,6 +54,30 @@ function makeEpisodeWithIssues(): MotionEpisode {
       },
     ],
   };
+}
+
+function makeFourEpisodeArc() {
+  const bundle = ingestFreshIdeasSources([
+    {
+      id: "src-season-1",
+      title: "성채의 불꽃",
+      kind: "article",
+      content: "4부작 연재 아크 전 회차를 모션 웹툰 시즌 작업대로 즉시 동기화한다.",
+    },
+  ]);
+  const lenses = generateFiveOrthogonalLenses(bundle, deconstructFreshIdeasThesis(bundle));
+  const modeC = runFreshIdeasModeCWorkflow({
+    lenses,
+    sourceTitle: "성채의 불꽃",
+    targetPersonaKo: "주간 웹툰 연재 PD 및 메인 연출가",
+    seriesPartCount: 4,
+  });
+  return buildSerializedArcBiblePack({
+    modeC,
+    lenses,
+    sourceTitle: "성채의 불꽃",
+    cutCountOption: 3,
+  });
 }
 
 beforeEach(() => {
@@ -180,28 +204,7 @@ describe("Full-Episode & Multi-Episode Series Suite", () => {
   });
 
   it("5-Lens 4부작 연재 아크가 예약되면 수신 배너에서 전 회차(12컷·A→B 포커스)를 일괄 불러오고 되돌린다", () => {
-    const bundle = ingestFreshIdeasSources([
-      {
-        id: "src-season-1",
-        title: "성채의 불꽃",
-        kind: "article",
-        content: "4부작 연재 아크 전 회차를 모션 웹툰 시즌 작업대로 즉시 동기화한다.",
-      },
-    ]);
-    const lenses = generateFiveOrthogonalLenses(bundle, deconstructFreshIdeasThesis(bundle));
-    const modeC = runFreshIdeasModeCWorkflow({
-      lenses,
-      sourceTitle: "성채의 불꽃",
-      targetPersonaKo: "주간 웹툰 연재 PD 및 메인 연출가",
-      seriesPartCount: 4,
-    });
-    const arc4 = buildSerializedArcBiblePack({
-      modeC,
-      lenses,
-      sourceTitle: "성채의 불꽃",
-      cutCountOption: 3,
-    });
-
+    const arc4 = makeFourEpisodeArc();
     render(<MotionWebtoonPage />);
 
     act(() => {
@@ -232,4 +235,47 @@ describe("Full-Episode & Multi-Episode Series Suite", () => {
     fireEvent.click(screen.getByTestId("mw-series-undo-import-btn"));
     expect((screen.getByPlaceholderText("회차 제목") as HTMLInputElement).value).toBe("새 회차");
   });
+  it("저장 실패 후 재시도와 같은 아크 재수신에서 기존 회차를 지키고 되돌리기는 새 회차에만 적용한다", () => {
+    render(<MotionWebtoonPage />);
+    const arc = makeFourEpisodeArc();
+    act(() => { stagePendingMotionSeasonArcSeed(arc); });
+    const pending = peekPendingMotionSeasonArcSeed();
+    if (!pending) throw new Error("Missing staged test arc");
+    const [first, second] = pending.episodes;
+    if (!first || !second) throw new Error("Missing episode fixture");
+    const originalSet = Storage.prototype.setItem;
+    const failure = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key, value) {
+      if (key.endsWith(`:episode:${second.id}`)) throw new DOMException("quota", "QuotaExceededError");
+      originalSet.call(this, key, value);
+    });
+    const clickImport = () => fireEvent.click(screen.getByTestId("mw-series-import-pending-arc-btn"));
+    try { clickImport(); } finally { failure.mockRestore(); }
+    expect(peekPendingMotionSeasonArcSeed()?.seedId).toBe(pending.seedId);
+    expect(loadMotionEpisode(first.id)).toBeNull();
+    expect(loadMotionEpisode(second.id)).toBeNull();
+    expect(screen.getByPlaceholderText("회차 제목")).toHaveProperty("value", "새 회차");
+
+    clickImport();
+    expect(peekPendingMotionSeasonArcSeed()).toBeNull();
+    const firstEdited = { ...first, titleKo: "보존할 첫 회차", cuts: first.cuts.slice(0, 1) };
+    const secondEdited = { ...second, titleKo: "보존할 두 번째 회차", cuts: second.cuts.slice(0, 2) };
+    fireEvent.change(screen.getByPlaceholderText("회차 제목"), { target: { value: firstEdited.titleKo } });
+    cleanup();
+    saveMotionEpisode(firstEdited);
+    saveMotionEpisode(secondEdited);
+    saveMotionEpisode(firstEdited);
+    render(<MotionWebtoonPage />);
+    act(() => { stagePendingMotionSeasonArcSeed(arc); });
+    clickImport();
+    expect(loadMotionEpisode(first.id)).toEqual(firstEdited);
+    expect(loadMotionEpisode(second.id)).toEqual(secondEdited);
+    expect(loadMotionEpisode(`${first.id}-copy-2`)?.cuts).toEqual(first.cuts);
+    const laterEdit = { ...secondEdited, titleKo: "되돌리기 직전 수정" };
+    saveMotionEpisode(laterEdit);
+    fireEvent.click(screen.getByTestId("mw-series-undo-import-btn"));
+    expect(loadMotionEpisode(first.id)).toEqual(firstEdited);
+    expect(loadMotionEpisode(second.id)).toEqual(laterEdit);
+    expect(loadMotionEpisode(`${first.id}-copy-2`)).toBeNull();
+  });
+
 });

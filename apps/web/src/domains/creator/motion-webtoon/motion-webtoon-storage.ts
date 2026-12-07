@@ -79,8 +79,90 @@ export function isStoredMotionEpisode(value: unknown): value is MotionEpisode {
  */
 export function saveMotionEpisode(episode: MotionEpisode, storage: Storage | null = defaultStorage()): boolean {
   const saved = writeStorage(storageKey(episode.id), JSON.stringify(episode), storage);
-  if (saved) writeStorage("toonstudio:motion-webtoon:last-episode-id", episode.id, storage);
+  if (saved) writeStorage(lastEpisodeKey, episode.id, storage);
   return saved;
+}
+
+interface SeasonStorageChange {
+  readonly key: string;
+  readonly before: string | null;
+  readonly after: string | null;
+}
+
+export interface MotionSeasonStorageReceipt {
+  readonly changes: readonly SeasonStorageChange[];
+}
+
+const lastEpisodeKey = "toonstudio:motion-webtoon:last-episode-id";
+
+/** 실패한 쓰기는 적용된 키만 원래 바이트로 복원한다. Web Storage는 탭 간 트랜잭션을 제공하지 않는다. */
+function applySeasonChanges(storage: Storage, changes: readonly SeasonStorageChange[]): boolean {
+  const applied: SeasonStorageChange[] = [];
+  try {
+    for (const change of changes) {
+      if (change.before === change.after) continue;
+      if (change.after === null) storage.removeItem(change.key);
+      else storage.setItem(change.key, change.after);
+      applied.push(change);
+    }
+    return true;
+  } catch {
+    for (const change of applied.reverse()) {
+      try {
+        if (storage.getItem(change.key) !== change.after) continue;
+        if (change.before === null) storage.removeItem(change.key);
+        else storage.setItem(change.key, change.before);
+      } catch {
+        // 복구 결과를 성공으로 보고하지 않는다. 이후에도 원본 수신 대기열을 유지한다.
+      }
+    }
+    return false;
+  }
+}
+
+/** 보관본 복원과 새 아크 수신의 덮어쓰기 정책을 구분한다. */
+export function saveMotionSeason(
+  episodes: readonly MotionEpisode[],
+  activeId: string,
+  { allowReplace, storage = defaultStorage() }: { allowReplace: boolean; storage?: Storage | null },
+): MotionSeasonStorageReceipt | null {
+  if (!storage) return null;
+  const ids = new Set(episodes.map((episode) => episode.id));
+  if (ids.size !== episodes.length || !ids.has(activeId)) return null;
+  try {
+    const changes = episodes.map((episode) => {
+      const key = storageKey(episode.id);
+      return { key, before: storage.getItem(key), after: JSON.stringify(episode) };
+    });
+    if (!allowReplace && changes.some((change) => change.before !== null)) return null;
+    const pointer = { key: lastEpisodeKey, before: storage.getItem(lastEpisodeKey), after: activeId };
+    return applySeasonChanges(storage, [...changes, pointer]) ? { changes } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** 가져오기 이후 편집되었거나 다른 탭에서 바뀐 회차는 되돌리지 않는다. */
+export function undoMotionSeason(
+  receipt: MotionSeasonStorageReceipt,
+  activeId: string,
+  storage: Storage | null = defaultStorage(),
+): { readonly skipped: number } | null {
+  if (!storage) return null;
+  try {
+    const changes: SeasonStorageChange[] = [];
+    for (const change of receipt.changes) {
+      if (storage.getItem(change.key) === change.after) {
+        changes.push({ key: change.key, before: change.after, after: change.before });
+      }
+    }
+    const nextPointer = { key: lastEpisodeKey, before: storage.getItem(lastEpisodeKey), after: activeId };
+    return applySeasonChanges(storage, [...changes, nextPointer])
+      ? { skipped: receipt.changes.length - changes.length }
+      : null;
+  } catch {
+    return null;
+  }
 }
 
 /** ID로 회차를 복원한다. 없거나 손상되면 null. */
@@ -118,7 +200,7 @@ export function listStoredMotionEpisodes(storage: Storage | null = defaultStorag
 
 /** 마지막으로 편집하던 회차 ID. */
 export function loadLastEpisodeId(storage: Storage | null = defaultStorage()): string | null {
-  return readStorage("toonstudio:motion-webtoon:last-episode-id", storage);
+  return readStorage(lastEpisodeKey, storage);
 }
 
 /** 저장된 회차를 삭제한다. */
