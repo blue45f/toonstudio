@@ -35,9 +35,12 @@ import {
   serializeMotionSeasonArchive,
 } from "./motion-webtoon-series-manager";
 import {
-  deleteMotionEpisode,
   listStoredMotionEpisodes,
+  loadMotionEpisode,
   saveMotionEpisode,
+  saveMotionSeason,
+  undoMotionSeason,
+  type MotionSeasonStorageReceipt,
 } from "./motion-webtoon-storage";
 
 export interface SeriesSessionRestorePayload {
@@ -57,9 +60,8 @@ export interface MotionWebtoonSeriesManagerBarProps {
 }
 
 interface SeasonUndoSnapshot {
-  readonly episodes: readonly MotionEpisode[];
+  readonly receipt: MotionSeasonStorageReceipt;
   readonly activeEpisode: MotionEpisode;
-  readonly importedIds: readonly string[];
   readonly aspectRatio: MotionAspectRatioId;
   readonly scrollRig: MotionScrollRigId;
   readonly syncPacing: MotionSyncPacingId;
@@ -129,6 +131,12 @@ export function MotionWebtoonSeriesManagerBar(
     [allEpisodes],
   );
 
+  const showStorageError = () => setStatusMessage({
+    kind: "error",
+    ko: "회차를 기기에 저장하지 못했어요. 저장 공간을 확인한 뒤 다시 시도해 주세요.",
+    en: "Could not save the episodes on this device. Check available storage and retry.",
+  });
+
   const commitImportedSeason = (input: {
     readonly episodes: readonly MotionEpisode[];
     readonly activeEpisodeId: string;
@@ -137,62 +145,57 @@ export function MotionWebtoonSeriesManagerBar(
     readonly nextSyncPacing: MotionSyncPacingId;
     readonly statusKo: string;
     readonly statusEn: string;
-  }) => {
+    readonly allowReplace: boolean;
+  }): boolean => {
+    const targetActive = input.episodes.find((ep) => ep.id === input.activeEpisodeId) ?? input.episodes[0];
+    if (!targetActive) return false;
     onFlushPendingSave();
-    saveMotionEpisode(currentEpisode);
-    const prevIds = new Set(allEpisodes.map((e) => e.id));
-    const newlyAddedIds = input.episodes
-      .map((e) => e.id)
-      .filter((id) => !prevIds.has(id));
-
-    setUndoSnapshot({
-      episodes: allEpisodes,
-      activeEpisode: currentEpisode,
-      importedIds: newlyAddedIds,
-      aspectRatio,
-      scrollRig,
-      syncPacing,
-    });
-
-    for (const ep of input.episodes) {
-      saveMotionEpisode(ep);
+    if (!saveMotionEpisode(currentEpisode)) {
+      showStorageError();
+      return false;
     }
-    const targetActive =
-      input.episodes.find((ep) => ep.id === input.activeEpisodeId) ??
-      input.episodes[0]!;
-    saveMotionEpisode(targetActive);
+    const receipt = saveMotionSeason(input.episodes, targetActive.id, { allowReplace: input.allowReplace });
+    if (!receipt) {
+      showStorageError();
+      return false;
+    }
+    setUndoSnapshot({ receipt, activeEpisode: currentEpisode, aspectRatio, scrollRig, syncPacing });
     setRefreshEpoch((n) => n + 1);
-
     onOpenEpisode({
       episode: targetActive,
       aspectRatio: input.nextAspectRatio,
       scrollRig: input.nextScrollRig,
       syncPacing: input.nextSyncPacing,
     });
-
-    setStatusMessage({
-      kind: "ok",
-      ko: input.statusKo,
-      en: input.statusEn,
-    });
+    setStatusMessage({ kind: "ok", ko: input.statusKo, en: input.statusEn });
+    return true;
   };
 
   const handleImportPendingSeasonArc = () => {
-    const consumed = consumePendingMotionSeasonArcSeed();
-    setPendingSeasonArc(null);
-    if (!consumed || consumed.episodes.length === 0) return;
-
-    const firstTitleKo = consumed.episodes[0]!.titleKo;
-    const firstTitleEn = consumed.episodes[0]!.titleEn;
-    commitImportedSeason({
-      episodes: consumed.episodes,
-      activeEpisodeId: consumed.activeEpisodeId,
-      nextAspectRatio: consumed.aspectRatio,
-      nextScrollRig: consumed.scrollRig,
-      nextSyncPacing: consumed.syncPacing,
-      statusKo: `5-Lens ${consumed.partCount}부작 연재 아크(${consumed.totalCuts}컷 · 샷 시선 포커스 A→B 안무)를 불러와 '${firstTitleKo}'부터 열었어요.`,
-      statusEn: `Imported 5-Lens ${consumed.partCount}-part season arc (${consumed.totalCuts} cuts with A->B camera focus) starting at '${firstTitleEn}'.`,
+    const seed = peekPendingMotionSeasonArcSeed();
+    if (!seed || seed.episodes.length === 0) return;
+    const used = new Set(listStoredMotionEpisodes().map((episode) => episode.id));
+    used.add(currentEpisode.id);
+    const remappedIds = new Map<string, string>();
+    const episodes = seed.episodes.map((episode) => {
+      let id = episode.id;
+      for (let copy = 2; used.has(id); copy += 1) id = `${episode.id}-copy-${copy}`;
+      used.add(id);
+      remappedIds.set(episode.id, id);
+      return id === episode.id ? episode : { ...episode, id };
     });
+    const first = episodes.find((episode) => episode.id === remappedIds.get(seed.activeEpisodeId)) ?? episodes[0];
+    if (!first) return;
+    if (commitImportedSeason({
+      episodes,
+      activeEpisodeId: first.id,
+      nextAspectRatio: seed.aspectRatio,
+      nextScrollRig: seed.scrollRig,
+      nextSyncPacing: seed.syncPacing,
+      statusKo: `5-Lens ${seed.partCount}부작 연재 아크(${seed.totalCuts}컷 · 샷 시선 포커스 A→B 안무)를 불러와 '${first.titleKo}'부터 열었어요.`,
+      statusEn: `Imported 5-Lens ${seed.partCount}-part season arc (${seed.totalCuts} cuts with A->B camera focus) starting at '${first.titleEn}'.`,
+      allowReplace: false,
+    })) consumePendingMotionSeasonArcSeed();
   };
 
   const handleSelectEpisode = (targetId: string) => {
@@ -289,6 +292,7 @@ export function MotionWebtoonSeriesManagerBar(
       parsed.archive.episodes[0]!;
     commitImportedSeason({
       episodes: parsed.archive.episodes,
+      allowReplace: true,
       activeEpisodeId: parsed.archive.activeEpisodeId,
       nextAspectRatio: parsed.archive.aspectRatio,
       nextScrollRig: parsed.archive.scrollRig,
@@ -300,19 +304,22 @@ export function MotionWebtoonSeriesManagerBar(
 
   const handleUndoImport = () => {
     if (!undoSnapshot) return;
-    for (const addedId of undoSnapshot.importedIds) {
-      deleteMotionEpisode(addedId);
+    onFlushPendingSave();
+    if (!saveMotionEpisode(currentEpisode)) {
+      showStorageError();
+      return;
     }
-    for (const prevEp of undoSnapshot.episodes) {
-      saveMotionEpisode(prevEp);
-    }
-    saveMotionEpisode(undoSnapshot.activeEpisode);
     const restoreSnap = undoSnapshot;
+    const result = undoMotionSeason(restoreSnap.receipt, restoreSnap.activeEpisode.id);
+    if (!result) {
+      showStorageError();
+      return;
+    }
     setUndoSnapshot(null);
     setRefreshEpoch((n) => n + 1);
 
     onOpenEpisode({
-      episode: restoreSnap.activeEpisode,
+      episode: loadMotionEpisode(restoreSnap.activeEpisode.id) ?? restoreSnap.activeEpisode,
       aspectRatio: restoreSnap.aspectRatio,
       scrollRig: restoreSnap.scrollRig,
       syncPacing: restoreSnap.syncPacing,
@@ -320,8 +327,8 @@ export function MotionWebtoonSeriesManagerBar(
 
     setStatusMessage({
       kind: "ok",
-      ko: "시즌 복원 이전 회차 목록·설정으로 되돌렸어요.",
-      en: "Restored previous season episodes and session settings.",
+      ko: result.skipped > 0 ? "가져오기를 되돌렸어요. 이후 수정한 회차는 그대로 두었어요." : "시즌 복원 이전 회차 목록·설정으로 되돌렸어요.",
+      en: result.skipped > 0 ? "Undid import. Episodes changed since import were kept." : "Restored previous season episodes and session settings.",
     });
   };
 
