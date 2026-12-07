@@ -87,7 +87,7 @@ export function unescapeCaptionEntities(raw: string): string {
 }
 
 function stripVttInlineTags(raw: string): string {
-  return raw.replace(/<\/?(?:b|i|u|c|v|lang|ruby|rt)(?:[.\s][^>]*)?>/giu, "");
+  return raw.replace(/<\/?(?:b|i|u|c|v|lang|ruby|rt)(?:[.\s][^<>]*)?>/giu, "");
 }
 
 function roundMillis(seconds: number): number {
@@ -132,14 +132,49 @@ function detectCueLinePosition(settingsRaw: string | undefined): CaptionPosition
   return null;
 }
 
+function isValidVttVoiceClassChain(classPart: string): boolean {
+  if (classPart.length === 0) return true;
+  if (!classPart.startsWith(".")) return false;
+  const tokens = classPart.slice(1).split(".");
+  return tokens.every((token) => token.length > 0 && !/\s/u.test(token));
+}
+
+function parseVttVoiceCuePayload(
+  rawPayload: string,
+): { speaker: string; text: string } | null {
+  const trimmed = rawPayload.trimStart();
+  if (trimmed.length < 4 || trimmed[0] !== "<") return null;
+  const second = trimmed[1];
+  if (second !== "v" && second !== "V") return null;
+
+  const closeIdx = trimmed.indexOf(">");
+  if (closeIdx < 0) return null;
+
+  const header = trimmed.slice(2, closeIdx);
+  const wsMatch = /\s/u.exec(header);
+  if (!wsMatch) return null;
+
+  const classPart = header.slice(0, wsMatch.index);
+  if (!isValidVttVoiceClassChain(classPart)) return null;
+
+  const speakerRaw = header.slice(wsMatch.index + 1);
+  if (speakerRaw.length === 0) return null;
+
+  let bodyRaw = trimmed.slice(closeIdx + 1).trimEnd();
+  if (bodyRaw.slice(-4).toLowerCase() === "</v>") {
+    bodyRaw = bodyRaw.slice(0, -4);
+  }
+
+  return {
+    speaker: unescapeCaptionEntities(stripVttInlineTags(speakerRaw)).trim(),
+    text: unescapeCaptionEntities(stripVttInlineTags(bodyRaw)).trim(),
+  };
+}
+
 function extractSpeakerAndBody(rawPayload: string): { speaker: string; text: string } {
-  const voiceMatch = /^\s*<v(?:\.[^\s>]+)*\s+([^>]+)>([\s\S]*?)(?:<\/v>\s*)?$/iu.exec(
-    rawPayload,
-  );
-  if (voiceMatch) {
-    const speaker = unescapeCaptionEntities(stripVttInlineTags(voiceMatch[1]!)).trim();
-    const text = unescapeCaptionEntities(stripVttInlineTags(voiceMatch[2]!)).trim();
-    return { speaker, text };
+  const voiceCue = parseVttVoiceCuePayload(rawPayload);
+  if (voiceCue) {
+    return voiceCue;
   }
 
   const cleaned = unescapeCaptionEntities(stripVttInlineTags(rawPayload)).trim();

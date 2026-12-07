@@ -81,7 +81,72 @@ const VALID_PACINGS = new Set<string>([
   "reduced-motion-safe",
 ]);
 
-/** 회차 제목에서 마지막 회차 번호(`1화` → `2화`, `Ep.1` → `Ep.2`, `Episode 1` → `Episode 2`)를 자동 증가시킨다. */
+function isAsciiDigitCode(code: number): boolean {
+  return code >= 48 && code <= 57;
+}
+
+function isUnicodeSpaceChar(ch: string): boolean {
+  return /\s/u.test(ch);
+}
+
+function tryIncrementKoreanEpisodeTitle(trimmed: string): string | null {
+  let i = 0;
+  while (i < trimmed.length) {
+    if (!isAsciiDigitCode(trimmed.charCodeAt(i))) {
+      i += 1;
+      continue;
+    }
+    const digitStart = i;
+    while (i < trimmed.length && isAsciiDigitCode(trimmed.charCodeAt(i))) {
+      i += 1;
+    }
+    const digitEnd = i;
+    let wsEnd = digitEnd;
+    while (wsEnd < trimmed.length && isUnicodeSpaceChar(trimmed[wsEnd]!)) {
+      wsEnd += 1;
+    }
+    if (trimmed[wsEnd] === "화") {
+      const nextNum = Number(trimmed.slice(digitStart, digitEnd)) + 1;
+      return `${trimmed.slice(0, digitStart)}${nextNum}${trimmed.slice(digitEnd)}`;
+    }
+    i = wsEnd;
+  }
+  return null;
+}
+
+function tryIncrementEnglishEpisodeTitle(trimmed: string): string | null {
+  const lower = trimmed.toLowerCase();
+  let searchFrom = 0;
+  while (searchFrom < lower.length) {
+    const epIdx = lower.indexOf("ep", searchFrom);
+    if (epIdx < 0) return null;
+
+    let cursor = epIdx + 2;
+    if (lower.startsWith("isode", cursor)) {
+      cursor += 5;
+    } else if (lower[cursor] === ".") {
+      cursor += 1;
+    }
+
+    while (cursor < trimmed.length && isUnicodeSpaceChar(trimmed[cursor]!)) {
+      cursor += 1;
+    }
+
+    const digitStart = cursor;
+    while (cursor < trimmed.length && isAsciiDigitCode(trimmed.charCodeAt(cursor))) {
+      cursor += 1;
+    }
+    if (cursor > digitStart) {
+      const nextNum = Number(trimmed.slice(digitStart, cursor)) + 1;
+      return `${trimmed.slice(0, digitStart)}${nextNum}${trimmed.slice(cursor)}`;
+    }
+
+    searchFrom = epIdx + 2;
+  }
+  return null;
+}
+
+/** 회차 제목에서 회차 번호(`1화` → `2화`, `Ep.1` → `Ep.2`, `Episode 1` → `Episode 2`)를 선형 스캔으로 자동 증가시킨다. */
 export function incrementEpisodeTitle(
   rawTitle: string,
   lang: "ko" | "en",
@@ -91,16 +156,14 @@ export function incrementEpisodeTitle(
     return lang === "ko" ? "새 회차 2화" : "Episode 2";
   }
 
-  const koMatch = /^(.*?)(\d+)(\s*화.*)$/u.exec(trimmed);
-  if (koMatch) {
-    const nextNum = Number(koMatch[2]) + 1;
-    return `${koMatch[1]}${nextNum}${koMatch[3]}`;
+  const incrementedKo = tryIncrementKoreanEpisodeTitle(trimmed);
+  if (incrementedKo !== null) {
+    return incrementedKo;
   }
 
-  const enMatch = /^(.*?(?:ep\.?|episode)\s*)(\d+)(.*)$/iu.exec(trimmed);
-  if (enMatch) {
-    const nextNum = Number(enMatch[2]) + 1;
-    return `${enMatch[1]}${nextNum}${enMatch[3]}`;
+  const incrementedEn = tryIncrementEnglishEpisodeTitle(trimmed);
+  if (incrementedEn !== null) {
+    return incrementedEn;
   }
 
   return lang === "ko" ? `${trimmed} 2화` : `${trimmed} Ep.2`;
