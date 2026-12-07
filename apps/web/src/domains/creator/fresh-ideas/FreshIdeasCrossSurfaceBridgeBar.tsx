@@ -1,7 +1,8 @@
-import { CalendarClock, Compass, X } from "lucide-react";
+import { CalendarClock, Compass, Film, X } from "lucide-react";
 
 import type {
   FreshIdeasCrossSurfaceBridgeEnvelope,
+  MotionToFreshIdeasHandoffPacket,
   PaceToFreshIdeasHandoffPacket,
   SparkToFreshIdeasHandoffPacket,
 } from "./fresh-ideas-spark-pace-bridge";
@@ -16,6 +17,8 @@ export function FreshIdeasCrossSurfaceBridgeBar({
   onDismissSpark,
   onImportPace,
   onDismissPace,
+  onImportMotion,
+  onDismissMotion,
 }: {
   readonly disabled?: boolean;
   readonly envelope: FreshIdeasCrossSurfaceBridgeEnvelope;
@@ -23,8 +26,11 @@ export function FreshIdeasCrossSurfaceBridgeBar({
   readonly onDismissSpark: () => void;
   readonly onImportPace: (packet: PaceToFreshIdeasHandoffPacket) => void;
   readonly onDismissPace: () => void;
+  readonly onImportMotion?: (packet: MotionToFreshIdeasHandoffPacket) => void;
+  readonly onDismissMotion?: () => void;
 }) {
-  if (!envelope.sparkHandoff && !envelope.paceHandoff) return null;
+  const hasMotion = Boolean(envelope.motionHandoff && onImportMotion);
+  if (!envelope.sparkHandoff && !envelope.paceHandoff && !hasMotion) return null;
 
   return (
     <div
@@ -92,6 +98,39 @@ export function FreshIdeasCrossSurfaceBridgeBar({
               aria-label="연재 페이스 시드 수신 알림 닫기"
               data-testid="fresh-ideas-dismiss-pace-btn"
               onClick={onDismissPace}
+              className={`inline-flex size-11 items-center justify-center rounded-lg border border-line bg-card text-fg-3 hover:bg-raised ${MOTION_BTN}`}
+            >
+              <X size={13} strokeWidth={1.5} aria-hidden />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {envelope.motionHandoff && onImportMotion && (
+        <div
+          data-testid="fresh-ideas-inbound-motion-row"
+          className="flex flex-wrap items-center justify-between gap-2"
+        >
+          <div className="flex min-w-0 flex-1 items-center gap-2 text-xs text-fg-2">
+            <Film size={14} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
+            <span className="truncate">{envelope.motionHandoff.prescriptionKo}</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={disabled}
+              data-testid="fresh-ideas-import-motion-btn"
+              onClick={() => onImportMotion(envelope.motionHandoff!)}
+              className={`min-h-11 rounded-lg border border-accent bg-raised px-3 py-1.5 text-xs font-medium text-fg ${MOTION_BTN}`}
+            >
+              모션 회차 리믹스·홍보 시드 불러오기
+            </button>
+            <button
+              type="button"
+              disabled={disabled}
+              aria-label="모션 회차 수신 알림 닫기"
+              data-testid="fresh-ideas-dismiss-motion-btn"
+              onClick={() => onDismissMotion?.()}
               className={`inline-flex size-11 items-center justify-center rounded-lg border border-line bg-card text-fg-3 hover:bg-raised ${MOTION_BTN}`}
             >
               <X size={13} strokeWidth={1.5} aria-hidden />

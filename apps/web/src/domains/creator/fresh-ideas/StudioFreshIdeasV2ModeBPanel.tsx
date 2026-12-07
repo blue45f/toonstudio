@@ -19,6 +19,10 @@ import {
   type HeadlineVariantKey,
 } from "./fresh-ideas-channel-export-pack";
 import {
+  buildMotionEpisodeFromChannelDraft,
+  stagePendingMotionChannelSeed,
+} from "./fresh-ideas-channel-motion-bridge";
+import {
   auditAndNormalizeChannelDraft,
   buildModeBToSkillChainRelayPayload,
   buildPodcastCueSheetPack,
@@ -68,6 +72,7 @@ export function FreshIdeasModeBChannelPanel({
   onToggleKoreaBridge,
   onTogglePrivacyMask,
   onCopyChannelDraft,
+  onNotifyStatus,
   onRelayToSkillChain,
   onGenerateStoryboardFromModeB,
   onChangePersistedGlossarySpec,
@@ -94,6 +99,7 @@ export function FreshIdeasModeBChannelPanel({
   readonly onToggleKoreaBridge: () => void;
   readonly onTogglePrivacyMask?: () => void;
   readonly onCopyChannelDraft?: (serializedText: string) => void;
+  readonly onNotifyStatus?: (noticeKo: string) => void;
   readonly onRelayToSkillChain?: (request: ModeBSkillChainRelayRequest) => void;
   readonly onGenerateStoryboardFromModeB?: () => void;
   readonly onChangePersistedGlossarySpec?: (nextSpec: string) => void;
@@ -104,6 +110,7 @@ export function FreshIdeasModeBChannelPanel({
 }) {
   const [bannedDraft, setBannedDraft] = useState("");
   const [localGlossarySpec, setLocalGlossarySpec] = useState("");
+  const [localMotionNoticeKo, setLocalMotionNoticeKo] = useState("");
   const customGlossarySpec = persistedGlossarySpec !== undefined ? persistedGlossarySpec : localGlossarySpec;
   const handleChangeGlossarySpec = (nextSpec: string) => {
     setLocalGlossarySpec(nextSpec);
@@ -195,10 +202,12 @@ export function FreshIdeasModeBChannelPanel({
     });
 
   const handleCopyDraft = () => {
+    setLocalMotionNoticeKo("");
     onCopyChannelDraft?.(buildCurrentDraftMarkdown());
   };
 
   const handleDownloadDraftMd = () => {
+    setLocalMotionNoticeKo("");
     const md = continuityPreflight.normalizedMarkdown;
     downloadTextFileSafe(
       `fresh-ideas-${modeBDraft.channelId}-${modeBDraft.indexTag}.md`,
@@ -209,6 +218,7 @@ export function FreshIdeasModeBChannelPanel({
   };
 
   const handleExportShortsSrt = (downloadFile: boolean) => {
+    setLocalMotionNoticeKo("");
     const srt = buildShortsSrtSubtitles(modeBDraft, { maskConfidential: privacyMaskEnabled });
     if (downloadFile) {
       downloadTextFileSafe(
@@ -218,6 +228,33 @@ export function FreshIdeasModeBChannelPanel({
       );
     }
     onCopyChannelDraft?.(srt);
+  };
+
+  const handleStageMotionEpisode = () => {
+    const staged = stagePendingMotionChannelSeed(modeBDraft, {
+      selectedHeadlineKey,
+      maskConfidential: privacyMaskEnabled,
+      customGlossarySpec,
+    });
+    const notice = `${modeBDraft.channelLabelKo} 초안을 모션 웹툰(${staged.episode.cuts.length}컷 · ${staged.totalDurationSeconds}초 · 화자 ${staged.episode.characters.length}명 · ${staged.recommendedAspectRatio ?? "3:4"})으로 예약했어요.`;
+    setLocalMotionNoticeKo(notice);
+    onNotifyStatus?.(notice);
+  };
+
+  const handleDownloadMotionEpisodeJson = () => {
+    const built = buildMotionEpisodeFromChannelDraft(modeBDraft, {
+      selectedHeadlineKey,
+      maskConfidential: privacyMaskEnabled,
+      customGlossarySpec,
+    });
+    downloadTextFileSafe(
+      `motion-episode-${modeBDraft.channelId}-${modeBDraft.indexTag}.json`,
+      built.episodeJson,
+      "application/json;charset=utf-8",
+    );
+    const notice = `${modeBDraft.channelLabelKo} 모션 회차 .json(${built.episode.cuts.length}컷 · ${built.recommendedAspectRatio})을 저장했어요.`;
+    setLocalMotionNoticeKo(notice);
+    onNotifyStatus?.(notice);
   };
 
   const handleRelayTab = (targetTab: ChainingTabId) => {
@@ -231,6 +268,8 @@ export function FreshIdeasModeBChannelPanel({
     });
     onRelayToSkillChain({ targetTab, relayedDraft });
   };
+
+  const displayedNoticeKo = localMotionNoticeKo || copyNoticeKo;
 
   return (
     <div
@@ -256,7 +295,10 @@ export function FreshIdeasModeBChannelPanel({
                 disabled={disabled}
                 aria-pressed={active}
                 data-testid={`fresh-ideas-channel-${ch.id}`}
-                onClick={() => onSelectChannelId(ch.id)}
+                onClick={() => {
+                  setLocalMotionNoticeKo("");
+                  onSelectChannelId(ch.id);
+                }}
                 onKeyDown={(event) => handleChannelKeyDown(event, index)}
                 className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs ${
                   active
@@ -420,9 +462,9 @@ export function FreshIdeasModeBChannelPanel({
             검수 {readiness.passedChecksCount}/{readiness.totalChecksCount} 통과 · 종결 {modeBDraft.register}
           </span>
         </div>
-        {copyNoticeKo && (
+        {displayedNoticeKo && (
           <span data-testid="fresh-ideas-mode-b-copy-notice" className="text-fg-2">
-            {copyNoticeKo}
+            {displayedNoticeKo}
           </span>
         )}
       </div>
@@ -539,7 +581,10 @@ export function FreshIdeasModeBChannelPanel({
                   type="button"
                   disabled={disabled}
                   data-testid={`fresh-ideas-copy-card-${card.index}`}
-                  onClick={() => onCopyChannelDraft(card.bodyKo)}
+                  onClick={() => {
+                    setLocalMotionNoticeKo("");
+                    onCopyChannelDraft(card.bodyKo);
+                  }}
                   className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 py-1 text-xs text-fg-2 hover:bg-raised ${MOTION_BTN}`}
                 >
                   <Copy size={11} strokeWidth={1.5} aria-hidden />
@@ -586,12 +631,17 @@ export function FreshIdeasModeBChannelPanel({
         customGlossarySpec={customGlossarySpec}
         podcastPack={podcastPack}
         onChangeCustomGlossarySpec={handleChangeGlossarySpec}
-        onCopyNormalizedDraft={() => onCopyChannelDraft?.(continuityPreflight.normalizedMarkdown)}
+        onCopyNormalizedDraft={() => {
+          setLocalMotionNoticeKo("");
+          onCopyChannelDraft?.(continuityPreflight.normalizedMarkdown);
+        }}
         onCopyPodcastCueSheet={() => {
+          setLocalMotionNoticeKo("");
           if (podcastPack) onCopyChannelDraft?.(podcastPack.cueSheetMarkdownKo);
         }}
         onDownloadPodcastSrt={() => {
           if (!podcastPack) return;
+          setLocalMotionNoticeKo("");
           downloadTextFileSafe(
             `fresh-ideas-podcast-${modeBDraft.indexTag}.srt`,
             podcastPack.srtSubtitlesKo,
@@ -599,6 +649,8 @@ export function FreshIdeasModeBChannelPanel({
           );
           onCopyChannelDraft?.(podcastPack.srtSubtitlesKo);
         }}
+        onStageMotionEpisodeFromModeB={handleStageMotionEpisode}
+        onDownloadMotionEpisodeJsonFromModeB={handleDownloadMotionEpisodeJson}
         onRelayToSkillChain={onRelayToSkillChain ? handleRelayTab : undefined}
         onGenerateStoryboardFromModeB={onGenerateStoryboardFromModeB}
       />

@@ -1,12 +1,14 @@
 /**
- * 모션 웹툰 회차 마스터 타임라인 스트립 · 일괄 연출 프리셋 · 출고 프리플라이트 QA 자동 보정 바.
+ * 모션 웹툰 회차 마스터 타임라인 스트립 · 일괄 연출 프리셋 · 출고 프리플라이트 QA 자동 보정 · 5-Lens 역전송 바.
  */
 
-import { CheckCircle2, RotateCcw, Sparkles, Wand2 } from "lucide-react";
+import { ArrowUpRight, CheckCircle2, RotateCcw, Sparkles, Wand2 } from "lucide-react";
 import type { JSX } from "react";
 import { useMemo, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
+import { stageMotionEpisodeToFreshIdeas } from "../fresh-ideas/fresh-ideas-channel-motion-bridge";
 
 import {
   applyEpisodeBatchPreset,
@@ -97,6 +99,14 @@ export function MotionWebtoonEpisodeMasterQaBar(
     setStatusNote({
       ko: `출고 전 점검 이슈 ${fixed.fixedCount}건(대사 타이밍·BGM 덕킹·화자 연결)을 자동 보정했어요.`,
       en: `Auto-fixed ${fixed.fixedCount} preflight issue(s) across the episode.`,
+    });
+  };
+
+  const handleSendToFreshIdeas = () => {
+    const handoff = stageMotionEpisodeToFreshIdeas(episode);
+    setStatusNote({
+      ko: `현재 회차(${handoff.cutCount}컷 · ${handoff.totalDurationSeconds.toFixed(1)}초 · 준비도 ${handoff.readinessScore}점)를 5-Lens 리믹스·12채널 홍보 작업대로 전송했어요.`,
+      en: `Sent episode (${handoff.cutCount} cuts · ${handoff.totalDurationSeconds.toFixed(1)}s · Readiness ${handoff.readinessScore}/100) to 5-Lens Remix & Promo workbench.`,
     });
   };
 
@@ -203,6 +213,16 @@ export function MotionWebtoonEpisodeMasterQaBar(
             </span>
           </button>
         )}
+
+        <button
+          type="button"
+          data-testid="mw-master-send-fresh-ideas-btn"
+          onClick={handleSendToFreshIdeas}
+          className="mw-btn min-h-11! inline-flex items-center gap-1 px-2.5 text-xs font-semibold text-accent border-accent"
+        >
+          <ArrowUpRight size={13} aria-hidden="true" />
+          <span>{t("5-Lens 홍보·리믹스로 전송", "Send to 5-Lens Remix & Promo")}</span>
+        </button>
 
         {report.autoFixableCount > 0 && (
           <button

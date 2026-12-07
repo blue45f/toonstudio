@@ -1,11 +1,14 @@
 /**
  * fresh-ideas-spark-pace-bridge.ts — Bidirectional seed & progress bridge connecting
- * ChallengeSparkRemixBar, CreatorSerializationPaceBoard, and StudioFreshIdeasV2WorkbenchCard.
+ * ChallengeSparkRemixBar, CreatorSerializationPaceBoard, MotionWebtoonEditor, and StudioFreshIdeasV2WorkbenchCard.
  */
 
 import type { ChallengeSparkPlan, SparkMoodId } from "./challenge-spark-remix";
-import type { CoreLensId } from "./fresh-ideas-contracts";
-import type { FreshIdeaLensCardV2 } from "./fresh-ideas-lenses-engine";
+import type { CoreLensId, TargetChannelId } from "./fresh-ideas-contracts";
+import type {
+  FreshIdeaLensCardV2,
+  FreshIdeasReviewFeedbackSignal,
+} from "./fresh-ideas-lenses-engine";
 import type {
   FreshIdeasThreeCutStoryboardPacket,
   StoryboardCutCountOption,
@@ -64,6 +67,32 @@ export interface PaceToFreshIdeasHandoffPacket {
   readonly createdAtIso: string;
 }
 
+export interface MotionToFreshIdeasHandoffPacket {
+  readonly handoffId: string;
+  readonly episodeId: string;
+  readonly episodeTitleKo: string;
+  readonly cutCount: number;
+  readonly characterCount: number;
+  readonly totalDurationSeconds: number;
+  readonly readinessScore: number;
+  readonly openIssueCount: number;
+  readonly budgetStatus:
+    | "empty"
+    | "all-platforms-ok"
+    | "shorts-over-60s"
+    | "longform-over-90s";
+  readonly recommendedCoreLensId: CoreLensId;
+  readonly recommendedLensIndex: number;
+  readonly recommendedCutCount: StoryboardCutCountOption;
+  readonly recommendedChannelId: TargetChannelId;
+  readonly prescriptionKo: string;
+  readonly prescriptionEn: string;
+  readonly sourceTitleKo: string;
+  readonly sourceContentKo: string;
+  readonly reviewFeedback: FreshIdeasReviewFeedbackSignal | null;
+  readonly createdAtIso: string;
+}
+
 export interface FreshIdeasToPaceStoryboardSyncPacket {
   readonly packetId: string;
   readonly sourceTitle: string;
@@ -78,6 +107,7 @@ export interface FreshIdeasToPaceStoryboardSyncPacket {
 export interface FreshIdeasCrossSurfaceBridgeEnvelope {
   readonly sparkHandoff: SparkToFreshIdeasHandoffPacket | null;
   readonly paceHandoff: PaceToFreshIdeasHandoffPacket | null;
+  readonly motionHandoff?: MotionToFreshIdeasHandoffPacket | null;
   readonly storyboardToPace: FreshIdeasToPaceStoryboardSyncPacket | null;
 }
 
@@ -86,6 +116,7 @@ let memoryBridgeEnvelope: FreshIdeasCrossSurfaceBridgeEnvelope | null = null;
 const EMPTY_ENVELOPE: FreshIdeasCrossSurfaceBridgeEnvelope = Object.freeze({
   sparkHandoff: null,
   paceHandoff: null,
+  motionHandoff: null,
   storyboardToPace: null,
 });
 
@@ -120,6 +151,10 @@ export function loadFreshIdeasBridgeEnvelope(): FreshIdeasCrossSurfaceBridgeEnve
       paceHandoff:
         parsed.paceHandoff && typeof parsed.paceHandoff.handoffId === "string"
           ? parsed.paceHandoff
+          : null,
+      motionHandoff:
+        parsed.motionHandoff && typeof parsed.motionHandoff.handoffId === "string"
+          ? parsed.motionHandoff
           : null,
       storyboardToPace:
         parsed.storyboardToPace && typeof parsed.storyboardToPace.packetId === "string"
@@ -300,6 +335,13 @@ export function publishPaceHandoffToFreshIdeas(packet: PaceToFreshIdeasHandoffPa
   saveFreshIdeasBridgeEnvelope({ ...current, paceHandoff: packet });
 }
 
+export function publishMotionHandoffToFreshIdeas(
+  packet: MotionToFreshIdeasHandoffPacket,
+): void {
+  const current = loadFreshIdeasBridgeEnvelope();
+  saveFreshIdeasBridgeEnvelope({ ...current, motionHandoff: packet });
+}
+
 export function publishStoryboardToPaceBoard(packet: FreshIdeasToPaceStoryboardSyncPacket): void {
   const current = loadFreshIdeasBridgeEnvelope();
   saveFreshIdeasBridgeEnvelope({ ...current, storyboardToPace: packet });
@@ -314,12 +356,15 @@ export function acknowledgePaceStoryboardSync(packetId: string): void {
   });
 }
 
-export function clearFreshIdeasInboundHandoff(kind: "spark" | "pace"): FreshIdeasCrossSurfaceBridgeEnvelope {
+export function clearFreshIdeasInboundHandoff(
+  kind: "spark" | "pace" | "motion",
+): FreshIdeasCrossSurfaceBridgeEnvelope {
   const current = loadFreshIdeasBridgeEnvelope();
   const next: FreshIdeasCrossSurfaceBridgeEnvelope = {
     ...current,
     sparkHandoff: kind === "spark" ? null : current.sparkHandoff,
     paceHandoff: kind === "pace" ? null : current.paceHandoff,
+    motionHandoff: kind === "motion" ? null : (current.motionHandoff ?? null),
   };
   saveFreshIdeasBridgeEnvelope(next);
   return next;

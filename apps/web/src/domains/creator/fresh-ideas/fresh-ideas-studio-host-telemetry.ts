@@ -1,9 +1,12 @@
 /**
- * Studio Host Surface Telemetry Adapters for Fresh Ideas v3 (Story Planning, Growth IP & BG3D Verify AI).
- * Maps EpisodePlan beats, Growth IP adaptation/voice dialogue rows, and BG3D Verify AI metrics into
+ * Studio Host Surface Telemetry Adapters for Fresh Ideas v3 (Story Planning, Growth IP, BG3D Verify AI & Motion Webtoon).
+ * Maps EpisodePlan beats, Growth IP adaptation/voice dialogue rows, BG3D Verify AI metrics, and MotionEpisode cuts into
  * EpisodeTelemetrySourceInput while preserving undefined (0-cut honest [측정 필요] fallback) when empty.
  */
 
+import { stripEmotionMarkup } from "@/shared/voice/voice-emotion-markup";
+
+import type { MotionEpisode } from "../motion-webtoon/motion-webtoon-model";
 import type { EpisodeTelemetryCutLike, EpisodeTelemetrySourceInput } from "./fresh-ideas-episode-telemetry-adapter";
 
 export interface GrowthIpTelemetryInput {
@@ -134,6 +137,36 @@ export function buildBg3dEpisodeTelemetrySource(
 
   return Object.freeze({
     episodeTitleKo: input.episodeTitleKo.trim() || "웹툰 3D 연출",
+    episodeNumber: 1,
+    cuts: Object.freeze(cuts),
+  });
+}
+
+/**
+ * 모션 웹툰 에디터의 라이브 `MotionEpisode`를 Fresh Ideas 텔레메트리 입력으로 무손실 변환한다.
+ * 빈 회차(0컷)일 때는 `undefined`를 반환해 `[측정 필요]` 폴백 계약을 정직하게 유지한다.
+ */
+export function buildMotionWebtoonEpisodeTelemetrySource(
+  episode?: MotionEpisode | null,
+): EpisodeTelemetrySourceInput | undefined {
+  if (!episode || episode.cuts.length === 0) return undefined;
+
+  const cuts: EpisodeTelemetryCutLike[] = episode.cuts.map((cut, idx) => {
+    const dialogueTexts = cut.dialogues
+      .map((dlg) => stripEmotionMarkup(dlg.text).trim())
+      .filter((line) => line.length > 0);
+    return Object.freeze({
+      id: cut.id || `motion-cut-${idx + 1}`,
+      cutNumber: idx + 1,
+      dialogueTexts,
+      hasBg3d: false,
+      hasVisualAction:
+        cut.direction.cameraMove !== "static" || (cut.sfxCues?.length ?? 0) > 0,
+    });
+  });
+
+  return Object.freeze({
+    episodeTitleKo: episode.titleKo.trim() || "모션 웹툰 회차",
     episodeNumber: 1,
     cuts: Object.freeze(cuts),
   });

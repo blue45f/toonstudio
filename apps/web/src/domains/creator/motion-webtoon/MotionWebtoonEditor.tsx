@@ -169,6 +169,7 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
     setPendingMotionSeed(null);
     if (!consumed) return;
     if (episode.cuts.length > 0) setSampleBackup(episode);
+    if (consumed.recommendedAspectRatio) setAspectRatio(consumed.recommendedAspectRatio);
     update(consumed.episode);
     setSelectedCutId(consumed.episode.cuts[0]?.id ?? null);
     setStudioImportError(null);
