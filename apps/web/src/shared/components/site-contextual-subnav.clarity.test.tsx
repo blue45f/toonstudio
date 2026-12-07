@@ -99,12 +99,12 @@ describe("맥락 메뉴의 수평 1클릭 리본과 현재 위치 표시", () =>
 
     const promoCss = stripComments(readFileSync(resolve(__dirname, "../../domains/creator/promo/promo-studio.css"), "utf8"));
     expect(promoCss).toContain("text-wrap: balance;");
-    expect(promoCss).toMatch(/\.promo-studio select:not\(\[multiple\]\):not\(\[size\]\)\s*\{[^}]*appearance:\s*none;/u);
-    expect(promoCss).toMatch(/\.promo-studio select:not\(\[multiple\]\):not\(\[size\]\)\s*\{[^}]*-webkit-appearance:\s*none;/u);
-    expect(promoCss).toMatch(/\.promo-studio select:not\(\[multiple\]\):not\(\[size\]\)\s*\{[^}]*min-height:\s*44px;/u);
-    expect(promoCss).toMatch(/\.promo-studio select:not\(\[multiple\]\):not\(\[size\]\)\s*\{[^}]*white-space:\s*nowrap;/u);
-    expect(promoCss).toMatch(/\.promo-studio select:not\(\[multiple\]\):not\(\[size\]\)\s*\{[^}]*text-overflow:\s*ellipsis;/u);
-    expect(promoCss).toMatch(/\.promo-studio select:not\(\[multiple\]\):not\(\[size\]\)\s*\{[^}]*background-image:\s*url\(/u);
+    expect(promoCss).toMatch(/\.promo-studio select:not\(\[multiple\]\):not\(\[size\]\)(?::not\(\[data-select-native\]\))?\s*\{[^}]*appearance:\s*none;/u);
+    expect(promoCss).toMatch(/\.promo-studio select:not\(\[multiple\]\):not\(\[size\]\)(?::not\(\[data-select-native\]\))?\s*\{[^}]*-webkit-appearance:\s*none;/u);
+    expect(promoCss).toMatch(/\.promo-studio select:not\(\[multiple\]\):not\(\[size\]\)(?::not\(\[data-select-native\]\))?\s*\{[^}]*min-height:\s*44px;/u);
+    expect(promoCss).toMatch(/\.promo-studio select:not\(\[multiple\]\):not\(\[size\]\)(?::not\(\[data-select-native\]\))?\s*\{[^}]*white-space:\s*nowrap;/u);
+    expect(promoCss).toMatch(/\.promo-studio select:not\(\[multiple\]\):not\(\[size\]\)(?::not\(\[data-select-native\]\))?\s*\{[^}]*text-overflow:\s*ellipsis;/u);
+    expect(promoCss).toMatch(/\.promo-studio select:not\(\[multiple\]\):not\(\[size\]\)(?::not\(\[data-select-native\]\))?\s*\{[^}]*background-image:\s*url\(/u);
     expect(promoCss).not.toMatch(/\.promo-studio\s+input:not\(\[type=range\]\),\s*\.promo-studio\s+textarea,\s*\.promo-studio\s+select\s*\{[^}]*\bbackground:/u);
 
     const studioCss = stripComments(readFileSync(resolve(__dirname, "../styles/studio-route.css"), "utf8"));

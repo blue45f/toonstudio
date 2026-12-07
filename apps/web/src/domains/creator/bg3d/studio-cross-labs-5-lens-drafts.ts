@@ -6,7 +6,7 @@
  * 장식 이모지와 근거 없는 수치를 쓰지 않고 입력 리포트의 실측 값만 반영한다.
  */
 
-import type { FreshIdeaLensId } from "./studio-bg3d-fresh-ideas-verify-ai";
+import type { FreshIdeaLensId } from "./studio-bg3d-five-lens-verify-ai";
 import type { CrossLabsUnifiedProductionReport } from "./studio-cross-labs-production-bridge";
 
 export interface ExpandedCrossLabsLensDraft {

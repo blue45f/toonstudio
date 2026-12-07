@@ -37,7 +37,7 @@ export {
   type WaveCatalogAuditReport,
   type WaveExecutionMode,
   type WaveTierExecutionEntry,
-} from "./supergap-wave-capability-registry";
+} from "./supergap-capability-registry";
 
 export {
   AUDIO_TRUE_PEAK_BLOCK_CEILING_DBTP,

@@ -284,6 +284,31 @@ export interface WasmStageAcousticsLightingResult {
   readonly evaluatedTotal: number;
 }
 
+export interface WasmCrowdAvatarsBatchInput {
+  readonly avatarCount: number;
+  readonly crowdSpheres?: Float32Array;
+  readonly crowdStepParams?: readonly [number, number, number];
+  readonly twoBoneParams?: Float32Array;
+  readonly spineJointsXyz?: Float32Array;
+  readonly spineJointCount?: number;
+  readonly spineTargetsXyz?: Float32Array;
+  readonly spineMaxIterations?: number;
+  readonly spineParams?: readonly [number, number, number, number, number, number];
+  readonly clampFloor?: boolean;
+  readonly mutateInPlace?: boolean;
+}
+
+export interface WasmCrowdAvatarsBatchResult {
+  readonly avatarCount: number;
+  readonly crowdSpheres: Float32Array;
+  readonly twoBoneOut: Float32Array;
+  readonly spineJointsXyz: Float32Array;
+  readonly floorClampedLimbs: number;
+  readonly convergedSpines: number;
+  readonly totalCcdIterations: number;
+  readonly overlapPairsResolved: number;
+}
+
 export interface WasmVerletSpringParams {
   readonly dt: number;
   readonly stiffness: number;
@@ -568,10 +593,14 @@ export interface StudioWasm64ExtendedSuiteRuntime {
   readonly evaluateStageAcousticsAndLighting: (
     input: WasmStageAcousticsLightingInput,
   ) => WasmStageAcousticsLightingResult;
+  readonly solveCrowdAvatarsBatch3d: (
+    input: WasmCrowdAvatarsBatchInput,
+  ) => WasmCrowdAvatarsBatchResult;
   readonly stepVerletSpringChainsSoa: (input: WasmVerletSpringInput) => WasmVerletSpringResult;
   readonly solveFingerFabrikChain: (input: WasmFingerFabrikInput) => WasmFingerFabrikResult;
   readonly renderFoleyBiquadBlock: (input: WasmFoleyBiquadInput) => WasmFoleyBiquadResult;
   readonly wave5: import("./wasm64-extended-suite-production-drawing").ExtendedWave5Ops;
   readonly naturalMedia: import("./wasm64-extended-suite-natural-media").ExtendedNaturalMediaOps;
+  readonly getRawExports?: () => WebAssembly.Exports;
   readonly dispose: () => void;
 }

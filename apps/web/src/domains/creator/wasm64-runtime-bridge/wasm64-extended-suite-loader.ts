@@ -90,6 +90,7 @@ function assertSuiteCapabilities(e: RawExtendedSuiteExports): {
 function buildExtendedSuiteRuntime(
   e: RawExtendedSuiteExports,
   baseMeta: Omit<StudioWasm64ExtendedSuiteMetadata, "linearMemoryBytes">,
+  rawExports?: WebAssembly.Exports,
 ): StudioWasm64ExtendedSuiteRuntime {
   const manager = createExtendedSuiteArenaManager(e);
   const rasterOps = createExtendedRasterOps(e, manager);
@@ -109,6 +110,7 @@ function buildExtendedSuiteRuntime(
     ...ops3d,
     wave5,
     naturalMedia,
+    getRawExports: rawExports ? () => rawExports : undefined,
     dispose: manager.dispose,
   };
 }
@@ -133,16 +135,20 @@ export async function createStudioWasm64ExtendedSuiteFromBytes(
   });
   const caps = assertSuiteCapabilities(dual.adaptedExports);
   const cpuTier = options.cpuTierHint ?? inferWasmBinaryCpuTier(binaryView);
-  return buildExtendedSuiteRuntime(dual.adaptedExports, {
-    ...caps,
-    cpuTier,
-    addressBits: dual.addressBits,
-    memory64Active: dual.memory64Active,
-    resolvedUrl: options.wasmUrl ?? null,
-    wasmByteLength: buffer.byteLength,
-    loadSource: "instantiate-bytes",
-    loadElapsedMs: nowMs() - started,
-  });
+  return buildExtendedSuiteRuntime(
+    dual.adaptedExports,
+    {
+      ...caps,
+      cpuTier,
+      addressBits: dual.addressBits,
+      memory64Active: dual.memory64Active,
+      resolvedUrl: options.wasmUrl ?? null,
+      wasmByteLength: buffer.byteLength,
+      loadSource: "instantiate-bytes",
+      loadElapsedMs: nowMs() - started,
+    },
+    dual.rawExports,
+  );
 }
 
 /**
@@ -195,16 +201,20 @@ export async function loadStudioWasm64ExtendedSuiteRuntime(
       const cpuTier =
         options.cpuTierHint ??
         (fetched.binaryBytes ? inferWasmBinaryCpuTier(fetched.binaryBytes) : "wasm-relaxed-simd");
-      return buildExtendedSuiteRuntime(dual.adaptedExports, {
-        ...caps,
-        cpuTier,
-        addressBits: dual.addressBits,
-        memory64Active: dual.memory64Active,
-        resolvedUrl: candidate.url,
-        wasmByteLength: fetched.byteLength,
-        loadSource: fetched.loadSource,
-        loadElapsedMs: nowMs() - started,
-      });
+      return buildExtendedSuiteRuntime(
+        dual.adaptedExports,
+        {
+          ...caps,
+          cpuTier,
+          addressBits: dual.addressBits,
+          memory64Active: dual.memory64Active,
+          resolvedUrl: candidate.url,
+          wasmByteLength: fetched.byteLength,
+          loadSource: fetched.loadSource,
+          loadElapsedMs: nowMs() - started,
+        },
+        dual.rawExports,
+      );
     } catch (err) {
       lastError = err;
     }

@@ -592,8 +592,9 @@ mod extended_3d;
 #[cfg(feature = "extended-3d")]
 pub use extended_3d::{
     wasm_encode_morton_2d_u32, wasm_encode_morton_3d_u32, wasm_extended_3d_capabilities,
-    wasm_extract_lt_lineart_from_gbuffer, wasm_skin_vrm_mesh_4bone_soa, LT_LINEART_FFI_PARAM_COUNT,
-    WASM_EXTENDED_3D_CAPABILITIES,
+    wasm_extract_lt_lineart_from_gbuffer, wasm_skin_vrm_mesh_4bone_soa,
+    wasm_solve_crowd_avatars_batch_3d, CROWD_BATCH_SUMMARY_FFI_LEN, CROWD_STEP_PARAM_FFI_LEN,
+    LT_LINEART_FFI_PARAM_COUNT, WASM_EXTENDED_3D_CAPABILITIES,
 };
 
 #[cfg(feature = "virtual-3d-physics")]

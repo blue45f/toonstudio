@@ -49,23 +49,23 @@ function LandmarkAmbientSvg({ id }: { readonly id: PlazaLandmarkId }) {
         <svg aria-hidden="true" focusable="false" width={116} height={76} viewBox="0 0 116 76" className="pointer-events-none absolute -top-4 left-1/2 -translate-x-1/2">
           <ellipse cx={58} cy={42} rx={48} ry={22} strokeWidth={1.2} strokeDasharray="4 4" style={{ fill: "color-mix(in oklch, var(--color-cool) 14%, transparent)", stroke: "var(--color-cool)" }} />
           <ellipse cx={58} cy={42} rx={30} ry={13} strokeWidth={1} style={{ fill: "color-mix(in oklch, var(--color-accent) 16%, transparent)", stroke: "var(--color-accent)" }} />
-          <circle cx={24} cy={22} r={2.2} className="motion-safe:animate-pulse" style={{ fill: "var(--color-accent)" }} />
-          <circle cx={92} cy={26} r={2} className="motion-safe:animate-pulse" style={{ fill: "var(--color-good)" }} />
-          <circle cx={58} cy={12} r={2.4} className="motion-safe:animate-pulse" style={{ fill: "var(--color-warn)" }} />
+          <circle cx={24} cy={22} r={2.2} style={{ fill: "var(--color-accent)", opacity: 0.85 }} />
+          <circle cx={92} cy={26} r={2} style={{ fill: "var(--color-good)", opacity: 0.85 }} />
+          <circle cx={58} cy={12} r={2.4} style={{ fill: "var(--color-warn)", opacity: 0.85 }} />
         </svg>
       );
     case "campfire-coffee":
       return (
         <svg aria-hidden="true" focusable="false" width={96} height={68} viewBox="0 0 96 68" className="pointer-events-none absolute -top-3 left-1/2 -translate-x-1/2">
           <ellipse cx={48} cy={40} rx={36} ry={16} strokeWidth={1.1} style={{ fill: "color-mix(in oklch, var(--color-warn) 16%, transparent)", stroke: "var(--color-warn)" }} />
-          <path d="M 38 22 Q 35 12 40 6 M 56 22 Q 53 12 58 6" strokeWidth={1.3} strokeLinecap="round" className="motion-safe:animate-pulse" style={{ fill: "none", stroke: "var(--color-warn)" }} />
+          <path d="M 38 22 Q 35 12 40 6 M 56 22 Q 53 12 58 6" strokeWidth={1.3} strokeLinecap="round" style={{ fill: "none", stroke: "var(--color-warn)", opacity: 0.8 }} />
         </svg>
       );
     case "fortune-capsule":
       return (
         <svg aria-hidden="true" focusable="false" width={96} height={68} viewBox="0 0 96 68" className="pointer-events-none absolute -top-3 left-1/2 -translate-x-1/2">
           <ellipse cx={48} cy={38} rx={34} ry={15} strokeWidth={1.1} strokeDasharray="3 3" style={{ fill: "color-mix(in oklch, var(--color-accent) 14%, transparent)", stroke: "var(--color-accent)" }} />
-          <polygon points="48,6 50,12 56,12 51,15.5 53,21 48,17.5 43,21 45,15.5 40,12 46,12" className="motion-safe:animate-pulse" style={{ fill: "var(--color-warn)" }} />
+          <polygon points="48,6 50,12 56,12 51,15.5 53,21 48,17.5 43,21 45,15.5 40,12 46,12" style={{ fill: "var(--color-warn)", opacity: 0.85 }} />
         </svg>
       );
     case "interview-conservatory":
@@ -140,7 +140,7 @@ export const PlazaVirtualWorldLayer = memo(function PlazaVirtualWorldLayer({
               event.stopPropagation();
               onInteractLandmark(landmark.id);
             }}
-            className="group absolute left-0 top-0 inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-full border border-accent/65 bg-raised/95 px-3 py-1 text-xs font-semibold text-fg shadow-[var(--elevation-1)] transition-transform duration-150 hover:scale-[1.04] hover:border-accent motion-reduce:transition-none"
+            className="group absolute left-0 top-0 inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-full border border-accent/65 bg-raised/95 px-3 py-1 text-xs font-semibold text-fg shadow-[var(--elevation-1)] transition-transform duration-150 hover:scale-[1.04] hover:border-accent motion-reduce:transition-none motion-reduce:transform-none motion-reduce:hover:scale-100"
             style={{ transform: `translate(${Math.round(px - 58)}px, ${Math.round(py - 22)}px)` }}
           >
             <LandmarkAmbientSvg id={landmark.id} />

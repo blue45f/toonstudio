@@ -10,6 +10,7 @@ import {
   type ShotSilhouetteKind,
 } from "./ai-quick-blueprint-diagnostics";
 import { composeBlueprintScript, type AiQuickBlueprint } from "./ai-quick-blueprint-engine";
+import { ProContiRhythmVisualizer } from "./ProContiRhythmVisualizer";
 
 export function ShotSilhouettePreview({
   silhouette,
@@ -267,6 +268,14 @@ export function AiQuickBlueprintVisualContiBar({
           </p>
         </div>
       </div>
+
+      <ProContiRhythmVisualizer
+        cuts={blueprint.cuts}
+        audit={audit}
+        locale={locale}
+        compact
+        className="mt-3"
+      />
     </div>
   );
 }

@@ -130,7 +130,7 @@ describe("StudioLayerNavigatorItemRow", () => {
       effectivelyLocked: true,
     });
     expect(statusLabel).toBe(
-      "숨김, 잠김, 채우기 참조, 알파 락, 마스크 꺼짐, AI 작업, 아래 클리핑, 애니메이션"
+      "숨김, 잠김, 채우기 참조, 칠한 부분 보호, 마스크 꺼짐, AI 작업, 아래 레이어에 맞춰 넣기, 애니메이션"
     );
 
     renderRow(

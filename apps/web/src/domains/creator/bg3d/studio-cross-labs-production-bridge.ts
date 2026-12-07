@@ -5,7 +5,7 @@
  * 단일 에피소드 컷 파이프라인으로 결합하고 Cross-Labs 정합성 지수(X_LABS)와 5-Lens 리믹스를 산출한다.
  */
 
-import type { FreshIdeaLensRemix } from "./studio-bg3d-fresh-ideas-verify-ai";
+import type { FreshIdeaLensRemix } from "./studio-bg3d-five-lens-verify-ai";
 
 export interface CrossLabsStrokeCalibrationResult {
   readonly rawCharacterOutlineWidthMm: number;

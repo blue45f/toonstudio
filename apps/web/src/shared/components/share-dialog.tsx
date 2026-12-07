@@ -253,7 +253,7 @@ export function ShareDialog({ payload, trigger, defaultOpen = false }: ShareDial
     <Dialog.Root open={open} onOpenChange={changeOpen}>
       <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay data-slot="dialog-overlay" className="fixed inset-0 z-[180] bg-[oklch(0.12_0.012_70/0.72)] backdrop-blur-sm" />
+        <Dialog.Overlay data-slot="dialog-overlay" className="fixed inset-0 z-[180] bg-[oklch(0.12_0.012_70/0.72)] backdrop-blur-sm [-webkit-backdrop-filter:blur(4px)]" />
         <Dialog.Content
           data-slot="dialog-content"
           data-dialog-layout="sheet"

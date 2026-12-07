@@ -36,7 +36,6 @@ const WIDTH_PHONE_BASE = /(?<![\w:-])(?:w-11|min-w-11)(?![\w./-])/u;
  * 쓰지 않게 된 항목은 아래 시험이 낡았다고 알린다.
  */
 const WIDTH_EXCLUSIONS: Readonly<Record<string, string>> = {
-  "shared/components/rank-row.tsx|sm:w-10": "포스터 썸네일 폭. 폰 기본 w-9(36px)에서 넓어지는 쪽이라 축소가 아니고, 바꾸면 포스터 비율이 달라진다",
   "shared/components/adaptation-graph.tsx|sm:w-7": "aria-hidden 장식 연결선(span). 누르는 대상이 아니다",
 };
 

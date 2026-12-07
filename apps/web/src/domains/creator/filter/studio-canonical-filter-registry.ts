@@ -251,7 +251,7 @@ export const STUDIO_CANONICAL_FILTER_CAPABILITIES: readonly StudioCanonicalFilte
       smartFilterEngines: Object.freeze([
         "twirl", "ripple-warp", "pinch-bloat", "wave-warp",
         "fisheye", "lens-distortion", "sphere-warp", "zigzag-warp",
-        "panorama-warp", "polar-coordinates", "offset",
+        "panorama-warp", "polar-coordinates", "offset", "inflate",
       ]),
       dialogAliases: Object.freeze([]),
       galleryEffectIds: Object.freeze(["distort.ocean-ripple"]),
@@ -269,6 +269,7 @@ export const STUDIO_CANONICAL_FILTER_CAPABILITIES: readonly StudioCanonicalFilte
       authoritySurface: "smart-filter",
       smartFilterEngines: Object.freeze([
         "chromatic-aberration", "diffuse-glow", "god-rays", "glowing-edges",
+        "directional-relight", "bloom-halation-glow",
       ]),
       dialogAliases: Object.freeze([]),
       galleryEffectIds: Object.freeze([]),
@@ -285,9 +286,10 @@ export const STUDIO_CANONICAL_FILTER_CAPABILITIES: readonly StudioCanonicalFilte
       authoritySurface: "smart-filter",
       smartFilterEngines: Object.freeze([
         "screentone", "color-halftone", "ordered-dither", "posterize", "solarize",
-        "pixelate", "crystal-mosaic", "oil-paint", "watercolor", "pencil-sketch",
+        "pixelate", "crystal-mosaic", "oil-paint", "oil-paint-hq", "watercolor", "pencil-sketch",
         "pencil-art", "crosshatch", "cutout", "pointillize", "stained-glass",
-        "poster-edges", "photocopy", "emboss", "flow-based-abstraction", "normal-map",
+        "poster-edges", "photocopy", "emboss", "relief-hq", "crystallize",
+        "flow-based-abstraction", "normal-map",
       ]),
       dialogAliases: Object.freeze(["mosaic"]),
       galleryEffectIds: Object.freeze(["sketch.halftone-pattern"]),
@@ -648,6 +650,27 @@ export function resolveCanonicalFilterId(surface: StudioFilterSurface, id: strin
   }
   return id;
 }
+
+export interface StudioOpticalFilterCapabilitySpec {
+  readonly id: string;
+  readonly labelKo: string;
+  readonly canonicalCapabilityId: string;
+  readonly supportsNonDestructiveStack: boolean;
+}
+
+/**
+ * 광학·질감 신규 6종 + 그라디언트 맵 비파괴 레이어 스택 정본 명세(`studio-advanced-optical-filters.ts`).
+ */
+export const STUDIO_ADVANCED_OPTICAL_FILTER_SPECS: readonly StudioOpticalFilterCapabilitySpec[] =
+  Object.freeze([
+    Object.freeze({ id: "relief-hq", labelKo: "Relief HQ (고정밀 양각)", canonicalCapabilityId: "filter.stylize-toon", supportsNonDestructiveStack: true }),
+    Object.freeze({ id: "oil-paint-hq", labelKo: "Oil Paint (유화 질감)", canonicalCapabilityId: "filter.stylize-toon", supportsNonDestructiveStack: true }),
+    Object.freeze({ id: "directional-relight", labelKo: "Directional Relight (방향성 재조명)", canonicalCapabilityId: "filter.light-optics", supportsNonDestructiveStack: true }),
+    Object.freeze({ id: "bloom-halation-glow", labelKo: "Bloom & Halation Glow (확산·할레이션 광채)", canonicalCapabilityId: "filter.light-optics", supportsNonDestructiveStack: true }),
+    Object.freeze({ id: "crystallize", labelKo: "Crystallize (결정화)", canonicalCapabilityId: "filter.stylize-toon", supportsNonDestructiveStack: true }),
+    Object.freeze({ id: "inflate", labelKo: "Inflate (팽창)", canonicalCapabilityId: "filter.distort-warp", supportsNonDestructiveStack: true }),
+    Object.freeze({ id: "gradient-map", labelKo: "그라디언트 맵 스택", canonicalCapabilityId: "filter.color-tone", supportsNonDestructiveStack: true }),
+  ]);
 
 /**
  * 스마트 필터 엔진 ID가 속한 정본 기능군 메타데이터를 조회한다.

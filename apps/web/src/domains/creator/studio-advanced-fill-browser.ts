@@ -8,11 +8,12 @@ import { runStudioAdvancedFillWorker } from "./studio-advanced-fill-worker-clien
 import { hexToRgb } from "./studio-filters";
 import { loadFloodFillSourceImage } from "./studio-flood-fill";
 
-import type {
-  AdvancedFillDiagnostics,
-  AdvancedFillImageDataLike,
-  AdvancedFillMaskLike,
-  AdvancedFillRgba,
+import {
+  softenStudioAdvancedFillEdges,
+  type AdvancedFillDiagnostics,
+  type AdvancedFillImageDataLike,
+  type AdvancedFillMaskLike,
+  type AdvancedFillRgba,
 } from "./studio-advanced-fill";
 import type { StudioAdvancedFillSettings } from "./studio-advanced-fill-settings";
 import { formatNumber } from "@toonstudio/core/format";
@@ -244,6 +245,125 @@ export async function encodeStudioAdvancedFillPixels(
   }
 }
 
+export interface BinaryLineartGapCloseFastPathInput {
+  readonly target: AdvancedFillImageDataLike;
+  readonly referenceImage?: AdvancedFillImageDataLike;
+  readonly seed: { readonly x: number; readonly y: number };
+  readonly fill: AdvancedFillRgba;
+  readonly settings: StudioAdvancedFillSettings;
+  readonly guard: StudioAdvancedFillGuardPlan;
+  readonly abort?: AbortSignal;
+}
+
+export async function tryBinaryLineartGpuGapCloseFill(
+  input: BinaryLineartGapCloseFastPathInput,
+): Promise<{
+  readonly handled: boolean;
+  readonly blockedReason: StudioAdvancedFillBlockedReason;
+  readonly imageData?: AdvancedFillImageDataLike;
+  readonly diagnostics?: AdvancedFillDiagnostics;
+}> {
+  const { target, referenceImage, seed, fill, settings, guard, abort } = input;
+  if (!settings.contiguous || settings.closeGapPx <= 0 || settings.closeGapPx > 16) {
+    return { handled: false, blockedReason: null };
+  }
+  const source = referenceImage ?? target;
+  const inkThresh = Math.max(40, Math.min(235, 255 - Math.round(settings.tolerance * 1.8)));
+  const { isBinaryLineartBuffer } = await import("./fill/studio-gap-drop-and-lasso-fill");
+  if (!isBinaryLineartBuffer(source, inkThresh)) {
+    return { handled: false, blockedReason: null };
+  }
+  if (abort?.aborted) throw advancedFillAbortError();
+
+  const { executeAutoFlattingWithGapClose } = await import(
+    "./fill/webgpu-flatting/webgpu-auto-flatting-engine"
+  );
+  const gpuRes = await executeAutoFlattingWithGapClose({
+    lineartRgba: source.data,
+    width: source.width,
+    height: source.height,
+    gapClosePx: Math.max(1, Math.min(16, Math.round(settings.closeGapPx))),
+    seeds: [{ id: 1, label: "seed-1", x: seed.x, y: seed.y, color: fill }],
+    inkLuminanceThreshold: inkThresh,
+    underStrokeTrapPx: settings.expansionPx > 0 ? 1 : 0,
+  });
+  if (abort?.aborted) throw advancedFillAbortError();
+  if (gpuRes.filledPixelCount === 0 && !gpuRes.leakedToBorder) {
+    return { handled: false, blockedReason: null };
+  }
+
+  const total = target.width * target.height;
+  const areaRatio = total > 0 ? gpuRes.filledPixelCount / total : 0;
+  const overArea = areaRatio > guard.maxAreaRatio;
+  const edgeBlocked = guard.blockCanvasEdge && gpuRes.leakedToBorder;
+  const matchedBounds = gpuRes.regions[0]?.boundingBox
+    ? {
+        x: gpuRes.regions[0].boundingBox.minX,
+        y: gpuRes.regions[0].boundingBox.minY,
+        width: gpuRes.regions[0].boundingBox.maxX - gpuRes.regions[0].boundingBox.minX + 1,
+        height: gpuRes.regions[0].boundingBox.maxY - gpuRes.regions[0].boundingBox.minY + 1,
+      }
+    : null;
+  const selectionDiag = {
+    pixelCount: gpuRes.filledPixelCount,
+    areaRatio,
+    touchesCanvasEdge: gpuRes.leakedToBorder,
+    bounds: matchedBounds,
+  };
+  const diagnostics: AdvancedFillDiagnostics = {
+    status: overArea || edgeBlocked ? "leak-guarded" : "applied",
+    width: target.width,
+    height: target.height,
+    referenceSource: referenceImage ? "reference-image" : "target",
+    requestedSeedCount: 1,
+    uniqueSeedCount: 1,
+    acceptedSeedCount: 1,
+    rejectedSeedCount: 0,
+    paintedPixelCount: overArea || edgeBlocked ? 0 : gpuRes.filledPixelCount,
+    matched: selectionDiag,
+    final: selectionDiag,
+    mask: { supplied: false, mode: "allow", threshold: 0, constrainExpansion: true },
+    leakGuard: {
+      triggered: overArea || edgeBlocked,
+      phase: overArea || edgeBlocked ? "scan" : null,
+      maxAreaRatio: guard.maxAreaRatio,
+      maxPixelCount: Math.floor(total * guard.maxAreaRatio),
+    },
+    closeGapRadius: gpuRes.appliedGapClosePx,
+    areaAdjustment: settings.expansionPx,
+  };
+  if (overArea) return { handled: true, blockedReason: "area", diagnostics };
+  if (edgeBlocked) return { handled: true, blockedReason: "canvas-edge", diagnostics };
+
+  const mask = new Uint8Array(total);
+  const out = new Uint8ClampedArray(target.data);
+  let changedPixels = 0;
+  for (let i = 0; i < total; i += 1) {
+    if ((gpuRes.regionMap[i] ?? 0) === 0) continue;
+    mask[i] = 1;
+    const off = i * 4;
+    if (out[off] !== fill[0] || out[off + 1] !== fill[1] || out[off + 2] !== fill[2] || out[off + 3] !== fill[3]) {
+      changedPixels += 1;
+    }
+    out[off] = fill[0];
+    out[off + 1] = fill[1];
+    out[off + 2] = fill[2];
+    out[off + 3] = fill[3];
+  }
+  if (changedPixels === 0) {
+    return { handled: true, blockedReason: null, diagnostics: { ...diagnostics, status: "noop", paintedPixelCount: 0 } };
+  }
+  if (settings.antiAlias) {
+    softenStudioAdvancedFillEdges(out, target.data, mask, target.width, target.height, fill);
+  }
+  return {
+    handled: true,
+    blockedReason: null,
+    imageData: { width: target.width, height: target.height, data: out },
+    diagnostics,
+  };
+}
+
 export async function runStudioAdvancedFillInBrowser(
   request: StudioAdvancedFillBrowserRequest,
 ): Promise<StudioAdvancedFillBrowserResult> {
@@ -273,17 +393,43 @@ export async function runStudioAdvancedFillInBrowser(
       request.settings,
       request.intentionalWholeCanvasFill,
     );
+    const seed = {
+      x: roundedSeed(request.xRatio, target.width),
+      y: roundedSeed(request.yRatio, target.height),
+    };
+    if (!selectionMask && request.alphaLockSrc === undefined && !request.intentionalWholeCanvasFill) {
+      const fast = await tryBinaryLineartGpuGapCloseFill({
+        target,
+        referenceImage: reference ?? undefined,
+        seed,
+        fill,
+        settings: request.settings,
+        guard,
+        abort: request.abort,
+      });
+      if (fast.handled && fast.diagnostics) {
+        if (fast.blockedReason || fast.diagnostics.status !== "applied" || !fast.imageData) {
+          return {
+            dataUrl: request.targetSrc,
+            changed: false,
+            blockedReason: fast.blockedReason,
+            diagnostics: fast.diagnostics,
+          };
+        }
+        return {
+          dataUrl: await encodeStudioAdvancedFillPixels(fast.imageData, request.abort),
+          changed: true,
+          blockedReason: null,
+          diagnostics: fast.diagnostics,
+        };
+      }
+    }
     const execution = await runStudioAdvancedFillWorker(
       {
         target,
         referenceImage: reference ?? undefined,
         referenceMask: selectionMask,
-        seeds: [
-          {
-            x: roundedSeed(request.xRatio, target.width),
-            y: roundedSeed(request.yRatio, target.height),
-          },
-        ],
+        seeds: [seed],
         fill,
         options: {
           tolerance: request.settings.tolerance,

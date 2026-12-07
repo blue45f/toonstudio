@@ -12,7 +12,7 @@ import { STUDIO_VRM_EXPORT_LICENSE_URL } from "../vrm/studio-vrm-export-vrm-exte
 import { STUDIO_VRM_THUMBNAIL_MAX_BYTES, STUDIO_VRM_USAGE_PRESETS } from "../vrm/studio-vrm-generate-export-meta";
 import { STUDIO_VRM_MAX_CUSTOM_EXPRESSIONS } from "../vrm/studio-vrm-generate-expressions";
 
-import { MANUAL_ARTICLES, MANUAL_CATEGORIES, MANUAL_SHORTCUTS, MANUAL_WORKSPACE_LABELS } from "./studio-manual-data";
+import { MANUAL_ARTICLES, MANUAL_CATEGORIES, MANUAL_SHORTCUTS, MANUAL_UPDATED, MANUAL_WORKSPACE_LABELS } from "./studio-manual-data";
 import {
   adjacentManualArticles,
   findManualArticle,
@@ -162,6 +162,26 @@ describe("Studio user manual content", () => {
     expect(searchManual("Rights BOM").map((article) => article.id)).toContain("export");
     expect(searchManual("슬라이서").map((article) => article.id)).toContain("export");
     expect(searchManual("doctor").map((article) => article.id)).toContain("troubleshooting");
+  });
+
+  it("documents 2026-12-07 WASM64 brushes, filters, layer tools, unified 3D props, AI DNA, and zero-credit workflow", () => {
+    expect(MANUAL_UPDATED).toBe("2026-12-07");
+    expect(searchManual("WASM64").map((article) => article.id)).toContain("brushes");
+    expect(searchManual("감산 혼색").map((article) => article.id)).toContain("brushes");
+    expect(searchManual("임파스토").map((article) => article.id)).toContain("brushes");
+    expect(searchManual("Relief HQ").map((article) => article.id)).toContain("filters");
+    expect(searchManual("Halation").map((article) => article.id)).toContain("filters");
+    expect(searchManual("솔로 모드").map((article) => article.id)).toContain("layers");
+    expect(searchManual("컬러 드롭").map((article) => article.id)).toContain("selection-fill");
+    expect(searchManual("올가미 채우기").map((article) => article.id)).toContain("selection-fill");
+    expect(searchManual("IK Pin").map((article) => article.id)).toContain("character-3d");
+    expect(searchManual("다중 손").map((article) => article.id)).toContain("character-3d");
+    expect(searchManual("두상 텍스처").map((article) => article.id)).toContain("character-3d");
+    expect(searchManual("통합 3D 무대").map((article) => article.id)).toContain("background-3d");
+    expect(searchManual("24종 소품").map((article) => article.id)).toContain("background-3d");
+    expect(searchManual("화풍 DNA").map((article) => article.id)).toContain("ai-director");
+    expect(searchManual("15초 미리듣기").map((article) => article.id)).toContain("episode-flow");
+    expect(searchManual("₩0").map((article) => article.id)).toContain("ai-director");
   });
 });
 

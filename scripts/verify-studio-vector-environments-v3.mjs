@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import {
   STUDIO_GENERATED_BG_SCENES_V3 as scenes,
   STUDIO_GENERATED_2D_PACK_V3_INFO as info,
-} from "../apps/web/src/domains/creator/studio-generated-2d-wave-3.ts";
+} from "../apps/web/src/domains/creator/generated-2d/studio-generated-2d-illustrated-scenes.ts";
 
 assert.equal(scenes.length, 8);
 assert.equal(info.externalResourceCount, 0);

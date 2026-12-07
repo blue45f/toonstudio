@@ -236,6 +236,31 @@ export function StudioAdvancedRasterTransformSection({
     }
   };
 
+  const handleAlignOrientedBbox = async () => {
+    if (!imageSrc || !onCommitImageSrc) return;
+    setBusy(true);
+    setStatusNote(null);
+    try {
+      const {
+        computeOrientedBoundingBoxFromImage,
+        resetOrientedBoundingBox,
+        applyOrientedBboxTransform,
+      } = await import("./studio-oriented-bbox-transform");
+      const nextSrc = await runStudioRasterDataUrlProcessor(imageSrc, (rgba, width, height) => {
+        const srcImage = { data: rgba, width, height };
+        const sourceObb = computeOrientedBoundingBoxFromImage(srcImage);
+        const alignedObb = resetOrientedBoundingBox(sourceObb, "unrotate");
+        return applyOrientedBboxTransform(srcImage, sourceObb, alignedObb);
+      });
+      onCommitImageSrc(nextSrc);
+      setStatusNote("회전 방향(OBB) 기준 정렬을 이미지에 반영했어요.");
+    } catch (err) {
+      setStatusNote(err instanceof Error ? err.message : "회전 방향 정렬 처리 중 오류가 발생했어요.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const activeNode =
     getRasterMeshNode(lattice, selectedRow, selectedCol) ?? lattice.nodes[0]!;
 
@@ -610,6 +635,16 @@ export function StudioAdvancedRasterTransformSection({
             >
               <RotateCcw size={13} aria-hidden />
               격자 초기화
+            </button>
+            <button
+              type="button"
+              disabled={controlsLocked || !imageSrc || !onCommitImageSrc}
+              onClick={() => {
+                void handleAlignOrientedBbox();
+              }}
+              className={cn(BUTTON_BASE, "border-line bg-card text-fg hover:bg-raised")}
+            >
+              회전 방향 정렬
             </button>
             <button
               type="button"

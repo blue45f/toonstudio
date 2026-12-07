@@ -4,16 +4,93 @@
  * 컴포넌트 파일에서 상수를 함께 내보내면 빠른 새로고침이 깨져 `studio-draw-options-bar-parts.tsx` 에서 분리했다.
  */
 
+import { useEffect, useState, type RefObject } from "react";
+
 import { cn } from "@/shared/lib/utils";
-import { STUDIO_EASE, STUDIO_FOCUS_RING } from "../studio-panel-ui";
+import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import {
   STUDIO_BRUSH_OPACITY_CHIPS,
   STUDIO_BRUSH_SIZE_CHIPS,
 } from "../studio-brush";
 
+export interface StudioDrawDockFrame {
+  readonly center: number;
+  readonly width: number;
+}
+
+/**
+ * 도킹 상태의 그리기 옵션 바 높이를 CSS 변수로 공유하고, 캔버스 뷰포트 중앙/너비에 맞춰 정렬한다.
+ */
+export function useStudioDrawDockFrame(
+  rootRef: RefObject<HTMLDivElement | null>,
+  docked: boolean,
+): StudioDrawDockFrame | null {
+  const [canvasDockFrame, setCanvasDockFrame] = useState<StudioDrawDockFrame | null>(null);
+
+  useEffect(() => {
+    if (!docked) return;
+    const dockRoot = rootRef.current;
+    if (!dockRoot || typeof document === "undefined") return;
+    const editor =
+      dockRoot.closest<HTMLElement>('[data-studio-editor="true"]') ?? document.documentElement;
+    function publishHeight() {
+      const height = Math.ceil(dockRoot!.getBoundingClientRect().height);
+      if (height > 0) editor.style.setProperty("--studio-draw-options-height", `${height}px`);
+    }
+    publishHeight();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(publishHeight);
+    observer?.observe(dockRoot);
+    return () => {
+      observer?.disconnect();
+      editor.style.removeProperty("--studio-draw-options-height");
+    };
+  }, [docked, rootRef]);
+
+  useEffect(() => {
+    if (!docked) return;
+    const root = rootRef.current;
+    if (!root) return;
+    const editor = root.closest<HTMLElement>('[data-studio-editor="true"]');
+    const measuredCanvasViewport = editor?.querySelector<HTMLElement>("[data-studio-canvas-viewport]");
+    if (!measuredCanvasViewport) return;
+
+    function measureCanvasFrame() {
+      const rect = measuredCanvasViewport!.getBoundingClientRect();
+      const viewportWidth = Math.max(
+        0,
+        globalThis.innerWidth || document.documentElement.clientWidth,
+      );
+      const screenWidth = Math.max(0, viewportWidth - 24);
+      const minimumWidth = Math.min(320, screenWidth);
+      const width = Math.min(Math.max(rect.width - 24, minimumWidth), screenWidth, 1536);
+      const half = width / 2;
+      const center = Math.min(
+        Math.max(rect.left + rect.width / 2, 12 + half),
+        viewportWidth - 12 - half,
+      );
+      setCanvasDockFrame((current) =>
+        current && Math.abs(current.center - center) < 0.5 && Math.abs(current.width - width) < 0.5
+          ? current
+          : { center, width },
+      );
+    }
+
+    measureCanvasFrame();
+    const observer =
+      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measureCanvasFrame);
+    observer?.observe(measuredCanvasViewport);
+    globalThis.addEventListener("resize", measureCanvasFrame);
+    return () => {
+      observer?.disconnect();
+      globalThis.removeEventListener("resize", measureCanvasFrame);
+    };
+  }, [docked, rootRef]);
+
+  return canvasDockFrame;
+}
+
 export const iconBtn = cn(
-  "grid size-8 shrink-0 place-items-center rounded-lg border",
-  STUDIO_EASE,
+  "grid min-h-11 min-w-11 shrink-0 place-items-center rounded-lg border active:scale-[0.98] transition-colors duration-150 motion-reduce:transition-none",
   STUDIO_FOCUS_RING
 );
 

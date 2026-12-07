@@ -174,6 +174,8 @@ interface StudioFilterDialogProps {
   acquireFilterLibrary?: () => Promise<ProductFilterLibraryRepository>;
   /** Test seam; product defaults to the shared SQLite/OPFS UI-preference authority. */
   acquireUiPreferences?: () => Promise<StudioUiPreferencesRepository>;
+  /** 선화 벡터 추출 시 상위로 SVG pathData 를 전달한다. */
+  onExtractedVectorPath?: (pathData: string) => void;
 }
 
 interface NumberControlProps {
@@ -462,6 +464,7 @@ export function StudioFilterDialog({
   onClose,
   acquireFilterLibrary = acquireProductFilterLibraryRepository,
   acquireUiPreferences = acquireProductStudioUiPreferencesRepository,
+  onExtractedVectorPath,
 }: StudioFilterDialogProps): ReactElement {
   const dialogRef = useRef<HTMLElement>(null);
   // 히스토그램 원본 — src 키 LRU 캐시(디코드는 다이얼로그 세션당 최대 1회).
@@ -1491,17 +1494,12 @@ export function StudioFilterDialog({
           </div>
 
           <StudioFilterCompareAndQuickBar
-            activeKind={activeKind}
-            draft={draft}
-            draftHistory={draftHistory}
-            imageSrc={imageSrc}
-            applying={applying}
-            previewEnabled={previewEnabled}
-            comparingOriginal={comparingOriginal}
-            onResetDraft={resetDraft}
+            activeKind={activeKind} draft={draft} draftHistory={draftHistory}
+            imageSrc={imageSrc} applying={applying} previewEnabled={previewEnabled}
+            comparingOriginal={comparingOriginal} onResetDraft={resetDraft}
             onStartCompareOriginal={() => setComparingOriginal(true)}
-            onPreviewEnabledChange={setPreviewEnabled}
-            onSelectQuickFilter={selectGalleryFilter}
+            onPreviewEnabledChange={setPreviewEnabled} onSelectQuickFilter={selectGalleryFilter}
+            onExtractedVectorPath={onExtractedVectorPath}
           />
           {/* 낮은 가로 화면에서도 실행 버튼을 밀어내지 않도록 선택 범위와 안내는 본문에서 스크롤한다. */}
           {canUseSelectionScope ? (

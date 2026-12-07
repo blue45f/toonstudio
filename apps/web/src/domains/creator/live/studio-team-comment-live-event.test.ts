@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   isNewerStudioTeamCommentLiveEvent,
   parseStudioTeamCommentLiveEvent,
-} from "../studio-team-comment-live-event";
+} from "../contracts/studio-team-comment-live-event";
 
 const VALID_EVENT = {
   version: 1,

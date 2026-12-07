@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
@@ -44,7 +44,9 @@ describe("GuidePage 대화형 보정 점수 검산기 및 랭킹 축 브리지",
     expect(ratingAxisLink.getAttribute("href")).toBe("/ranking?axis=rating");
 
     // 영어 로케일 전환 시 검산기·매뉴얼 버튼 한글 누수 0건 검증
-    useI18n.setState({ lang: "en" });
+    act(() => {
+      useI18n.setState({ lang: "en" });
+    });
     expect(screen.getByTestId("guide-score-simulator").textContent).not.toMatch(/[가-힣]/u);
   });
 });

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { SearchOtherTypes } from "./SearchOtherTypes";
-import { SearchSmartIntentRibbon } from "./fresh-ideas/SearchSmartIntentRibbon";
+import { SearchSmartIntentRibbon } from "./discovery-ribbons/SearchSmartIntentRibbon";
 import { useInstallLocalSearchBridge } from "./local-catalog-fallback";
 import "./catalog-page-controls.css";
 import "./search-page-layout.css";

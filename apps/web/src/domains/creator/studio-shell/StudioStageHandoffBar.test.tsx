@@ -1,0 +1,89 @@
+// @vitest-environment jsdom
+
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+import { useI18n } from "@/shared/lib/i18n";
+
+import { clearProductionHandoffContext } from "./studio-production-handoff";
+import { StudioStageHandoffBar } from "./StudioStageHandoffBar";
+
+const barSource = readFileSync(
+  resolve(process.cwd(), "apps/web/src/domains/creator/studio-shell/StudioStageHandoffBar.tsx"),
+  "utf8",
+);
+
+beforeEach(() => {
+  window.sessionStorage.clear();
+  clearProductionHandoffContext();
+  useI18n.setState({ lang: "ko" });
+});
+
+afterEach(() => {
+  cleanup();
+  window.sessionStorage.clear();
+  clearProductionHandoffContext();
+  useI18n.setState({ lang: "ko" });
+});
+
+describe("StudioStageHandoffBar", () => {
+  it("renders all 6 stages with 1-click links and secondary 3D/comic shortcuts", () => {
+    const { container } = render(
+      <MemoryRouter initialEntries={["/studio"]}>
+        <StudioStageHandoffBar currentStageId="main-studio" projectId="p1" projectTitle="별빛 컷툰" cutCount={8} />
+      </MemoryRouter>,
+    );
+
+    const nav = screen.getByRole("navigation", { name: "전 공정 6단계 원클릭 동선" });
+    const list = within(nav).getByRole("list", { name: "6단계 제작 공정 목록" });
+    expect(list.querySelectorAll("[data-handoff-stage]")).toHaveLength(6);
+
+    expect(container.querySelector('[data-handoff-stage-link="plan-conti"]')?.getAttribute("href")).toContain("/create?intent=my-story");
+    expect(container.querySelector('[data-handoff-stage-link="easy-stage-3d"]')?.getAttribute("href")).toContain("/studio/easy-comic");
+    expect(container.querySelector('[data-handoff-stage-secondary="easy-stage-3d"]')?.getAttribute("href")).toContain("/studio/bg3d");
+    expect(container.querySelector('[data-handoff-stage-link="main-studio"]')?.getAttribute("href")).toContain("/studio");
+    expect(container.querySelector('[data-handoff-stage-secondary="main-studio"]')?.getAttribute("href")).toContain("/studio/comic");
+    expect(container.querySelector('[data-handoff-stage-link="motion-dubbing"]')?.getAttribute("href")).toContain("/studio/motion-webtoon");
+    expect(container.querySelector('[data-handoff-stage-link="promo-cards"]')?.getAttribute("href")).toContain("/showcase/promo");
+    expect(container.querySelector('[data-handoff-stage-link="publish-release"]')?.getAttribute("href")).toContain("/studio/publish");
+  });
+
+  it("records session context on click and offers a 1-click return action on the destination stage", () => {
+    const first = render(
+      <MemoryRouter initialEntries={["/create?intent=my-story"]}>
+        <StudioStageHandoffBar currentStageId="plan-conti" ideaSummary="비 오는 헌책방" cutCount={6} />
+      </MemoryRouter>,
+    );
+    fireEvent.click(first.container.querySelector('[data-handoff-stage-link="easy-stage-3d"]')!);
+    first.unmount();
+
+    const second = render(
+      <MemoryRouter initialEntries={["/studio/easy-comic"]}>
+        <StudioStageHandoffBar currentStageId="easy-stage-3d" />
+      </MemoryRouter>,
+    );
+    const returnLink = second.container.querySelector('[data-handoff-return-link="true"]');
+    expect(returnLink).not.toBeNull();
+    expect(returnLink?.getAttribute("href")).toBe("/create?intent=my-story");
+    expect(returnLink?.textContent).toContain("기획·콘티 복귀");
+  });
+
+  it("renders clean English copy with zero stray Korean characters and preserves Calm Atelier tokens", () => {
+    useI18n.setState({ lang: "en" });
+    const { container } = render(
+      <MemoryRouter initialEntries={["/studio"]}>
+        <StudioStageHandoffBar currentStageId="main-studio" />
+      </MemoryRouter>,
+    );
+    expect(container.textContent ?? "").not.toMatch(/[가-힣]/u);
+    expect(barSource).toContain("min-h-11");
+    expect(barSource).toContain("[word-break:keep-all]");
+    expect(barSource).toContain("tabular-nums");
+    expect(barSource).not.toContain("Sparkles");
+    expect(barSource).not.toContain("transition-all");
+  });
+});

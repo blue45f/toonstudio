@@ -3,27 +3,33 @@ import {
   ArrowRight,
   Calculator,
   Check,
+  Compass,
   Copy,
   ExternalLink,
+  RotateCcw,
   Search,
   SlidersHorizontal,
   Undo2,
   X,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, type KeyboardEvent } from "react";
 import { Link } from "react-router-dom";
 
+import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { buildReturnContextHref, describeReturnContext, type ReturnContext } from "@/shared/navigation/return-context";
 
+import { ManualSixStageFlowSvg } from "./ManualDomainFlowSvg";
 import {
   MANUAL_CANVAS_WORKLOAD_PRESETS,
   MANUAL_CROSS_TOOL_CONCEPTS,
   MANUAL_PLATFORM_SPEC_PRESETS,
+  MANUAL_SIX_STAGE_FLOW,
   preserveManualReturnQuery,
   simulateManualExportSpec,
   type ManualConceptDomain,
   type ManualPlatformPresetId,
+  type ManualSixStageId,
 } from "./manual-workbench-model";
 import { manualArticleHref } from "./studio-manual-search";
 
@@ -415,6 +421,243 @@ export function ManualCrossToolTranslator({
             );
           })}
         </ul>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * 기획·콘티 시각화 → 쉬운 컷·3D 무대 → 본편 작화 → 모션·더빙 → 홍보·카드뉴스 → 연재 발행으로
+ * 이어지는 전 공정 6단계 시각 나침반. 커스텀 SVG 도식과 실시간 체크 진행률(tabular-nums),
+ * 1클릭 도구 실행·매뉴얼 점프를 제공한다.
+ */
+export function ManualSixStageCompass({
+  currentSearch = "",
+  onNavigate,
+  onApplySearchKeyword,
+}: {
+  readonly currentSearch?: string;
+  readonly onNavigate: () => void;
+  readonly onApplySearchKeyword?: (keyword: string) => void;
+}) {
+  const bt = useBilingual("StudioManualPage.serialCompass");
+  const lang = useI18n((state) => state.lang);
+  const isKo = lang.startsWith("ko");
+  const [activeId, setActiveId] = useState<ManualSixStageId>("serial-plan");
+  const [completedIds, setCompletedIds] = useState<ReadonlySet<ManualSixStageId>>(() => new Set());
+
+  const activeStage =
+    MANUAL_SIX_STAGE_FLOW.find((stage) => stage.id === activeId) ?? MANUAL_SIX_STAGE_FLOW[0]!;
+  const completedCount = completedIds.size;
+  const totalCount = MANUAL_SIX_STAGE_FLOW.length;
+  const progressPercent = Math.round((completedCount / totalCount) * 100);
+  const stageChecked = completedIds.has(activeStage.id);
+
+  const rawDocHref = activeStage.sectionAnchor
+    ? `${manualArticleHref(activeStage.articleId)}#${activeStage.sectionAnchor}`
+    : manualArticleHref(activeStage.articleId);
+  const docHref = preserveManualReturnQuery(rawDocHref, currentSearch);
+  const primaryLaunchHref = buildReturnContextHref(activeStage.primaryHref, {
+    returnTo: manualArticleHref(activeStage.articleId),
+    intent: "manual-deep-link",
+  });
+  const secondaryLaunchHref = activeStage.secondaryHref
+    ? buildReturnContextHref(activeStage.secondaryHref, {
+        returnTo: manualArticleHref(activeStage.articleId),
+        intent: "manual-deep-link",
+      })
+    : null;
+
+  function toggleStageComplete(stageId: ManualSixStageId) {
+    setCompletedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(stageId)) next.delete(stageId);
+      else next.add(stageId);
+      return next;
+    });
+  }
+
+  function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    let targetIndex: number | null = null;
+    if (event.key === "ArrowRight") targetIndex = (index + 1) % MANUAL_SIX_STAGE_FLOW.length;
+    else if (event.key === "ArrowLeft") targetIndex = (index - 1 + MANUAL_SIX_STAGE_FLOW.length) % MANUAL_SIX_STAGE_FLOW.length;
+    else if (event.key === "Home") targetIndex = 0;
+    else if (event.key === "End") targetIndex = MANUAL_SIX_STAGE_FLOW.length - 1;
+    if (targetIndex === null) return;
+    event.preventDefault();
+    const next = MANUAL_SIX_STAGE_FLOW[targetIndex]!;
+    setActiveId(next.id);
+    requestAnimationFrame(() => {
+      document.getElementById(`manual-serial-tab-${next.id}`)?.focus();
+    });
+  }
+
+  return (
+    <section
+      id="manual-serial-compass"
+      className="manual-serial-compass manual-no-print"
+      aria-labelledby="manual-serial-compass-title"
+      data-testid="manual-serial-compass"
+    >
+      <div className="manual-serial-head">
+        <div className="manual-section-heading">
+          <span className="manual-eyebrow">{bt("6단계 연재 동선", "6-stage serial workflow")}</span>
+          <h2 id="manual-serial-compass-title">
+            {bt("기획·콘티부터 홍보·발행까지 6단계 시각 나침반", "6-stage visual compass: story to launch")}
+          </h2>
+          <p>
+            {bt(
+              "도식 노드를 누르면 각 단계 핵심 기능, 단축키, 바로 실행할 스튜디오 작업실로 즉시 이동해요.",
+              "Click any stage node to inspect highlights, shortcuts, and launch the matching workspace.",
+            )}
+          </p>
+        </div>
+        <div className="manual-serial-progress-box">
+          <span className="manual-pipeline-progress" data-testid="manual-serial-progress-readout">
+            <Compass size={14} aria-hidden="true" />
+            {bt(
+              `준비 ${completedCount}/${totalCount}단계 · ${progressPercent}%`,
+              `Ready ${completedCount}/${totalCount} · ${progressPercent}%`,
+            )}
+          </span>
+          {completedCount > 0 ? (
+            <button
+              type="button"
+              onClick={() => setCompletedIds(new Set())}
+              className="manual-pipeline-reset"
+            >
+              <RotateCcw size={13} aria-hidden="true" />
+              {bt("초기화", "Reset")}
+            </button>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="manual-serial-meter" aria-hidden="true">
+        <span style={{ width: `${progressPercent}%` }} />
+      </div>
+
+      <div className="manual-serial-diagram-wrap">
+        <ManualSixStageFlowSvg
+          activeStageId={activeId}
+          completedIds={completedIds}
+          isKo={isKo}
+          onSelectStage={setActiveId}
+        />
+      </div>
+
+      <div
+        className="manual-serial-tabs"
+        role="tablist"
+        aria-label={bt("6단계 연재 동선 선택", "Select 6-stage serial step")}
+      >
+        {MANUAL_SIX_STAGE_FLOW.map((stage, index) => {
+          const selected = stage.id === activeId;
+          const done = completedIds.has(stage.id);
+          return (
+            <button
+              key={stage.id}
+              id={`manual-serial-tab-${stage.id}`}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              aria-controls={`manual-serial-panel-${stage.id}`}
+              tabIndex={selected ? 0 : -1}
+              data-manual-domain={stage.domain}
+              data-done={done ? "true" : "false"}
+              className="manual-serial-tab"
+              onClick={() => setActiveId(stage.id)}
+              onKeyDown={(event) => handleTabKeyDown(event, index)}
+            >
+              <span className="manual-serial-tab-step" aria-hidden="true">
+                {done ? <Check size={12} /> : stage.stepNumber}
+              </span>
+              <span className="manual-serial-tab-label">{bt(stage.title.ko, stage.title.en)}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div
+        id={`manual-serial-panel-${activeStage.id}`}
+        role="tabpanel"
+        aria-labelledby={`manual-serial-tab-${activeStage.id}`}
+        data-manual-domain={activeStage.domain}
+        className="manual-serial-panel"
+      >
+        <div className="manual-serial-panel-top">
+          <div className="manual-serial-copy">
+            <span className="manual-pipeline-stage-pill">
+              {bt(`${activeStage.stepNumber} / 06단계`, `Step ${activeStage.stepNumber} of 06`)}
+            </span>
+            <h3>{bt(activeStage.title.ko, activeStage.title.en)}</h3>
+            <p>{bt(activeStage.summary.ko, activeStage.summary.en)}</p>
+            <div className="manual-serial-highlights">
+              {activeStage.highlights.map((chip) => (
+                <span key={chip.ko} className="manual-serial-highlight-chip">
+                  {bt(chip.ko, chip.en)}
+                </span>
+              ))}
+              <span className="manual-pipeline-kbd-item">
+                <kbd>{activeStage.shortcut}</kbd>
+              </span>
+            </div>
+          </div>
+
+          <div className="manual-serial-actions">
+            <a
+              href={primaryLaunchHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="manual-primary"
+            >
+              {bt(activeStage.primaryLabel.ko, activeStage.primaryLabel.en)}
+              <ExternalLink size={14} aria-hidden="true" />
+            </a>
+            {secondaryLaunchHref && activeStage.secondaryLabel ? (
+              <a
+                href={secondaryLaunchHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="manual-secondary"
+              >
+                {bt(activeStage.secondaryLabel.ko, activeStage.secondaryLabel.en)}
+                <ExternalLink size={14} aria-hidden="true" />
+              </a>
+            ) : null}
+            <Link to={docHref} onClick={onNavigate} className="manual-secondary">
+              {bt("상세 가이드 보기", "Read guide")}
+              <ArrowRight size={14} aria-hidden="true" />
+            </Link>
+            {onApplySearchKeyword ? (
+              <button
+                type="button"
+                onClick={() => onApplySearchKeyword(activeStage.searchKeyword)}
+                className="manual-translator-link"
+              >
+                <Search size={13} aria-hidden="true" />
+                {bt(`${activeStage.searchKeyword} 검색`, `Search ${activeStage.searchKeyword}`)}
+              </button>
+            ) : null}
+          </div>
+        </div>
+
+        <button
+          type="button"
+          aria-pressed={stageChecked}
+          onClick={() => toggleStageComplete(activeStage.id)}
+          className="manual-pipeline-check-btn"
+          data-testid={`manual-serial-check-${activeStage.id}`}
+        >
+          <span
+            className="manual-pipeline-check-box"
+            data-checked={stageChecked ? "true" : "false"}
+            aria-hidden="true"
+          >
+            {stageChecked ? <Check size={13} /> : null}
+          </span>
+          <span>{bt(activeStage.checkLabel.ko, activeStage.checkLabel.en)}</span>
+        </button>
       </div>
     </section>
   );

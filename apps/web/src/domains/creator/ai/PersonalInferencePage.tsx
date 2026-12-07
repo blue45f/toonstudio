@@ -22,16 +22,15 @@ import {
   type AiWaterfallState,
   type StudioSimpleAiKeyRegistrationPayload,
 } from "../ai-simple-setup";
-import {
-  getStudioServerAiStatus,
-  type StudioServerAiStatus,
-} from "../studio-server-ai-client";
+import { getStudioServerAiStatus, type StudioServerAiStatus } from "../studio-server-ai-client";
 
 import { AiCreativeDirectorPanel } from "./AiCreativeDirectorPanel";
 import { AiStudioPageHeader, AiStudioSurfaceCards } from "./AiStudioSurfaceNav";
 import { CreditCascadePriorityPanel } from "./CreditCascadePriorityPanel";
+import { CreditUtilizationPlaybookSection } from "./CreditUtilizationPlaybookSection";
 import { PersonalRuntimeWorkspace } from "./PersonalRuntimeWorkspace";
 import { AI_DIRECTOR_ANCHOR, AI_RUNTIME_ANCHOR } from "./ai-studio-hub";
+import { CREDIT_PLAYBOOK_ANCHOR } from "./credit-utilization-playbook";
 import {
   CLOUD_BYOK_ENDPOINT_SPECS,
   describeByokForCreditCascade,
@@ -47,7 +46,7 @@ import {
 import { useHashAnchorScroll } from "./useHashAnchorScroll";
 
 const GENERATION_SETTINGS_ANCHOR = "ai-generation-settings";
-const HUB_ANCHORS: readonly string[] = [AI_DIRECTOR_ANCHOR, "ai-credit-cascade", "ai-stage-workbench", "ai-tools", AI_RUNTIME_ANCHOR, GENERATION_SETTINGS_ANCHOR];
+const HUB_ANCHORS: readonly string[] = [AI_DIRECTOR_ANCHOR, "ai-credit-cascade", CREDIT_PLAYBOOK_ANCHOR, "ai-stage-workbench", "ai-tools", AI_RUNTIME_ANCHOR, GENERATION_SETTINGS_ANCHOR];
 /** 이 해시로 들어오면 접어 둔 "내 AI 런타임"을 먼저 펼친다(접힌 안쪽은 화면에 없어 스크롤할 곳이 없다). */
 const RUNTIME_HASHES: readonly string[] = [`#${AI_RUNTIME_ANCHOR}`, `#${GENERATION_SETTINGS_ANCHOR}`];
 const AI_LAB_SIMPLE_PREFS_STORAGE_KEY = "toonstudio:ai-lab:simple-preferences:v1";
@@ -248,15 +247,11 @@ export function PersonalInferencePage() {
 
   const selectStageCategory = (nextStage: AiStageCategory) => {
     setCopiedLink(false);
-    setSearchParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        if (nextStage === "all") next.delete("stage");
-        else next.set("stage", nextStage);
-        return next;
-      },
-      { replace: true },
-    );
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (nextStage === "all") next.delete("stage"); else next.set("stage", nextStage);
+      return next;
+    }, { replace: true });
   };
 
   const userKeyFromStore = useMemo(
@@ -302,21 +297,11 @@ export function PersonalInferencePage() {
 
   const handleSaveUserApiKey = (payload: StudioSimpleAiKeyRegistrationPayload) => {
     if (payload.providerId === "ollama") {
-      const next = registerUserByokKeyInState(
-        waterfallState,
-        "ollama",
-        {
-          valid: true,
-          reasonKo: null,
-          maskedFingerprint: payload.maskedFingerprint,
-          normalizedEndpointUrl: payload.endpointUrl,
-        },
-        getUserByokProviderGuide("ollama").defaultModel,
-      );
+      const next = registerUserByokKeyInState(waterfallState, "ollama", {
+        valid: true, reasonKo: null, maskedFingerprint: payload.maskedFingerprint, normalizedEndpointUrl: payload.endpointUrl,
+      }, getUserByokProviderGuide("ollama").defaultModel);
       setLocalOllamaByok(next.userByok);
-      setSetupFeedbackKo(
-        `로컬 Ollama 엔드포인트(${payload.endpointUrl ?? "http://127.0.0.1:11434"})를 연결했어요.`,
-      );
+      setSetupFeedbackKo(`로컬 Ollama 엔드포인트(${payload.endpointUrl ?? "http://127.0.0.1:11434"})를 연결했어요.`);
       return;
     }
 
@@ -342,16 +327,11 @@ export function PersonalInferencePage() {
       ...userAi.configuration,
       version: 1,
       connections: [nextConnection, ...existing],
-      assignments: {
-        ...userAi.configuration.assignments,
-        text: connId,
-      },
+      assignments: { ...userAi.configuration.assignments, text: connId },
     };
     setUserAiConfiguration(nextConfig);
     setLocalOllamaByok(null);
-    setSetupFeedbackKo(
-      `${spec.label} 개인 키(${payload.maskedFingerprint})를 현재 세션 보관함에 저장했어요.`,
-    );
+    setSetupFeedbackKo(`${spec.label} 개인 키(${payload.maskedFingerprint})를 현재 세션 보관함에 저장했어요.`);
   };
 
   const handlePreferencesChange = (nextPrefs: AiSimpleModePreferences) => {
@@ -406,9 +386,7 @@ export function PersonalInferencePage() {
       href: card.href,
     }));
     const csv = buildPersonalInferenceStageCsv(rows, {
-      serverConnected: serverPoolConnected,
-      userByokConnected: Boolean(activeUserByok?.configured),
-      preferOfflineZeroCost: Boolean(simplePreferences.preferOfflineZeroCost),
+      serverConnected: serverPoolConnected, userByokConnected: Boolean(activeUserByok?.configured), preferOfflineZeroCost: Boolean(simplePreferences.preferOfflineZeroCost),
     });
     downloadPersonalInferenceCsv("toonstudio-ai-stage-workbench.csv", csv);
   };
@@ -515,6 +493,11 @@ export function PersonalInferencePage() {
           localOllamaConnected={localOllamaConnected}
           localComfyUiConnected={localComfyUiConnected}
           onOpenSimpleByokSetup={() => setSimpleAiSetupOpen(true)}
+        />
+
+        <CreditUtilizationPlaybookSection
+          activeUserByokProvider={activeUserByok?.configured ? activeUserByok.providerId : null}
+          serverPoolConnected={serverPoolConnected}
         />
 
         <section id="ai-stage-workbench" aria-labelledby="ai-stage-workbench-title" className="scroll-mt-24 rounded-3xl border border-line bg-card/75 p-5 sm:p-6">

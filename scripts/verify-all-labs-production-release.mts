@@ -13,7 +13,7 @@ import {
   selectOptimalServiceBrushConfiguration,
 } from "../apps/brush-lab/src/bench/metrics/competitor-quality-bench";
 import { evaluateWebtoonBrushVerifyAiGate } from "../apps/brush-lab/src/bench/metrics/webtoon-brush-verify-ai-remix";
-import { evaluateBlenderSceneWithVerifyAi } from "../apps/web/src/domains/creator/bg3d/studio-bg3d-fresh-ideas-verify-ai";
+import { evaluateBlenderSceneWithVerifyAi } from "../apps/web/src/domains/creator/bg3d/studio-bg3d-five-lens-verify-ai";
 import {
   applyVerifyAiAutoRemediation,
   evaluateMultiPassToonPsdExportPlan,

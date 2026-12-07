@@ -17,11 +17,17 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import { useMemo, useState, type ChangeEvent, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useState, type ChangeEvent, type KeyboardEvent } from "react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
+
+import {
+  getStudioWasmDrawingToolsTelemetry,
+  subscribeStudioWasmDrawingToolsTelemetry,
+  type StudioWasmDrawingToolsTelemetry,
+} from "../wasm64-runtime-bridge/studio-wasm64-drawing-tools-bridge";
 
 import {
   STUDIO_QUICK_INTENT_CHIPS,
@@ -32,6 +38,7 @@ import {
   type StudioWorkflowStage,
   type StudioWorkflowStageId,
 } from "./studio-intuitive-workflow-map";
+import { StudioStageHandoffBar } from "./StudioStageHandoffBar";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("StudioIntuitiveWorkflowBar", ko, en);
@@ -64,6 +71,25 @@ export function StudioIntuitiveWorkflowBar({
   const [lens, setLens] = useState<StudioWorkflowLensId>(defaultLens);
   const [intentQuery, setIntentQuery] = useState("");
   const [showAllStages, setShowAllStages] = useState(defaultLens === "pro");
+  const [wasmTelemetry, setWasmTelemetry] = useState<StudioWasmDrawingToolsTelemetry>(() =>
+    getStudioWasmDrawingToolsTelemetry(),
+  );
+
+  useEffect(() => {
+    setWasmTelemetry(getStudioWasmDrawingToolsTelemetry());
+    return subscribeStudioWasmDrawingToolsTelemetry((next) => {
+      setWasmTelemetry(next);
+    });
+  }, []);
+
+  const wasmReadyActive = wasmTelemetry.enabled && wasmTelemetry.wasmReady;
+  const wasmMemory64Active =
+    wasmReadyActive && wasmTelemetry.memory64Active && wasmTelemetry.addressBits === 64;
+  const wasmStatusLabel = wasmMemory64Active
+    ? bi("Rust WASM64 64-bit 활성", "Rust WASM64 64-bit Active")
+    : wasmReadyActive
+      ? bi("WASM32 가속", "WASM32 Accelerated")
+      : bi("엔진 예열 중", "Warming Engine");
 
   const result = useMemo(() => filterWorkflowByIntent(intentQuery, lens), [intentQuery, lens]);
   const normalizedInput = result.normalizedQuery;
@@ -112,13 +138,14 @@ export function StudioIntuitiveWorkflowBar({
         data-workflow-step={stage.stepNumber}
         data-workflow-highlighted={highlighted ? "true" : "false"}
         data-workflow-top-intent={isTopIntent ? "true" : "false"}
+        data-spectrum-domain={stage.tone}
         className={cn(
-          "flex min-w-0 flex-col justify-between gap-3 rounded-xl border p-4 transition-[background-color,border-color,color] duration-150 motion-reduce:transition-none",
+          "ink-frame flex min-w-0 flex-col justify-between gap-3 rounded-xl border p-4 transition-[background-color,border-color,color] duration-150 motion-reduce:transition-none",
           isTopIntent
             ? "border-accent bg-accent-soft/35"
             : highlighted
-              ? "border-line-strong bg-card"
-              : "border-line bg-card/90 hover:border-line-strong",
+              ? "atelier-surface-card border-line-strong bg-card"
+              : "atelier-surface-card border-line bg-card/90 hover:border-line-strong",
         )}
       >
         <div className="min-w-0 space-y-2">
@@ -209,50 +236,101 @@ export function StudioIntuitiveWorkflowBar({
       aria-labelledby="studio-intuitive-workflow-heading"
       data-studio-intuitive-workflow-bar="true"
       data-workflow-lens={lens}
+      data-spectrum-domain="draw"
+      data-ink="panel"
       className={cn(
-        "min-w-0 rounded-2xl border border-line bg-panel p-4 sm:p-5",
+        "atelier-surface-card ink-frame min-w-0 rounded-2xl border border-line bg-card p-4 sm:p-5",
         className,
       )}
     >
       <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="min-w-0">
-          <h2
-            id="studio-intuitive-workflow-heading"
-            className="text-base font-semibold tracking-[-0.015em] text-fg [text-wrap:balance] [word-break:keep-all]"
+        <div className="flex min-w-0 items-center gap-3.5">
+          <div
+            aria-hidden="true"
+            className="ink-cover ink-frame ink-sheen hidden aspect-[16/9] w-40 shrink-0 overflow-hidden rounded-xl border border-line bg-panel sm:block"
           >
-            {bi("전 공정 한눈에 시작하기", "Start any production step")}
-          </h2>
-          <p className="mt-1 text-xs leading-5 text-fg-2 [word-break:keep-all]">
-            {bi(result.lens.summaryKo, result.lens.summaryEn)}
-          </p>
+            <img
+              src="/images/section-studio-lobby.webp"
+              alt=""
+              width={160}
+              height={90}
+              decoding="async"
+              onError={(e) => {
+                e.currentTarget.style.display = "none";
+              }}
+              className="h-full w-full object-cover"
+            />
+          </div>
+          <div className="min-w-0">
+            <h2
+              id="studio-intuitive-workflow-heading"
+              className="text-base font-semibold tracking-[-0.015em] text-fg [text-wrap:balance] [word-break:keep-all]"
+            >
+              {bi("전 공정 한눈에 시작하기", "Start any production step")}
+            </h2>
+            <p className="mt-1 text-xs leading-5 text-fg-2 [word-break:keep-all]">
+              {bi(result.lens.summaryKo, result.lens.summaryEn)}
+            </p>
+          </div>
         </div>
 
-        <div
-          role="group"
-          aria-label={bi("제작 숙련도 보기", "Workflow experience lens")}
-          data-workflow-lens-switcher="true"
-          className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-xl border border-line bg-card p-1"
-        >
-          {STUDIO_WORKFLOW_LENSES.map((item) => {
-            const active = item.id === lens;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                aria-pressed={active}
-                data-workflow-lens-option={item.id}
-                onClick={() => handleSelectLens(item.id)}
-                className={cn(
-                  "inline-flex min-h-11 items-center justify-center rounded-lg px-3.5 text-xs font-semibold transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 motion-reduce:transform-none motion-reduce:transition-none [word-break:keep-all]",
-                  active
-                    ? "bg-accent text-on-accent"
-                    : "text-fg-2 hover:bg-raised hover:text-fg",
-                )}
-              >
-                {bi(item.labelKo, item.labelEn)}
-              </button>
-            );
-          })}
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <div
+            data-studio-wasm-telemetry-chip="true"
+            data-wasm-ready={wasmReadyActive ? "true" : "false"}
+            data-wasm-address-bits={String(wasmTelemetry.addressBits)}
+            data-wasm-memory64={wasmMemory64Active ? "true" : "false"}
+            className={cn(
+              "inline-flex min-h-11 max-w-full shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold tabular-nums [word-break:keep-all]",
+              wasmMemory64Active
+                ? "border-accent/50 bg-accent-soft/25 text-fg"
+                : wasmReadyActive
+                  ? "border-line-strong bg-panel text-fg"
+                  : "border-line bg-panel text-fg-2",
+            )}
+          >
+            <Cpu
+              size={14}
+              strokeWidth={1.7}
+              aria-hidden="true"
+              className={wasmMemory64Active ? "shrink-0 text-accent" : "shrink-0 text-fg-3"}
+            />
+            <span>{wasmStatusLabel}</span>
+            <span aria-hidden="true" className="text-fg-3">·</span>
+            <span data-studio-wasm-exec-count={wasmTelemetry.wasmExecCount} className="text-fg-2 tabular-nums">
+              {formatI18nTemplate(String(bi("{value0}회", "{value0} runs")), {
+                value0: wasmTelemetry.wasmExecCount.toLocaleString("en-US"),
+              })}
+            </span>
+          </div>
+
+          <div
+            role="group"
+            aria-label={bi("제작 숙련도 보기", "Workflow experience lens")}
+            data-workflow-lens-switcher="true"
+            className="inline-flex max-w-full shrink-0 flex-wrap items-center gap-1 rounded-xl border border-line bg-panel p-1"
+          >
+            {STUDIO_WORKFLOW_LENSES.map((item) => {
+              const active = item.id === lens;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-pressed={active}
+                  data-workflow-lens-option={item.id}
+                  onClick={() => handleSelectLens(item.id)}
+                  className={cn(
+                    "inline-flex min-h-11 items-center justify-center rounded-lg px-3.5 text-xs font-semibold transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 motion-reduce:transform-none motion-reduce:transition-none [word-break:keep-all]",
+                    active
+                      ? "bg-accent text-on-accent"
+                      : "text-fg-2 hover:bg-raised hover:text-fg",
+                  )}
+                >
+                  {bi(item.labelKo, item.labelEn)}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
@@ -293,7 +371,7 @@ export function StudioIntuitiveWorkflowBar({
           <div
             role="group"
             aria-label={bi("지금 하고 싶은 일 빠른 선택", "Quick workflow goals")}
-            className="flex min-w-0 flex-wrap items-center gap-1.5"
+            className="fx-swipe-snap-rail min-w-0 flex-1 items-center gap-1.5 pr-6"
           >
             {STUDIO_QUICK_INTENT_CHIPS.map((chip) => {
               const selected = normalizedInput === normalizeWorkflowIntentQuery(chip.query);
@@ -364,6 +442,7 @@ export function StudioIntuitiveWorkflowBar({
         <ol
           aria-label={bi("전 공정 단계 바로가기", "End-to-end production workflow steps")}
           data-workflow-ribbon="true"
+          data-ink-stagger="panel"
           className={cn(
             "mt-4 grid min-w-0 gap-3",
             visibleMatches.length <= 3
@@ -438,6 +517,8 @@ export function StudioIntuitiveWorkflowBar({
           </button>
         </div>
       ) : null}
+
+      <StudioStageHandoffBar currentStageId="main-studio" compact className="mt-4" />
     </section>
   );
 }

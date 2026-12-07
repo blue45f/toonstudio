@@ -1,16 +1,58 @@
 {
   "$schema": "https://turbo.build/schema.json",
+  "globalDependencies": [
+    "pnpm-workspace.yaml",
+    ".node-version",
+    ".npmrc",
+    "tsconfig.json",
+    "tsconfig.*.json"
+  ],
+  "globalPassThroughEnv": [
+    "CI",
+    "GITHUB_ACTIONS",
+    "NODE_OPTIONS",
+    "FORCE_COLOR",
+    "NO_COLOR",
+    "TZ",
+    "LANG",
+    "LC_ALL",
+    "TERM",
+    "PNPM_HOME"
+  ],
   "tasks": {
     "build": {
       "dependsOn": [
         "^build"
+      ],
+      "env": [
+        "NODE_ENV",
+        "TOONSTUDIO_DEPLOY_ENV",
+        "VITE_*",
+        "PUBLIC_*",
+        "TOONSTUDIO_LOCAL_SCENE_CATALOG",
+        "TOONSTUDIO_VITE_STUDIO_HEADER_WARMUP"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tsconfig*.json",
+        "$TURBO_ROOT$/scripts/verify-*.mjs",
+        "$TURBO_ROOT$/scripts/stage-api-workspace-runtime*",
+        "!**/*.md",
+        "!**/*.mdx",
+        "!README*",
+        "!src/**/*.test.*",
+        "!src/**/*.spec.*",
+        "!coverage/**",
+        "!dist/**",
+        "!build/**",
+        "!out/**",
+        "!storybook-static/**"
       ],
       "outputs": [
         "dist/**",
         "build/**",
         "out/**",
         "storybook-static/**",
-        "public/**",
         "!**/node_modules/**"
       ]
     },
@@ -18,25 +60,67 @@
       "dependsOn": [
         "^build"
       ],
-      "outputs": [
-        "*.tsbuildinfo",
-        "tsconfig.tsbuildinfo"
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tsconfig*.json",
+        "!**/*.md",
+        "!**/*.mdx",
+        "!README*",
+        "!CHANGELOG*",
+        "!dist/**",
+        "!build/**",
+        "!out/**",
+        "!coverage/**",
+        "!storybook-static/**"
+      ],
+      "outputs": [],
+      "passThroughEnv": [
+        "TOONSTUDIO_TYPECHECK_*"
       ]
     },
     "lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/eslint*",
+        "!**/*.md",
+        "!**/*.mdx",
+        "!dist/**",
+        "!build/**",
+        "!coverage/**"
+      ],
       "outputs": []
     },
     "test": {
       "dependsOn": [
         "^build"
       ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/vitest*",
+        "$TURBO_ROOT$/tsconfig*.json",
+        "!**/*.md",
+        "!**/*.mdx",
+        "!dist/**",
+        "!build/**",
+        "!coverage/**"
+      ],
       "outputs": [
         "coverage/**"
+      ],
+      "passThroughEnv": [
+        "TEST_DATABASE_URL",
+        "DATABASE_URL",
+        "VITEST_*",
+        "PLAYWRIGHT_*",
+        "TOONSTUDIO_DEPLOY_ENV"
       ]
     },
     "dev": {
       "cache": false,
-      "persistent": true
+      "persistent": true,
+      "passThroughEnv": [
+        "*"
+      ]
     }
   }
 }

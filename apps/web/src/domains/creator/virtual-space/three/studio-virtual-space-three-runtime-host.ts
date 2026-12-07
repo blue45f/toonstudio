@@ -52,16 +52,8 @@ import {
   type StudioVirtualThreeQualityMode,
 } from "./studio-virtual-space-three-renderer-recovery";
 import { StudioThreeProximityPublication, StudioThreeRuntimePublication } from "./studio-virtual-space-three-runtime-policy";
-import {
-  createStylized3DCharacterNode,
-  facingToYawRadians,
-  loadStudioThreeAssets,
-  shortestAngleLerp,
-  STUDIO_THREE_SCALE,
-  threeToWorld,
-  worldToThree,
-  type StudioThreeActorNode,
-} from "./studio-virtual-space-three-scene";
+import { createStylized3DCharacterNode, facingToYawRadians, loadStudioThreeAssets, shortestAngleLerp, STUDIO_THREE_SCALE, threeToWorld, worldToThree, type StudioThreeActorNode } from "./studio-virtual-space-three-scene";
+import { applyStudioThreeFrameWasmAcceleration, createStudioThreeWasmStageAccelerator } from "./studio-virtual-space-three-wasm-accelerator";
 import {
   applyStudioThreeActorGhostVisual,
   createStudioThreeLiveScreenController,
@@ -257,6 +249,8 @@ export function mountStudioThreeStageRuntime(
   actorNodes.set("self", selfNode);
 
   const proximityRing = createStudioThreeProximityRing(selfNode.group);
+  const stageWasmAccel = createStudioThreeWasmStageAccelerator();
+  void stageWasmAccel.warmUp();
   const footstepFx = new StudioThreeFootstepFx(scene);
   const liveScreenController = createStudioThreeLiveScreenController(scene, selfPos3);
   const decorLoader = createStudioThreeGlbLoader();
@@ -648,6 +642,8 @@ export function mountStudioThreeStageRuntime(
         const peerAvatar = peer.state.avatarIndex >= 0 ? peer.state.avatarIndex : ([...sessionId].reduce((acc, ch) => acc + ch.charCodeAt(0), 0) % 8);
         reloadActorVrm(peerId, peerAvatar);
       }
+      // 이전 프레임 절두체 컬링에서 숨겨진 원격 피어가 뷰로 복귀할 때 매 프레임 가시성을 복원한다.
+      peerNode.group.visible = !activeIsHeroScene;
       let motion = remoteMotion.get(peerNode);
       if (!motion) { motion = new StudioThreePeerMotion(); remoteMotion.set(peerNode, motion); }
       motion.update(peerNode, peer, wallNow, dt);
@@ -689,6 +685,7 @@ export function mountStudioThreeStageRuntime(
       currentCameraYaw, zoomFactor, dt, panSample.direct || latest.reducedMotion,
       { mode: latest.cameraMode, pitch: currentCameraPitch, seated: Boolean(selfNode.seated) },
     );
+    applyStudioThreeFrameWasmAcceleration({ accelerator: stageWasmAccel, camera, actorNodes, propsGroup: campusPropsGroup, activeIsHeroScene });
 
     const cutaway = applyStudioThreeCutaway(scene, {
       cameraMode: latest.cameraMode, cameraYaw: currentCameraYaw,
@@ -787,7 +784,7 @@ export function mountStudioThreeStageRuntime(
       unbindSelectedObjectTarget(); bridge.cameraPan.attachZoomStore(null); bridge.cameraPan.attachHomeResetCallback(null);
       setActiveMountedCameraPanStore(null); bridge.setFocusHandler(null); destMarker.removeFromParent(); campusPropsGroup.removeFromParent();
       const failures: unknown[] = [];
-      for (const release of [() => reloadActorVrm.dispose(), () => themeController.dispose(), () => decorationsController.dispose(), () => liveScreenController.dispose(), () => proximityRing.dispose(), () => footstepFx.dispose(), () => destGeo.dispose(), () => destMat.dispose(), () => dirLight.dispose(), () => fillLight.dispose(), () => interiorPointLight.dispose(), () => postPipeline.dispose(), () => hdriController.dispose(), () => renderer.dispose()]) {
+      for (const release of [() => reloadActorVrm.dispose(), () => themeController.dispose(), () => decorationsController.dispose(), () => liveScreenController.dispose(), () => proximityRing.dispose(), () => footstepFx.dispose(), () => stageWasmAccel.dispose(), () => destGeo.dispose(), () => destMat.dispose(), () => dirLight.dispose(), () => fillLight.dispose(), () => interiorPointLight.dispose(), () => postPipeline.dispose(), () => hdriController.dispose(), () => renderer.dispose()]) {
         try { release(); } catch (error) { failures.push(error); }
       }
       if (failures.length) throw new AggregateError(failures, "3D 무대 자원 해제에 실패했어요.");

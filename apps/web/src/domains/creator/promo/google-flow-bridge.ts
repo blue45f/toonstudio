@@ -1,21 +1,7 @@
 import {
-  PROMO_ENDING_SECONDS,
-  PROMO_FPS,
-  PROMO_MOTION_LABELS,
-  PROMO_STYLE_LABELS,
-  promoCaptionEntries,
-  promoDataUrl,
-  promoMaxPanels,
-  promoSrt,
-  promoTimeline,
-  promoVtt,
-  type PromoCamera,
-  type PromoMotion,
-  type PromoPanel,
-  type PromoProject,
-  type PromoRatio,
-  type PromoScene,
-  type PromoStyle,
+  PROMO_ENDING_SECONDS, PROMO_FPS, PROMO_MOTION_LABELS, PROMO_STYLE_LABELS, promoCaptionEntries,
+  promoDataUrl, promoMaxPanels, promoSrt, promoTimeline, promoVtt,
+  type PromoCamera, type PromoMotion, type PromoPanel, type PromoProject, type PromoRatio, type PromoScene, type PromoStyle,
 } from "./promo-model";
 import type { PromoHookArchetypeId } from "./studio-promo-csv";
 
@@ -28,6 +14,16 @@ export const GOOGLE_FLOW_DAILY_FREE_CREDITS = 50;
 export const GOOGLE_FLOW_PRO_MONTHLY_CREDITS = 1000;
 export const GOOGLE_FLOW_ULTRA_MONTHLY_CREDITS = 25000;
 export const GOOGLE_FLOW_ALLOWED_VIDEO_MIMES = ["video/mp4", "video/webm"] as const;
+export const GOOGLE_FLOW_CLI_BUDGET_POLICY_KO = "추가 결제 차단 · 일일 무료/보유 크레딧 한도 엄수 (유료 자동 업그레이드 금지)";
+export const GOOGLE_FLOW_STAGE_MOOD_IMAGE = "/images/atelier-flow-promo-stage.webp";
+export const GOOGLE_FLOW_STAGE_MOOD_WIDTH = 1280;
+export const GOOGLE_FLOW_STAGE_MOOD_HEIGHT = 720;
+export const GOOGLE_FLOW_CLI_VERSION = "0.115.0";
+export const GOOGLE_FLOW_CLI_AUTH_COMMAND = "gflow auth login";
+export const GOOGLE_FLOW_CLI_AUTH_NOTE_KO =
+  "로컬 gflow 0.115.0 저장 인증 프로필 0건 — 터미널에서 gflow auth login 으로 직접 로그인한 뒤 실행하세요 (인증 우회 금지)";
+export const ATELIER_ART_DIRECTION_LOCK =
+  "Warm sunlit ToonStudio atelier palette: natural cream paper light, calm pine green and oak wood accents, crisp clean ink linework; exclude dark gothic backdrops, purple or cyan neon glow, fantasy crystal orbs, chibi slop, and watermark artifacts";
 
 /** Valid 16x9 slate PNG used when headless environments cannot decode video frames to canvas. */
 export const GOOGLE_FLOW_FALLBACK_KEYFRAME_PNG =
@@ -85,6 +81,8 @@ export interface GoogleFlowCreditTierGuidance {
 export interface GoogleFlowProductionPackOptions {
   hookArchetype?: PromoHookArchetypeId;
   modelPreset?: GoogleFlowModelPreset;
+  /** ToonStudio 공식 아틀리에 아트 디렉션(따뜻한 자연광·크림 종이·소나무 그린·오크 우드·네온/워터마크 배제) 고정 여부 (기본 true) */
+  applyAtelierArtDirectionLock?: boolean;
 }
 
 export interface GoogleFlowProductionPack {
@@ -97,6 +95,7 @@ export interface GoogleFlowProductionPack {
   style: PromoStyle;
   hookArchetype: PromoHookArchetypeId;
   modelPreset: GoogleFlowModelPreset;
+  atelierArtDirectionLocked: boolean;
   aspectRatio: PromoRatio;
   totalSeconds: number;
   endingCta: string;
@@ -106,6 +105,32 @@ export interface GoogleFlowProductionPack {
   ingredients: GoogleFlowIngredient[];
   shots: GoogleFlowShot[];
   clipboardPromptText: string;
+}
+
+export interface GoogleFlowCliRecipe {
+  id: "credits" | "character" | "image" | "download";
+  labelKo: string;
+  command: string;
+  descriptionKo: string;
+}
+
+export interface GoogleFlowCliCommandPlan {
+  cliVersion: string;
+  authProfileCount: 0;
+  authLoginCommand: string;
+  authNoticeKo: string;
+  modelPreset: GoogleFlowModelPreset;
+  modelLabel: string;
+  aspectRatio: PromoRatio;
+  paidOverageBlocked: true;
+  budgetPolicyNoteKo: string;
+  creditsCheckCommand: string;
+  characterCommand: string;
+  imageCommand: string;
+  downloadCommand: string;
+  storyboardBatchCommands: readonly string[];
+  recipes: readonly GoogleFlowCliRecipe[];
+  combinedScript: string;
 }
 
 export type GoogleFlowVideoValidationResult =
@@ -126,17 +151,19 @@ export interface GoogleFlowCaptionPairingSummary {
 
 const MODEL_PRESET_META: Record<
   GoogleFlowModelPreset,
-  { creditsPerShot: number; label: string; promptEngineLabel: string }
+  { creditsPerShot: number; label: string; promptEngineLabel: string; cliImageModel: string }
 > = {
   "veo-3-1-fast": {
     creditsPerShot: 10,
     label: "Veo 3.1 Fast",
     promptEngineLabel: "Veo 3.1 Fast (Scene Builder)",
+    cliImageModel: "nano2",
   },
   "veo-3-1-quality": {
     creditsPerShot: 20,
     label: "Veo 3.1 Quality",
     promptEngineLabel: "Veo 3.1 Quality (Cinematic)",
+    cliImageModel: "imagen4",
   },
 };
 
@@ -257,12 +284,13 @@ function safeResolveTimeline(project: PromoProject): PromoScene[] {
   }));
 }
 
-function buildIngredients(project: PromoProject): GoogleFlowIngredient[] {
+function buildIngredients(project: PromoProject, applyAtelierArtDirectionLock: boolean): GoogleFlowIngredient[] {
   const title = cleanSingleLine(project.title || "웹툰 예고편", 60);
   const styleLabel = PROMO_STYLE_LABELS[project.style];
   const styleDirective = STYLE_VISUAL_DIRECTIVES[project.style];
   const brandColor = project.presentation?.brandColor ?? "#94b8ff";
   const brandText = cleanSingleLine(project.presentation?.brandText ?? "", 40);
+  const atelierLockSuffix = applyAtelierArtDirectionLock ? `; ${ATELIER_ART_DIRECTION_LOCK}` : "";
 
   const ingredients: GoogleFlowIngredient[] = [
     {
@@ -271,9 +299,8 @@ function buildIngredients(project: PromoProject): GoogleFlowIngredient[] {
       label: `스타일 앵커 · ${styleLabel}`,
       sourcePanelId: project.panels[0]?.id ?? null,
       hasEmbeddedReferenceImage: Boolean(project.panels[0]?.src),
-      anchorPrompt: `${styleDirective}; unified color accent ${brandColor}${brandText ? `; editorial mood "${brandText}"` : ""}; aspect ratio ${project.ratio}; consistent Korean manhwa ink line weight across every shot.`,
-      usageHintKo:
-        "Google Flow Ingredients에 대표 웹툰 컷 1장을 스타일 앵커로 올리면 모든 샷의 선화·색감을 일정하게 유지해요.",
+      anchorPrompt: `${styleDirective}; unified color accent ${brandColor}${brandText ? `; editorial mood "${brandText}"` : ""}; aspect ratio ${project.ratio}; consistent Korean manhwa ink line weight across every shot${atelierLockSuffix}.`,
+      usageHintKo: "Google Flow Ingredients에 대표 웹툰 컷 1장을 스타일 앵커로 올리면 모든 샷의 선화·색감을 일정하게 유지해요.",
     },
   ];
 
@@ -338,9 +365,8 @@ function buildIngredients(project: PromoProject): GoogleFlowIngredient[] {
       label: `배경·세계관 앵커 · ${title}`,
       sourcePanelId: worldPanel?.id ?? null,
       hasEmbeddedReferenceImage: Boolean(worldPanel?.src),
-      anchorPrompt: `Consistent world environment for "${title}": ${synopsis || `${styleLabel} webtoon backdrop with coherent architectural depth and lighting`}.`,
-      usageHintKo:
-        "배경 분위기가 잘 드러난 컷을 환경 재료 슬롯에 함께 넣으면 샷 전환 시 공간이 튀지 않아요.",
+      anchorPrompt: `Consistent world environment for "${title}": ${synopsis || `${styleLabel} webtoon backdrop with coherent architectural depth and lighting`}${atelierLockSuffix}.`,
+      usageHintKo: "배경 분위기가 잘 드러난 컷을 환경 재료 슬롯에 함께 넣으면 샷 전환 시 공간이 튀지 않아요.",
     });
   }
 
@@ -417,6 +443,7 @@ export function formatGoogleFlowClipboardScript(
     `Target: Google Flow (${presetMeta.promptEngineLabel}) | ${pack.flowUrl} (Labs: ${pack.fallbackFlowUrl})`,
     `Models: ${pack.models.join(" · ")}`,
     `Format: Aspect ${pack.aspectRatio} | Total ${pack.totalSeconds}s | Style: ${styleLabel} (${pack.style})`,
+    `Atelier Art Direction Lock: ${pack.atelierArtDirectionLocked ? "ON (Warm sunlit paper light, pine green, oak wood, clean ink; zero purple/cyan neon or watermark)" : "OFF (Project style only)"}`,
     `Hook Archetype: ${hookInfo.labelKo}`,
     `Credit Estimate: ~${pack.estimatedCredits} credits (${pack.creditTierGuidance.summaryKo}) | Paid API Auto-Billing: BLOCKED`,
     `Workflow: Lock stills/characters in Ingredients (Nano Banana) -> Generate motion shots (Veo 3.1) -> Align pacing & tone (Gemini Omni)`,
@@ -465,9 +492,10 @@ export function buildGoogleFlowProductionPack(
 ): GoogleFlowProductionPack {
   const hookArchetype: PromoHookArchetypeId = options.hookArchetype ?? "cliffhanger-0to3s";
   const modelPreset: GoogleFlowModelPreset = options.modelPreset ?? "veo-3-1-fast";
+  const applyAtelierArtDirectionLock = options.applyAtelierArtDirectionLock ?? true;
   const generatedFromTitle = cleanSingleLine(project.title || "나의 웹툰", 80);
   const endingCta = cleanSingleLine(project.cta || "", 80);
-  const ingredients = buildIngredients(project);
+  const ingredients = buildIngredients(project, applyAtelierArtDirectionLock);
   const ingredientIdList = ingredients.map((item) => item.id);
   const scenes = safeResolveTimeline(project);
   const presetMeta = MODEL_PRESET_META[modelPreset];
@@ -484,16 +512,10 @@ export function buildGoogleFlowProductionPack(
       : `${MOTION_CAMERA_DIRECTIONS[panel.motion]} (${PROMO_MOTION_LABELS[panel.motion]})`;
     const transitionNote = TRANSITION_NOTES[panel.transition ?? "fade"];
     const effectNote = EFFECT_NOTES[panel.effect ?? "none"];
-    const visualSubject = cleanSingleLine(
-      panel.description || panel.caption || `${generatedFromTitle} scene ${index + 1}`,
-      220,
-    );
+    const visualSubject = cleanSingleLine(panel.description || panel.caption || `${generatedFromTitle} scene ${index + 1}`, 220);
     const caption = cleanSingleLine(panel.caption || "", 120);
     const shotIngredientIds = ingredientIdList.filter(
-      (id) =>
-        id === "style-anchor" ||
-        id === "environment-anchor" ||
-        id.startsWith("character-"),
+      (id) => id === "style-anchor" || id === "environment-anchor" || id.startsWith("character-"),
     );
 
     const promptSegments = [
@@ -502,55 +524,128 @@ export function buildGoogleFlowProductionPack(
       hookRole === "opening-hook" ? `Opening Hook Direction: ${hookCue}.` : null,
       `Camera Movement: ${cameraDirection}.`,
       `Visual Style & Continuity: ${styleDirective}; lock character likeness and palette to Ingredients (${shotIngredientIds.join(", ")}).`,
+      applyAtelierArtDirectionLock ? `Atelier Art Direction Lock: ${ATELIER_ART_DIRECTION_LOCK}.` : null,
       panel.effect && panel.effect !== "none" ? `Atmosphere VFX: ${effectNote}.` : null,
       `Cut Rhythm: ${transitionNote}.`,
       `Clean frame rule: zero burned-in subtitles, watermarks, or speech-bubble gibberish (captions overlaid in ToonStudio).`,
     ].filter((segment): segment is string => Boolean(segment));
 
     return {
-      shotNumber: index + 1,
-      panelId: panel.id,
-      startSec,
-      durationSec,
-      aspectRatio: project.ratio,
-      caption,
-      description: cleanSingleLine(panel.description || "", 240),
-      motion: panel.motion,
-      cameraDirection,
-      transitionNote,
-      effectNote,
-      hookRole,
-      ingredientIds: shotIngredientIds,
-      veoPrompt: promptSegments.join(" "),
-      estimatedCredits: presetMeta.creditsPerShot,
+      shotNumber: index + 1, panelId: panel.id, startSec, durationSec, aspectRatio: project.ratio,
+      caption, description: cleanSingleLine(panel.description || "", 240), motion: panel.motion,
+      cameraDirection, transitionNote, effectNote, hookRole, ingredientIds: shotIngredientIds,
+      veoPrompt: promptSegments.join(" "), estimatedCredits: presetMeta.creditsPerShot,
     };
   });
 
   const { estimatedCredits, guidance } = buildCreditTierGuidance(shots.length, modelPreset);
 
   const packWithoutClipboard: Omit<GoogleFlowProductionPack, "clipboardPromptText"> = {
-    version: 1,
-    targetTool: "google-flow",
-    models: [...GOOGLE_FLOW_MODELS],
-    flowUrl: GOOGLE_FLOW_URL,
-    fallbackFlowUrl: GOOGLE_FLOW_LABS_URL,
-    generatedFromTitle,
-    style: project.style,
-    hookArchetype,
-    modelPreset,
-    aspectRatio: project.ratio,
-    totalSeconds: project.seconds,
-    endingCta,
-    estimatedCredits,
-    creditTierGuidance: guidance,
-    paidOverageBlocked: true,
-    ingredients,
-    shots,
+    version: 1, targetTool: "google-flow", models: [...GOOGLE_FLOW_MODELS],
+    flowUrl: GOOGLE_FLOW_URL, fallbackFlowUrl: GOOGLE_FLOW_LABS_URL,
+    generatedFromTitle, style: project.style, hookArchetype, modelPreset,
+    atelierArtDirectionLocked: applyAtelierArtDirectionLock,
+    aspectRatio: project.ratio, totalSeconds: project.seconds, endingCta,
+    estimatedCredits, creditTierGuidance: guidance, paidOverageBlocked: true,
+    ingredients, shots,
   };
 
+  return { ...packWithoutClipboard, clipboardPromptText: formatGoogleFlowClipboardScript(packWithoutClipboard) };
+}
+
+function shellQuoteArg(value: string): string {
+  const safe = stripControlCharacters(value).replace(/\s+/gu, " ").trim();
+  return `'${safe.replaceAll("'", "'\\''")}'`;
+}
+
+export function buildGoogleFlowCliCommandPlan(
+  pack: GoogleFlowProductionPack,
+  modelPreset: GoogleFlowModelPreset = pack.modelPreset,
+): GoogleFlowCliCommandPlan {
+  const presetMeta = MODEL_PRESET_META[modelPreset];
+  const { guidance } = buildCreditTierGuidance(pack.shots.length, modelPreset);
+  const characterAnchor = pack.ingredients.find((item) => item.kind === "character");
+  const styleAnchor = pack.ingredients.find((item) => item.kind === "style");
+  const leadCharacterName = cleanSingleLine(
+    characterAnchor?.label.replace(/^[^·]+·\s*/u, "") || pack.generatedFromTitle || "lead-character",
+    40,
+  );
+  const characterPrompt = cleanSingleLine(
+    characterAnchor?.anchorPrompt ?? styleAnchor?.anchorPrompt ?? `${pack.generatedFromTitle} lead character`,
+    260,
+  );
+  const fallbackPrompt = cleanSingleLine(
+    pack.shots[0]?.veoPrompt ?? styleAnchor?.anchorPrompt ?? `${pack.generatedFromTitle} editorial key visual`,
+    320,
+  );
+  const storyboardBatchCommands = (
+    pack.shots.length > 0
+      ? pack.shots.map((shot) => cleanSingleLine(shot.veoPrompt, 320))
+      : [fallbackPrompt]
+  ).map(
+    (prompt) =>
+      `gflow image gen --model ${shellQuoteArg(presetMeta.cliImageModel)} --aspect ${shellQuoteArg(pack.aspectRatio)} --out './flow-renders' ${shellQuoteArg(prompt)}`,
+  );
+
+  const creditsCheckCommand = "gflow credits list";
+  const characterCommand = `gflow character create --project 'FLOW_PROJECT_ID' --name ${shellQuoteArg(leadCharacterName)} --face-prompt ${shellQuoteArg(characterPrompt)}`;
+  const imageCommand = storyboardBatchCommands[0] ?? `gflow image gen --model ${shellQuoteArg(presetMeta.cliImageModel)} --aspect ${shellQuoteArg(pack.aspectRatio)} --out './flow-renders' ${shellQuoteArg(fallbackPrompt)}`;
+  const downloadCommand = "gflow download '<MEDIA_ID>' --out './flow-renders'";
+  const budgetPolicyNoteKo = `${GOOGLE_FLOW_CLI_BUDGET_POLICY_KO} · 기준 ${presetMeta.label} (${guidance.summaryKo})`;
+
+  const recipes: GoogleFlowCliRecipe[] = [
+    {
+      id: "credits",
+      labelKo: "1. 무료/보유 크레딧 잔액 사전 확인 (gflow credits list)",
+      command: creditsCheckCommand,
+      descriptionKo: "gflow auth login 으로 연결된 계정의 남은 크레딧을 먼저 확인해 일일 무료·보유 한도를 넘기지 않아요.",
+    },
+    {
+      id: "character",
+      labelKo: "2. 캐릭터 앵커 일관성 고정 (gflow character)",
+      command: characterCommand,
+      descriptionKo: "주인공 얼굴·복장 기준을 Flow 프로젝트에 고정해 샷이 바뀌어도 인물이 흔들리지 않게 해요.",
+    },
+    {
+      id: "image",
+      labelKo: `3. 스토리보드 컷별 키비주얼 배치 생성 (${storyboardBatchCommands.length}샷)`,
+      command: storyboardBatchCommands.join("\n"),
+      descriptionKo: `${presetMeta.label} 기준 아틀리에 톤을 반영해 컷별 기준 이미지를 순서대로 만들어요.`,
+    },
+    {
+      id: "download",
+      labelKo: "4. 렌더 완료 영상(.mp4) 로컬 내려받기 (gflow download)",
+      command: downloadCommand,
+      descriptionKo: "생성된 영상의 media ID를 지정해 추가 크레딧 소모 없이 로컬로 내려받고 아래에서 자막을 묶어요.",
+    },
+  ];
+
+  const combinedScript = [
+    `# ${budgetPolicyNoteKo}`,
+    `# ${GOOGLE_FLOW_CLI_AUTH_NOTE_KO}`,
+    `# ${GOOGLE_FLOW_CLI_AUTH_COMMAND}`,
+    creditsCheckCommand,
+    characterCommand,
+    ...storyboardBatchCommands,
+    downloadCommand,
+  ].join("\n");
   return {
-    ...packWithoutClipboard,
-    clipboardPromptText: formatGoogleFlowClipboardScript(packWithoutClipboard),
+    cliVersion: GOOGLE_FLOW_CLI_VERSION,
+    authProfileCount: 0,
+    authLoginCommand: GOOGLE_FLOW_CLI_AUTH_COMMAND,
+    authNoticeKo: GOOGLE_FLOW_CLI_AUTH_NOTE_KO,
+    modelPreset,
+    modelLabel: presetMeta.label,
+    aspectRatio: pack.aspectRatio,
+    paidOverageBlocked: true,
+    budgetPolicyNoteKo,
+    creditsCheckCommand,
+    characterCommand,
+    imageCommand,
+    downloadCommand,
+    storyboardBatchCommands,
+    recipes,
+    combinedScript,
   };
 }
 
@@ -558,23 +653,15 @@ function stripControlCharacters(value: string): string {
   let out = "";
   for (const char of value) {
     const code = char.codePointAt(0) ?? 0;
-    if (code >= 0x20 && code !== 0x7f) {
-      out += char;
-    }
+    if (code >= 0x20 && code !== 0x7f) out += char;
   }
   return out;
 }
 
-export function sanitizeGoogleFlowFilename(
-  rawName: string,
-  fallbackExt: ".mp4" | ".webm" = ".mp4",
-): string {
+export function sanitizeGoogleFlowFilename(rawName: string, fallbackExt: ".mp4" | ".webm" = ".mp4"): string {
   const withoutPaths = rawName.replaceAll("\\", "/").split("/").pop() ?? "";
   const cleaned = stripControlCharacters(withoutPaths)
-    .replace(/[<>:"/\\|?*]/gu, "-")
-    .replace(/\s+/gu, "-")
-    .replace(/-+/gu, "-")
-    .trim();
+    .replace(/[<>:"/\\|?*]/gu, "-").replace(/\s+/gu, "-").replace(/-+/gu, "-").trim();
 
   const extMatch = /\.(mp4|webm)$/iu.exec(cleaned);
   const matchedExt = extMatch?.[1];
@@ -584,57 +671,31 @@ export function sanitizeGoogleFlowFilename(
   return `${stem}${ext}`;
 }
 
-export function validateGoogleFlowVideoFile(
-  file: Pick<File, "name" | "type" | "size">,
-): GoogleFlowVideoValidationResult {
+export function validateGoogleFlowVideoFile(file: Pick<File, "name" | "type" | "size">): GoogleFlowVideoValidationResult {
   if (!Number.isFinite(file.size) || file.size <= 0) {
-    return {
-      ok: false,
-      reason: "빈 영상 파일은 불러올 수 없어요. Google Flow에서 렌더링이 끝난 파일을 골라 주세요.",
-    };
+    return { ok: false, reason: "빈 영상 파일은 불러올 수 없어요. Google Flow에서 렌더링이 끝난 파일을 골라 주세요." };
   }
   if (file.size > GOOGLE_FLOW_MAX_VIDEO_BYTES) {
-    return {
-      ok: false,
-      reason: "Flow 영상은 120MB 이하만 불러올 수 있어요. 용량을 줄이거나 컷 단위로 나눠 저장해 주세요.",
-    };
+    return { ok: false, reason: "Flow 영상은 120MB 이하만 불러올 수 있어요. 용량을 줄이거나 컷 단위로 나눠 저장해 주세요." };
   }
-
   const baseMime = file.type.split(";")[0]?.trim().toLowerCase() ?? "";
   if (baseMime !== "video/mp4" && baseMime !== "video/webm") {
-    return {
-      ok: false,
-      reason: "MP4(video/mp4) 또는 WebM(video/webm) 영상 파일만 불러올 수 있어요.",
-    };
+    return { ok: false, reason: "MP4(video/mp4) 또는 WebM(video/webm) 영상 파일만 불러올 수 있어요." };
   }
-
   const rawLeaf = file.name.replaceAll("\\", "/").split("/").pop() ?? "";
   const extMatch = /\.([a-z0-9]+)$/iu.exec(rawLeaf.trim());
   const rawExt = extMatch?.[1] ? `.${extMatch[1].toLowerCase()}` : "";
   const expectedExt: ".mp4" | ".webm" = baseMime === "video/mp4" ? ".mp4" : ".webm";
   if (rawExt !== expectedExt) {
-    return {
-      ok: false,
-      reason: `파일 확장자(${rawExt || "없음"})가 영상 형식(${baseMime})과 맞지 않아요. ${expectedExt} 파일을 선택해 주세요.`,
-    };
+    return { ok: false, reason: `파일 확장자(${rawExt || "없음"})가 영상 형식(${baseMime})과 맞지 않아요. ${expectedExt} 파일을 선택해 주세요.` };
   }
-
-  return {
-    ok: true,
-    mime: baseMime,
-    sizeBytes: file.size,
-    name: sanitizeGoogleFlowFilename(file.name, expectedExt),
-  };
+  return { ok: true, mime: baseMime, sizeBytes: file.size, name: sanitizeGoogleFlowFilename(file.name, expectedExt) };
 }
 
 export function formatGoogleFlowBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes < 0) return "0 B";
-  if (bytes >= 1024 * 1024) {
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  }
-  if (bytes >= 1024) {
-    return `${Math.round(bytes / 1024)} KB`;
-  }
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  if (bytes >= 1024) return `${Math.round(bytes / 1024)} KB`;
   return `${Math.round(bytes)} B`;
 }
 
@@ -649,11 +710,8 @@ export function buildGoogleFlowCaptionPairing(
   const srtContent = promoSrt(project);
   const vttContent = promoVtt(project);
   const normalizedClipDuration =
-    clipDurationSec !== null && Number.isFinite(clipDurationSec) && clipDurationSec > 0
-      ? roundSeconds(clipDurationSec)
-      : null;
-  const durationDeltaSec =
-    normalizedClipDuration !== null ? roundSeconds(normalizedClipDuration - project.seconds) : null;
+    clipDurationSec !== null && Number.isFinite(clipDurationSec) && clipDurationSec > 0 ? roundSeconds(clipDurationSec) : null;
+  const durationDeltaSec = normalizedClipDuration !== null ? roundSeconds(normalizedClipDuration - project.seconds) : null;
 
   let alignmentNoteKo: string;
   if (entries.length === 0) {
@@ -668,49 +726,28 @@ export function buildGoogleFlowCaptionPairing(
   }
 
   return {
-    captionCount: entries.length,
-    srtFilename: `${stem}-captions.srt`,
-    vttFilename: `${stem}-captions.vtt`,
-    srtContent,
-    vttContent,
-    projectSeconds: project.seconds,
-    clipDurationSec: normalizedClipDuration,
-    durationDeltaSec,
-    alignmentNoteKo,
+    captionCount: entries.length, srtFilename: `${stem}-captions.srt`, vttFilename: `${stem}-captions.vtt`,
+    srtContent, vttContent, projectSeconds: project.seconds,
+    clipDurationSec: normalizedClipDuration, durationDeltaSec, alignmentNoteKo,
   };
 }
 
 export function buildGoogleFlowKeyframePanel(options: {
-  clipName: string;
-  mime: GoogleFlowVideoMime;
-  timeSec: number;
-  src?: string;
-  existingPanelCount: number;
-  width?: number | null;
-  height?: number | null;
+  clipName: string; mime: GoogleFlowVideoMime; timeSec: number; src?: string;
+  existingPanelCount: number; width?: number | null; height?: number | null;
 }): PromoPanel {
   let validatedSrc = GOOGLE_FLOW_FALLBACK_KEYFRAME_PNG;
   if (options.src) {
-    try {
-      validatedSrc = promoDataUrl(options.src, "image");
-    } catch {
-      validatedSrc = GOOGLE_FLOW_FALLBACK_KEYFRAME_PNG;
-    }
+    try { validatedSrc = promoDataUrl(options.src, "image"); }
+    catch { validatedSrc = GOOGLE_FLOW_FALLBACK_KEYFRAME_PNG; }
   }
-
   const safeTime = Number.isFinite(options.timeSec) && options.timeSec >= 0 ? options.timeSec : 0;
-  const safeName = sanitizeGoogleFlowFilename(
-    options.clipName,
-    options.mime === "video/webm" ? ".webm" : ".mp4",
-  );
+  const safeName = sanitizeGoogleFlowFilename(options.clipName, options.mime === "video/webm" ? ".webm" : ".mp4");
   const dimText =
     options.width && options.height && options.width > 0 && options.height > 0
       ? ` · ${Math.round(options.width)}x${Math.round(options.height)}`
       : "";
-  const description = cleanSingleLine(
-    `Google Flow 렌더 클립(${safeName}${dimText}) ${safeTime.toFixed(1)}초 구간 대표 프레임`,
-    500,
-  );
+  const description = cleanSingleLine(`Google Flow 렌더 클립(${safeName}${dimText}) ${safeTime.toFixed(1)}초 구간 대표 프레임`, 500);
   const caption = cleanSingleLine(`Flow 장면 ${options.existingPanelCount + 1}`, 120);
   const suffix =
     typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
@@ -718,14 +755,7 @@ export function buildGoogleFlowKeyframePanel(options: {
       : `${Date.now().toString(36)}-${options.existingPanelCount + 1}`;
 
   return {
-    id: `flow-${suffix}`,
-    src: validatedSrc,
-    description,
-    caption,
-    motion: "push-in",
-    fit: "cover",
-    weight: 1,
-    transition: "dissolve",
-    effect: "none",
+    id: `flow-${suffix}`, src: validatedSrc, description, caption,
+    motion: "push-in", fit: "cover", weight: 1, transition: "dissolve", effect: "none",
   };
 }

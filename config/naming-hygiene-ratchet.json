@@ -1,10 +1,10 @@
 {
   "schema": "toonstudio.naming-hygiene-ratchet/1",
   "note": "scripts/check-naming-hygiene.mjs 의 기능 중심 네이밍 래칫 기준선이다. legacyFiles 와 legacyDirectories 는 기준선 생성 시점의 기존 레거시 목록이며 절대 늘릴 수 없다. 레거시를 기능 중심 이름으로 정리한 뒤 `node scripts/check-naming-hygiene.mjs --tighten` 으로만 낮춘다.",
-  "totalLegacyFiles": 1083,
+  "totalLegacyFiles": 1078,
   "totalLegacyDirectories": 207,
   "categoryCounts": {
-    "history-version": 792,
+    "history-version": 787,
     "competitor-brand": 507
   },
   "ruleCounts": {
@@ -14,6 +14,7 @@
     "date-stamp": 16,
     "figma": 10,
     "live2d": 2,
+    "medibang": 2,
     "nextgen": 51,
     "notion": 7,
     "phase": 10,
@@ -23,8 +24,8 @@
     "shaper": 277,
     "sketchup": 21,
     "tooning": 8,
-    "version-suffix": 282,
-    "wave": 433
+    "version-suffix": 281,
+    "wave": 429
   },
   "legacyDirectories": [
     "apps/web/src/domains/creator/ai-nextgen-suite",
@@ -253,8 +254,6 @@
     "apps/web/src/domains/account/NextgenLabSettingsSection.test.tsx",
     "apps/web/src/domains/account/NextgenLabSettingsSection.tsx",
     "apps/web/src/domains/admin/shell/admin-visual-v2.css",
-    "apps/web/src/domains/catalog/fresh-ideas/catalog-wave4-fresh-ideas.css",
-    "apps/web/src/domains/catalog/fresh-ideas/catalog-wave4-fresh-ideas.test.tsx",
     "apps/web/src/domains/creator/CharacterShaperLandingArt.tsx",
     "apps/web/src/domains/creator/CharacterShaperLandingPage.test.tsx",
     "apps/web/src/domains/creator/CharacterShaperLandingPage.tsx",
@@ -705,7 +704,6 @@
     "apps/web/src/domains/creator/filter/studio-photoshop-web-filter-presets.test.ts",
     "apps/web/src/domains/creator/filter/studio-photoshop-web-filter-presets.ts",
     "apps/web/src/domains/creator/fresh-ideas/StudioFreshIdeasV2ModeBPanel.tsx",
-    "apps/web/src/domains/creator/fresh-ideas/StudioFreshIdeasV2Subpanels.tsx",
     "apps/web/src/domains/creator/fresh-ideas/StudioFreshIdeasV2WorkbenchCard.test.tsx",
     "apps/web/src/domains/creator/fresh-ideas/StudioFreshIdeasV2WorkbenchCard.tsx",
     "apps/web/src/domains/creator/fresh-ideas/fresh-ideas-v3-bridge.test.tsx",
@@ -869,8 +867,6 @@
     "apps/web/src/domains/creator/studio-everyday-props-pack-v4.test.ts",
     "apps/web/src/domains/creator/studio-figma-multi-edit.ts",
     "apps/web/src/domains/creator/studio-figma-selection-ux.ts",
-    "apps/web/src/domains/creator/studio-generated-2d-wave-2.ts",
-    "apps/web/src/domains/creator/studio-generated-2d-wave-3.ts",
     "apps/web/src/domains/creator/studio-mapped-props-pack-v3.test.ts",
     "apps/web/src/domains/creator/studio-nextgen-production-pack/nextgen-security-hardening.test.ts",
     "apps/web/src/domains/creator/studio-nextgen-production-pack/studio-nextgen-production-pack.test.ts",

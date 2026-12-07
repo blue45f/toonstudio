@@ -1,15 +1,19 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Check, Clapperboard, Copy, Download, ExternalLink, Film, ShieldCheck, Subtitles, X } from "lucide-react";
+import { Check, Clapperboard, Copy, Download, ExternalLink, Film, ShieldCheck, Subtitles, Terminal, X } from "lucide-react";
 
 import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import {
   buildGoogleFlowCaptionPairing,
+  buildGoogleFlowCliCommandPlan,
   buildGoogleFlowKeyframePanel,
   buildGoogleFlowProductionPack,
   formatGoogleFlowBytes,
   GOOGLE_FLOW_PACK_FILENAME,
+  GOOGLE_FLOW_STAGE_MOOD_HEIGHT,
+  GOOGLE_FLOW_STAGE_MOOD_IMAGE,
+  GOOGLE_FLOW_STAGE_MOOD_WIDTH,
   GOOGLE_FLOW_URL,
   validateGoogleFlowVideoFile,
   type GoogleFlowModelPreset,
@@ -72,14 +76,25 @@ export function PromoGoogleFlowBridge({
   const idPrefix = useId();
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [modelPreset, setModelPreset] = useState<GoogleFlowModelPreset>("veo-3-1-fast");
+  const [applyAtelierArtDirectionLock, setApplyAtelierArtDirectionLock] = useState(true);
   const [copiedText, setCopiedText] = useState<string | null>(null);
   const [bridgeNotice, setBridgeNotice] = useState("");
   const [importError, setImportError] = useState("");
   const [importedClip, setImportedClip] = useState<ImportedFlowClip | null>(null);
+  const [moodImageFailed, setMoodImageFailed] = useState(false);
 
   const pack = useMemo(
-    () => buildGoogleFlowProductionPack(project, { hookArchetype, modelPreset }),
-    [project, hookArchetype, modelPreset],
+    () =>
+      buildGoogleFlowProductionPack(project, {
+        hookArchetype,
+        modelPreset,
+        applyAtelierArtDirectionLock,
+      }),
+    [project, hookArchetype, modelPreset, applyAtelierArtDirectionLock],
+  );
+  const cliPlan = useMemo(
+    () => buildGoogleFlowCliCommandPlan(pack, modelPreset),
+    [pack, modelPreset],
   );
 
   const captionPairing = useMemo(
@@ -123,6 +138,7 @@ export function PromoGoogleFlowBridge({
 
   const atPanelCap = project.panels.length >= maxPanels;
   const copiedPrompt = copiedText !== null && copiedText === pack.clipboardPromptText;
+  const copiedCli = copiedText !== null && copiedText === cliPlan.combinedScript;
 
   const handleCopyPrompts = async () => {
     const ok = await copyText(pack.clipboardPromptText);
@@ -135,6 +151,22 @@ export function PromoGoogleFlowBridge({
       : bt(
           "클립보드에 복사하지 못했어요. 아래 JSON 저장을 이용해 주세요.",
           "Could not copy to clipboard. Use JSON download instead.",
+        );
+    setBridgeNotice(nextMessage);
+    onStatusMessage?.(nextMessage);
+  };
+
+  const handleCopyCliCommands = async () => {
+    const ok = await copyText(cliPlan.combinedScript);
+    setCopiedText(ok ? cliPlan.combinedScript : null);
+    const nextMessage = ok
+      ? bt(
+          "gflow CLI 배치 명령을 복사했어요. 먼저 gflow auth login 로그인 후 gflow credits list 로 잔액을 확인하세요.",
+          "Copied gflow CLI batch commands. Run gflow auth login and gflow credits list first.",
+        )
+      : bt(
+          "CLI 명령을 클립보드에 복사하지 못했어요. 아래 명령을 직접 선택해 복사해 주세요.",
+          "Could not copy CLI commands. Copy them manually below.",
         );
     setBridgeNotice(nextMessage);
     onStatusMessage?.(nextMessage);
@@ -295,6 +327,42 @@ export function PromoGoogleFlowBridge({
         </div>
       </div>
 
+      <figure
+        className="atelier-surface-card ink-frame mt-3 mb-0 flex flex-col gap-3 rounded-xl border border-line bg-card p-3 sm:flex-row sm:items-center"
+        data-testid="flow-stage-mood-card"
+      >
+        {!moodImageFailed ? (
+          <img
+            src={GOOGLE_FLOW_STAGE_MOOD_IMAGE}
+            width={GOOGLE_FLOW_STAGE_MOOD_WIDTH}
+            height={GOOGLE_FLOW_STAGE_MOOD_HEIGHT}
+            loading="lazy"
+            decoding="async"
+            alt={bt(
+              "햇살 드는 웹툰 아틀리에 책상과 6컷 스토리보드 모니터 무드 레퍼런스",
+              "Sunlit ToonStudio atelier desk and 6-panel storyboard monitor mood reference",
+            )}
+            onError={() => setMoodImageFailed(true)}
+            className="aspect-video w-full shrink-0 rounded-lg border border-line object-cover sm:w-44"
+          />
+        ) : (
+          <div className="flex aspect-video w-full shrink-0 items-center justify-center rounded-lg border border-line bg-panel px-2 text-center text-xs font-semibold text-fg-2 sm:w-44">
+            {bt("아틀리에 16:9 무드", "Atelier 16:9 mood")}
+          </div>
+        )}
+        <figcaption className="min-w-0 space-y-1 text-xs leading-relaxed">
+          <strong className="block font-semibold text-fg [word-break:keep-all]">
+            {bt("아틀리에 16:9 기준 무드 · 스타일 앵커", "Atelier 16:9 reference mood · Style anchor")}
+          </strong>
+          <p className="m-0 text-fg-2 [word-break:keep-all]">
+            {bt(
+              "따뜻한 크림 종이광·소나무 그린·오크 우드 톤을 기준 무드로 고정해 Flow 샷 전환 시 색감과 선화 톤이 흔들리지 않게 묶어요.",
+              "Anchors warm cream paper light, pine green, and oak wood tones across Google Flow cuts.",
+            )}
+          </p>
+        </figcaption>
+      </figure>
+
       <ul
         className="promo-chip-row tabular-nums"
         aria-label={bt("Google Flow 예상 샷과 크레딧 요약", "Google Flow shot and credit summary")}
@@ -347,6 +415,23 @@ export function PromoGoogleFlowBridge({
             {bt("Veo 3.1 Quality · 20크레딧/샷 (Pro·Ultra)", "Veo 3.1 Quality · 20 credits/shot")}
           </option>
         </select>
+      </label>
+
+      <label className="promo-toggle min-h-11 cursor-pointer [word-break:keep-all]">
+        <input
+          type="checkbox"
+          checked={applyAtelierArtDirectionLock}
+          disabled={disabled}
+          onChange={(event) => {
+            setApplyAtelierArtDirectionLock(event.target.checked);
+          }}
+        />
+        <span>
+          {bt(
+            "아틀리에 톤 잠금 · 자연광·크림 종이·소나무 그린·오크 우드·깔끔한 선화 유지 (보라/시안 네온·워터마크 배제)",
+            "Lock Atelier art direction (warm paper light, pine green, oak wood, clean ink; exclude purple/cyan neon & watermarks)",
+          )}
+        </span>
       </label>
 
       <div
@@ -456,6 +541,65 @@ export function PromoGoogleFlowBridge({
               </ol>
             )}
           </div>
+        </div>
+      </details>
+
+      <details className="promo-shot-direction" data-testid="flow-cli-disclosure">
+        <summary className="flex min-h-11 items-center gap-2 py-2.5 leading-6 font-semibold [word-break:keep-all]">
+          <Terminal size={15} className="shrink-0 text-accent" aria-hidden="true" />
+          <span>{bt("gflow CLI · 무료 크레딧 실행 명령", "gflow CLI · Free credit commands")}</span>
+        </summary>
+        <div className="atelier-surface-card ink-frame mt-3 grid gap-3 rounded-xl p-3.5 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p
+              className="m-0 font-semibold text-good [word-break:keep-all]"
+              data-testid="flow-cli-budget-note"
+            >
+              {cliPlan.budgetPolicyNoteKo}
+            </p>
+            <button
+              type="button"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              disabled={disabled}
+              onClick={() => void handleCopyCliCommands()}
+            >
+              {copiedCli ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+              <span>
+                {copiedCli
+                  ? bt("gflow CLI 명령 복사됨", "Copied gflow CLI commands")
+                  : bt("gflow CLI 명령 복사", "Copy gflow CLI commands")}
+              </span>
+            </button>
+          </div>
+
+          <div className="rounded-lg border border-warn/60 bg-panel px-3 py-2 text-xs leading-relaxed text-fg" data-testid="flow-cli-auth-notice">
+            <strong className="block font-semibold tabular-nums [word-break:keep-all]">
+              {bt(
+                `로컬 gflow ${cliPlan.cliVersion} · 저장 인증 프로필 ${cliPlan.authProfileCount}건 (직접 인증 필요)`,
+                `Local gflow ${cliPlan.cliVersion} · ${cliPlan.authProfileCount} saved auth profiles (direct login required)`,
+              )}
+            </strong>
+            <p className="mt-1 mb-0 text-fg-2 [word-break:keep-all]">
+              {bt(cliPlan.authNoticeKo, `Run ${cliPlan.authLoginCommand} directly in your terminal before executing.`)}
+            </p>
+            <code className="mt-1.5 inline-block rounded border border-line bg-canvas px-2 py-1 font-mono text-xs text-fg">
+              {cliPlan.authLoginCommand}
+            </code>
+          </div>
+
+          <ol className="m-0 grid list-none gap-2.5 p-0">
+            {cliPlan.recipes.map((recipe) => (
+              <li key={recipe.id} className="rounded-lg bg-panel/70 p-2.5 leading-relaxed">
+                <strong className="block font-semibold text-fg [word-break:keep-all]">
+                  {recipe.labelKo}
+                </strong>
+                <p className="mt-1 mb-1.5 text-fg-2 [word-break:keep-all]">{recipe.descriptionKo}</p>
+                <pre className="m-0 overflow-x-auto rounded-lg border border-line bg-canvas p-2 font-mono text-xs text-fg whitespace-pre-wrap [overflow-wrap:anywhere]">
+                  <code>{recipe.command}</code>
+                </pre>
+              </li>
+            ))}
+          </ol>
         </div>
       </details>
 

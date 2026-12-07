@@ -236,7 +236,8 @@
   left: -8px;
   top: 100%;
   z-index: 50;
-  width: 18rem;
+  width: min(18rem, calc(100vw - 2rem));
+  max-width: calc(100vw - 2rem);
   padding-top: 6px;
   visibility: hidden;
   pointer-events: none;
@@ -244,7 +245,7 @@
   transform: translateY(-4px);
   transition: opacity var(--ink-fast, 150ms) var(--ink-ease, cubic-bezier(0.22, 1, 0.36, 1)), transform var(--ink-base, 220ms) var(--ink-ease, cubic-bezier(0.22, 1, 0.36, 1)), visibility 0s linear var(--ink-base, 220ms);
 }
-.site-header__panel[data-wide] { width: 34rem; }
+.site-header__panel[data-wide] { width: min(34rem, calc(100vw - 2rem)); }
 .site-header__panel[data-open] {
   visibility: visible;
   pointer-events: auto;
@@ -413,7 +414,8 @@
 
 @media (width < 400px) {
   .site-header__inner { gap: 4px; padding-inline: 10px; }
-  .site-header__brand { gap: 8px; min-width: 0; }
+  .site-header__brand { gap: 8px; flex-shrink: 1; min-width: 0; max-width: 100%; }
+  .site-header__brand-copy { min-width: 0; overflow: hidden; }
   /* 상자보다 큰 마크가 글자에 붙지 않게 마크를 상자 크기로 맞춘다. */
   .site-header__brand-mark { width: 28px; height: 28px; border-radius: 7px; }
   .site-header__brand-mark > * { width: 100%; height: 100%; }

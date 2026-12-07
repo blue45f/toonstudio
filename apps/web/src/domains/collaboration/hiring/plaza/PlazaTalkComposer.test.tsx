@@ -121,4 +121,20 @@ describe("광장 대화 초안 수신", () => {
     expect(announce).toHaveBeenCalledTimes(2);
     expect(props.onSend).not.toHaveBeenCalled();
   });
+
+  it("한글 IME 조합 중(keyCode 229 / isComposing) Enter는 조기 전송하지 않고 조합 완료 Enter에서만 전송한다", () => {
+    const props = composerProps();
+    render(<PlazaTalkComposer {...props} />);
+    const input = screen.getByRole("textbox", { name: plazaText("ko", "tab.talk") }) as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "마감 시간 조율 가능해요" } });
+
+    fireEvent.keyDown(input, { key: "Enter", keyCode: 229 });
+    fireEvent.keyDown(input, { key: "Enter", isComposing: true });
+    expect(props.onSend).not.toHaveBeenCalled();
+    expect(input.value).toBe("마감 시간 조율 가능해요");
+
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(props.onSend).toHaveBeenCalledExactlyOnceWith("마감 시간 조율 가능해요", "작가");
+    expect(input.value).toBe("");
+  });
 });

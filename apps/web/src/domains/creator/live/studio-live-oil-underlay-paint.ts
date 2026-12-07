@@ -14,9 +14,15 @@ export interface StudioLiveOilUnderlay {
   readonly pixelRatio: number;
 }
 
+const STUDIO_LIVE_OIL_DIRTY_TILE_SIZE = 256;
+
 /** 현재 획의 바닥만 보유한다. 문서·pending 순서는 캡처 때 고정하며 재생 때 갱신한다. */
 export class StudioLiveOilUnderlayPainter {
   private provider: ((surface: StudioLiveInkSurface) => StudioLiveOilUnderlay | null) | null = null;
+
+  hasProvider(): boolean {
+    return this.provider !== null;
+  }
 
   setProvider(provider: ((surface: StudioLiveInkSurface) => StudioLiveOilUnderlay | null) | null): void {
     this.provider = provider;
@@ -43,6 +49,7 @@ export class StudioLiveOilUnderlayPainter {
     surface: StudioLiveInkSurface,
     settled: HTMLCanvasElement | null,
     active: boolean,
+    dirtyPoints?: readonly { readonly x: number; readonly y: number }[],
   ): boolean {
     if (!this.provider) return false;
     const width = target.canvas.width;
@@ -77,7 +84,7 @@ export class StudioLiveOilUnderlayPainter {
     const scale = Math.max(Math.abs(transform.a), Math.abs(transform.d));
     const padding = Math.ceil(Math.max(input.radiusPx, input.paddingRadiusPx)
       * Math.max(1, surface.documentScale * dpr) * 4 + 8) / scale;
-    const rect = studioOilDeviceBounds(input.points, padding, transform, width, height);
+    const rect = studioOilDeviceBounds(dirtyPoints ?? input.points, padding, transform, width, height);
     if (!rect) return true;
     const { x, y, width: w, height: h } = rect;
     const scratch = this.scratch ?? document.createElement("canvas");
@@ -86,24 +93,54 @@ export class StudioLiveOilUnderlayPainter {
     this.scratch = scratch;
     const context = scratch.getContext("2d", { willReadFrequently: true });
     if (!context) throw new Error("유화 혼색 표면을 만들 수 없어요.");
-    context.setTransform(1, 0, 0, 1, 0, 0);
-    context.clearRect(x, y, w, h);
-    context.drawImage(this.snapshot, x, y, w, h, x, y, w, h);
-    context.setTransform(transform);
-    // 같은 carrier와 실제 바닥을 사용한다. 최종 혼색·강모의 합성 순서도 정본과 같다.
-    paintStudioOilRibbonCarrier(Object.assign(context, { _context: context }), input);
-    const after = context.getImageData(x, y, w, h);
     if (!this.snapshotTiles) throw new Error("유화 바닥 스냅샷 타일이 없어요.");
-    this.snapshotTiles.contribute(after, rect);
-    if (active) target.putImageData(after, x, y);
-    else {
-      context.putImageData(after, x, y);
-      target.save();
-      target.setTransform(1, 0, 0, 1, 0, 0);
-      target.globalCompositeOperation = "source-over";
-      target.globalAlpha = 1;
-      target.drawImage(scratch, x, y, w, h, x, y, w, h);
-      target.restore();
+
+    const tileSize = STUDIO_LIVE_OIL_DIRTY_TILE_SIZE;
+    const minTileX = Math.floor(x / tileSize);
+    const maxTileX = Math.floor((x + w - 1) / tileSize);
+    const minTileY = Math.floor(y / tileSize);
+    const maxTileY = Math.floor((y + h - 1) / tileSize);
+    const tilePaintInput = dirtyPoints && dirtyPoints.length > 0
+      ? { ...input, points: dirtyPoints }
+      : input;
+    const canClip = typeof context.beginPath === "function"
+      && typeof context.rect === "function" && typeof context.clip === "function";
+
+    for (let tileY = minTileY; tileY <= maxTileY; tileY += 1) {
+      const ty = Math.max(y, tileY * tileSize);
+      const th = Math.min(y + h, (tileY + 1) * tileSize) - ty;
+      if (th <= 0) continue;
+      for (let tileX = minTileX; tileX <= maxTileX; tileX += 1) {
+        const tx = Math.max(x, tileX * tileSize);
+        const tw = Math.min(x + w, (tileX + 1) * tileSize) - tx;
+        if (tw <= 0) continue;
+        context.setTransform(1, 0, 0, 1, 0, 0);
+        context.clearRect(tx, ty, tw, th);
+        context.drawImage(this.snapshot, tx, ty, tw, th, tx, ty, tw, th);
+        context.save();
+        if (canClip) {
+          context.beginPath();
+          context.rect(tx, ty, tw, th);
+          context.clip();
+        }
+        context.setTransform(transform);
+        paintStudioOilRibbonCarrier(Object.assign(context, { _context: context }), tilePaintInput);
+        context.restore();
+        const tileRect = { x: tx, y: ty, width: tw, height: th };
+        const after = context.getImageData(tx, ty, tw, th);
+        this.snapshotTiles.contribute(after, tileRect);
+        if (active) {
+          target.putImageData(after, tx, ty);
+        } else {
+          context.putImageData(after, tx, ty);
+          target.save();
+          target.setTransform(1, 0, 0, 1, 0, 0);
+          target.globalCompositeOperation = "source-over";
+          target.globalAlpha = 1;
+          target.drawImage(scratch, tx, ty, tw, th, tx, ty, tw, th);
+          target.restore();
+        }
+      }
     }
     return true;
   }

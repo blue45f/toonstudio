@@ -28,7 +28,7 @@ import type {
   StudioLiveParticipant,
   StudioLiveLockRequest,
 } from "./studio-live-collaboration-protocol";
-import type { StudioTeamCommentLiveEvent } from "../studio-team-comment-live-event";
+import type { StudioTeamCommentLiveEvent } from "../contracts/studio-team-comment-live-event";
 import type { StudioConversationInvalidation } from "@toonstudio/studio-project-model/world-conversation";
 import type { StudioLiveAcousticCoreBinding } from "./studio-live-acoustic-control";
 

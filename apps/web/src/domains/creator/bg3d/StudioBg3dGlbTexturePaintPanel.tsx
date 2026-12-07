@@ -32,6 +32,13 @@ import {
   type StudioBg3dGlbPaintCanvas,
   type StudioBg3dModelTexturePaint,
 } from "./studio-bg3d-glb-texture-paint";
+import {
+  HEAD_PAINT_BRUSH_PRESETS,
+  buildFacialProportionGrid,
+  mirrorHeadPaintStrokeAcrossMidline,
+  resolveHeadTexturePaintHint,
+  type FacialGuideProportionStyle,
+} from "./studio-head-guide-and-hand-sync";
 
 import type { BgCustomModelInstance } from "../studio-background-3d-model";
 
@@ -93,6 +100,8 @@ export function StudioBg3dGlbTexturePaintPanel({
   const [notice, setNotice] = useState<string | null>(null);
   /** 얼굴 가이드 표시 여부 — 화면에만 뜨고 그린 텍스처는 바꾸지 않는다. */
   const [faceGuideVisible, setFaceGuideVisible] = useState(false);
+  const [guideStyle, setGuideStyle] = useState<FacialGuideProportionStyle>("standard-thirds");
+  const proportionGrid = buildFacialProportionGrid(guideStyle);
   const faceGuidePoints = STUDIO_BG3D_FACE_GUIDE_LANDMARKS.map(studioBg3dFaceGuidePoint);
   const faceGuideEyePoints = faceGuidePoints.filter((point) => point.kind === "eye");
   const faceGuideNosePoints = faceGuidePoints.filter((point) => point.kind === "nose");
@@ -103,6 +112,7 @@ export function StudioBg3dGlbTexturePaintPanel({
   const activeTarget = targets.find((target) => target.targetKey === activeTargetKey)
     ?? targets[0]
     ?? null;
+  const headHint = resolveHeadTexturePaintHint(activeTarget, instance.name);
   const targetPaint = activeTarget
     ? getStudioBg3dModelTexturePaintForTarget(paint, activeTarget.targetKey)
     : null;
@@ -148,6 +158,18 @@ export function StudioBg3dGlbTexturePaintPanel({
     setRedoStack([]);
     setNotice("이 텍스처의 그림을 모두 지웠어요. 실행 취소로 되돌릴 수 없어요.");
     commitTargetPaint(null);
+  };
+
+  const handleMirrorLastStroke = () => {
+    const last = targetPaint?.strokes.at(-1);
+    if (!last) return;
+    const next = appendStudioBg3dTexturePaintStroke(targetPaint, mirrorHeadPaintStrokeAcrossMidline(last));
+    if (!next) {
+      setNotice("획 한도에 닿아 대칭 복사할 수 없어요.");
+      return;
+    }
+    setNotice("마지막 획을 얼굴 정중선 기준으로 좌우 대칭 복사했어요.");
+    commitTargetPaint(next);
   };
 
   const handleExport = () => {
@@ -284,14 +306,44 @@ export function StudioBg3dGlbTexturePaintPanel({
           {faceGuideVisible ? "얼굴 가이드 숨기기" : "얼굴 가이드 보기"}
         </button>
         {faceGuideVisible ? (
-          <div className="rounded-md border border-line bg-card p-2">
+          <div className="space-y-2 rounded-md border border-line bg-card p-2">
+            <div className="grid grid-cols-3 gap-1" role="group" aria-label="두상 비율 가이드 스타일">
+              {(["standard-thirds", "anime-webtoon", "chibi-sd"] as const).map((styleId) => {
+                const gridMeta = buildFacialProportionGrid(styleId);
+                return (
+                  <button
+                    key={styleId}
+                    type="button"
+                    data-testid={`glb-face-guide-style-${styleId}`}
+                    aria-pressed={guideStyle === styleId}
+                    onClick={() => setGuideStyle(styleId)}
+                    className={cx(
+                      "min-h-11 rounded-md border px-1.5 text-xs font-semibold [word-break:keep-all]",
+                      guideStyle === styleId ? "border-accent bg-accent-soft text-accent" : "border-line bg-panel text-fg-2 hover:text-fg",
+                    )}
+                  >
+                    {gridMeta.labelKo}
+                  </button>
+                );
+              })}
+            </div>
             <svg
               viewBox={`0 0 ${STUDIO_BG3D_FACE_GUIDE_VIEWBOX.width} ${STUDIO_BG3D_FACE_GUIDE_VIEWBOX.height}`}
               role="img"
-              aria-label="얼굴 영역 가이드: 눈·코·입 위치 참고 표시"
+              aria-label="얼굴 영역 가이드: 이마·눈썹·코·입·정중선 비율 격자"
               className="h-auto w-full text-fg-2"
             >
               <title>얼굴 영역 가이드</title>
+              <line x1={proportionGrid.midlineX} y1="12" x2={proportionGrid.midlineX} y2="228" stroke="currentColor" strokeOpacity="0.45" strokeDasharray="3 3" />
+              {proportionGrid.horizontalLines.map((line) => (
+                <g key={line.id}>
+                  <line x1="22" y1={line.yPx} x2="178" y2={line.yPx} stroke="currentColor" strokeOpacity="0.32" strokeDasharray="2 3" />
+                  <text x="180" y={line.yPx + 3} fontSize="8" fill="currentColor" opacity="0.75">{line.labelKo}</text>
+                </g>
+              ))}
+              {proportionGrid.eyeSockets.map((eye) => (
+                <ellipse key={eye.id} cx={eye.cx} cy={eye.cy} rx={eye.rx} ry={eye.ry} fill="none" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1" />
+              ))}
               <ellipse
                 cx="100"
                 cy="120"
@@ -331,12 +383,50 @@ export function StudioBg3dGlbTexturePaintPanel({
               <text x="114" y="122" fontSize="10" fill="currentColor">코</text>
               <text x="100" y="196" textAnchor="middle" fontSize="10" fill="currentColor">입</text>
             </svg>
-            <p className="mt-1 text-xs leading-relaxed text-fg-3">
+            <p className="text-xs leading-relaxed text-fg-3">
+              {headHint.noteKo}
+            </p>
+            <p className="text-xs leading-relaxed text-fg-3">
               {STUDIO_BG3D_FACE_GUIDE_NOTE}
             </p>
           </div>
         ) : null}
       </div>
+
+      <details data-testid="glb-head-paint-presets-details" className="rounded-md border border-line bg-card">
+        <summary className="min-h-11 cursor-pointer px-2.5 py-2 text-xs font-semibold text-fg-2 hover:text-fg [word-break:keep-all]">
+          3D 두상 직접 텍스처 페인트 브러시 · 좌우 대칭 복사
+        </summary>
+        <div className="space-y-2 border-t border-line p-2">
+          <div className="grid grid-cols-2 gap-1.5">
+            {HEAD_PAINT_BRUSH_PRESETS.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                disabled={controlsDisabled}
+                data-testid={`glb-head-brush-${preset.id}`}
+                onClick={() => {
+                  onBrushChange(preset.brush);
+                  if (!paintActive) onPaintActiveChange(true);
+                }}
+                className={cx(CONTROL_BUTTON, "min-h-11 justify-start [word-break:keep-all]")}
+              >
+                <span className="size-3 shrink-0 rounded-full border border-line" style={{ backgroundColor: preset.brush.color }} aria-hidden />
+                {preset.labelKo}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            disabled={controlsDisabled || strokeCount === 0}
+            data-testid="glb-head-mirror-last-stroke"
+            onClick={handleMirrorLastStroke}
+            className={cx(CONTROL_BUTTON, "min-h-11 w-full [word-break:keep-all]")}
+          >
+            마지막 획 좌우 대칭 복사 (정중선 U=0.5)
+          </button>
+        </div>
+      </details>
 
       <div className="flex items-center gap-1.5" role="group" aria-label="브러시 색상">
         {BRUSH_SWATCHES.map((swatch) => (

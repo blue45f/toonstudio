@@ -117,7 +117,7 @@ export function InfiniteScrollFooter({
             >
               <span
                 aria-hidden="true"
-                className="size-1.5 rounded-full bg-accent animate-pulse motion-reduce:animate-none"
+                className="size-1.5 rounded-full bg-accent"
               />
               {resolvedLoading}
             </span>

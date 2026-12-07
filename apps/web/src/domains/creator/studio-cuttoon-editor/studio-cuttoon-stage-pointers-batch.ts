@@ -376,17 +376,11 @@ export function bindStudioCuttoonStagePointersBatch(
             const inkMeshRuntime = inkMeshLivePreviewRuntimeRef.current;
             if (inkMeshModule && inkMeshRuntime) {
               try {
-                const meshPreview = suffixDraft
-                  ? inkMeshModule.expandStudioInkMeshPredictedSuffix(
-                      authoritativeDrawing,
-                      predictedPreview,
-                      predictionStartSampleIndex,
-                    )
-                  : predictedPreview;
                 const meshReceipt = inkMeshRuntime.previewPredicted(
-                  meshPreview,
+                  predictedPreview,
                   authoritativePointCount,
-                  studioLiveBrushPressureSamples(meshPreview),
+                  studioLiveBrushPressureSamples(predictedPreview),
+                  suffixDraft ? predictionStartSampleIndex : undefined,
                 );
                 if (inkMeshModule.isStudioInkMeshRenderedReceipt(meshReceipt)) {
                   liveInkPredictionRendererRef.current.clear();

@@ -62,6 +62,8 @@ pub mod production_tonal_filter_kernel;
 pub mod production_vector_trace_kernel;
 #[cfg(feature = "pro-raster-tools")]
 pub mod psd_psb_codec_kernel;
+#[cfg(any(feature = "pro-raster-tools", feature = "extended-3d"))]
+pub mod scratch_arena;
 pub mod simd_bvh_skinning_kernel;
 pub mod spectral_km_kernel;
 pub mod tactile_texture_kernel;
@@ -83,10 +85,11 @@ pub use atelier_stage_3d_kernel::{
     AtelierAudioSource, AtelierCastSample, AtelierLightKind, AtelierLightingEval,
     AtelierListenerPose, AtelierSphereBody, AtelierStageLight, SpatialHashGrid3D,
     SphereOverlapStats, StageAcousticsLightingStats, StageCullingConfig, StageCullingResult,
-    StageCullingStats, StageDepthRange, StageObjectAabb, DEFAULT_SPATIAL_BUCKET_COUNT,
-    DEFAULT_SPATIAL_CELL_SIZE, HIZ_CELLS, HIZ_HEIGHT, HIZ_LEVELS, HIZ_WIDTH,
-    MAX_STAGE_AUDIO_SOURCES, MAX_STAGE_CAST_SAMPLES, MAX_STAGE_LIGHTS, MAX_STAGE_OBJECTS,
-    MAX_STAGE_OCCLUDERS,
+    StageCullingStats, StageDepthRange, StageObjectAabb, cull_raw_aabbs_frustum_and_hiz_into,
+    evaluate_raw_stage_acoustics_and_lighting, resolve_raw_sphere_overlaps_reused,
+    DEFAULT_SPATIAL_BUCKET_COUNT, DEFAULT_SPATIAL_CELL_SIZE, HIZ_CELLS, HIZ_HEIGHT, HIZ_LEVELS,
+    HIZ_WIDTH, MAX_STAGE_AUDIO_SOURCES, MAX_STAGE_CAST_SAMPLES, MAX_STAGE_LIGHTS,
+    MAX_STAGE_OBJECTS, MAX_STAGE_OCCLUDERS,
 };
 pub use brush_kernel::{
     apply_impasto_lighting_rgba, mix_pigments_km, mix_pigments_km_strip, sample_world_paper_height,
@@ -134,11 +137,13 @@ pub use wasm_ffi::{
     wasm_atelier_stage_3d_capabilities, wasm_cull_stage_frustum_hiz, wasm_encode_morton_2d_u32,
     wasm_encode_morton_3d_u32, wasm_evaluate_stage_acoustics_and_lighting,
     wasm_extended_3d_capabilities, wasm_extract_lt_lineart_from_gbuffer,
-    wasm_resolve_stage_sphere_overlaps, wasm_skin_vrm_mesh_4bone_soa, LT_LINEART_FFI_PARAM_COUNT,
-    STAGE_AUDIO_OUT_STRIDE, STAGE_AUDIO_SOURCE_STRIDE, STAGE_CAST_SAMPLE_STRIDE,
-    STAGE_CULL_AABB_STRIDE, STAGE_CULL_CAMERA_FFI_LEN, STAGE_CULL_STATS_FFI_LEN,
-    STAGE_LIGHTING_OUT_STRIDE, STAGE_LIGHT_STRIDE, STAGE_LISTENER_FFI_LEN,
-    STAGE_SPHERE_BODY_STRIDE, WASM_ATELIER_STAGE_3D_CAPABILITIES, WASM_EXTENDED_3D_CAPABILITIES,
+    wasm_resolve_stage_sphere_overlaps, wasm_skin_vrm_mesh_4bone_soa,
+    wasm_solve_crowd_avatars_batch_3d, CROWD_BATCH_SUMMARY_FFI_LEN, CROWD_STEP_PARAM_FFI_LEN,
+    LT_LINEART_FFI_PARAM_COUNT, STAGE_AUDIO_OUT_STRIDE, STAGE_AUDIO_SOURCE_STRIDE,
+    STAGE_CAST_SAMPLE_STRIDE, STAGE_CULL_AABB_STRIDE, STAGE_CULL_CAMERA_FFI_LEN,
+    STAGE_CULL_STATS_FFI_LEN, STAGE_LIGHTING_OUT_STRIDE, STAGE_LIGHT_STRIDE,
+    STAGE_LISTENER_FFI_LEN, STAGE_SPHERE_BODY_STRIDE, WASM_ATELIER_STAGE_3D_CAPABILITIES,
+    WASM_EXTENDED_3D_CAPABILITIES,
 };
 
 /// 코어 드로잉 엔진의 모든 연산이 공유하는 panic 없는 오류 모델.
@@ -300,8 +305,9 @@ pub use bvh3d_sah_raycast_kernel::{
 };
 #[cfg(feature = "extended-3d")]
 pub use humanoid_body_ik_kernel::{
-    clamp_foot_contact_floor_3d, solve_ccd_chain_3d, solve_two_bone_ik_3d, CcdChainConfig,
-    CcdChainResult, TwoBoneIkConfig, TwoBoneIkResult, MAX_CCD_CHAIN_JOINTS, MAX_CCD_ITERATIONS,
+    clamp_foot_contact_floor_3d, solve_ccd_chain_3d, solve_ccd_chain_batch_flat,
+    solve_two_bone_ik_3d, solve_two_bone_ik_batch_flat, CcdChainConfig, CcdChainResult,
+    TwoBoneIkConfig, TwoBoneIkResult, MAX_CCD_CHAIN_JOINTS, MAX_CCD_ITERATIONS,
     MIN_CCD_CHAIN_JOINTS,
 };
 #[cfg(any(feature = "pro-raster-tools", feature = "extended-3d"))]

@@ -66,6 +66,13 @@ import {
   type StudioStageActingPosePreset,
   type StudioStageExpressionPreset,
 } from "./studio-stage-pose-presets";
+import {
+  applyUnifiedSceneLayoutAction,
+  bindMeshyPropToCharacterSocket,
+  buildUnifiedSceneGraphTree,
+  type UnifiedSceneLayoutAction,
+  type UnifiedSceneSocketBinding,
+} from "./studio-unified-scene-graph-controller";
 
 export type { StudioUnifiedStageInspectorProps };
 
@@ -93,7 +100,13 @@ export function StudioUnifiedStageInspector({
   const [heightDraftCm, setHeightDraftCm] = useState<number>(170);
   const [stageNotice, setStageNotice] = useState<string | null>(null);
   const [proFullTabsOpen, setProFullTabsOpen] = useState(false);
+  const [socketBindings, setSocketBindings] = useState<Readonly<Record<string, UnifiedSceneSocketBinding>>>({});
   const [pendingHandoff, setPendingHandoff] = useState<Bg3dCharacterHandoffSnapshot | null>(() => readPendingCharacterShaperHandoff());
+
+  const sceneGraphTree = useMemo(
+    () => buildUnifiedSceneGraphTree(h, socketBindings),
+    [h, socketBindings],
+  );
 
   useEffect(() => {
     if (activeStage === "pose") {
@@ -214,12 +227,32 @@ export function StudioUnifiedStageInspector({
   };
 
   const handleFaceEachOther = () => {
+    const res = applyUnifiedSceneLayoutAction(h, "face-each-other", socketBindings);
+    if (res.ok) {
+      setStageNotice(bt("두 캐릭터가 1.3m 간격으로 자연스럽게 마주 보도록 정렬했어요.", res.summaryEn));
+      return;
+    }
     const aligned = arrangeCharactersFaceToFaceOnHost(h, 1.3);
     setStageNotice(
       aligned
         ? bt("두 캐릭터가 1.3m 간격으로 자연스럽게 마주 보도록 정렬했어요.", "Aligned two characters face-to-face at 1.3m.")
         : bt("마주 보게 정렬하려면 공간에 최소 2명의 캐릭터가 있어야 해요.", "Place at least 2 characters in the stage first."),
     );
+  };
+
+  const handleSceneLayoutAction = (action: UnifiedSceneLayoutAction) => {
+    const res = applyUnifiedSceneLayoutAction(h, action, socketBindings);
+    setStageNotice(bt(res.summaryKo, res.summaryEn));
+  };
+
+  const handleAttachMeshySocket = (meshyPropId: string) => {
+    const targetActorId = selectedCustomModel?.id ?? sceneGraphTree.characterIds[0] ?? "";
+    const res = bindMeshyPropToCharacterSocket(h, meshyPropId, targetActorId);
+    if (res.ok && res.binding) {
+      const propModel = (h.customModels ?? []).find((m) => m.modelId === meshyPropId) ?? { id: meshyPropId };
+      setSocketBindings((prev) => ({ ...prev, [propModel.id]: res.binding! }));
+    }
+    setStageNotice(res.summaryKo);
   };
 
   const handleUploadFiles = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -546,13 +579,41 @@ export function StudioUnifiedStageInspector({
 
         {/* ==================== STAGE 1: 공간·배치 ==================== */}
         {activeStage === "build" ? (
-          <StudioUnifiedStageBuildSection
-            h={h}
-            busy={busy}
-            onNotice={(msg) => setStageNotice(msg)}
-            onSpawnProp={handleSpawnCatalogEntry}
-            onOpenFilePicker={() => fileInputRef.current?.click()}
-          />
+          <>
+            <details data-testid="unified-scene-graph-drawer" className="border-b border-line bg-card/60">
+              <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3.5 py-2 text-xs font-bold text-fg hover:bg-raised/60 [word-break:keep-all]">
+                <span>{bt("통합 3D 씬 그래프 · 원클릭 공간 정렬", "Unified 3D Scene Graph · Auto Layout")}</span>
+                <span className="tabular-nums text-xs font-semibold text-accent">
+                  {bt(`배경 ${sceneGraphTree.environmentIds.length} · 인물 ${sceneGraphTree.characterIds.length} · 소품 ${sceneGraphTree.propIds.length}/${sceneGraphTree.meshyPropCatalogCount}`, `Env ${sceneGraphTree.environmentIds.length} · Cast ${sceneGraphTree.characterIds.length} · Prop ${sceneGraphTree.propIds.length}/${sceneGraphTree.meshyPropCatalogCount}`)}
+                </span>
+              </summary>
+              <div className="space-y-2 border-t border-line px-3.5 py-2.5">
+                <div className="grid grid-cols-2 gap-1.5">
+                  {([
+                    { id: "ground-floor", ko: "바닥 착지 (Y=0)", en: "Ground (Y=0)" },
+                    { id: "side-by-side", ko: "나란히 정렬", en: "Side-by-Side" },
+                    { id: "face-each-other", ko: "마주 보기", en: "Face Each Other" },
+                    { id: "bounding-separation", ko: "겹침 충돌 띄우기", en: "Separate Bounds" },
+                    { id: "camera-fit", ko: "카메라 프레임 맞춤", en: "Fit Camera" },
+                  ] as const).map((act) => (
+                    <button key={act.id} type="button" disabled={busy} data-testid={`scene-graph-action-${act.id}`} onClick={() => handleSceneLayoutAction(act.id)} className="min-h-11 rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/55 hover:text-fg disabled:opacity-45 [word-break:keep-all]">
+                      {bt(act.ko, act.en)}
+                    </button>
+                  ))}
+                </div>
+                <p data-testid="unified-scene-graph-overlap" className="text-xs tabular-nums text-fg-3">
+                  {bt(`현재 바운딩 겹침 ${sceneGraphTree.overlapCount}건 · 소켓 연동 ${Object.keys(socketBindings).length}건`, `Overlaps: ${sceneGraphTree.overlapCount} · Sockets: ${Object.keys(socketBindings).length}`)}
+                </p>
+              </div>
+            </details>
+            <StudioUnifiedStageBuildSection
+              h={h}
+              busy={busy}
+              onNotice={(msg) => setStageNotice(msg)}
+              onSpawnProp={handleSpawnCatalogEntry}
+              onOpenFilePicker={() => fileInputRef.current?.click()}
+            />
+          </>
         ) : null}
 
         {/* ==================== STAGE 2: 캐릭터·포즈 ==================== */}
@@ -601,6 +662,8 @@ export function StudioUnifiedStageInspector({
             onFaceEachOther={handleFaceEachOther}
             onOpenFilePicker={() => fileInputRef.current?.click()}
             onSpawnCatalogEntry={(entry) => void handleSpawnCatalogEntry(entry)}
+            onAttachMeshySocket={handleAttachMeshySocket}
+            onNotice={(msg) => setStageNotice(msg)}
           />
           <StudioUnifiedStageRigAndCroquisSection
             h={h}

@@ -174,4 +174,16 @@ describe("StudioManualPage", () => {
     expect(screen.getByRole("heading", { level: 1, name: "문서를 찾을 수 없어요" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "매뉴얼 홈으로 돌아가기" }).getAttribute("href")).toBe("/studio/manual");
   });
+
+  it("exposes quick jump pills on home to the 6-stage flow, 5-stage checks, shortcuts table, and free credits", () => {
+    renderManual("/studio/manual");
+    const quickNav = screen.getByRole("navigation", { name: "핵심 섹션·단축키 바로가기" });
+    const links = within(quickNav).getAllByRole("link");
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      "#manual-serial-compass",
+      "#manual-pipeline-title",
+      "/studio/manual/shortcuts#shortcut-table",
+      "/studio/manual/ai-director#zero-billing-credits",
+    ]);
+  });
 });

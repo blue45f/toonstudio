@@ -71,19 +71,16 @@ impl PaperTileLut {
     }
 
     /// 비트마스크를 사용해 음수·대형 정수 좌표에서도 O(1) 래핑 샘플링한다.
-    #[inline]
+    #[inline(always)]
     #[must_use]
     pub fn sample_wrapped(&self, x: i32, y: i32) -> f32 {
         let idx = (((y as usize) & PAPER_TILE_MASK) << 6) | ((x as usize) & PAPER_TILE_MASK);
         self.heights.get(idx).copied().unwrap_or(0.0)
     }
 
-    /// 월드 좌표를 스케일링해 O(1) 이중선형 래핑 샘플링한다.
     #[inline(never)]
-    #[must_use]
-    pub fn sample_bilinear_wrapped(&self, world_x: f32, world_y: f32, scale: f32) -> f32 {
-        let inv_s = 1.0 / scale.max(1e-4);
-        let (sx, sy) = (world_x * inv_s, world_y * inv_s);
+    fn sample_bilinear_wrapped_inv(&self, world_x: f32, world_y: f32, inv_scale: f32) -> f32 {
+        let (sx, sy) = (world_x * inv_scale, world_y * inv_scale);
         let (fx, fy) = (sx.floor(), sy.floor());
         let (ix, iy, tx, ty) = (fx as i32, fy as i32, clamp01(sx - fx), clamp01(sy - fy));
         let (h00, h10) = (
@@ -96,6 +93,13 @@ impl PaperTileLut {
         );
         let top = h00 + (h10 - h00) * tx;
         top + ((h01 + (h11 - h01) * tx) - top) * ty
+    }
+
+    /// 월드 좌표를 스케일링해 O(1) 이중선형 래핑 샘플링한다.
+    #[inline]
+    #[must_use]
+    pub fn sample_bilinear_wrapped(&self, world_x: f32, world_y: f32, scale: f32) -> f32 {
+        self.sample_bilinear_wrapped_inv(world_x, world_y, 1.0 / scale.max(1e-4))
     }
 
     /// 중앙차분으로 단위 법선의 `(nx, ny)` 성분을 O(1) 산출한다.
@@ -169,12 +173,8 @@ fn to_u8_clamped(v: f32) -> u8 {
 }
 
 #[inline(never)]
-fn smoothstep(edge0: f32, edge1: f32, x: f32) -> f32 {
-    let denom = edge1 - edge0;
-    if denom.abs() <= 1e-6 {
-        return if x >= edge1 { 1.0 } else { 0.0 };
-    }
-    let t = clamp01((x - edge0) / denom);
+fn smoothstep_inv(x_minus_edge0: f32, inv_denom: f32) -> f32 {
+    let t = clamp01(x_minus_edge0 * inv_denom);
     t * t * (3.0 - 2.0 * t)
 }
 
@@ -380,16 +380,18 @@ fn pow24(x: f32) -> f32 {
 
 #[inline(never)]
 fn blend_pigment_over(px: &mut [u8; 4], src_rgb: [f32; 3], rim_darken: f32, eff_a: f32) {
-    let inv_255 = 1.0_f32 / 255.0;
-    let dst_a = f32::from(px[3]) * inv_255;
-    let out_a = eff_a + dst_a * (1.0 - eff_a);
+    const INV_255: f32 = 1.0 / 255.0;
+    let dst_a = f32::from(px[3]) * INV_255;
+    let inv_eff = 1.0 - eff_a;
+    let out_a = eff_a + dst_a * inv_eff;
     if out_a <= 1e-5 {
         return;
     }
-    let (inv_out, dst_w) = (1.0 / out_a, dst_a * (1.0 - eff_a));
+    let inv_out = 1.0 / out_a;
+    let dst_w = dst_a * inv_eff * INV_255 * inv_out;
+    let src_w = rim_darken * eff_a * inv_out;
     for (ch, &sc) in px[..3].iter_mut().zip(src_rgb.iter()) {
-        let dc = f32::from(*ch) * inv_255;
-        *ch = to_u8_clamped((sc * rim_darken * eff_a + dc * dst_w) * inv_out);
+        *ch = to_u8_clamped(sc * src_w + f32::from(*ch) * dst_w);
     }
     px[3] = to_u8_clamped(out_a);
 }
@@ -428,36 +430,36 @@ fn apply_impasto_relief_pass(
         (1.8 + impasto_h * 1.6, impasto_h.min(1.0), 1.0 / paper_scale);
     let spec_gain = 0.48 * (impasto_h.min(2.0) * 0.5 + 0.25);
     let mut peak_specular = 0.0_f32;
+    let min_xu = min_x as usize;
+    let max_xu = max_x as usize;
+    let half_relief = 0.5 * relief_gain;
+    let paper_tooth = tooth_strength * 0.45;
+    const INV_255: f32 = 1.0 / 255.0;
+
     let sample_h = |sx: usize, sy: usize| -> f32 {
         finite_or_zero(height_buffer.get(sy * width + sx).copied().unwrap_or(0.0))
     };
 
     for y in min_y..=max_y {
-        let (yu, ym, yp) = (
-            y as usize,
-            (y as usize).saturating_sub(1),
-            (y as usize + 1).min(height - 1),
-        );
-        for x in min_x..=max_x {
+        let yu = y as usize;
+        let ym = yu.saturating_sub(1);
+        let yp = (yu + 1).min(height - 1);
+        let py = (y as f32 * inv_scale).floor() as i32;
+
+        for x in min_xu..=max_xu {
             let w_dab = dab_weights
-                .get((y - min_y) as usize * bbox_w + (x - min_x) as usize)
+                .get((y - min_y) as usize * bbox_w + (x - min_xu))
                 .copied()
                 .unwrap_or(0.0);
             if w_dab <= 0.0 {
                 continue;
             }
-            let (xu, xm, xp) = (
-                x as usize,
-                (x as usize).saturating_sub(1),
-                (x as usize + 1).min(width - 1),
-            );
-            let gx = (sample_h(xp, yu) - sample_h(xm, yu)) * 0.5 * relief_gain;
-            let gy = (sample_h(xu, yp) - sample_h(xu, ym)) * 0.5 * relief_gain;
-            let [pnx, pny] = paper_lut.sample_normal_xy(
-                (x as f32 * inv_scale).floor() as i32,
-                (y as f32 * inv_scale).floor() as i32,
-                tooth_strength * 0.45,
-            );
+            let xm = x.saturating_sub(1);
+            let xp = (x + 1).min(width - 1);
+            let gx = (sample_h(xp, yu) - sample_h(xm, yu)) * half_relief;
+            let gy = (sample_h(x, yp) - sample_h(x, ym)) * half_relief;
+            let [pnx, pny] =
+                paper_lut.sample_normal_xy((x as f32 * inv_scale).floor() as i32, py, paper_tooth);
             let (nx_r, ny_r) = (-gx + pnx, -gy + pny);
             let inv_n = 1.0 / (nx_r * nx_r + ny_r * ny_r + 1.0).sqrt();
             let (nx, ny, nz) = (nx_r * inv_n, ny_r * inv_n, inv_n);
@@ -465,9 +467,9 @@ fn apply_impasto_relief_pass(
             let specular = pow24((nx * HX + ny * HY + nz * HZ).max(0.0)) * spec_gain * w_dab;
             peak_specular = peak_specular.max(specular);
             let blend_k = clamp01(w_dab * impasto_mix);
-            if let Some(px) = rgba_px.get_mut(yu * width + xu) {
+            if let Some(px) = rgba_px.get_mut(yu * width + x) {
                 for ch in &mut px[..3] {
-                    let base = f32::from(*ch) * (1.0 / 255.0);
+                    let base = f32::from(*ch) * INV_255;
                     let lit = clamp01(base * lambert + specular);
                     *ch = to_u8_clamped(base + (lit - base) * blend_k);
                 }
@@ -572,20 +574,30 @@ pub fn stamp_tactile_bristle_rgba(
     ];
     let wetness = wet_edge_strength * (1.0 - 0.7 * dryness);
     let valley_floor = (1.0 - pressure) * (1.0 - pressure).sqrt() * (0.68 + 0.32 * dryness);
+    let inv_paper_scale = 1.0 / params.paper_scale.max(1e-4);
+    let eff_alpha_scale = base_alpha * (0.30 + 0.70 * pressure);
+    let impasto_scale = impasto_h * (0.35 + 0.65 * pressure);
+    let core_edge1 = 0.76 + 0.16 * wetness;
+    let core_inv_span = 1.0 / (core_edge1 - 1.0);
+    let tooth_lo = valley_floor - 0.16 - pressure * 0.45;
+    const INV_TOOTH_SPAN: f32 = 1.0 / 0.46;
 
     let (rgba_px, _) = rgba.as_chunks_mut::<4>();
-    let mut dab_weights = if impasto_h > 0.0 {
+    let has_impasto = impasto_h > 0.0;
+    let mut dab_weights = if has_impasto {
         vec![0.0_f32; bbox_w * bbox_h]
     } else {
         Vec::new()
     };
     let (mut touched_pixels, mut cov_sum, mut peak_height) = (0usize, 0.0_f64, 0.0_f32);
+    let min_xu = min_x as usize;
+    let max_xu = max_x as usize;
 
     for y in min_y..=max_y {
         let dy = (y as f32 + 0.5) - params.cy;
         let row_base = (y as usize) * w_usize;
         let local_row = (y - min_y) as usize * bbox_w;
-        for x in min_x..=max_x {
+        for x in min_xu..=max_xu {
             let dx = (x as f32 + 0.5) - params.cx;
             let (u_n, v_n) = (
                 (dx * cos_dir + dy * sin_dir) * inv_rx,
@@ -596,15 +608,10 @@ pub fn stamp_tactile_bristle_rgba(
                 continue;
             }
             let r_norm = r_sq.sqrt();
-            let core_mask = smoothstep(1.0, 0.76 + 0.16 * wetness, r_norm);
-            let paper_h = paper_lut.sample_bilinear_wrapped(x as f32, y as f32, params.paper_scale);
+            let core_mask = smoothstep_inv(r_norm - 1.0, core_inv_span);
+            let paper_h = paper_lut.sample_bilinear_wrapped_inv(x as f32, y as f32, inv_paper_scale);
             let tooth_factor = (1.0 - tooth_strength)
-                + tooth_strength
-                    * smoothstep(
-                        valley_floor - 0.16,
-                        valley_floor + 0.30,
-                        paper_h + pressure * 0.45,
-                    );
+                + tooth_strength * smoothstep_inv(paper_h - tooth_lo, INV_TOOTH_SPAN);
 
             let mut bristle_peak = 0.0_f32;
             for lane in lanes.iter().take(bristle_n) {
@@ -624,37 +631,31 @@ pub fn stamp_tactile_bristle_rgba(
             let rim_band = rational_bell(((r_norm - 0.84) * (1.0 / 0.11)).powi(2));
             let capillary = (1.0 - 0.36 * wetness * (1.0 - r_norm)) + 0.62 * wetness * rim_band;
             let eff_a = clamp01(
-                base_alpha
-                    * core_mask
-                    * tooth_factor
-                    * bristle_factor
-                    * capillary
-                    * (0.30 + 0.70 * pressure),
+                eff_alpha_scale * core_mask * tooth_factor * bristle_factor * capillary,
             );
             if eff_a <= 1e-4 {
                 continue;
             }
 
             let rim_darken = 1.0 - 0.20 * wetness * rim_band;
-            let px_idx = row_base + (x as usize);
+            let px_idx = row_base + x;
             if let Some(px) = rgba_px.get_mut(px_idx) {
                 blend_pigment_over(px, src_rgb, rim_darken, eff_a);
             }
-            if impasto_h > 0.0 {
+            if has_impasto {
                 if let Some(h_slot) = height_buffer.get_mut(px_idx) {
                     let prev_h = finite_or_zero(*h_slot);
                     let deposit = eff_a
-                        * impasto_h
+                        * impasto_scale
                         * (0.42
                             + 0.38 * (1.0 - r_sq).max(0.0)
                             + 0.20 * bristle_peak
-                            + 0.16 * wetness * rim_band)
-                        * (0.35 + 0.65 * pressure);
-                    let next_h = (prev_h + deposit).clamp(0.0, 8.0);
+                            + 0.16 * wetness * rim_band);
+                    let next_h = (prev_h + deposit).min(8.0);
                     *h_slot = next_h;
                     peak_height = peak_height.max(next_h);
                 }
-                if let Some(w_slot) = dab_weights.get_mut(local_row + (x - min_x) as usize) {
+                if let Some(w_slot) = dab_weights.get_mut(local_row + (x - min_xu)) {
                     *w_slot = eff_a;
                 }
             }

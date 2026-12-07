@@ -132,3 +132,38 @@ export function compositePresetComparisonGrid(
 
   return out;
 }
+
+export const FILTER_COMPARISON_MODE_OPTIONS: readonly {
+  readonly id: FilterComparisonMode;
+  readonly labelKo: string;
+}[] = Object.freeze([
+  Object.freeze({ id: "split-horizontal", labelKo: "좌우 분할" }),
+  Object.freeze({ id: "split-vertical", labelKo: "상하 분할" }),
+  Object.freeze({ id: "preset-grid", labelKo: "4분할 비교" }),
+]);
+
+/**
+ * 원본과 필터 적용본 버퍼로부터 4분할(원본 / 45% 은은함 / 100% 표준 / 135% 강조) 후보군을 만든다.
+ */
+export function buildFilterComparisonCandidates(
+  originalData: Uint8ClampedArray,
+  filteredData: Uint8ClampedArray,
+): readonly FilterPresetCandidate[] {
+  const len = Math.min(originalData.length, filteredData.length);
+  const blend = (factor: number): Uint8ClampedArray => {
+    const out = new Uint8ClampedArray(len);
+    for (let i = 0; i < len; i += 1) {
+      const o = originalData[i] ?? 0;
+      const f = filteredData[i] ?? o;
+      const v = o + (f - o) * factor;
+      out[i] = v < 0 ? 0 : v > 255 ? 255 : Math.round(v);
+    }
+    return out;
+  };
+  return [
+    { id: "orig", name: "원본 0%", description: "적용 전 원본", data: new Uint8ClampedArray(originalData) },
+    { id: "soft", name: "은은하게 45%", description: "절반 이하 강도", data: blend(0.45) },
+    { id: "full", name: "표준 100%", description: "현재 필터 값", data: new Uint8ClampedArray(filteredData) },
+    { id: "punch", name: "강조 135%", description: "대비 확장 비교", data: blend(1.35) },
+  ];
+}

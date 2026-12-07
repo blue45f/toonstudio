@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   loadCrossLabsMeasuredTelemetry,
   resetCrossLabsMeasuredTelemetry,
-} from "./character-lab-fresh-ideas-telemetry";
+} from "./character-lab-cross-labs-telemetry";
 import { StudioCharacterShaper } from "./StudioCharacterShaper";
 
 import type { StudioVrmPoserProps } from "../vrm/StudioVrmPoserTypes";

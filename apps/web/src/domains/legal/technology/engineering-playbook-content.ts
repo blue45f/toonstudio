@@ -199,9 +199,9 @@ export const ENGINEERING_PLAYBOOK_DOSSIERS = [
       { ko: "dirty tile, long-stroke memory, color space와 committed parity를 별도 품질 예산으로 측정합니다.", en: "Measure dirty tiles, long-stroke memory, color space and committed parity as separate quality budgets." },
     ],
     achievements: [
-      { ko: "CanvasKit, WebGPU, Rust/WASM과 Canvas2D를 선언된 역할별로 비교 가능한 구조로 만들었습니다.", en: "CanvasKit, WebGPU, Rust/WASM and Canvas2D are comparable by declared role." },
-      { ko: "긴 획·GPU commit parity·natural media·bundle activation을 전용 검증 스크립트로 다룹니다.", en: "Dedicated verification covers long strokes, GPU commit parity, natural media and bundle activation." },
-      { ko: "전문 브러시 연구실과 실제 문서 engine 사이에 preset, revision, renderer capability 계약을 둡니다.", en: "Preset, revision and renderer-capability contracts separate the brush lab from document engines." },
+      { ko: "인스레드 256×256 타일 베이킹으로 1,000획 누적 무리셋 p50=0.181ms / p95=0.595ms(스트레스 7.81 MiB · 기본 64 MiB)를 유지합니다.", en: "In-thread 256×256 tile baking holds 1,000 no-reset strokes at p50=0.181ms / p95=0.595ms (7.81 MiB stress cap; 64 MiB default)." },
+      { ko: "6대 비교 감사 세트 194종 브러시(전체 카탈로그 404종)를 64×32 지문 기준 16→3 클러스터로 정리하고 긴 획 parity를 검증합니다.", en: "Audited 194-brush comparison set (404 total catalog presets) deduplicated into 16→3 clusters across 64×32 fingerprints." },
+      { ko: "CanvasKit, WebGPU, Rust/WASM, Canvas2D를 선언된 역할 원장으로 분리하고 preset·revision 계약을 둡니다.", en: "CanvasKit, WebGPU, Rust/WASM and Canvas2D are isolated by declared renderer-role ledger and preset contracts." },
     ],
     portability: [
       { ko: "화이트보드, 서명, 지도 편집도 pointer normalization과 preview/commit 분리를 그대로 활용할 수 있습니다.", en: "Whiteboards, signatures and map editors can reuse pointer normalization and preview/commit separation." },
@@ -267,8 +267,8 @@ export const ENGINEERING_PLAYBOOK_DOSSIERS = [
       { ko: "새 버전은 편집 중 기다리고 사용자 승인 뒤 skipWaiting·reload하며 emergency reset 경로를 유지합니다.", en: "New versions wait during editing, activate after user approval and retain an emergency reset path." },
     ],
     achievements: [
-      { ko: "드로잉, 3D, 파일, database, CRDT 전반에 typed Worker protocol과 전용 회귀 검사를 확장했습니다.", en: "Typed Worker protocols and dedicated regressions span drawing, 3D, files, databases and CRDT." },
-      { ko: "OffscreenCanvas, Transferable, WASM을 필요한 작업에만 적용하고 backend 선택을 job 중간에 바꾸지 않습니다.", en: "OffscreenCanvas, Transferables and WASM are applied only where useful and backends never switch mid-job." },
+      { ko: "WASM64 dual-ABI 단일 부트스트랩(110 exports · 코어 4.46 / 확장 32.96 MiB 아레나)으로 1024px NoLum ColorBalance 4.36ms·Clarity 18.43ms(maxDiff=0)를 달성했습니다.", en: "WASM64 dual-ABI single bootstrap (110 exports; 4.46 MiB core / 32.96 MiB extended arena) executes 1024px NoLum ColorBalance in 4.36ms and Clarity in 18.43ms (maxDiff=0)." },
+      { ko: "18개 라우트 청크 프리로더와 6단계 원클릭 연재 인계를 연결하고 OffscreenCanvas·Transferable·worker 예산을 통제합니다.", en: "Wires 18 route chunk preloaders and 6-stage handoff while bounding OffscreenCanvas, Transferable and worker budgets." },
       { ko: "PWA cache, COOP/COEP, 대형 WASM 제외와 user-approved update를 운영 계약으로 만들었습니다.", en: "PWA cache, COOP/COEP, large-WASM exclusion and user-approved updates form an operating contract." },
     ],
     portability: [
@@ -338,7 +338,7 @@ export const ENGINEERING_PLAYBOOK_DOSSIERS = [
       { ko: "좌표계, 단위, material, skeleton, texture와 provenance를 GLB/VRM package contract에 고정합니다.", en: "Coordinate systems, units, materials, skeletons, textures and provenance are fixed in GLB and VRM package contracts." },
     ],
     achievements: [
-      { ko: "배경, 캐릭터, 카메라, gizmo, GLB/VRM을 다루는 웹 viewport와 전문 WASM Worker를 연결했습니다.", en: "Web viewports for sets, characters, cameras, gizmos and GLB/VRM connect to specialist WASM Workers." },
+      { ko: "24종 Meshy PBR 3D 소품 전수를 glbforge(desktop-hero·mobile-hero) 100/100 통과 상태로 웹 스테이지에 연결했습니다.", en: "All 24 Meshy PBR 3D props pass glbforge (desktop-hero/mobile-hero) at 100/100 inside the browser stage." },
       { ko: "VRM import/export round trip과 Blender package preflight를 자동 검사합니다.", en: "Automated tests cover VRM import/export round trips and Blender-package preflight." },
       { ko: "engine 이름이 아니라 input, output, quality receipt로 대체 가능성을 관리합니다.", en: "Replaceability is managed by input, output and quality receipts—not engine names." },
     ],
@@ -466,8 +466,8 @@ export const ENGINEERING_BENCHMARK_GROUPS = [
       en: "Users judge professional quality through layers, pages, file interchange, repetitive workflows and learning ecosystems—not brush feel alone.",
     },
     observedPatterns: [
-      { ko: "Clip Studio Paint는 페이지, 소재, 3D reference와 desktop 제작 workflow를 하나의 전문 환경으로 연결합니다.", en: "Clip Studio Paint connects pages, materials and 3D reference inside a professional desktop workflow." },
-      { ko: "Krita, Photoshop, Procreate, MediBang은 서로 다른 장치, 파일, 학습 생태계에 맞춰져 있어 한 제품의 기능 수만으로 비교하기 어렵습니다.", en: "Krita, Photoshop, Procreate and MediBang optimize for different devices, file flows and learning ecosystems, so feature counts alone are misleading." },
+      { ko: "Clip Studio Paint 5.2는 페이지, 소재, 3D reference와 desktop 제작 workflow를 하나의 전문 환경으로 연결합니다.", en: "Clip Studio Paint 5.2 connects pages, materials and 3D reference inside a professional desktop workflow." },
+      { ko: "Krita 5.3/6.0, Photoshop 2026, Procreate 5.4/5.5, Rebelle 8.3/8.4, ibisPaint 14.1은 서로 다른 장치와 파일 흐름에 특화되어 있습니다.", en: "Krita 5.3/6.0, Photoshop 2026, Procreate 5.4/5.5, Rebelle 8.3/8.4 and ibisPaint 14.1 optimize for distinct devices and file ecosystems." },
     ],
     evidenceNote: { ko: "제품 공식 문서와 동일 파일·장치 기반 내부 검증을 구분합니다.", en: "Official product documentation remains separate from our same-file and same-device validation." },
     learned: [

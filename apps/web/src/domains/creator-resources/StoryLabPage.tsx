@@ -11,7 +11,7 @@ import { useI18n } from "@/shared/lib/i18n";
 
 import { RESOURCE_BUTTON, RESOURCE_INPUT } from "./navigation";
 import { LocalSaveNotice, ResourceLayout } from "./ResourceLayout";
-import { StoryLabFreshIdeasRemixer } from "./StoryLabFreshIdeasRemixer";
+import { StoryLabFiveLensRemixer } from "./StoryLabFiveLensRemixer";
 import { StoryLabPlotCoachCard } from "./StoryLabPlotCoachCard";
 import { downloadText, useCreatorWorkspace } from "./workspace";
 
@@ -453,7 +453,7 @@ export function StoryLabPage() {
           <Link href="/studio/new?lane=storyboard" className={cn(RESOURCE_BUTTON, "border-accent/50 bg-accent-soft/50 text-accent")}>{bt("콘티 스튜디오로 넘기기", "Open storyboard studio")} →</Link>
         </div>
         <StoryLabPlotCoachCard story={story} locale={blueprintLocale} disabled={!ready || !draftReady || saving || corruptDraft} onFillSuggestedBeat={(field, value) => { setInputError(null); remember(editStoryDraft(draft, workspace.story, field, value)); }} />
-        <StoryLabFreshIdeasRemixer story={story} locale={blueprintLocale} disabled={!ready || !draftReady || saving || corruptDraft} onApplyFields={(updates, mode) => { setInputError(null); let next = draft; for (const [field, val] of Object.entries(updates) as [StoryField, string][]) { if (!val || (mode === "empty-only" && story[field]?.trim())) continue; next = editStoryDraft(next, workspace.story, field, val); } if (next) remember(next); }} />
+        <StoryLabFiveLensRemixer story={story} locale={blueprintLocale} disabled={!ready || !draftReady || saving || corruptDraft} onApplyFields={(updates, mode) => { setInputError(null); let next = draft; for (const [field, val] of Object.entries(updates) as [StoryField, string][]) { if (!val || (mode === "empty-only" && story[field]?.trim())) continue; next = editStoryDraft(next, workspace.story, field, val); } if (next) remember(next); }} />
         <p className="text-sm leading-7 text-fg-2 [word-break:keep-all]">{tx("고전·공개 소재를 각색하는 경우에도 사용한 원문, 번역문, 삽화의 권리를 각각 확인하고 창작 보드에 출처를 남기세요.")}</p>
       </section>
       </details>

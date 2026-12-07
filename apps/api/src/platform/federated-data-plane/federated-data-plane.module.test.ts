@@ -1,7 +1,10 @@
+import "reflect-metadata";
+import { NestFactory } from "@nestjs/core";
 import { describe, expect, it } from "vitest";
 
 import {
   createFederatedDataPlaneDynamicModule,
+  FEDERATED_DATA_PLANE_FAILOVER,
   FEDERATED_DATA_PLANE_ROUTER,
   FederatedDataPlaneService,
 } from "./federated-data-plane.module";
@@ -65,5 +68,33 @@ describe("FederatedDataPlaneModule", () => {
       outcome: "selected",
       primary: { shardId: "firestore-notifications" },
     });
+
+    await expect(
+      service.executeWithFailover(
+        { routeId: "notification-write" },
+        async (target) => ({ shardId: target.shardId, ok: true }),
+      ),
+    ).resolves.toMatchObject({
+      usedFallback: false,
+      primaryDbFallback: false,
+      value: { shardId: "firestore-notifications", ok: true },
+    });
+    expect(service.getCircuitBreaker().getSnapshot("firestore-notifications").state).toBe("closed");
+  });
+
+  it("boots inside a real NestJS DI container without UnknownDependenciesException", async () => {
+    const app = await NestFactory.createApplicationContext(
+      createFederatedDataPlaneDynamicModule({}, () => NOW),
+      { logger: false },
+    );
+    try {
+      const service = app.get(FederatedDataPlaneService);
+      const failover = app.get(FEDERATED_DATA_PLANE_FAILOVER);
+      expect(service).toBeInstanceOf(FederatedDataPlaneService);
+      expect(service.isEnabled()).toBe(false);
+      expect(service.getCircuitBreaker()).toBe(failover);
+    } finally {
+      await app.close();
+    }
   });
 });

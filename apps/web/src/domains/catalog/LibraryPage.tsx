@@ -6,7 +6,7 @@ import { useSearchParams } from "react-router-dom";
 import { LibraryDiaryTab } from "@/domains/engagement/public/LibraryDiaryTab";
 import { useEngagement } from "@/domains/engagement/public/engagement-store";
 import { LibraryView } from "@/shared/components/library-view";
-import { LibraryReadingMomentumBar } from "./fresh-ideas/LibraryReadingMomentumBar";
+import { LibraryReadingMomentumBar } from "./discovery-ribbons/LibraryReadingMomentumBar";
 import { MySpaceModuleChrome } from "@/shared/components/my-space-module-chrome";
 import { Container } from "@/shared/components/section";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";

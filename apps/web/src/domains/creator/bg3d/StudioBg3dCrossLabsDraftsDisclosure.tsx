@@ -11,12 +11,12 @@ import { useMemo, useState } from "react";
 import {
   BRUSH_LAB_MEASUREMENT_PENDING_TAG,
   CHARACTER_LAB_MEASUREMENT_PENDING_TAG,
-} from "../character-shaper/character-lab-fresh-ideas-telemetry";
+} from "../character-shaper/character-lab-cross-labs-telemetry";
 import type {
   BlenderSceneVerifyAiReport,
   FreshIdeaLensId,
   FreshIdeaLensRemix,
-} from "./studio-bg3d-fresh-ideas-verify-ai";
+} from "./studio-bg3d-five-lens-verify-ai";
 import { buildAllFiveCrossLabsFullDrafts } from "./studio-cross-labs-5-lens-drafts";
 import type { CrossLabsUnifiedProductionReport } from "./studio-cross-labs-production-bridge";
 

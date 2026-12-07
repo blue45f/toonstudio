@@ -22,6 +22,10 @@ import {
   type EasyComicShotAngleId,
 } from "./easy-comic-catalog";
 import {
+  getEasyComicVfxPreset,
+  type EasyComicVfxId,
+} from "./easy-comic-vfx";
+import {
   clampNumber,
   computeSmartBubbleLayout,
   computeSpeakerMouthAnchor,
@@ -45,6 +49,7 @@ export interface EmotionDirectionRecommendation {
   readonly emotion: EasyComicEmotionId;
   readonly labelKo: string;
   readonly effect: EasyComicEffectId;
+  readonly recommendedVfxId: EasyComicVfxId;
   readonly sfxText: string;
   readonly recommendedExpression: EasyComicExpressionId;
   readonly recommendedBubbleStyle: EasyComicBubbleStyleId;
@@ -65,6 +70,7 @@ interface EmotionRule {
   readonly labelKo: string;
   readonly keywords: readonly string[];
   readonly effect: EasyComicEffectId;
+  readonly recommendedVfxId: EasyComicVfxId;
   readonly sfxText: string;
   readonly recommendedExpression: EasyComicExpressionId;
   readonly recommendedBubbleStyle: EasyComicBubbleStyleId;
@@ -78,6 +84,7 @@ const EMOTION_RULES: readonly EmotionRule[] = Object.freeze([
     labelKo: "깜짝 반전",
     keywords: ["뭐?!", "설마", "진짜?!", "말도 안 돼", "헉", "깜짝", "충격", "어?!", "앗", "갑자기", "세상에", "?!"],
     effect: "speedlines",
+    recommendedVfxId: "action-speedlines",
     sfxText: "번쩍",
     recommendedExpression: "shock",
     recommendedBubbleStyle: "shout",
@@ -89,6 +96,7 @@ const EMOTION_RULES: readonly EmotionRule[] = Object.freeze([
     labelKo: "단호한 분노",
     keywords: ["화나", "짜증", "당장", "그만", "뭐라고", "절대", "용서", "열받", "안 돼!", "치워", "!!"],
     effect: "anger-vein",
+    recommendedVfxId: "action-speedlines",
     sfxText: "콰앙!",
     recommendedExpression: "angry",
     recommendedBubbleStyle: "shout",
@@ -100,6 +108,7 @@ const EMOTION_RULES: readonly EmotionRule[] = Object.freeze([
     labelKo: "두근 설렘",
     keywords: ["두근", "설레", "좋아", "고백", "심장", "빨개", "손잡", "기다렸", "사랑", "반했", "떨려", "데이트"],
     effect: "bloom-hearts",
+    recommendedVfxId: "sakura-petals",
     sfxText: "두근",
     recommendedExpression: "flutter",
     recommendedBubbleStyle: "speech",
@@ -111,6 +120,7 @@ const EMOTION_RULES: readonly EmotionRule[] = Object.freeze([
     labelKo: "긴장·서스펜스",
     keywords: ["조심", "누군가", "비밀", "그림자", "사라졌", "위험", "뒤돌", "들렸", "추격", "잠깐", "목소리", "수상"],
     effect: "gloom-lines",
+    recommendedVfxId: "noir-halftone",
     sfxText: "덜덜",
     recommendedExpression: "determined",
     recommendedBubbleStyle: "whisper",
@@ -122,6 +132,7 @@ const EMOTION_RULES: readonly EmotionRule[] = Object.freeze([
     labelKo: "유쾌한 개그",
     keywords: ["ㅋㅋ", "헐", "망했", "지각", "배고파", "어이없", "장난", "실화", "또", "마감", "늦잠", "커피", "허당"],
     effect: "sweat",
+    recommendedVfxId: "none",
     sfxText: "스윽",
     recommendedExpression: "flustered",
     recommendedBubbleStyle: "speech",
@@ -133,6 +144,7 @@ const EMOTION_RULES: readonly EmotionRule[] = Object.freeze([
     labelKo: "따뜻한 위로",
     keywords: ["고마워", "괜찮아", "함께", "수고", "다행", "응원", "미소", "위로", "잘했어", "천천히", "괜찮을"],
     effect: "sparkles",
+    recommendedVfxId: "golden-bokeh",
     sfxText: "탁!",
     recommendedExpression: "bright",
     recommendedBubbleStyle: "speech",
@@ -171,6 +183,7 @@ export function recommendEmotionDirection(
     emotion: chosen.emotion,
     labelKo: chosen.labelKo,
     effect: chosen.effect,
+    recommendedVfxId: chosen.recommendedVfxId,
     sfxText: chosen.sfxText,
     recommendedExpression: chosen.recommendedExpression,
     recommendedBubbleStyle: chosen.recommendedBubbleStyle,
@@ -348,7 +361,7 @@ export function buildEasyComicPromptBundle(project: EasyComicProject): readonly 
       panelIndex: index + 1,
       shotSummary,
       consistencyTag: `cast:${panel.cast.map((s) => s.characterId).join("+")}`,
-      positivePrompt: `Korean webtoon panel, ${panel.backgroundId} background, ${panel.shotAngle} shot, cast [${castNames}], mood ${panel.emotion}, effect ${panel.effect}, clean ink lineart, warm editorial color script`,
+      positivePrompt: `Korean webtoon panel, ${panel.backgroundId} background, ${panel.shotAngle} shot, cast [${castNames}], mood ${panel.emotion}, effect ${panel.effect}${panel.vfxId && panel.vfxId !== "none" ? `, vfx ${panel.vfxId}` : ""}, clean ink lineart, warm editorial color script`,
     };
   });
 }
@@ -405,10 +418,20 @@ export function assembleStoryToComic(input: AssembleStoryInput): EasyComicProjec
           },
         ];
 
+    const backgroundId = index === scripts.length - 1 && scripts.length >= 4 ? secondaryBg : primaryBg;
+    const vfxId: EasyComicVfxId = backgroundId === "rainy-bus-stop"
+      ? "rain-streaks"
+      : backgroundId === "sunset-rooftop"
+        ? "golden-bokeh"
+        : backgroundId === "night-alley"
+          ? "noir-halftone"
+          : rec.recommendedVfxId;
+    const vfxIntensity = vfxId === "none" ? 65 : getEasyComicVfxPreset(vfxId).defaultIntensity;
+
     return {
       id: `panel-${index + 1}`,
       caption: beat.caption,
-      backgroundId: index === scripts.length - 1 && scripts.length >= 4 ? secondaryBg : primaryBg,
+      backgroundId,
       shotAngle: beat.shotAngle,
       cast,
       bubble: {
@@ -420,6 +443,8 @@ export function assembleStoryToComic(input: AssembleStoryInput): EasyComicProjec
         offsetY: 0,
       },
       effect: rec.effect,
+      vfxId,
+      vfxIntensity,
       sfxText: rec.sfxText,
       bgmMood: rec.bgmMood,
       emotion: rec.emotion,
@@ -476,6 +501,8 @@ export function addComicPanel(project: EasyComicProject): EasyComicProject {
       offsetY: 0,
     },
     effect: "none",
+    vfxId: "none",
+    vfxIntensity: 65,
     sfxText: "",
     bgmMood: last?.bgmMood ?? "서정적 피아노 위로",
     emotion: "warmth",

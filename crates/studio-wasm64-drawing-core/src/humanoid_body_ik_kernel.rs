@@ -79,16 +79,16 @@ fn any_orthogonal_unit(axis: [f32; 3]) -> [f32; 3] {
     v3_normalize_or(v3_cross(axis, candidate), [1.0, 0.0, 0.0])
 }
 
-/// Rodrigues 회전 공식으로 벡터 `v`를 단위 축 `axis` 주위로 `angle_rad`만큼 회전한다.
-#[inline]
-fn rodrigues_rotate(v: [f32; 3], axis: [f32; 3], angle_rad: f32) -> [f32; 3] {
-    let (s, c) = angle_rad.sin_cos();
+/// 사인/코사인이 사전 계산된 Rodrigues 회전(루프 내 삼각함수 중복 제거).
+#[inline(always)]
+fn rodrigues_rotate_sincos(v: [f32; 3], axis: [f32; 3], s: f32, c: f32) -> [f32; 3] {
     let k_cross_v = v3_cross(axis, v);
     let k_dot_v = v3_dot(axis, v);
+    let one_minus_c = 1.0 - c;
     [
-        v[0] * c + k_cross_v[0] * s + axis[0] * k_dot_v * (1.0 - c),
-        v[1] * c + k_cross_v[1] * s + axis[1] * k_dot_v * (1.0 - c),
-        v[2] * c + k_cross_v[2] * s + axis[2] * k_dot_v * (1.0 - c),
+        v[0] * c + k_cross_v[0] * s + axis[0] * k_dot_v * one_minus_c,
+        v[1] * c + k_cross_v[1] * s + axis[1] * k_dot_v * one_minus_c,
+        v[2] * c + k_cross_v[2] * s + axis[2] * k_dot_v * one_minus_c,
     ]
 }
 
@@ -173,6 +173,7 @@ pub struct TwoBoneIkResult {
 }
 
 /// 폴 벡터 굽힘 제어와 C1 소프트 과신전 클램프를 적용한 해석적 2-Bone 팔/다리 IK를 푼다.
+#[inline(never)]
 pub fn solve_two_bone_ik_3d(
     root: [f32; 3],
     pole: [f32; 3],
@@ -381,6 +382,7 @@ fn enforce_bone_length_and_floor(
 }
 
 /// 감쇠 CCD(Cyclic Coordinate Descent)로 다관절 휴머노이드 척추/목 체인을 `target`으로 수렴시킨다.
+#[inline(never)]
 pub fn solve_ccd_chain_3d(
     joints: &mut [[f32; 3]],
     target: [f32; 3],
@@ -487,10 +489,11 @@ pub fn solve_ccd_chain_3d(
                 any_orthogonal_unit(u)
             };
             let step_angle = (raw_angle * config.damping).min(config.max_step_angle_rad);
+            let (s_step, c_step) = step_angle.sin_cos();
 
             for joint in &mut joints[(j + 1)..n] {
                 let rel = v3_sub(*joint, pivot);
-                *joint = v3_add(pivot, rodrigues_rotate(rel, axis, step_angle));
+                *joint = v3_add(pivot, rodrigues_rotate_sincos(rel, axis, s_step, c_step));
             }
 
             // 각 관절의 해부학적 굴곡 원뿔 한계 보정
@@ -509,9 +512,10 @@ pub fn solve_ccd_chain_3d(
                 } else {
                     any_orthogonal_unit(child_dir)
                 };
+                let (s_back, c_back) = excess.sin_cos();
                 for joint in &mut joints[(j + 1)..n] {
                     let rel = v3_sub(*joint, pivot);
-                    *joint = v3_add(pivot, rodrigues_rotate(rel, back_axis, excess));
+                    *joint = v3_add(pivot, rodrigues_rotate_sincos(rel, back_axis, s_back, c_back));
                 }
             }
         }
@@ -550,4 +554,92 @@ pub fn solve_ccd_chain_3d(
         max_bone_length_error,
         floor_clamped_joints,
     })
+}
+
+/// 다수 아바타(50~500체+) 2-Bone 팔/다리 IK 일괄 솔버 (0-할당, `[solved, floor_clamped]` 반환).
+pub fn solve_two_bone_ik_batch_flat(
+    params_chunks: &[[f32; 15]],
+    clamp_floor: bool,
+    out_chunks: &mut [[f32; 12]],
+) -> Result<(usize, usize), DrawingCoreError> {
+    if out_chunks.len() < params_chunks.len() {
+        return Err(DrawingCoreError::BufferLengthMismatch {
+            expected: params_chunks.len(),
+            actual: out_chunks.len(),
+        });
+    }
+    let mut floor_clamped_count = 0usize;
+    for (p, out) in params_chunks.iter().zip(out_chunks.iter_mut()) {
+        let cfg = TwoBoneIkConfig {
+            upper_length: p[9],
+            lower_length: p[10],
+            soft_extension_ratio: p[11],
+            min_bend_angle_rad: p[12],
+            floor_y: if clamp_floor { Some(p[13]) } else { None },
+            foot_sole_offset: p[14],
+        };
+        let res = solve_two_bone_ik_3d(
+            [p[0], p[1], p[2]],
+            [p[3], p[4], p[5]],
+            [p[6], p[7], p[8]],
+            &cfg,
+        )?;
+        let status_bits = u32::from(res.floor_clamped) | (u32::from(res.soft_clamped) << 1);
+        *out = [
+            res.mid[0],
+            res.mid[1],
+            res.mid[2],
+            res.end[0],
+            res.end[1],
+            res.end[2],
+            res.clamped_target[0],
+            res.clamped_target[1],
+            res.clamped_target[2],
+            res.bend_angle_rad,
+            res.target_error,
+            status_bits as f32,
+        ];
+        if res.floor_clamped {
+            floor_clamped_count += 1;
+        }
+    }
+    Ok((params_chunks.len(), floor_clamped_count))
+}
+
+/// 다수 아바타(50~500체+) 감쇠 척추 CCD IK 일괄 솔버 (0-할당, `[solved, converged, total_iters]` 반환).
+pub fn solve_ccd_chain_batch_flat(
+    joints_xyz: &mut [f32],
+    joint_count: usize,
+    targets_xyz: &[[f32; 3]],
+    config: &CcdChainConfig,
+) -> Result<(usize, usize, usize), DrawingCoreError> {
+    if !(MIN_CCD_CHAIN_JOINTS..=MAX_CCD_CHAIN_JOINTS).contains(&joint_count) {
+        return Err(DrawingCoreError::InvalidParameter {
+            name: "joint_count",
+        });
+    }
+    let avatar_count = targets_xyz.len();
+    let stride = joint_count * 3;
+    let needed = avatar_count
+        .checked_mul(stride)
+        .ok_or(DrawingCoreError::InvalidParameter { name: "joints" })?;
+    if joints_xyz.len() < needed {
+        return Err(DrawingCoreError::BufferLengthMismatch {
+            expected: needed,
+            actual: joints_xyz.len(),
+        });
+    }
+
+    let mut converged_count = 0usize;
+    let mut total_iterations = 0usize;
+    for (avatar_idx, &target) in targets_xyz.iter().enumerate() {
+        let base = avatar_idx * stride;
+        let (joints_chunk, _) = joints_xyz[base..base + stride].as_chunks_mut::<3>();
+        let res = solve_ccd_chain_3d(joints_chunk, target, config)?;
+        if res.converged {
+            converged_count += 1;
+        }
+        total_iterations += res.iterations as usize;
+    }
+    Ok((avatar_count, converged_count, total_iterations))
 }

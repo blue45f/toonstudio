@@ -608,3 +608,125 @@ export function analyzeArtistDatasetSamples(
   });
 }
 
+export type DialogueSpeechToneKind = "informal" | "polite" | "historical" | "action";
+
+export interface DialogueToneCutInput {
+  readonly cutId?: string;
+  readonly cutIndex: number;
+  readonly speaker?: string;
+  readonly dialogue: string;
+}
+
+export interface DialogueToneCutResult {
+  readonly cutId: string;
+  readonly cutIndex: number;
+  readonly detectedTone: DialogueSpeechToneKind;
+  readonly consistent: boolean;
+  readonly suggestionKo: string;
+  readonly suggestionEn: string;
+}
+
+export interface DialogueToneAuditReport {
+  readonly targetTone: DialogueSpeechToneKind;
+  readonly consistencyScore: number;
+  readonly mismatchCount: number;
+  readonly cuts: readonly DialogueToneCutResult[];
+  readonly summaryKo: string;
+  readonly summaryEn: string;
+}
+
+const TONE_LABELS_KO: Readonly<Record<DialogueSpeechToneKind, string>> = Object.freeze({
+  informal: "반말",
+  polite: "존댓말",
+  historical: "사극",
+  action: "액션",
+});
+
+const TONE_LABELS_EN: Readonly<Record<DialogueSpeechToneKind, string>> = Object.freeze({
+  informal: "Casual",
+  polite: "Polite",
+  historical: "Historical",
+  action: "Action",
+});
+
+function classifySingleDialogueTone(raw: string): DialogueSpeechToneKind {
+  const text = raw.trim();
+  if (!text) return "informal";
+  if (/하오|하옵|그대|소인|전하|마마|오너라|하였|이옵니다|겠사옵|아뢰오|그리\s*알라|my lord|your highness|thy\b/iu.test(text)) {
+    return "historical";
+  }
+  if (/!{2,}|각오|돌파|지금이다|피해[!.]|막아[!.]|터진다|크악|전력|멈추지\s*마|strike|dodge|brace yourself/iu.test(text) || (text.length <= 14 && /!$/u.test(text))) {
+    return "action";
+  }
+  if (/(습니다|ㅂ니다|세요|세요\?|군요|네요|인가요|신가요|할까요|요)[.!?~…"]*$/u.test(text) || /\b(please|could you|would you|thank you|ma'am|sir)\b/iu.test(text)) {
+    return "polite";
+  }
+  return "informal";
+}
+
+function buildToneSuggestion(targetTone: DialogueSpeechToneKind, detectedTone: DialogueSpeechToneKind, consistent: boolean): readonly [string, string] {
+  if (consistent) {
+    return [`${TONE_LABELS_KO[targetTone]} 톤으로 일관됩니다.`, `Consistent with ${TONE_LABELS_EN[targetTone]} speech tone.`];
+  }
+  if (targetTone === "polite") {
+    return [`${TONE_LABELS_KO[detectedTone]} 문체를 "-요/-습니다" 존댓말 어미로 맞추세요.`, `Shift ${TONE_LABELS_EN[detectedTone]} phrasing to polite register.`];
+  }
+  if (targetTone === "historical") {
+    return [`${TONE_LABELS_KO[detectedTone]} 문체를 "~하오/~이옵니다" 사극 톤으로 다듬으세요.`, `Adjust ${TONE_LABELS_EN[detectedTone]} line into period historical register.`];
+  }
+  if (targetTone === "action") {
+    return [`${TONE_LABELS_KO[detectedTone]} 설명 어조를 짧은 현재형 액션 대사로 압축하세요.`, `Tighten ${TONE_LABELS_EN[detectedTone]} line into punchy action dialogue.`];
+  }
+  return [`${TONE_LABELS_KO[detectedTone]} 어미를 자연스러운 반말("-어/-지/-야")로 정돈하세요.`, `Adjust ${TONE_LABELS_EN[detectedTone]} ending to casual informal register.`];
+}
+
+export function auditDialogueSpeechToneConsistency(
+  cuts: readonly DialogueToneCutInput[],
+  preferredTone: DialogueSpeechToneKind | "auto" = "auto",
+): DialogueToneAuditReport {
+  const nonEmptyCuts = cuts.filter((cut) => cut.dialogue.trim().length > 0);
+  const detectedPairs = nonEmptyCuts.map((cut) => ({ cut, detected: classifySingleDialogueTone(cut.dialogue) }));
+
+  let resolvedTarget: DialogueSpeechToneKind = preferredTone === "auto" ? "informal" : preferredTone;
+  if (preferredTone === "auto" && detectedPairs.length > 0) {
+    const counts = new Map<DialogueSpeechToneKind, number>();
+    for (const item of detectedPairs) {
+      counts.set(item.detected, (counts.get(item.detected) ?? 0) + 1);
+    }
+    resolvedTarget = Array.from(counts.entries()).sort((a, b) => b[1] - a[1])[0]?.[0] ?? "informal";
+  }
+
+  const results: DialogueToneCutResult[] = detectedPairs.map(({ cut, detected }) => {
+    const consistent = detected === resolvedTarget;
+    const [suggestionKo, suggestionEn] = buildToneSuggestion(resolvedTarget, detected, consistent);
+    return Object.freeze({
+      cutId: cut.cutId ?? `cut-${cut.cutIndex}`,
+      cutIndex: cut.cutIndex,
+      detectedTone: detected,
+      consistent,
+      suggestionKo,
+      suggestionEn,
+    });
+  });
+
+  const mismatchCount = results.filter((item) => !item.consistent).length;
+  const consistencyScore = results.length === 0 ? 100 : Math.round(((results.length - mismatchCount) / results.length) * 100);
+  const summaryKo =
+    mismatchCount === 0
+      ? `${TONE_LABELS_KO[resolvedTarget]} 어투 일관성 ${consistencyScore}% · 이탈 컷 없음`
+      : `${TONE_LABELS_KO[resolvedTarget]} 기준 이탈 ${mismatchCount}컷 감지 (일치율 ${consistencyScore}%)`;
+  const summaryEn =
+    mismatchCount === 0
+      ? `${TONE_LABELS_EN[resolvedTarget]} dialogue tone consistency ${consistencyScore}% (0 mismatches)`
+      : `${mismatchCount} ${TONE_LABELS_EN[resolvedTarget]} tone mismatch(es) found (${consistencyScore}% match)`;
+
+  return Object.freeze({
+    targetTone: resolvedTarget,
+    consistencyScore,
+    mismatchCount,
+    cuts: Object.freeze(results),
+    summaryKo,
+    summaryEn,
+  });
+}
+

@@ -60,7 +60,7 @@ import { readWorkFx } from "./studio-motion-fx";
 import { StudioDestructiveConfirmHost } from "./StudioDestructiveConfirmHost";
 import { WorkFxPanel } from "./WorkFxPanel";
 import { spatialShowcaseObjects } from "./spatial-showcase-placement";
-import { downloadCreateWorkMetadataCsv } from "./create-work-csv";
+import { downloadCreateWorkMetadataCsv } from "./publishing/create-work-csv";
 
 import { CoverImage } from "@/shared/components/cover-image";
 import { Container } from "@/shared/components/section";

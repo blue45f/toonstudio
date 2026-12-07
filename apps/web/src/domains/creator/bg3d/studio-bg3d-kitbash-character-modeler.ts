@@ -10,7 +10,7 @@
  */
 
 import type { BgPrimitive, BgPrimitiveKind } from "../studio-background-3d-metadata";
-import type { FreshIdeaLensRemix } from "./studio-bg3d-fresh-ideas-verify-ai";
+import type { FreshIdeaLensRemix } from "./studio-bg3d-five-lens-verify-ai";
 
 export type KitbashBackgroundArchetypeId =
   | "korean-commercial-facade"

@@ -21,7 +21,7 @@ import {
 import {
   applySerializedArcBibleToProjectPlanning,
   undoFreshIdeasPlanningApply,
-} from "../planning/fresh-ideas-planning-apply-bridge";
+} from "../planning/story-seed-planning-apply-bridge";
 import {
   ensureStudioProjectPlanning,
   readStudioProjectPlanning,

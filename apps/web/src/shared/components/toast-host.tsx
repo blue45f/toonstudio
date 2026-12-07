@@ -46,7 +46,7 @@ export function ToastHost() {
         return (
           <div
             key={t.id}
-            className="pointer-events-auto flex max-w-[20rem] animate-fade-up items-center gap-2.5 rounded-xl border border-line-strong bg-panel/95 py-2.5 pl-3 pr-2 text-sm text-fg shadow-[0_14px_40px_-16px_oklch(0.1_0.02_70/0.6)] backdrop-blur-md"
+            className="pointer-events-auto flex max-w-[20rem] items-center gap-2.5 rounded-xl border border-line-strong bg-panel/95 py-2.5 pl-3 pr-2 text-sm text-fg shadow-[0_14px_40px_-16px_oklch(0.1_0.02_70/0.6)] backdrop-blur-md [-webkit-backdrop-filter:blur(12px)] motion-safe:animate-fade-up"
           >
             <Icon size={16} className={cn("shrink-0", toneClass[t.tone])} />
             <span className="min-w-0 flex-1 line-clamp-2 break-words">{t.message}</span>
@@ -54,7 +54,7 @@ export function ToastHost() {
               type="button"
               onClick={() => dismiss(t.id)}
               aria-label={bt("알림 닫기", "Dismiss notification")}
-              className="grid min-h-11 min-w-11 shrink-0 place-items-center rounded-md text-fg-3 transition-colors hover:bg-raised hover:text-fg"
+              className="grid min-h-11 min-w-11 shrink-0 place-items-center rounded-md text-fg-3 transition-colors hover:bg-raised hover:text-fg motion-reduce:transition-none"
             >
               <X size={14} />
             </button>

@@ -24,12 +24,16 @@ import { studioThreeThemeLightingPreset } from "./studio-virtual-space-three-sur
 import { StudioVirtualSpaceThreeHud } from "./StudioVirtualSpaceThreeHud";
 import { StudioVirtualSpaceThreeRendererRecoveryCard } from "./StudioVirtualSpaceThreeRendererRecoveryCard";
 import { DEFAULT_VIRTUAL_THREE_THEME } from "./themes/virtual-three-theme-catalog";
+import type { VirtualThreeThemeId, VirtualThreeThemePreviewState } from "./themes/virtual-three-theme-types";
+import { VirtualThreeThemePicker } from "./ui/VirtualThreeThemePicker";
+import { VirtualThreeThemeProvider } from "./ui/VirtualThreeThemeProvider";
+import { useVirtualThreeThemeContext } from "./ui/virtual-three-theme-context";
 
 /**
  * Three.js + Hero 3D BG 6씬(8노드/4노드 컷어웨이) + Hero VRM 1.0 8종 + 3모드 카메라 + 라이브 리뷰 스크린
  * 기반 3D 가상 스튜디오 렌더러. 기존 StudioVirtualSpaceEngineBridge 및 2D 월드 좌표계와 1:1 호환된다.
  */
-export function StudioVirtualSpaceThreeCanvas({
+function StudioVirtualSpaceThreeCanvasInner({
   manifest, snapshot, bridge, selfDisplayName, theme, themeRequestRevision,
   onThemePreviewChange, onRuntimeMetrics, onNpcInteract, onLocalState, onInteract,
   onNearbyInteractionChange, onPortal, onZoneChange, onNearbyNpcsChange, onEngineStatusChange, onReturnTo2d,
@@ -37,6 +41,10 @@ export function StudioVirtualSpaceThreeCanvas({
   onStuckChange, lightingState, cameraMode: controlledCameraMode, onCameraModeChange, visemeByActorId,
   liveScreenStream, onPhotoCaptureToCut, onOpenCustomize, proximityRadiusPx, ghostMode: controlledGhostMode,
 }: StudioVirtualSpaceThreeStageProps) {
+  const themeCtx = useVirtualThreeThemeContext();
+  const [themeDrawerOpen, setThemeDrawerOpen] = useState(false);
+  const activeTheme = themeCtx.requestRevision > 0 ? themeCtx.theme : theme;
+  const activeThemeRevision = (themeRequestRevision ?? 0) + themeCtx.requestRevision;
   const bt = useBilingual("StudioVirtualSpaceThreeCanvas");
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasMountRef = useRef<HTMLDivElement | null>(null);
@@ -66,25 +74,33 @@ export function StudioVirtualSpaceThreeCanvas({
   const reducedMotion = useStudioPrefersReducedMotion();
 
   const latestRef = useRef({
-    bridge, theme, snapshot, selfDisplayName, reducedMotion,
+    bridge, theme: activeTheme, snapshot, selfDisplayName, reducedMotion,
     cameraMode: activeCameraMode, ghostMode: activeGhostMode,
     seatedActors, lightingState, visemeByActorId, liveScreenStream,
     proximityRadiusPx, decorations, placedFixtures, bt,
     onReturnTo2d, onBuildPlacementEvent, onGhostModeChange, onCameraModeChange,
     callbacks: {
-      onThemePreviewChange, onRuntimeMetrics, onNpcInteract, onLocalState, onInteract,
+      onThemePreviewChange: (themeId: VirtualThreeThemeId, previewState: VirtualThreeThemePreviewState) => {
+        themeCtx.onThemePreviewChange(themeId, previewState);
+        onThemePreviewChange?.(themeId, previewState);
+      },
+      onRuntimeMetrics, onNpcInteract, onLocalState, onInteract,
       onNearbyInteractionChange, onPortal, onZoneChange, onNearbyNpcsChange,
       onEngineStatusChange, onPeerSelect, onStuckChange, onPhotoCaptureToCut,
     },
   });
   latestRef.current = {
-    bridge, theme, snapshot, selfDisplayName, reducedMotion,
+    bridge, theme: activeTheme, snapshot, selfDisplayName, reducedMotion,
     cameraMode: activeCameraMode, ghostMode: activeGhostMode,
     seatedActors, lightingState, visemeByActorId, liveScreenStream,
     proximityRadiusPx, decorations, placedFixtures, bt,
     onReturnTo2d, onBuildPlacementEvent, onGhostModeChange, onCameraModeChange,
     callbacks: {
-      onThemePreviewChange, onRuntimeMetrics, onNpcInteract, onLocalState, onInteract,
+      onThemePreviewChange: (themeId: VirtualThreeThemeId, previewState: VirtualThreeThemePreviewState) => {
+        themeCtx.onThemePreviewChange(themeId, previewState);
+        onThemePreviewChange?.(themeId, previewState);
+      },
+      onRuntimeMetrics, onNpcInteract, onLocalState, onInteract,
       onNearbyInteractionChange, onPortal, onZoneChange, onNearbyNpcsChange,
       onEngineStatusChange, onPeerSelect, onStuckChange, onPhotoCaptureToCut,
     },
@@ -123,8 +139,17 @@ export function StudioVirtualSpaceThreeCanvas({
   };
 
   useEffect(() => {
-    runtimeRef.current?.selectTheme(theme);
-  }, [theme, themeRequestRevision]);
+    runtimeRef.current?.selectTheme(activeTheme);
+  }, [activeTheme, activeThemeRevision]);
+
+  useEffect(() => {
+    if (onOpenCustomize || !themeDrawerOpen || typeof window === "undefined") return undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setThemeDrawerOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onOpenCustomize, themeDrawerOpen]);
 
   useEffect(() => {
     runtimeRef.current?.reloadActorVrm("self", snapshot.self.avatarIndex >= 0 ? snapshot.self.avatarIndex : 0);
@@ -214,7 +239,7 @@ export function StudioVirtualSpaceThreeCanvas({
               soundMuted={soundMuted}
               onToggleSound={() => setSoundMuted(!soundMuted)}
               onCapturePhotoToCut={() => runtimeRef.current?.capturePhoto()}
-              onOpenCustomize={onOpenCustomize}
+              onOpenCustomize={onOpenCustomize ?? (() => setThemeDrawerOpen((open) => !open))}
               onLightingPresetChange={(preset) => {
                 writeStoredStudioThreeLightingPreset(preset);
                 setLightingPreset(preset);
@@ -224,8 +249,51 @@ export function StudioVirtualSpaceThreeCanvas({
               onTriggerTarget={(kind, targetId) => runtimeRef.current?.triggerOverlayTarget(kind, targetId)}
             />
           ) : null}
+          {!onOpenCustomize && themeDrawerOpen ? (
+            <aside
+              role="dialog"
+              aria-label={bt("3D 룸 테마 선택", "3D Room Theme Picker")}
+              data-testid="three-theme-picker-drawer"
+              className="studio-vspace-three-theme-drawer"
+            >
+              <div className="studio-vspace-three-theme-drawer__head">
+                <strong className="text-sm font-semibold">{bt("3D 공간 테마", "3D Space Theme")}</strong>
+                <button
+                  type="button"
+                  className="studio-vspace-three-theme-drawer__close"
+                  data-testid="three-theme-picker-close-btn"
+                  onClick={() => setThemeDrawerOpen(false)}
+                >
+                  {bt("닫기", "Close")}
+                </button>
+              </div>
+              <VirtualThreeThemePicker
+                shownThemeId={themeCtx.shownThemeId}
+                requestedThemeId={themeCtx.requestedThemeId}
+                savedThemeId={themeCtx.savedThemeId}
+                hydrated={themeCtx.hydrated}
+                preview={themeCtx.preview}
+                notice={themeCtx.notice}
+                onPreview={themeCtx.requestTheme}
+                onApply={themeCtx.saveShownTheme}
+                onRevert={themeCtx.revertTheme}
+                onRetry={themeCtx.retryTheme}
+                onDismissNotice={themeCtx.dismissNotice}
+              />
+            </aside>
+          ) : null}
         </>
       )}
     </div>
+  );
+}
+
+/** 3D 가상 스튜디오 캔버스 및 독립 3D 테마 Provider 래퍼. */
+export function StudioVirtualSpaceThreeCanvas(props: StudioVirtualSpaceThreeStageProps) {
+  const scopeId = props.manifest.rooms[0]?.id ?? "studio-three-space";
+  return (
+    <VirtualThreeThemeProvider spaceScopeId={scopeId}>
+      <StudioVirtualSpaceThreeCanvasInner {...props} />
+    </VirtualThreeThemeProvider>
   );
 }

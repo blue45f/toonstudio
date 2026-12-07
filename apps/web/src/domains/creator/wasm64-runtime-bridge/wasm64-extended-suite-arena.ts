@@ -3,6 +3,7 @@
  * 0-누수 `wasm_alloc` / `try...finally wasm_free` 아레나 관리자.
  */
 
+import { createWasmLinearMemoryViewCache } from "./wasm64-tile-scratch-pool";
 import type { WasmDirtyRect } from "./wasm64-hotpath-types";
 import type {
   FoleyFilterModeName,
@@ -166,6 +167,20 @@ export interface RawExtendedSuiteExports {
     outAudioPtr: number,
     outLightingPtr: number,
   ) => number;
+  readonly wasm_solve_crowd_avatars_batch_3d: (
+    avatarCount: number,
+    crowdSpheresPtr: number,
+    crowdStepParamsPtr: number,
+    twoBoneParamsPtr: number,
+    twoBoneOutPtr: number,
+    spineJointsXyzPtr: number,
+    spineJointCount: number,
+    spineTargetsXyzPtr: number,
+    spineMaxIterations: number,
+    spineParamsPtr: number,
+    flags: number,
+    outSummaryPtr: number,
+  ) => number;
   readonly wasm_step_verlet_spring_chains_soa: (
     posXyzPtr: number,
     prevXyzPtr: number,
@@ -304,6 +319,7 @@ const REQUIRED_EXTENDED_FUNCTIONS: readonly (keyof RawExtendedSuiteExports)[] = 
   "wasm_cull_stage_frustum_hiz",
   "wasm_resolve_stage_sphere_overlaps",
   "wasm_evaluate_stage_acoustics_and_lighting",
+  "wasm_solve_crowd_avatars_batch_3d",
   "wasm_step_verlet_spring_chains_soa",
   "wasm_solve_finger_fabrik_chain",
   "wasm_render_foley_biquad_block",
@@ -446,6 +462,7 @@ export function createExtendedSuiteArenaManager(
   let totalFrees = 0;
   let liveAllocatedBytes = 0;
   let peakAllocatedBytes = 0;
+  const viewCache = createWasmLinearMemoryViewCache(e.memory);
 
   const assertActive = (): void => {
     if (disposed) {
@@ -482,14 +499,12 @@ export function createExtendedSuiteArenaManager(
       copyU8: (src) => {
         if (src.length === 0) return 0;
         const ptr = allocBytes(src.length);
-        new Uint8Array(e.memory.buffer, ptr, src.length).set(src);
+        viewCache.getU8().set(src, ptr);
         return ptr;
       },
       zeroU8: (len) => {
         if (len <= 0) return 0;
-        const ptr = allocBytes(len);
-        new Uint8Array(e.memory.buffer, ptr, len).fill(0);
-        return ptr;
+        return allocBytes(len);
       },
       copyU16: (src) => {
         if (src.length === 0) return 0;
@@ -505,27 +520,21 @@ export function createExtendedSuiteArenaManager(
       },
       zeroU32: (count) => {
         if (count <= 0) return 0;
-        const ptr = allocBytes(count * 4);
-        new Uint32Array(e.memory.buffer, ptr, count).fill(0);
-        return ptr;
+        return allocBytes(count * 4);
       },
       zeroU64: (count) => {
         if (count <= 0) return 0;
-        const ptr = allocBytes(count * 8);
-        new BigUint64Array(e.memory.buffer, ptr, count).fill(BigInt(0));
-        return ptr;
+        return allocBytes(count * 8);
       },
       copyF32: (src) => {
         if (src.length === 0) return 0;
         const ptr = allocBytes(src.length * 4);
-        new Float32Array(e.memory.buffer, ptr, src.length).set(src);
+        viewCache.getF32().set(src, ptr / 4);
         return ptr;
       },
       zeroF32: (count) => {
         if (count <= 0) return 0;
-        const ptr = allocBytes(count * 4);
-        new Float32Array(e.memory.buffer, ptr, count).fill(0);
-        return ptr;
+        return allocBytes(count * 4);
       },
       copyF64: (src) => {
         if (src.length === 0) return 0;
@@ -535,18 +544,14 @@ export function createExtendedSuiteArenaManager(
       },
       zeroF64: (count) => {
         if (count <= 0) return 0;
-        const ptr = allocBytes(count * 8);
-        new Float64Array(e.memory.buffer, ptr, count).fill(0);
-        return ptr;
+        return allocBytes(count * 8);
       },
       readU8: (ptr, len) =>
-        len <= 0 || ptr === 0
-          ? new Uint8Array(0)
-          : new Uint8Array(new Uint8Array(e.memory.buffer, ptr, len)),
+        len <= 0 || ptr === 0 ? new Uint8Array(0) : viewCache.getU8().slice(ptr, ptr + len),
       readU32: (ptr, count) =>
         count <= 0 || ptr === 0
           ? new Uint32Array(0)
-          : new Uint32Array(new Uint32Array(e.memory.buffer, ptr, count)),
+          : viewCache.getU32().slice(ptr / 4, ptr / 4 + count),
       readU64: (ptr, count) =>
         count <= 0 || ptr === 0
           ? new BigUint64Array(0)
@@ -554,18 +559,19 @@ export function createExtendedSuiteArenaManager(
       readF32: (ptr, count) =>
         count <= 0 || ptr === 0
           ? new Float32Array(0)
-          : new Float32Array(new Float32Array(e.memory.buffer, ptr, count)),
+          : viewCache.getF32().slice(ptr / 4, ptr / 4 + count),
       readF64: (ptr, count) =>
         count <= 0 || ptr === 0
           ? new Float64Array(0)
           : new Float64Array(new Float64Array(e.memory.buffer, ptr, count)),
       readDirtyRect: (ptr) => {
-        const view = new Uint32Array(e.memory.buffer, ptr, 4);
+        const view = viewCache.getU32();
+        const base = ptr / 4;
         return {
-          x: view[0] ?? 0,
-          y: view[1] ?? 0,
-          width: view[2] ?? 0,
-          height: view[3] ?? 0,
+          x: view[base] ?? 0,
+          y: view[base + 1] ?? 0,
+          width: view[base + 2] ?? 0,
+          height: view[base + 3] ?? 0,
         };
       },
     };

@@ -6,7 +6,7 @@ import {
   recordBrushLabTelemetry,
   recordCharacterLabTelemetry,
   resetCrossLabsMeasuredTelemetry,
-} from "../character-shaper/character-lab-fresh-ideas-telemetry";
+} from "../character-shaper/character-lab-cross-labs-telemetry";
 import { StudioBg3dBlenderFantasyWebtoonPanel } from "./StudioBg3dBlenderFantasyWebtoonPanel";
 
 describe("StudioBg3dBlenderFantasyWebtoonPanel", () => {

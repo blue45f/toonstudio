@@ -4,17 +4,20 @@ import { describe, expect, it } from "vitest";
 
 import { resolveStudioMannequinOutlineVisible } from "./studio-mannequin-readability";
 
-// 인형 그래프(메시·윤곽선·IK 핸들)는 2인 구도를 위해 인형 한 체 모듈로 분리됐다 — 계약은 두 파일을 함께 본다.
+// 인형 그래프(메시·윤곽선·IK 핸들)는 2인 구도를 위해 인형 한 체 모듈로 분리됐다 — 계약은 세 파일을 함께 본다.
 const sceneSource = readFileSync(new URL("./studio-mannequin-scene.ts", import.meta.url), "utf8");
 const figureSource = readFileSync(new URL("./studio-mannequin-scene-figure.ts", import.meta.url), "utf8");
-const source = `${sceneSource}\n${figureSource}`;
+const webglContextSource = readFileSync(new URL("./studio-mannequin-webgl-context.ts", import.meta.url), "utf8");
+const source = `${sceneSource}\n${figureSource}\n${webglContextSource}`;
 
 describe("3D mannequin direct-manipulation runtime boundary", () => {
   it("keeps mouse, pen and touch on one constrained pointer-rotation path", () => {
     expect(source).toContain("resolveStudioMannequinPointerRotation({");
     expect(source).toContain("renderer.domElement.setPointerCapture(event.pointerId)");
-    expect(source).toContain('addEventListener("pointermove", handlePointerMove, { passive: false })');
-    expect(source).toContain('addEventListener("lostpointercapture", handleLostPointerCapture');
+    expect(source).toContain('domElement.addEventListener("pointermove", b.pointermove, { passive: false })');
+    expect(source).toContain("pointermove: handlePointerMove");
+    expect(source).toContain('domElement.addEventListener("lostpointercapture", b.lostpointercapture');
+    expect(source).toContain("lostpointercapture: handleLostPointerCapture");
   });
 
   it("rolls direct and IK edits back when pointer ownership is cancelled", () => {
@@ -43,6 +46,7 @@ describe("3D mannequin direct-manipulation runtime boundary", () => {
     // three r186 에서 PCFSoftShadowMap 은 제거됐다(매 진입 경고) — PCFShadowMap 을 명시한다.
     expect(source).toContain("renderer.shadowMap.type = THREE.PCFShadowMap");
     expect(source).not.toContain("PCFSoftShadowMap;");
-    expect(source).toContain('addEventListener("dblclick", handleDoubleClick)');
+    expect(source).toContain('domElement.addEventListener("dblclick", b.dblclick)');
+    expect(source).toContain("dblclick: handleDoubleClick");
   });
 });

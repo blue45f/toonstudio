@@ -3,14 +3,28 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
 
+import { scanFloodRegionMask } from "../studio-flood-fill";
+import {
+  attachStudioWasmDrawingToolsFromBytes,
+  resetStudioWasmDrawingToolsBridge,
+} from "../wasm64-runtime-bridge/studio-wasm64-drawing-tools-bridge";
 import { StudioIntuitiveWorkflowBar } from "./StudioIntuitiveWorkflowBar";
 import { StudioProjectLibraryPage } from "./StudioProjectLibraryPage";
+
+const MEM64_PATH = resolve(
+  process.cwd(),
+  "apps/web/public/wasm/studio-wasm64-extended-suite-memory64.wasm",
+);
+const WASM32_PATH = resolve(
+  process.cwd(),
+  "apps/web/public/wasm/studio-wasm64-extended-suite.wasm",
+);
 
 const barSource = readFileSync(
   resolve(process.cwd(), "apps/web/src/domains/creator/studio-shell/StudioIntuitiveWorkflowBar.tsx"),
@@ -32,6 +46,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  resetStudioWasmDrawingToolsBridge();
   vi.restoreAllMocks();
   window.localStorage.clear();
   useI18n.setState({ lang: "ko" });
@@ -175,12 +190,33 @@ describe("StudioIntuitiveWorkflowBar", () => {
     expect(barSource).toContain("[word-break:keep-all]");
     expect(barSource).toContain("tabular-nums");
     expect(barSource).toContain("min-h-11");
+    expect(barSource).toContain("atelier-surface-card");
+    expect(barSource).toContain("ink-frame");
+    expect(barSource).toContain("fx-swipe-snap-rail");
+    expect(barSource).toContain('data-ink="panel"');
+    expect(barSource).toContain("/images/section-studio-lobby.webp");
     expect(barSource).not.toContain("<Sparkles");
     expect(barSource).not.toContain('role="status"');
     expect(barSource).not.toMatch(/\btransition-all\b|\bhover:scale-|\banimate-pulse\b|\bfont-black\b/u);
     expect(barSource).not.toMatch(
       /\b(?:bg|text|border|ring|from|to|via|shadow|accent)-(?:white|black|slate|amber|rose|sky|emerald|violet|fuchsia|red|green|blue|yellow|orange|indigo|purple|pink|cyan|teal|zinc|gray|neutral)(?:-[0-9]{2,3})?(?:\/[0-9]+)?|\b(?:bg|text|border)-\[#[0-9a-fA-F]{3,8}\]/u,
     );
+  });
+
+  it("renders the studio lobby preview thumbnail with explicit dimensions and onError safe fallback", () => {
+    const { container } = renderBar("beginner");
+    const section = screen.getByRole("region", { name: "전 공정 한눈에 시작하기" });
+    expect(section.className).toContain("atelier-surface-card");
+    expect(section.getAttribute("data-ink")).toBe("panel");
+
+    const img = container.querySelector<HTMLImageElement>('img[src="/images/section-studio-lobby.webp"]');
+    expect(img).not.toBeNull();
+    expect(img?.getAttribute("width")).toBe("160");
+    expect(img?.getAttribute("height")).toBe("90");
+    expect(img?.getAttribute("decoding")).toBe("async");
+
+    fireEvent.error(img!);
+    expect(img?.style.display).toBe("none");
   });
 
   it("is wired visibly into /studio (StudioProjectLibraryPage) on active view and hides on archive view", () => {
@@ -202,5 +238,41 @@ describe("StudioIntuitiveWorkflowBar", () => {
       </MemoryRouter>,
     );
     expect(archiveView.container.querySelector('[data-studio-intuitive-workflow-bar="true"]')).toBeNull();
+  });
+
+  it("displays Rust WASM64 64-bit / WASM32 / warming state chip and tabular-nums exec count from live telemetry", async () => {
+    const { container } = renderBar();
+    const chip = container.querySelector('[data-studio-wasm-telemetry-chip="true"]');
+    expect(chip).not.toBeNull();
+    expect(chip?.className).toContain("min-h-11");
+    expect(chip?.className).toContain("[word-break:keep-all]");
+    expect(chip?.textContent).toContain("엔진 예열 중");
+    expect(chip?.textContent).toContain("0회");
+
+    await act(async () => {
+      await attachStudioWasmDrawingToolsFromBytes(new Uint8Array(readFileSync(MEM64_PATH)));
+    });
+    expect(chip?.getAttribute("data-wasm-memory64")).toBe("true");
+    expect(chip?.getAttribute("data-wasm-address-bits")).toBe("64");
+    expect(chip?.textContent).toContain("Rust WASM64 64-bit 활성");
+
+    await act(async () => {
+      const sample = new Uint8ClampedArray(4 * 4 * 4).fill(200);
+      scanFloodRegionMask(sample, 4, 4, 1, 1, 10);
+    });
+    expect(container.querySelector("[data-studio-wasm-exec-count]")?.getAttribute("data-studio-wasm-exec-count")).toBe("1");
+    expect(chip?.textContent).toContain("1회");
+
+    await act(async () => {
+      await attachStudioWasmDrawingToolsFromBytes(new Uint8Array(readFileSync(WASM32_PATH)));
+    });
+    expect(chip?.getAttribute("data-wasm-memory64")).toBe("false");
+    expect(chip?.textContent).toContain("WASM32 가속");
+
+    act(() => {
+      useI18n.setState({ lang: "en" });
+    });
+    expect(chip?.textContent).toContain("WASM32 Accelerated");
+    expect(container.textContent ?? "").not.toMatch(/[가-힣]/u);
   });
 });

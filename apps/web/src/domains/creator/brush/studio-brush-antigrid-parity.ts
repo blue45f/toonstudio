@@ -442,3 +442,243 @@ export function resolveStudioRetainedEraserRenderInput(
     pairs,
   };
 }
+
+/** Mutable cursor for O(delta) finite-point extraction across live append-only frames. */
+export interface StudioRetainedPointStreamCursor {
+  consumedSourceCoords: number;
+  prevFiniteCoords: number;
+  firstX: number;
+  firstY: number;
+  lastRawX: number;
+  lastRawY: number;
+  stoppedAtNonFinite: boolean;
+  readonly finitePoints: number[];
+  readonly eraserPairs: { readonly x: number; readonly y: number }[];
+}
+
+export function createStudioRetainedPointStreamCursor(): StudioRetainedPointStreamCursor {
+  return {
+    consumedSourceCoords: 0,
+    prevFiniteCoords: 0,
+    firstX: Number.NaN,
+    firstY: Number.NaN,
+    lastRawX: Number.NaN,
+    lastRawY: Number.NaN,
+    stoppedAtNonFinite: false,
+    finitePoints: [],
+    eraserPairs: [],
+  };
+}
+
+/**
+ * Advances `cursor` over `points`, scanning only `points[consumedSourceCoords..]` on monotonic appends.
+ * Returns whether the prefix stayed intact (`true`) or had to reset from 0 (`false`).
+ */
+export function advanceStudioRetainedFinitePoints(
+  cursor: StudioRetainedPointStreamCursor,
+  points: readonly number[],
+  stopAtNonFinite = false,
+): boolean {
+  const pairEnd = points.length - (points.length % 2);
+  let canAppend =
+    cursor.consumedSourceCoords > 0
+    && pairEnd >= cursor.consumedSourceCoords
+    && Object.is(points[0], cursor.firstX)
+    && Object.is(points[1], cursor.firstY)
+    && Object.is(points[cursor.consumedSourceCoords - 2], cursor.lastRawX)
+    && Object.is(points[cursor.consumedSourceCoords - 1], cursor.lastRawY);
+  // Same-length updates can replace interior coordinates or the predicted tail; scan to verify.
+  if (canAppend && pairEnd === cursor.consumedSourceCoords && cursor.finitePoints.length === pairEnd) {
+    for (let index = 0; index < pairEnd; index += 1) {
+      if (!Object.is(points[index], cursor.finitePoints[index])) {
+        canAppend = false;
+        break;
+      }
+    }
+  }
+  if (!canAppend) {
+    cursor.consumedSourceCoords = 0;
+    cursor.prevFiniteCoords = 0;
+    cursor.stoppedAtNonFinite = false;
+    cursor.finitePoints.length = 0;
+    cursor.eraserPairs.length = 0;
+  } else {
+    cursor.prevFiniteCoords = cursor.finitePoints.length;
+  }
+  const start = cursor.consumedSourceCoords;
+  if (!(canAppend && stopAtNonFinite && cursor.stoppedAtNonFinite)) {
+    for (let index = start; index < pairEnd; index += 2) {
+      const x = points[index];
+      const y = points[index + 1];
+      if (typeof x === "number" && Number.isFinite(x) && typeof y === "number" && Number.isFinite(y)) {
+        cursor.finitePoints.push(x, y);
+      } else if (stopAtNonFinite) {
+        cursor.stoppedAtNonFinite = true;
+        break;
+      }
+    }
+  }
+  cursor.consumedSourceCoords = pairEnd;
+  if (pairEnd >= 2) {
+    cursor.firstX = points[0]!;
+    cursor.firstY = points[1]!;
+    cursor.lastRawX = points[pairEnd - 2]!;
+    cursor.lastRawY = points[pairEnd - 1]!;
+  } else {
+    cursor.firstX = Number.NaN;
+    cursor.firstY = Number.NaN;
+    cursor.lastRawX = Number.NaN;
+    cursor.lastRawY = Number.NaN;
+  }
+  return canAppend;
+}
+
+/** Incremental counterpart of `resolveStudioRetainedPencilRenderInput` via `consumedSourcePoints`. */
+export function resolveStudioRetainedPencilRenderInputIncremental(
+  element: DrawEl,
+  cursor: StudioRetainedPointStreamCursor,
+): StudioRetainedPencilRenderInput & { readonly changedFromCoord: number } {
+  const brush = element.brush ?? "pencil";
+  const width = studioBrushAliasEffectiveDiameter(brush, Math.max(1, element.strokeWidth));
+  const prefixKept = advanceStudioRetainedFinitePoints(cursor, element.points, false);
+  const accepted = typeof element.sampleSpacing === "number" && Number.isFinite(element.sampleSpacing);
+  const renderPath = accepted
+    ? { points: cursor.finitePoints, tension: 0.18 }
+    : resolveStudioFreehandRenderPath(cursor.finitePoints, {
+        sampleSpacing: element.sampleSpacing,
+        acceptedTension: 0.18,
+        legacyMinDistance: strokeRenderDistance(element.sampleSpacing),
+        legacyTension: 0.2,
+      });
+  const canonicalPressures =
+    element.materialPressureModel === STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1
+      ? element.pressures
+      : undefined;
+  return {
+    brush,
+    width,
+    points: renderPath.points,
+    tension: renderPath.tension,
+    canonicalPressures,
+    changedFromCoord: prefixKept && accepted ? cursor.prevFiniteCoords : 0,
+  };
+}
+
+/** Incremental counterpart of `resolveStudioRetainedCalligraphyRenderInput`. */
+export function resolveStudioRetainedCalligraphyRenderInputIncremental(
+  element: DrawEl,
+  cursor: StudioRetainedPointStreamCursor,
+): StudioRetainedCalligraphyRenderInput {
+  const brush = element.brush ?? "calligraphy";
+  const width = studioBrushAliasEffectiveDiameter(brush, Math.max(1, element.strokeWidth));
+  advanceStudioRetainedFinitePoints(cursor, element.points, false);
+  const accepted = typeof element.sampleSpacing === "number" && Number.isFinite(element.sampleSpacing);
+  const points = accepted
+    ? cursor.finitePoints
+    : resolveStudioFreehandRenderPath(cursor.finitePoints, {
+        sampleSpacing: element.sampleSpacing,
+        legacyMinDistance: strokeRenderDistance(element.sampleSpacing),
+        legacyTension: 0,
+      }).points;
+  const tapWidth = points.length <= 2
+    ? width * (0.3 + mapStudioBrushAliasPressure(brush, clamp(element.pressures?.[0] ?? 0.5, 0, 1), 0.5) * 1.4)
+    : width;
+  const roundness = clamp(element.brushTip?.roundness ?? 0.35, 0.08, 1);
+  const angleDeg = element.brushTip?.angleDeg ?? -30;
+  return {
+    brush,
+    width,
+    points,
+    tapEllipse: {
+      radiusX: Math.max(0.35, tapWidth / 2),
+      radiusY: Math.max(0.35, (tapWidth * roundness) / 2),
+      angleRadians: (angleDeg * Math.PI) / 180,
+    },
+  };
+}
+
+/** Incremental counterpart of `resolveStudioRetainedEraserRenderInput` reusing `cursor.eraserPairs`. */
+export function resolveStudioRetainedEraserRenderInputIncremental(
+  element: DrawEl,
+  cursor: StudioRetainedPointStreamCursor,
+): StudioRetainedEraserRenderInput {
+  const brush = element.brush ?? "eraser";
+  const baseWidth = Math.max(1, element.strokeWidth);
+  const width = isStudioBrushEraserAliasId(brush)
+    ? studioBrushAliasEffectiveDiameter(brush, baseWidth)
+    : baseWidth;
+  const prefixKept = advanceStudioRetainedFinitePoints(cursor, element.points, false);
+  const accepted = typeof element.sampleSpacing === "number" && Number.isFinite(element.sampleSpacing);
+  const pathPoints = accepted
+    ? cursor.finitePoints
+    : resolveStudioFreehandRenderPath(cursor.finitePoints, {
+        sampleSpacing: element.sampleSpacing,
+        legacyMinDistance: strokeRenderDistance(element.sampleSpacing),
+        legacyTension: 0.4,
+      }).points;
+  const syncFrom = prefixKept && accepted ? cursor.eraserPairs.length * 2 : 0;
+  if (syncFrom === 0) cursor.eraserPairs.length = 0;
+  for (let index = syncFrom; index + 1 < pathPoints.length; index += 2) {
+    cursor.eraserPairs.push({ x: pathPoints[index]!, y: pathPoints[index + 1]! });
+  }
+  return {
+    width,
+    opacity: clamp(element.opacity ?? 1, 0, 1),
+    pairs: cursor.eraserPairs,
+  };
+}
+
+export function sameStudioNumberSeries(
+  next: readonly number[] | undefined,
+  previous: readonly number[] | null | undefined,
+): boolean {
+  if (next === undefined) return previous === undefined || previous === null;
+  if (previous === undefined || previous === null) return false;
+  if (next.length !== previous.length) return false;
+  for (let i = 0; i < next.length; i += 1) if (!Object.is(next[i], previous[i])) return false;
+  return true;
+}
+
+export function sameStudioNumberPrefix(
+  next: readonly number[] | undefined,
+  previous: readonly number[] | null | undefined,
+): boolean {
+  if (next === undefined) return previous === undefined || previous === null;
+  if (previous === undefined || previous === null) return false;
+  if (next.length < previous.length) return false;
+  for (let i = 0; i < previous.length; i += 1) if (!Object.is(next[i], previous[i])) return false;
+  return true;
+}
+
+export function syncCopiedNumberSeries(
+  next: readonly number[] | undefined,
+  previous: number[] | null,
+): number[] | null {
+  if (!next) return null;
+  if (!previous) return [...next];
+  let prefixEnd = 0;
+  const shared = Math.min(next.length, previous.length);
+  while (prefixEnd < shared && Object.is(next[prefixEnd], previous[prefixEnd])) prefixEnd += 1;
+  previous.length = prefixEnd;
+  for (let i = prefixEnd; i < next.length; i += 1) previous.push(next[i]!);
+  return previous;
+}
+
+export function expandStudioDocBounds(
+  outlinePoints: readonly number[],
+  bounds: [number, number, number, number] | null,
+): [number, number, number, number] | null {
+  let next = bounds;
+  for (let i = 0; i + 1 < outlinePoints.length; i += 2) {
+    const x = outlinePoints[i]!;
+    const y = outlinePoints[i + 1]!;
+    if (!next) next = [x, y, x, y];
+    else {
+      if (x < next[0]) next[0] = x;
+      if (y < next[1]) next[1] = y;
+      if (x > next[2]) next[2] = x;
+      if (y > next[3]) next[3] = y;
+    }
+  }
+  return next;
+}

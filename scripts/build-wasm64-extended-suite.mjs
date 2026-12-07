@@ -75,6 +75,7 @@ export const EXTENDED_3D_EXPORTS = Object.freeze([
   "wasm_encode_morton_3d_u32",
   "wasm_skin_vrm_mesh_4bone_soa",
   "wasm_extract_lt_lineart_from_gbuffer",
+  "wasm_solve_crowd_avatars_batch_3d",
   "wasm_atelier_stage_3d_capabilities",
   "wasm_cull_stage_frustum_hiz",
   "wasm_resolve_stage_sphere_overlaps",

@@ -85,7 +85,7 @@ export const BrowserCompatModalContent: React.FC<BrowserCompatModalProps> = ({
         role={isBlocking ? "presentation" : "button"}
         tabIndex={isBlocking ? undefined : 0}
         aria-label={isBlocking ? undefined : "모달 닫기"}
-        className="fixed inset-0 bg-canvas/80 backdrop-blur-md transition-opacity"
+        className="fixed inset-0 bg-canvas/80 backdrop-blur-md [-webkit-backdrop-filter:blur(12px)] transition-opacity motion-reduce:transition-none"
         onClick={isBlocking ? undefined : onClose}
         onKeyDown={(e) => {
           if (!isBlocking && (e.key === "Enter" || e.key === "Escape" || e.key === " ")) {
@@ -95,7 +95,7 @@ export const BrowserCompatModalContent: React.FC<BrowserCompatModalProps> = ({
       />
 
       {/* 모달 팝업 컨테이너 */}
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="browser-compat-title" aria-describedby="browser-compat-description" data-stable-contrast="true" className="relative max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-3xl border border-line-strong bg-panel/95 p-5 sm:p-8 text-fg shadow-xl backdrop-blur-xl">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="browser-compat-title" aria-describedby="browser-compat-description" data-stable-contrast="true" className="relative max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-3xl border border-line-strong bg-panel/95 p-5 sm:p-8 text-fg shadow-xl backdrop-blur-xl [-webkit-backdrop-filter:blur(24px)]">
         {/* 닫기 버튼 (비블로킹 모드일 때만 표시) */}
         {!isBlocking && (
           <button

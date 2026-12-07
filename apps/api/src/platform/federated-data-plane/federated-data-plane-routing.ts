@@ -378,3 +378,18 @@ export function resolveFederatedDataPlaneRouter(
     now,
   });
 }
+
+export {
+  FederatedDataPlaneCircuitBreaker,
+  FederatedDataPlaneFailoverCoordinator,
+  FederatedDataPlaneFailoverError,
+  type CircuitBreakerOptions,
+  type CircuitBreakerState,
+  type CircuitPermit,
+  type FederatedDataPlaneFailoverCoordinatorOptions,
+  type FederatedFailoverExecuteOptions,
+  type FederatedFailoverExecutionResult,
+  type FederatedPrimaryDbFallbackContext,
+  type FederatedReadExecutionContext,
+  type ShardCircuitSnapshot,
+} from "./federated-data-plane-failover";

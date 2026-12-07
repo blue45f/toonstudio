@@ -53,12 +53,12 @@ import { useStudioEpisodeDocumentTargets } from "./useStudioEpisodeDocumentTarge
 import type { SerializedArcBiblePack } from "../fresh-ideas/fresh-ideas-series-arc-and-sharpen";
 import type { FreshIdeasStorySeedPayload } from "../fresh-ideas/fresh-ideas-story-seed-bridge";
 import type { FreshIdeasThreeCutStoryboardPacket } from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
-import { StudioFreshIdeasPlanningHandoffBar } from "./StudioFreshIdeasPlanningHandoffBar";
+import { StudioStorySeedPlanningHandoffBar } from "./StudioStorySeedPlanningHandoffBar";
 import { STUDIO_PLOTR_UPDATED_EVENT, loadPlotrDocument, loadPlotrDocumentSync } from "./plotr/plotr-device-store";
 import type { PlotrDocumentState } from "./plotr/plotr-types";
 import { LIVING_SPEC_UPDATED_EVENT, type PersistedStoryLivingSpecRecord } from "./StudioStoryLivingSpecWorkbench";
 import type { StoryLivingSpecState } from "./studio-story-living-spec-store";
-import { deriveEpisodeTelemetryFromPlanningSurfaces, type FreshIdeasLivingSpecProposalBatch } from "./studio-fresh-ideas-living-spec-bridge";
+import { deriveEpisodeTelemetryFromPlanningSurfaces, type FreshIdeasLivingSpecProposalBatch } from "./studio-story-seed-living-spec-bridge";
 
 export { STUDIO_STORY_PLANNING_VIEWS };
 export type { StudioProjectStoryPlanningView };
@@ -441,7 +441,7 @@ function EpisodeSynopsisSurface({
       <div className="mt-4">
         <StudioCharacterCoverageMap characters={bibleCharacters} episodes={planning.plans} appearances={appearances} episodeMetrics={episodeMetrics} onOpenEpisode={onPickEpisode} />
       </div>
-      <StudioFreshIdeasPlanningHandoffBar
+      <StudioStorySeedPlanningHandoffBar
         projectId={projectId}
         targetPlan={targetPlan}
         bibleCharacters={bibleCharacters}

@@ -143,3 +143,9 @@ tools 같은 수명주기 권위를 기준으로 구성한다. 기존 focused en
 `ARCHITECTURE.md`의 실제 순증 7개(174→181)와 같은 기준을 사용한다.
 Drizzle 모델은 기존 관리자 schema에, Admin/API 공통 검증은 contracts 공개 경계에 둔다.
 다른 파일·경계 상한은 변경하지 않는다. 운영 DB 적용·외부 배포는 승인 대기로 유지한다.
+
+2026-12-07 상태: **current — pnpm + turbo.json 병렬 캐시 및 경계 감사**. `packages/domains/*`
+선제 분리 금지와 기존 앱 경계를 그대로 유지한 채 `turbo.json`에 `globalDependencies`,
+`globalPassThroughEnv`, 태스크별 `inputs`/`outputs`/`passThroughEnv`를 명시해 문서 편집으로 인한
+빌드·타입체크 캐시 무효화와 시크릿 해시 오염, 추적 정적 `public/**` 혼입을 제거했다. 상세 운영·진단
+규칙은 [multi-env-cloud-ai-strategy.md](../operations/multi-env-cloud-ai-strategy.md)를 따른다.

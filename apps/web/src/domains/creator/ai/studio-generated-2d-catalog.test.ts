@@ -11,8 +11,8 @@ import {
   STUDIO_GENERATED_BG_SCENES,
   STUDIO_GENERATED_ELEMENT_ITEMS,
 } from "../studio-generated-2d-catalog";
-import { STUDIO_GENERATED_2D_PACK_V2_INFO } from "../studio-generated-2d-wave-2";
-import { STUDIO_GENERATED_2D_PACK_V3_INFO, STUDIO_GENERATED_BG_SCENES_V3 } from "../studio-generated-2d-wave-3";
+import { STUDIO_GENERATED_2D_PACK_V2_INFO } from "../generated-2d/studio-generated-2d-ambient-scenes";
+import { STUDIO_GENERATED_2D_PACK_V3_INFO, STUDIO_GENERATED_BG_SCENES_V3 } from "../generated-2d/studio-generated-2d-illustrated-scenes";
 
 const generatedSources = [
   ...STUDIO_GENERATED_BG_SCENES,

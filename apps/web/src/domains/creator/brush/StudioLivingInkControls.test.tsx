@@ -113,4 +113,16 @@ describe("StudioLivingInkControls", () => {
     expect(root!.className).not.toMatch(/cyan/u);
     expect(root!.getAttribute("data-studio-brush-behavior")).toBe("wash");
   });
+
+  it("applies min-h-11 tactile targets without transition-all on interactive controls", () => {
+    renderControls();
+    const root = document.querySelector('[data-studio-living-ink-controls="true"]');
+    expect(root).not.toBeNull();
+    const buttons = root!.querySelectorAll("button, select, summary");
+    expect(buttons.length).toBeGreaterThan(0);
+    for (const control of buttons) {
+      expect(control.className).toContain("min-h-11");
+      expect(control.className).not.toContain("transition-all");
+    }
+  });
 });

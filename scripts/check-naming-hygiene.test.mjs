@@ -37,6 +37,11 @@ test("규칙 A + #4/#5/#9/#10: 이력·버전·접합·유니코드 우회를 �
     ["apps/web/src/domains/creator/StudioWave100Panel.tsx", "wave"],
     ["apps/web/src/domains/creator/studio-wave-2.ts", "wave"],
     ["apps/web/src/domains/creator/wave140tile.ts", "wave"],
+    ["apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-dcc-wave.gating.test.ts", "wave"],
+    ["scripts/audit-wave-live-wiring.mjs", "wave"],
+    ["apps/web/src/domains/creator/milestone3-report.ts", "milestone"],
+    ["apps/web/src/domains/creator/iteration-4-solver.ts", "iteration"],
+    ["apps/web/src/domains/creator/round2-qa-check.ts", "round"],
     ["scripts/track30-deploy-gate.mjs", "track"],
     ["scripts/track-12-audit.mjs", "track"],
     ["apps/web/src/domains/creator/phase2-balloon-adapter.ts", "phase"],
@@ -81,6 +86,8 @@ test("규칙 A + #4/#5/#9/#10: 이력·버전·접합·유니코드 우회를 �
     "apps/web/src/domains/creator/audio-track-2.ts",
     "apps/web/src/domains/creator/render-phase-1.ts",
     "apps/web/src/domains/creator/audio-waveform.ts",
+    "apps/web/src/domains/creator/filter/studio-filter-gallery-wave-gradation.ts",
+    "apps/web/src/domains/creator/scene-3d/studio-asset3d-pbr-jfa-wave-engine.ts",
   ];
   for (const filePath of allowed) {
     assert.deepEqual(checkPathHygiene(filePath), [], `오탐 발생: ${filePath}`);
@@ -117,6 +124,14 @@ test("규칙 B + #4/#5/#9/#11: PascalCase·접합·유니코드·구분자 상�
     ["apps/web/src/domains/creator/ai/dall-e-adapter.ts", "dall-e"],
     ["apps/web/src/domains/creator/video/sora-video-bridge.ts", "sora"],
     ["apps/web/src/domains/creator/video/kling-motion-driver.ts", "kling"],
+    ["apps/web/src/domains/creator/brush/medibang-cloud-sync.ts", "medibang"],
+    ["apps/web/src/domains/creator/brush/ibis-paint-preset.ts", "ibispaint"],
+    ["apps/web/src/domains/creator/import/adobe-illustrator-importer.ts", "adobe-illustrator"],
+    ["apps/web/src/domains/creator/ai/ideogram-poster-gen.ts", "ideogram"],
+    ["apps/web/src/domains/creator/ai/recraft-vector-gen.ts", "recraft"],
+    ["apps/web/src/domains/creator/video/hailuo-video-adapter.ts", "hailuo"],
+    ["apps/web/src/domains/creator/video/runway-video-adapter.ts", "runway"],
+    ["apps/web/src/domains/creator/ai/adobe-firefly-bridge.ts", "firefly"],
   ];
   for (const [filePath, expectedRule] of blocked) {
     const hits = checkPathHygiene(filePath);
@@ -135,6 +150,8 @@ test("규칙 B + #4/#5/#9/#11: PascalCase·접합·유니코드·구분자 상�
     "apps/web/src/shared/scatter-gather.ts",
     "apps/web/src/shared/basic-notion-helper.ts",
     "apps/web/src/shared/sora-font-loader.ts",
+    "apps/web/src/domains/creator/lighting/firefly-glow-particle.ts",
+    "apps/web/src/domains/creator/guides/webtoon-illustrator-guide.ts",
     "tests/fixtures/sample.procreate",
     "packages/studio-format-gateway/src/psd-parser.ts",
     "packages/studio-format-gateway/src/clip-archive-reader.ts",

@@ -150,8 +150,14 @@ export class HealthService {
             report,
             expiresAtMs: Date.now() + READINESS_SUCCESS_CACHE_TTL_MS,
           };
+        } else {
+          this.cachedReadyReport = null;
         }
         return report;
+      })
+      .catch((error: unknown) => {
+        this.cachedReadyReport = null;
+        throw error;
       })
       .finally(() => {
         if (this.inflightReadiness === inflight) {
@@ -324,12 +330,35 @@ export class HealthService {
     });
   }
 
-  private async safeCheck(check: () => Promise<boolean>): Promise<boolean> {
+  private async safeCheck(
+    check: () => Promise<boolean>,
+    timeoutMs?: number,
+  ): Promise<boolean> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
+      if (timeoutMs !== undefined && Number.isFinite(timeoutMs) && timeoutMs > 0) {
+        const timeoutPromise = new Promise<boolean>((resolve) => {
+          timer = setTimeout(() => resolve(false), timeoutMs);
+          timer.unref?.();
+        });
+        return (await Promise.race([check(), timeoutPromise])) === true;
+      }
       return (await check()) === true;
     } catch {
       return false;
+    } finally {
+      if (timer !== undefined) {
+        clearTimeout(timer);
+      }
     }
+  }
+
+  private resolveCoordinationProbeTimeoutMs(): number {
+    const raw = Number(this.environment.UPSTASH_COORDINATION_TIMEOUT_MS);
+    if (Number.isFinite(raw) && raw > 0) {
+      return Math.min(5_000, Math.max(100, Math.floor(raw)));
+    }
+    return 1_500;
   }
 
   private async isObjectStorageReady(): Promise<boolean> {
@@ -361,7 +390,10 @@ export class HealthService {
       }
       const coordination = this.coordination;
       if (!coordination) return false;
-      return this.safeCheck(() => coordination.ping());
+      return this.safeCheck(
+        () => coordination.ping(),
+        this.resolveCoordinationProbeTimeoutMs(),
+      );
     } catch {
       return false;
     }

@@ -7,7 +7,7 @@
  *   고유 강점을 축소하지 않고, 각 도구가 실제로 앞서는 영역과 ToonStudio의 현재 한계를 함께 명시한다.
  */
 
-export const DRAWING_COMPARE_SNAPSHOT_DATE = "2026-11-22" as const;
+export const DRAWING_COMPARE_SNAPSHOT_DATE = "2026-12-07" as const;
 
 export interface BilingualText {
   readonly ko: string;
@@ -109,8 +109,8 @@ export const DRAWING_TOOL_PROFILES: readonly DrawingToolProfile[] = [
     name: "ToonStudio",
     shortName: "ToonStudio",
     engineSummary: t(
-      "WebGPU Compute · Canvas2D 커밋 권위 · Rust/WASM · Yjs CRDT",
-      "WebGPU Compute, Canvas2D commit authority, Rust/WASM & Yjs CRDT",
+      "WebGPU Compute · Canvas2D 커밋 권위 · Rust WASM64(110 exports) · Yjs CRDT",
+      "WebGPU Compute, Canvas2D commit authority, Rust WASM64 (110 exports) & Yjs CRDT",
     ),
     platforms: t("데스크톱, 태블릿, 모바일 웹 (설치 없음)", "Desktop, tablet & mobile web (zero install)"),
     pricing: t("베타 전 기능 ₩0 (브라우저 로컬 실행 · 정식 과금 사전 고지)", "KRW 0 in beta (local browser runtime; future pricing announced ahead)"),
@@ -125,7 +125,7 @@ export const DRAWING_TOOL_PROFILES: readonly DrawingToolProfile[] = [
   },
   {
     id: "csp",
-    name: "Clip Studio Paint",
+    name: "Clip Studio Paint 5.2",
     shortName: "CSP",
     engineSummary: t("네이티브 C++ 드로잉·만화 전용 엔진 (PRO/EX)", "Native C++ manga & illustration engine (PRO/EX)"),
     platforms: t("Windows · macOS · iPad · Android", "Windows, macOS, iPad & Android"),
@@ -138,7 +138,7 @@ export const DRAWING_TOOL_PROFILES: readonly DrawingToolProfile[] = [
   },
   {
     id: "krita",
-    name: "Krita",
+    name: "Krita 5.3 / 6.0",
     shortName: "Krita",
     engineSummary: t("오픈소스 C++/Qt 타일 엔진 · 10+ 브러시 엔진 · G'MIC-Qt", "Open-source C++/Qt tile engine, 10+ brush engines & G'MIC-Qt"),
     platforms: t("Windows · macOS · Linux · Android", "Windows, macOS, Linux & Android"),
@@ -164,7 +164,7 @@ export const DRAWING_TOOL_PROFILES: readonly DrawingToolProfile[] = [
   },
   {
     id: "procreate",
-    name: "Procreate",
+    name: "Procreate 5.4 / 5.5",
     shortName: "Procreate",
     engineSummary: t("Valkyrie Metal 64-bit iPad 전용 엔진", "Valkyrie Metal 64-bit iPad-native engine"),
     platforms: t("iPadOS 전용 (iPhone은 Pocket 별매)", "iPadOS only (Pocket sold separately on iPhone)"),
@@ -177,8 +177,8 @@ export const DRAWING_TOOL_PROFILES: readonly DrawingToolProfile[] = [
   },
   {
     id: "rebelle7",
-    name: "Rebelle 7",
-    shortName: "Rebelle 7",
+    name: "Rebelle 8.3 / 8.4",
+    shortName: "Rebelle 8.4",
     engineSummary: t("실시간 유체·종이 섬유, Pigments, NanoPixel GPU 엔진", "Real-time fluid, paper fiber, Pigments & NanoPixel GPU engine"),
     platforms: t("Windows · macOS (데스크톱 전용)", "Windows & macOS (desktop only)"),
     pricing: t("데스크톱 영구 라이선스 (Standard / Pro 분리 · 업그레이드 유료)", "Desktop perpetual license (Standard/Pro tiers; paid upgrades)"),
@@ -190,7 +190,7 @@ export const DRAWING_TOOL_PROFILES: readonly DrawingToolProfile[] = [
   },
   {
     id: "photoshop",
-    name: "Adobe Photoshop",
+    name: "Adobe Photoshop 2026",
     shortName: "Photoshop",
     engineSummary: t("네이티브 C++ Mercury GPU · 16/32-bit 색관리 엔진", "Native C++ Mercury GPU & 16/32-bit color engine"),
     platforms: t("Windows · macOS · iPad · Web(기능 축소)", "Windows, macOS, iPad & limited Web"),
@@ -203,7 +203,7 @@ export const DRAWING_TOOL_PROFILES: readonly DrawingToolProfile[] = [
   },
   {
     id: "ibis-medibang",
-    name: "ibisPaint / MediBang",
+    name: "ibisPaint 14.1 / MediBang",
     shortName: "ibis · MediBang",
     engineSummary: t("모바일·태블릿 최적화 GPU 래스터 + 클라우드 만화 툴", "Mobile/tablet-tuned GPU raster & cloud manga toolkit"),
     platforms: t("iOS · Android · Windows · macOS (기능 차등)", "iOS, Android, Windows & macOS (feature split)"),
@@ -238,7 +238,7 @@ export const DRAWING_TOOL_PRESETS: readonly {
   },
   {
     id: "paint-retouch",
-    label: t("자연매체·리터칭 (Rebelle 7 · Krita · Photoshop)", "Natural media & retouch (Rebelle 7, Krita & Photoshop)"),
+    label: t("자연매체·리터칭 (Rebelle 8.4 · Krita · Photoshop)", "Natural media & retouch (Rebelle 8.4, Krita & Photoshop)"),
     competitors: ["rebelle7", "krita", "photoshop"],
   },
 ];
@@ -287,10 +287,10 @@ export const COMPETITOR_ADVANTAGES: readonly CompetitorAdvantageNote[] = [
   },
   {
     toolId: "rebelle7",
-    advantageTitle: t("데스크톱 GPU 기반 실사 유체 수채, 유화, 종이 물성", "Desktop GPU physical watercolor, oil & paper realism"),
+    advantageTitle: t("Rebelle 8.3/8.4 데스크톱 GPU 기반 실사 유체 수채, 유화, 종이 물성", "Rebelle 8.3/8.4 desktop GPU physical watercolor, oil & paper realism"),
     detail: t(
       "실시간 중력 기울기 물 번짐, 종이 섬유질 흡수·건조, 두터운 유화 임파스토, 금박·메탈릭 반사와 NanoPixel 초해상도 출력은 전통 회화 시뮬레이션 전용 도구로서 최상위입니다.",
-      "Real-time tilted-canvas gravity diffusion, paper fiber capillary drying, thick impasto oil, metallic leaf and NanoPixel upscaling place Rebelle 7 at the top of traditional-media simulation.",
+      "Real-time tilted-canvas gravity diffusion, paper fiber capillary drying, thick impasto oil, metallic leaf and NanoPixel upscaling place Rebelle 8.3 / 8.4 at the top of traditional-media simulation.",
     ),
   },
   {
@@ -316,49 +316,51 @@ export const TOONSTUDIO_HONEST_LIMITATIONS: readonly ToonStudioLimitationNote[] 
     id: "browser-sandbox-ceiling",
     area: t("브라우저 탭 메모리·드라이버 샌드박스 한계", "Browser tab memory & GPU sandbox ceiling"),
     honestLimit: t(
-      "브라우저 탭은 데스크톱 네이티브 앱처럼 32~64GB RAM이나 OS 전용 타블렛 드라이버(Wintab/HID 저수준 후크)에 직접 접근할 수 없습니다. 수 GB급 초대형 PSB 합성이나 4K 실시간 유체 시뮬레이션은 네이티브 앱이 더 여유롭습니다.",
-      "Browser tabs cannot claim 32–64 GB of OS RAM or hook low-level Wintab drivers directly; huge multi-GB PSB composites and desktop 4K real-time fluid sims retain more headroom in native apps.",
+      "[향후 목표] 브라우저 탭은 데스크톱 네이티브 앱처럼 32~64GB RAM이나 OS 전용 타블렛 드라이버(Wintab/HID 저수준 후크)에 직접 접근할 수 없습니다. 수 GB급 초대형 PSB 합성이나 4K 실시간 유체 시뮬레이션·실기기 120Hz 비교 실증은 데스크톱·아이패드 네이티브 앱이 더 여유롭습니다.",
+      "[Target Gap] Browser tabs cannot claim 32–64 GB of OS RAM or hook low-level Wintab drivers directly; multi-GB PSB compositing, desktop 4K fluid sims and live 120Hz hardware latency parity remain native strengths.",
     ),
     browserWebGpuEdge: t(
-      "대신 설치, 업데이트, OS 제약 없이 3초 안에 열리고, Wasm64 메모리 거버너와 WebGPU 버퍼 풀·LRU 타일 예산으로 브라우저 한계 안에서 안전하게 작업하도록 설계했습니다.",
-      "In exchange, creators enter in 3 seconds on any OS with zero install, protected by a Wasm64 memory governor, WebGPU buffer pooling and LRU tile frame budgets.",
+      "[현재 실측] 설치 없이 즉시 열리며 Wasm64 단일 부트스트랩(110 exports)이 16B SIMD 정렬 스크래치 아레나·순수 Rust Clarity로 선형 메모리를 확장 32.96 MiB(코어 4.46 MiB)로 줄이고, 1024px NoLum ColorBalance 4.36ms · Clarity+Dehaze 18.43ms(maxDiff=0)와 LRU 타일 예산을 지킵니다.",
+      "[Current Measured] Zero-install entry backed by a single-bootstrap WASM64 runtime (110 exports) cutting linear memory to 32.96 MiB extended / 4.46 MiB core via 16B SIMD scratch arenas, executing 1024px NoLum ColorBalance in 4.36ms and Clarity+Dehaze in 18.43ms (maxDiff=0) with LRU tile budgets.",
     ),
     repoPaths: [
       "apps/web/src/domains/creator/studio-wasm64-memory-governor.ts",
+      "apps/web/src/domains/creator/wasm64-runtime-bridge/studio-wasm64-studio-bootstrap.ts",
       "apps/web/src/domains/creator/render/gpu-next/gpu-frame-budget-and-lru-tiles.ts",
     ],
   },
   {
     id: "webgpu-primary-transition",
-    area: t("WebGPU 1차 커밋 레인 전면 전환 진행 중", "Primary WebGPU commit lane transition in progress"),
+    area: t("Canvas2D 커밋 권위 유지 & 1,000획 누적 무리셋 실측", "Canvas2D Primary Authority & 1,000-Stroke No-Reset Measured"),
     honestLimit: t(
-      "7밴드 KM 분광·유체 수채화, 스크린톤, JFA, Lanczos3 WGSL 컴퓨트 셰이더와 CPU 동등 엔진은 구현되어 있으나, 기본 캔버스 커밋 권위는 기기 호환 안전을 위해 fail-visible Canvas2D를 유지하며 단계 전환 중입니다.",
-      "7-band KM spectral, fluid watercolor, screentone, JFA and Lanczos3 WGSL compute kernels plus CPU parity paths are implemented, while fail-visible Canvas2D remains the primary commit authority during cross-GPU rollout.",
+      "[향후 목표] 7밴드 KM 분광·유체 수채화·스크린톤·JFA·Lanczos3 WGSL 컴퓨트 커널은 구현 완료되었으나, 전 기기 호환 안전을 위해 기본 1차 커밋 권위는 Canvas2D를 유지하며 WebGPU 1차 전환은 단계적으로 검증 중입니다.",
+      "[Target Transition] While 7-band KM spectral, fluid watercolor, screentone, JFA and Lanczos3 WGSL compute kernels are implemented, fail-visible Canvas2D remains the primary commit authority during staged GPU rollout.",
     ),
     browserWebGpuEdge: t(
-      "WebGPU 미지원 브라우저나 구형 GPU에서도 화면이 깨지지 않고 동일한 수학 모델의 CPU/WASM 폴백으로 원고 작업을 이어갈 수 있습니다.",
-      "Even on browsers without WebGPU or older GPUs, strokes and filters fall back deterministically to equivalent CPU/WASM math without corrupting manuscripts.",
+      "[현재 실측] 인스레드 256×256 타일 베이킹 브리지로 1,000획 누적 무리셋 Vitest 벤치에서 p50=0.181ms / p95=0.595ms(60fps 16.6ms 예산의 <4.5%, 스트레스 상한 8 MiB 중 7.81 MiB 추적 · 기본 64 MiB)를 실측했고, WebGPU 미지원 환경에서도 동일 수학 폴백으로 유지됩니다.",
+      "[Current Measured] In-thread 256×256 tile baking holds 1,000 cumulative no-reset strokes in Vitest at p50=0.181ms / p95=0.595ms (<4.5% of 16.6ms budget, 7.81 MiB tracked under 8 MiB stress cap; 64 MiB default) with deterministic CPU/WASM fallback.",
     ),
     repoPaths: [
       "docs/engines/renderer-roles.md",
       "apps/web/src/domains/creator/render/studio-webgpu-km7-compute-wgsl.ts",
+      "apps/web/src/domains/creator/live/studio-cumulative-drawing-stress.bench.test.ts",
     ],
   },
   {
     id: "ecosystem-and-jam-scale",
     area: t("서드파티 마켓 규모 & 30인+ 초대형 드로잉 잼 부하 실증", "Third-party store scale & 30+ artist jam load validation"),
     honestLimit: t(
-      "CSP ASSETS의 10년치 브러시 수량이나 Magma의 30인+ 대규모 ArtJam 장기 운영 트랙레코드는 아직 따라가는 단계입니다. Yjs CRDT + Durable Objects 동시 편집은 대규모 잼 부하 실증이 계속 필요합니다.",
-      "ToonStudio does not yet match CSP ASSETS's 10-year catalog size or Magma's track record for 30+ user ArtJams; Yjs CRDT + Durable Objects sessions are still undergoing large-room load validation.",
+      "[향후 목표] CSP ASSETS의 10년치 브러시 수량이나 Magma의 30인+ 대규모 ArtJam 장기 운영 트랙레코드는 아직 따라가는 단계입니다. 30인+ 원격 WAN Yjs CRDT 동시 편집 부하 실증은 후속 목표입니다.",
+      "[Target Gap] ToonStudio does not yet match CSP ASSETS's 10-year catalog size or Magma's 30+ user ArtJam track record; 30+ WAN Yjs CRDT jam load testing remains a target milestone.",
     ),
     browserWebGpuEdge: t(
-      ".abr · .sut · .kpp · .brushset · PSD 호환 파서로 기존 자산을 그대로 가져오고, 웹툰 2~6인 분업(레이어 소유권·컷 리스·AD 검수·Rights BOM)에 맞춘 협업 흐름을 단일 캔버스에 결합했습니다.",
-      "ToonStudio bridges existing assets via .abr/.sut/.kpp/.brushset/PSD parsers and focuses collaboration directly on 2–6 person webtoon workflows (layer ownership, cut leases, AD redlines and Rights BOM).",
+      "[현재 실측] 194종 브러시 중복 해소(16→3 클러스터, 지문 100% 정합), 24종 Meshy+glbforge 100/100 3D 소품, 6단계 원클릭 연재 인계와 .abr/.sut/.kpp/.brushset/PSD 파서를 단일 캔버스에 결합했습니다.",
+      "[Current Measured] Verified 194-brush dedupe (16→3 clusters, 100% fingerprint parity), 24 Meshy+glbforge 100/100 3D props, 6-stage one-click serialization handoff and .abr/.sut/.kpp/.brushset/PSD import.",
     ),
     repoPaths: [
-      "apps/web/src/domains/creator/live/studio-magma-collaboration.ts",
-      "packages/studio-format-gateway/src/csp-sut.ts",
-      "packages/studio-format-gateway/src/kpp.ts",
+      "apps/web/src/domains/creator/brush/studio-brush-library-dedupe-view.ts",
+      "apps/web/src/domains/creator/bg3d/studio-stage-mcp-prop-catalog.ts",
+      "apps/web/src/domains/creator/studio-shell/studio-production-handoff.ts",
     ],
   },
 ];

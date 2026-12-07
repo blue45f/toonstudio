@@ -86,7 +86,7 @@ export function PlazaStatusLine(props: PlazaStatusLineProps) {
   else if (liveness === "offline") text = pc("live.offline");
   else text = pc("live.down");
 
-  const textButtonBase = "min-h-11 min-w-11 items-center rounded-lg px-2.5 text-sm text-fg-2 transition-colors duration-150 hover:bg-card hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]";
+  const textButtonBase = "min-h-11 min-w-11 items-center rounded-lg px-2.5 text-sm text-fg-2 transition-colors duration-150 hover:bg-card hover:text-fg motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]";
   const textButton = `inline-flex ${textButtonBase}`;
 
   return (

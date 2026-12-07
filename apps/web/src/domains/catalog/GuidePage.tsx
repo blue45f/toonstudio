@@ -6,6 +6,7 @@ import type { PlatformId } from "@/shared/lib/types";
 import { Container } from "@/shared/components/section";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { VisualStepGuide, type VisualStepGuideStep } from "@/shared/components/VisualStepGuide";
+import { GuideUxComplexityScorecardCard } from "./GuideUxComplexityScorecardCard";
 import { PLATFORMS } from "@/shared/lib/platforms";
 import { RANK_AXES, PLATFORM_REACH_WEIGHT } from "@/shared/lib/ranking";
 import { useI18n, useT } from "@/shared/lib/i18n";
@@ -94,18 +95,23 @@ function ReachDiagram({ t }: { t: TranslationResolver }) {
 
 function TrustDiagram({ t }: { t: TranslationResolver }) {
   return (
-    <div role="img" aria-label={t("guide.diagram.trust.aria")} className="flex items-end justify-center gap-10">
-      <div className="flex flex-col items-center gap-1.5">
-        <span className="numeral text-sm font-bold text-fg">×1.00~1.06</span>
-        <div className="w-14 rounded-t-lg bg-accent" style={{ height: "6rem" }} />
-        <span className="text-xs text-fg-2">{t("guide.diagram.trust.real")}</span>
-      </div>
-      <div className="flex flex-col items-center gap-1.5 opacity-70">
-        <span className="numeral text-sm font-bold text-fg">×0.78~0.80</span>
-        <div className="w-14 rounded-t-lg bg-fg-3" style={{ height: "4.5rem" }} />
-        <span className="text-xs text-fg-2">{t("guide.diagram.trust.est")}</span>
-      </div>
-    </div>
+    <svg viewBox="0 0 320 140" role="img" aria-label={t("guide.diagram.trust.aria")} className="block h-auto w-full">
+      <line x1="36" y1="112" x2="284" y2="112" stroke={INK} strokeWidth="1.5" />
+      <text x="104" y="22" textAnchor="middle" fontSize="12" fontWeight="700" className="tabular-nums" fill="var(--color-fg)">
+        ×1.00~1.06
+      </text>
+      <rect x="76" y="30" width="56" height="82" rx="8" fill={ACCENT} />
+      <text x="104" y="130" textAnchor="middle" fontSize="11" fill={INK}>
+        {t("guide.diagram.trust.real")}
+      </text>
+      <text x="216" y="42" textAnchor="middle" fontSize="12" fontWeight="700" className="tabular-nums" fill="var(--color-fg)">
+        ×0.78~0.80
+      </text>
+      <rect x="188" y="50" width="56" height="62" rx="8" fill="var(--color-fg-3)" opacity="0.72" />
+      <text x="216" y="130" textAnchor="middle" fontSize="11" fill={INK}>
+        {t("guide.diagram.trust.est")}
+      </text>
+    </svg>
   );
 }
 
@@ -132,7 +138,7 @@ function PillarFigure({
       </figcaption>
       <div className="p-4">{diagram}</div>
       <details className="border-t border-line/60 px-4">
-        <summary className="cursor-pointer py-2.5 text-xs font-medium text-fg-3 transition-colors hover:text-accent">
+        <summary className="flex min-h-11 cursor-pointer items-center py-2 text-xs font-medium text-fg-3 transition-colors hover:text-accent">
           {t("guide.formula.toggle")}
         </summary>
         <code className="mb-3 block rounded-lg bg-raised px-3 py-2 text-xs leading-relaxed text-fg-2">
@@ -233,7 +239,7 @@ export function GuidePage() {
   };
 
   return (
-    <Container size="prose" className="py-10 sm:py-14">
+    <Container size="prose" className="py-10 sm:py-14 [word-break:keep-all]">
       <SiteContextualSubNav pathnameOverride="/guide" className="mb-5" />
       <header>
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -276,15 +282,15 @@ export function GuidePage() {
             <dl className="flex flex-wrap gap-x-8 gap-y-3">
               <div>
                 <dt className="text-xs text-fg-3">{t("guide.summary.pillars")}</dt>
-                <dd className="numeral mt-0.5 text-2xl font-bold text-fg">{pillars.length}</dd>
+                <dd className="numeral mt-0.5 text-2xl font-bold tabular-nums text-fg">{pillars.length}</dd>
               </div>
               <div>
                 <dt className="text-xs text-fg-3">{t("guide.summary.axes")}</dt>
-                <dd className="numeral mt-0.5 text-2xl font-bold text-fg">{RANK_AXES.length}</dd>
+                <dd className="numeral mt-0.5 text-2xl font-bold tabular-nums text-fg">{RANK_AXES.length}</dd>
               </div>
               <div>
                 <dt className="text-xs text-fg-3">{t("guide.summary.platforms")}</dt>
-                <dd className="numeral mt-0.5 text-2xl font-bold text-fg">{reachRows.length}</dd>
+                <dd className="numeral mt-0.5 text-2xl font-bold tabular-nums text-fg">{reachRows.length}</dd>
               </div>
             </dl>
             <Link
@@ -534,6 +540,26 @@ export function GuidePage() {
           </div>
         </div>
       </section>
+
+      <details
+        data-testid="guide-ux-complexity-details"
+        className="mt-8 rounded-2xl border border-line bg-panel/40 px-5 py-2"
+      >
+        <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 py-2 text-sm font-semibold text-fg transition-colors hover:text-accent motion-reduce:transition-none">
+          <span>
+            {pickLang(
+              "화면 직관성·사용성·복잡도 점수 진단",
+              "UX intuitiveness, usability & complexity scorecard",
+            )}
+          </span>
+          <span className="font-mono text-xs tabular-nums text-fg-3">
+            {pickLang("실측 5개 화면", "5 audited screens")}
+          </span>
+        </summary>
+        <div className="border-t border-line/60 pb-4">
+          <GuideUxComplexityScorecardCard isKo={isKo} />
+        </div>
+      </details>
 
       <div className="mt-10 flex flex-wrap gap-3">
         <Link

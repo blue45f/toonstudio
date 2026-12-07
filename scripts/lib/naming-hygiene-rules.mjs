@@ -74,6 +74,10 @@ const VIDEO_AI_BRAND_CTX = Object.freeze(new Set([
   "video", "ai", "gen", "clip", "bridge", "adapter", "provider", "model", "prompt",
   "render", "studio", "motion", "cinema", "film", "suite", "panel", "clone", "surpass",
 ]));
+const WORK_WAVE_CTX = Object.freeze(new Set([
+  "supergap", "hybrid", "gating", "wiring", "milestone", "capability",
+  "rollout", "backlog", "handoff", "cleanup", "polish", "refactor", "audit",
+]));
 
 const ZERO_WIDTH_PATTERN = /[\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/gu;
 const DATE_STAMP_PATTERN = /(?:^|[^0-9])202[4-9](?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])(?=$|[^0-9])/u;
@@ -117,7 +121,10 @@ function isHttpSecurityCsp(segTokens, prevSegTokens) {
 }
 
 const HISTORY_RULES = Object.freeze([
-  { id: "wave", ex: "wave140-tile-budget.ts → tile-streaming-budget.ts", reason: "작업 웨이브(waveN) 식별자는 파일·폴더명에 넣을 수 없습니다.", match: (t) => t.some((x) => /^wave\d+[a-z]*$/u.test(x)) || hasPairMatch(t, "wave", /^\d+[a-z]?$/u) },
+  { id: "wave", ex: "wave140-tile-budget.ts → tile-streaming-budget.ts", reason: "작업 웨이브(waveN · 작업 이력 결합 wave) 식별자는 파일·폴더명에 넣을 수 없습니다.", match: (t) => t.some((x) => /^wave\d+[a-z]*$/u.test(x)) || hasPairMatch(t, "wave", /^\d+[a-z]?$/u) || (t.includes("wave") && hasCtx(t, WORK_WAVE_CTX)) },
+  { id: "milestone", ex: "milestone3-report.ts → release-readiness-report.ts", reason: "마일스톤 번호(milestoneN) 이력 명칭은 파일·폴더명에 넣을 수 없습니다.", match: (t) => t.some((x) => /^milestone\d+[a-z]*$/u.test(x)) || hasPairMatch(t, "milestone", /^\d+[a-z]?$/u) },
+  { id: "iteration", ex: "iteration4-solver.ts → spline-constraint-solver.ts", reason: "반복 작업 번호(iterationN) 이력 명칭은 파일·폴더명에 넣을 수 없습니다.", match: (t) => t.some((x) => /^iteration\d+[a-z]*$/u.test(x)) || hasPairMatch(t, "iteration", /^\d+[a-z]?$/u) },
+  { id: "round", ex: "round2-qa-check.ts → layout-regression-check.ts", reason: "작업 라운드 번호(roundN) 이력 명칭은 파일·폴더명에 넣을 수 없습니다.", match: (t) => t.some((x) => /^round\d+[a-z]*$/u.test(x)) || hasPairMatch(t, "round", /^\d+[a-z]?$/u) },
   { id: "track", ex: "track30-deploy-gate.mjs → deploy-lifecycle-gate.mjs", reason: "작업 트랙 번호(trackN)는 파일·폴더명에 넣을 수 없습니다.", match: (t) => t.some((x, idx) => (/^track\d+[a-z]*$/u.test(x) || (x === "track" && /^\d+[a-z]?$/u.test(t[idx + 1] ?? ""))) && !TECHNICAL_TRACK_PREFIXES.has(t[idx - 1] ?? "")) },
   { id: "phase", ex: "phase2-balloon-adapter.ts → balloon-text-adapter.ts", reason: "작업 단계 번호(phaseN)는 파일·폴더명에 넣을 수 없습니다.", match: (t) => t.some((x, idx) => (/^phase\d+[a-z]*$/u.test(x) || (x === "phase" && /^\d+[a-z]?$/u.test(t[idx + 1] ?? ""))) && !TECHNICAL_PHASE_PREFIXES.has(t[idx - 1] ?? "")) },
   { id: "sprint", ex: "sprint12-canvas-ops.ts → canvas-batch-ops.ts", reason: "스프린트 번호(sprintN) 이력 명칭은 파일·폴더명에 넣을 수 없습니다.", match: (t) => t.some((x) => /^sprint\d+[a-z]*$/u.test(x)) || hasPairMatch(t, "sprint", /^\d+[a-z]?$/u) },
@@ -149,6 +156,14 @@ const BRAND_RULES = Object.freeze([
   { id: "dall-e", ex: "dalle-image-adapter.ts → raster-synthesis-adapter.ts", match: (t) => t.some((x) => /^dalle[23]?$/u.test(x)) || hasPairMatch(t, "dall", /^e[23]?$/u) },
   { id: "sora", ex: "sora-video-bridge.ts → motion-video-bridge.ts", match: (t) => t.some((x) => /^sora[23]$/u.test(x)) || hasPair(t, "sora", "ai") || (t.includes("sora") && hasCtx(t, VIDEO_AI_BRAND_CTX)) },
   { id: "kling", ex: "kling-motion-driver.ts → video-motion-driver.ts", match: (t) => t.some((x) => /^kling(?:ai)?$/u.test(x)) },
+  { id: "medibang", ex: "medibang-cloud-sync.ts → workspace-cloud-sync.ts", match: (t) => t.some((x) => x.includes("medibang")) },
+  { id: "ibispaint", ex: "ibispaint-brush-preset.ts → raster-brush-preset.ts", match: (t) => t.some((x) => x.includes("ibispaint")) || hasPair(t, "ibis", "paint") },
+  { id: "adobe-illustrator", ex: "adobe-illustrator-importer.ts → vector-path-importer.ts", match: (t) => hasPair(t, "adobe", "illustrator") },
+  { id: "ideogram", ex: "ideogram-poster-gen.ts → typography-poster-generator.ts", match: (t) => t.some((x) => x.includes("ideogram")) },
+  { id: "recraft", ex: "recraft-vector-gen.ts → vector-asset-generator.ts", match: (t) => t.some((x) => x.includes("recraft")) },
+  { id: "hailuo", ex: "hailuo-video-adapter.ts → motion-video-adapter.ts", match: (t) => t.some((x) => x.includes("hailuo")) },
+  { id: "runway", ex: "runway-video-adapter.ts → motion-video-adapter.ts", match: (t) => t.includes("runway") && hasCtx(t, VIDEO_AI_BRAND_CTX) },
+  { id: "firefly", ex: "adobe-firefly-bridge.ts → raster-synthesis-bridge.ts", match: (t) => t.includes("firefly") && (t.includes("adobe") || hasCtx(t, VIDEO_AI_BRAND_CTX)) },
 ]);
 
 export function tokenizeSegment(segment) {

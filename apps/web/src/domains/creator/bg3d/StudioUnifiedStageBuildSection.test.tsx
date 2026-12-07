@@ -230,4 +230,106 @@ describe("StudioUnifiedStageBuildSection (Tripo × Meshy MCP Stage Integration)"
     ]);
     expect(screen.getByTestId("unified-stage-rights-bom-summary").textContent).toContain("카탈로그 출처 기록 8종");
   });
+
+  it("renders bistro table, rooftop bench, fantasy lantern, and convenience counter props and spawns rooftop/convenience bundles", async () => {
+    const onNotice = vi.fn();
+    const onSpawnProp = vi.fn<StudioUnifiedStageBuildSectionProps["onSpawnProp"]>(async () => true);
+
+    render(
+      <StudioUnifiedStageBuildSection
+        h={{ addSceneTemplate: () => true }}
+        busy={false}
+        onNotice={onNotice}
+        onSpawnProp={onSpawnProp}
+        onOpenFilePicker={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId("unified-meshy-item-meshy-prop-cafe-bistro-table").textContent).toContain(
+      "카페 테이블 바닥 스냅",
+    );
+    expect(screen.getByTestId("unified-meshy-item-meshy-prop-rooftop-steel-bench").textContent).toContain(
+      "옥상 바닥 스냅",
+    );
+    expect(screen.getByTestId("unified-meshy-item-meshy-prop-fantasy-lantern").textContent).toContain(
+      "탁상·난간 상판 스냅",
+    );
+    expect(screen.getByTestId("unified-meshy-item-meshy-prop-convenience-counter").textContent).toContain(
+      "매장 바닥 스냅",
+    );
+
+    fireEvent.click(screen.getByTestId("unified-genre-bundle-rooftop-afterschool-breeze"));
+    await waitFor(() => expect(screen.getByTestId("unified-stage-mcp-budget-badge").textContent).toContain("4종 배치"));
+    expect(onSpawnProp.mock.calls.map((call) => call[0].id)).toEqual([
+      "tripo-stage-classroom-kit",
+      "meshy-prop-rooftop-steel-bench",
+      "meshy-prop-fantasy-lantern",
+      "meshy-prop-street-vending-machine",
+    ]);
+
+    // Deduplicates shared street vending machine when spawning convenience bundle next
+    fireEvent.click(screen.getByTestId("unified-genre-bundle-late-night-convenience"));
+    await waitFor(() => expect(screen.getByTestId("unified-stage-mcp-budget-badge").textContent).toContain("7종 배치"));
+    expect(onSpawnProp.mock.calls.slice(4).map((call) => call[0].id)).toEqual([
+      "tripo-stage-convenience-store",
+      "meshy-prop-convenience-counter",
+      "meshy-prop-cafe-bistro-table",
+    ]);
+    expect(screen.getByTestId("unified-stage-rights-bom-summary").textContent).toContain("카탈로그 출처 기록 7종");
+  });
+
+  it("renders hand/back socket props (smartphone, umbrella, iced coffee, backpack, katana, guitar) and spawns rainy-commute / rooftop-band bundles", async () => {
+    const onNotice = vi.fn();
+    const onSpawnProp = vi.fn<StudioUnifiedStageBuildSectionProps["onSpawnProp"]>(async () => true);
+
+    render(
+      <StudioUnifiedStageBuildSection
+        h={{ addSceneTemplate: () => true }}
+        busy={false}
+        onNotice={onNotice}
+        onSpawnProp={onSpawnProp}
+        onOpenFilePicker={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId("unified-meshy-item-meshy-prop-handheld-smartphone").textContent).toContain(
+      "오른손 스마트폰 파지",
+    );
+    expect(screen.getByTestId("unified-meshy-item-meshy-prop-clear-umbrella").textContent).toContain(
+      "오른손 우산 손잡이 그립",
+    );
+    expect(screen.getByTestId("unified-meshy-item-meshy-prop-iced-coffee-cup").textContent).toContain(
+      "왼손 아이스컵 파지",
+    );
+    expect(screen.getByTestId("unified-meshy-item-meshy-prop-school-backpack").textContent).toContain(
+      "등·척추 백팩 장착",
+    );
+    expect(screen.getByTestId("unified-meshy-item-meshy-prop-katana-sheathed").textContent).toContain(
+      "왼손 납도 칼집 그립",
+    );
+    expect(screen.getByTestId("unified-meshy-item-meshy-prop-electric-guitar").textContent).toContain(
+      "등 기타 스트랩 장착",
+    );
+
+    fireEvent.click(screen.getByTestId("unified-genre-bundle-rainy-school-commute"));
+    await waitFor(() => expect(screen.getByTestId("unified-stage-mcp-budget-badge").textContent).toContain("5종 배치"));
+    expect(onSpawnProp.mock.calls.map((call) => call[0].id)).toEqual([
+      "tripo-stage-subway-turnstile",
+      "meshy-prop-clear-umbrella",
+      "meshy-prop-school-backpack",
+      "meshy-prop-handheld-smartphone",
+      "meshy-prop-iced-coffee-cup",
+    ]);
+
+    // Deduplicates shared iced coffee cup when spawning rooftop band bundle next
+    fireEvent.click(screen.getByTestId("unified-genre-bundle-rooftop-band-rehearsal"));
+    await waitFor(() => expect(screen.getByTestId("unified-stage-mcp-budget-badge").textContent).toContain("9종 배치"));
+    expect(onSpawnProp.mock.calls.slice(5).map((call) => call[0].id)).toEqual([
+      "tripo-stage-classroom-kit",
+      "meshy-prop-rooftop-steel-bench",
+      "meshy-prop-electric-guitar",
+      "meshy-prop-katana-sheathed",
+    ]);
+    expect(screen.getByTestId("unified-stage-rights-bom-summary").textContent).toContain("카탈로그 출처 기록 9종");
+  });
 });

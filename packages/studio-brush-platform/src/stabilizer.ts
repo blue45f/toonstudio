@@ -23,6 +23,17 @@ import type {
  * a last-segment kink).
  */
 
+let stabilizerPackedScratch = new Float64Array(0);
+
+function getStabilizerPackedScratch(minLength: number): Float64Array {
+  if (stabilizerPackedScratch.length < minLength) {
+    let nextLen = Math.max(256 * 3, stabilizerPackedScratch.length);
+    while (nextLen < minLength) nextLen *= 2;
+    stabilizerPackedScratch = new Float64Array(nextLen);
+  }
+  return stabilizerPackedScratch;
+}
+
 export function applyStabilizer(
   samples: readonly ModeledSampleIR[],
   config: StabilizerGraphIR,
@@ -34,27 +45,47 @@ export function applyStabilizer(
   if (
     wasmAccel &&
     (config.kind === "ema" || config.kind === "spring") &&
-    Number.isFinite(config.strength) &&
-    samples.every((s) => Number.isFinite(s.x) && Number.isFinite(s.y) && Number.isFinite(s.tMs))
+    Number.isFinite(config.strength)
   ) {
-    try {
-      const packed = new Float64Array(samples.length * 3);
-      for (let i = 0; i < samples.length; i += 1) {
-        const s = samples[i]!;
-        packed[i * 3] = s.x;
-        packed[i * 3 + 1] = s.y;
-        packed[i * 3 + 2] = s.tMs;
+    const sampleCount = samples.length;
+    const packedLen = sampleCount * 3;
+    const packed = getStabilizerPackedScratch(packedLen);
+    let allFinite = true;
+    for (let i = 0; i < sampleCount; i += 1) {
+      const s = samples[i]!;
+      const x = s.x;
+      const y = s.y;
+      const tMs = s.tMs;
+      if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(tMs)) {
+        allFinite = false;
+        break;
       }
-      const xyOut = wasmAccel.stabilizeStrokeSamples(packed, config.kind, config.strength);
-      if (xyOut.length === samples.length * 2) {
-        return samples.map((s, i) => ({
-          ...s,
-          x: i === samples.length - 1 ? s.x : xyOut[i * 2]!,
-          y: i === samples.length - 1 ? s.y : xyOut[i * 2 + 1]!,
-        }));
+      const base = i * 3;
+      packed[base] = x;
+      packed[base + 1] = y;
+      packed[base + 2] = tMs;
+    }
+    if (allFinite) {
+      try {
+        const xyOut = wasmAccel.stabilizeStrokeSamples(
+          packed.subarray(0, packedLen),
+          config.kind,
+          config.strength,
+        );
+        if (xyOut.length === sampleCount * 2) {
+          const out = new Array<ModeledSampleIR>(sampleCount);
+          const lastIdx = sampleCount - 1;
+          for (let i = 0; i < lastIdx; i += 1) {
+            const s = samples[i]!;
+            const base = i * 2;
+            out[i] = { ...s, x: xyOut[base]!, y: xyOut[base + 1]! };
+          }
+          out[lastIdx] = { ...samples[lastIdx]! };
+          return out;
+        }
+      } catch {
+        // Fail-Closed: TS 참조 보정기로 즉시 복귀
       }
-    } catch {
-      // Fail-Closed: TS 참조 보정기로 즉시 복귀
     }
   }
   const smoothed =
@@ -68,13 +99,14 @@ function emaStabilize(
 ): ModeledSampleIR[] {
   // strength 0..1 → keep-factor 1..0.05 (never fully frozen).
   const follow = 1 - config.strength * 0.95;
-  const out: ModeledSampleIR[] = [];
+  const out = new Array<ModeledSampleIR>(samples.length);
   let x = samples[0]?.x ?? 0;
   let y = samples[0]?.y ?? 0;
-  for (const sample of samples) {
+  for (let i = 0; i < samples.length; i += 1) {
+    const sample = samples[i]!;
     x += (sample.x - x) * follow;
     y += (sample.y - y) * follow;
-    out.push({ ...sample, x, y });
+    out[i] = { ...sample, x, y };
   }
   return out;
 }
@@ -85,13 +117,14 @@ function springStabilize(
 ): ModeledSampleIR[] {
   // Critically damped spring; stiffness shrinks as strength grows.
   const stiffness = 1 - config.strength * 0.9; // 1..0.1
-  const out: ModeledSampleIR[] = [];
+  const out = new Array<ModeledSampleIR>(samples.length);
   let px = samples[0]?.x ?? 0;
   let py = samples[0]?.y ?? 0;
   let vx = 0;
   let vy = 0;
   let previousT = samples[0]?.tMs ?? 0;
-  for (const sample of samples) {
+  for (let i = 0; i < samples.length; i += 1) {
+    const sample = samples[i]!;
     const dt = Math.min(4, Math.max(0.5, (sample.tMs - previousT) / 8));
     previousT = sample.tMs;
     const omega = stiffness;
@@ -102,7 +135,7 @@ function springStabilize(
     vy += ay * dt;
     px += vx * dt;
     py += vy * dt;
-    out.push({ ...sample, x: px, y: py });
+    out[i] = { ...sample, x: px, y: py };
   }
   return out;
 }

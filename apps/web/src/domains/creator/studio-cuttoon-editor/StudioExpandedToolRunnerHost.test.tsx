@@ -227,7 +227,7 @@ describe("StudioExpandedToolRunnerHost", () => {
       resolve(__dirname, "./StudioExpandedEngineRealToolCard.tsx"),
       resolve(__dirname, "./use-studio-expanded-tool-live-notice.ts"),
       resolve(__dirname, "./StudioExpandedToolsDrawer.tsx"),
-      resolve(__dirname, "./StudioFreshIdeasToolHost.tsx"),
+      resolve(__dirname, "./StudioStoryRemixToolHost.tsx"),
     ];
     const rawColorRe =
       /\b(?:bg|text|border|ring|from|to|via|shadow|accent)-(?:white|black|slate|amber|rose|sky|emerald|violet|fuchsia|red|green|blue|yellow|orange|indigo|purple|pink|cyan|teal|zinc|gray|neutral)(?:-[0-9]{2,3})?(?:\/[0-9]+)?|#[0-9a-fA-F]{3,8}\b|rgba?\(/gu;

@@ -253,6 +253,7 @@ interface ActiveInkwashStroke {
   previousSourceY: number;
   /** Water keeps the low-cost blue guide; pigment tools use the tiled optical preview below. */
   readonly livePoints: number[];
+  paintedLivePointCount: number;
   readonly previewPlanner: StudioInkwashFluidPreviewPlannerState;
   readonly previewTiles: Map<string, InkwashPreviewTile>;
 }
@@ -470,6 +471,7 @@ export class StudioLiveWetInkOverlayRenderer {
   private lastFailureReason: StudioLiveWetInkFailureReason | null = null;
   /** Reused offscreen tile canvases keyed by "w×h" to cut live-frame GC pressure. */
   private readonly tileSurfacePool = new Map<string, StudioWetInkBrushSurface[]>();
+  private readonly imageDataPool = new Map<string, ImageData>();
 
   constructor(options: StudioLiveWetInkOverlayOptions = {}) {
     this.surfaceFactory = options.surfaceFactory ?? defaultSurfaceFactory;
@@ -883,15 +885,27 @@ export class StudioLiveWetInkOverlayRenderer {
 
   private clearTileSurfacePool(): void {
     clearStudioLiveWetInkTileSurfacePool(this.tileSurfacePool);
+    this.imageDataPool.clear();
+  }
+
+  private acquirePooledImageData(
+    context: { createImageData(width: number, height: number): ImageData },
+    width: number,
+    height: number,
+  ): ImageData {
+    const key = `${width}x${height}`;
+    const pooled = this.imageDataPool.get(key);
+    if (pooled && pooled.width === width && pooled.height === height) return pooled;
+    const created = context.createImageData(width, height);
+    if (this.imageDataPool.size >= 16) this.imageDataPool.clear();
+    this.imageDataPool.set(key, created);
+    return created;
   }
 
   private prepareUploads(
     uploads: readonly StudioWetInkTileUpload[],
   ): PreparedUpload[] | null {
-    const bytes = uploads.reduce(
-      (sum, upload) => sum + upload.width * upload.height * 4,
-      0,
-    );
+    const bytes = uploads.reduce((sum, upload) => sum + upload.width * upload.height * 4, 0);
     if (bytes > MAX_LIVE_UPLOAD_BYTES) return null;
     const prepared: PreparedUpload[] = [];
     try {
@@ -902,7 +916,7 @@ export class StudioLiveWetInkOverlayRenderer {
           for (const item of prepared) this.releaseTileSurface(item.surface);
           return null;
         }
-        const imageData = context.createImageData(upload.width, upload.height);
+        const imageData = this.acquirePooledImageData(context, upload.width, upload.height);
         imageData.data.set(upload.rgba);
         context.putImageData(imageData, 0, 0);
         prepared.push({ upload, surface });
@@ -1146,6 +1160,7 @@ export class StudioLiveWetInkOverlayRenderer {
       previousSourceX: firstX,
       previousSourceY: firstY,
       livePoints: [],
+      paintedLivePointCount: 0,
       previewPlanner: createStudioInkwashFluidPreviewPlanner({
         tool: recipe.brushId === "inkwash-water-brush" ? "water" : "pen",
         radius: recipe.baseWidth * INKWASH_PREVIEW_FIELD_SCALE * 0.5,
@@ -1355,11 +1370,13 @@ export class StudioLiveWetInkOverlayRenderer {
     active.consumedSourcePoints = total;
 
     if (active.recipe.brushId === "inkwash-water-brush") {
-      // Water carries no pigment, so keep the inexpensive directional guide until pointer-up.
-      this.clearActiveRect();
-      if (!this.paintInkwashLivePolyline(active.livePoints, active.recipe)) {
+      // Water carries no pigment; draw only the new [prev, cur] tail segment incrementally.
+      if (active.paintedLivePointCount === 0) this.clearActiveRect();
+      const segmentStart = active.paintedLivePointCount > 0 ? active.paintedLivePointCount - 1 : 0;
+      if (!this.paintInkwashLivePolyline(active.livePoints, active.recipe, segmentStart)) {
         return this.failActive("surface-render");
       }
+      active.paintedLivePointCount = total;
       return {
         status: "appended",
         consumedSourcePoints: total,
@@ -1486,65 +1503,36 @@ export class StudioLiveWetInkOverlayRenderer {
   private paintInkwashLivePolyline(
     points: readonly number[],
     recipe: StudioWetInkBrushPhysicalRecipe,
+    startPointIndex = 0,
   ): boolean {
-    const samples: Array<{ x: number; y: number; pressure: number }> = [];
-    for (let index = 0; index + 1 < points.length; index += 2) {
-      samples.push({
-        x: points[index]!,
-        y: points[index + 1]!,
-        pressure: 0.55,
-      });
-    }
-    if (samples.length === 0) return true;
-    return this.paintInkwashLiveStroke(samples, recipe.baseWidth * 0.5, recipe);
-  }
-
-  /**
-   * Live preview is a round-cap polyline in document space. Physics (grow/deposit/Stam)
-   * waits for pointer-up so a drag never copies or solves the wash field.
-   */
-  private paintInkwashLiveStroke(
-    samples: ReadonlyArray<{ x: number; y: number; pressure: number }>,
-    documentRadius: number,
-    recipe: StudioWetInkBrushPhysicalRecipe,
-  ): boolean {
+    const pointCount = Math.floor(points.length / 2);
+    if (pointCount === 0 || startPointIndex >= pointCount) return true;
     const context = this.preparedActive();
     if (!context) return false;
-    if (samples.length === 0) {
-      context.restore();
-      return false;
-    }
     const canStroke = typeof context.beginPath === "function"
       && typeof context.stroke === "function"
       && typeof context.moveTo === "function"
       && typeof context.lineTo === "function";
     if (!canStroke) {
-      // Recording mocks used by overlay tests do not implement path APIs. Keep the
-      // overlay started so pointer-up can still settle the wash.
       context.restore();
       return true;
     }
     try {
       context.imageSmoothingEnabled = true;
       const isWater = recipe.brushId === "inkwash-water-brush";
-      const width = Math.max(1.2, documentRadius * 2);
-      const color = recipe.inkColor;
       context.lineCap = "round";
       context.lineJoin = "round";
-      context.lineWidth = width;
+      context.lineWidth = Math.max(1.2, recipe.baseWidth);
+      const color = recipe.inkColor;
       context.strokeStyle = isWater
         ? "rgba(120, 150, 180, 0.18)"
         : `rgba(${color.r}, ${color.g}, ${color.b}, ${Math.max(0.35, recipe.compositeOpacity)})`;
       context.beginPath();
-      for (let index = 0; index < samples.length; index += 1) {
-        const x = samples[index]!.x;
-        const y = samples[index]!.y;
-        if (index === 0) context.moveTo(x, y);
-        else context.lineTo(x, y);
+      context.moveTo(points[startPointIndex * 2]!, points[startPointIndex * 2 + 1]!);
+      for (let index = startPointIndex + 1; index < pointCount; index += 1) {
+        context.lineTo(points[index * 2]!, points[index * 2 + 1]!);
       }
-      if (samples.length === 1) {
-        context.lineTo(samples[0]!.x + 0.01, samples[0]!.y);
-      }
+      if (pointCount === 1) context.lineTo(points[0]! + 0.01, points[1]!);
       context.stroke();
       return true;
     } catch {

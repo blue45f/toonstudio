@@ -21,7 +21,7 @@ import { RankingPage } from "./RankingPage";
 import { TitleDetailHero } from "./TitleDetailHero";
 import { exploreHrefForMoodSelection } from "./discover-mood-curator";
 import type { DiscoverHomeSnapshot } from "./discover-home";
-import { TitleDetailQuickDecisionRibbon } from "./fresh-ideas/TitleDetailQuickDecisionRibbon";
+import { TitleDetailQuickDecisionRibbon } from "./discovery-ribbons/TitleDetailQuickDecisionRibbon";
 
 const apiBoundary = vi.hoisted(() => ({ fetch: vi.fn() }));
 vi.mock("@/platform/api", async (importOriginal) => ({
@@ -315,7 +315,7 @@ describe("탐색 · 작품 상세 · 통합 랭킹 비비드 & 초직관 UX 계�
     expect(ribbonCta.className).toContain("border-accent/55");
 
     const w4Css = readFileSync(
-      resolve(process.cwd(), "apps/web/src/domains/catalog/fresh-ideas/catalog-wave4-fresh-ideas.css"),
+      resolve(process.cwd(), "apps/web/src/domains/catalog/discovery-ribbons/catalog-discovery-ribbons.css"),
       "utf8",
     );
     expect(w4Css).toMatch(/\.catalog-w4-spectrum-strip\s*\{[^}]*height:\s*3px;[^}]*--w4-spectrum/u);

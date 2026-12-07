@@ -24,9 +24,16 @@ import {
   Star,
   Wand2,
 } from "lucide-react";
-import { useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { useRef, useState, type ReactElement, type ReactNode } from "react";
 
-import { BRUSH_OPACITY_HINT_VARIANT, BRUSH_SIZE_HINT_VARIANT, STUDIO_STABILIZER_STRENGTH_PRESETS, iconBtn } from "./studio-draw-options-bar-constants";
+import {
+  BRUSH_OPACITY_HINT_VARIANT,
+  BRUSH_SIZE_HINT_VARIANT,
+  STUDIO_STABILIZER_STRENGTH_PRESETS,
+  iconBtn,
+  useStudioDrawDockFrame,
+} from "./studio-draw-options-bar-constants";
+import { StudioDrawAdvancedDisclosure, StudioDrawStampTuningControls } from "./StudioDrawOptionsAdvancedGroups";
 import { frozenStatus5Text } from "../status-i18n/studio-frozen5-status-i18n";
 import { SizePreview } from "./studio-draw-options-bar-parts";
 
@@ -49,7 +56,7 @@ import {
   StudioStabilizerModeGlyph,
   StudioSymmetryGlyph,
 } from "../studio-creative-visuals";
-import { STUDIO_EASE, STUDIO_FOCUS_RING } from "../studio-panel-ui";
+import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { studioToolHintFromLabel } from "../studio-tool-hints";
 import {
   STUDIO_ERASE_TO_INTERSECTION_LABEL,
@@ -227,8 +234,8 @@ export function StudioDrawOptionsBar({
   className,
 }: StudioDrawOptionsBarProps): ReactElement {
   const [advancedOpen, setAdvancedOpen] = useState(false);
-  const [canvasDockFrame, setCanvasDockFrame] = useState<Readonly<{ center: number; width: number }> | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  const canvasDockFrame = useStudioDrawDockFrame(rootRef, docked);
 
   const brushMeta = BRUSH_PRESETS.find((preset) => preset.id === brushId);
   const catalogBrushId = activeCatalogBrushId ?? brushId;
@@ -275,59 +282,6 @@ export function StudioDrawOptionsBar({
   function toggleBrushCatalog(trigger: HTMLButtonElement) {
     onToggleBrushCatalog?.(trigger);
   }
-
-  useEffect(() => {
-    if (!docked) return;
-    const root = rootRef.current;
-    if (!root || typeof document === "undefined") return;
-    const dockRoot = root;
-    const editor = dockRoot.closest<HTMLElement>('[data-studio-editor="true"]') ?? document.documentElement;
-    function publishHeight() {
-      const height = Math.ceil(dockRoot.getBoundingClientRect().height);
-      if (height > 0) editor.style.setProperty("--studio-draw-options-height", `${height}px`);
-    }
-    publishHeight();
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(publishHeight);
-    observer?.observe(dockRoot);
-    return () => {
-      observer?.disconnect();
-      editor.style.removeProperty("--studio-draw-options-height");
-    };
-  }, [docked]);
-
-  useEffect(() => {
-    if (!docked) return;
-    const root = rootRef.current;
-    if (!root) return;
-    const editor = root.closest<HTMLElement>('[data-studio-editor="true"]');
-    const canvasViewport = editor?.querySelector<HTMLElement>('[data-studio-canvas-viewport]');
-    if (!canvasViewport) return;
-    const measuredCanvasViewport = canvasViewport;
-
-    function measureCanvasFrame() {
-      const rect = measuredCanvasViewport.getBoundingClientRect();
-      const viewportWidth = Math.max(0, globalThis.innerWidth || document.documentElement.clientWidth);
-      const screenWidth = Math.max(0, viewportWidth - 24);
-      const minimumWidth = Math.min(320, screenWidth);
-      const width = Math.min(Math.max(rect.width - 24, minimumWidth), screenWidth, 1536);
-      const half = width / 2;
-      const center = Math.min(Math.max(rect.left + rect.width / 2, 12 + half), viewportWidth - 12 - half);
-      setCanvasDockFrame((current) =>
-        current && Math.abs(current.center - center) < 0.5 && Math.abs(current.width - width) < 0.5
-          ? current
-          : { center, width }
-      );
-    }
-
-    measureCanvasFrame();
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measureCanvasFrame);
-    observer?.observe(measuredCanvasViewport);
-    globalThis.addEventListener("resize", measureCanvasFrame);
-    return () => {
-      observer?.disconnect();
-      globalThis.removeEventListener("resize", measureCanvasFrame);
-    };
-  }, [docked]);
 
   return (
     <div
@@ -393,15 +347,15 @@ export function StudioDrawOptionsBar({
             role="status"
             aria-label="픽셀 펜, 1픽셀 고정, 무보정, 필압 없음, 안티앨리어싱 없음"
             data-studio-active-tool-summary="pixel"
-            className="flex h-9 shrink-0 items-center gap-2 rounded-xl border border-accent/45 bg-accent-soft/35 px-2.5 text-accent shadow-[inset_0_1px_0_oklch(0.98_0.01_85/0.08)]"
+            className="flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-accent/45 bg-accent-soft/35 px-2.5 text-accent shadow-[inset_0_1px_0_oklch(0.98_0.01_85/0.08)]"
           >
             <span className="grid size-6 place-items-center rounded-md bg-accent/12" aria-hidden>
               <Grid3X3 size={14} strokeWidth={2} />
             </span>
             <span className="leading-none">
               <strong className="block text-xs font-extrabold tracking-tight">픽셀 펜</strong>
-              <span className="mt-1 block text-xs font-semibold tracking-wide text-fg-3">
-                1 PX · HARD · RAW
+              <span className="mt-1 block text-xs font-semibold text-fg-3 [word-break:keep-all]">
+                1px 도트 펜 · 번짐 없음
               </span>
             </span>
           </div>
@@ -433,8 +387,7 @@ export function StudioDrawOptionsBar({
                 data-studio-active-tool-summary={eraserPresetActive ? "eraser" : "pen"}
                 data-studio-core-draw-control="brush"
                 className={cn(
-                  "flex h-10 max-w-[12rem] items-center gap-1.5 rounded-xl border px-2",
-                  STUDIO_EASE,
+                  "flex min-h-11 max-w-[12rem] items-center gap-1.5 rounded-xl border px-2 active:scale-[0.98] transition-colors duration-150 motion-reduce:transition-none",
                   STUDIO_FOCUS_RING,
                   brushCatalogOpen
                     ? "border-accent bg-accent text-on-accent shadow-[0_2px_8px_oklch(0.72_0.185_42/0.28)]"
@@ -651,7 +604,6 @@ export function StudioDrawOptionsBar({
                 onClick={onToggleEraseToIntersection}
                 className={cn(
                   iconBtn,
-                  "size-8 pointer-coarse:size-11",
                   eraseToIntersection
                     ? "border-accent/70 bg-accent-soft text-accent shadow-[0_0_0_1px_oklch(0.72_0.16_295/0.18)]"
                     : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg"
@@ -683,8 +635,7 @@ export function StudioDrawOptionsBar({
                     : onStabilizerChange((stabilizer + 1) % 11)
                 }
                 className={cn(
-                  "flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-line bg-card px-2 text-fg-2 hover:bg-raised hover:text-fg",
-                  STUDIO_EASE,
+                  "flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-fg-2 hover:bg-raised hover:text-fg active:scale-[0.98] transition-colors duration-150 motion-reduce:transition-none",
                   STUDIO_FOCUS_RING
                 )}
               >
@@ -715,8 +666,7 @@ export function StudioDrawOptionsBar({
               aria-label={advancedOpen ? "빠른 세부 옵션 접기" : "빠른 세부 옵션 펼치기"}
               data-studio-draw-advanced-toggle="true"
               className={cn(
-                "flex h-11 min-w-11 items-center justify-center gap-1 rounded-lg border px-1.5",
-                STUDIO_EASE,
+                "flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border px-2 active:scale-[0.98] transition-colors duration-150 motion-reduce:transition-none",
                 STUDIO_FOCUS_RING,
                 advancedOpen
                   ? "border-accent/50 bg-accent-soft text-accent"
@@ -738,7 +688,7 @@ export function StudioDrawOptionsBar({
         </div>
       </div>
 
-      {/* Advanced row — stabilizer, pressure, slots (collapsed by default) */}
+      {/* 세부 옵션 — 상단 빠른 브러시·크기·농도 행 + 역할별 3대 <details> 접기 그룹 */}
       {advancedOpen && advancedAvailable ? (
         <div
           id="studio-draw-advanced"
@@ -753,10 +703,11 @@ export function StudioDrawOptionsBar({
             rootRef.current?.querySelector<HTMLButtonElement>('[data-studio-draw-advanced-toggle="true"]')?.focus({ preventScroll: true });
           }}
           className={cn(
-            "pointer-events-auto flex flex-nowrap items-center gap-1.5 overflow-x-auto border-b border-line bg-canvas/95 px-2 py-1.5 [scrollbar-width:thin]",
+            "pointer-events-auto flex max-h-[55vh] flex-col gap-2 overflow-y-auto border-b border-line bg-canvas/95 px-2.5 py-2 [scrollbar-width:thin]",
             docked && "mt-1 rounded-lg border shadow-[0_14px_36px_oklch(0.06_0.01_70/0.52)]"
           )}
         >
+          <div className="flex flex-wrap items-center gap-1.5">
           {drawMode === "pen" ? (
             <StudioBrushTray
               activeBrushId={catalogBrushId}
@@ -808,13 +759,12 @@ export function StudioDrawOptionsBar({
                 data-studio-brush-preset-modified-count={brushPresetModifiedCount}
                 className={cn(
                   iconBtn,
-                  "size-8",
                   brushPresetModified
                     ? "border-accent/55 bg-accent-soft text-accent"
                     : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg"
                 )}
               >
-                <RotateCcw size={13} aria-hidden />
+                <RotateCcw size={14} aria-hidden />
               </button>
             ) : null}
             {onToggleFavoriteBrush ? (
@@ -826,13 +776,12 @@ export function StudioDrawOptionsBar({
                 onClick={() => onToggleFavoriteBrush(catalogBrushId)}
                 className={cn(
                   iconBtn,
-                  "size-8",
                   isFavorite
                     ? "border-accent/50 bg-accent-soft text-accent"
                     : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg"
                 )}
               >
-                <Star size={13} fill={isFavorite ? "currentColor" : "none"} aria-hidden />
+                <Star size={14} fill={isFavorite ? "currentColor" : "none"} aria-hidden />
               </button>
               </StudioToolHintTarget>
             ) : null}
@@ -844,33 +793,13 @@ export function StudioDrawOptionsBar({
                 onClick={onToggleEyedropper}
                 className={cn(
                   iconBtn,
-                  "size-8",
                   eyedropperActive
                     ? "border-accent/70 bg-accent-soft text-accent"
                     : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg"
                 )}
               >
-                <Pipette size={13} aria-hidden />
+                <Pipette size={14} aria-hidden />
               </button>
-            ) : null}
-            {onToggleCanvasFlipH ? (
-              <StudioToolHintTarget hint={studioToolHintFromLabel("캔버스 좌우 반전", "작업물을 바꾸지 않고 보기만 좌우 반전해요.", undefined, "flip-view", canvasFlipH ? "restore" : "flip")}>
-              <button
-                type="button"
-                aria-pressed={canvasFlipH}
-                onClick={onToggleCanvasFlipH}
-                aria-label="캔버스 좌우 반전"
-                className={cn(
-                  iconBtn,
-                  "size-8",
-                  canvasFlipH
-                    ? "border-accent bg-accent-soft text-accent"
-                    : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg"
-                )}
-              >
-                <FlipHorizontal2 size={13} aria-hidden />
-              </button>
-              </StudioToolHintTarget>
             ) : null}
             {drawMode === "pen" && onOpenBrushStudio ? (
               <StudioToolHintTarget hint={studioToolHintFromLabel("현재 브러시 편집", "현재 브러시의 재질과 동작을 브러시 스튜디오에서 편집해요.", undefined, "brush-studio")}>
@@ -878,28 +807,9 @@ export function StudioDrawOptionsBar({
                 type="button"
                 onClick={onOpenBrushStudio}
                 aria-label="현재 브러시 편집"
-                className={cn(iconBtn, "size-8 border-line bg-card text-fg-3 hover:bg-raised hover:text-fg")}
+                className={cn(iconBtn, "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg")}
               >
-                <Wand2 size={13} aria-hidden />
-              </button>
-              </StudioToolHintTarget>
-            ) : null}
-            {drawMode === "pen" ? (
-              <StudioToolHintTarget hint={studioToolHintFromLabel(quickShapeActive ? "스마트 도형 끄기" : "스마트 도형 켜기", "그린 획을 도형으로 보정하는 기능을 전환해요.", undefined, "smart-shape", quickShapeActive ? "disable" : "enable")}>
-              <button
-                type="button"
-                aria-pressed={quickShapeActive}
-                onClick={onToggleQuickShape}
-                aria-label="스마트 도형"
-                className={cn(
-                  iconBtn,
-                  "size-8",
-                  quickShapeActive
-                    ? "border-accent bg-accent-soft text-accent"
-                    : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg"
-                )}
-              >
-                {quickShapeActive ? <Compass size={13} aria-hidden /> : <Shapes size={13} aria-hidden />}
+                <Wand2 size={14} aria-hidden />
               </button>
               </StudioToolHintTarget>
             ) : null}
@@ -925,8 +835,7 @@ export function StudioDrawOptionsBar({
                     aria-pressed={active}
                     onClick={() => onStrokeWidthChange(chip.width)}
                     className={cn(
-                      "grid size-7 place-items-center rounded-lg",
-                      STUDIO_EASE,
+                      "grid min-h-11 min-w-11 place-items-center rounded-lg active:scale-[0.98] transition-colors duration-150 motion-reduce:transition-none",
                       STUDIO_FOCUS_RING,
                       active ? "bg-accent text-on-accent" : "text-fg-3 hover:bg-raised hover:text-fg"
                     )}
@@ -956,55 +865,21 @@ export function StudioDrawOptionsBar({
                   onClick={onToggleSizeLock}
                   className={cn(
                     iconBtn,
-                    "size-7 border-transparent",
+                    "border-transparent",
                     sizeLocked ? "bg-accent-soft text-accent" : "text-fg-3 hover:bg-raised"
                   )}
                 >
-                  {sizeLocked ? <Lock size={12} aria-hidden /> : <LockOpen size={12} aria-hidden />}
+                  {sizeLocked ? <Lock size={14} aria-hidden /> : <LockOpen size={14} aria-hidden />}
                 </button>
               </StudioToolHintTarget>
             ) : null}
           </div>
 
           {drawMode === "pen" && stampTuning && onStampTuningChange ? (
-            <div
-              className="studio-opt-cluster shrink-0 items-center gap-2 px-1.5"
-              role="group"
-              aria-label="스탬프 브러시 세부 조절"
-              data-studio-stamp-tuning="true"
-            >
-              {(
-                [
-                  { key: "flow", label: "흐름" },
-                  { key: "hardness", label: "경도" },
-                  { key: "minSize", label: "최소" },
-                ] as const
-              ).map((item) => (
-                <label
-                  key={item.key}
-                  className="flex items-center gap-1 text-xs font-semibold text-fg-3"
-                >
-                  <span className="shrink-0">{item.label}</span>
-                  <input
-                    type="range"
-                    min={0}
-                    max={100}
-                    step={1}
-                    value={Math.round(stampTuning[item.key] * 100)}
-                    aria-label={`브러시 ${item.label} 조절`}
-                    onChange={(event) =>
-                      onStampTuningChange({
-                        ...stampTuning,
-                        [item.key]: Number(event.target.value) / 100,
-                      })}
-                    className="h-1 w-14 cursor-pointer accent-accent"
-                  />
-                  <span className="w-6 text-right tabular-nums text-fg-2">
-                    {Math.round(stampTuning[item.key] * 100)}
-                  </span>
-                </label>
-              ))}
-            </div>
+            <StudioDrawStampTuningControls
+              stampTuning={stampTuning}
+              onChange={onStampTuningChange}
+            />
           ) : null}
 
           <div className="studio-opt-cluster shrink-0" role="group" aria-label="브러시 불투명도 프리셋">
@@ -1027,8 +902,7 @@ export function StudioDrawOptionsBar({
                     aria-pressed={active}
                     onClick={() => onOpacityChange(chip.opacity)}
                     className={cn(
-                      "min-w-7 rounded-lg px-1 py-1 text-xs font-bold tabular-nums",
-                      STUDIO_EASE,
+                      "min-h-11 min-w-11 rounded-lg px-2 text-xs font-bold tabular-nums active:scale-[0.98] transition-colors duration-150 motion-reduce:transition-none",
                       STUDIO_FOCUS_RING,
                       active ? "bg-accent text-on-accent" : "text-fg-3 hover:bg-raised hover:text-fg"
                     )}
@@ -1059,325 +933,386 @@ export function StudioDrawOptionsBar({
                   onClick={onToggleOpacityLock}
                   className={cn(
                     iconBtn,
-                    "size-7 border-transparent",
+                    "border-transparent",
                     opacityLocked ? "bg-accent-soft text-accent" : "text-fg-3 hover:bg-raised"
                   )}
                 >
-                  <Droplets size={12} strokeWidth={1.75} aria-hidden />
+                  <Droplets size={14} strokeWidth={1.75} aria-hidden />
                 </button>
               </StudioToolHintTarget>
             ) : null}
           </div>
+          </div>
 
-          {onSymmetryTypeChange ? (
-            <div className="studio-opt-cluster shrink-0" role="group" aria-label="대칭 그리기">
-              {(
-                [
-                  { id: "none" as const, label: "없음" },
-                  { id: "vertical" as const, label: "세로" },
-                  { id: "horizontal" as const, label: "가로" },
-                  { id: "radial" as const, label: "방사" },
-                  { id: "kaleidoscope" as const, label: "만화경" },
-                  { id: "silk" as const, label: "실크" },
-                ] as const
-              ).map((item) => (
-                <StudioToolHintTarget
-                  key={item.id}
-                  hint={studioToolHintFromLabel(
-                    `대칭 · ${item.label}`,
-                    item.id === "none"
-                      ? "대칭 복제를 끄고 한 번의 펜 입력을 그대로 그려요."
-                      : item.id === "vertical"
-                        ? "세로 중심축을 기준으로 좌우에 같은 획을 동시에 그려 얼굴·의상 정면을 빠르게 맞춰요."
-                        : item.id === "horizontal"
-                          ? "가로 중심축을 기준으로 위아래에 같은 획을 동시에 그려요."
-                          : item.id === "radial"
-                            ? "중심을 둘러싼 여러 방향으로 획을 복제해 장식·효과선을 만들어요."
-                            : item.id === "silk"
-                            ? "여러 팔로 퍼지는 생성형 대칭 문양(Silk 스타일)을 만들어요."
-                            : "회전과 반사를 함께 반복해 만화경처럼 연속된 무늬를 만들어요.",
-                    undefined,
-                    "symmetry",
-                    `symmetry-${item.id}`
-                  )}
-                >
-                  <button
-                    type="button"
-                    aria-pressed={symmetryType === item.id}
-                    aria-label={`대칭 ${item.label}`}
-                    onClick={() => onSymmetryTypeChange(item.id)}
-                    className={cn(
-                      iconBtn,
-                      "size-7 border-transparent",
-                      symmetryType === item.id
-                        ? "bg-accent text-on-accent"
-                        : "text-fg-3 hover:bg-raised hover:text-fg"
-                    )}
-                  >
-                    <StudioSymmetryGlyph mode={item.id} />
-                  </button>
-                </StudioToolHintTarget>
-              ))}
-            </div>
-          ) : null}
+          <div className="grid gap-1.5 lg:grid-cols-3">
+            <StudioDrawAdvancedDisclosure
+              testId="draw-advanced-group-stabilizer"
+              heading="손떨림·필압 다듬기"
+              summaryBadge={`보정 ${stabilizer}/10 · ${
+                stabilizerMode === "weighted" ? "무게 추" : stabilizerMode === "precision" ? "정밀" : stabilizerMode === "standard" ? "표준" : "적응"
+              }`}
+            >
+              <StudioToolHintTarget
+                className="shrink-0"
+                hint={studioToolHintFromLabel(
+                  "손떨림 보정",
+                  `현재 강도는 ${stabilizer}/10이에요. 값이 높을수록 입력을 더 오래 평균내 매끈한 선을 만들지만 펜을 따라오는 느낌은 느려질 수 있어요.`,
+                  "S",
+                  "stabilizer",
+                  `stabilizer-${stabilizerMode === "weighted" ? "adaptive" : stabilizerMode}`
+                )}
+              >
+                <div className="flex min-h-11 shrink-0 items-center gap-1.5 text-fg-3">
+                  <StudioStabilizerGlyph />
+                  <span className="sr-only">보정</span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={10}
+                    step={1}
+                    value={stabilizer}
+                    onChange={(e) => onStabilizerChange(Number(e.target.value))}
+                    className="studio-range min-h-11 w-16"
+                    aria-label="손떨림 보정"
+                  />
+                  <StudioPreciseNumberInput
+                    label="손떨림 보정 직접 입력"
+                    value={stabilizer}
+                    min={0}
+                    max={10}
+                    step={1}
+                    onChange={onStabilizerChange}
+                    className="[&_input]:min-h-11 [&_input]:w-12"
+                  />
+                </div>
+              </StudioToolHintTarget>
 
-          {drawMode === "pen" && onRecallBrushSlot ? (
-            <div className="flex shrink-0 items-center gap-0.5" role="group" aria-label="최근 브러시 슬롯 1–6">
-              {Array.from({ length: 6 }, (_, index) => {
-                const slot = brushSlots[index] ?? null;
-                const slotW = slot ? Math.min(10, Math.max(3, slot.strokeWidth * 0.45)) : 0;
-                return (
+              <div
+                className="studio-opt-cluster flex shrink-0 items-center gap-0.5"
+                role="group"
+                aria-label="손떨림 보정 강도 프리셋"
+              >
+                {STUDIO_STABILIZER_STRENGTH_PRESETS.map((preset) => (
                   <StudioToolHintTarget
-                    key={index}
-                    disabled={!slot && !onAssignBrushSlot}
-                    unavailableReason={
-                      !slot && !onAssignBrushSlot
-                        ? "브러시 슬롯 저장 기능이 연결되지 않았어요. 저장 가능한 작업공간에서 현재 브러시를 슬롯에 먼저 등록하세요."
-                        : undefined
-                    }
+                    key={preset.value}
                     hint={studioToolHintFromLabel(
-                      `브러시 슬롯 ${index + 1}`,
-                      slot
-                        ? `${slot.brushId} · ${slot.strokeWidth}px · ${Math.round(slot.brushOpacity * 100)}%${slot.color ? ` · ${slot.color}` : ""}${slot.stabilizer !== undefined ? ` · 보정 ${slot.stabilizer}` : ""} 설정을 한 번에 불러와요. Shift+클릭하면 현재 브러시로 덮어써요.`
-                        : onAssignBrushSlot
-                          ? "비어 있는 빠른 슬롯이에요. 클릭하면 현재 브러시, 크기, 불투명도를 저장해 다음에 한 번에 불러올 수 있어요."
-                          : "비어 있는 빠른 슬롯이에요. 슬롯 저장 기능이 연결되면 현재 브러시 설정을 보관할 수 있어요.",
-                      `${index + 1}`,
-                      "brush-slot"
+                      `보정 강도 · ${preset.label}`,
+                      `${preset.description} 강도 ${preset.value}/10으로 설정해요.`,
+                      undefined,
+                      "stabilizer",
+                      preset.previewVariant
                     )}
                   >
                     <button
                       type="button"
-                      disabled={!slot && !onAssignBrushSlot}
-                      aria-label={`브러시 슬롯 ${index + 1}`}
-                      onClick={(e) => {
-                        if (e.shiftKey && onAssignBrushSlot) onAssignBrushSlot(index);
-                        else if (slot) onRecallBrushSlot(index);
-                        else if (onAssignBrushSlot) onAssignBrushSlot(index);
-                      }}
+                      aria-label={`손떨림 보정 ${preset.label} ${preset.value}`}
+                      aria-pressed={stabilizer === preset.value}
+                      onClick={() => onStabilizerChange(preset.value)}
                       className={cn(
-                        "grid size-7 place-items-center rounded-lg border",
-                        STUDIO_EASE,
+                        "min-h-11 min-w-11 rounded-lg px-2 text-xs font-bold tabular-nums active:scale-[0.98] transition-colors duration-150 motion-reduce:transition-none",
                         STUDIO_FOCUS_RING,
-                        slot
-                          ? "border-line/80 bg-card text-fg-2 hover:border-accent/45 hover:bg-raised"
-                          : "border-dashed border-line/60 text-fg-3 hover:bg-raised/70"
+                        stabilizer === preset.value
+                          ? "bg-accent text-on-accent"
+                          : "text-fg-3 hover:bg-raised hover:text-fg"
                       )}
                     >
-                      {slot ? (
-                        <span
-                          aria-hidden
-                          className="rounded-full ring-1 ring-scrim/20"
-                          style={{
-                            width: slotW,
-                            height: slotW,
-                            background: slot.color ?? color,
-                            opacity: slot.brushOpacity,
-                          }}
-                        />
-                      ) : (
-                        <span className="text-xs font-bold tabular-nums text-fg-3">{index + 1}</span>
-                      )}
+                      {preset.value}
                     </button>
                   </StudioToolHintTarget>
-                );
-              })}
-            </div>
-          ) : null}
+                ))}
+              </div>
 
-          <StudioToolHintTarget
-            className="shrink-0"
-            hint={studioToolHintFromLabel(
-              "손떨림 보정",
-              `현재 강도는 ${stabilizer}/10이에요. 값이 높을수록 입력을 더 오래 평균내 매끈한 선을 만들지만 펜을 따라오는 느낌은 느려질 수 있어요.`,
-              "S",
-              "stabilizer",
-              `stabilizer-${stabilizerMode === "weighted" ? "adaptive" : stabilizerMode}`
-            )}
-          >
-            <div className="flex shrink-0 items-center gap-1 text-fg-3">
-              <StudioStabilizerGlyph />
-              <span className="sr-only">보정</span>
-              <input
-                type="range"
-                min={0}
-                max={10}
-                step={1}
-                value={stabilizer}
-                onChange={(e) => onStabilizerChange(Number(e.target.value))}
-                className="studio-range w-14"
-                aria-label="손떨림 보정"
-              />
-              <StudioPreciseNumberInput
-                label="손떨림 보정 직접 입력"
-                value={stabilizer}
-                min={0}
-                max={10}
-                step={1}
-                onChange={onStabilizerChange}
-                className="[&_input]:w-12"
-              />
-            </div>
-          </StudioToolHintTarget>
+              {onStabilizerModeChange ? (
+                <div className="flex shrink-0 items-center gap-0.5" role="group" aria-label="보정 방식">
+                  {(
+                    [
+                      { id: "standard" as const, label: "표준", previewVariant: "standard" as const },
+                      { id: "adaptive" as const, label: "적응", previewVariant: "adaptive" as const },
+                      { id: "precision" as const, label: "정밀", previewVariant: "precision" as const },
+                      // 미리보기 변형이 없는 weighted는 adaptive로 보낸다(상세 패널과 같은 규칙).
+                      { id: "weighted" as const, label: "무게 추", previewVariant: "adaptive" as const },
+                    ] as const
+                  ).map((item) => (
+                    <StudioToolHintTarget
+                      key={item.id}
+                      hint={studioToolHintFromLabel(
+                        `보정 방식 · ${item.label}`,
+                        item.id === "standard"
+                          ? "입력 지연을 최소화하며 잔떨림을 고르게 줄여요. 짧고 빠른 선화에 잘 맞아요."
+                          : item.id === "adaptive"
+                            ? "그리는 속도에 맞춰 보정량을 바꿔요. 빠른 제스처와 느린 곡선을 함께 쓸 때 균형이 좋아요."
+                            : item.id === "weighted"
+                              ? "무게 추가 매달린 듯 물리 관성으로 따라오고, 속도에서 도출한 필압으로 빠른 획 끝이 가늘어져요."
+                              : "입력을 더 길게 분석해 긴 곡선과 깨끗한 윤곽을 정밀하게 다듬어요.",
+                        undefined,
+                        "stabilizer",
+                        `stabilizer-${item.previewVariant}`
+                      )}
+                    >
+                      <button
+                        type="button"
+                        aria-pressed={stabilizerMode === item.id}
+                        aria-label={`보정 방식 ${item.label}`}
+                        onClick={() => onStabilizerModeChange(item.id)}
+                        className={cn(
+                          iconBtn,
+                          "border-transparent",
+                          stabilizerMode === item.id
+                            ? "bg-raised text-fg ring-1 ring-accent/40"
+                            : "text-fg-3 hover:bg-raised/70"
+                        )}
+                      >
+                        <StudioStabilizerModeGlyph mode={item.id} />
+                      </button>
+                    </StudioToolHintTarget>
+                  ))}
+                </div>
+              ) : null}
 
-          <div
-            className="studio-opt-cluster flex shrink-0 items-center gap-0.5"
-            role="group"
-            aria-label="손떨림 보정 강도 프리셋"
-          >
-            {STUDIO_STABILIZER_STRENGTH_PRESETS.map((preset) => (
-              <StudioToolHintTarget
-                key={preset.value}
-                hint={studioToolHintFromLabel(
-                  `보정 강도 · ${preset.label}`,
-                  `${preset.description} 강도 ${preset.value}/10으로 설정해요.`,
-                  undefined,
-                  "stabilizer",
-                  preset.previewVariant
-                )}
-              >
-                <button
-                  type="button"
-                  aria-label={`손떨림 보정 ${preset.label} ${preset.value}`}
-                  aria-pressed={stabilizer === preset.value}
-                  onClick={() => onStabilizerChange(preset.value)}
-                  className={cn(
-                    "min-w-8 rounded-lg px-1.5 py-1 text-xs font-bold tabular-nums",
-                    STUDIO_EASE,
-                    STUDIO_FOCUS_RING,
-                    stabilizer === preset.value
-                      ? "bg-accent text-on-accent"
-                      : "text-fg-3 hover:bg-raised hover:text-fg"
-                  )}
-                >
-                  {preset.value}
-                </button>
-              </StudioToolHintTarget>
-            ))}
-          </div>
-
-          {onStabilizerModeChange ? (
-            <div className="flex shrink-0 items-center gap-0.5" role="group" aria-label="보정 방식">
-              {(
-                [
-                  { id: "standard" as const, label: "표준", previewVariant: "standard" as const },
-                  { id: "adaptive" as const, label: "적응", previewVariant: "adaptive" as const },
-                  { id: "precision" as const, label: "정밀", previewVariant: "precision" as const },
-                  // 미리보기 변형이 없는 weighted는 adaptive로 보낸다(상세 패널과 같은 규칙).
-                  { id: "weighted" as const, label: "무게 추", previewVariant: "adaptive" as const },
-                ] as const
-              ).map((item) => (
+              {onPostCorrectionChange ? (
                 <StudioToolHintTarget
-                  key={item.id}
+                  className="shrink-0"
                   hint={studioToolHintFromLabel(
-                    `보정 방식 · ${item.label}`,
-                    item.id === "standard"
-                      ? "입력 지연을 최소화하며 잔떨림을 고르게 줄여요. 짧고 빠른 선화에 잘 맞아요."
-                      : item.id === "adaptive"
-                        ? "그리는 속도에 맞춰 보정량을 바꿔요. 빠른 제스처와 느린 곡선을 함께 쓸 때 균형이 좋아요."
-                        : item.id === "weighted"
-                          ? "무게 추가 매달린 듯 물리 관성으로 따라오고, 속도에서 도출한 필압으로 빠른 획 끝이 가늘어져요."
-                          : "입력을 더 길게 분석해 긴 곡선과 깨끗한 윤곽을 정밀하게 다듬어요.",
+                    "획 후처리 보정",
+                    `현재 강도는 ${postCorrection}/10이에요. 펜을 뗀 뒤 완성된 획의 작은 꺾임과 불필요한 점을 정리하며 원본 제스처는 유지해요.`,
                     undefined,
                     "stabilizer",
-                    `stabilizer-${item.previewVariant}`
+                    "post-correction"
                   )}
                 >
-                  <button
-                    type="button"
-                    aria-pressed={stabilizerMode === item.id}
-                    aria-label={`보정 방식 ${item.label}`}
-                    onClick={() => onStabilizerModeChange(item.id)}
-                    className={cn(
-                      iconBtn,
-                      "size-7 border-transparent",
-                      stabilizerMode === item.id
-                        ? "bg-raised text-fg ring-1 ring-accent/40"
-                        : "text-fg-3 hover:bg-raised/70"
-                    )}
-                  >
-                    <StudioStabilizerModeGlyph mode={item.id} />
-                  </button>
+                  <label className="flex min-h-11 shrink-0 items-center gap-1.5 text-fg-3">
+                    <StudioPostCorrectGlyph />
+                    <span className="text-xs font-semibold [word-break:keep-all]">획 끝 다듬기</span>
+                    <input
+                      type="range"
+                      min={0}
+                      max={10}
+                      step={1}
+                      value={postCorrection}
+                      onChange={(e) => onPostCorrectionChange(Number(e.target.value))}
+                      className="studio-range min-h-11 w-14 accent-accent"
+                      aria-label="후처리 보정"
+                    />
+                    <span className="w-5 tabular-nums text-xs font-bold text-fg-2">{postCorrection}</span>
+                  </label>
                 </StudioToolHintTarget>
-              ))}
-            </div>
-          ) : null}
+              ) : null}
 
-          {onPostCorrectionChange ? (
-            <StudioToolHintTarget
-              className="shrink-0"
-              hint={studioToolHintFromLabel(
-                "획 후처리 보정",
-                `현재 강도는 ${postCorrection}/10이에요. 펜을 뗀 뒤 완성된 획의 작은 꺾임과 불필요한 점을 정리하며 원본 제스처는 유지해요.`,
-                undefined,
-                "stabilizer",
-                "post-correction"
-              )}
+              {onPressureCurveChange ? (
+                <div className="flex shrink-0 items-center gap-0.5" role="group" aria-label="필압 반응">
+                  {(
+                    [
+                      { id: "soft" as const, label: "민감" },
+                      { id: "linear" as const, label: "기본" },
+                      { id: "firm" as const, label: "단단" },
+                    ] as const
+                  ).map((item) => (
+                    <StudioToolHintTarget
+                      key={item.id}
+                      hint={studioToolHintFromLabel(
+                        `필압 · ${item.label}`,
+                        item.id === "soft"
+                          ? "가벼운 압력에도 굵기와 농도가 빠르게 올라가요. 힘을 적게 주는 펜이나 부드러운 명암에 좋아요."
+                          : item.id === "linear"
+                            ? "펜 압력과 굵기·농도를 균일하게 대응시켜 예측 가능한 기본 반응을 만들어요."
+                            : "더 강하게 눌러야 굵기와 농도가 올라가요. 힘 있는 선과 세밀한 초입 제어에 좋아요.",
+                        undefined,
+                        "pressure",
+                        `pressure-${item.id}`
+                      )}
+                    >
+                      <button
+                        type="button"
+                        aria-pressed={pressureCurveId === item.id}
+                        aria-label={`필압 ${item.label}`}
+                        onClick={() => onPressureCurveChange(item.id)}
+                        className={cn(
+                          iconBtn,
+                          "border-transparent",
+                          pressureCurveId === item.id
+                            ? "bg-raised text-fg ring-1 ring-accent/40"
+                            : "text-fg-3 hover:bg-raised/70"
+                        )}
+                      >
+                        <StudioPressureCurveGlyph curve={item.id} />
+                      </button>
+                    </StudioToolHintTarget>
+                  ))}
+                </div>
+              ) : null}
+            </StudioDrawAdvancedDisclosure>
+
+            <StudioDrawAdvancedDisclosure
+              testId="draw-advanced-group-symmetry"
+              heading="대칭·도형 안내"
+              summaryBadge={`${
+                symmetryType === "none" ? "대칭 끔" : symmetryType === "vertical" ? "세로 대칭" : symmetryType === "horizontal" ? "가로 대칭" : symmetryType === "radial" ? "방사 대칭" : symmetryType === "silk" ? "부드러운 선 · 실크" : "만화경"
+              }${quickShapeActive ? " · 스마트 도형" : ""}`}
             >
-              <label className="flex shrink-0 items-center gap-1 text-fg-3">
-                <StudioPostCorrectGlyph />
-                <span className="sr-only">후처리</span>
-                <input
-                  type="range"
-                  min={0}
-                  max={10}
-                  step={1}
-                  value={postCorrection}
-                  onChange={(e) => onPostCorrectionChange(Number(e.target.value))}
-                  className="w-12 accent-accent"
-                  aria-label="후처리 보정"
-                />
-                <span className="w-4 tabular-nums text-xs font-bold text-fg-2">{postCorrection}</span>
-              </label>
-            </StudioToolHintTarget>
-          ) : null}
-
-          {onPressureCurveChange ? (
-            <div className="flex shrink-0 items-center gap-0.5" role="group" aria-label="필압 반응">
-              {(
-                [
-                  { id: "soft" as const, label: "민감" },
-                  { id: "linear" as const, label: "기본" },
-                  { id: "firm" as const, label: "단단" },
-                ] as const
-              ).map((item) => (
-                <StudioToolHintTarget
-                  key={item.id}
-                  hint={studioToolHintFromLabel(
-                    `필압 · ${item.label}`,
-                    item.id === "soft"
-                      ? "가벼운 압력에도 굵기와 농도가 빠르게 올라가요. 힘을 적게 주는 펜이나 부드러운 명암에 좋아요."
-                      : item.id === "linear"
-                        ? "펜 압력과 굵기·농도를 균일하게 대응시켜 예측 가능한 기본 반응을 만들어요."
-                        : "더 강하게 눌러야 굵기와 농도가 올라가요. 힘 있는 선과 세밀한 초입 제어에 좋아요.",
-                    undefined,
-                    "pressure",
-                    `pressure-${item.id}`
-                  )}
-                >
+              {onSymmetryTypeChange ? (
+                <div className="studio-opt-cluster shrink-0 flex-wrap" role="group" aria-label="대칭 그리기">
+                  {(
+                    [
+                      { id: "none" as const, label: "없음" },
+                      { id: "vertical" as const, label: "세로" },
+                      { id: "horizontal" as const, label: "가로" },
+                      { id: "radial" as const, label: "방사" },
+                      { id: "kaleidoscope" as const, label: "만화경" },
+                      { id: "silk" as const, label: "부드러운 선 · 실크" },
+                    ] as const
+                  ).map((item) => (
+                    <StudioToolHintTarget
+                      key={item.id}
+                      hint={studioToolHintFromLabel(
+                        `대칭 · ${item.label}`,
+                        item.id === "none"
+                          ? "대칭 복제를 끄고 한 번의 펜 입력을 그대로 그려요."
+                          : item.id === "vertical"
+                            ? "세로 중심축을 기준으로 좌우에 같은 획을 동시에 그려 얼굴·의상 정면을 빠르게 맞춰요."
+                            : item.id === "horizontal"
+                              ? "가로 중심축을 기준으로 위아래에 같은 획을 동시에 그려요."
+                              : item.id === "radial"
+                                ? "중심을 둘러싼 여러 방향으로 획을 복제해 장식·효과선을 만들어요."
+                                : item.id === "silk"
+                                  ? "여러 갈래로 부드럽게 퍼지는 실크 대칭 무늬를 그려요."
+                                  : "회전과 반사를 함께 반복해 만화경처럼 연속된 무늬를 만들어요.",
+                        undefined,
+                        "symmetry",
+                        `symmetry-${item.id}`
+                      )}
+                    >
+                      <button
+                        type="button"
+                        aria-pressed={symmetryType === item.id}
+                        aria-label={`대칭 ${item.label}`}
+                        onClick={() => onSymmetryTypeChange(item.id)}
+                        className={cn(
+                          iconBtn,
+                          "border-transparent",
+                          symmetryType === item.id
+                            ? "bg-accent text-on-accent"
+                            : "text-fg-3 hover:bg-raised hover:text-fg"
+                        )}
+                      >
+                        <StudioSymmetryGlyph mode={item.id} />
+                      </button>
+                    </StudioToolHintTarget>
+                  ))}
+                </div>
+              ) : null}
+              {onToggleCanvasFlipH ? (
+                <StudioToolHintTarget hint={studioToolHintFromLabel("캔버스 좌우 반전", "작업물을 바꾸지 않고 보기만 좌우 반전해요.", undefined, "flip-view", canvasFlipH ? "restore" : "flip")}>
                   <button
                     type="button"
-                    aria-pressed={pressureCurveId === item.id}
-                    aria-label={`필압 ${item.label}`}
-                    onClick={() => onPressureCurveChange(item.id)}
+                    aria-pressed={canvasFlipH}
+                    onClick={onToggleCanvasFlipH}
+                    aria-label="캔버스 좌우 반전"
                     className={cn(
                       iconBtn,
-                      "size-7 border-transparent",
-                      pressureCurveId === item.id
-                        ? "bg-raised text-fg ring-1 ring-accent/40"
-                        : "text-fg-3 hover:bg-raised/70"
+                      canvasFlipH
+                        ? "border-accent bg-accent-soft text-accent"
+                        : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg"
                     )}
                   >
-                    <StudioPressureCurveGlyph curve={item.id} />
+                    <FlipHorizontal2 size={14} aria-hidden />
                   </button>
                 </StudioToolHintTarget>
-              ))}
-            </div>
-          ) : null}
+              ) : null}
+              {drawMode === "pen" ? (
+                <StudioToolHintTarget hint={studioToolHintFromLabel(quickShapeActive ? "스마트 도형 끄기" : "스마트 도형 켜기", "그린 획을 도형으로 보정하는 기능을 전환해요.", undefined, "smart-shape", quickShapeActive ? "disable" : "enable")}>
+                  <button
+                    type="button"
+                    aria-pressed={quickShapeActive}
+                    onClick={onToggleQuickShape}
+                    aria-label="스마트 도형"
+                    className={cn(
+                      iconBtn,
+                      quickShapeActive
+                        ? "border-accent bg-accent-soft text-accent"
+                        : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg"
+                    )}
+                  >
+                    {quickShapeActive ? <Compass size={14} aria-hidden /> : <Shapes size={14} aria-hidden />}
+                  </button>
+                </StudioToolHintTarget>
+              ) : null}
+              <p className="w-full text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
+                세로·가로·방사·실크 대칭과 스마트 도형을 한곳에서 켜고 끌 수 있어요.
+              </p>
+            </StudioDrawAdvancedDisclosure>
 
-          <p className="hidden shrink-0 text-xs text-fg-3 sm:block">
-            Shift+클릭 슬롯 저장 · S 보정 순환 · [ ] 크기
-          </p>
+            {drawMode === "pen" && onRecallBrushSlot ? (
+              <StudioDrawAdvancedDisclosure
+                testId="draw-advanced-group-slots"
+                heading="빠른 브러시 슬롯 1~6"
+                summaryBadge={`저장됨 ${brushSlots.filter(Boolean).length}/6`}
+              >
+                <div className="flex flex-wrap items-center gap-1" role="group" aria-label="최근 브러시 슬롯 1–6">
+                  {Array.from({ length: 6 }, (_, index) => {
+                    const slot = brushSlots[index] ?? null;
+                    const slotW = slot ? Math.min(10, Math.max(3, slot.strokeWidth * 0.45)) : 0;
+                    return (
+                      <StudioToolHintTarget
+                        key={index}
+                        disabled={!slot && !onAssignBrushSlot}
+                        unavailableReason={
+                          !slot && !onAssignBrushSlot
+                            ? "브러시 슬롯 저장 기능이 연결되지 않았어요. 저장 가능한 작업공간에서 현재 브러시를 슬롯에 먼저 등록하세요."
+                            : undefined
+                        }
+                        hint={studioToolHintFromLabel(
+                          `브러시 슬롯 ${index + 1}`,
+                          slot
+                            ? `${slot.brushId} · ${slot.strokeWidth}px · ${Math.round(slot.brushOpacity * 100)}%${slot.color ? ` · ${slot.color}` : ""}${slot.stabilizer !== undefined ? ` · 보정 ${slot.stabilizer}` : ""} 설정을 한 번에 불러와요. Shift+클릭하면 현재 브러시로 덮어써요.`
+                            : onAssignBrushSlot
+                              ? "비어 있는 빠른 슬롯이에요. 클릭하면 현재 브러시, 크기, 불투명도를 저장해 다음에 한 번에 불러올 수 있어요."
+                              : "비어 있는 빠른 슬롯이에요. 슬롯 저장 기능이 연결되면 현재 브러시 설정을 보관할 수 있어요.",
+                          `${index + 1}`,
+                          "brush-slot"
+                        )}
+                      >
+                        <button
+                          type="button"
+                          disabled={!slot && !onAssignBrushSlot}
+                          aria-label={`브러시 슬롯 ${index + 1}`}
+                          onClick={(e) => {
+                            if (e.shiftKey && onAssignBrushSlot) onAssignBrushSlot(index);
+                            else if (slot) onRecallBrushSlot(index);
+                            else if (onAssignBrushSlot) onAssignBrushSlot(index);
+                          }}
+                          className={cn(
+                            "grid min-h-11 min-w-11 place-items-center rounded-lg border active:scale-[0.98] transition-colors duration-150 motion-reduce:transition-none",
+                            STUDIO_FOCUS_RING,
+                            slot
+                              ? "border-line/80 bg-card text-fg-2 hover:border-accent/45 hover:bg-raised"
+                              : "border-dashed border-line/60 text-fg-3 hover:bg-raised/70"
+                          )}
+                        >
+                          {slot ? (
+                            <span
+                              aria-hidden
+                              className="rounded-full ring-1 ring-scrim/20"
+                              style={{
+                                width: slotW,
+                                height: slotW,
+                                background: slot.color ?? color,
+                                opacity: slot.brushOpacity,
+                              }}
+                            />
+                          ) : (
+                            <span className="text-xs font-bold tabular-nums text-fg-3">{index + 1}</span>
+                          )}
+                        </button>
+                      </StudioToolHintTarget>
+                    );
+                  })}
+                </div>
+                <p className="w-full text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
+                  Shift+클릭으로 슬롯 저장 · S 보정 순환 · [ ] 크기 조절
+                </p>
+              </StudioDrawAdvancedDisclosure>
+            ) : null}
+          </div>
         </div>
       ) : null}
 

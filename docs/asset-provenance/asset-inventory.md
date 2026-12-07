@@ -12,8 +12,8 @@
 | CC0 포토 레퍼런스 배경 | `domains/creator/studio-2d-cc0-scene-manifest.json` | 28 | CC0 (원장 검수) | polyhaven 배경 사진, SOURCE.json provenance |
 | 웹툰 배경 (자체 원본 JPG) | `domains/creator/studio-2d-asset-manifest.json` | 9 | 자체 제작물 | `webtoon-*` 9종. review 상태 포함. **손대지 않음** |
 | 절차적 SVG 배경 Wave 1 | `studio-generated-2d-backgrounds-{city,genre,interiors}.ts` | 6 | 프로젝트 원본 벡터 | 벚꽃거리/테라스/작업실/복도/마법성/네온골목 |
-| 절차적 SVG 배경 Wave 2 | `studio-generated-2d-wave-2.ts` | 11 | 프로젝트 원본 벡터 | 비오는 승강장/루프탑/키친/탐정사무실 등 |
-| 절차적 SVG 배경 Wave 3 | `studio-generated-2d-wave-3.ts` | 8 | 프로젝트 원본 벡터 | 일러스트 스타일 환경 8종 |
+| 절차적 SVG 배경 Wave 2 | `generated-2d/studio-generated-2d-ambient-scenes.ts` | 11 | 프로젝트 원본 벡터 | 비오는 승강장/루프탑/키친/탐정사무실 등 |
+| 절차적 SVG 배경 Wave 3 | `generated-2d/studio-generated-2d-illustrated-scenes.ts` | 8 | 프로젝트 원본 벡터 | 일러스트 스타일 환경 8종 |
 | 절차적 SVG 배경 Wave 4 (신규) | `studio-generated-2d-wave-4.ts` | 8 | 프로젝트 원본 벡터 | 한국 일상 웹툰 배경 (편의점/지하철/한옥/병원/사무실/카페/PC방/시장) |
 | 절차적 캐릭터/소품/가이드 | `studio-generated-2d-{characters,props,guides}.ts` + wave-2 | 14+16+8 | 프로젝트 원본 벡터 | 캐릭터 버스트, 소품, 작법 가이드 |
 | 만화 FX 오버레이 | `domains/creator/studio-fx-assets.ts` | 61 | 프로젝트 원본 벡터 | 집중선/스피드선/말풍선/이펙트 |

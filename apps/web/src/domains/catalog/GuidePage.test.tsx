@@ -59,5 +59,22 @@ describe("GuidePage i18n", () => {
     expect(container.textContent).not.toContain("랭킹은 이렇게");
     expect(container.textContent).not.toContain("산식 보기");
     expect(container.textContent).not.toContain("이 페이지에서 확인하는 것");
+    expect(screen.getByRole("link", { name: /Creator Studio Manual/u }).getAttribute("href")).toBe("/studio/manual");
+  });
+
+  it("실데이터 신뢰 계수 커스텀 SVG 도식과 44px 이상 토글·매뉴얼 링크를 제공한다", () => {
+    renderGuide();
+    const trustSvg = screen.getByRole("img", { name: /신뢰 계수 도식/u });
+    expect(trustSvg.tagName.toLowerCase()).toBe("svg");
+
+    const formulaToggles = screen.getAllByText("산식 보기");
+    expect(formulaToggles).toHaveLength(4);
+    for (const toggle of formulaToggles) {
+      expect(toggle.className).toContain("min-h-11");
+    }
+
+    const manualLink = screen.getByRole("link", { name: /창작 스튜디오 제작 매뉴얼/u });
+    expect(manualLink.getAttribute("href")).toBe("/studio/manual");
+    expect(manualLink.className).toContain("min-h-11");
   });
 });

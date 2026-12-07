@@ -11,6 +11,8 @@ import {
 } from "./wasm64-extended-suite-arena";
 import type {
   StudioWasm64ExtendedSuiteRuntime,
+  WasmCrowdAvatarsBatchInput,
+  WasmCrowdAvatarsBatchResult,
   WasmFingerFabrikInput,
   WasmFingerFabrikResult,
   WasmFoleyBiquadInput,
@@ -38,6 +40,7 @@ export type ExtendedSuite3dOps = Pick<
   | "cullStageFrustumHiz"
   | "resolveStageSphereOverlaps"
   | "evaluateStageAcousticsAndLighting"
+  | "solveCrowdAvatarsBatch3d"
   | "stepVerletSpringChainsSoa"
   | "solveFingerFabrikChain"
   | "renderFoleyBiquadBlock"
@@ -375,6 +378,73 @@ export function createExtended3dOps(
       };
     });
 
+  const solveCrowdAvatarsBatch3d = (
+    input: WasmCrowdAvatarsBatchInput,
+  ): WasmCrowdAvatarsBatchResult => {
+    const n = input.avatarCount >>> 0;
+    if (input.crowdSpheres && input.crowdSpheres.length !== n * 5) {
+      throw new RangeError(`crowdSpheres 길이는 avatarCount*5 여야 해요: actual=${input.crowdSpheres.length}`);
+    }
+    if (input.twoBoneParams && input.twoBoneParams.length !== n * 15) {
+      throw new RangeError(`twoBoneParams 길이는 avatarCount*15 여야 해요: actual=${input.twoBoneParams.length}`);
+    }
+    const hasSpine = Boolean(input.spineJointsXyz || input.spineTargetsXyz);
+    const jc = (input.spineJointCount ?? 0) >>> 0;
+    if (hasSpine) {
+      if (!input.spineJointsXyz || !input.spineTargetsXyz || jc < 2) {
+        throw new RangeError("spineJointsXyz, spineTargetsXyz, spineJointCount(>=2)가 모두 필요해요");
+      }
+      if (input.spineJointsXyz.length !== n * jc * 3 || input.spineTargetsXyz.length !== n * 3) {
+        throw new RangeError("CCD 척추 입력 버퍼 길이가 avatarCount*jointCount*3 계약과 달라요");
+      }
+    }
+    return withArena((arena) => {
+      const spheresPtr = input.crowdSpheres && n > 0 ? arena.copyF32(input.crowdSpheres) : 0;
+      const stepPtr = input.crowdStepParams ? arena.copyF32(input.crowdStepParams) : 0;
+      const tbInPtr = input.twoBoneParams && n > 0 ? arena.copyF32(input.twoBoneParams) : 0;
+      const tbOutPtr = input.twoBoneParams && n > 0 ? arena.zeroF32(n * 12) : 0;
+      const spineJPtr = input.spineJointsXyz && n > 0 ? arena.copyF32(input.spineJointsXyz) : 0;
+      const spineTPtr = input.spineTargetsXyz && n > 0 ? arena.copyF32(input.spineTargetsXyz) : 0;
+      const spinePPtr = input.spineParams ? arena.copyF32(input.spineParams) : 0;
+      const summaryPtr = arena.zeroU32(4);
+      const solved = assertFfiOk(
+        e.wasm_solve_crowd_avatars_batch_3d(
+          n,
+          spheresPtr,
+          stepPtr,
+          tbInPtr,
+          tbOutPtr,
+          spineJPtr,
+          jc,
+          spineTPtr,
+          (input.spineMaxIterations ?? 12) >>> 0,
+          spinePPtr,
+          input.clampFloor === false ? 0 : 1,
+          summaryPtr,
+        ),
+        "wasm_solve_crowd_avatars_batch_3d",
+      );
+      const outSpheres = spheresPtr ? arena.readF32(spheresPtr, n * 5) : new Float32Array(0);
+      const outTwoBone = tbOutPtr ? arena.readF32(tbOutPtr, n * 12) : new Float32Array(0);
+      const outSpine = spineJPtr ? arena.readF32(spineJPtr, n * jc * 3) : new Float32Array(0);
+      const summary = arena.readU32(summaryPtr, 4);
+      if (input.mutateInPlace) {
+        if (input.crowdSpheres && outSpheres.length > 0) input.crowdSpheres.set(outSpheres);
+        if (input.spineJointsXyz && outSpine.length > 0) input.spineJointsXyz.set(outSpine);
+      }
+      return {
+        avatarCount: solved,
+        crowdSpheres: outSpheres,
+        twoBoneOut: outTwoBone,
+        spineJointsXyz: outSpine,
+        floorClampedLimbs: summary[0] ?? 0,
+        convergedSpines: summary[1] ?? 0,
+        totalCcdIterations: summary[2] ?? 0,
+        overlapPairsResolved: summary[3] ?? 0,
+      };
+    });
+  };
+
   return {
     encodeMorton2d,
     encodeMorton3d,
@@ -383,6 +453,7 @@ export function createExtended3dOps(
     cullStageFrustumHiz,
     resolveStageSphereOverlaps,
     evaluateStageAcousticsAndLighting,
+    solveCrowdAvatarsBatch3d,
     stepVerletSpringChainsSoa,
     solveFingerFabrikChain,
     renderFoleyBiquadBlock,

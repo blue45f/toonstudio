@@ -227,7 +227,7 @@ describe("실물 wasm64-unknown-unknown (memory64, flags=0x04) 바이너리 계�
     const extWasm32Bytes = readWasmFile("studio-wasm64-extended-suite.wasm");
 
     const { instance: rawInst64 } = await WebAssembly.instantiate(extMem64Bytes.slice().buffer, {});
-    expect(Object.keys(rawInst64.exports).length).toBe(109);
+    expect(Object.keys(rawInst64.exports).length).toBe(110);
     const rawDual64 = createDualAddressWidthWasmAdapter<Record<string, unknown>>(rawInst64.exports, {
       binaryBytes: extMem64Bytes,
     });
@@ -311,6 +311,19 @@ describe("실물 wasm64-unknown-unknown (memory64, flags=0x04) 바이너리 계�
       const del64 = suite64.delaunayTriangulate2d(new Float64Array([0, 0, 1, 0, 1, 1, 0, 1, 0.4, 0.6]));
       const del32 = suite32.delaunayTriangulate2d(new Float64Array([0, 0, 1, 0, 1, 1, 0, 1, 0.4, 0.6]));
       expect(Array.from(del64.trianglesU32)).toEqual(Array.from(del32.trianglesU32));
+
+      const crowdSpheres = new Float32Array(50 * 5);
+      for (let i = 0; i < 50; i += 1) {
+        crowdSpheres[i * 5] = (i % 7) * 0.45;
+        crowdSpheres[i * 5 + 2] = Math.floor(i / 7) * 0.45;
+        crowdSpheres[i * 5 + 3] = 0.45;
+        crowdSpheres[i * 5 + 4] = 1;
+      }
+      const c64 = suite64.solveCrowdAvatarsBatch3d({ avatarCount: 50, crowdSpheres });
+      const c32 = suite32.solveCrowdAvatarsBatch3d({ avatarCount: 50, crowdSpheres });
+      expect(c64.avatarCount).toBe(50);
+      expect(c64.overlapPairsResolved).toBe(c32.overlapPairsResolved);
+      expect(Array.from(c64.crowdSpheres)).toEqual(Array.from(c32.crowdSpheres));
 
       const stats64 = suite64.getArenaStats();
       expect(stats64.activeAllocations).toBe(0);

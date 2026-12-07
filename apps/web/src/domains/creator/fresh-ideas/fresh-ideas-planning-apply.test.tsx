@@ -13,7 +13,7 @@ import {
   buildPlanningEpisodeTelemetrySource,
   handoffFreshIdeasScriptToEditor,
   undoFreshIdeasPlanningApply,
-} from "../planning/fresh-ideas-planning-apply-bridge";
+} from "../planning/story-seed-planning-apply-bridge";
 import { StudioProjectStoryPlanning } from "../planning/StudioProjectStoryPlanning";
 import {
   ensureStudioProjectPlanning,

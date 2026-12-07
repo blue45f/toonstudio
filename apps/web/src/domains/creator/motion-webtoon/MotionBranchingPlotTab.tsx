@@ -50,7 +50,7 @@ export function MotionBranchingPlotTab(props: MotionBranchingPlotTabProps): JSX.
       data-testid="director-tabpanel-branching"
       className="space-y-3"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel p-3">
+      <div className="atelier-surface-card ink-frame flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-card p-3">
         <div className="flex flex-wrap items-center gap-2">
           <span
             data-testid="branching-dag-health-badge"
@@ -126,13 +126,13 @@ export function MotionBranchingPlotTab(props: MotionBranchingPlotTabProps): JSX.
         </ul>
       )}
 
-      <div className="grid gap-3 lg:grid-cols-2">
-        <div className="space-y-2 rounded-xl border border-line bg-panel p-3.5">
+      <div className="grid gap-3 lg:grid-cols-2" data-ink-stagger="panel">
+        <div className="atelier-surface-card ink-frame space-y-2 rounded-xl border border-line bg-card p-3.5">
           <h3 className="text-sm font-semibold text-fg [word-break:keep-all]">
             {pick("클리프행어 선택지 편집 (2~3개)", "Edit Cliffhanger Choices (2–3)")}
           </h3>
           {cliffNode.choices.map((choice, idx) => (
-            <div key={choice.id} className="space-y-2 rounded-lg border border-line bg-card p-2.5">
+            <div key={choice.id} className="ink-frame space-y-2 rounded-lg border border-line bg-panel p-2.5">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-xs font-semibold text-fg-2 tabular-nums">#{idx + 1}</span>
                 <input
@@ -150,7 +150,7 @@ export function MotionBranchingPlotTab(props: MotionBranchingPlotTabProps): JSX.
                       ),
                     );
                   }}
-                  className="min-h-11 flex-1 rounded-lg border border-line bg-panel px-3 text-xs text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  className="min-h-11 flex-1 rounded-lg border border-line bg-card px-3 text-xs text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 />
                 {cliffNode.choices.length > 2 && (
                   <button
@@ -161,7 +161,7 @@ export function MotionBranchingPlotTab(props: MotionBranchingPlotTabProps): JSX.
                       props.onUpdateGraph((prev) => removeCliffhangerChoice(prev, choice.id));
                       props.onRestartSim();
                     }}
-                    className={`${btnClass} border border-line bg-panel text-fg-2 hover:text-fg`}
+                    className={`${btnClass} border border-line bg-card text-fg-2 hover:text-fg`}
                   >
                     <Trash2 size={14} aria-hidden="true" />
                   </button>
@@ -178,7 +178,7 @@ export function MotionBranchingPlotTab(props: MotionBranchingPlotTabProps): JSX.
                         updateCliffhangerChoice(prev, choice.id, { targetNodeId: event.target.value }),
                       )
                     }
-                    className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-panel px-2 text-xs text-fg"
+                    className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-card px-2 text-xs text-fg"
                   >
                     {branchingGraph.nodes.map((node) => (
                       <option key={node.id} value={node.id}>
@@ -197,7 +197,7 @@ export function MotionBranchingPlotTab(props: MotionBranchingPlotTabProps): JSX.
                       }),
                     )
                   }
-                  className="min-h-11 w-full rounded-lg border border-line bg-panel px-2 text-xs text-fg sm:w-auto"
+                  className="min-h-11 w-full rounded-lg border border-line bg-card px-2 text-xs text-fg sm:w-auto"
                 >
                   {MOTION_SCENE_MOODS.map((mood) => (
                     <option key={mood} value={mood}>
@@ -212,7 +212,7 @@ export function MotionBranchingPlotTab(props: MotionBranchingPlotTabProps): JSX.
 
         <div
           data-testid="branching-simulator-card"
-          className="flex flex-col justify-between rounded-xl border border-line bg-panel p-3.5"
+          className="atelier-surface-card ink-frame flex flex-col justify-between rounded-xl border border-line bg-card p-3.5"
         >
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -225,7 +225,7 @@ export function MotionBranchingPlotTab(props: MotionBranchingPlotTabProps): JSX.
                   : pick(`단계 ${simPath.length}`, `Step ${simPath.length}`)}
               </span>
             </div>
-            <div className="mt-3 rounded-xl border border-line bg-card p-3.5">
+            <div className="mt-3 rounded-xl border border-line bg-panel p-3.5">
               <p data-testid="branching-simulator-title" className="text-sm font-semibold text-fg [word-break:keep-all]">
                 {pick(simCurrentNode.titleKo, simCurrentNode.titleEn)}
               </p>
@@ -241,7 +241,7 @@ export function MotionBranchingPlotTab(props: MotionBranchingPlotTabProps): JSX.
                       type="button"
                       data-testid={`simulator-choice-${choice.id}`}
                       onClick={() => props.onSelectSimTarget(choice.targetNodeId)}
-                      className={`${btnClass} justify-between border border-accent/40 bg-panel text-left text-fg hover:border-accent hover:bg-accent-soft`}
+                      className={`${btnClass} justify-between border border-accent/40 bg-card text-left text-fg hover:border-accent hover:bg-accent-soft`}
                     >
                       <span className="[word-break:keep-all]">{pick(choice.labelKo, choice.labelEn)}</span>
                       <span className="rounded bg-raised px-1.5 py-0.5 text-[11px] text-fg-2">

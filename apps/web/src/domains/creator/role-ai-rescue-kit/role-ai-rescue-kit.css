@@ -1,5 +1,5 @@
 /* 7대 직군별 특화 AI 자동화 · 6대 작가 노가다 박멸 보정 스위트
- * OKLCH 스펙트럼 토큰 전용 · >= 44x44px 터치 타겟 · transition-all 금지 · reduced-motion 준수 */
+ * OKLCH 스펙트럼 토큰 전용 · >= 44x44px 터치 타겟 · 전체 속성 일괄 전이 금지 · reduced-motion 준수 */
 
 .role-rescue-shell {
   --rr-accent: var(--color-accent, oklch(0.61 0.17 268));

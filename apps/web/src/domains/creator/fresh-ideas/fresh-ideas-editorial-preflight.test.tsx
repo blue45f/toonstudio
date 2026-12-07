@@ -10,7 +10,7 @@ import {
 import {
   applyFreshIdeasSeedToGrowthIpState,
   applyStoryboardPacketToGrowthIpState,
-} from "../growth-ip/growth-fresh-ideas-bridge";
+} from "../growth-ip/growth-story-seed-bridge";
 import { SocialShareSection } from "../growth-ip/sections/GrowthExpansionSections";
 import { StudioFreshIdeasV2WorkbenchCard } from "./StudioFreshIdeasV2WorkbenchCard";
 import {

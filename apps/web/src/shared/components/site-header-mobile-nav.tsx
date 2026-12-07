@@ -277,7 +277,7 @@ export function MobileHeaderNavigation({
                   data-autofocus
                   onClick={closeMenu}
                   aria-label={`${t("nav.allMenu")} ${t("common.close")}`}
-                  className="grid size-11 shrink-0 place-items-center rounded-[0.9rem] border border-line bg-card text-fg-2 shadow-sm outline-none transition-[border-color,background-color,color,transform] hover:border-line-strong hover:bg-raised hover:text-fg focus-visible:border-accent/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.97]"
+                  className="grid size-11 shrink-0 place-items-center rounded-[0.9rem] border border-line bg-card text-fg-2 shadow-sm outline-none transition-[border-color,background-color,color,transform] hover:border-line-strong hover:bg-raised hover:text-fg focus-visible:border-accent/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.97] motion-reduce:transition-none motion-reduce:transform-none"
                 >
                   <X size={18} aria-hidden="true" />
                 </button>
@@ -311,7 +311,7 @@ export function MobileHeaderNavigation({
                       data-journey-stage={itemRole.stageNumber}
                       data-accent-tone={itemRole.accentTone}
                       className={cx(
-                        "group flex min-h-12 items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-semibold outline-none transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                        "group flex min-h-12 items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-semibold outline-none transition-colors [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none",
                         active
                           ? "border-accent bg-raised text-fg"
                           : "border-line bg-card/70 text-fg-2 hover:border-line-strong hover:bg-raised hover:text-fg"

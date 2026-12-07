@@ -102,7 +102,7 @@ function countTypecheckedFiles(project) {
   const existingNodeOptions = process.env.NODE_OPTIONS ?? "";
   const nodeOptions = existingNodeOptions.includes("--max-old-space-size=")
     ? existingNodeOptions
-    : `${existingNodeOptions} --max-old-space-size=8192`.trim();
+    : `${existingNodeOptions} --max-old-space-size=12288`.trim();
   try {
     stdout = execFileSync(
       "pnpm",

@@ -50,7 +50,7 @@ import { useCatalogInkIndicator } from "./use-catalog-ink-indicator";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 const LazyCalendarTodayPulseRibbon = lazyRetry(
-  () => import("./fresh-ideas/CalendarTodayPulseRibbon").then((m) => ({ default: m.CalendarTodayPulseRibbon })),
+  () => import("./discovery-ribbons/CalendarTodayPulseRibbon").then((m) => ({ default: m.CalendarTodayPulseRibbon })),
   "CalendarTodayPulseRibbon",
 );
 

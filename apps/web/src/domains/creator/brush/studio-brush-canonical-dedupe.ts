@@ -234,3 +234,33 @@ export function auditStudioBrushShortNameCollisions(
   }
   return Object.freeze(collisions);
 }
+
+/**
+ * 시각 중복 감사 클러스터(교차 카탈로그 레거시 ID 포함)의 100% 정본 fallback 별칭 매핑.
+ * UI 카탈로그 노출 수 계약을 깨지 않고 저장 문서·즐겨찾기·최근 목록의 레거시 ID 복원에 사용된다.
+ */
+export const STUDIO_BRUSH_AUDIT_ALIAS_TO_CANONICAL: Readonly<Record<string, string>> =
+  Object.freeze({
+    "gm-webtoon-real-gpen-pro": "g-pen-flex",
+    "gm-webtoon-felt-cartoon-liner": "g-pen-flex",
+    "gm-oriental-bold-flat-calligraphy": "calligraphy-brush",
+    "procreate-shale-brush": "calligraphy-brush",
+    "shale-brush": "calligraphy-brush",
+    "gm-oriental-hanji-bleed-ink": "ink-wash",
+    "gm-blend-wet-watercolor-blender": "blending-stump",
+    "csp-oil-paint": "oil-paint",
+    "csp-g-pen": "g-pen",
+    "csp-charcoal": "charcoal-rough",
+    "csp-real-pencil": "pencil-grain",
+    "procreate-6b-pencil": "pencil-6b",
+    "dot-pen": "pixel-pen",
+    "magma-pixel-crisp-1px": "pixel-pen",
+  });
+
+/**
+ * 카탈로그·V6·감사 레거시 별칭 ID까지 포함해 100% 정본 fallback ID를 해석한다.
+ */
+export function resolveStudioBrushWithAuditFallbackId(catalogId: string): string {
+  const canonical = resolveCanonicalStudioBrushCatalogId(catalogId);
+  return STUDIO_BRUSH_AUDIT_ALIAS_TO_CANONICAL[canonical] ?? canonical;
+}

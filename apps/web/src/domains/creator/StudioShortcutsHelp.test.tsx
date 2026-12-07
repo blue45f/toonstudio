@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -173,5 +173,28 @@ describe("StudioShortcutsHelp", () => {
     expect(screen.getByRole("button", { name: "Clip Studio Compatible" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("button", { name: "Photoshop Compatible" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Procreate & Web Compatible" })).toBeTruthy();
+  });
+
+  it("단축키 분류 필터와 전체 매뉴얼 바로가기 링크를 min-h-11로 제공한다", () => {
+    render(<StudioShortcutsHelp open onClose={() => undefined} />);
+
+    const manualLink = screen.getByRole("link", { name: "전체 매뉴얼 · 용어표" });
+    expect(manualLink.getAttribute("href")).toBe("/studio/manual/shortcuts#shortcut-table");
+    expect(manualLink.className).toContain("min-h-11");
+
+    const groupNav = screen.getByRole("group", { name: "단축키 분류 바로가기" });
+    const filterButtons = within(groupNav).getAllByRole("button");
+    expect(filterButtons.length).toBeGreaterThan(2);
+    expect(filterButtons[0]?.textContent).toBe("전체");
+    expect(filterButtons[0]?.getAttribute("aria-pressed")).toBe("true");
+    expect(filterButtons[0]?.className).toContain("min-h-11");
+
+    const secondGroup = filterButtons[1]!;
+    fireEvent.click(secondGroup);
+    expect(secondGroup.getAttribute("aria-pressed")).toBe("true");
+    expect(filterButtons[0]?.getAttribute("aria-pressed")).toBe("false");
+
+    fireEvent.click(filterButtons[0]!);
+    expect(filterButtons[0]?.getAttribute("aria-pressed")).toBe("true");
   });
 });

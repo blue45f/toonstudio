@@ -18,12 +18,16 @@ import {
   computeFingerprintRmse,
   FINGERPRINT_HEIGHT,
   FINGERPRINT_WIDTH,
-  loadUnifiedBrushCatalog,
+  PRECOMPUTED_VISUAL_DEDUPE_CLUSTER_RECORDS,
   synthesizeBrushFingerprint64x32,
   type BrushCatalogSourceId,
   type BrushFingerprintMetrics,
   type BrushStrokeFingerprint64x32,
   type UnifiedBrushAuditRecord,
+  type VisualDedupeAuditClusterRecord,
+} from "./brush-fingerprint-synthesizer";
+import {
+  loadUnifiedBrushCatalog,
 } from "./brush-catalog-unified-loader";
 
 export {
@@ -31,11 +35,13 @@ export {
   FINGERPRINT_HEIGHT,
   FINGERPRINT_WIDTH,
   loadUnifiedBrushCatalog,
+  PRECOMPUTED_VISUAL_DEDUPE_CLUSTER_RECORDS,
   synthesizeBrushFingerprint64x32,
   type BrushCatalogSourceId,
   type BrushFingerprintMetrics,
   type BrushStrokeFingerprint64x32,
   type UnifiedBrushAuditRecord,
+  type VisualDedupeAuditClusterRecord,
 };
 
 export const DEFAULT_DUPLICATE_RMSE_THRESHOLD = 0.025;
@@ -483,4 +489,54 @@ export function runFullBrushCatalogAudit(
     strategySeparation,
     summaryKo,
   });
+}
+
+let cachedCatalogRecordIndex: Map<string, UnifiedBrushAuditRecord> | null = null;
+const lazyFingerprintCache = new Map<string, BrushStrokeFingerprint64x32>();
+const MAX_LAZY_FINGERPRINT_CACHE = 256;
+
+function ensureCatalogRecordIndex(): ReadonlyMap<string, UnifiedBrushAuditRecord> {
+  if (cachedCatalogRecordIndex) return cachedCatalogRecordIndex;
+  const index = new Map<string, UnifiedBrushAuditRecord>();
+  for (const record of loadUnifiedBrushCatalog()) {
+    index.set(record.uid, record);
+    if (!index.has(record.id)) {
+      index.set(record.id, record);
+    }
+  }
+  cachedCatalogRecordIndex = index;
+  return index;
+}
+
+/** O(N²) 전체 감사 없이 단일 브러시 감사 레코드를 O(1) 지연 조회한다. */
+export function getUnifiedBrushAuditRecordById(
+  idOrUid: string,
+): UnifiedBrushAuditRecord | null {
+  if (!idOrUid) return null;
+  const index = ensureCatalogRecordIndex();
+  return index.get(idOrUid) ?? null;
+}
+
+/**
+ * 단일 브러시 ID/UID에 대한 64×32 지문을 지연 합성(유계 LRU 256개 캐시)한다.
+ * 카탈로그 초기 마운트 핫패스에서 `runFullBrushCatalogAudit()`를 호출하지 않기 위한 경로다.
+ */
+export function synthesizeBrushFingerprintLazy(
+  idOrUid: string,
+): BrushStrokeFingerprint64x32 | null {
+  const existing = lazyFingerprintCache.get(idOrUid);
+  if (existing) {
+    lazyFingerprintCache.delete(idOrUid);
+    lazyFingerprintCache.set(idOrUid, existing);
+    return existing;
+  }
+  const record = getUnifiedBrushAuditRecordById(idOrUid);
+  if (!record) return null;
+  const synthesized = synthesizeBrushFingerprint64x32(record);
+  if (lazyFingerprintCache.size >= MAX_LAZY_FINGERPRINT_CACHE) {
+    const oldestKey = lazyFingerprintCache.keys().next().value;
+    if (oldestKey !== undefined) lazyFingerprintCache.delete(oldestKey);
+  }
+  lazyFingerprintCache.set(idOrUid, synthesized);
+  return synthesized;
 }

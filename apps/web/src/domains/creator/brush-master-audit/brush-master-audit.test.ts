@@ -9,8 +9,10 @@ import {
   FINGERPRINT_WIDTH,
   inferExpectedMediaCategory,
   loadUnifiedBrushCatalog,
+  PRECOMPUTED_VISUAL_DEDUPE_CLUSTER_RECORDS,
   runFullBrushCatalogAudit,
   synthesizeBrushFingerprint64x32,
+  synthesizeBrushFingerprintLazy,
   type UnifiedBrushAuditRecord,
 } from "./brush-catalog-visual-dedupe-audit";
 import {
@@ -302,5 +304,22 @@ describe("전 브러시 카탈로그 시각 중복 · 이름↔질감 1:1 정합
     expect(clonePair?.pairwiseRmse).toBeLessThan(DEFAULT_DUPLICATE_RMSE_THRESHOLD);
     expect(clonePair?.recommendation).toBe("merge-to-canonical");
     expect(computeFeatureVectorDistance(brokenPencil.features, duplicatePencil.features)).toBe(0);
+  });
+
+  it("수렴했던 유화·수채·나이프·목탄·크레용·분필·연필·금속 파라미터가 RMSE > 0.025로 변별되고 지연 지문·16클러스터 정본 매핑이 동작한다", () => {
+    const report = runFullBrushCatalogAudit();
+    expect(report.duplicateClusters.every((cluster) => cluster.recommendation === "merge-to-canonical")).toBe(true);
+    expect(PRECOMPUTED_VISUAL_DEDUPE_CLUSTER_RECORDS).toHaveLength(16);
+
+    const fp = (id: string) => {
+      const synthesized = synthesizeBrushFingerprintLazy(id);
+      expect(synthesized).not.toBeNull();
+      return synthesized!;
+    };
+
+    expect(computeFingerprintRmse(fp("csp-oil-paint"), fp("csp-palette-knife"))).toBeGreaterThan(DEFAULT_DUPLICATE_RMSE_THRESHOLD);
+    expect(computeFingerprintRmse(fp("csp-charcoal"), fp("csp-chalk"))).toBeGreaterThan(DEFAULT_DUPLICATE_RMSE_THRESHOLD);
+    expect(computeFingerprintRmse(fp("procreate-6b-pencil"), fp("procreate-heavy-metal"))).toBeGreaterThan(DEFAULT_DUPLICATE_RMSE_THRESHOLD);
+    expect(synthesizeBrushFingerprintLazy("csp-oil-paint")).toBe(fp("csp-oil-paint"));
   });
 });

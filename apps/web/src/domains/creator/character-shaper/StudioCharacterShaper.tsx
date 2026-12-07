@@ -32,7 +32,7 @@ import { useStudioVrmPoserController } from "../vrm/useStudioVrmPoserController"
 import {
   buildCharacterLabTelemetryFromVrmSync,
   recordCharacterLabTelemetry,
-} from "./character-lab-fresh-ideas-telemetry";
+} from "./character-lab-cross-labs-telemetry";
 import { CharacterFaceRenderSourceBridge } from "./character-face-render-source";
 import { syncCustomAttachmentQuality } from "./character-shaper-custom-quality";
 import { applyToonMaterialUniformsToVrm } from "./character-toon-material-uniforms";

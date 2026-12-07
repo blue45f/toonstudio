@@ -542,6 +542,35 @@ export function runExtendedSuiteSmoke(e) {
       assert.ok(Math.hypot(dx, dy, dz) <= 2e-3);
     }).ms;
 
+    const crowdSpheres = new Float32Array(50 * 5);
+    for (let i = 0; i < 50; i += 1) {
+      crowdSpheres[i * 5] = (i % 7) * 0.4;
+      crowdSpheres[i * 5 + 2] = Math.floor(i / 7) * 0.4;
+      crowdSpheres[i * 5 + 3] = 0.45;
+      crowdSpheres[i * 5 + 4] = 1.0;
+    }
+    const crowdSpheresPtr = arena.f32(crowdSpheres);
+    const crowdSummaryPtr = arena.u8Zero(16);
+    timings.crowd_50_batch_ms = measure("crowd_50_batch", () => {
+      const n = e.wasm_solve_crowd_avatars_batch_3d(
+        50,
+        crowdSpheresPtr,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        crowdSummaryPtr,
+      );
+      assert.equal(n, 50);
+      const summary = new Uint32Array(e.memory.buffer, crowdSummaryPtr, 4);
+      assert.ok(summary[3] > 0);
+    }).ms;
+
     Object.assign(timings, runWave3Smoke(e, arena, measure));
 
     return timings;
