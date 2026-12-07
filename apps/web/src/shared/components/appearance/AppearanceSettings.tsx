@@ -9,7 +9,7 @@ import {
 } from "@/shared/lib/workspace-scene-art";
 import { getThemeSceneAsset } from "@/shared/lib/theme-scene-assets";
 import {
-  THEME_PRESETS, getThemePreset, resolveDesignTheme,
+  BRAND_DARK_THEME, THEME_PRESETS, getThemePreset, resolveDesignTheme,
   type AppearanceScope, type ThemeGroup,
 } from "@/shared/lib/theme-presets";
 
@@ -24,7 +24,6 @@ export function AppearanceSettings({ initialScope = "site" }: { initialScope?: A
   const setPreference = useTheme((state) => state.setPreference);
   const setStudioPreference = useTheme((state) => state.setStudioPreference);
   const resetScope = useTheme((state) => state.resetScope);
-  const toggleBrightness = useTheme((state) => state.toggle);
   const storageAvailable = useTheme((state) => state.storageAvailable);
   const systemDark = useTheme((state) => state.systemDark);
   const systemContrast = useTheme((state) => state.systemContrast);
@@ -63,6 +62,7 @@ export function AppearanceSettings({ initialScope = "site" }: { initialScope?: A
     if (scope === "studio") setStudioPreference(value);
     else setPreference(value);
   };
+  const toggleBrightness = () => choose(resolvedPreset.mode === "dark" ? "light" : BRAND_DARK_THEME);
   const groupCopy = {
     signature: {
       title: korean ? "시그니처 테마" : "Signature themes",
