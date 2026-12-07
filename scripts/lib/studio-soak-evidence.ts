@@ -139,6 +139,15 @@ export interface StudioSoakCheckpoint {
   readonly heapBytes: number | null;
 }
 
+/** 요청한 별도 검사는 누락·미요청 상태를 통과 근거로 사용할 수 없다. */
+export interface StudioSoakAdditionalProof {
+  readonly requested: boolean;
+  readonly status: "not-requested" | "incomplete" | "fail" | "pass";
+  readonly ok: boolean;
+  readonly failed: readonly string[];
+  readonly incomplete: readonly string[];
+}
+
 export function evaluateStudioSoakCompletion(input: {
   requestedDurationMs: number;
   sessionDurationMs: number;
@@ -158,6 +167,10 @@ export function evaluateStudioSoakCompletion(input: {
   strokes: readonly StrokeEvidence[];
   longTasks: readonly LongTaskSample[];
   measurePointerLatency?: boolean;
+  verifyPersistence?: boolean;
+  checkLatencyRegression?: boolean;
+  persistence?: StudioSoakAdditionalProof | null;
+  latencyRegression?: StudioSoakAdditionalProof | null;
   sessionId?: string;
   sessionStartedAt?: number | null;
 }) {
@@ -214,10 +227,22 @@ export function evaluateStudioSoakCompletion(input: {
     pageEpochs: input.pageEpochs, attemptedStrokes: input.attemptedStrokes, strokes: input.strokes,
   });
   if (pointerLatency.requested && !pointerLatency.measured) incomplete.push("pointer-latency-evidence");
+  for (const [name, requested, proof] of [
+    ["persistence", input.verifyPersistence, input.persistence],
+    ["latency-regression", input.checkLatencyRegression, input.latencyRegression],
+  ] as const) {
+    if (!requested) continue;
+    if (proof?.status === "fail" || (proof?.failed.length ?? 0) > 0) failed.push(name);
+    if (!proof?.requested || proof.status !== "pass" || !proof.ok || proof.incomplete.length > 0) {
+      if (proof?.status !== "fail") incomplete.push(name + "-evidence");
+    }
+  }
   const status = failed.length > 0 ? "fail" : incomplete.length > 0 ? "incomplete" : "pass";
   return {
     status, ok: status === "pass", incomplete, failed, accumulation,
     fiveHourProofComplete: status === "pass" && input.requestedDurationMs >= 300 * 60_000,
+    longSessionStabilityProofComplete: status === "pass" && input.requestedDurationMs >= 300 * 60_000
+      && input.verifyPersistence === true && input.checkLatencyRegression === true,
     checkpointCoverage: { expected: expected.length, valid: valid.length, missing: missing.map(key) },
     heapSlopeCoverage: { ready: slopeReady, samples: slopeSamples.length, windowMs: slopeWindowMs },
     drawingPerformance: { policy: "competitive-longtask", limitMs: STUDIO_BRUSH_COMPETITIVE_FRAME_BUDGETS.longTaskMs,

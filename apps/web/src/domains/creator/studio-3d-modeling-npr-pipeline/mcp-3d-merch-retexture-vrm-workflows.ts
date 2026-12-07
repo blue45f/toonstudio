@@ -10,6 +10,7 @@ import {
   type WebtoonPoseCategoryId,
 } from "./pipeline-poses-and-secret-guard";
 
+/** GLB 삼각형의 보수적인 로컬 계획 예산이다. 공급자의 현재 상한을 보증하지 않는다. */
 export const UV_UNWRAP_FACE_CAP = 40_000;
 export const UV_PRE_REMESH_CREDITS = 5;
 export const UV_UNWRAP_CREDITS = 5;
@@ -29,6 +30,9 @@ export const RETEXTURE_SKIN_PRESET_IDS = [
 export type RetextureSkinPresetId = (typeof RETEXTURE_SKIN_PRESET_IDS)[number];
 export type RetextureResolution = "2K" | "4K" | "8K";
 export type RetextureStyleInputKind = "text" | "image-style" | "multiview";
+
+const RETEXTURE_TEXTURE_RESOLUTIONS = { "2K": "2k", "4K": "4k", "8K": "8k" } as const;
+const RETEXTURE_PROMPT_MAX_LENGTH = 800;
 
 export interface RetextureSkinPresetSpec {
   readonly id: RetextureSkinPresetId;
@@ -60,7 +64,18 @@ export interface RetextureSkinVariantPlan {
   readonly labelKo: string;
   readonly sharedBaseGlbAssetId: string;
   readonly sharedBaseGlbSha256: string;
-  readonly endpoint: "/openapi/v1/retexture";
+  readonly endpoint: "/openapi/v2/retexture";
+  /** 모델 참조를 해석하기 전의 V2 옵션이다. 내부 에셋 ID는 공급자 task ID가 아니다. */
+  readonly requestParameters: Readonly<{
+    texture_model: "meshy-7";
+    uv_mode: "preserve";
+    texture_resolution: "2k" | "4k" | "8k";
+    /** V2가 허용하지만 현재 텍스처 모델은 무시하는 호환 옵션이며 효과 검증이 아니다. */
+    remove_lighting: true;
+    texture_prompt?: string;
+    texture_image_url?: string;
+    multiview_image_urls?: readonly string[];
+  }>;
   readonly styleInputKind: RetextureStyleInputKind;
   readonly removeLighting: true;
   readonly enableOriginalUv: true;
@@ -89,17 +104,25 @@ export interface UvWhiteModelPaintPrepInput {
   readonly assetId: string;
   readonly faceCount: number;
   readonly targetTopology?: "quad" | "triangle";
+  /** 최종 GLB의 삼각형 계획 예산이다. 공급자 polygon 개수와 구분한다. */
   readonly targetRemeshFaces?: number;
   readonly uvIslandMargin?: number;
 }
 
 export interface UvWhiteModelPrepStep {
   readonly stepId: "remesh" | "uv-unwrap";
-  readonly endpoint: "/openapi/v1/remesh" | "/openapi/v1/uv-unwrap";
+  readonly endpoint: "/openapi/v2/remesh" | "/openapi/v2/uv-unwrap";
+  /** 실행 시 input_task_id 또는 model_url을 붙인다. assetId와 로컬 UV 설정은 제외한다. */
+  readonly requestParameters: Readonly<{
+    target_polycount?: number;
+    topology?: "quad" | "triangle";
+  }>;
   readonly labelKo: string;
   readonly creditCost: number;
+  /** 기존 계획에 표시하는 최종 GLB 삼각형 예산이며 실제 결과 면수가 아니다. */
   readonly targetFaceCount?: number;
   readonly topology?: "quad" | "triangle";
+  /** 로컬 채색 준비용 설정이며 Meshy API 요청 필드가 아니다. */
   readonly uvIslandMargin?: number;
 }
 
@@ -108,6 +131,7 @@ export interface UvWhiteModelPaintPrepPlan {
   readonly inputFaceCount: number;
   readonly uvUnwrapFaceCap: typeof UV_UNWRAP_FACE_CAP;
   readonly requiresPreRemesh: boolean;
+  /** 계획값이다. UV 실행 전 실제 GLB의 삼각형 면수를 별도로 검증해야 한다. */
   readonly finalExpectedFaceCount: number;
   readonly uvIslandMargin: number;
   readonly whiteModelMaterialMode: "albedo-neutral-matte";
@@ -327,18 +351,32 @@ export function planRetextureSkinPack(input: RetextureSkinPackInput): RetextureS
   const unitCredits = resolution === "8K" ? 15 : 10;
   const variants: RetextureSkinVariantPlan[] = uniqueSkins.map((skinId) => {
     const preset = RETEXTURE_SKIN_PRESETS[skinId];
+    const texturePrompt = textPrompt ? `${textPrompt}; ${preset.atmospherePrompt}` : null;
+    if (texturePrompt && texturePrompt.length > RETEXTURE_PROMPT_MAX_LENGTH) {
+      throw new RangeError(`스킨 설명을 포함한 texture_prompt는 ${RETEXTURE_PROMPT_MAX_LENGTH}자 이하여야 합니다.`);
+    }
+    const requestParameters: RetextureSkinVariantPlan["requestParameters"] = Object.freeze({
+      texture_model: "meshy-7",
+      uv_mode: "preserve",
+      texture_resolution: RETEXTURE_TEXTURE_RESOLUTIONS[resolution],
+      remove_lighting: true,
+      ...(texturePrompt ? { texture_prompt: texturePrompt } : {}),
+      ...(imageUrl ? { texture_image_url: imageUrl } : {}),
+      ...(multiviewUrls ? { multiview_image_urls: Object.freeze([...multiviewUrls]) } : {}),
+    });
     return Object.freeze({
       skinId,
       labelKo: preset.labelKo,
       sharedBaseGlbAssetId: baseGlbAssetId,
       sharedBaseGlbSha256: baseGlbSha256,
-      endpoint: "/openapi/v1/retexture" as const,
+      endpoint: "/openapi/v2/retexture" as const,
+      requestParameters,
       styleInputKind,
       removeLighting: true as const,
       enableOriginalUv: true as const,
       resolution,
       creditCost: unitCredits,
-      ...(textPrompt ? { textStylePrompt: `${textPrompt}; ${preset.atmospherePrompt}` } : {}),
+      ...(texturePrompt ? { textStylePrompt: texturePrompt } : {}),
       ...(imageUrl ? { imageStyleUrl: imageUrl } : {}),
       ...(multiviewUrls ? { multiviewImageUrls: Object.freeze([...multiviewUrls]) } : {}),
     });
@@ -356,13 +394,16 @@ export function planRetextureSkinPack(input: RetextureSkinPackInput): RetextureS
     removeLighting: true,
     enableOriginalUv: true,
     variants: Object.freeze(variants),
-    planDigestSha256: sha256Hex(JSON.stringify(["retexture-skin-pack/1", baseGlbAssetId, baseGlbSha256, styleInputKind, resolution, uniqueSkins, totalCredits])),
+    planDigestSha256: sha256Hex(JSON.stringify([
+      "retexture-skin-pack/1", baseGlbAssetId, baseGlbSha256, styleInputKind, resolution, uniqueSkins, totalCredits,
+      variants.map(({ endpoint, requestParameters }) => ({ endpoint, requestParameters })),
+    ])),
   });
   assertManifestFreeOfSecrets(plan);
   return plan;
 }
 
-/** 2. UV 화이트모델 3D 브러시 채색 준비(4만 면 초과 시 선행 remesh 자동 삽입). */
+/** 2. 로컬 GLB 삼각형 예산을 기준으로 UV 채색 준비 순서를 계획한다. 실제 결과 검증은 별도다. */
 export function planUvWhiteModelPaintPrep(input: UvWhiteModelPaintPrepInput): UvWhiteModelPaintPrepPlan {
   const assetId = assertNonEmptyId(input.assetId, "assetId");
   const faceCount = assertPositiveInt(input.faceCount, "faceCount");
@@ -375,14 +416,26 @@ export function planUvWhiteModelPaintPrep(input: UvWhiteModelPaintPrepInput): Uv
   const requiresPreRemesh = faceCount > UV_UNWRAP_FACE_CAP;
   const targetRemeshFaces = input.targetRemeshFaces !== undefined ? assertPositiveInt(input.targetRemeshFaces, "targetRemeshFaces") : 36_000;
   if (targetRemeshFaces > UV_UNWRAP_FACE_CAP) {
-    throw new RangeError(`targetRemeshFaces는 UV 펼치기 상한(${UV_UNWRAP_FACE_CAP}면) 이하여야 합니다.`);
+    throw new RangeError(`targetRemeshFaces는 로컬 GLB 삼각형 계획 예산(${UV_UNWRAP_FACE_CAP}면) 이하여야 합니다.`);
   }
 
   const steps: UvWhiteModelPrepStep[] = [];
   if (requiresPreRemesh) {
-    steps.push(Object.freeze({ stepId: "remesh", endpoint: "/openapi/v1/remesh", labelKo: "4만 면 이하 자동 리메쉬", creditCost: UV_PRE_REMESH_CREDITS, targetFaceCount: targetRemeshFaces, topology }));
+    // GLB에서 quad 하나는 삼각형 두 개가 된다. 홀수 예산도 넘기지 않도록 내림한다.
+    const targetPolycount = topology === "quad" ? Math.floor(targetRemeshFaces / 2) : targetRemeshFaces;
+    if (targetPolycount < 100) {
+      throw new RangeError("리메쉬의 target_polycount는 최소 100이어야 합니다. GLB 삼각형 예산은 quad 200면, triangle 100면부터 지정하세요.");
+    }
+    steps.push(Object.freeze({
+      stepId: "remesh", endpoint: "/openapi/v2/remesh", labelKo: "4만 면 이하 자동 리메쉬",
+      creditCost: UV_PRE_REMESH_CREDITS, targetFaceCount: targetRemeshFaces, topology,
+      requestParameters: Object.freeze({ target_polycount: targetPolycount, topology }),
+    }));
   }
-  steps.push(Object.freeze({ stepId: "uv-unwrap", endpoint: "/openapi/v1/uv-unwrap", labelKo: "화이트모델 UV 펼치기", creditCost: UV_UNWRAP_CREDITS, uvIslandMargin }));
+  steps.push(Object.freeze({
+    stepId: "uv-unwrap", endpoint: "/openapi/v2/uv-unwrap", labelKo: "화이트모델 UV 펼치기",
+    creditCost: UV_UNWRAP_CREDITS, uvIslandMargin, requestParameters: Object.freeze({}),
+  }));
 
   const totalCredits = steps.reduce((sum, step) => sum + step.creditCost, 0);
   const plan: UvWhiteModelPaintPrepPlan = Object.freeze({
@@ -397,8 +450,8 @@ export function planUvWhiteModelPaintPrep(input: UvWhiteModelPaintPrepInput): Uv
     steps: Object.freeze(steps),
     totalCredits,
     summaryKo: requiresPreRemesh
-      ? `입력 면수(${faceCount.toLocaleString("en-US")}면)가 4만 면 상한을 초과해 선행 리메쉬(5cr) 후 UV 펼치기(5cr) 총 10cr 계획을 구성했습니다.`
-      : `입력 면수(${faceCount.toLocaleString("en-US")}면)가 4만 면 이하이므로 바로 UV 펼치기(5cr) 후 3D 브러시 채색을 시작할 수 있습니다.`,
+      ? `입력 면수(${faceCount.toLocaleString("en-US")}면)를 최종 GLB 삼각형 ${targetRemeshFaces.toLocaleString("en-US")}면으로 줄이는 리메쉬(5cr)와 UV 펼치기(5cr), 총 10cr 계획입니다. 실제 리메쉬 결과 GLB의 삼각형 면수가 로컬 예산 ${UV_UNWRAP_FACE_CAP.toLocaleString("en-US")}면 이하인지 검증한 뒤 UV를 실행하세요.`
+      : `입력 면수(${faceCount.toLocaleString("en-US")}면)를 기준으로 UV 펼치기(5cr)를 계획했습니다. 실제 입력 GLB의 삼각형 면수가 로컬 예산 ${UV_UNWRAP_FACE_CAP.toLocaleString("en-US")}면 이하인지 검증한 뒤 실행하세요.`,
   });
   assertManifestFreeOfSecrets(plan);
   return plan;
