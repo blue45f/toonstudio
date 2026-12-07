@@ -288,6 +288,7 @@ export function resolveMeshyGeometryOptions(input: {
   topology: "quad" | "triangle";
   targetFaceCount: number | undefined;
   multiview?: boolean;
+  useStableGeometry?: boolean;
 }) {
   const smartModel = input.aiModel === "meshy-t2" || input.aiModel === "meshy-t2.5";
   const smart = smartModel || input.modelType === "smart-topology" || input.modelType === "lowpoly";
@@ -297,9 +298,10 @@ export function resolveMeshyGeometryOptions(input: {
       message: "Meshy Smart Topology requires text or single-image generation, triangle output, and a Smart Topology model.",
     });
   }
+  // Unset geometry keeps the standard import budget; explicit latest remains an opt-in.
   const model = smart
     ? (smartModel ? input.aiModel : "meshy-t2.5")
-    : (input.aiModel === "meshy-7" ? "meshy-7.1" : input.aiModel);
+    : (input.useStableGeometry || input.aiModel === "meshy-7" ? "meshy-7.1" : input.aiModel);
   const target = input.targetFaceCount;
   const max = model === "meshy-t2" ? 15_000 : model === "meshy-t2.5" ? 30_000 : 300_000;
   return {
