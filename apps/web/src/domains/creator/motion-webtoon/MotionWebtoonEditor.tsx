@@ -18,10 +18,13 @@ import { MotionWebtoonAspectSafeZoneBar } from "./MotionWebtoonAspectSafeZoneBar
 import { MotionWebtoonCameraFocusPicker } from "./MotionWebtoonCameraFocusPicker";
 import { MotionWebtoonCaptionPanel } from "./MotionWebtoonCaptionPanel";
 import { MotionWebtoonCutAudioControls } from "./MotionWebtoonCutAudioControls";
+import { MotionWebtoonCutListPanel } from "./MotionWebtoonCutListPanel";
 import { MotionWebtoonEasingControl } from "./MotionWebtoonEasingControl";
+import { MotionWebtoonEpisodeMasterQaBar } from "./MotionWebtoonEpisodeMasterQaBar";
 import { MotionWebtoonExportPanel, type MotionWebtoonExportPanelProps } from "./MotionWebtoonExportPanel";
 import { MotionWebtoonPlayer } from "./MotionWebtoonPlayer";
 import { MotionWebtoonStudioSeedBanner } from "./MotionWebtoonStudioSeedBanner";
+import { duplicateEpisodeCut, moveEpisodeCut } from "./motion-webtoon-episode-ops";
 import { DEFAULT_MOTION_ASPECT_RATIO, type MotionAspectRatioId } from "./motion-webtoon-aspect-safezone";
 import { DEFAULT_CAPTION_STYLE, type CaptionStyle } from "./motion-webtoon-captions";
 import { resolveCutEasingPresetId } from "./motion-webtoon-keyframes";
@@ -417,6 +420,13 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
         onImportStudioJson={importStudioCuts}
       />
 
+      <MotionWebtoonEpisodeMasterQaBar
+        episode={episode}
+        selectedCutId={selectedCut?.id ?? null}
+        onSelectCut={setSelectedCutId}
+        onEpisodeChange={update}
+      />
+
       <div className="mw-editor-grid">
         <div className="mw-editor-left">
           <section className="mw-panel" aria-label={t("회차 정보", "Episode info")}>
@@ -465,49 +475,18 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
             ))}
           </section>
 
-          <section className="mw-panel" aria-label={t(L.cutLabel.titleKo, L.cutLabel.titleEn)}>
-            <div className="mw-panel-head">
-              <h2>
-                {t(L.cutLabel.titleKo, L.cutLabel.titleEn)}
-                {t(` (${episode.cuts.length})`, ` (${episode.cuts.length})`)}
-              </h2>
-              <button type="button" className="mw-btn mw-btn-small" onClick={addCut}>
-                {"+ "}
-                {t(L.addCut.titleKo, L.addCut.titleEn)}
-              </button>
-            </div>
-            {episode.cuts.length === 0 ? (
-              <p className="mw-empty-hint">{t(L.emptyEpisode.titleKo, L.emptyEpisode.titleEn)}</p>
-            ) : (
-              <ol className="mw-cutlist">
-                {episode.cuts.map((cut, index) => (
-                  <li key={cut.id}>
-                    <button
-                      type="button"
-                      className={`mw-cutlist-item${cut.id === selectedCutId ? " mw-cutlist-item-active" : ""}`}
-                      onClick={() => setSelectedCutId(cut.id)}
-                      aria-current={cut.id === selectedCutId}
-                    >
-                      <span className="mw-cutlist-thumb" aria-hidden="true">
-                        {cut.imageUrl ? (
-                          <img src={cut.imageUrl} alt="" loading="lazy" />
-                        ) : (
-                          <span className="mw-cutlist-thumb-fallback">{index + 1}</span>
-                        )}
-                      </span>
-                      <span className="mw-cutlist-meta">
-                        {t(`컷 ${index + 1}`, `Cut ${index + 1}`)}
-                        {" · "}
-                        {labelOf(MOTION_SCENE_MOOD_LABELS, cut.bgm.sceneMood)}
-                        {cut.bgm.duckingDb !== undefined ? ` (${cut.bgm.duckingDb}dB)` : ""}
-                        {cut.sfxCues && cut.sfxCues.length > 0 ? ` · SFX ${cut.sfxCues.length}` : ""}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </section>
+          <MotionWebtoonCutListPanel
+            cuts={episode.cuts}
+            selectedCutId={selectedCut?.id ?? null}
+            onSelectCut={setSelectedCutId}
+            onAddCut={addCut}
+            onMoveCut={(cutId, delta) => update(moveEpisodeCut(episode, cutId, delta))}
+            onDuplicateCut={(cutId) => {
+              const dup = duplicateEpisodeCut(episode, cutId);
+              update(dup.episode);
+              if (dup.duplicatedCutId) setSelectedCutId(dup.duplicatedCutId);
+            }}
+          />
         </div>
 
         <div className="mw-editor-middle">

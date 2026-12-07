@@ -17,6 +17,7 @@ import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { MotionInteractiveDirectorPanel } from "./MotionInteractiveDirectorPanel";
 import { MotionWebtoonAnimeToonWizard } from "./MotionWebtoonAnimeToonWizard";
 import { MotionWebtoonEditor } from "./MotionWebtoonEditor";
+import { MotionWebtoonSeriesManagerBar } from "./MotionWebtoonSeriesManagerBar";
 import type { MotionAspectRatioId } from "./motion-webtoon-aspect-safezone";
 import {
   buildMotionEpisodeCueSheetCsv,
@@ -118,8 +119,9 @@ export function MotionWebtoonPage(): JSX.Element {
   useDocumentTitle(t("모션 웹툰", "Motion webtoon"));
   const [initial] = useState<InitialState>(resolveInitialState);
   const [notice, setNotice] = useState<PageNotice>(initial.notice);
-  // 애니툰 위저드가 만든 초안 — 에디터는 초기값으로만 회차를 읽으므로 key로 다시 마운트해 교체한다.
+  // 애니툰 위저드·시즌 매니저가 연 회차 — 동일 회차 ID 재복원 시에도 에디터가 갱신되도록 시퀀스를 함께 키에 둔다.
   const [openedDraft, setOpenedDraft] = useState<MotionEpisode | null>(null);
+  const [editorSessionSeq, setEditorSessionSeq] = useState(0);
   const [liveEpisode, setLiveEpisode] = useState<MotionEpisode>(initial.episode);
   // 자동 저장이 실패하면(저장 공간 부족·비공개 모드) 사라지지 않는 안내로 알린다.
   const [saveFailed, setSaveFailed] = useState(initial.saveFailed);
@@ -359,15 +361,37 @@ export function MotionWebtoonPage(): JSX.Element {
         onOpenDraft={(draft) => {
           latestEpisodeRef.current = draft;
           setOpenedDraft(draft);
+          setEditorSessionSeq((n) => n + 1);
           setLiveEpisode(draft);
           setNotice(null);
+        }}
+      />
+      <MotionWebtoonSeriesManagerBar
+        currentEpisode={liveEpisode}
+        aspectRatio={aspectRatio}
+        scrollRig={scrollRig}
+        syncPacing={syncPacing}
+        onFlushPendingSave={flushPendingSave}
+        onOpenEpisode={(restored) => {
+          latestEpisodeRef.current = restored.episode;
+          setOpenedDraft(restored.episode);
+          setEditorSessionSeq((n) => n + 1);
+          setLiveEpisode(restored.episode);
+          setNotice(null);
+          if (restored.aspectRatio || restored.scrollRig || restored.syncPacing) {
+            handleCueSheetSessionImport({
+              aspectRatio: restored.aspectRatio ?? null,
+              scrollRig: restored.scrollRig ?? null,
+              syncPacing: restored.syncPacing ?? null,
+            });
+          }
         }}
       />
       <MotionWebtoonEditor
         aspectRatio={aspectRatio}
         onAspectRatioChange={handleAspectRatioChange}
         onCueSheetSessionImport={handleCueSheetSessionImport}
-        key={openedDraft?.id ?? initial.episode.id}
+        key={`${openedDraft?.id ?? initial.episode.id}:${editorSessionSeq}`}
         initialEpisode={openedDraft ?? initial.episode}
         onChange={handleChange}
       />
