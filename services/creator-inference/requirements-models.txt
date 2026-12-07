@@ -15,7 +15,7 @@ accelerate>=1.15.0,<2
 # Diffusers 0.43의 safetensors 0.8 이상 요구를 유지하고 안정 버전만 사용한다.
 safetensors>=0.8,<1
 # transformers 5.22와 diffusers 0.43의 호환 범위에서 Hub 2.4의 캐시 경로 검증을 유지한다.
-huggingface-hub>=2.4.0,<3
+huggingface-hub>=2.5.0,<3
 # Wan I2V 의 프롬프트 정리(diffusers pipeline_wan_i2v.basic_clean)가 ftfy.fix_text 를 직접 부른다. diffusers 는
 # ftfy 를 test·dev extra 로만 두므로 빠지면 첫 Wan 작업이 NameError: name 'ftfy' is not defined 로 실패한다.
 ftfy>=6.3.1,<7
