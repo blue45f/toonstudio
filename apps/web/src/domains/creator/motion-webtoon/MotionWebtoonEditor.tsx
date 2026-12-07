@@ -615,6 +615,7 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
                     cut={selectedCut}
                     onChangeBgm={(nextBgm) => updateCut(selectedCut.id, { bgm: nextBgm })}
                     onChangeSfxCues={(nextCues) => updateCut(selectedCut.id, { sfxCues: nextCues })}
+                    onChangeDialogues={(nextDialogues) => updateCut(selectedCut.id, { dialogues: nextDialogues })}
                   />
                   <p className="mw-empty-hint">
                     {t(

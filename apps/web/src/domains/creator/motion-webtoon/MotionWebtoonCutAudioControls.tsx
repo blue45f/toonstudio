@@ -9,13 +9,20 @@ import {
   clampDuckingDb,
   type StudioSfxStingerKind,
 } from "./motion-webtoon-ducking-envelope";
-import type { CutBgmCue, MotionCut, MotionSfxCue } from "./motion-webtoon-model";
+import type {
+  CutBgmCue,
+  DialogueLine,
+  MotionCut,
+  MotionSfxCue,
+} from "./motion-webtoon-model";
 import { playMotionSfxCues } from "./motion-webtoon-sfx-player";
+import { MotionWebtoonAudioEnvelopeScrubber } from "./MotionWebtoonAudioEnvelopeScrubber";
 
 export interface MotionWebtoonCutAudioControlsProps {
   readonly cut: MotionCut;
   readonly onChangeBgm: (nextBgm: CutBgmCue) => void;
   readonly onChangeSfxCues: (nextCues: readonly MotionSfxCue[]) => void;
+  readonly onChangeDialogues?: (nextDialogues: readonly DialogueLine[]) => void;
 }
 
 const SFX_KIND_LABELS: Readonly<
@@ -29,14 +36,23 @@ const SFX_KIND_LABELS: Readonly<
   heartbeat: { ko: "심박 긴장 (heartbeat)", en: "Heartbeat pulse" },
 };
 
+function isStudioSfxStingerKind(kind: string): kind is StudioSfxStingerKind {
+  return (STUDIO_SFX_STINGER_KINDS as readonly string[]).includes(kind);
+}
+
 export function MotionWebtoonCutAudioControls({
   cut,
   onChangeBgm,
   onChangeSfxCues,
+  onChangeDialogues,
 }: MotionWebtoonCutAudioControlsProps): JSX.Element {
   const t = useBilingual("motion-webtoon");
   const activeDuckDb = clampDuckingDb(cut.bgm.duckingDb);
   const primarySfxKind = cut.sfxCues?.[0]?.kind ?? "none";
+  const primaryAtSeconds = cut.sfxCues?.[0]?.atSeconds ?? 0.06;
+  const defaultAddKind: StudioSfxStingerKind = isStudioSfxStingerKind(primarySfxKind)
+    ? primarySfxKind
+    : "impact";
 
   const handleSelectDucking = (presetDb: number) => {
     if (presetDb === 0) {
@@ -53,7 +69,7 @@ export function MotionWebtoonCutAudioControls({
       return;
     }
     const existingRest = (cut.sfxCues ?? []).slice(1);
-    onChangeSfxCues([{ kind: rawKind, atSeconds: 0.06 }, ...existingRest]);
+    onChangeSfxCues([{ kind: rawKind, atSeconds: primaryAtSeconds }, ...existingRest]);
   };
 
   const handlePreviewStinger = () => {
@@ -140,6 +156,14 @@ export function MotionWebtoonCutAudioControls({
           {t("스팅어 미리듣기", "Preview stinger")}
         </button>
       </div>
+
+      <MotionWebtoonAudioEnvelopeScrubber
+        cut={cut}
+        defaultAddSfxKind={defaultAddKind}
+        onChangeBgm={onChangeBgm}
+        onChangeSfxCues={onChangeSfxCues}
+        {...(onChangeDialogues ? { onChangeDialogues } : {})}
+      />
     </div>
   );
 }
