@@ -159,7 +159,13 @@ pub unsafe extern "C" fn wasm_simulate_capillary_soak_rgba(
     if rgba_len > MAX_WASM_SINGLE_ALLOC_BYTES || rgba_len > isize::MAX as usize {
         return FFI_ERR_OVERFLOW;
     }
-    if src_rgba_ptr.is_null() || out_rgba_ptr.is_null() {
+    if src_rgba_ptr.is_null()
+        || paper_heights_ptr.is_null()
+        || params_f32_ptr.is_null()
+        || out_rgba_ptr.is_null()
+        || out_wetness_ptr.is_null()
+        || out_metrics_f32_ptr.is_null()
+    {
         return FFI_ERR_NULL_OR_ALIAS;
     }
     for addr in [
@@ -199,7 +205,7 @@ pub unsafe extern "C" fn wasm_simulate_capillary_soak_rgba(
     }
 
     // SAFETY: 모든 입출력 슬라이스 정렬·비중첩·크기 검증 완료.
-    let (src, ph, iw, p7, out_rgba, out_wet, out_m) = unsafe {
+    let (src, ph, iw, params_slice, out_rgba, out_wet, out_m) = unsafe {
         (
             slice::from_raw_parts(src_rgba_ptr, rgba_len),
             slice::from_raw_parts(paper_heights_ptr, pixel_count),
@@ -208,11 +214,14 @@ pub unsafe extern "C" fn wasm_simulate_capillary_soak_rgba(
             } else {
                 Some(slice::from_raw_parts(init_wetness_ptr, pixel_count))
             },
-            &*params_f32_ptr.cast::<[f32; 7]>(),
+            slice::from_raw_parts(params_f32_ptr, 7),
             slice::from_raw_parts_mut(out_rgba_ptr, rgba_len),
             slice::from_raw_parts_mut(out_wetness_ptr, pixel_count),
             slice::from_raw_parts_mut(out_metrics_f32_ptr, 5),
         )
+    };
+    let Ok(p7) = <&[f32; 7]>::try_from(params_slice) else {
+        return FFI_ERR_INVALID_PARAMETER;
     };
     match simulate_capillary_soak_rgba(src, ph, iw, width, height, iterations, p7, out_rgba, out_wet)
     {
@@ -246,6 +255,8 @@ pub unsafe extern "C" fn wasm_deposit_impasto_bristle_ridge(
         return FFI_ERR_OVERFLOW;
     }
     if rgba_ptr.is_null()
+        || height_field_ptr.is_null()
+        || params_f32_ptr.is_null()
         || !aligned_non_null::<f32>(height_field_ptr as usize)
         || !aligned_non_null::<f32>(params_f32_ptr as usize)
     {
@@ -268,12 +279,15 @@ pub unsafe extern "C" fn wasm_deposit_impasto_bristle_ridge(
         return FFI_ERR_NULL_OR_ALIAS;
     }
     // SAFETY: null·정렬·상한·비중첩 검증 완료.
-    let (rgba, hf, p11) = unsafe {
+    let (rgba, hf, params_slice) = unsafe {
         (
             slice::from_raw_parts_mut(rgba_ptr, rgba_len),
             slice::from_raw_parts_mut(height_field_ptr, pixel_count),
-            &*params_f32_ptr.cast::<[f32; 11]>(),
+            slice::from_raw_parts(params_f32_ptr, 11),
         )
+    };
+    let Ok(p11) = <&[f32; 11]>::try_from(params_slice) else {
+        return FFI_ERR_INVALID_PARAMETER;
     };
     match deposit_impasto_bristle_ridge(rgba, hf, width, height, p11) {
         Ok(touched) => count_to_i32(touched),
@@ -306,7 +320,13 @@ pub unsafe extern "C" fn wasm_apply_impasto_sobel_relief_rgba(
     if rgba_len > MAX_WASM_SINGLE_ALLOC_BYTES || rgba_len > isize::MAX as usize {
         return FFI_ERR_OVERFLOW;
     }
-    if src_rgba_ptr.is_null() || out_rgba_ptr.is_null() {
+    if src_rgba_ptr.is_null()
+        || effective_height_ptr.is_null()
+        || raw_height_ptr.is_null()
+        || params_f32_ptr.is_null()
+        || out_rgba_ptr.is_null()
+        || out_metrics_f32_ptr.is_null()
+    {
         return FFI_ERR_NULL_OR_ALIAS;
     }
     for addr in [
@@ -337,15 +357,18 @@ pub unsafe extern "C" fn wasm_apply_impasto_sobel_relief_rgba(
         }
     }
     // SAFETY: 읽기 전용 높이장 에일리어싱 허용 및 가변 출력 완전 비중첩 검증 완료.
-    let (src, eff_h, raw_h, p5, out_rgba, out_m) = unsafe {
+    let (src, eff_h, raw_h, params_slice, out_rgba, out_m) = unsafe {
         (
             slice::from_raw_parts(src_rgba_ptr, rgba_len),
             slice::from_raw_parts(effective_height_ptr, pixel_count),
             slice::from_raw_parts(raw_height_ptr, pixel_count),
-            &*params_f32_ptr.cast::<[f32; 5]>(),
+            slice::from_raw_parts(params_f32_ptr, 5),
             slice::from_raw_parts_mut(out_rgba_ptr, rgba_len),
             slice::from_raw_parts_mut(out_metrics_f32_ptr, 5),
         )
+    };
+    let Ok(p5) = <&[f32; 5]>::try_from(params_slice) else {
+        return FFI_ERR_INVALID_PARAMETER;
     };
     match apply_impasto_sobel_relief_rgba(src, eff_h, raw_h, width, height, p5, out_rgba) {
         Ok(metrics) => {
@@ -387,7 +410,12 @@ pub unsafe extern "C" fn wasm_apply_cross_media_rgba(
     if rgba_len > MAX_WASM_SINGLE_ALLOC_BYTES || rgba_len > isize::MAX as usize {
         return FFI_ERR_OVERFLOW;
     }
-    if base_rgba_ptr.is_null() || out_rgba_ptr.is_null() {
+    if base_rgba_ptr.is_null()
+        || paper_heights_ptr.is_null()
+        || params_f32_ptr.is_null()
+        || out_rgba_ptr.is_null()
+        || out_metrics_f32_ptr.is_null()
+    {
         return FFI_ERR_NULL_OR_ALIAS;
     }
     for addr in [
@@ -427,7 +455,7 @@ pub unsafe extern "C" fn wasm_apply_cross_media_rgba(
     }
 
     // SAFETY: 모든 선택적/필수 포인터 정렬·상한·가변 비중첩 검증 완료.
-    let (base, ph, aux, wc_rgba, wc_mask, p9, out_rgba, out_m) = unsafe {
+    let (base, ph, aux, wc_rgba, wc_mask, params_slice, out_rgba, out_m) = unsafe {
         (
             slice::from_raw_parts(base_rgba_ptr, rgba_len),
             slice::from_raw_parts(paper_heights_ptr, pixel_count),
@@ -446,10 +474,13 @@ pub unsafe extern "C" fn wasm_apply_cross_media_rgba(
             } else {
                 Some(slice::from_raw_parts(watercolor_mask_ptr, pixel_count))
             },
-            &*params_f32_ptr.cast::<[f32; 9]>(),
+            slice::from_raw_parts(params_f32_ptr, 9),
             slice::from_raw_parts_mut(out_rgba_ptr, rgba_len),
             slice::from_raw_parts_mut(out_metrics_f32_ptr, 9),
         )
+    };
+    let Ok(p9) = <&[f32; 9]>::try_from(params_slice) else {
+        return FFI_ERR_INVALID_PARAMETER;
     };
     match apply_cross_media_rgba(
         mode, base, ph, aux, wc_rgba, wc_mask, width, height, p9, out_rgba,
@@ -495,6 +526,10 @@ pub unsafe extern "C" fn wasm_scan_and_seal_pinhole_bleed_rgba(
     }
     if lineart_rgba_ptr.is_null()
         || flat_rgba_ptr.is_null()
+        || opts_f32_ptr.is_null()
+        || out_defect_map_i32_ptr.is_null()
+        || out_summary_u32_ptr.is_null()
+        || (max_defects > 0 && out_defect_records_f32_ptr.is_null())
         || !aligned_non_null::<f32>(opts_f32_ptr as usize)
         || !aligned_non_null::<i32>(out_defect_map_i32_ptr as usize)
         || !aligned_non_null::<u32>(out_summary_u32_ptr as usize)
@@ -539,7 +574,7 @@ pub unsafe extern "C" fn wasm_scan_and_seal_pinhole_bleed_rgba(
     }
 
     // SAFETY: 모든 입출력 슬라이스 정렬·상한·가변 비중첩 검증 완료.
-    let (lineart, flat, opts9, out_map, out_rec, out_rgba, out_sum) = unsafe {
+    let (lineart, flat, opts_slice, out_map, out_rec, out_rgba, out_sum) = unsafe {
         let recs = if rec_floats == 0 {
             &mut [][..]
         } else {
@@ -553,12 +588,15 @@ pub unsafe extern "C" fn wasm_scan_and_seal_pinhole_bleed_rgba(
         (
             slice::from_raw_parts(lineart_rgba_ptr, rgba_len),
             slice::from_raw_parts(flat_rgba_ptr, rgba_len),
-            &*opts_f32_ptr.cast::<[f32; 9]>(),
+            slice::from_raw_parts(opts_f32_ptr, 9),
             slice::from_raw_parts_mut(out_defect_map_i32_ptr, total_px),
             recs,
             dst_opt,
             slice::from_raw_parts_mut(out_summary_u32_ptr, PINHOLE_BLEED_SUMMARY_LEN),
         )
+    };
+    let Ok(opts9) = <&[f32; 9]>::try_from(opts_slice) else {
+        return FFI_ERR_INVALID_PARAMETER;
     };
     match scan_and_seal_pinhole_bleed_rgba(
         mode == 1,

@@ -147,7 +147,7 @@ describe("4-Skill Chaining Engines (Perspectives · Energy · Voice Card · Meet
     expect(standardBrief.mustDoItemsKo.length).toBeGreaterThanOrEqual(2);
     expect(standardBrief.headerLineKo).toContain("국내 중견 파트너사");
     expect(standardBrief.mustDoItemsKo[0]).not.toContain("1,500,000원");
-    expect(standardBrief.mustKnowItemsKo.some((item) => item.includes("https://studio.local/spec-v2"))).toBe(true);
+    expect(standardBrief.mustKnowItemsKo).toContain("참조 출처 보존됨: https://studio.local/spec-v2");
     expect(standardBrief.openingMoveKo).toContain("권리 귀속 기준선");
 
     const walkInBrief = buildMeetingPrepBrief({

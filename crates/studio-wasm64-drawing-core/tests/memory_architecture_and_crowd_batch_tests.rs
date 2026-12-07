@@ -60,12 +60,15 @@ fn wasm_alloc_enforces_16byte_simd_alignment_zero_init_and_zero_leak_cycles() {
     for iter in 0..500usize {
         let sz = 64 + ((iter * 251) & 8191);
         let p = wasm_alloc(sz);
-        assert!(!p.is_null());
+        if p.is_null() {
+            panic!("wasm_alloc({sz}) returned null");
+        }
         assert_eq!((p as usize) % 16, 0);
-        // SAFETY: 유효 할당 버퍼에 대해 크기 일치 해제 호출.
+        // SAFETY: 유효 할당 버퍼에 대해 슬라이스 경계 쓰기 및 크기 일치 해제 호출.
         unsafe {
-            *p = (iter & 0xFF) as u8;
-            *p.add(sz - 1) = 0xCC;
+            let buf = std::slice::from_raw_parts_mut(p, sz);
+            buf[0] = (iter & 0xFF) as u8;
+            buf[sz - 1] = 0xCC;
             wasm_free(p, sz);
         }
     }

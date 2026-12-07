@@ -1,4 +1,6 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { lockUserAi, setUserAiConfiguration } from "@/shared/ai/user-ai-store";
+import { EMPTY_AI_CONFIGURATION, type UserAiConfiguration } from "@/shared/ai/user-ai-types";
 import { buildStudioMannequinSpec, clampStudioMannequinFingerPose, STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS } from "./studio-mannequin-model";
 import { createStudioMannequinRestPose } from "./studio-mannequin-poses";
 import { measureStudioMannequinBodyFloor } from "./studio-mannequin-pose-ground-contact";
@@ -19,6 +21,11 @@ import {
 
 describe("studio-3d-tactile-pose-controls", () => {
   const spec = buildStudioMannequinSpec(STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS);
+
+  afterEach(() => {
+    setUserAiConfiguration(structuredClone(EMPTY_AI_CONFIGURATION));
+    lockUserAi();
+  });
 
   it("keeps pinned feet anchored near ground Y=0 when spine or pelvis tilts", () => {
     const basePose = createStudioMannequinRestPose();
@@ -79,5 +86,70 @@ describe("studio-3d-tactile-pose-controls", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(fallbackRec.source).toBe("local-heuristic");
     expect(fallbackRec.lightingMoodId).toBe("night-neon");
+  });
+
+  it("rejects spoofed Gemini base URLs and only calls the official HTTPS Gemini host", async () => {
+    const buildConfig = (baseUrl: string): UserAiConfiguration => ({
+      ...structuredClone(EMPTY_AI_CONFIGURATION),
+      connections: [
+        {
+          id: "quick-gemini",
+          label: "Google Gemini",
+          baseUrl,
+          apiKey: "test-synthetic-gemini-scene-key",
+          textModel: "gemini-2.5-flash",
+          imageModel: "",
+          imageGenerationPath: "/images/generations",
+          imageEditPath: "/images/edits",
+          chatCompletionsPath: "/chat/completions",
+          costPolicy: "provider-free-tier",
+          enabled: true,
+          priority: 100,
+        },
+      ],
+      assignments: { text: "quick-gemini", image: null, inference: null, "three-d": null },
+    });
+
+    for (const spoofedUrl of [
+      "https://proxy.example.org/generativelanguage.googleapis.com",
+      "https://generativelanguage.googleapis.com.example.org/v1beta",
+    ]) {
+      setUserAiConfiguration(buildConfig(spoofedUrl));
+      const fetchSpy = vi.fn();
+      const rec = await requestFreeGeminiSceneStaging("카페에서 대화하는 장면", fetchSpy as unknown as typeof fetch);
+      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(rec.source).toBe("local-heuristic");
+    }
+
+    setUserAiConfiguration(buildConfig("https://generativelanguage.googleapis.com/v1beta/openai"));
+    const fetchOk = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    text: JSON.stringify({
+                      posePresetId: "action-block",
+                      expressionId: "angry",
+                      handGripId: "sword-hilt",
+                      cameraLensId: "low-18mm",
+                      lightingMoodId: "sunset-backlight",
+                      summaryKo: "공식 호스트 추천 적용",
+                    }),
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+    const officialRec = await requestFreeGeminiSceneStaging("카페에서 대화하는 장면", fetchOk as unknown as typeof fetch);
+    expect(fetchOk).toHaveBeenCalledTimes(1);
+    expect(officialRec.source).toBe("gemini-free-tier");
+    expect(officialRec.summaryKo).toBe("공식 호스트 추천 적용");
   });
 });
