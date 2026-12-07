@@ -64,21 +64,150 @@ describe("mcp-3d-merch-retexture-vrm-workflows", () => {
     ).toThrow(RangeError);
   });
 
+  it.each([
+    {
+      name: "텍스트", resolution: "4K" as const, wireResolution: "4k",
+      style: { textStylePrompt: "  night  " },
+      expectedStyle: { texture_prompt: "night; crisp daylight neutral albedo, clean painted surfaces, subtle ambient dust" },
+    },
+    {
+      name: "단일 이미지", resolution: "8K" as const, wireResolution: "8k",
+      style: { imageStyleUrl: "https://CDN.toonstudio.cloud/refs/night.png" },
+      expectedStyle: { texture_image_url: "https://cdn.toonstudio.cloud/refs/night.png" },
+    },
+    {
+      name: "다중 이미지", resolution: "2K" as const, wireResolution: "2k",
+      style: { multiviewImageUrls: ["https://cdn.toonstudio.cloud/front.png", "https://cdn.toonstudio.cloud/back.png"] },
+      expectedStyle: { multiview_image_urls: ["https://cdn.toonstudio.cloud/front.png", "https://cdn.toonstudio.cloud/back.png"] },
+    },
+  ])("$name 스킨 계획은 내부 에셋 참조와 V2 요청 옵션을 구분한다", ({ style, resolution, wireResolution, expectedStyle }) => {
+    const plan = planRetextureSkinPack({
+      baseGlbAssetId: "bg-hanok-01", baseGlbSha256: BASE_GLB_HASH,
+      skinIds: ["day-clear"], resolution, ...style,
+    });
+    expect(plan.variants.map((variant) => ({
+      endpoint: variant.endpoint, requestParameters: variant.requestParameters,
+      assetId: variant.sharedBaseGlbAssetId, assetSha256: variant.sharedBaseGlbSha256,
+    }))).toEqual([{
+      endpoint: "/openapi/v2/retexture",
+      requestParameters: {
+        texture_model: "meshy-7", uv_mode: "preserve", texture_resolution: wireResolution,
+        remove_lighting: true, ...expectedStyle,
+      },
+      assetId: "bg-hanok-01", assetSha256: BASE_GLB_HASH,
+    }]);
+  });
+
+  it("스킨 설명까지 합친 프롬프트의 V2 800자 경계를 검증한다", () => {
+    const suffix = "; crisp daylight neutral albedo, clean painted surfaces, subtle ambient dust";
+    const input = {
+      baseGlbAssetId: "bg-hanok-01", baseGlbSha256: BASE_GLB_HASH,
+      skinIds: ["day-clear"] as const,
+    };
+    const textStylePrompt = "x".repeat(800 - suffix.length);
+    const plan = planRetextureSkinPack({ ...input, textStylePrompt });
+    expect(plan.variants[0]?.requestParameters.texture_prompt).toHaveLength(800);
+    expect(() => planRetextureSkinPack({ ...input, textStylePrompt: `${textStylePrompt}x` })).toThrow(RangeError);
+  });
+
+  it("스킨 계획 해시는 정규화된 요청 내용이 같으면 유지하고 프롬프트·이미지·시점 순서가 달라지면 바뀐다", () => {
+    const input = {
+      baseGlbAssetId: "bg-hanok-01", baseGlbSha256: BASE_GLB_HASH,
+      skinIds: ["day-clear"] as const,
+    };
+    const textPlan = planRetextureSkinPack({ ...input, textStylePrompt: "night" });
+    expect(planRetextureSkinPack({ ...input, textStylePrompt: "  night  " }).planDigestSha256).toBe(textPlan.planDigestSha256);
+    expect(planRetextureSkinPack({ ...input, textStylePrompt: "morning" }).planDigestSha256).not.toBe(textPlan.planDigestSha256);
+
+    const imagePlan = planRetextureSkinPack({ ...input, imageStyleUrl: "https://CDN.toonstudio.cloud/night.png" });
+    expect(planRetextureSkinPack({ ...input, imageStyleUrl: "https://cdn.toonstudio.cloud/night.png" }).planDigestSha256).toBe(imagePlan.planDigestSha256);
+    expect(planRetextureSkinPack({ ...input, imageStyleUrl: "https://cdn.toonstudio.cloud/morning.png" }).planDigestSha256).not.toBe(imagePlan.planDigestSha256);
+
+    const views = ["https://cdn.toonstudio.cloud/front.png", "https://cdn.toonstudio.cloud/back.png"];
+    const viewsPlan = planRetextureSkinPack({ ...input, multiviewImageUrls: views });
+    expect(planRetextureSkinPack({ ...input, multiviewImageUrls: [...views].reverse() }).planDigestSha256).not.toBe(viewsPlan.planDigestSha256);
+  });
+
+  it("다중 이미지와 다른 스타일을 함께 지정하면 V2 요청 계획을 만들지 않는다", () => {
+    const input = {
+      baseGlbAssetId: "bg-hanok-01", baseGlbSha256: BASE_GLB_HASH,
+      multiviewImageUrls: ["https://cdn.toonstudio.cloud/front.png"],
+    };
+    expect(() => planRetextureSkinPack({ ...input, textStylePrompt: "night" })).toThrow(RangeError);
+    expect(() => planRetextureSkinPack({ ...input, imageStyleUrl: "https://cdn.toonstudio.cloud/night.png" })).toThrow(RangeError);
+  });
+
   it("2. planUvWhiteModelPaintPrep: 4만 면 초과 시 선행 remesh(5cr) 자동 삽입 후 uv-unwrap(5cr) 산출", () => {
     const direct = planUvWhiteModelPaintPrep({ assetId: "prop-teapot", faceCount: UV_UNWRAP_FACE_CAP });
     expect(direct.requiresPreRemesh).toBe(false);
     expect(direct.steps.map((s) => s.stepId)).toEqual(["uv-unwrap"]);
     expect(direct.totalCredits).toBe(5);
     expect(direct.brushPaintReady).toBe(true);
+    expect(direct.steps.map(({ endpoint, requestParameters }) => ({ endpoint, requestParameters }))).toEqual([
+      { endpoint: "/openapi/v2/uv-unwrap", requestParameters: {} },
+    ]);
+    expect(direct.uvIslandMargin).toBe(0.02);
 
-    const needsRemesh = planUvWhiteModelPaintPrep({ assetId: "hero-statue", faceCount: 120_000 });
+    const needsRemesh = planUvWhiteModelPaintPrep({ assetId: "hero-statue", faceCount: 120_000, uvIslandMargin: 0.03 });
     expect(needsRemesh.requiresPreRemesh).toBe(true);
     expect(needsRemesh.steps.map((s) => s.stepId)).toEqual(["remesh", "uv-unwrap"]);
     expect(needsRemesh.totalCredits).toBe(10);
-    expect(needsRemesh.finalExpectedFaceCount).toBeLessThanOrEqual(UV_UNWRAP_FACE_CAP);
+    expect(needsRemesh.finalExpectedFaceCount).toBe(36_000);
+    expect(needsRemesh.steps[0]?.targetFaceCount).toBe(36_000);
+    expect(needsRemesh.steps.map(({ endpoint, requestParameters }) => ({ endpoint, requestParameters }))).toEqual([
+      { endpoint: "/openapi/v2/remesh", requestParameters: { target_polycount: 18_000, topology: "quad" } },
+      { endpoint: "/openapi/v2/uv-unwrap", requestParameters: {} },
+    ]);
+    expect(needsRemesh.uvIslandMargin).toBe(0.03);
+    expect(needsRemesh.steps[1]?.uvIslandMargin).toBe(0.03);
+    expect(needsRemesh.summaryKo).toContain("실제 리메쉬 결과 GLB");
+    expect(needsRemesh.summaryKo).toContain("로컬 예산 40,000면 이하인지 검증한 뒤 UV");
 
     expect(() => planUvWhiteModelPaintPrep({ assetId: "bad", faceCount: Number.NaN })).toThrow(RangeError);
     expect(() => planUvWhiteModelPaintPrep({ assetId: "bad", faceCount: -10 })).toThrow(RangeError);
+  });
+
+  it.each([
+    { topology: "quad" as const, triangleBudget: 200, targetPolycount: 100 },
+    { topology: "quad" as const, triangleBudget: 201, targetPolycount: 100 },
+    { topology: "triangle" as const, triangleBudget: 100, targetPolycount: 100 },
+    { topology: "triangle" as const, triangleBudget: 36_000, targetPolycount: 36_000 },
+  ])("$topology 리메쉬는 GLB 삼각형 예산 $triangleBudget를 공급자 polygon 목표 $targetPolycount로 변환한다", ({ topology, triangleBudget, targetPolycount }) => {
+    const plan = planUvWhiteModelPaintPrep({
+      assetId: "hero-statue", faceCount: 120_000,
+      targetTopology: topology, targetRemeshFaces: triangleBudget,
+    });
+    expect(plan.steps[0]).toMatchObject({
+      stepId: "remesh", targetFaceCount: triangleBudget,
+      requestParameters: { target_polycount: targetPolycount, topology },
+    });
+    expect(plan.finalExpectedFaceCount).toBe(triangleBudget);
+    expect(targetPolycount * (topology === "quad" ? 2 : 1)).toBeLessThanOrEqual(triangleBudget);
+  });
+
+  it.each([
+    { topology: "quad" as const, triangleBudget: 199 },
+    { topology: "triangle" as const, triangleBudget: 99 },
+  ])("$topology의 삼각형 예산 $triangleBudget는 변환 후 최소 polygon 목표를 밑돌면 거부한다", ({ topology, triangleBudget }) => {
+    expect(() => planUvWhiteModelPaintPrep({
+      assetId: "hero-statue", faceCount: 120_000,
+      targetTopology: topology, targetRemeshFaces: triangleBudget,
+    })).toThrow(RangeError);
+  });
+
+  it.each([
+    { topology: "quad" as const, unusedTriangleBudget: 199 },
+    { topology: "triangle" as const, unusedTriangleBudget: 99 },
+  ])("리메쉬 없는 직접 UV 계획에는 $topology의 미사용 리메쉬 최소 목표를 강제하지 않는다", ({ topology, unusedTriangleBudget }) => {
+    const plan = planUvWhiteModelPaintPrep({
+      assetId: "small-prop", faceCount: 1_000,
+      targetTopology: topology, targetRemeshFaces: unusedTriangleBudget,
+    });
+    expect(plan.requiresPreRemesh).toBe(false);
+    expect(plan.finalExpectedFaceCount).toBe(1_000);
+    expect(plan.steps.map(({ stepId, requestParameters }) => ({ stepId, requestParameters }))).toEqual([
+      { stepId: "uv-unwrap", requestParameters: {} },
+    ]);
   });
 
   it("3. plan3dMerchPrototypePack: 7종 단가(36cr vs keycap 62cr), keycap 10..40mm, 무료 출력성 검사(0cr), 다색 3MF(+10cr), 수밀/두께/오버행 게이트", () => {

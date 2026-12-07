@@ -30,6 +30,14 @@ env_vars = ["MESHY_API_KEY"]
 
 2026-12-03 공식 MCP 도구 28개를 조회하고 계정 잔액 및 소품 콘셉트 이미지 1건 생성을 확인했다. 이 호출은 3크레딧을 사용했다. 콘셉트 이미지를 3D 배포 자산으로 채택하지 않았다. [Meshy 공식 MCP](https://github.com/meshy-dev/meshy-mcp-server)
 
+#### 2026-12-07 V2 전환 상태
+
+상태는 `migration`이다. `toonstudio mcp --print-config`는 위와 같은 공식 패키지 `@meshy-ai/meshy-mcp-server@0.6.13`을 고정하고 `MESHY_API_KEY` 환경변수 자리표시자만 출력한다. 이 명령은 설정 템플릿을 만들며 기존 클라이언트 설정을 수정하거나 MCP 서버를 실행하지 않는다.
+
+패키지 설정을 맞춘 것만으로 MCP의 V2 전환이 완료되지는 않는다. 공식 `0.6.13` 소스에는 Text-to-3D의 `mode: preview/refine`, Image-to-3D와 Multi-Image-to-3D의 V1 경로, 종류별 기존 작업 조회 경로가 남아 있다. ToonStudio API 프로바이더의 V2 전환과 별도로 추적한다. [고정 버전의 생성 코드](https://github.com/meshy-dev/meshy-mcp-server/blob/v0.6.13/src/tools/generation.ts) · [고정 버전의 조회 경로](https://github.com/meshy-dev/meshy-mcp-server/blob/v0.6.13/src/utils/endpoints.ts)
+
+2027-03-15 기존 API 종료 전 완료 기준은 공식 MCP의 V2 지원 릴리스 확인, 고정 버전 갱신, 각 클라이언트의 실제 설정 반영, 도구 목록과 생성·통합 작업 조회의 검증 증거 확보다. 현재 수정은 설정 출력의 패키지 불일치만 해소하며, 실제 MCP 재연결과 유료 생성 검증은 수행하지 않는다. [Meshy 공식 V2 전환 안내](https://docs.meshy.ai/en/api/migrate-to-v2)
+
 ## 2026-10-26 로컬 제작 환경 기록
 
 상태는 `legacy exception`이다. 표의 잔액과 도구 수는 당시 환경에서 관찰한 값이다.
