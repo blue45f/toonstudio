@@ -1,12 +1,8 @@
 /// <reference types="node" />
 /**
- * Five-hour interactive Studio soak.
- *
- * This intentionally keeps one editor page alive. Short browser gates prove individual actions;
- * this gate proves that an artist can keep drawing after the 10-minute point where field reports
- * say GPU/state errors start accumulating. It exercises real drawing, brush switching and history
- * while sampling raster liveness, JS heap after GC, long tasks, runtime exceptions and WebGPU
- * device-loss/uncaptured errors.
+ * 같은 편집 페이지를 유지하며 실제 입력·브러시·history와 GPU·heap·지연을 관측한다.
+ * 종료 원고의 저장·복구는 연속 세션 증거를 확정한 뒤 별도로 검증한다.
+ * 자세한 실행·수락 범위는 docs/quality/studio-long-session-stability.md를 따른다.
  *
  * Environment:
  *   TOONSPECTRUM_SOAK_MINUTES=300
@@ -47,9 +43,9 @@ import { createStudioSoakCpuDiagnostic } from "./lib/studio-soak-cpu-diagnostic"
 import { ensureStudioSoakDesktopPen } from "./lib/studio-soak-desktop-pen";
 import { evaluateStudioSoakCompletion, parseStudioSoakWorkload, readStudioSoakBuildEvidence, shouldChurnStudioSoakHistory, studioSoakDocumentAdvanced, type StudioSoakBuildEvidence } from "./lib/studio-soak-evidence";
 import { createStudioFirstContactTraceTransport } from "./lib/studio-soak-first-contact-trace";
-import { clickStudioSoakHistoryAction } from "./lib/studio-soak-history-ui";
+import { exerciseBoundedHistoryChurn, readStudioHistoryDepth, readStudioHistoryDiagnostics, readStudioVisibleCommitError } from "./lib/studio-soak-history-ui";
 import { evaluateStudioSoakLatencyRegression, STUDIO_SOAK_LATENCY_REGRESSION_POLICY, type StudioSoakLatencyRegressionStroke } from "./lib/studio-soak-latency-regression";
-import { readStudioSoakLayerCount, waitForStudioSoakLayerCount, withStudioSoakLayerNavigator } from "./lib/studio-soak-layer-count";
+import { readStudioSoakLayerCount, withStudioSoakLayerNavigator } from "./lib/studio-soak-layer-count";
 import { captureStudioSoakPersistenceCheckpoint, readStudioSoakLiveDocument, StudioSoakPersistenceMismatchError, verifyStudioSoakPersistenceRecovery } from "./lib/studio-soak-persistence";
 import { armStudioSoakPointerLatency, drainStudioSoakPointerLatency, shouldRunStudioSoakCycle, studioSoakPointerLatencyIssues, type StudioSoakPointerLatency } from "./lib/studio-soak-pointer-latency";
 import { assertStudioSoakPointerRoute, prepareStudioSoakPointerRoute } from "./lib/studio-soak-pointer-route";
@@ -81,7 +77,6 @@ const CPU_DIAGNOSTIC = process.env.TOONSTUDIO_SOAK_DIAGNOSTIC_CPU === "1";
 const BUILD_DIRECTORY = resolve(process.env.TOONSPECTRUM_SOAK_DIST_DIR?.trim() || "dist");
 const INK_MIN_CHANGED_PIXELS = 120;
 const HISTORY_CHURN_INTERVAL = 10;
-const HISTORY_CHURN_REDO_PROBES = 3;
 const CHECKPOINT_MS = 10 * 60_000;
 const WORKLOAD = parseStudioSoakWorkload(process.env.TOONSPECTRUM_SOAK_WORKLOAD);
 
@@ -236,65 +231,6 @@ async function readStudioAvailableLayerCount(page: Page, timeoutMs = 8_000): Pro
   return readStudioSoakLayerCount(page, timeoutMs);
 }
 
-async function readStudioHistoryDepth(page: Page, timeoutMs = 1_000): Promise<{
-  entryCount: number | null;
-  undoDepth: number | null;
-}> {
-  const editor = page.locator('[data-studio-history-entry-count]').first();
-  const [entryRaw, undoRaw] = await Promise.all([
-    editor.getAttribute("data-studio-history-entry-count", { timeout: timeoutMs }).catch(() => null),
-    editor.getAttribute("data-studio-history-undo-depth", { timeout: timeoutMs }).catch(() => null),
-  ]);
-  const entryCount = entryRaw === null ? null : Number(entryRaw);
-  const undoDepth = undoRaw === null ? null : Number(undoRaw);
-  return {
-    entryCount: Number.isFinite(entryCount) && entryCount! >= 0 ? entryCount : null,
-    undoDepth: Number.isFinite(undoDepth) && undoDepth! >= 0 ? undoDepth : null,
-  };
-}
-
-async function waitForStudioLayerCount(
-  page: Page,
-  predicate: (count: number) => boolean,
-  timeoutMs = 5_000,
-): Promise<number | null> {
-  return waitForStudioSoakLayerCount(page, predicate, timeoutMs);
-}
-
-/** 에디터 셸이 노출하는 히스토리 유지 진단(퇴출 누계·계량 유지 바이트·마지막 엔트리 바이트·append 총수·복구 보관 획 수). */
-async function readStudioHistoryDiagnostics(page: Page): Promise<{
-  evictedSteps: number | null;
-  retainedBytes: number | null;
-  lastEntryBytes: number | null;
-  totalAppends: number | null;
-  rejectedStrokeCount: number | null;
-}> {
-  const editor = page.locator("[data-studio-editor]").first();
-  const read = async (attribute: string): Promise<number | null> => {
-    const raw = await editor.getAttribute(attribute).catch(() => null);
-    if (raw === null) return null;
-    const value = Number(raw);
-    return Number.isFinite(value) && value >= 0 ? value : null;
-  };
-  const [evictedSteps, retainedBytes, lastEntryBytes, totalAppends, rejectedStrokeCount] = await Promise.all([
-    read("data-studio-history-budget-evicted-steps"),
-    read("data-studio-history-last-measured-retained-bytes"),
-    read("data-studio-history-last-measured-entry-bytes"),
-    read("data-studio-history-total-appends"),
-    read("data-studio-rejected-stroke-count"),
-  ]);
-  return { evictedSteps, retainedBytes, lastEntryBytes, totalAppends, rejectedStrokeCount };
-}
-
-/** 커밋 게이트가 띄운 오류 배너 원문. 상태 레일이 접힌 밀도에서는 없을 수 있어 best-effort로 읽는다. */
-async function readStudioVisibleCommitError(page: Page): Promise<string | null> {
-  const alert = page.locator('div[role="alert"]:has([data-studio-status-error-dismiss])').first();
-  const text = await alert.innerText({ timeout: 500 }).catch(() => null);
-  if (text === null) return null;
-  const normalized = text.replace(/\s+/gu, " ").trim();
-  return normalized.length > 0 ? normalized.slice(0, 300) : null;
-}
-
 /** count DOM의 마운트 수명에 의존하지 않고 실제 레이어 UI에서 baseline을 읽는다. */
 async function ensureStudioLayerNavigatorCount(page: Page, timeoutMs = 8_000): Promise<number | null> {
   return readStudioSoakLayerCount(page, timeoutMs);
@@ -338,76 +274,6 @@ async function waitForStudioDocumentAdvance(
     // 기한 안의 마지막 실측은 실패 진단에만 남긴다. 과거 count로 성공을 대신하지 않는다.
     return { layerCountAfter, historyEntryCount: history.entryCount, historyUndoDepth: history.undoDepth, accepted: false };
   });
-}
-
-async function clickStudioHistoryAction(
-  page: Page,
-  action: "undo" | "redo",
-): Promise<boolean> {
-  return clickStudioSoakHistoryAction(page, action);
-}
-
-async function exerciseBoundedHistoryChurn(
-  page: Page,
-  strokeCount: number,
-  baselineLayerCount: number | null,
-): Promise<number> {
-  const undoCount = Math.max(0, Math.floor(strokeCount));
-  if (undoCount === 0) return 0;
-  if (baselineLayerCount === null) {
-    throw new Error("Layer navigator count is unavailable; cannot prove bounded history churn.");
-  }
-
-  // Some material brushes keep exact pixels on a retained surface before their canonical layer
-  // settles, so "N strokes == N layer rows" is not a valid invariant. Exercise one Undo per accepted
-  // stroke, then require the canonical document to return to the pre-block baseline.
-  const peak = await readStudioAvailableLayerCount(page);
-  if (peak === null || peak < baselineLayerCount) {
-    throw new Error(`Layer count moved below bounded baseline before history churn: ${peak ?? "n/a"}.`);
-  }
-
-  let actions = 0;
-  for (let index = 0; index < undoCount; index += 1) {
-    if (!(await clickStudioHistoryAction(page, "undo"))) {
-      throw new Error(`Undo became unavailable after ${actions} of ${undoCount} bounded actions.`);
-    }
-    actions += 1;
-    await page.waitForTimeout(80);
-  }
-
-  const settledAfterUndo = await waitForStudioLayerCount(
-    page,
-    (count) => count === baselineLayerCount,
-  );
-  if (settledAfterUndo !== baselineLayerCount) {
-    throw new Error(
-      `Bounded undo ended at ${settledAfterUndo ?? "n/a"} layers instead of ${baselineLayerCount}.`,
-    );
-  }
-
-  const redoCount = Math.min(HISTORY_CHURN_REDO_PROBES, undoCount);
-  let completedRedo = 0;
-  for (let index = 0; index < redoCount; index += 1) {
-    if (!(await clickStudioHistoryAction(page, "redo"))) {
-      throw new Error(`Redo became unavailable after ${completedRedo} of ${redoCount} probes.`);
-    }
-    completedRedo += 1;
-    actions += 1;
-    await page.waitForTimeout(80);
-  }
-  for (let index = 0; index < completedRedo; index += 1) {
-    if (!(await clickStudioHistoryAction(page, "undo"))) {
-      throw new Error("Undo became unavailable while returning redo probe to baseline.");
-    }
-    actions += 1;
-    await page.waitForTimeout(80);
-  }
-
-  const settled = await waitForStudioLayerCount(page, (count) => count === baselineLayerCount);
-  if (settled !== baselineLayerCount) {
-    throw new Error(`Bounded history churn ended at ${settled ?? "n/a"} layers instead of ${baselineLayerCount}.`);
-  }
-  return actions;
 }
 
 async function drawEvidenceStroke(
