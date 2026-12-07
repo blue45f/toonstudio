@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   evaluateStudioSoakCompletion, parseStudioSoakWorkload, readStudioSoakBuildEvidence,
-  shouldChurnStudioSoakHistory, studioSoakDocumentAdvanced, summarizeStudioSoakAccumulation,
+  shouldChurnStudioSoakHistory, studioSoakDocumentAdvanced, studioSoakOrdinaryBrush, summarizeStudioSoakAccumulation,
 } from "./studio-soak-evidence";
 
 import type { StudioSoakPointerLatency } from "./studio-soak-pointer-latency";
@@ -248,5 +248,22 @@ describe("저장·복구 및 동일 조건 지연의 별도 완료 판정", () =
     expect(evaluateStudioSoakCompletion(evidence()).longSessionStabilityProofComplete).toBe(false);
     expect(evaluateStudioSoakCompletion({ ...evidence(), verifyPersistence: true, checkLatencyRegression: true,
       persistence: proof, latencyRegression: proof })).toMatchObject({ status: "pass", longSessionStabilityProofComplete: true });
+  });
+});
+
+describe("ordinary soak brush rotation", () => {
+  const catalog = [{ id: "wet" }, { id: "texture" }, { id: "pen" }];
+  it("keeps the next rotation slot and wraps without counting the four proof strokes", () => {
+    let ordinaryCycle = 0;
+    const kinds = ["ordinary", "ordinary", "proof", "proof", "proof", "proof",
+      "ordinary", "ordinary", "ordinary", "ordinary", "ordinary"];
+    expect(kinds.map((kind) => kind === "proof" ? "pen"
+      : studioSoakOrdinaryBrush(catalog, ++ordinaryCycle, 2, null)?.id))
+      .toEqual(["wet", "wet", "pen", "pen", "pen", "pen", "texture", "texture", "pen", "pen", "wet"]);
+  });
+
+  it("resolves the fixed wet preset on every ordinary stroke and rejects an unknown ID", () => {
+    expect(studioSoakOrdinaryBrush(catalog, 8, 5, "wet")).toBe(catalog[0]);
+    expect(studioSoakOrdinaryBrush(catalog, 8, 5, "unknown")).toBeUndefined();
   });
 });

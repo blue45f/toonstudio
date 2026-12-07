@@ -406,3 +406,13 @@ describe("별도 장시간 검사는 원래 세션 증거를 보존한다", () =
     expect(probe).toContain("await recordTelemetry()");
   });
 });
+
+it("restores the last ordinary brush after baseline and verifies the next one before recording", () => {
+  const probe = source.slice(source.indexOf("async function collectLatencyProbe"), source.indexOf("try {\n  if (CHECK_LATENCY_REGRESSION"));
+  expect(probe).toContain("const previousBrush = brushState.active;");
+  expect(probe).toContain('phase === "baseline" && previousBrush');
+  expect(probe).toContain("await activateSoakBrush(page, previousBrush)");
+  expect(source).toContain("ordinaryCycle += 1;");
+  expect(source).toContain("studioSoakOrdinaryBrush(PAINT_BRUSHES, ordinaryCycle");
+  expect(source).toContain("await activateSoakBrush(page, brush);\n        await recordEvidenceStroke(page, cycle, ordinaryCycle);");
+});

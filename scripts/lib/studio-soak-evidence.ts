@@ -27,6 +27,17 @@ export function shouldChurnStudioSoakHistory(
   return workload === "bounded-churn" && acceptedStrokes >= interval;
 }
 
+/** Proof strokes share report cycle IDs, not slots in the ordinary brush rotation. */
+export function studioSoakOrdinaryBrush<T extends { id: string }>(
+  catalog: readonly T[],
+  ordinaryCycle: number,
+  cyclesPerBrush: number,
+  forcedId: string | null,
+): T | undefined {
+  if (forcedId) return catalog.find((brush) => brush.id === forcedId);
+  return catalog[Math.floor((ordinaryCycle - 1) / cyclesPerBrush) % catalog.length];
+}
+
 interface AdvanceEvidence {
   layerCountBefore: number | null;
   layerCountAfter: number | null;
