@@ -220,3 +220,33 @@ describe("검사한 빌드의 증거", () => {
     expect(remote).toHaveBeenCalledTimes(2);
   });
 });
+
+
+describe("저장·복구 및 동일 조건 지연의 별도 완료 판정", () => {
+  const proof = { requested: true, status: "pass" as const, ok: true, failed: [], incomplete: [] };
+  it.each(["persistence", "latencyRegression"] as const)("요청한 %s 증거 누락은 미완료다", (key) => {
+    const requested = key === "persistence" ? { verifyPersistence: true } : { checkLatencyRegression: true };
+    expect(evaluateStudioSoakCompletion({ ...evidence(), ...requested }))
+      .toMatchObject({ status: "incomplete", fiveHourProofComplete: false, longSessionStabilityProofComplete: false });
+  });
+  it.each(["persistence", "latencyRegression"] as const)("%s 실패를 계측 누락으로 낮추지 않는다", (key) => {
+    expect(evaluateStudioSoakCompletion({ ...evidence(), verifyPersistence: true, checkLatencyRegression: true,
+      [key]: { ...proof, status: "fail", ok: false, failed: ["mismatch"] } }))
+      .toMatchObject({ status: "fail", longSessionStabilityProofComplete: false });
+  });
+  it.each([
+    { ...proof, requested: false }, { ...proof, ok: false },
+    { ...proof, status: "not-requested" as const }, { ...proof, incomplete: ["missing"] },
+  ])("모순되거나 미요청인 증거는 성공이 아니다", (persistence) => {
+    expect(evaluateStudioSoakCompletion({ ...evidence(), verifyPersistence: true, persistence }).status).toBe("incomplete");
+  });
+  it("잘못 pass로 표시된 실제 실패도 보존한다", () => {
+    expect(evaluateStudioSoakCompletion({ ...evidence(), verifyPersistence: true,
+      persistence: { ...proof, failed: ["hidden-layer-loss"] } }).status).toBe("fail");
+  });
+  it("기존 소크만으로는 확장된 장시간 안정성 완료를 주장하지 않는다", () => {
+    expect(evaluateStudioSoakCompletion(evidence()).longSessionStabilityProofComplete).toBe(false);
+    expect(evaluateStudioSoakCompletion({ ...evidence(), verifyPersistence: true, checkLatencyRegression: true,
+      persistence: proof, latencyRegression: proof })).toMatchObject({ status: "pass", longSessionStabilityProofComplete: true });
+  });
+});

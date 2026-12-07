@@ -1,11 +1,8 @@
+/// <reference types="node" />
 /**
- * Five-hour interactive Studio soak.
- *
- * This intentionally keeps one editor page alive. Short browser gates prove individual actions;
- * this gate proves that an artist can keep drawing after the 10-minute point where field reports
- * say GPU/state errors start accumulating. It exercises real drawing, brush switching and history
- * while sampling raster liveness, JS heap after GC, long tasks, runtime exceptions and WebGPU
- * device-loss/uncaptured errors.
+ * 같은 편집 페이지를 유지하며 실제 입력·브러시·history와 GPU·heap·지연을 관측한다.
+ * 종료 원고의 저장·복구는 연속 세션 증거를 확정한 뒤 별도로 검증한다.
+ * 자세한 실행·수락 범위는 docs/quality/studio-long-session-stability.md를 따른다.
  *
  * Environment:
  *   TOONSPECTRUM_SOAK_MINUTES=300
@@ -14,6 +11,8 @@
  *   TOONSPECTRUM_SOAK_INPUT=auto|mouse|pen|touch
  *   TOONSPECTRUM_SOAK_WORKLOAD=bounded-churn|accumulate
  *   TOONSPECTRUM_SOAK_MEASURE_POINTER_LATENCY=1  # 같은 원고의 기존 입력만 RAF까지 관측
+ *   TOONSPECTRUM_SOAK_CHECK_LATENCY_REGRESSION=1  # 초반·종료의 동일 조건 4획 비교
+ *   TOONSPECTRUM_SOAK_VERIFY_PERSISTENCE=1  # 연속 세션 종료 후 마지막 획의 저장·복구 대조
  *   TOONSPECTRUM_SOAK_OUT=<directory>
  *   TOONSPECTRUM_SOAK_SAMPLE_HEAP_PER_STROKE=1  # 진단 실행 전용: 획마다 GC 힙을 샘플에 남긴다
  *   TOONSPECTRUM_VERIFY_ORIGIN=http://127.0.0.1:4173  # optional existing preview
@@ -44,8 +43,10 @@ import { createStudioSoakCpuDiagnostic } from "./lib/studio-soak-cpu-diagnostic"
 import { ensureStudioSoakDesktopPen } from "./lib/studio-soak-desktop-pen";
 import { evaluateStudioSoakCompletion, parseStudioSoakWorkload, readStudioSoakBuildEvidence, shouldChurnStudioSoakHistory, studioSoakDocumentAdvanced, type StudioSoakBuildEvidence } from "./lib/studio-soak-evidence";
 import { createStudioFirstContactTraceTransport } from "./lib/studio-soak-first-contact-trace";
-import { clickStudioSoakHistoryAction } from "./lib/studio-soak-history-ui";
-import { readStudioSoakLayerCount, waitForStudioSoakLayerCount, withStudioSoakLayerNavigator } from "./lib/studio-soak-layer-count";
+import { exerciseBoundedHistoryChurn, readStudioHistoryDepth, readStudioHistoryDiagnostics, readStudioVisibleCommitError } from "./lib/studio-soak-history-ui";
+import { evaluateStudioSoakLatencyRegression, STUDIO_SOAK_LATENCY_REGRESSION_POLICY, type StudioSoakLatencyRegressionStroke } from "./lib/studio-soak-latency-regression";
+import { readStudioSoakLayerCount, withStudioSoakLayerNavigator } from "./lib/studio-soak-layer-count";
+import { captureStudioSoakPersistenceCheckpoint, readStudioSoakLiveDocument, StudioSoakPersistenceMismatchError, verifyStudioSoakPersistenceRecovery } from "./lib/studio-soak-persistence";
 import { armStudioSoakPointerLatency, drainStudioSoakPointerLatency, shouldRunStudioSoakCycle, studioSoakPointerLatencyIssues, type StudioSoakPointerLatency } from "./lib/studio-soak-pointer-latency";
 import { assertStudioSoakPointerRoute, prepareStudioSoakPointerRoute } from "./lib/studio-soak-pointer-route";
 import { drainGpuAndPerf, gcHeap, installGpuAndPerfCollector, markStudioSoakStroke, type GpuEvent, type HeapSample, type LongTaskSample } from "./lib/studio-soak-telemetry";
@@ -68,12 +69,14 @@ const STOP_ON_FAILURE = process.env.TOONSPECTRUM_SOAK_STOP_ON_FAILURE === "1";
 /** 진단 실행 전용: 획마다 GC 후 힙을 재서 "획 수 대비 유지량" 곡선을 얻는다. 기본 소크는 끈다. */
 const SAMPLE_HEAP_PER_STROKE = process.env.TOONSPECTRUM_SOAK_SAMPLE_HEAP_PER_STROKE === "1";
 const MEASURE_POINTER_LATENCY = process.env.TOONSPECTRUM_SOAK_MEASURE_POINTER_LATENCY === "1";
+const VERIFY_PERSISTENCE = process.env.TOONSPECTRUM_SOAK_VERIFY_PERSISTENCE === "1";
+const CHECK_LATENCY_REGRESSION = process.env.TOONSPECTRUM_SOAK_CHECK_LATENCY_REGRESSION === "1";
+const LATENCY_WARMUP_MS = Math.min(10 * 60_000, MINUTES * 60_000 / 4);
 /** 명시한 3분 이하 진단에서만 CPU·native trace를 수집하며 acceptance로 사용하지 않는다. */
 const CPU_DIAGNOSTIC = process.env.TOONSTUDIO_SOAK_DIAGNOSTIC_CPU === "1";
 const BUILD_DIRECTORY = resolve(process.env.TOONSPECTRUM_SOAK_DIST_DIR?.trim() || "dist");
 const INK_MIN_CHANGED_PIXELS = 120;
 const HISTORY_CHURN_INTERVAL = 10;
-const HISTORY_CHURN_REDO_PROBES = 3;
 const CHECKPOINT_MS = 10 * 60_000;
 const WORKLOAD = parseStudioSoakWorkload(process.env.TOONSPECTRUM_SOAK_WORKLOAD);
 
@@ -228,65 +231,6 @@ async function readStudioAvailableLayerCount(page: Page, timeoutMs = 8_000): Pro
   return readStudioSoakLayerCount(page, timeoutMs);
 }
 
-async function readStudioHistoryDepth(page: Page, timeoutMs = 1_000): Promise<{
-  entryCount: number | null;
-  undoDepth: number | null;
-}> {
-  const editor = page.locator('[data-studio-history-entry-count]').first();
-  const [entryRaw, undoRaw] = await Promise.all([
-    editor.getAttribute("data-studio-history-entry-count", { timeout: timeoutMs }).catch(() => null),
-    editor.getAttribute("data-studio-history-undo-depth", { timeout: timeoutMs }).catch(() => null),
-  ]);
-  const entryCount = entryRaw === null ? null : Number(entryRaw);
-  const undoDepth = undoRaw === null ? null : Number(undoRaw);
-  return {
-    entryCount: Number.isFinite(entryCount) && entryCount! >= 0 ? entryCount : null,
-    undoDepth: Number.isFinite(undoDepth) && undoDepth! >= 0 ? undoDepth : null,
-  };
-}
-
-async function waitForStudioLayerCount(
-  page: Page,
-  predicate: (count: number) => boolean,
-  timeoutMs = 5_000,
-): Promise<number | null> {
-  return waitForStudioSoakLayerCount(page, predicate, timeoutMs);
-}
-
-/** 에디터 셸이 노출하는 히스토리 유지 진단(퇴출 누계·계량 유지 바이트·마지막 엔트리 바이트·append 총수·복구 보관 획 수). */
-async function readStudioHistoryDiagnostics(page: Page): Promise<{
-  evictedSteps: number | null;
-  retainedBytes: number | null;
-  lastEntryBytes: number | null;
-  totalAppends: number | null;
-  rejectedStrokeCount: number | null;
-}> {
-  const editor = page.locator("[data-studio-editor]").first();
-  const read = async (attribute: string): Promise<number | null> => {
-    const raw = await editor.getAttribute(attribute).catch(() => null);
-    if (raw === null) return null;
-    const value = Number(raw);
-    return Number.isFinite(value) && value >= 0 ? value : null;
-  };
-  const [evictedSteps, retainedBytes, lastEntryBytes, totalAppends, rejectedStrokeCount] = await Promise.all([
-    read("data-studio-history-budget-evicted-steps"),
-    read("data-studio-history-last-measured-retained-bytes"),
-    read("data-studio-history-last-measured-entry-bytes"),
-    read("data-studio-history-total-appends"),
-    read("data-studio-rejected-stroke-count"),
-  ]);
-  return { evictedSteps, retainedBytes, lastEntryBytes, totalAppends, rejectedStrokeCount };
-}
-
-/** 커밋 게이트가 띄운 오류 배너 원문. 상태 레일이 접힌 밀도에서는 없을 수 있어 best-effort로 읽는다. */
-async function readStudioVisibleCommitError(page: Page): Promise<string | null> {
-  const alert = page.locator('div[role="alert"]:has([data-studio-status-error-dismiss])').first();
-  const text = await alert.innerText({ timeout: 500 }).catch(() => null);
-  if (text === null) return null;
-  const normalized = text.replace(/\s+/gu, " ").trim();
-  return normalized.length > 0 ? normalized.slice(0, 300) : null;
-}
-
 /** count DOM의 마운트 수명에 의존하지 않고 실제 레이어 UI에서 baseline을 읽는다. */
 async function ensureStudioLayerNavigatorCount(page: Page, timeoutMs = 8_000): Promise<number | null> {
   return readStudioSoakLayerCount(page, timeoutMs);
@@ -332,82 +276,13 @@ async function waitForStudioDocumentAdvance(
   });
 }
 
-async function clickStudioHistoryAction(
-  page: Page,
-  action: "undo" | "redo",
-): Promise<boolean> {
-  return clickStudioSoakHistoryAction(page, action);
-}
-
-async function exerciseBoundedHistoryChurn(
-  page: Page,
-  strokeCount: number,
-  baselineLayerCount: number | null,
-): Promise<number> {
-  const undoCount = Math.max(0, Math.floor(strokeCount));
-  if (undoCount === 0) return 0;
-  if (baselineLayerCount === null) {
-    throw new Error("Layer navigator count is unavailable; cannot prove bounded history churn.");
-  }
-
-  // Some material brushes keep exact pixels on a retained surface before their canonical layer
-  // settles, so "N strokes == N layer rows" is not a valid invariant. Exercise one Undo per accepted
-  // stroke, then require the canonical document to return to the pre-block baseline.
-  const peak = await readStudioAvailableLayerCount(page);
-  if (peak === null || peak < baselineLayerCount) {
-    throw new Error(`Layer count moved below bounded baseline before history churn: ${peak ?? "n/a"}.`);
-  }
-
-  let actions = 0;
-  for (let index = 0; index < undoCount; index += 1) {
-    if (!(await clickStudioHistoryAction(page, "undo"))) {
-      throw new Error(`Undo became unavailable after ${actions} of ${undoCount} bounded actions.`);
-    }
-    actions += 1;
-    await page.waitForTimeout(80);
-  }
-
-  const settledAfterUndo = await waitForStudioLayerCount(
-    page,
-    (count) => count === baselineLayerCount,
-  );
-  if (settledAfterUndo !== baselineLayerCount) {
-    throw new Error(
-      `Bounded undo ended at ${settledAfterUndo ?? "n/a"} layers instead of ${baselineLayerCount}.`,
-    );
-  }
-
-  const redoCount = Math.min(HISTORY_CHURN_REDO_PROBES, undoCount);
-  let completedRedo = 0;
-  for (let index = 0; index < redoCount; index += 1) {
-    if (!(await clickStudioHistoryAction(page, "redo"))) {
-      throw new Error(`Redo became unavailable after ${completedRedo} of ${redoCount} probes.`);
-    }
-    completedRedo += 1;
-    actions += 1;
-    await page.waitForTimeout(80);
-  }
-  for (let index = 0; index < completedRedo; index += 1) {
-    if (!(await clickStudioHistoryAction(page, "undo"))) {
-      throw new Error("Undo became unavailable while returning redo probe to baseline.");
-    }
-    actions += 1;
-    await page.waitForTimeout(80);
-  }
-
-  const settled = await waitForStudioLayerCount(page, (count) => count === baselineLayerCount);
-  if (settled !== baselineLayerCount) {
-    throw new Error(`Bounded history churn ended at ${settled ?? "n/a"} layers instead of ${baselineLayerCount}.`);
-  }
-  return actions;
-}
-
 async function drawEvidenceStroke(
   page: Page,
   cdp: CDPSession | null,
   cycle: number,
   inputMode: "mouse" | "pen" | "touch",
-): Promise<StudioSoakStrokeEvidence> {
+  routeCycle?: number,
+): Promise<StudioSoakStrokeEvidence & { routeKey: string }> {
   if (!(await closeBrushSurfaces(page))) {
     throw new Error("brush surfaces stayed open before drawing evidence");
   }
@@ -415,7 +290,9 @@ async function drawEvidenceStroke(
   const historyBefore = await readStudioHistoryDepth(page);
   const diagnosticsBefore = await readStudioHistoryDiagnostics(page);
   await page.waitForTimeout(80);
-  const { box, points } = await prepareStudioSoakPointerRoute(page, cycle);
+  const { box, points } = routeCycle === undefined
+    ? await prepareStudioSoakPointerRoute(page, cycle)
+    : await prepareStudioSoakPointerRoute(page, routeCycle);
   const before = await page.screenshot({ clip: box, animations: "disabled" });
   await assertStudioSoakPointerRoute(page, points);
   let pointerLatency: StudioSoakPointerLatency | null = null;
@@ -460,6 +337,7 @@ async function drawEvidenceStroke(
   }) : null;
   const after = await page.screenshot({ clip: box, animations: "disabled" });
   return {
+    routeKey: createHash("sha256").update(JSON.stringify({ box, points })).digest("hex"),
     changed: changedPixels(before, after),
     shot: after,
     pointer,
@@ -507,7 +385,7 @@ if (PROFILE_ID !== "desktop" && !profile) throw new Error(`unknown in-app profil
 const inputMode = resolveStudioPointerInputMode(INPUT_MODE_REQUEST, { mobile: profile !== null });
 
 const report = {
-  schemaVersion: 2,
+  schemaVersion: 3,
   sessionId: randomUUID(),
   startedAt: new Date(startedAt).toISOString(),
   sourceCommit: execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
@@ -528,6 +406,11 @@ const report = {
   stopOnFailure: STOP_ON_FAILURE,
   sampleHeapPerStroke: SAMPLE_HEAP_PER_STROKE,
   measurePointerLatency: MEASURE_POINTER_LATENCY,
+  verifyPersistence: VERIFY_PERSISTENCE,
+  checkLatencyRegression: CHECK_LATENCY_REGRESSION,
+  latencyWarmupMs: LATENCY_WARMUP_MS,
+  latencyProbes: { baseline: [] as StudioSoakLatencyRegressionStroke[], terminal: [] as StudioSoakLatencyRegressionStroke[] },
+  persistence: null as Awaited<ReturnType<typeof verifyStudioSoakPersistenceRecovery>> | null,
   actionDurationMs: 0,
   scheduledRestMs: 0,
   profile: PROFILE_ID,
@@ -563,11 +446,17 @@ const report = {
   screenshotEvidence: [] as StudioSoakScreenshotEvidence[],
 };
 
+const assessLatencyRegression = () => evaluateStudioSoakLatencyRegression({
+  requested: CHECK_LATENCY_REGRESSION, sessionId: report.sessionId,
+  pageEpoch: report.pageEpochs[0] ?? Number.NaN, sessionStartedAt: sessionStartedAt ?? Number.NaN,
+  requestedDurationMs: MINUTES * 60_000, warmupMs: LATENCY_WARMUP_MS, workload: WORKLOAD,
+  baseline: report.latencyProbes.baseline, terminal: report.latencyProbes.terminal,
+});
 const assessCompletion = () => evaluateStudioSoakCompletion({
   ...report, requestedDurationMs: MINUTES * 60_000, checkpointIntervalMs: CHECKPOINT_MS,
   sessionDurationMs: sessionStartedAt === null ? 0 : (sessionEndedAt ?? Date.now()) - sessionStartedAt,
   telemetryErrors: report.collectionFailures.length, failures: report.failures.length, strokes: report.pixelSamples,
-  sessionStartedAt,
+  sessionStartedAt, latencyRegression: assessLatencyRegression(),
 });
 const writeReport = (): void => {
   const coveredBrushIds = new Set(report.pixelSamples.filter((sample) => sample.acceptedByDocument).map((sample) => sample.brushId).filter(Boolean));
@@ -578,6 +467,7 @@ const writeReport = (): void => {
     status: finalized ? completion.status : "running",
     ok: finalized && completion.ok,
     acceptance: completion,
+    latencyRegression: assessLatencyRegression(),
     elapsedMinutes: Number((nowMs(startedAt) / 60_000).toFixed(2)),
     sessionStartedAt: sessionStartedAt === null ? null : new Date(sessionStartedAt).toISOString(),
     sessionEndedAt: sessionEndedAt === null ? null : new Date(sessionEndedAt).toISOString(),
@@ -606,6 +496,7 @@ let strokesSinceHistoryChurn = 0;
 let boundedLayerBaseline: number | null = null;
 let nextCheckpoint = CHECKPOINT_MS;
 let activeBrush: StudioBrushCatalogItem | null = null;
+let persistenceCheckpoint: Awaited<ReturnType<typeof captureStudioSoakPersistenceCheckpoint>> | null = null;
 let runtimeCollector: Awaited<ReturnType<typeof collectStudioInAppRuntimeErrors>> | null = null;
 
 function collectionFailed(kind: string, error: unknown, cycle = report.cycles): void {
@@ -694,7 +585,125 @@ async function recordHeapCheckpoint(phase: "initial" | "periodic" | "final", sch
   return heap;
 }
 
+async function recordEvidenceStroke(page: Page, cycle: number, routeCycle?: number) {
+  report.attemptedStrokes += 1;
+  const evidence = await drawEvidenceStroke(page, cdp, cycle, inputMode, routeCycle);
+  report.strokes += 1;
+  report.pixelSamples.push({
+    cycle,
+    atMs: nowMs(startedAt),
+    changedPixels: evidence.changed,
+    brushId: activeBrush?.id ?? null,
+    brushName: activeBrush?.name ?? null,
+    inputMode: evidence.pointer.mode,
+    pointerPoints: evidence.pointer.points,
+    pressureMin: evidence.pointer.pressureMin,
+    pressureMax: evidence.pointer.pressureMax,
+    tiltXMin: evidence.pointer.tiltXMin,
+    tiltXMax: evidence.pointer.tiltXMax,
+    tiltYMin: evidence.pointer.tiltYMin,
+    tiltYMax: evidence.pointer.tiltYMax,
+    twistMin: evidence.pointer.twistMin,
+    twistMax: evidence.pointer.twistMax,
+    layerCountBefore: evidence.layerCountBefore,
+    layerCountAfter: evidence.layerCountAfter,
+    historyEntryCountBefore: evidence.historyEntryCountBefore,
+    historyUndoDepthBefore: evidence.historyUndoDepthBefore,
+    historyEntryCount: evidence.historyEntryCount,
+    historyUndoDepth: evidence.historyUndoDepth,
+    acceptedByDocument: evidence.acceptedByDocument,
+    rejectedStrokeCount: evidence.rejectedStrokeCount,
+    historyEvictedStepsBefore: evidence.historyEvictedStepsBefore,
+    historyEvictedStepsAfter: evidence.historyEvictedStepsAfter,
+    historyRetainedBytesBefore: evidence.historyRetainedBytesBefore,
+    historyRetainedBytesAfter: evidence.historyRetainedBytesAfter,
+    historyLastEntryBytesAfter: evidence.historyLastEntryBytesAfter,
+    historyTotalAppendsBefore: evidence.historyTotalAppendsBefore,
+    historyTotalAppendsAfter: evidence.historyTotalAppendsAfter,
+    rejectedStrokeCountBefore: evidence.rejectedStrokeCountBefore,
+    rejectedStrokeCountAfter: evidence.rejectedStrokeCountAfter,
+    commitErrorText: evidence.commitErrorText,
+    heapUsedBytesAfter: evidence.heapUsedBytesAfter,
+    pointerLatency: evidence.pointerLatency,
+  });
+  if (evidence.acceptedByDocument) strokesSinceHistoryChurn += 1;
+  else report.failures.push({
+    atMs: nowMs(startedAt),
+    cycle,
+    kind: "stroke-not-committed",
+    detail: `Pointer input did not advance layer/history authority (history ${evidence.historyUndoDepthBefore ?? "n/a"}→${evidence.historyUndoDepth ?? "n/a"}, layers ${evidence.layerCountBefore ?? "n/a"}→${evidence.layerCountAfter ?? "n/a"}, rejected=${evidence.rejectedStrokeCount}).`,
+  });
+  const acceptedByLayer = evidence.layerCountBefore !== null
+    && evidence.layerCountAfter !== null
+    && evidence.layerCountAfter > evidence.layerCountBefore;
+  const visuallyChanged = evidence.changed >= INK_MIN_CHANGED_PIXELS;
+  consecutiveNoInk = visuallyChanged || acceptedByLayer ? 0 : consecutiveNoInk + 1;
+  if (!visuallyChanged && acceptedByLayer) {
+    report.visuallyCoveredStrokes += 1;
+  } else if (!visuallyChanged) {
+    report.failures.push({
+      atMs: nowMs(startedAt), cycle, kind: "no-ink",
+      detail: `stroke changed ${evidence.changed} px and layer count did not advance (${consecutiveNoInk} consecutive; min ${INK_MIN_CHANGED_PIXELS})`,
+    });
+    if (evidence.shot.byteLength > 0) {
+      writeFileSync(join(OUT, `no-ink-cycle-${cycle}.png`), evidence.shot);
+    }
+  }
+  return evidence;
+}
+
+/** Undo는 실제 UI로 수행하며 미커밋 획 수를 임의로 빼지 않는다. */
+async function restoreBoundedDocument(page: Page): Promise<void> {
+  if (!shouldChurnStudioSoakHistory(WORKLOAD, strokesSinceHistoryChurn, 1)) return;
+  await ensureStudioLayerNavigatorCount(page);
+  report.historyActions += await exerciseBoundedHistoryChurn(page, strokesSinceHistoryChurn, boundedLayerBaseline);
+  strokesSinceHistoryChurn = 0;
+}
+
+async function selectProofBrush(page: Page): Promise<StudioBrushCatalogItem> {
+  const brush = PAINT_BRUSHES.find((candidate) => candidate.id === "pen");
+  if (!brush || !await ensurePenReady(page) || !await selectBrush(page, brush)) {
+    throw new Error("장시간 비교·저장 검사에 사용할 기본 펜을 실제 UI에서 선택하지 못했습니다.");
+  }
+  activeBrush = brush;
+  report.brushSwitches += 1;
+  return brush;
+}
+
+async function collectLatencyProbe(page: Page, phase: "baseline" | "terminal"): Promise<void> {
+  await restoreBoundedDocument(page);
+  const brush = await selectProofBrush(page);
+  for (let index = 0; index < STUDIO_SOAK_LATENCY_REGRESSION_POLICY.minimumStrokes; index += 1) {
+    const document = await readStudioSoakLiveDocument(page);
+    const history = await readStudioHistoryDepth(page);
+    if (history.undoDepth === null) throw new Error("비교 검사 전 Undo 깊이를 읽지 못했습니다.");
+    const documentStateKey = createHash("sha256").update(JSON.stringify({
+      document: document.semanticSha256, undoDepth: history.undoDepth,
+    })).digest("hex");
+    report.cycles += 1;
+    runtimeCollector?.setStep(`latency-${phase}-${index + 1}`);
+    const actionStarted = Date.now();
+    try {
+      const evidence = await recordEvidenceStroke(page, report.cycles, 1);
+      if (!evidence.pointerLatency) throw new Error("비교 획의 포인터 계측이 없습니다.");
+      report.latencyProbes[phase].push({ brushId: brush.id, routeKey: evidence.routeKey,
+        documentStateKey, acceptedByDocument: evidence.acceptedByDocument, pointerLatency: evidence.pointerLatency });
+      await restoreBoundedDocument(page);
+    } finally {
+      await recordTelemetry();
+      recordRuntimeErrors();
+      report.actionDurationMs += Date.now() - actionStarted;
+    }
+  }
+}
+
 try {
+  if (CHECK_LATENCY_REGRESSION && (!MEASURE_POINTER_LATENCY || WORKLOAD !== "bounded-churn")) {
+    throw new Error("후반 지연 판정에는 bounded-churn과 포인터 지연 계측이 모두 필요합니다.");
+  }
+  if (CPU_DIAGNOSTIC && (VERIFY_PERSISTENCE || CHECK_LATENCY_REGRESSION)) {
+    throw new Error("CPU 진단은 저장·복구 및 후반 지연 acceptance 검사와 함께 실행할 수 없습니다.");
+  }
   if (CPU_DIAGNOSTIC && MINUTES > 3) throw new Error("CPU 진단은 최대 3분이며 장시간 acceptance 실행과 분리합니다.");
   preview = await spawnPreview();
   report.origin = preview.origin;
@@ -756,10 +765,17 @@ try {
   sessionStartedAt = Date.now();
   const deadline = sessionStartedAt + MINUTES * 60_000;
   let terminalLatencyCycleAttempted = false;
+  let baselineProbeAttempted = false;
   await recordTelemetry();
   await recordHeapCheckpoint("initial", 0);
   writeReport();
   while (shouldRunStudioSoakCycle(Date.now(), deadline, MEASURE_POINTER_LATENCY, terminalLatencyCycleAttempted)) {
+    if (CHECK_LATENCY_REGRESSION && !baselineProbeAttempted
+      && nowMs(sessionStartedAt) >= LATENCY_WARMUP_MS && Date.now() < deadline) {
+      baselineProbeAttempted = true;
+      try { await collectLatencyProbe(page, "baseline"); }
+      catch (error) { collectionFailed("latency-baseline", error); }
+    }
     const cycleStarted = Date.now();
     if (cycleStarted >= deadline) terminalLatencyCycleAttempted = true;
     report.cycles += 1;
@@ -792,69 +808,7 @@ try {
       }
 
       if (penReady) {
-        report.attemptedStrokes += 1;
-        const evidence = await drawEvidenceStroke(page, cdp, cycle, inputMode);
-        report.strokes += 1;
-        report.pixelSamples.push({
-          cycle,
-          atMs: nowMs(startedAt),
-          changedPixels: evidence.changed,
-          brushId: activeBrush?.id ?? null,
-          brushName: activeBrush?.name ?? null,
-          inputMode: evidence.pointer.mode,
-          pointerPoints: evidence.pointer.points,
-          pressureMin: evidence.pointer.pressureMin,
-          pressureMax: evidence.pointer.pressureMax,
-          tiltXMin: evidence.pointer.tiltXMin,
-          tiltXMax: evidence.pointer.tiltXMax,
-          tiltYMin: evidence.pointer.tiltYMin,
-          tiltYMax: evidence.pointer.tiltYMax,
-          twistMin: evidence.pointer.twistMin,
-          twistMax: evidence.pointer.twistMax,
-          layerCountBefore: evidence.layerCountBefore,
-          layerCountAfter: evidence.layerCountAfter,
-          historyEntryCountBefore: evidence.historyEntryCountBefore,
-          historyUndoDepthBefore: evidence.historyUndoDepthBefore,
-          historyEntryCount: evidence.historyEntryCount,
-          historyUndoDepth: evidence.historyUndoDepth,
-          acceptedByDocument: evidence.acceptedByDocument,
-          rejectedStrokeCount: evidence.rejectedStrokeCount,
-          historyEvictedStepsBefore: evidence.historyEvictedStepsBefore,
-          historyEvictedStepsAfter: evidence.historyEvictedStepsAfter,
-          historyRetainedBytesBefore: evidence.historyRetainedBytesBefore,
-          historyRetainedBytesAfter: evidence.historyRetainedBytesAfter,
-          historyLastEntryBytesAfter: evidence.historyLastEntryBytesAfter,
-          historyTotalAppendsBefore: evidence.historyTotalAppendsBefore,
-          historyTotalAppendsAfter: evidence.historyTotalAppendsAfter,
-          rejectedStrokeCountBefore: evidence.rejectedStrokeCountBefore,
-          rejectedStrokeCountAfter: evidence.rejectedStrokeCountAfter,
-          commitErrorText: evidence.commitErrorText,
-          heapUsedBytesAfter: evidence.heapUsedBytesAfter,
-          pointerLatency: evidence.pointerLatency,
-        });
-        if (evidence.acceptedByDocument) strokesSinceHistoryChurn += 1;
-        else report.failures.push({
-          atMs: nowMs(startedAt),
-          cycle,
-          kind: "stroke-not-committed",
-          detail: `Pointer input did not advance layer/history authority (history ${evidence.historyUndoDepthBefore ?? "n/a"}→${evidence.historyUndoDepth ?? "n/a"}, layers ${evidence.layerCountBefore ?? "n/a"}→${evidence.layerCountAfter ?? "n/a"}, rejected=${evidence.rejectedStrokeCount}).`,
-        });
-        const acceptedByLayer = evidence.layerCountBefore !== null
-          && evidence.layerCountAfter !== null
-          && evidence.layerCountAfter > evidence.layerCountBefore;
-        const visuallyChanged = evidence.changed >= INK_MIN_CHANGED_PIXELS;
-        consecutiveNoInk = visuallyChanged || acceptedByLayer ? 0 : consecutiveNoInk + 1;
-        if (!visuallyChanged && acceptedByLayer) {
-          report.visuallyCoveredStrokes += 1;
-        } else if (!visuallyChanged) {
-          report.failures.push({
-            atMs: nowMs(startedAt), cycle, kind: "no-ink",
-            detail: `stroke changed ${evidence.changed} px and layer count did not advance (${consecutiveNoInk} consecutive; min ${INK_MIN_CHANGED_PIXELS})`,
-          });
-          if (evidence.shot.byteLength > 0) {
-            writeFileSync(join(OUT, `no-ink-cycle-${cycle}.png`), evidence.shot);
-          }
-        }
+        await recordEvidenceStroke(page, cycle);
       }
 
       if (shouldChurnStudioSoakHistory(WORKLOAD, strokesSinceHistoryChurn, HISTORY_CHURN_INTERVAL)) {
@@ -909,9 +863,37 @@ try {
 } catch (error) {
   collectionFailed("execution", error);
 } finally {
-  sessionEndedAt = sessionStartedAt === null ? null : Date.now();
+  if (page && sessionStartedAt !== null && nowMs(sessionStartedAt) >= MINUTES * 60_000) {
+    if (CHECK_LATENCY_REGRESSION) {
+      try { await collectLatencyProbe(page, "terminal"); }
+      catch (error) { collectionFailed("latency-terminal", error); }
+    }
+    if (VERIFY_PERSISTENCE) {
+      const actionStarted = Date.now();
+      try {
+        // 종료 정리 뒤 새로 커밋한 마지막 획을 남겨 빈 원고끼리의 복구 비교를 막는다.
+        await restoreBoundedDocument(page);
+        await selectProofBrush(page);
+        report.cycles += 1;
+        runtimeCollector?.setStep("persistence-terminal-stroke");
+        const strokeStartedAtEpochMs = Date.now();
+        const evidence = await recordEvidenceStroke(page, report.cycles, 1);
+        persistenceCheckpoint = await captureStudioSoakPersistenceCheckpoint(page, {
+          sessionId: report.sessionId, pageEpoch: report.pageEpochs[0] ?? Number.NaN,
+          latestStroke: { cycle: report.cycles, acceptedByDocument: evidence.acceptedByDocument,
+            changedPixels: evidence.changed, strokeStartedAtEpochMs,
+            layerCountBefore: evidence.layerCountBefore, layerCountAfter: evidence.layerCountAfter },
+          outputDirectory: resolve(OUT, "persistence"),
+        });
+      } catch (error) { collectionFailed("persistence-checkpoint", error); }
+      finally {
+        await recordTelemetry();
+        report.actionDurationMs += Date.now() - actionStarted;
+      }
+    }
+  }
   if (page) {
-    if (shouldChurnStudioSoakHistory(WORKLOAD, strokesSinceHistoryChurn, 1)) {
+    if (!VERIFY_PERSISTENCE && shouldChurnStudioSoakHistory(WORKLOAD, strokesSinceHistoryChurn, 1)) {
       try {
         await ensureStudioLayerNavigatorCount(page);
         report.historyActions += await exerciseBoundedHistoryChurn(
@@ -936,6 +918,22 @@ try {
   await finishCpuDiagnostic();
   if (CPU_DIAGNOSTIC && page) await recordTelemetry();
   recordRuntimeErrors();
+  // 연속 작화의 시각·heap·telemetry를 먼저 확정한 뒤 별도 페이지 epoch에서 복구한다.
+  sessionEndedAt = sessionStartedAt === null ? null : Date.now();
+  writeReport();
+  if (page && persistenceCheckpoint) {
+    try {
+      report.persistence = await verifyStudioSoakPersistenceRecovery(page, persistenceCheckpoint, {
+        sessionId: report.sessionId, outputDirectory: resolve(OUT, "persistence"),
+      });
+    } catch (error) {
+      if (error instanceof StudioSoakPersistenceMismatchError) {
+        report.failures.push({ atMs: nowMs(startedAt), cycle: report.cycles,
+          kind: "persistence-data-loss", detail: error.issues.join(", ") });
+      } else collectionFailed("persistence-recovery", error);
+    }
+    recordRuntimeErrors();
+  }
   finalized = true;
   writeReport();
   await browser?.close().catch(() => undefined);
