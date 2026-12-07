@@ -16,8 +16,8 @@
  *         상태(readyState ≥ 2)에 도달한다. 내레이션/BGM은 seekable blob으로
  *         주입되므로 src는 blob: 또는 product-tour 오디오 경로다.
  *       - 자막: 재생 초반 큐 구간(0.8s~)에 한국어 자막 문장이 화면에 뜬다.
- *       - 챕터: 챕터 레일이 10개이고, 5번 챕터(228s)를 누르면
- *         data-current-frame이 228×30 근처로 이동한다.
+ *       - 챕터: 챕터 레일이 10개이고, 5번 챕터(118s)를 누르면
+ *         data-current-frame이 118×30 근처로 이동한다.
  *  G5-3 청크 단일 인스턴스는 이 스크립트가 아니라
  *       scripts/check-product-tour-remotion-chunks.mjs가 CI에서 본다.
  *
@@ -37,7 +37,7 @@ export const PRODUCT_TOUR_LIVE_EXPECTATIONS = Object.freeze({
   chapterCount: 10,
   /** 챕터 레일에서 탐색 검증에 쓰는 챕터(0-기반 인덱스, 시작 초, 기대 프레임). */
   seekChapterIndex: 4,
-  seekChapterStartSeconds: 228,
+  seekChapterStartSeconds: 118,
   seekFrameTolerance: 90,
   /** 재생 직후 자막 큐(0.8s 시작)의 한국어 문장 일부. */
   captionProbeText: "툰스튜디오는 단순히 그림 한 장을 그리는 도구",
@@ -184,7 +184,9 @@ async function collectObservation(page) {
     } catch { /* 아래 판정에서 실패로 기록된다 */ }
   }
 
-  // 챕터 탐색: 5번 챕터(228s)를 눌러 프레임이 해당 위치로 이동하는지 본다.
+  const frameBeforeChapterSeek = Number.isFinite(after?.frame) ? after.frame : null;
+
+  // 챕터 탐색: 5번 챕터(118s)를 눌러 프레임이 해당 위치로 이동하는지 본다.
   let frameAfterChapterSeek = null;
   const buttons = page.locator(".product-tour-player__chapter > button");
   if (await buttons.count() > PRODUCT_TOUR_LIVE_EXPECTATIONS.seekChapterIndex) {
@@ -200,7 +202,7 @@ async function collectObservation(page) {
     phase: after?.phase ?? null,
     started: after?.started ?? null,
     frameAtStart: Number.isFinite(start?.frame) ? start.frame : null,
-    frameAfterWait: Number.isFinite(after?.frame) ? after.frame : null,
+    frameAfterWait: frameBeforeChapterSeek,
     mp4VideoCount: after?.videoCount ?? 0,
     fallbackNoticePresent: Boolean(after?.fallbackNotice),
     audioElements: after?.audios ?? [],

@@ -96,7 +96,7 @@ node scripts/verify-product-tour-live.mjs
    그 자리에서 실패로 기록한다.
 4. 내레이션·BGM <audio> 요소가 오류 없이 readyState ≥ 2에 도달하는지 본다.
 5. 재생 초반 큐(0.8초~)의 한국어 자막 문장이 컴포지션 오버레이에 뜨는지 본다.
-6. 5번 챕터 버튼(228초)을 눌러 `data-current-frame`이 6840±90으로 이동하는지 본다.
+6. 5번 챕터 버튼(118초)을 눌러 `data-current-frame`이 3540±90으로 이동하는지 본다.
 
 성공 기준: 위 판정 8개(G5-1 4개 + G5-2 4개)가 전부 통과. 결과 JSON은
 `qa-results/product-tour-live/result.json`에, 실패 시 스크린샷이 함께 남는다.
