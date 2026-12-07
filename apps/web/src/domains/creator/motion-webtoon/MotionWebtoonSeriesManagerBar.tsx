@@ -1,15 +1,23 @@
 /**
- * 모션 웹툰 다회차(시즌) 시리즈 전환 · 다음 화 이어쓰기 · 회차 복제 · 시즌 JSON 백업/복원 바.
+ * 모션 웹툰 다회차(시즌) 시리즈 전환 · 다음 화 이어쓰기 · 회차 복제 · 시즌 JSON 백업/복원
+ * 및 5-Lens 연재 아크(3·4·5부작) 원클릭 수신 바.
  *
  * 주의: 페이지 최상단 히어로 `<h1>`보다 위에 배치되므로 제목 위계 규칙(첫 헤딩 = `H1`)을 지키기 위해
  * 내부에 `<h1..h6>` 요소를 두지 않고 시맨틱 `<section>`·`<p>`·`<label>`로 구성한다.
  */
 
-import { Copy, Download, FilePlus2, FolderUp, Layers, RotateCcw } from "lucide-react";
+import { Copy, Download, FilePlus2, Film, FolderUp, Layers, RotateCcw } from "lucide-react";
 import type { ChangeEvent, JSX } from "react";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
+import {
+  STUDIO_PENDING_MOTION_SEASON_ARC_SEED_EVENT,
+  consumePendingMotionSeasonArcSeed,
+  peekPendingMotionSeasonArcSeed,
+  type PendingMotionSeasonArcSeedPayload,
+} from "../fresh-ideas/fresh-ideas-motion-season-bridge";
 
 import type { MotionAspectRatioId } from "./motion-webtoon-aspect-safezone";
 import type {
@@ -84,11 +92,24 @@ export function MotionWebtoonSeriesManagerBar(
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [refreshEpoch, setRefreshEpoch] = useState(0);
   const [undoSnapshot, setUndoSnapshot] = useState<SeasonUndoSnapshot | null>(null);
+  const [pendingSeasonArc, setPendingSeasonArc] =
+    useState<PendingMotionSeasonArcSeedPayload | null>(() =>
+      peekPendingMotionSeasonArcSeed(),
+    );
   const [statusMessage, setStatusMessage] = useState<{
     readonly kind: "ok" | "error";
     readonly ko: string;
     readonly en: string;
   } | null>(null);
+
+  useEffect(() => {
+    setPendingSeasonArc(peekPendingMotionSeasonArcSeed());
+    const handleSync = () => setPendingSeasonArc(peekPendingMotionSeasonArcSeed());
+    window.addEventListener(STUDIO_PENDING_MOTION_SEASON_ARC_SEED_EVENT, handleSync);
+    return () => {
+      window.removeEventListener(STUDIO_PENDING_MOTION_SEASON_ARC_SEED_EVENT, handleSync);
+    };
+  }, []);
 
   const allEpisodes = useMemo(() => {
     void refreshEpoch;
@@ -107,6 +128,72 @@ export function MotionWebtoonSeriesManagerBar(
     () => allEpisodes.reduce((sum, ep) => sum + ep.cuts.length, 0),
     [allEpisodes],
   );
+
+  const commitImportedSeason = (input: {
+    readonly episodes: readonly MotionEpisode[];
+    readonly activeEpisodeId: string;
+    readonly nextAspectRatio: MotionAspectRatioId;
+    readonly nextScrollRig: MotionScrollRigId;
+    readonly nextSyncPacing: MotionSyncPacingId;
+    readonly statusKo: string;
+    readonly statusEn: string;
+  }) => {
+    onFlushPendingSave();
+    saveMotionEpisode(currentEpisode);
+    const prevIds = new Set(allEpisodes.map((e) => e.id));
+    const newlyAddedIds = input.episodes
+      .map((e) => e.id)
+      .filter((id) => !prevIds.has(id));
+
+    setUndoSnapshot({
+      episodes: allEpisodes,
+      activeEpisode: currentEpisode,
+      importedIds: newlyAddedIds,
+      aspectRatio,
+      scrollRig,
+      syncPacing,
+    });
+
+    for (const ep of input.episodes) {
+      saveMotionEpisode(ep);
+    }
+    const targetActive =
+      input.episodes.find((ep) => ep.id === input.activeEpisodeId) ??
+      input.episodes[0]!;
+    saveMotionEpisode(targetActive);
+    setRefreshEpoch((n) => n + 1);
+
+    onOpenEpisode({
+      episode: targetActive,
+      aspectRatio: input.nextAspectRatio,
+      scrollRig: input.nextScrollRig,
+      syncPacing: input.nextSyncPacing,
+    });
+
+    setStatusMessage({
+      kind: "ok",
+      ko: input.statusKo,
+      en: input.statusEn,
+    });
+  };
+
+  const handleImportPendingSeasonArc = () => {
+    const consumed = consumePendingMotionSeasonArcSeed();
+    setPendingSeasonArc(null);
+    if (!consumed || consumed.episodes.length === 0) return;
+
+    const firstTitleKo = consumed.episodes[0]!.titleKo;
+    const firstTitleEn = consumed.episodes[0]!.titleEn;
+    commitImportedSeason({
+      episodes: consumed.episodes,
+      activeEpisodeId: consumed.activeEpisodeId,
+      nextAspectRatio: consumed.aspectRatio,
+      nextScrollRig: consumed.scrollRig,
+      nextSyncPacing: consumed.syncPacing,
+      statusKo: `5-Lens ${consumed.partCount}부작 연재 아크(${consumed.totalCuts}컷 · 샷 시선 포커스 A→B 안무)를 불러와 '${firstTitleKo}'부터 열었어요.`,
+      statusEn: `Imported 5-Lens ${consumed.partCount}-part season arc (${consumed.totalCuts} cuts with A->B camera focus) starting at '${firstTitleEn}'.`,
+    });
+  };
 
   const handleSelectEpisode = (targetId: string) => {
     if (targetId === currentEpisode.id) return;
@@ -197,42 +284,17 @@ export function MotionWebtoonSeriesManagerBar(
       return;
     }
 
-    onFlushPendingSave();
-    saveMotionEpisode(currentEpisode);
-    const prevIds = new Set(allEpisodes.map((e) => e.id));
-    const newlyAddedIds = parsed.archive.episodes
-      .map((e) => e.id)
-      .filter((id) => !prevIds.has(id));
-
-    setUndoSnapshot({
-      episodes: allEpisodes,
-      activeEpisode: currentEpisode,
-      importedIds: newlyAddedIds,
-      aspectRatio,
-      scrollRig,
-      syncPacing,
-    });
-
-    for (const ep of parsed.archive.episodes) {
-      saveMotionEpisode(ep);
-    }
     const targetActive =
       parsed.archive.episodes.find((ep) => ep.id === parsed.archive.activeEpisodeId) ??
       parsed.archive.episodes[0]!;
-    saveMotionEpisode(targetActive);
-    setRefreshEpoch((n) => n + 1);
-
-    onOpenEpisode({
-      episode: targetActive,
-      aspectRatio: parsed.archive.aspectRatio,
-      scrollRig: parsed.archive.scrollRig,
-      syncPacing: parsed.archive.syncPacing,
-    });
-
-    setStatusMessage({
-      kind: "ok",
-      ko: `시즌 아카이브에서 ${parsed.archive.episodes.length}개 회차를 복원하고 '${targetActive.titleKo}'을(를) 열었어요.`,
-      en: `Restored ${parsed.archive.episodes.length} episode(s) from archive and opened '${targetActive.titleEn}'.`,
+    commitImportedSeason({
+      episodes: parsed.archive.episodes,
+      activeEpisodeId: parsed.archive.activeEpisodeId,
+      nextAspectRatio: parsed.archive.aspectRatio,
+      nextScrollRig: parsed.archive.scrollRig,
+      nextSyncPacing: parsed.archive.syncPacing,
+      statusKo: `시즌 아카이브에서 ${parsed.archive.episodes.length}개 회차를 복원하고 '${targetActive.titleKo}'을(를) 열었어요.`,
+      statusEn: `Restored ${parsed.archive.episodes.length} episode(s) from archive and opened '${targetActive.titleEn}'.`,
     });
   };
 
@@ -258,7 +320,7 @@ export function MotionWebtoonSeriesManagerBar(
 
     setStatusMessage({
       kind: "ok",
-      ko: "시즌 JSON 복원 이전 회차 목록·설정으로 되돌렸어요.",
+      ko: "시즌 복원 이전 회차 목록·설정으로 되돌렸어요.",
       en: "Restored previous season episodes and session settings.",
     });
   };
@@ -277,6 +339,36 @@ export function MotionWebtoonSeriesManagerBar(
         onChange={(e) => void handleImportSeasonFile(e)}
         className="sr-only"
       />
+
+      {pendingSeasonArc && (
+        <div
+          data-testid="mw-series-pending-arc-banner"
+          role="region"
+          aria-label={t("예약된 5-Lens 연재 아크 시즌", "Staged 5-Lens serialized season arc")}
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent bg-panel px-3 py-2"
+        >
+          <span className="inline-flex min-w-0 items-center gap-1.5 text-xs font-semibold text-fg">
+            <Film size={14} className="shrink-0 text-accent" aria-hidden="true" />
+            <span>
+              {t(
+                `5-Lens ${pendingSeasonArc.partCount}부작 연재 아크(${pendingSeasonArc.totalCuts}컷 · ${pendingSeasonArc.totalDurationSeconds}초 · 평균 견인력 ${pendingSeasonArc.averagePullScore}점)가 도착했어요.`,
+                `5-Lens ${pendingSeasonArc.partCount}-part season arc (${pendingSeasonArc.totalCuts} cuts · ${pendingSeasonArc.totalDurationSeconds}s · avg pull ${pendingSeasonArc.averagePullScore}/100) is ready.`,
+              )}
+            </span>
+          </span>
+          <button
+            type="button"
+            data-testid="mw-series-import-pending-arc-btn"
+            onClick={handleImportPendingSeasonArc}
+            className="mw-btn mw-btn-primary min-h-11! inline-flex items-center gap-1.5 px-3 text-xs font-semibold"
+          >
+            <Film size={13} aria-hidden="true" />
+            <span>
+              {t("전 회차 모션 시즌으로 불러오기", "Import full season arc")}
+            </span>
+          </button>
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2">

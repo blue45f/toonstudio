@@ -267,3 +267,17 @@ export {
   type RiskTriagedSignalAction,
   type StudioErpBottleneckPerspectivesReport,
 } from "../fresh-ideas/studio-risk-erp-brief-perspectives";
+export {
+  STUDIO_PENDING_MOTION_SEASON_ARC_SEED_EVENT,
+  STUDIO_PENDING_MOTION_SEASON_ARC_SEED_KEY,
+  buildMotionSeasonFromArcBiblePack,
+  clearPendingMotionSeasonArcSeed,
+  consumePendingMotionSeasonArcSeed,
+  peekPendingMotionSeasonArcSeed,
+  resolveShotCameraFocusAndEasing,
+  stagePendingMotionSeasonArcSeed,
+  type BuildMotionSeasonFromArcOptions,
+  type BuiltMotionSeasonArcPack,
+  type PendingMotionSeasonArcSeedPayload,
+  type ShotCameraChoreography,
+} from "../fresh-ideas/fresh-ideas-motion-season-bridge";

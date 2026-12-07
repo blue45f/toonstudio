@@ -4,6 +4,16 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
 
+import { deconstructFreshIdeasThesis, ingestFreshIdeasSources } from "../fresh-ideas/fresh-ideas-ingest-deconstruct";
+import { generateFiveOrthogonalLenses } from "../fresh-ideas/fresh-ideas-lenses-engine";
+import {
+  clearPendingMotionSeasonArcSeed,
+  peekPendingMotionSeasonArcSeed,
+  stagePendingMotionSeasonArcSeed,
+} from "../fresh-ideas/fresh-ideas-motion-season-bridge";
+import { runFreshIdeasModeCWorkflow } from "../fresh-ideas/fresh-ideas-quality-ecosystem";
+import { buildSerializedArcBiblePack } from "../fresh-ideas/fresh-ideas-series-arc-and-sharpen";
+
 import { MotionWebtoonEditor } from "./MotionWebtoonEditor";
 import { MotionWebtoonPage } from "./MotionWebtoonPage";
 import type { MotionEpisode } from "./motion-webtoon-model";
@@ -49,6 +59,8 @@ function makeEpisodeWithIssues(): MotionEpisode {
 beforeEach(() => {
   useI18n.setState({ lang: "ko" });
   window.localStorage.clear();
+  window.sessionStorage.clear();
+  clearPendingMotionSeasonArcSeed();
   window.history.replaceState(null, "", window.location.pathname);
 });
 
@@ -56,6 +68,8 @@ afterEach(() => {
   cleanup();
   useI18n.setState({ lang: "ko" });
   window.localStorage.clear();
+  window.sessionStorage.clear();
+  clearPendingMotionSeasonArcSeed();
   window.history.replaceState(null, "", window.location.pathname);
 });
 
@@ -163,5 +177,59 @@ describe("Full-Episode & Multi-Episode Series Suite", () => {
     const masterBar = screen.getByTestId("mw-episode-master-qa-bar");
     expect(/[가-힣]/u.test(seriesBar.textContent ?? "")).toBe(false);
     expect(/[가-힣]/u.test(masterBar.textContent ?? "")).toBe(false);
+  });
+
+  it("5-Lens 4부작 연재 아크가 예약되면 수신 배너에서 전 회차(12컷·A→B 포커스)를 일괄 불러오고 되돌린다", () => {
+    const bundle = ingestFreshIdeasSources([
+      {
+        id: "src-season-1",
+        title: "성채의 불꽃",
+        kind: "article",
+        content: "4부작 연재 아크 전 회차를 모션 웹툰 시즌 작업대로 즉시 동기화한다.",
+      },
+    ]);
+    const lenses = generateFiveOrthogonalLenses(bundle, deconstructFreshIdeasThesis(bundle));
+    const modeC = runFreshIdeasModeCWorkflow({
+      lenses,
+      sourceTitle: "성채의 불꽃",
+      targetPersonaKo: "주간 웹툰 연재 PD 및 메인 연출가",
+      seriesPartCount: 4,
+    });
+    const arc4 = buildSerializedArcBiblePack({
+      modeC,
+      lenses,
+      sourceTitle: "성채의 불꽃",
+      cutCountOption: 3,
+    });
+
+    render(<MotionWebtoonPage />);
+
+    act(() => {
+      stagePendingMotionSeasonArcSeed(arc4);
+    });
+
+    expect(screen.getByTestId("mw-series-pending-arc-banner").textContent).toContain("4부작");
+
+    // 영문 모드에서도 예약 배너 한글 누출이 없어야 한다
+    act(() => {
+      useI18n.setState({ lang: "en" });
+    });
+    expect(
+      /[가-힣]/u.test(screen.getByTestId("mw-series-pending-arc-banner").textContent ?? ""),
+    ).toBe(false);
+    act(() => {
+      useI18n.setState({ lang: "ko" });
+    });
+
+    fireEvent.click(screen.getByTestId("mw-series-import-pending-arc-btn"));
+    expect(peekPendingMotionSeasonArcSeed()).toBeNull();
+    expect(screen.queryByTestId("mw-series-pending-arc-banner")).toBeNull();
+    expect(window.location.search).toContain("aspect=9%3A16");
+    expect(screen.getByTestId("mw-camera-focus-readout").textContent).not.toBe(
+      "A(50%,50%) → B(50%,50%)",
+    );
+
+    fireEvent.click(screen.getByTestId("mw-series-undo-import-btn"));
+    expect((screen.getByPlaceholderText("회차 제목") as HTMLInputElement).value).toBe("새 회차");
   });
 });

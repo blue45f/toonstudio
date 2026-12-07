@@ -1,13 +1,17 @@
 /**
- * Mode C Serialized Curriculum (3 · 4 · 5-Part), Full-Season Arc Bible (.md / UTF-8 CSV / Continuous Script)
- * & @skill Handoff Card (REQ-091 ~ REQ-099).
+ * Mode C Serialized Curriculum (3 · 4 · 5-Part), Full-Season Arc Bible (.md / UTF-8 CSV / Continuous Script),
+ * Full-Season Motion Webtoon Staging / JSON Pack & @skill Handoff Card (REQ-091 ~ REQ-099).
  */
 
-import { useMemo } from "react";
-import { BookOpen, CheckCircle2, Clapperboard, Copy, Download, FileSpreadsheet, FileText, Layers } from "lucide-react";
+import { useMemo, useState } from "react";
+import { BookOpen, CheckCircle2, Clapperboard, Copy, Download, FileSpreadsheet, FileText, Film, Layers } from "lucide-react";
 
 import type { KoreanSpeechRegister } from "./fresh-ideas-contracts";
 import type { FreshIdeaLensCardV2 } from "./fresh-ideas-lenses-engine";
+import {
+  buildMotionSeasonFromArcBiblePack,
+  stagePendingMotionSeasonArcSeed,
+} from "./fresh-ideas-motion-season-bridge";
 import type {
   ChainedSkillHandoffPacket,
   ModeCEcosystemBundle,
@@ -55,6 +59,8 @@ export function StudioFreshIdeasSeriesCard({
   onCopySkillHandoff,
   onCopySnippet,
 }: StudioFreshIdeasSeriesCardProps) {
+  const [stagedMotionNoticeKo, setStagedMotionNoticeKo] = useState<string | null>(null);
+
   const arcPack = useMemo(
     () =>
       lenses && lenses.length > 0
@@ -193,7 +199,52 @@ export function StudioFreshIdeasSeriesCard({
               <span>스토리·성장 작업대에 전 회차 반영</span>
             </button>
           )}
+          <button
+            type="button"
+            disabled={disabled}
+            data-testid="fresh-ideas-stage-motion-season-arc-btn"
+            onClick={() => {
+              const staged = stagePendingMotionSeasonArcSeed(arcPack);
+              setStagedMotionNoticeKo(
+                `${staged.partCount}부작 모션 시즌(${staged.totalCuts}컷 · ${staged.totalDurationSeconds}초 · 평균 견인력 ${staged.averagePullScore}점)을 모션 웹툰 작업대에 예약했어요.`,
+              );
+            }}
+            className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-accent bg-card px-2.5 py-1 text-xs font-medium text-fg hover:bg-raised ${MOTION_BTN}`}
+          >
+            <Film size={12} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
+            <span>모션 시즌(전 회차) 예약</span>
+          </button>
+          <button
+            type="button"
+            disabled={disabled}
+            data-testid="fresh-ideas-download-motion-season-json-btn"
+            onClick={() => {
+              const built = buildMotionSeasonFromArcBiblePack(arcPack);
+              downloadTextFileSafe(
+                `motion-season-arc-${built.partCount}ep.json`,
+                built.seasonArchiveJson,
+                "application/json;charset=utf-8",
+              );
+              setStagedMotionNoticeKo(
+                `${built.partCount}부작 모션 시즌 아카이브(.json)를 저장했어요.`,
+              );
+            }}
+            className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-2.5 py-1 text-xs text-fg-2 hover:bg-raised ${MOTION_BTN}`}
+          >
+            <Download size={12} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
+            <span>모션 시즌 .json 저장</span>
+          </button>
         </div>
+      )}
+
+      {stagedMotionNoticeKo && (
+        <p
+          role="status"
+          data-testid="fresh-ideas-motion-season-staged-notice"
+          className="mt-1.5 text-xs font-semibold text-accent"
+        >
+          {stagedMotionNoticeKo}
+        </p>
       )}
 
       <ul className="mt-2 space-y-1.5 text-fg-2">
