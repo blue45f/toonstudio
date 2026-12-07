@@ -61,6 +61,14 @@ pub unsafe extern "C" fn wasm_dip_pen_nib_flex_batch(
     if count == 0 {
         return 0;
     }
+    if state_f32_ptr.is_null()
+        || pressures_ptr.is_null()
+        || dt_ms_ptr.is_null()
+        || spec_f32_ptr.is_null()
+        || out_f32_ptr.is_null()
+    {
+        return FFI_ERR_NULL_OR_ALIAS;
+    }
     for addr in [
         state_f32_ptr as usize,
         pressures_ptr as usize,
@@ -104,15 +112,22 @@ pub unsafe extern "C" fn wasm_dip_pen_nib_flex_batch(
     }
 
     // SAFETY: null·정렬·상한·가변 슬라이스 비중첩 검증 완료.
-    let (state_arr, pressures, dts, spec, out_quads) = unsafe {
+    let (state_slice, pressures, dts, spec_slice, out_quads) = unsafe {
         (
-            &mut *state_f32_ptr.cast::<[f32; 2]>(),
+            slice::from_raw_parts_mut(state_f32_ptr, 2),
             slice::from_raw_parts(pressures_ptr, n),
             slice::from_raw_parts(dt_ms_ptr, n),
-            DipPenNibSpec::from_slice(&*spec_f32_ptr.cast::<[f32; 7]>()),
+            slice::from_raw_parts(spec_f32_ptr, 7),
             slice::from_raw_parts_mut(out_f32_ptr, out_floats),
         )
     };
+    let (Ok(state_arr), Ok(spec_arr)) = (
+        <&mut [f32; 2]>::try_from(state_slice),
+        <&[f32; 7]>::try_from(spec_slice),
+    ) else {
+        return FFI_ERR_INVALID_PARAMETER;
+    };
+    let spec = DipPenNibSpec::from_slice(spec_arr);
     match step_dip_pen_nib_flex_batch(state_arr, pressures, dts, &spec, out_quads) {
         Ok(done) => count_to_i32(done),
         Err(ref e) => error_to_ffi_code(e),
@@ -218,6 +233,17 @@ pub unsafe extern "C" fn wasm_impasto_oil_deposit_and_push(
         2 => 7usize,
         _ => return FFI_ERR_INVALID_PARAMETER,
     };
+    if height_ptr.is_null()
+        || base_ptr.is_null()
+        || wet_ptr.is_null()
+        || cr_ptr.is_null()
+        || cg_ptr.is_null()
+        || cb_ptr.is_null()
+        || params_f32_ptr.is_null()
+        || ((mode == 0 || mode == 1) && aux_f32_ptr.is_null())
+    {
+        return FFI_ERR_NULL_OR_ALIAS;
+    }
     for addr in [
         height_ptr as usize,
         base_ptr as usize,
@@ -358,6 +384,9 @@ pub unsafe extern "C" fn wasm_impasto_bingham_and_normals(
     }
 
     if mode == 1 {
+        if height_ptr.is_null() || params_f32_ptr.is_null() || out_f32_ptr.is_null() {
+            return FFI_ERR_NULL_OR_ALIAS;
+        }
         for addr in [
             height_ptr as usize,
             params_f32_ptr as usize,
@@ -384,7 +413,7 @@ pub unsafe extern "C" fn wasm_impasto_bingham_and_normals(
         let (h_s, scale, out_n) = unsafe {
             (
                 slice::from_raw_parts(height_ptr as *const f32, n),
-                *params_f32_ptr,
+                slice::from_raw_parts(params_f32_ptr, 1)[0],
                 slice::from_raw_parts_mut(out_f32_ptr, norm_floats),
             )
         };
@@ -396,6 +425,17 @@ pub unsafe extern "C" fn wasm_impasto_bingham_and_normals(
 
     if mode != 0 {
         return FFI_ERR_INVALID_PARAMETER;
+    }
+    if height_ptr.is_null()
+        || base_ptr.is_null()
+        || wet_ptr.is_null()
+        || cr_ptr.is_null()
+        || cg_ptr.is_null()
+        || cb_ptr.is_null()
+        || params_f32_ptr.is_null()
+        || out_f32_ptr.is_null()
+    {
+        return FFI_ERR_NULL_OR_ALIAS;
     }
     for addr in [
         height_ptr as usize,
@@ -439,15 +479,15 @@ pub unsafe extern "C" fn wasm_impasto_bingham_and_normals(
             slice::from_raw_parts_mut(cr_ptr, n),
             slice::from_raw_parts_mut(cg_ptr, n),
             slice::from_raw_parts_mut(cb_ptr, n),
-            &*params_f32_ptr.cast::<[f32; 4]>(),
-            &mut *out_f32_ptr,
+            slice::from_raw_parts(params_f32_ptr, 4),
+            slice::from_raw_parts_mut(out_f32_ptr, 1),
         )
     };
     match step_impasto_bingham_leveling(
         width, height, h_s, b_s, w_s, r_s, g_s, bl_s, p4[0], p4[1], p4[2], p4[3],
     ) {
         Ok(moved) => {
-            *out_slot = moved;
+            out_slot[0] = moved;
             count_to_i32(n)
         }
         Err(ref e) => error_to_ffi_code(e),
