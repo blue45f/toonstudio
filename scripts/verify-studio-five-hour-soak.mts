@@ -41,7 +41,7 @@ import { collectStudioSoakBrowserLaunchEvidence, createStudioSoakBrowserLaunchEv
 import { closeStudioSoakBrushSurfaces, selectStudioSoakDesktopBrush } from "./lib/studio-soak-brush-selection";
 import { createStudioSoakCpuDiagnostic } from "./lib/studio-soak-cpu-diagnostic";
 import { ensureStudioSoakDesktopPen } from "./lib/studio-soak-desktop-pen";
-import { evaluateStudioSoakCompletion, parseStudioSoakWorkload, readStudioSoakBuildEvidence, shouldChurnStudioSoakHistory, studioSoakDocumentAdvanced, studioSoakOrdinaryBrush, type StudioSoakBuildEvidence } from "./lib/studio-soak-evidence";
+import { createStudioSoakBrushSelection, evaluateStudioSoakCompletion, parseStudioSoakWorkload, readStudioSoakBuildEvidence, shouldChurnStudioSoakHistory, studioSoakDocumentAdvanced, studioSoakOrdinaryBrush, type StudioSoakBuildEvidence } from "./lib/studio-soak-evidence";
 import { createStudioFirstContactTraceTransport } from "./lib/studio-soak-first-contact-trace";
 import { exerciseBoundedHistoryChurn, readStudioHistoryDepth, readStudioHistoryDiagnostics, readStudioVisibleCommitError } from "./lib/studio-soak-history-ui";
 import { evaluateStudioSoakLatencyRegression, STUDIO_SOAK_LATENCY_REGRESSION_POLICY, type StudioSoakLatencyRegressionStroke } from "./lib/studio-soak-latency-regression";
@@ -495,7 +495,7 @@ let consecutivePenBlocked = 0;
 let strokesSinceHistoryChurn = 0;
 let boundedLayerBaseline: number | null = null;
 let nextCheckpoint = CHECKPOINT_MS;
-const brushState: { active: StudioBrushCatalogItem | null } = { active: null };
+const brushState = createStudioSoakBrushSelection(selectBrush, () => { report.brushSwitches += 1; });
 let persistenceCheckpoint: Awaited<ReturnType<typeof captureStudioSoakPersistenceCheckpoint>> | null = null;
 let runtimeCollector: Awaited<ReturnType<typeof collectStudioInAppRuntimeErrors>> | null = null;
 
@@ -660,22 +660,12 @@ async function restoreBoundedDocument(page: Page): Promise<void> {
   strokesSinceHistoryChurn = 0;
 }
 
-async function activateSoakBrush(page: Page, brush: StudioBrushCatalogItem): Promise<void> {
-  // A failed selection can still have changed the UI; do not attribute any stroke to it.
-  brushState.active = null;
-  if (!await selectBrush(page, brush)) {
-    throw new Error(`브러시 선택 실패: ${brush.id} (${brush.name}). 실제 선택되지 않은 브러시를 검증한 것으로 기록하지 않습니다.`);
-  }
-  brushState.active = brush;
-  report.brushSwitches += 1;
-}
-
 async function selectProofBrush(page: Page): Promise<StudioBrushCatalogItem> {
   const brush = PAINT_BRUSHES.find((candidate) => candidate.id === "pen");
   if (!brush || !await ensurePenReady(page)) {
     throw new Error("장시간 비교·저장 검사에 사용할 기본 펜을 실제 UI에서 선택하지 못했습니다.");
   }
-  await activateSoakBrush(page, brush);
+  await brushState.activate(page, brush);
   return brush;
 }
 
@@ -708,7 +698,7 @@ async function collectLatencyProbe(page: Page, phase: "baseline" | "terminal"): 
     }
   } finally {
     if (phase === "baseline" && previousBrush && brushState.active?.id !== previousBrush.id) {
-      try { await activateSoakBrush(page, previousBrush); }
+      try { await brushState.activate(page, previousBrush); }
       catch (error) { collectionFailed("latency-baseline-restore-brush", error); }
     }
   }
@@ -814,7 +804,7 @@ try {
       if (penReady) {
         const brush = studioSoakOrdinaryBrush(PAINT_BRUSHES, ordinaryCycle, BRUSH_CYCLES, FORCED_BRUSH_ID);
         if (!brush) throw new Error(`No brush for ordinary soak cycle ${ordinaryCycle} (forced: ${FORCED_BRUSH_ID ?? "none"})`);
-        if (brushState.active?.id !== brush.id) await activateSoakBrush(page, brush);
+        if (brushState.active?.id !== brush.id) await brushState.activate(page, brush);
         await recordEvidenceStroke(page, cycle, ordinaryCycle);
       }
 

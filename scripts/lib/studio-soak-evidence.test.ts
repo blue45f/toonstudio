@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
-  evaluateStudioSoakCompletion, parseStudioSoakWorkload, readStudioSoakBuildEvidence,
+  createStudioSoakBrushSelection, evaluateStudioSoakCompletion, parseStudioSoakWorkload, readStudioSoakBuildEvidence,
   shouldChurnStudioSoakHistory, studioSoakDocumentAdvanced, studioSoakOrdinaryBrush, summarizeStudioSoakAccumulation,
 } from "./studio-soak-evidence";
 
@@ -266,4 +266,20 @@ describe("ordinary soak brush rotation", () => {
     expect(studioSoakOrdinaryBrush(catalog, 8, 5, "wet")).toBe(catalog[0]);
     expect(studioSoakOrdinaryBrush(catalog, 8, 5, "unknown")).toBeUndefined();
   });
+});
+
+it("never attributes a stroke to an unverified brush after a partial selection failure", async () => {
+  const wet = { id: "wet", name: "Wet" }, pen = { id: "pen", name: "Pen" };
+  const select = vi.fn<(page: object, brush: typeof wet) => Promise<boolean>>()
+    .mockResolvedValueOnce(true).mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+  const onSwitch = vi.fn();
+  const state = createStudioSoakBrushSelection(select, onSwitch);
+  const page = {};
+  await state.activate(page, wet);
+  expect(state.active).toBe(wet);
+  await expect(state.activate(page, pen)).rejects.toThrow("pen");
+  expect(state.active).toBeNull();
+  await state.activate(page, wet);
+  expect(state.active).toBe(wet);
+  expect(onSwitch).toHaveBeenCalledTimes(2);
 });
