@@ -380,3 +380,29 @@ describe("Studio five-hour soak beta notice admission", () => {
     expect(editorWait).toBeGreaterThan(acknowledgement);
   });
 });
+
+
+describe("별도 장시간 검사는 원래 세션 증거를 보존한다", () => {
+  it("종료 획의 체크포인트와 연속 세션 종료를 reload 앞에서 확정한다", () => {
+    const checkpoint = source.indexOf("persistenceCheckpoint = await captureStudioSoakPersistenceCheckpoint");
+    const frozen = source.indexOf("sessionEndedAt = sessionStartedAt === null ? null : Date.now()", checkpoint);
+    const recovery = source.indexOf("report.persistence = await verifyStudioSoakPersistenceRecovery", frozen);
+    expect(checkpoint).toBeGreaterThan(source.indexOf('runtimeCollector?.setStep("persistence-terminal-stroke")'));
+    expect(frozen).toBeGreaterThan(checkpoint);
+    expect(recovery).toBeGreaterThan(frozen);
+    expect(source.slice(recovery)).not.toContain("await recordTelemetry()");
+    expect(source.slice(checkpoint, frozen)).toContain("!VERIFY_PERSISTENCE && shouldChurnStudioSoakHistory");
+  });
+
+  it("초반·종료 검사와 별도 판정을 실행 경로에 연결한다", () => {
+    expect(source).toContain('await collectLatencyProbe(page, "baseline")');
+    expect(source).toContain('await collectLatencyProbe(page, "terminal")');
+    expect(source).toContain("sessionStartedAt, latencyRegression: assessLatencyRegression()");
+    expect(source).toContain("STUDIO_SOAK_LATENCY_REGRESSION_POLICY.minimumStrokes");
+    const probe = source.slice(source.indexOf("async function collectLatencyProbe"), source.indexOf("try {\n  if (CHECK_LATENCY_REGRESSION"));
+    expect(probe).toContain("await readStudioSoakLiveDocument(page)");
+    expect(probe).toContain("await restoreBoundedDocument(page)");
+    expect(probe).toContain("await recordEvidenceStroke(page, report.cycles, 1)");
+    expect(probe).toContain("await recordTelemetry()");
+  });
+});

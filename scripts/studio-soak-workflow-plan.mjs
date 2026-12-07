@@ -39,6 +39,10 @@ export function createStudioSoakWorkflowPlan(env = process.env) {
   const baseline = flag("latency_baseline", requested.SOAK_LATENCY_BASELINE, false);
   const diagnostic = flag("diagnostic", requested.SOAK_DIAGNOSTIC, false);
   const minutes = integer("minutes", requested.SOAK_MINUTES, 300, 300);
+  const workload = choice("workload", requested.SOAK_WORKLOAD, ["bounded-churn", "accumulate"], "bounded-churn");
+  const measurePointerLatency = flag("measure_pointer_latency", requested.SOAK_MEASURE_POINTER_LATENCY, !manual);
+  const verifyPersistence = flag("verify_persistence", requested.SOAK_VERIFY_PERSISTENCE, diagnostic === "0");
+  const checkLatencyRegression = flag("check_latency_regression", requested.SOAK_CHECK_LATENCY_REGRESSION, !manual);
   if (baseline === "1" && profile !== "desktop") {
     throw new Error("대표 지연 검사는 desktop의 Playwright mouse 환경만 지원합니다. profile=desktop으로 별도 실행하세요.");
   }
@@ -48,15 +52,26 @@ export function createStudioSoakWorkflowPlan(env = process.env) {
   if (diagnostic === "1" && baseline === "1") {
     throw new Error("대표 지연 수락 검사와 CPU·GPU 진단은 별도로 실행하세요.");
   }
+  if (diagnostic === "1" && (verifyPersistence === "1" || checkLatencyRegression === "1")) {
+    throw new Error("CPU·GPU 진단은 verify_persistence=false와 check_latency_regression=false로 실행하세요. 저장·지연 수락 검사는 diagnostic=false로 분리하세요.");
+  }
+  if (checkLatencyRegression === "1" && workload !== "bounded-churn") {
+    throw new Error("지연 회귀 비교는 workload=bounded-churn에서 실행하세요. accumulate 원고의 증가를 같은 부하의 시간 경과로 해석하지 않습니다.");
+  }
+  if (checkLatencyRegression === "1" && measurePointerLatency !== "1") {
+    throw new Error("지연 회귀 비교에는 measure_pointer_latency=true가 필요합니다.");
+  }
   return {
     matrix: JSON.stringify({ include: selected }),
     minutes,
-    workload: choice("workload", requested.SOAK_WORKLOAD, ["bounded-churn", "accumulate"], "bounded-churn"),
+    workload,
     input: choice("input", requested.SOAK_INPUT, ["auto", "mouse", "pen", "touch"], "auto"),
     brush_cycles: integer("brush_cycles", requested.SOAK_BRUSH_CYCLES, 5, 100),
     sample_heap_per_stroke: flag("sample_heap_per_stroke", requested.SOAK_SAMPLE_HEAP_PER_STROKE, false),
     stop_on_failure: flag("stop_on_failure", requested.SOAK_STOP_ON_FAILURE, manual),
-    measure_pointer_latency: flag("measure_pointer_latency", requested.SOAK_MEASURE_POINTER_LATENCY, false),
+    measure_pointer_latency: measurePointerLatency,
+    verify_persistence: verifyPersistence,
+    check_latency_regression: checkLatencyRegression,
     latency_profile: baseline === "1" ? selected[0].id : "none",
     diagnostic,
   };

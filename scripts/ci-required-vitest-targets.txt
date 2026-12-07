@@ -1024,6 +1024,8 @@ scripts/lib/studio-soak-evidence.test.ts
 scripts/lib/studio-soak-first-contact-trace.test.ts
 scripts/lib/studio-soak-gpu-diagnostic-metadata.test.ts
 scripts/lib/studio-soak-layer-count.test.ts
+scripts/lib/studio-soak-latency-regression.test.ts
+scripts/lib/studio-soak-persistence.test.ts
 scripts/lib/studio-soak-pointer-latency.test.ts
 scripts/lib/studio-soak-pointer-route.test.ts
 scripts/lib/studio-soak-telemetry.test.ts

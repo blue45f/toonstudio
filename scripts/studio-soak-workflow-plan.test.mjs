@@ -17,13 +17,16 @@ import { collectStudioSoakDiagnosticAssets } from "./collect-studio-soak-diagnos
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 const workflow = parse(readFileSync(new URL("../.github/workflows/studio-five-hour-soak.yml", import.meta.url), "utf8"));
 
-test("정기 검사는 기존 다섯 환경·300분·history churn을 유지한다", () => {
-  const plan = createStudioSoakWorkflowPlan({ GITHUB_EVENT_NAME: "schedule", SOAK_PROFILE: "desktop", SOAK_MINUTES: "3", SOAK_DIAGNOSTIC: "true" });
+test("정기 검사는 기존 다섯 환경·300분을 유지하고 저장과 지연 회귀를 요구한다", () => {
+  const plan = createStudioSoakWorkflowPlan({ GITHUB_EVENT_NAME: "schedule", SOAK_PROFILE: "desktop", SOAK_MINUTES: "3", SOAK_DIAGNOSTIC: "true",
+    SOAK_VERIFY_PERSISTENCE: "0", SOAK_CHECK_LATENCY_REGRESSION: "0", SOAK_MEASURE_POINTER_LATENCY: "0" });
   assert.deepEqual(JSON.parse(plan.matrix).include, STUDIO_SOAK_PROFILES);
   assert.equal(plan.minutes, "300");
   assert.equal(plan.workload, "bounded-churn");
   assert.equal(plan.stop_on_failure, "0");
-  assert.equal(plan.measure_pointer_latency, "0");
+  assert.equal(plan.measure_pointer_latency, "1");
+  assert.equal(plan.verify_persistence, "1");
+  assert.equal(plan.check_latency_regression, "1");
   assert.equal(plan.latency_profile, "none");
   assert.equal(plan.diagnostic, "0");
 });
@@ -33,6 +36,9 @@ test("기본 수동 검사는 300분이며 CPU 계측과 GPU 비교 진단을 �
   assert.equal(plan.minutes, "300");
   assert.equal(plan.diagnostic, "0");
   assert.equal(plan.stop_on_failure, "1");
+  assert.equal(plan.verify_persistence, "1");
+  assert.equal(plan.check_latency_regression, "0");
+  assert.equal(plan.measure_pointer_latency, "0");
 });
 
 test("명시한 짧은 진단만 허용하고 장시간·대표 지연 검사와 혼합하지 않는다", () => {
@@ -40,10 +46,14 @@ test("명시한 짧은 진단만 허용하고 장시간·대표 지연 검사와
     const plan = createStudioSoakWorkflowPlan({ GITHUB_EVENT_NAME: "workflow_dispatch", SOAK_MINUTES: minutes, SOAK_DIAGNOSTIC: "true" });
     assert.equal(plan.diagnostic, "1");
     assert.equal(plan.minutes, minutes);
+    assert.equal(plan.verify_persistence, "0");
+    assert.equal(plan.check_latency_regression, "0");
   }
   for (const overrides of [
     {}, { SOAK_MINUTES: "4" }, { SOAK_MINUTES: "300" },
     { SOAK_MINUTES: "3", SOAK_PROFILE: "desktop", SOAK_LATENCY_BASELINE: "true" },
+    { SOAK_MINUTES: "3", SOAK_VERIFY_PERSISTENCE: "true" },
+    { SOAK_MINUTES: "3", SOAK_CHECK_LATENCY_REGRESSION: "true", SOAK_MEASURE_POINTER_LATENCY: "true" },
   ]) {
     assert.throws(() => createStudioSoakWorkflowPlan({ GITHUB_EVENT_NAME: "workflow_dispatch", SOAK_DIAGNOSTIC: "true", ...overrides }));
   }
@@ -60,16 +70,50 @@ test("수동 누적 펜 검사는 선택한 한 환경과 계측 요청을 정�
   assert.equal(plan.stop_on_failure, "1");
   assert.equal(plan.measure_pointer_latency, "1");
   assert.equal(plan.latency_profile, "desktop");
+  assert.equal(plan.verify_persistence, "1");
+  assert.equal(plan.check_latency_regression, "0");
+});
+
+test("같은 부하의 지연 회귀는 실제 입력 계측을 요청한 bounded-churn에서만 허용한다", () => {
+  const request = { GITHUB_EVENT_NAME: "workflow_dispatch", SOAK_PROFILE: "desktop",
+    SOAK_WORKLOAD: "bounded-churn", SOAK_CHECK_LATENCY_REGRESSION: "true", SOAK_MEASURE_POINTER_LATENCY: "true" };
+  const plan = createStudioSoakWorkflowPlan(request);
+  assert.equal(plan.check_latency_regression, "1");
+  assert.equal(plan.measure_pointer_latency, "1");
+  assert.throws(() => createStudioSoakWorkflowPlan({ ...request, SOAK_WORKLOAD: "accumulate" }), /workload=bounded-churn/u);
+  for (const value of [undefined, "false", "0"]) {
+    assert.throws(() => createStudioSoakWorkflowPlan({ ...request, SOAK_MEASURE_POINTER_LATENCY: value }), /measure_pointer_latency=true/u);
+  }
+  const short = createStudioSoakWorkflowPlan({ ...request, SOAK_MINUTES: "3" });
+  assert.equal(short.minutes, "3");
+  assert.equal(short.check_latency_regression, "1");
+});
+
+test("저장과 지연 수락 플래그는 명시한 boolean 표현을 보존한다", () => {
+  for (const [value, expected] of [["true", "1"], ["1", "1"], ["false", "0"], ["0", "0"]]) {
+    const plan = createStudioSoakWorkflowPlan({ GITHUB_EVENT_NAME: "workflow_dispatch",
+      SOAK_VERIFY_PERSISTENCE: value, SOAK_CHECK_LATENCY_REGRESSION: value, SOAK_MEASURE_POINTER_LATENCY: "true" });
+    assert.equal(plan.verify_persistence, expected);
+    assert.equal(plan.check_latency_regression, expected);
+  }
+  const diagnostic = createStudioSoakWorkflowPlan({ GITHUB_EVENT_NAME: "workflow_dispatch", SOAK_MINUTES: "3",
+    SOAK_DIAGNOSTIC: "true", SOAK_VERIFY_PERSISTENCE: "false", SOAK_CHECK_LATENCY_REGRESSION: "false" });
+  assert.equal(diagnostic.diagnostic, "1");
+  assert.equal(diagnostic.verify_persistence, "0");
+  assert.equal(diagnostic.check_latency_regression, "0");
 });
 
 test("수동 false 값과 짧은 사전 검사 시간을 기본값으로 덮어쓰지 않는다", () => {
   const plan = createStudioSoakWorkflowPlan({ GITHUB_EVENT_NAME: "workflow_dispatch",
     SOAK_PROFILE: "desktop-webgpu", SOAK_MINUTES: "3", SOAK_STOP_ON_FAILURE: "false",
-    SOAK_MEASURE_POINTER_LATENCY: "false", SOAK_LATENCY_BASELINE: "0" });
+    SOAK_MEASURE_POINTER_LATENCY: "false", SOAK_LATENCY_BASELINE: "0",
+    SOAK_VERIFY_PERSISTENCE: "false", SOAK_CHECK_LATENCY_REGRESSION: "0" });
   assert.equal(plan.minutes, "3");
   assert.equal(plan.stop_on_failure, "0");
   assert.equal(plan.measure_pointer_latency, "0");
   assert.equal(plan.latency_profile, "none");
+  assert.equal(plan.verify_persistence, "0");
+  assert.equal(plan.check_latency_regression, "0");
   assert.equal(JSON.parse(plan.matrix).include[0].webgpu, "1");
 });
 
@@ -79,6 +123,8 @@ test("범위 밖 시간·선택값·여러 줄 입력은 실행 전에 거부한
     { SOAK_PROFILE: "desktop\ninput=mouse" }, { SOAK_WORKLOAD: "reset" }, { SOAK_INPUT: "keyboard" },
     { SOAK_BRUSH_CYCLES: "0" }, { SOAK_STOP_ON_FAILURE: "yes" }, { SOAK_SAMPLE_HEAP_PER_STROKE: "2" },
     { SOAK_DIAGNOSTIC: "yes" },
+    { SOAK_VERIFY_PERSISTENCE: "yes" }, { SOAK_VERIFY_PERSISTENCE: "true\nminutes=300" },
+    { SOAK_CHECK_LATENCY_REGRESSION: "2" }, { SOAK_CHECK_LATENCY_REGRESSION: "True" },
   ]) assert.throws(() => createStudioSoakWorkflowPlan({ GITHUB_EVENT_NAME: "workflow_dispatch", ...invalid }));
 });
 
@@ -104,16 +150,26 @@ test("실제 CLI가 현재 작업 디렉터리와 무관하게 검증된 Actions
     }));
     assert.equal(lines.minutes, "3");
     assert.deepEqual(JSON.parse(lines.matrix).include, [STUDIO_SOAK_PROFILES[3]]);
+    assert.equal(lines.verify_persistence, "1");
+    assert.equal(lines.check_latency_regression, "0");
   } finally { rmSync(directory, { recursive: true, force: true }); }
 });
 
 test("워크플로는 같은 SHA의 산출물로 실제 검사를 실행하고 실패 증거를 보존한다", () => {
   assert.deepEqual(workflow.permissions, { contents: "read" });
   assert.deepEqual(Object.keys(workflow.on).sort(), ["schedule", "workflow_dispatch"]);
-  assert.ok(Object.keys(workflow.on.workflow_dispatch.inputs).length <= 10);
+  // GitHub.com의 현재 한도: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#onworkflow_dispatchinputs
+  assert.ok(Object.keys(workflow.on.workflow_dispatch.inputs).length <= 25);
   assert.equal(workflow.on.workflow_dispatch.inputs.minutes.default, "300");
   assert.equal(workflow.on.workflow_dispatch.inputs.diagnostic.default, false);
   assert.equal(workflow.on.workflow_dispatch.inputs.stop_on_failure.default, true);
+  assert.deepEqual(workflow.on.workflow_dispatch.inputs.verify_persistence.type, "boolean");
+  assert.equal(workflow.on.workflow_dispatch.inputs.verify_persistence.default, true);
+  assert.deepEqual(workflow.on.workflow_dispatch.inputs.check_latency_regression.type, "boolean");
+  assert.equal(workflow.on.workflow_dispatch.inputs.check_latency_regression.default, false);
+  assert.equal(workflow.concurrency.group,
+    "studio-five-hour-soak-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref_name }}");
+  assert.equal(workflow.concurrency["cancel-in-progress"], true);
   const build = workflow.jobs["production-build"];
   const soak = workflow.jobs["overnight-full-soak"];
   assert.equal(build["runs-on"], "ubuntu-24.04");
@@ -124,6 +180,10 @@ test("워크플로는 같은 SHA의 산출물로 실제 검사를 실행하고 �
   const plan = build.steps.find((step) => step.id === "plan");
   assert.equal(plan.run, "node scripts/studio-soak-workflow-plan.mjs");
   assert.equal(plan.env.SOAK_DIAGNOSTIC, "${{ github.event.inputs.diagnostic }}");
+  for (const key of ["VERIFY_PERSISTENCE", "CHECK_LATENCY_REGRESSION"]) {
+    assert.equal(plan.env[`SOAK_${key}`], `\${{ github.event.inputs.${key.toLowerCase()} }}`);
+    assert.equal(build.outputs[key.toLowerCase()], `\${{ steps.plan.outputs.${key.toLowerCase()} }}`);
+  }
   assert.equal(build.outputs.diagnostic, "${{ steps.plan.outputs.diagnostic }}");
   assert.equal(soak["timeout-minutes"], "${{ needs.production-build.outputs.diagnostic == '1' && 25 || 345 }}");
   const run = soak.steps.find((step) => step.name === "Long-session Studio soak");
@@ -131,7 +191,7 @@ test("워크플로는 같은 SHA의 산출물로 실제 검사를 실행하고 �
   assert.equal(run.env.TOONSTUDIO_SOAK_DIAGNOSTIC_CPU, "${{ needs.production-build.outputs.diagnostic }}");
   const gpuDiagnostic = soak.steps.find((step) => step.id === "gpu_diagnostic");
   assert.equal(gpuDiagnostic.if, "${{ !cancelled() && needs.production-build.outputs.diagnostic == '1' && matrix.id == 'desktop-webgpu' && steps.restore_dist.outcome == 'success' }}");
-  for (const key of ["WORKLOAD", "INPUT", "BRUSH_CYCLES", "STOP_ON_FAILURE", "MEASURE_POINTER_LATENCY"]) {
+  for (const key of ["WORKLOAD", "INPUT", "BRUSH_CYCLES", "STOP_ON_FAILURE", "MEASURE_POINTER_LATENCY", "VERIFY_PERSISTENCE", "CHECK_LATENCY_REGRESSION"]) {
     assert.equal(run.env[`TOONSPECTRUM_SOAK_${key}`], `\${{ needs.production-build.outputs.${key.toLowerCase()} }}`);
   }
   const baseline = soak.steps.find((step) => step.name === "Measure fresh-document representative latency");
@@ -144,6 +204,9 @@ test("워크플로는 같은 SHA의 산출물로 실제 검사를 실행하고 �
   assert.equal(preflight.env.TOONSPECTRUM_SOAK_STOP_ON_FAILURE, "1");
   assert.equal(preflight.env.TOONSPECTRUM_SOAK_WORKLOAD, run.env.TOONSPECTRUM_SOAK_WORKLOAD);
   assert.equal(preflight.env.TOONSPECTRUM_SOAK_INPUT, run.env.TOONSPECTRUM_SOAK_INPUT);
+  for (const key of ["MEASURE_POINTER_LATENCY", "VERIFY_PERSISTENCE", "CHECK_LATENCY_REGRESSION"]) {
+    assert.equal(preflight.env[`TOONSPECTRUM_SOAK_${key}`], run.env[`TOONSPECTRUM_SOAK_${key}`]);
+  }
   assert.notEqual(preflight.env.TOONSPECTRUM_SOAK_OUT, run.env.TOONSPECTRUM_SOAK_OUT);
   assert.ok(soak.steps.indexOf(preflight) < soak.steps.indexOf(run));
   assert.equal(run.if, undefined, "사전 검사가 실패하면 본 검사를 실행하지 않는다");
