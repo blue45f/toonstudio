@@ -10,11 +10,11 @@ import { cn } from "@/shared/lib/utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 const INK_SWATCHES = Object.freeze([
-  { hex: "#232128", labelKo: "먹선 블랙", swatchClass: "bg-fg" },
-  { hex: "#4886da", labelKo: "스케치 블루", swatchClass: "bg-cool" },
-  { hex: "#c85a48", labelKo: "주홍 포인트", swatchClass: "bg-accent" },
-  { hex: "#4a76b0", labelKo: "코발트 채색", swatchClass: "bg-good" },
-  { hex: "#f4d8c4", labelKo: "웜 스킨톤", swatchClass: "bg-warn" },
+  { hex: "#232128", labelKo: "먹선 블랙", labelEn: "Ink black", swatchClass: "bg-fg" },
+  { hex: "#4886da", labelKo: "스케치 블루", labelEn: "Sketch blue", swatchClass: "bg-cool" },
+  { hex: "#c85a48", labelKo: "주홍 포인트", labelEn: "Vermilion accent", swatchClass: "bg-accent" },
+  { hex: "#4a76b0", labelKo: "코발트 채색", labelEn: "Cobalt blue", swatchClass: "bg-good" },
+  { hex: "#f4d8c4", labelKo: "웜 스킨톤", labelEn: "Warm skin tone", swatchClass: "bg-warn" },
 ]);
 
 export interface LayeredStageBrushInspectorProps {
@@ -180,7 +180,7 @@ export function LayeredStageBrushInspector({
             <button
               key={sw.hex}
               type="button"
-              aria-label={sw.labelKo}
+              aria-label={bt(sw.labelKo, sw.labelEn)}
               aria-pressed={selectedColorHex === sw.hex}
               onClick={() => onColorChange(sw.hex)}
               className={cn(

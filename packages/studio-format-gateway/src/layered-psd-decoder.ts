@@ -3,6 +3,7 @@ import {
   FOURCC_TO_BLEND,
   LAYERED_PSD_LIMITS,
   assertLayeredPsdDimensions,
+  compositeLayeredDocumentRgba,
   validateLayeredPsdTree,
   type DecodedLayeredPsdDocument,
   type DecodedLayeredPsdLayer,
@@ -90,7 +91,8 @@ class Reader {
 }
 
 /** 리소스 경계를 확인하고 변환·보존하지 못하는 색상 프로필은 조용히 버리지 않는다. */
-function readImageResources(resources: Reader): void {
+function readImageResources(resources: Reader): { hasRealMergedData: boolean } {
+  let hasRealMergedData = true;
   let count = 0;
   const ids = new Set<number>();
   while (resources.remaining > 0) {
@@ -110,8 +112,17 @@ function readImageResources(resources: Reader): void {
     resources.skip(length % 2);
     if (id === 1039)
       unsupported(
-        "ICC 색상 프로필: sRGB로 변환한 뒤 프로필 없이 저장해 주세요.",
+        "ICC 색상 프로필: sRGB로 변환한 뒤 프로필 없이 저장해 주세요."
       );
+    if (id === 1057) {
+      if (data.u32() !== 1) unsupported("버전 정보 리소스 형식");
+      const realMerged = data.u8();
+      if (realMerged > 1) invalid("합성 이미지 유무 플래그가 올바르지 않아요.");
+      hasRealMergedData = realMerged === 1;
+      for (let i = 0; i < 2; i += 1) data.skip(data.u32() * 2);
+      data.u32(); // 작성 애플리케이션의 파일 버전
+      data.padding(0);
+    }
     if (id === 1041) {
       if (length !== 1) invalid("ICC 프로필 플래그 길이가 올바르지 않아요.");
       const untagged = data.u8();
@@ -119,7 +130,10 @@ function readImageResources(resources: Reader): void {
       if (untagged === 1) unsupported("의도적으로 색상 프로필을 해제한 문서");
     }
   }
+  return { hasRealMergedData };
 }
+
+const MAC_ROMAN = new TextDecoder("macintosh");
 
 function blendMode(key: string): LayeredPsdBlendMode {
   if (!Object.hasOwn(FOURCC_TO_BLEND, key)) unsupported(`합성 방식 ${key}`);
@@ -129,7 +143,7 @@ function blendMode(key: string): LayeredPsdBlendMode {
 function decodePackBitsRows(
   data: Uint8Array,
   rowLengths: readonly number[],
-  width: number,
+  width: number
 ): Uint8Array {
   const reader = new Reader(data);
   const out = new Uint8Array(width * rowLengths.length);
@@ -168,7 +182,7 @@ function decodeChannel(
   reader: Reader,
   width: number,
   height: number,
-  psb: boolean,
+  psb: boolean
 ): Uint8Array {
   const compression = reader.u16();
   const pixels = width * height;
@@ -233,7 +247,7 @@ const METADATA_KEYS = new Set([
 
 function additionalInfo(
   extra: Reader,
-  psb: boolean,
+  psb: boolean
 ): {
   name: string | null;
   divider: number;
@@ -296,7 +310,7 @@ function additionalInfo(
       block.padding(3);
     } else if (!METADATA_KEYS.has(key)) {
       unsupported(
-        `추가 레이어 정보 ${key} (마스크·효과·텍스트·조정·스마트 오브젝트는 보존할 수 없어요)`,
+        `추가 레이어 정보 ${key} (마스크·효과·텍스트·조정·스마트 오브젝트는 보존할 수 없어요)`
       );
     }
   }
@@ -348,7 +362,7 @@ function readRecord(reader: Reader, psb: boolean): RawRecord {
       unsupported("사용자 지정 합성 범위");
   }
   const nameLength = extra.u8();
-  const asciiName = String.fromCharCode(...extra.take(nameLength));
+  const legacyName = MAC_ROMAN.decode(extra.take(nameLength));
   extra.skip((4 - ((nameLength + 1) % 4)) % 4);
   const additional = additionalInfo(extra, psb);
   const divider = additional.divider;
@@ -365,7 +379,7 @@ function readRecord(reader: Reader, psb: boolean): RawRecord {
     invalid("RGB 레이어 채널이 부족해요.");
   if (divider === 0 && (flags & 0x18) === 0x18) unsupported("비래스터 레이어");
   return {
-    name: additional.name ?? asciiName,
+    name: additional.name ?? legacyName,
     visible: (flags & 2) === 0,
     opacity,
     blendMode: finalMode,
@@ -385,7 +399,7 @@ function decodeComposite(
   width: number,
   height: number,
   channelCount: number,
-  psb: boolean,
+  psb: boolean
 ): Uint8Array {
   const pixels = width * height;
   const compression = reader.u16();
@@ -404,16 +418,33 @@ function decodeComposite(
         : decodePackBitsRows(
             reader.take(rows.reduce((sum, length) => sum + length, 0)),
             rows,
-            width,
+            width
           );
     for (let p = 0; p < pixels; p += 1) out[p * 4 + c] = plane[p]!;
   }
   reader.padding(0);
+  if (channelCount === 4) {
+    for (let p = 0; p < pixels; p += 1) {
+      const offset = p * 4;
+      const alpha = out[offset + 3]!;
+      if (alpha > 0 && alpha < 255) {
+        for (let c = 0; c < 3; c += 1) {
+          out[offset + c] = Math.max(
+            0,
+            Math.min(
+              255,
+              Math.round(((out[offset + c]! - (255 - alpha)) * 255) / alpha)
+            )
+          );
+        }
+      }
+    }
+  }
   return out;
 }
 
 export function decodeLayeredPsdOrPsb(
-  bytes: Uint8Array,
+  bytes: Uint8Array
 ): DecodedLayeredPsdDocument {
   if (
     !(bytes instanceof Uint8Array) ||
@@ -437,7 +468,9 @@ export function decodeLayeredPsdOrPsb(
   if (reader.u16() !== 8 || reader.u16() !== 3)
     unsupported("8비트 RGB 이외의 색상 모드");
   if (reader.u32() !== 0) unsupported("색상 모드 데이터");
-  readImageResources(reader.section(reader.u32()));
+  const { hasRealMergedData } = readImageResources(
+    reader.section(reader.u32())
+  );
   const maskSection = reader.section(reader.length(psb));
   const records: RawRecord[] = [];
   let layerData = new Reader(new Uint8Array(0));
@@ -464,12 +497,16 @@ export function decodeLayeredPsdOrPsb(
       sum +
       record.channels.reduce(
         (channelSum, channel) => channelSum + channel.length,
-        0,
+        0
       ),
-    0,
+    0
   );
   layerData.require(declaredChannelBytes);
-  if (layerData.remaining - declaredChannelBytes > 1)
+  const layerContentLength = layerData.position + declaredChannelBytes;
+  const layerPadding = layerData.remaining - declaredChannelBytes;
+  const pad2 = (2 - (layerContentLength % 2)) % 2;
+  const pad4 = (4 - (layerContentLength % 4)) % 4;
+  if (layerPadding !== pad2 && layerPadding !== pad4)
     invalid("레이어 이미지 구획의 길이가 일치하지 않아요.");
 
   const folders: string[] = [];
@@ -528,7 +565,7 @@ export function decodeLayeredPsdOrPsb(
         layerData.section(channel.length),
         record.width,
         record.height,
-        psb,
+        psb
       );
       if (record.divider === 0) {
         const c = channel.id === -1 ? 3 : channel.id;
@@ -537,7 +574,7 @@ export function decodeLayeredPsdOrPsb(
     }
     if (index !== undefined) layers[index] = { ...layers[index]!, rgba };
   }
-  layerData.padding(1);
+  layerData.padding(layerPadding);
   const tree: LayeredPsdNodeInput[] = [];
   const childrenById = new Map<string, LayeredPsdNodeInput[]>();
   for (const layer of layers) {
@@ -566,17 +603,22 @@ export function decodeLayeredPsdOrPsb(
     (layer.parentId ? childrenById.get(layer.parentId)! : tree).push(node);
   }
   validateLayeredPsdTree(canvasWidth, canvasHeight, tree);
+  const merged = decodeComposite(
+    reader,
+    canvasWidth,
+    canvasHeight,
+    channelCount,
+    psb
+  );
+  if (!hasRealMergedData && tree.length === 0)
+    unsupported("실제 합성 이미지와 복원할 레이어가 없는 문서");
   return {
     format: psb ? "psb" : "psd",
     canvasWidth,
     canvasHeight,
     layers,
-    compositeRgba: decodeComposite(
-      reader,
-      canvasWidth,
-      canvasHeight,
-      channelCount,
-      psb,
-    ),
+    compositeRgba: hasRealMergedData
+      ? merged
+      : compositeLayeredDocumentRgba(canvasWidth, canvasHeight, tree),
   };
 }

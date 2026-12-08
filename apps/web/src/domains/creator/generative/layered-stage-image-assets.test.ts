@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createInitialWorkbenchState } from "./layered-stage-canvas-engine";
-import { exportWorkbenchPng, generatedAssetBlob, inspectLayeredImageBytes, layerFromGeneratedAsset } from "./layered-stage-image-assets";
+import { assertGeneratedAssetDecodes, exportWorkbenchPng, generatedAssetBlob, inspectLayeredImageBytes, layerFromGeneratedAsset } from "./layered-stage-image-assets";
 import { LAYERED_TEST_PNG, LAYERED_TEST_RIGHTS, layeredTestAsset } from "../../../../../../tests/fixtures/layered-stage";
 
 const originalContext = HTMLCanvasElement.prototype.getContext;
@@ -77,4 +77,20 @@ describe("생성·가져온 이미지의 바이트와 캔버스 경계", () => {
       value: (callback: BlobCallback) => callback(blob) });
     await expect(exportWorkbenchPng(createInitialWorkbenchState(1, 1))).rejects.toThrow(/PNG/u);
   });
+});
+
+
+it("캐릭터 이미지도 실제 브라우저 디코딩 실패를 숨기지 않는다", async () => {
+  decode.mockRejectedValueOnce(new Error("native decode failed"));
+  await expect(assertGeneratedAssetDecodes(layeredTestAsset())).rejects.toThrow("native decode failed");
+  expect(close).not.toHaveBeenCalled();
+  await expect(assertGeneratedAssetDecodes(layeredTestAsset())).resolves.toBeUndefined();
+  expect(close).toHaveBeenCalledTimes(1);
+});
+
+it("캐릭터 이미지 디코딩 중 취소하면 비트맵을 해제하고 등록을 거부한다", async () => {
+  const controller = new AbortController();
+  decode.mockImplementationOnce(async () => { controller.abort(); return bitmap; });
+  await expect(assertGeneratedAssetDecodes(layeredTestAsset(), controller.signal)).rejects.toMatchObject({ name: "AbortError" });
+  expect(close).toHaveBeenCalledTimes(1);
 });

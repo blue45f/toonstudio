@@ -213,3 +213,12 @@ describe("레이어 생성 API의 실패 응답 경계", () => {
     },
   );
 });
+
+
+it("응답 헤더 뒤 본문을 읽다가 취소해도 AbortError를 그대로 보존한다", async () => {
+  const aborted = new DOMException("본문 읽기 취소", "AbortError");
+  const response = Response.json(LAYERED_TEST_STATUS);
+  vi.spyOn(response, "json").mockRejectedValue(aborted);
+  const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(response);
+  await expect(createLayeredStageApiClient(fetchImpl).status()).rejects.toBe(aborted);
+});

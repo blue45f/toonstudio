@@ -437,3 +437,51 @@ describe("레이어 생성의 취소·언마운트·계정 전환", () => {
     expect(result.current.error).toBeNull();
   });
 });
+
+
+it("진행 상태 GET이 멈춰도 십 분 뒤 중단하고 같은 키로 복구할 수 있다", async () => {
+  const client = clientMocks();
+  const onResult = resultHandler();
+  const lookup = deferred<LayeredStageGenerationResponse>();
+  client.region.mockImplementationOnce(async (body) => layeredTestResult(body.requestId, [], { status: "processing" }));
+  client.job.mockReturnValueOnce(lookup.promise);
+  const { result } = renderHook(() => useLayeredStageGeneration({ actorId: "actor-one", client, onResult }));
+  await waitFor(() => expect(result.current.statusLoading).toBe(false));
+  vi.useFakeTimers();
+  let running: Promise<void> | undefined;
+  act(() => { running = result.current.run(operation()); });
+  await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+  expect(client.job).toHaveBeenCalledTimes(1);
+  const signal = client.job.mock.calls[0]?.[1];
+  expect(signal?.aborted).toBe(false);
+  await act(async () => { await vi.advanceTimersByTimeAsync(10 * 60_000); await running; });
+  expect(signal?.aborted).toBe(true);
+  expect(result.current.busy).toBe(false);
+  expect(result.current.canRetry).toBe(true);
+  expect(result.current.error).toContain("같은 요청 확인");
+  expect(result.current.error).not.toContain("요청을 중단했어요");
+  await act(async () => { lookup.resolve(layeredTestResult("late")); });
+  expect(onResult).not.toHaveBeenCalled();
+  await act(async () => { result.current.retry(); });
+  expect(client.region).toHaveBeenCalledTimes(2);
+  expect(client.region.mock.calls[1]?.[0]).toEqual(client.region.mock.calls[0]?.[0]);
+  expect(onResult).toHaveBeenCalledTimes(1);
+});
+
+
+it("응답하지 않는 조회를 사용자가 취소하면 마감 타이머도 즉시 정리한다", async () => {
+  const client = clientMocks();
+  client.region.mockImplementationOnce(async (body) => layeredTestResult(body.requestId, [], { status: "processing" }));
+  client.job.mockReturnValueOnce(new Promise(() => undefined));
+  const { result } = renderHook(() => useLayeredStageGeneration({ actorId: "actor-one", client, onResult: resultHandler() }));
+  await waitFor(() => expect(result.current.statusLoading).toBe(false));
+  vi.useFakeTimers();
+  let running: Promise<void> | undefined;
+  act(() => { running = result.current.run(operation()); });
+  await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+  act(() => result.current.cancel());
+  await act(async () => { await running; });
+  expect(result.current.error).toContain("요청을 중단했어요");
+  expect(result.current.canRetry).toBe(true);
+  expect(vi.getTimerCount()).toBe(0);
+});

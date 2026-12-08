@@ -36,13 +36,16 @@ export function LayeredStageCharacterSheetPanel(props: Props) {
   const id = useId();
   const [name, setName] = useState("");
   const [brief, setBrief] = useState("");
-  const [feedback, setFeedback] = useState("");
-  const [feedbackViews, setFeedbackViews] = useState<readonly CharacterTurnaroundView[]>(CHARACTER_TURNAROUND_VIEWS);
+  const [feedbackDrafts, setFeedbackDrafts] = useState<Readonly<Record<string, {
+    readonly text: string; readonly views: readonly CharacterTurnaroundView[];
+  }>>>({});
   const [references, setReferences] = useState<readonly Reference[]>([]);
   const [referenceNames, setReferenceNames] = useState<readonly string[]>([]);
   const [reading, setReading] = useState(false);
   const [referenceError, setReferenceError] = useState<string | null>(null);
   const selected = props.characters.find((character) => character.characterId === props.selectedCharacterId) ?? null;
+  const feedback = selected ? feedbackDrafts[selected.characterId]?.text ?? "" : "";
+  const feedbackViews = selected ? feedbackDrafts[selected.characterId]?.views ?? CHARACTER_TURNAROUND_VIEWS : CHARACTER_TURNAROUND_VIEWS;
   const locked = props.locked || reading;
   const disabled = locked || props.generationDisabledReason !== null;
   const label = (view: CharacterTurnaroundView) => view === "front" ? bt("정면", "Front")
@@ -106,21 +109,28 @@ export function LayeredStageCharacterSheetPanel(props: Props) {
           <label className="block space-y-1 text-xs text-fg-2">
             <span>{bt("선택 캐릭터 수정 요청", "Changes to this character")}</span>
             <textarea className={INPUT} rows={2} maxLength={1500} value={feedback} disabled={locked}
-              onChange={(event) => setFeedback(event.target.value)} />
+              onChange={(event) => {
+                const text = event.target.value;
+                setFeedbackDrafts((previous) => ({ ...previous, [selected.characterId]: { text, views: feedbackViews } }));
+              }} />
           </label>
           <fieldset className="flex flex-wrap gap-3" disabled={locked}>
             <legend className="mb-1 text-xs font-semibold text-fg-2">{bt("수정할 구도", "Views to update")}</legend>
             {CHARACTER_TURNAROUND_VIEWS.map((view) => <label key={view} className="inline-flex min-h-11 min-w-11 items-center gap-2 text-sm text-fg">
               <input type="checkbox" checked={feedbackViews.includes(view)}
-                onChange={(event) => setFeedbackViews((previous) => event.target.checked
-                  ? [...previous, view] : previous.filter((item) => item !== view))} />
+                onChange={(event) => {
+                  const checked = event.target.checked;
+                  setFeedbackDrafts((previous) => ({ ...previous, [selected.characterId]: { text: feedback,
+                    views: checked ? [...feedbackViews, view] : feedbackViews.filter((item) => item !== view) } }));
+                }} />
               {label(view)}
             </label>)}
           </fieldset>
+          <p className="text-xs leading-5 text-fg-2">{bt("피드백에는 선택한 캐릭터의 기존 시트만 참고 이미지로 사용해요.", "Feedback uses only the selected character’s existing sheet as a reference.")}</p>
           <button type="button" className={BUTTON} disabled={disabled || !feedback.trim() || feedbackViews.length === 0}
             onClick={() => void props.onGenerate({
               characterId: selected.characterId, name: selected.name, brief: feedback.trim(),
-              mode: "feedback", views: feedbackViews, references,
+              mode: "feedback", views: feedbackViews, references: [],
             })}>
             {bt("선택 구도 피드백 생성", "Generate feedback for selected views")}
           </button>

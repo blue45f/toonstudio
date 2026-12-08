@@ -43,6 +43,44 @@ function pollDelay(signal: AbortSignal): Promise<void> {
   });
 }
 
+async function pollProcessingJob(
+  initial: LayeredStageGenerationResponse,
+  client: LayeredStageApiClient,
+  signal: AbortSignal,
+): Promise<LayeredStageGenerationResponse> {
+  const polling = new AbortController();
+  let rejectCancellation: (reason: unknown) => void = () => undefined;
+  const cancelled = new Promise<never>((_resolve, reject) => { rejectCancellation = reject; });
+  const abort = () => {
+    rejectCancellation(new DOMException("요청 확인이 중단되었어요.", "AbortError"));
+    polling.abort();
+  };
+  if (signal.aborted) abort();
+  else signal.addEventListener("abort", abort, { once: true });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_resolve, reject) => {
+    timer = globalThis.setTimeout(() => {
+      // 사용자 취소와 구분해 같은 요청으로 복구할 수 있는 시간 초과를 먼저 전달한다.
+      reject(new Error("서버에서 아직 처리 중이에요. 같은 요청 확인 버튼으로 이어서 확인할 수 있어요."));
+      polling.abort();
+    }, 10 * 60_000);
+  });
+  const pending = async () => {
+    let response = initial;
+    while (response.status === "processing") {
+      await pollDelay(polling.signal);
+      response = await client.job(response.jobId, polling.signal);
+    }
+    return response;
+  };
+  try { return await Promise.race([pending(), deadline, cancelled]); }
+  finally {
+    globalThis.clearTimeout(timer);
+    signal.removeEventListener("abort", abort);
+    polling.abort();
+  }
+}
+
 export function useLayeredStageGeneration(input: {
   readonly actorId: string | null;
   readonly onResult: (operation: LayeredStageOperation, result: LayeredStageGenerationResponse, signal: AbortSignal) => Promise<void>;
@@ -114,11 +152,7 @@ export function useLayeredStageGeneration(input: {
         ? await client.region(operation.body, requestController.signal)
         : await client.character(operation.body, requestController.signal));
       // 진행 중 영수증은 같은 job만 조회한다. POST를 자동 재전송하지 않는다.
-      const deadline = Date.now() + 10 * 60_000;
-      while (response.status === "processing" && Date.now() < deadline) {
-        await pollDelay(requestController.signal);
-        response = await client.job(response.jobId, requestController.signal);
-      }
+      if (response.status === "processing") response = await pollProcessingJob(response, client, requestController.signal);
       if (requestController.signal.aborted) return;
       setResult(response);
       if (response.assets.length > 0) {

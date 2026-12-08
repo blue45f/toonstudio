@@ -123,7 +123,7 @@ export function AiAssistDock() {
           {t("AI 드로잉 어시스턴트", "AI drawing assistant")}
         </h2>
         <p className="ai-dock__subtitle">
-          {t("원하는 기능을 골라 시작하세요. 전부 무료로 동작해요", "Pick a feature to start — all run free, on-device")}
+          {t("원하는 기능을 골라 시작하세요. 기기 도구는 무료이며, 서버 생성은 별도로 안내해요.", "Pick a feature to start. Device tools are free; server generation is described separately.")}
         </p>
       </header>
 
@@ -163,8 +163,8 @@ export function AiAssistDock() {
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel px-3.5 py-2.5 text-xs [word-break:keep-all]">
         <span className="text-fg-2">
           {t(
-            "직접 스케치하고 선화·채색·배경을 별도 레이어로 생성해요. 정면·측면·후면 캐릭터 시트와 PSD 내보내기를 지원해요.",
-            "Sketch by hand, generate separate line-art, color and background layers, and keep three-view character sheets with PSD export.",
+            "그리기와 파일 편집은 이 기기에서 처리해요. 이미지 생성은 선택 영역과 지정한 캐릭터 참고 이미지를 서버로 보내 선화·채색·배경과 캐릭터 시트를 만들어요. PSD 내보내기를 지원해요.",
+            "Drawing and file editing stay on this device. Image generation sends the selected crop and character references to the server to create layers and character sheets. PSD export is supported.",
           )}
         </span>
         <a

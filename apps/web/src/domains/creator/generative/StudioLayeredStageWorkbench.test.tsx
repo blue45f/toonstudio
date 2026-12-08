@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { IDBFactory } from "fake-indexeddb";
+import { IDBFactory, IDBObjectStore } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { LayeredStageGenerationResponse, RegionGenerationRequest } from "@toonstudio/contracts/layered-stage-pipeline";
 import { encodeLayeredPsdOrPsb } from "@toonstudio/studio-format-gateway/layered-psd-roundtrip";
 import type { layerFromGeneratedAsset } from "./layered-stage-image-assets";
+import { createInitialWorkbenchState } from "./layered-stage-canvas-engine";
+import { saveWorkbenchToLocalDb } from "./layered-stage-storage-and-psd";
 import { StudioLayeredStageWorkbench } from "./StudioLayeredStageWorkbench";
 import { LAYERED_TEST_PNG, LAYERED_TEST_STATUS, layeredTestAsset, layeredTestResult } from "../../../../../../tests/fixtures/layered-stage";
 
@@ -38,6 +40,7 @@ beforeEach(() => {
   harness.region.mockImplementation(async (body: RegionGenerationRequest) => layeredTestResult(body.requestId,
     body.targetStages.map((stage) => layeredTestAsset({ id: "generated-" + stage, stage }))));
   vi.stubGlobal("indexedDB", new IDBFactory());
+  vi.stubGlobal("createImageBitmap", vi.fn().mockResolvedValue({ width: 2, height: 2, close: vi.fn() }));
   vi.stubGlobal("ImageData", class {
     constructor(readonly data: Uint8ClampedArray, readonly width: number, readonly height: number) {}
   });
@@ -47,6 +50,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   Object.defineProperty(HTMLCanvasElement.prototype, "getContext", { configurable: true, value: originalGetContext });
 });
@@ -194,5 +198,76 @@ it("같은 크기 PSD로 원고를 교체하면 이전 생성 요청과 재시�
   expect(screen.queryByText("old-document-line")).toBeNull();
   expect(screen.queryByText("old-document-color")).toBeNull();
   expect(screen.getByText("다른 원고")).toBeTruthy();
+  expect(harness.region).toHaveBeenCalledTimes(1);
+});
+
+
+it("캐릭터 native decode 실패는 등록하지 않고 같은 전달 바이트를 서버 재호출 없이 다시 적용한다", async () => {
+  const close = vi.fn();
+  const decode = vi.fn().mockRejectedValueOnce(new Error("이미지 디코딩 일시 실패"))
+    .mockResolvedValue({ width: 2, height: 2, close });
+  vi.stubGlobal("createImageBitmap", decode);
+  harness.character.mockImplementation(async (body: { requestId: string }) => layeredTestResult(body.requestId, [
+    layeredTestAsset({ id: "front-only", view: "front", modality: "color", stage: "coloring" }),
+  ]));
+  render(<StudioLayeredStageWorkbench />);
+  await ready();
+  fireEvent.click(screen.getByText("대화 한마디로 새 캐릭터 시트 만들기"));
+  fireEvent.change(screen.getByLabelText("새 캐릭터 이름"), { target: { value: "새 인물" } });
+  fireEvent.change(screen.getByLabelText("새 캐릭터 외형과 성격 설명"), { target: { value: "검은 외투" } });
+  fireEvent.click(screen.getByRole("button", { name: "3구도 시트 생성" }));
+  await screen.findByText("이미지 디코딩 일시 실패");
+  expect(screen.queryAllByRole("img")).toHaveLength(0);
+  fireEvent.click(screen.getByRole("button", { name: "전달 결과 원고 적용 재시도" }));
+  await screen.findByText("새 인물 · 1/6 이미지 전달");
+  expect(harness.character).toHaveBeenCalledTimes(1);
+  expect(decode).toHaveBeenCalledTimes(2);
+  expect(close).toHaveBeenCalledTimes(1);
+});
+
+it("같은 크기 PSD 가져오기를 되돌리면 그 원고에서 시작한 생성 재시도를 버린다", async () => {
+  const pending = deferred<LayeredStageGenerationResponse>();
+  harness.region.mockReturnValueOnce(pending.promise);
+  const view = render(<StudioLayeredStageWorkbench />);
+  await ready();
+  const psd = encodeLayeredPsdOrPsb({ canvasWidth: 512, canvasHeight: 512, layers: [
+    { kind: "raster", id: "new-art", name: "가져온 원고", x: 0, y: 0, width: 1, height: 1,
+      visible: true, opacity: 1, rgba: Uint8Array.from([255, 0, 0, 255]) },
+  ] });
+  const file = new File([new Uint8Array(psd)], "새-원고.psd", { type: "application/octet-stream" });
+  Object.defineProperty(file, "arrayBuffer", { value: async () => psd.buffer.slice(psd.byteOffset, psd.byteOffset + psd.byteLength) });
+  const chooser = view.container.querySelector('input[type="file"]');
+  if (!chooser) throw new Error("가져오기 입력 없음");
+  fireEvent.change(chooser, { target: { files: [file] } });
+  await screen.findByText("분리 레이어 (1)");
+  fireEvent.click(generateButton());
+  await screen.findByRole("button", { name: "생성 요청 중단" });
+  fireEvent.click(screen.getByRole("button", { name: "생성 요청 중단" }));
+  expect(screen.getByRole("button", { name: "같은 요청 확인·재시도" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "실행 취소" }));
+  await screen.findByText("분리 레이어 (4)");
+  await waitFor(() => expect(screen.queryByRole("button", { name: "같은 요청 확인·재시도" })).toBeNull());
+  await act(async () => pending.resolve(layeredTestResult("old-import-job")));
+  expect(screen.getByText("분리 레이어 (4)")).toBeTruthy();
+  expect(harness.region).toHaveBeenCalledTimes(1);
+});
+
+it("첫 저장소 읽기를 복구해 다른 원고로 돌아가면 임시 원고 생성의 재시도를 버린다", async () => {
+  const stored = createInitialWorkbenchState(512, 512);
+  await saveWorkbenchToLocalDb({ ...stored, layers: stored.layers.slice(0, 1), activeLayerId: "layer-lineart", activeStage: "lineart" }, "actor-a");
+  vi.spyOn(IDBObjectStore.prototype, "get").mockImplementationOnce(() => { throw new Error("첫 읽기 실패"); });
+  const pending = deferred<LayeredStageGenerationResponse>();
+  harness.region.mockReturnValueOnce(pending.promise);
+  render(<StudioLayeredStageWorkbench />);
+  await screen.findByText("첫 읽기 실패");
+  await ready();
+  fireEvent.click(generateButton());
+  await screen.findByRole("button", { name: "생성 요청 중단" });
+  fireEvent.click(screen.getByRole("button", { name: "생성 요청 중단" }));
+  fireEvent.click(screen.getByRole("button", { name: "저장소 다시 확인" }));
+  await screen.findByText("분리 레이어 (1)");
+  await waitFor(() => expect(screen.queryByRole("button", { name: "같은 요청 확인·재시도" })).toBeNull());
+  await act(async () => pending.resolve(layeredTestResult("old-temporary-job")));
+  expect(screen.getByText("분리 레이어 (1)")).toBeTruthy();
   expect(harness.region).toHaveBeenCalledTimes(1);
 });

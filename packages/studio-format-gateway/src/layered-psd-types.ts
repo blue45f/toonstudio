@@ -119,7 +119,7 @@ export const FOURCC_TO_BLEND: Readonly<Record<string, LayeredPsdBlendMode>> =
 export function assertLayeredPsdDimensions(
   width: number,
   height: number,
-  canvas = true,
+  canvas = true
 ): number {
   const minimum = canvas ? 1 : 0;
   if (
@@ -152,7 +152,7 @@ interface Rect {
 }
 interface Surface {
   readonly rect: Rect;
-  readonly rgba: Uint8Array;
+  readonly rgba: Float64Array;
 }
 
 function intersection(a: Rect, b: Rect): Rect | null {
@@ -180,7 +180,7 @@ function union(a: Rect | null, b: Rect | null): Rect | null {
 export function validateLayeredPsdTree(
   canvasWidth: number,
   canvasHeight: number,
-  layers: readonly LayeredPsdNodeInput[],
+  layers: readonly LayeredPsdNodeInput[]
 ): ReadonlyMap<LayeredPsdNodeInput, Rect | null> {
   assertLayeredPsdDimensions(canvasWidth, canvasHeight);
   if (!Array.isArray(layers))
@@ -195,7 +195,7 @@ export function validateLayeredPsdTree(
   const visit = (
     node: LayeredPsdNodeInput,
     depth: number,
-    parentVisible: boolean,
+    parentVisible: boolean
   ): Rect | null => {
     nodes += 1;
     if (
@@ -219,7 +219,7 @@ export function validateLayeredPsdTree(
       node.opacity > 1
     ) {
       throw new Error(
-        "PSD 레이어 ID·이름·표시 상태·불투명도가 올바르지 않아요.",
+        "PSD 레이어 ID·이름·표시 상태·불투명도가 올바르지 않아요."
       );
     }
     const mode =
@@ -253,7 +253,7 @@ export function validateLayeredPsdTree(
         node.rgba.byteLength !== pixels * 4
       )
         throw new Error(
-          "PSD 레이어 크기와 RGBA 바이트 길이가 일치하지 않아요.",
+          "PSD 레이어 크기와 RGBA 바이트 길이가 일치하지 않아요."
         );
       const left = node.x ?? 0;
       const top = node.y ?? 0;
@@ -293,7 +293,7 @@ export function validateLayeredPsdTree(
 function blendChannel(
   backdrop: number,
   source: number,
-  mode: LayeredPsdBlendMode,
+  mode: LayeredPsdBlendMode
 ): number {
   switch (mode) {
     case "multiply":
@@ -325,26 +325,26 @@ function blendChannel(
       return backdrop === 0
         ? 0
         : source === 1
-          ? 1
-          : Math.min(1, backdrop / (1 - source));
+        ? 1
+        : Math.min(1, backdrop / (1 - source));
     case "color-burn":
       return backdrop === 1
         ? 1
         : source === 0
-          ? 0
-          : 1 - Math.min(1, (1 - backdrop) / source);
+        ? 0
+        : 1 - Math.min(1, (1 - backdrop) / source);
     default:
       return source;
   }
 }
 
 function overPixel(
-  destination: Uint8Array,
+  destination: Float64Array,
   di: number,
-  source: Uint8Array,
+  source: Uint8Array | Float64Array,
   si: number,
   opacity: number,
-  mode: LayeredPsdBlendMode,
+  mode: LayeredPsdBlendMode
 ): void {
   const sa = (source[si + 3]! / 255) * opacity;
   if (sa <= 0) return;
@@ -355,9 +355,9 @@ function overPixel(
     const d = destination[di + c]! / 255;
     const premultiplied =
       sa * ((1 - da) * s + da * blendChannel(d, s, mode)) + (1 - sa) * da * d;
-    destination[di + c] = Math.round((255 * premultiplied) / alpha);
+    destination[di + c] = (255 * premultiplied) / alpha;
   }
-  destination[di + 3] = Math.round(alpha * 255);
+  destination[di + 3] = alpha * 255;
 }
 
 function surfaceIndex(surface: Surface, x: number, y: number): number {
@@ -373,17 +373,17 @@ function surfaceIndex(surface: Surface, x: number, y: number): number {
 export function compositeLayeredDocumentRgba(
   canvasWidth: number,
   canvasHeight: number,
-  layersTopToBottom: readonly LayeredPsdNodeInput[],
+  layersTopToBottom: readonly LayeredPsdNodeInput[]
 ): Uint8Array {
   const bounds = validateLayeredPsdTree(
     canvasWidth,
     canvasHeight,
-    layersTopToBottom,
+    layersTopToBottom
   );
   const out = new Uint8Array(canvasWidth * canvasHeight * 4);
   const render = (
     nodes: readonly LayeredPsdNodeInput[],
-    target: Surface,
+    target: Surface
   ): void => {
     for (let n = nodes.length - 1; n >= 0; n -= 1) {
       const node = nodes[n]!;
@@ -403,19 +403,18 @@ export function compositeLayeredDocumentRgba(
       if (node.kind === "folder") {
         const group: Surface = {
           rect: clip,
-          rgba: new Uint8Array(
-            (clip.right - clip.left) * (clip.bottom - clip.top) * 4,
+          rgba: new Float64Array(
+            (clip.right - clip.left) * (clip.bottom - clip.top) * 4
           ),
         };
         if (mode === "pass-through") {
+          const rowLength = (clip.right - clip.left) * 4;
           for (let y = clip.top; y < clip.bottom; y += 1) {
-            for (let x = clip.left; x < clip.right; x += 1) {
-              const di = surfaceIndex(target, x, y);
-              group.rgba.set(
-                target.rgba.subarray(di, di + 4),
-                surfaceIndex(group, x, y),
-              );
-            }
+            const di = surfaceIndex(target, clip.left, y);
+            group.rgba.set(
+              target.rgba.subarray(di, di + rowLength),
+              surfaceIndex(group, clip.left, y)
+            );
           }
         }
         render(node.children, group);
@@ -433,10 +432,9 @@ export function compositeLayeredDocumentRgba(
                 const premultiplied =
                   target.rgba[di + c]! * da * (1 - node.opacity) +
                   group.rgba[si + c]! * ga * node.opacity;
-                target.rgba[di + c] =
-                  alpha === 0 ? 0 : Math.round(premultiplied / alpha);
+                target.rgba[di + c] = alpha === 0 ? 0 : premultiplied / alpha;
               }
-              target.rgba[di + 3] = Math.round(alpha * 255);
+              target.rgba[di + 3] = alpha * 255;
             }
           }
         }
@@ -451,7 +449,7 @@ export function compositeLayeredDocumentRgba(
               node.rgba,
               si,
               node.opacity,
-              mode,
+              mode
             );
           }
         }
@@ -470,15 +468,14 @@ export function compositeLayeredDocumentRgba(
       const width = rect.right - rect.left;
       const tile: Surface = {
         rect,
-        rgba: new Uint8Array(width * (rect.bottom - rect.top) * 4),
+        rgba: new Float64Array(width * (rect.bottom - rect.top) * 4),
       };
       render(layersTopToBottom, tile);
       for (let y = top; y < rect.bottom; y += 1) {
         const start = (y - top) * width * 4;
-        out.set(
-          tile.rgba.subarray(start, start + width * 4),
-          (y * canvasWidth + left) * 4,
-        );
+        const offset = (y * canvasWidth + left) * 4;
+        for (let i = 0; i < width * 4; i += 1)
+          out[offset + i] = Math.round(tile.rgba[start + i]!);
       }
     }
   }

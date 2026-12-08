@@ -1,5 +1,9 @@
 /** Adobe 공개 PSD/PSB 규격의 8비트 RGB 레이어를 크기·순서·투명도와 함께 저장한다. */
 import {
+  layeredPsdRecordExtraBytes,
+  planLayeredPsdEncoding,
+} from "./layered-psd-size";
+import {
   BLEND_TO_FOURCC,
   LAYERED_PSD_LIMITS,
   compositeLayeredDocumentRgba,
@@ -9,7 +13,14 @@ import {
   type LayeredPsdRasterInput,
 } from "./layered-psd-types";
 
+
 export * from "./layered-psd-types";
+export {
+  estimateLayeredPsdOrPsbBytes,
+  assertLayeredPsdExportFits,
+  type LayeredPsdSizeNode,
+  type LayeredPsdSizeOptions,
+} from "./layered-psd-size";
 export { decodeLayeredPsdOrPsb } from "./layered-psd-decoder";
 
 class ByteBuilder {
@@ -67,11 +78,18 @@ class ByteBuilder {
     this.reserve(count);
     this.position += count;
   }
-  channel(rgba: Uint8Array, component: number): void {
+  channel(rgba: Uint8Array, component: number, whiteMatte = false): void {
     const pixels = rgba.byteLength / 4;
     this.reserve(pixels);
-    for (let p = 0; p < pixels; p += 1)
-      this.buffer[this.position++] = rgba[p * 4 + component]!;
+    for (let p = 0; p < pixels; p += 1) {
+      const value = rgba[p * 4 + component]!;
+      const alpha = rgba[p * 4 + 3]!;
+      // Photoshop의 merged RGB만 흰색 매트로 저장한다. 레이어 채널은 straight RGBA다.
+      this.buffer[this.position++] =
+        whiteMatte && component < 3 && alpha > 0 && alpha < 255
+          ? Math.round((value * alpha) / 255 + (255 - alpha))
+          : value;
+    }
   }
   finish(): Uint8Array {
     if (this.position !== this.buffer.byteLength)
@@ -92,7 +110,7 @@ interface FlatRecord {
 
 function flatten(
   nodes: readonly LayeredPsdNodeInput[],
-  records: FlatRecord[],
+  records: FlatRecord[]
 ): void {
   for (let i = nodes.length - 1; i >= 0; i -= 1) {
     const node = nodes[i]!;
@@ -135,12 +153,11 @@ function extraData(record: FlatRecord): Uint8Array {
   const pascalLength = Math.ceil((asciiLength + 1) / 4) * 4;
   const unicodeLength = 4 + record.name.length * 2;
   const sectionLength = record.sectionBlend ? 12 : 4;
-  const length =
-    8 +
-    pascalLength +
-    12 +
-    unicodeLength +
-    (record.divider === null ? 0 : 12 + sectionLength);
+  const length = layeredPsdRecordExtraBytes(
+    record.name,
+    record.divider !== null,
+    record.sectionBlend !== null
+  );
   const output = new ByteBuilder(length);
   output.u32(0);
   output.u32(0); // 마스크와 사용자 지정 합성 범위 없음
@@ -171,7 +188,7 @@ function extraData(record: FlatRecord): Uint8Array {
 
 /** 저장한 8비트 불투명도와 내장 합성 이미지가 같은 값을 사용하게 한다. */
 function storedOpacityLayers(
-  nodes: readonly LayeredPsdNodeInput[],
+  nodes: readonly LayeredPsdNodeInput[]
 ): LayeredPsdNodeInput[] {
   return nodes.map((node) => {
     const opacity = Math.round(node.opacity * 255) / 255;
@@ -182,7 +199,7 @@ function storedOpacityLayers(
 }
 
 export function encodeLayeredPsdOrPsb(
-  options: LayeredPsdEncodeOptions,
+  options: LayeredPsdEncodeOptions
 ): Uint8Array {
   if (
     options.format !== undefined &&
@@ -193,32 +210,19 @@ export function encodeLayeredPsdOrPsb(
   validateLayeredPsdTree(
     options.canvasWidth,
     options.canvasHeight,
-    options.layers,
+    options.layers
   );
   if (options.layers.length === 0)
     throw new Error(
-      "PSD 투명도를 보존하려면 내보낼 레이어가 하나 이상 필요해요.",
+      "PSD 투명도를 보존하려면 내보낼 레이어가 하나 이상 필요해요."
     );
   const psb = options.format === "psb";
   const storedLayers = storedOpacityLayers(options.layers);
   const records: FlatRecord[] = [];
   flatten(storedLayers, records);
+  const { unpaddedLayerLength, layerLength, maskLength, fileLength } =
+    planLayeredPsdEncoding(options);
   const extras = records.map(extraData);
-  const recordBytes = records.reduce(
-    (sum, _record, index) =>
-      sum + 34 + 4 * (psb ? 10 : 6) + extras[index]!.byteLength,
-    0,
-  );
-  const channelBytes = records.reduce(
-    (sum, record) => sum + 8 + (record.raster?.rgba.byteLength ?? 0),
-    0,
-  );
-  const unpaddedLayerLength = 2 + recordBytes + channelBytes;
-  const layerLength = unpaddedLayerLength + (unpaddedLayerLength % 2);
-  const maskLength = (psb ? 8 : 4) + layerLength + 4;
-  const imagePixels = options.canvasWidth * options.canvasHeight;
-  const fileLength =
-    26 + 4 + 4 + (psb ? 8 : 4) + maskLength + 2 + imagePixels * 4;
   // 전체 길이를 먼저 계산해 거대한 채널 배열이나 파일 전체 사본을 반복해서 만들지 않는다.
   const file = new ByteBuilder(fileLength);
   file.fourCc("8BPS");
@@ -268,9 +272,10 @@ export function encodeLayeredPsdOrPsb(
   const composite = compositeLayeredDocumentRgba(
     options.canvasWidth,
     options.canvasHeight,
-    storedLayers,
+    storedLayers
   );
   file.u16(0);
-  for (const component of [0, 1, 2, 3]) file.channel(composite, component);
+  for (const component of [0, 1, 2, 3])
+    file.channel(composite, component, true);
   return file.finish();
 }

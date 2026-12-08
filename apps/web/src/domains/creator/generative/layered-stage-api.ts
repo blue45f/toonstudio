@@ -20,6 +20,10 @@ export class LayeredStageApiError extends Error {
   }
 }
 
+function isAbortError(error: unknown): boolean {
+  return error !== null && typeof error === "object" && "name" in error && error.name === "AbortError";
+}
+
 function messageFromError(body: unknown, fallback: string): string {
   if (!body || typeof body !== "object" || !("message" in body)) return fallback;
   if (typeof body.message === "string") return body.message.slice(0, 2000);
@@ -44,12 +48,15 @@ export function createLayeredStageApiClient(fetchImpl: typeof fetch = globalThis
         },
       }));
     } catch (error) {
-      if (error instanceof Error && error.name === "AbortError") throw error;
+      if (isAbortError(error)) throw error;
       throw new LayeredStageApiError("생성 서버에 연결하지 못했어요. 같은 요청 확인·재시도로 결과를 복구할 수 있어요.", null);
     }
     let body: unknown;
     try { body = await response.json(); }
-    catch { throw new LayeredStageApiError("서버 응답 형식이 올바르지 않아요.", response.status); }
+    catch (error) {
+      if (isAbortError(error)) throw error;
+      throw new LayeredStageApiError("서버 응답 형식이 올바르지 않아요.", response.status);
+    }
     if (!response.ok) {
       throw new LayeredStageApiError(messageFromError(body,
         response.status === 401 ? "로그인한 뒤 생성 기능을 사용할 수 있어요." : "생성 요청을 처리하지 못했어요."),

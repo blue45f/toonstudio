@@ -68,6 +68,15 @@ async function bitmapFromAsset(asset: LayeredStageGeneratedAsset): Promise<Image
   return bitmap;
 }
 
+/** 표시 가능한 이미지가 확인된 뒤에만 캐릭터 시트의 전달 장수에 반영한다. */
+export async function assertGeneratedAssetDecodes(asset: LayeredStageGeneratedAsset, signal?: AbortSignal): Promise<void> {
+  if (signal?.aborted) throw new DOMException("이미지 적용이 중단되었어요.", "AbortError");
+  const bitmap = await bitmapFromAsset(asset);
+  try {
+    if (signal?.aborted) throw new DOMException("이미지 적용이 중단되었어요.", "AbortError");
+  } finally { bitmap.close(); }
+}
+
 function referenceFromCanvas(source: HTMLCanvasElement): ImageReference {
   let url = source.toDataURL("image/png");
   let contentType: ImageReference["contentType"] = "image/png";

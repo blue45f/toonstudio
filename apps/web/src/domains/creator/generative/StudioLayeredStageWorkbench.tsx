@@ -1,5 +1,5 @@
 import { Download, FileUp, Plus, RotateCcw, SplitSquareHorizontal } from "lucide-react";
-import { useEffect, useId, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 
 import {
   LAYERED_DRAWING_STAGES,
@@ -27,10 +27,11 @@ import { LayeredStageBrushInspector } from "./LayeredStageBrushInspector";
 import { LayeredStageCharacterSheetPanel, type CharacterSheetSubmission } from "./LayeredStageCharacterSheetPanel";
 import { LayeredStageLayerDock, type RegionGenerationMode } from "./LayeredStageLayerDock";
 import {
-  assetReference, generatedAssetBlob, exportWorkbenchPng, layerFromGeneratedAsset, layerFromLocalImage, regionReference,
+  assertGeneratedAssetDecodes, assetReference, generatedAssetBlob, exportWorkbenchPng, layerFromGeneratedAsset, layerFromLocalImage, regionReference,
 } from "./layered-stage-image-assets";
 import { expandLayerForStroke, insertGeneratedStageLayers, isLayerVisible, moveWorkbenchLayer } from "./layered-stage-layer-tree";
 import { exportWorkbenchToLayeredPsd, importLayeredPsdIntoWorkbench } from "./layered-stage-storage-and-psd";
+import { assertWorkbenchLayeredExportFits } from "./layered-stage-export-budget";
 import { useLayeredStageDocument } from "./use-layered-stage-document";
 import { useLayeredStageGeneration, type LayeredStageOperation } from "./use-layered-stage-generation";
 
@@ -58,7 +59,8 @@ function LayeredStageWorkspace({ actorId }: { readonly actorId: string | null })
   const uid = useId();
   const documentState = useLayeredStageDocument(actorId);
   const doc = documentState.document;
-  const documentIdentity = useRef(crypto.randomUUID());
+  const documentIdentity = documentState.documentIdentity;
+  const previousDocumentIdentity = useRef(documentIdentity);
   const [tool, setTool] = useState<"ink-pen" | "eraser" | "region-select">("ink-pen");
   const [brushSizePx, setBrushSizePx] = useState(12);
   const [brushOpacityPct, setBrushOpacityPct] = useState(100);
@@ -87,9 +89,12 @@ function LayeredStageWorkspace({ actorId }: { readonly actorId: string | null })
   const region = clampRegion(selection, doc.canvasWidth, doc.canvasHeight);
 
   const applyResult = async (operation: LayeredStageOperation, response: LayeredStageGenerationResponse, signal: AbortSignal) => {
-    if (documentIdentity.current !== operation.documentId || doc.canvasWidth !== operation.canvasWidth || doc.canvasHeight !== operation.canvasHeight) {
-      throw new Error(bt("요청 후 원고 크기가 바뀌어 결과를 적용하지 않았어요.", "The document size changed after the request; results were not applied."));
-    }
+    const assertCurrentDocument = () => {
+      if (!documentState.isCurrentDocument(operation.documentId) || doc.canvasWidth !== operation.canvasWidth || doc.canvasHeight !== operation.canvasHeight) {
+        throw new Error(bt("요청 후 작업 중인 원고가 바뀌어 결과를 적용하지 않았어요.", "The active artwork changed after the request; results were not applied."));
+      }
+    };
+    assertCurrentDocument();
     if (operation.kind === "region") {
       const fresh = response.assets.filter((asset) => !doc.layers.some((layer) =>
         layer.kind === "raster" && layer.sourceAssetId === asset.id));
@@ -100,10 +105,15 @@ function LayeredStageWorkspace({ actorId }: { readonly actorId: string | null })
       if (fresh.some((asset) => !operation.body.targetStages.includes(asset.stage) || asset.view !== undefined)) {
         throw new Error(bt("요청한 작화 공정과 응답 이미지가 일치하지 않아요.", "The delivered image does not match the requested stage."));
       }
+      assertWorkbenchLayeredExportFits(doc, fresh.map((asset) => ({
+        kind: "raster", name: STAGE_METADATA[asset.stage].labelKo + " · " + asset.id.slice(-8),
+        width: operation.region.width, height: operation.region.height,
+      })));
       const layers = await Promise.all(fresh.map((asset) => layerFromGeneratedAsset({
         asset, region: operation.region, rights: response.commercialRights, characterId: operation.characterId,
       })));
       if (signal.aborted) return;
+      assertCurrentDocument();
       if (layers.length > 0) documentState.edit((previous) => ({
         ...previous, layers: insertGeneratedStageLayers(previous.layers, layers),
         activeLayerId: layers[0]?.id ?? previous.activeLayerId,
@@ -115,8 +125,11 @@ function LayeredStageWorkspace({ actorId }: { readonly actorId: string | null })
       const merged = new Map((current?.assets ?? []).map((asset) => [asset.view + ":" + asset.modality, asset]));
       for (const asset of response.assets) {
         if (!asset.view || !asset.modality) throw new Error(bt("캐릭터 구도 또는 이미지 종류가 빠졌어요.", "Character view or image type is missing."));
+        await assertGeneratedAssetDecodes(asset, signal);
         merged.set(asset.view + ":" + asset.modality, asset);
       }
+      if (signal.aborted) return;
+      assertCurrentDocument();
       const assets = [...merged.values()];
       const changed = !current || assets.some((asset) => !current.assets.some((old) => old.id === asset.id));
       if (changed) documentState.edit((previous) => {
@@ -133,6 +146,12 @@ function LayeredStageWorkspace({ actorId }: { readonly actorId: string | null })
     }
   };
   const generation = useLayeredStageGeneration({ actorId, onResult: applyResult });
+  const discardPendingGeneration = generation.discardPending;
+  useLayoutEffect(() => {
+    if (previousDocumentIdentity.current === documentIdentity) return;
+    previousDocumentIdentity.current = documentIdentity;
+    discardPendingGeneration();
+  }, [documentIdentity, discardPendingGeneration]);
   const locked = documentState.hydrating || generation.busy || preparing;
   const generationDisabledReason = !actorId ? bt("로그인하면 생성 서버를 사용할 수 있어요.", "Sign in to use image generation.")
     : generation.statusLoading ? bt("생성 서버 준비 상태를 확인 중이에요.", "Checking generation availability.")
@@ -191,7 +210,7 @@ function LayeredStageWorkspace({ actorId }: { readonly actorId: string | null })
     if (tool !== "region-select" && (activeLayer?.kind !== "raster" || activeLayer.stage !== doc.activeStage || !isLayerVisible(activeLayer, doc.layers))) return;
     gesture.current = {
       pointerId: event.pointerId, tool, layer: activeLayer?.kind === "raster" ? activeLayer : undefined,
-      documentId: documentIdentity.current, canvasWidth: doc.canvasWidth, canvasHeight: doc.canvasHeight,
+      documentId: documentIdentity, canvasWidth: doc.canvasWidth, canvasHeight: doc.canvasHeight,
       colorHex: selectedColorHex, opacityPercent: brushOpacityPct,
       brush: { baseSizePx: brushSizePx, stabilizationPercent: stabilizationPct,
         pressureAffectsThickness: pressureThickness, curveId: pressureCurveId },
@@ -229,7 +248,7 @@ function LayeredStageWorkspace({ actorId }: { readonly actorId: string | null })
     clearStrokePreview();
     const raw = points.current;
     points.current = [];
-    if (locked || raw.length === 0 || !active.layer || active.documentId !== documentIdentity.current
+    if (locked || raw.length === 0 || !active.layer || !documentState.isCurrentDocument(active.documentId)
       || doc.canvasWidth !== active.canvasWidth || doc.canvasHeight !== active.canvasHeight
       || doc.layers.find((layer) => layer.id === active.layer?.id) !== active.layer) return;
     const end = position(event);
@@ -269,7 +288,7 @@ function LayeredStageWorkspace({ actorId }: { readonly actorId: string | null })
       }
       const mood = MOOD_LIGHTING_PALETTES.find((item) => item.id === moodId)?.labelKo ?? "";
       void generation.run({
-        kind: "region", documentId: documentIdentity.current, canvasWidth: doc.canvasWidth, canvasHeight: doc.canvasHeight,
+        kind: "region", documentId: documentIdentity, canvasWidth: doc.canvasWidth, canvasHeight: doc.canvasHeight,
         region, characterId: doc.selectedCharacterId,
         body: {
           requestId: crypto.randomUUID(), projectId: doc.documentId,
@@ -292,7 +311,7 @@ function LayeredStageWorkspace({ actorId }: { readonly actorId: string | null })
       references.unshift(await assetReference(asset));
     }
     void generation.run({
-      kind: "character", documentId: documentIdentity.current, canvasWidth: doc.canvasWidth, canvasHeight: doc.canvasHeight,
+      kind: "character", documentId: documentIdentity, canvasWidth: doc.canvasWidth, canvasHeight: doc.canvasHeight,
       characterId: submission.characterId ?? "character-" + crypto.randomUUID(),
       body: {
         requestId: crypto.randomUUID(), characterName: submission.name, conversationBrief: submission.brief,
@@ -305,9 +324,7 @@ function LayeredStageWorkspace({ actorId }: { readonly actorId: string | null })
     if (/\.(psd|psb)$/iu.test(file.name)) {
       if (file.size > LAYERED_PSD_LIMITS.maxBytes) throw new Error(bt("PSD·PSB는 128MiB 이하 파일을 지원해요.", "PSD and PSB files must be at most 128 MiB."));
       const next = importLayeredPsdIntoWorkbench(doc, new Uint8Array(await file.arrayBuffer()), file.name);
-      documentState.edit(() => next);
-      documentIdentity.current = crypto.randomUUID();
-      generation.discardPending();
+      documentState.replace(next, documentState.revision);
       setSelection(clampRegion(selection, next.canvasWidth, next.canvasHeight));
     } else {
       const layer = await layerFromLocalImage(file, doc);
@@ -335,9 +352,14 @@ function LayeredStageWorkspace({ actorId }: { readonly actorId: string | null })
       setLocalError(bt("레이어 픽셀 한도를 넘었어요. 원고를 저장한 뒤 크기를 줄여 주세요.", "The layer pixel limit was exceeded. Save the artwork and reduce its size."));
       return;
     }
+    const name = STAGE_METADATA[doc.activeStage].labelKo + " · " + bt("새 레이어", "New layer");
+    try { assertWorkbenchLayeredExportFits(doc, [{ kind: "raster", name, width: doc.canvasWidth, height: doc.canvasHeight }]); }
+    catch (cause) {
+      setLocalError(cause instanceof Error ? cause.message : bt("레이어 파일 크기 한도를 넘었어요.", "The layered file size limit was exceeded."));
+      return;
+    }
     const layer: WorkbenchRasterLayer = {
-      kind: "raster", id: "manual-" + crypto.randomUUID(), parentId: null,
-      name: STAGE_METADATA[doc.activeStage].labelKo + " · " + bt("새 레이어", "New layer"),
+      kind: "raster", id: "manual-" + crypto.randomUUID(), parentId: null, name,
       stage: doc.activeStage, visible: true, opacity: 1, blendMode: STAGE_METADATA[doc.activeStage].defaultBlend,
       x: 0, y: 0, width: doc.canvasWidth, height: doc.canvasHeight,
       rgba: new Uint8Array(doc.canvasWidth * doc.canvasHeight * 4), characterId: null, commercialRights: null,

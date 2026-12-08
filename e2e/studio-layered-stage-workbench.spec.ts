@@ -95,6 +95,21 @@ test("실제 이미지 계약과 브러시·PSD·PNG·계정 저장을 데스크
   const psd = decodeLayeredPsdOrPsb(await bytesFromDownload(psdDownload));
   expect(psd.canvasWidth).toBe(512);
   expect(psd.layers.filter((layer) => layer.kind === "raster")).toHaveLength(6);
+  const sketch = psd.layers.find((layer) => layer.kind === "raster" && layer.name === "스케치");
+  if (!sketch || sketch.kind !== "raster") throw new Error("저장된 스케치 레이어가 없어요.");
+  const strokeBounds = {
+    left: Math.max(0, Math.floor(8 * psd.canvasWidth / box.width) - 12),
+    right: Math.ceil(24 * psd.canvasWidth / box.width) + 12,
+    top: Math.floor((box.height - 16) * psd.canvasHeight / box.height) - 12,
+    bottom: Math.ceil((box.height - 16) * psd.canvasHeight / box.height) + 12,
+  };
+  const storedInk: { readonly x: number; readonly y: number }[] = [];
+  for (let pixel = 0; pixel < sketch.width * sketch.height; pixel += 1) {
+    if ((sketch.rgba[pixel * 4 + 3] ?? 0) > 0) storedInk.push({ x: sketch.left + pixel % sketch.width, y: sketch.top + Math.floor(pixel / sketch.width) });
+  }
+  expect(storedInk.length).toBeGreaterThan(0);
+  expect(storedInk.every((pixel) => pixel.x >= strokeBounds.left && pixel.x <= strokeBounds.right
+    && pixel.y >= strokeBounds.top && pixel.y <= strokeBounds.bottom)).toBe(true);
   await workbench.getByRole("button", { name: "전후 비교", exact: true }).click();
   const [pngDownload] = await Promise.all([
     page.waitForEvent("download"), workbench.getByRole("button", { name: "PNG 저장", exact: true }).click(),
@@ -117,6 +132,15 @@ test("실제 이미지 계약과 브러시·PSD·PNG·계정 저장을 데스크
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(workbench.getByText("분리 레이어 (6)")).toBeVisible();
   await expect(workbench.getByText("엘리아 · 6/6 이미지 전달")).toBeVisible();
+  const [restoredDownload] = await Promise.all([
+    page.waitForEvent("download"), workbench.getByRole("button", { name: "레이어 PSD 내보내기", exact: true }).click(),
+  ]);
+  const restored = decodeLayeredPsdOrPsb(await bytesFromDownload(restoredDownload));
+  const restoredSketch = restored.layers.find((layer) => layer.kind === "raster" && layer.name === "스케치");
+  if (!restoredSketch || restoredSketch.kind !== "raster") throw new Error("다시 연 원고의 스케치 레이어가 없어요.");
+  expect({ left: restoredSketch.left, top: restoredSketch.top, width: restoredSketch.width, height: restoredSketch.height })
+    .toEqual({ left: sketch.left, top: sketch.top, width: sketch.width, height: sketch.height });
+  expect(Buffer.from(restoredSketch.rgba).equals(Buffer.from(sketch.rgba))).toBe(true);
   await workbench.scrollIntoViewIfNeeded();
   await page.screenshot({ path: testInfo.outputPath("layered-desktop-1440.png") });
   await page.setViewportSize({ width: 375, height: 812 });
