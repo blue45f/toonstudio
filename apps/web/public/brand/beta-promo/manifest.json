@@ -1,0 +1,162 @@
+{
+  "status": "current",
+  "createdAt": "2026-12-08",
+  "headline": "기획부터 검토까지, 웹툰 작업을 한눈에.",
+  "footageKind": "product-screen-capture",
+  "footageDisclosure": "기존 제품 투어 제작 당시의 화면을 재편집했습니다.",
+  "audioDisclosure": "기존 오리지널 BGM을 재사용했으며 원본 내레이션은 포함하지 않습니다.",
+  "source": {
+    "video": "/brand/toonstudio-product-tour.mp4?v=7a426fa1bce6fdab",
+    "videoSha256": "7a426fa1bce6fdabb8170f2d755d9b22172775b5709169cacc684ed871ed718f",
+    "durationSeconds": 558,
+    "renderCommit": "a8b6c233ad6b8322a91a85c981389800a2731a07",
+    "renderedAt": "2026-10-21",
+    "bgm": "/brand/product-tour/toonstudio-product-tour-bgm.m4a?v=1e46c6d1de296797",
+    "bgmSha256": "399ac3039d06c1db01d99b00794baa03cb6f89a28f2be18f610a4effb743de52",
+    "note": "정적 MP4는 558초이며 현재 인터랙티브 투어의 292초 시간표와 다릅니다."
+  },
+  "links": {
+    "productTour": "https://www.toonstudio.cloud/product-tour",
+    "beta": "https://www.toonstudio.cloud/"
+  },
+  "outputs": [
+    {
+      "id": "portrait",
+      "title": "세로 30초 베타 소개",
+      "file": "portrait.mp4",
+      "poster": "portrait-cover.jpg",
+      "durationSeconds": 30,
+      "width": 1080,
+      "height": 1920,
+      "fps": 30,
+      "bytes": 3787319,
+      "sha256": "ed96315c861b15f36799314e785ab7448bb59ff3d146805452c8e9ccc70aff32",
+      "videoCodec": "h264",
+      "pixelFormat": "yuv420p",
+      "audioCodec": "aac",
+      "audioSampleRate": 48000,
+      "audioChannels": 2,
+      "subtitles": {
+        "ko": "portrait.ko.srt",
+        "en": "portrait.en.srt"
+      },
+      "captionsKind": "on-screen-copy",
+      "sourceSegments": [
+        {
+          "scene": "intro",
+          "startSeconds": 12,
+          "endSeconds": 15,
+          "outputStartSeconds": 0,
+          "outputEndSeconds": 3
+        },
+        {
+          "scene": "plan",
+          "startSeconds": 58,
+          "endSeconds": 63,
+          "outputStartSeconds": 3,
+          "outputEndSeconds": 8
+        },
+        {
+          "scene": "draw",
+          "startSeconds": 114,
+          "endSeconds": 120,
+          "outputStartSeconds": 8,
+          "outputEndSeconds": 14
+        },
+        {
+          "scene": "three_d",
+          "startSeconds": 238,
+          "endSeconds": 244,
+          "outputStartSeconds": 14,
+          "outputEndSeconds": 20
+        },
+        {
+          "scene": "review",
+          "startSeconds": 421,
+          "endSeconds": 427,
+          "outputStartSeconds": 20,
+          "outputEndSeconds": 26
+        },
+        {
+          "scene": "cta",
+          "startSeconds": 16,
+          "endSeconds": 20,
+          "outputStartSeconds": 26,
+          "outputEndSeconds": 30
+        }
+      ]
+    },
+    {
+      "id": "landscape",
+      "title": "가로 60초 베타 소개",
+      "file": "landscape.mp4",
+      "poster": "landscape-cover.jpg",
+      "durationSeconds": 60,
+      "width": 1920,
+      "height": 1080,
+      "fps": 30,
+      "bytes": 7528665,
+      "sha256": "d6b10d88ab4c9090a7819889159cb6ef8fdba76c1a7e857a027d4cd4d1d6c59b",
+      "videoCodec": "h264",
+      "pixelFormat": "yuv420p",
+      "audioCodec": "aac",
+      "audioSampleRate": 48000,
+      "audioChannels": 2,
+      "subtitles": {
+        "ko": "landscape.ko.srt",
+        "en": "landscape.en.srt"
+      },
+      "captionsKind": "on-screen-copy",
+      "sourceSegments": [
+        {
+          "scene": "intro",
+          "startSeconds": 12,
+          "endSeconds": 16,
+          "outputStartSeconds": 0,
+          "outputEndSeconds": 4
+        },
+        {
+          "scene": "plan",
+          "startSeconds": 56,
+          "endSeconds": 68,
+          "outputStartSeconds": 4,
+          "outputEndSeconds": 16
+        },
+        {
+          "scene": "draw",
+          "startSeconds": 112,
+          "endSeconds": 126,
+          "outputStartSeconds": 16,
+          "outputEndSeconds": 30
+        },
+        {
+          "scene": "three_d",
+          "startSeconds": 235,
+          "endSeconds": 248,
+          "outputStartSeconds": 30,
+          "outputEndSeconds": 43
+        },
+        {
+          "scene": "review",
+          "startSeconds": 414,
+          "endSeconds": 426,
+          "outputStartSeconds": 43,
+          "outputEndSeconds": 55
+        },
+        {
+          "scene": "cta",
+          "startSeconds": 16,
+          "endSeconds": 21,
+          "outputStartSeconds": 55,
+          "outputEndSeconds": 60
+        }
+      ]
+    }
+  ],
+  "validation": {
+    "fullDecodeErrors": 0,
+    "checked": "2026-12-08",
+    "visualScope": "각 선택 구간의 시작·중간·끝 표본 및 완성본 전 장면의 문구 배치 확인",
+    "originalNarrationIncluded": false
+  }
+}

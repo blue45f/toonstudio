@@ -1,7 +1,7 @@
 # ToonStudio 문서 안내
 
 - 상태: **현재 문서 체계**
-- 최종 갱신: **2026-12-01**
+- 최종 갱신: **2026-12-08**
 - 저장소 탐색 카탈로그: [`docs/engineering/repo-scripts-and-configs-guide.md`](engineering/repo-scripts-and-configs-guide.md) · [`config/README.md`](../config/README.md) ([`config-catalog.json`](../config/config-catalog.json)) · [`scripts/README.md`](../scripts/README.md) ([`script-catalog.json`](../scripts/script-catalog.json))
 
 ## 문서 권위 순서
@@ -152,6 +152,10 @@ AI 보조(2026-10-22 도입, 2026-10-29부터 키 없이도 ToonStudio AI로 실
 2. [`benchmarks/toonstudio-global-competitor-device-benchmark-2026-11.md`](benchmarks/toonstudio-global-competitor-device-benchmark-2026-11.md) — Clip Studio Paint · Procreate · Photoshop · Rebelle 7 · Blender · ibisPaint · 웨어러블/TV/XR 드로잉 UX 비교와 시나리오별 의사결정 매트릭스
 3. [`ir/toonstudio-ir-promo-differentiation-brief-2026-11.md`](ir/toonstudio-ir-promo-differentiation-brief-2026-11.md) — IR 피치덱·홍보·제휴 복붙용 핵심 메시지, 8대 기술 해자, 2026-11-23 실측 지표, `current` vs `target` 경계표 ([2026-11-22 기술 IR 정본](ir/toonstudio-ir-brief-20261122.md) 연계)
 
+### 베타 홍보물
+
+- [베타 홍보 영상·자막·게시 문안](ir/beta-promo.md) — 기존 제품 투어를 재편집한 세로 30초·가로 60초 영상, 한·영 자막, 표지와 원본 시간표 (`current`)
+
 ## 문서 상태 표기
 
 - **현재**: 소스와 테스트로 지금 검증 가능
@@ -183,3 +187,4 @@ pnpm run harness:check
 
 검사는 현재 문서의 존재, 한국어 본문, 폐기 경로, 오래된 아키텍처 경로와 내부 링크, 그리고 `package.json`·`config/`·`scripts/` 카탈로그 무결성을 확인한다.
 외부 vendor 문서, 법적 고지, 기계 생성 파일은 별도 예외로 관리한다.
+
