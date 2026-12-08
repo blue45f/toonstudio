@@ -86,6 +86,12 @@ interface ScenarioModuleTabsViewProps {
     readonly yieldPercent: number;
   };
   readonly onOpenInMotionTimeline: () => void;
+  readonly onSendContiCutToLayeredStage?: (
+    sceneNumber: number,
+    cutId: string,
+    dataUrl: string,
+    targetStage: "lineart" | "coloring"
+  ) => void;
 }
 
 const MODULE_TABS: readonly {
@@ -541,6 +547,40 @@ export function ScenarioModuleTabsView(
                     {cut?.t2iPrompt}
                   </p>
                   </StudioDetailSection>
+                  {liveUrl && cut && props.onSendContiCutToLayeredStage ? (
+                    <div className="grid grid-cols-2 gap-1.5 pt-1">
+                      <button
+                        type="button"
+                        data-testid={`conti-send-to-lineart-${scene.sceneNumber}`}
+                        onClick={() =>
+                          props.onSendContiCutToLayeredStage?.(
+                            scene.sceneNumber,
+                            cut.id,
+                            liveUrl,
+                            "lineart"
+                          )
+                        }
+                        className="min-h-11 rounded-xl bg-card px-2 py-1.5 text-[11px] font-bold text-accent ring-1 ring-inset ring-line hover:opacity-90 focus-visible:outline-2 focus-visible:outline-accent"
+                      >
+                        2D 02 선화로 역전송
+                      </button>
+                      <button
+                        type="button"
+                        data-testid={`conti-send-to-coloring-${scene.sceneNumber}`}
+                        onClick={() =>
+                          props.onSendContiCutToLayeredStage?.(
+                            scene.sceneNumber,
+                            cut.id,
+                            liveUrl,
+                            "coloring"
+                          )
+                        }
+                        className="min-h-11 rounded-xl bg-card px-2 py-1.5 text-[11px] font-bold text-fg ring-1 ring-inset ring-line hover:text-accent focus-visible:outline-2 focus-visible:outline-accent"
+                      >
+                        2D 03 채색으로 역전송
+                      </button>
+                    </div>
+                  ) : null}
                 </div>
               );
             })}

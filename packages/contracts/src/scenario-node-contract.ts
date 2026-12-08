@@ -1,6 +1,10 @@
 import { z } from "zod";
 
 import {
+  comfySafeAssetNameSchema,
+  comfyWorkflowTemplateIdSchema,
+} from "./scenario-comfy-templates";
+import {
   CAMERA_FRAMING_RULES, DEFAULT_TONE_STYLE_PROFILES, SCENARIO_GENRE_PRESETS, SCENE_MOOD_TONES, SCENE_TIME_OF_DAY,
   toneStyleProfileSchema, type ScenarioNodeGraphDocument, type ToneStyleProfile,
 } from "./scenario-node-types";
@@ -102,7 +106,14 @@ export const scenarioNodeChatEditRequestSchema = mutation.extend({ chatInstructi
 export const scenarioNodeWriterRequestSchema = mutation.extend({ toneProfileId: scenarioNodeIdSchema.optional(), customToneProfile: toneStyleProfileSchema.optional() }).strict().superRefine(validateToneSelection);
 export const scenarioNodeContiRequestSchema = mutation.extend({ cameraRule: camera.optional(), directingRuleKo: text(300).optional(), comfyWorkflowTarget: target.optional() }).strict();
 export const scenarioNodeRetakeRequestSchema = z.discriminatedUnion("action", [mutation.extend({ shotId: scenarioNodeIdSchema, action: z.literal("append"), variationNoteKo: text(200).optional() }).strict(), mutation.extend({ shotId: scenarioNodeIdSchema, action: z.literal("select"), versionIndex: integer(SCENARIO_MAX_RETAKES - 1) }).strict()]);
-export const scenarioNodeDispatchRequestSchema = mutation.extend({ cutId: scenarioNodeIdSchema }).strict();
+export const scenarioNodeDispatchRequestSchema = mutation.extend({
+  cutId: scenarioNodeIdSchema,
+  templateId: comfyWorkflowTemplateIdSchema.optional(),
+  controlNetName: comfySafeAssetNameSchema.optional(),
+  guideImageName: comfySafeAssetNameSchema.optional(),
+  faceReferenceImageName: comfySafeAssetNameSchema.optional(),
+  wanUnetName: comfySafeAssetNameSchema.optional(),
+}).strict();
 export const scenarioNodeIdempotencyKeySchema = z.string().min(8).max(128).regex(/^[A-Za-z0-9_-]+$/u);
 export const scenarioNodeDispatchResponseSchema = z.object({ requestId: scenarioNodeIdSchema, state: z.enum(["submitting", "accepted", "unknown"]), promptId: text(200).min(1).regex(/^[A-Za-z0-9_-]+$/u).nullable(), origin: text(2_048).url().nullable(), replayed: z.boolean(), receiptStored: z.boolean() }).strict().superRefine((receipt, ctx) => {
   if ((receipt.state === "accepted") !== (receipt.promptId !== null && receipt.origin !== null) || ((receipt.promptId === null) !== (receipt.origin === null))) ctx.addIssue({ code: "custom", message: "실행 상태와 제공자 영수증이 일치하지 않아요." });

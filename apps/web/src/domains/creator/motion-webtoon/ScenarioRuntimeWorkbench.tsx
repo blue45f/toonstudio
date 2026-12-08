@@ -1,16 +1,16 @@
-import { useLayoutEffect, useRef, useState, type JSX } from "react";
 import {
   exportComfyUiContiWorkflowJson,
+  type ComfyWorkflowTemplateId,
   type ScenarioNodeGraphDocument,
   type ToneStyleProfile,
 } from "@toonstudio/contracts/scenario-node-pipeline";
+import { useLayoutEffect, useRef, useState, type JSX } from "react";
 
 import {
-  scenarioCutInputFingerprint,
-  scenarioSceneInputFingerprint,
-  scenarioShotInputFingerprint,
-} from "./scenario-runtime-identity";
-import { ScenarioRuntimeBindingBar } from "./ScenarioRuntimeBindingBar";
+  roundtripStageLabelKo,
+  stageContiForLayeredStage,
+  type ComfyProvenanceRecipeInput,
+} from "../ai/studio-conti-layered-roundtrip-bridge";
 import {
   executeLiveComfyContiRender,
   executeLiveLlmCompletion,
@@ -23,10 +23,24 @@ import {
   type ScenarioRuntimeRole,
   type ScenarioRuntimeTokens,
 } from "./scenario-runtime-endpoint-client";
+import {
+  scenarioCutInputFingerprint,
+  scenarioSceneInputFingerprint,
+  scenarioShotInputFingerprint,
+} from "./scenario-runtime-identity";
+import { ScenarioRuntimeBindingBar } from "./ScenarioRuntimeBindingBar";
+import {
+  ScenarioRuntimeMediaShelf,
+  type ScenarioRuntimeVideoItem,
+} from "./ScenarioRuntimeMediaShelf";
+import { recordScenarioRuntimeYieldEvent } from "./scenario-runtime-yield-telemetry";
+import { ScenarioRuntimeYieldTelemetryPanel } from "./ScenarioRuntimeYieldTelemetryPanel";
+import { useStudioComfyBridgeSync } from "./use-studio-comfy-bridge-sync";
 
 export interface ScenarioRenderedImage {
   readonly dataUrl: string;
   readonly sceneFingerprint: string;
+  readonly recipe?: ComfyProvenanceRecipeInput;
 }
 export interface ScenarioRenderedVideo {
   readonly url: string;
@@ -52,11 +66,19 @@ interface ComfyReceipt {
   readonly projectId: string;
   readonly sceneId: string;
   readonly cutId: string;
+  readonly shotKey: string | null;
+  readonly sceneNumber: number;
+  readonly templateId: ComfyWorkflowTemplateId;
+  readonly safeZoneLayout: import("../ai/studio-comfy-balloon-safezone-mask").BalloonSafeZoneMaskLayout;
+  readonly startedAtMs: number;
   readonly sceneFingerprint: string;
+  readonly shotFingerprint: string | null;
   readonly baseUrl: string;
   readonly token: string;
   readonly workflowJson: string;
   readonly checkpoint: string;
+  readonly wanUnet: string;
+  readonly recipe: ComfyProvenanceRecipeInput;
   readonly promptId: string | null;
 }
 const initialProbe = (): ScenarioEndpointProbeState => ({
@@ -65,8 +87,18 @@ const initialProbe = (): ScenarioEndpointProbeState => ({
   models: [],
   messageKo: "아직 연결을 확인하지 않았어요.",
 });
-const BUTTON =
-  "min-h-11 min-w-11 rounded-xl border border-line bg-card px-3 py-2 text-xs font-semibold text-fg focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50";
+
+function downloadWorkflowJson(filename: string, content: string): void {
+  const blob = new Blob([content], { type: "application/json;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 export function ScenarioRuntimeWorkbench(props: Props): JSX.Element {
   const [config, setConfig] = useState(() =>
@@ -86,15 +118,7 @@ export function ScenarioRuntimeWorkbench(props: Props): JSX.Element {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [textResult, setTextResult] = useState("");
-  const [videos, setVideos] = useState<
-    readonly {
-      id: string;
-      title: string;
-      url: string;
-      bytes: number;
-      contentType: string;
-    }[]
-  >([]);
+  const [videos, setVideos] = useState<readonly ScenarioRuntimeVideoItem[]>([]);
   const [images, setImages] = useState<Readonly<Record<string, string>>>({});
   const appliedImages = useRef<Readonly<Record<string, ScenarioRenderedImage>>>(
     {}
@@ -167,6 +191,38 @@ export function ScenarioRuntimeWorkbench(props: Props): JSX.Element {
     setConfig(next);
     saveScenarioRuntimeConfig(next, props.actorId);
   };
+  const buildCurrentTemplateWorkflow = (cutId?: string): string =>
+    exportComfyUiContiWorkflowJson(props.graph, cutId, {
+      templateId: config.comfyTemplateId,
+      checkpointName: config.comfyCheckpoint || undefined,
+      controlNetName: config.comfyControlNetModel || undefined,
+      guideImageName: config.comfyGuideImageName || undefined,
+      faceReferenceImageName: config.comfyFaceRefImageName || undefined,
+      wanUnetName: config.comfyWanUnetModel || undefined,
+    });
+  const handleExportTemplateJson = (): void => {
+    setError("");
+    try {
+      const scene = props.graph.scenes.find(
+        (item) => item.sceneNumber === props.selectedSceneNumber
+      );
+      const cutId = scene?.cuts[0]?.id;
+      const json = buildCurrentTemplateWorkflow(cutId);
+      downloadWorkflowJson(
+        `${props.graph.projectId}-${config.comfyTemplateId}.json`,
+        json
+      );
+      setMessage(
+        `${config.comfyTemplateId} 템플릿 ComfyUI 워크플로 JSON을 내보냈어요.`
+      );
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "ComfyUI 워크플로 JSON을 내보내지 못했어요."
+      );
+    }
+  };
   const probe = async (
     role: ScenarioRuntimeRole,
     controller: AbortController
@@ -210,17 +266,26 @@ export function ScenarioRuntimeWorkbench(props: Props): JSX.Element {
     if (valid(controller)) {
       setProbes((value) => ({ ...value, [role]: result }));
       const firstModel = result.models[0];
-      if (firstModel)
-        setConfig((value) => {
-          const next =
-            role === "comfyui" && !value.comfyCheckpoint
-              ? { ...value, comfyCheckpoint: firstModel }
-              : role === "llm" && !value.llmModel
-              ? { ...value, llmModel: firstModel }
-              : value;
-          if (next !== value) saveScenarioRuntimeConfig(next, props.actorId);
-          return next;
-        });
+      const firstCn = result.controlNetModels?.[0];
+      const firstWan = result.wanUnetModels?.[0];
+      setConfig((value) => {
+        let next = value;
+        if (role === "comfyui") {
+          if (firstModel && !next.comfyCheckpoint) {
+            next = { ...next, comfyCheckpoint: firstModel };
+          }
+          if (firstCn && !next.comfyControlNetModel) {
+            next = { ...next, comfyControlNetModel: firstCn };
+          }
+          if (firstWan && !next.comfyWanUnetModel) {
+            next = { ...next, comfyWanUnetModel: firstWan };
+          }
+        } else if (role === "llm" && firstModel && !next.llmModel) {
+          next = { ...next, llmModel: firstModel };
+        }
+        if (next !== value) saveScenarioRuntimeConfig(next, props.actorId);
+        return next;
+      });
     }
   };
   const runLlm = (): void => {
@@ -230,6 +295,7 @@ export function ScenarioRuntimeWorkbench(props: Props): JSX.Element {
       );
       if (!scene) throw new Error("생성할 씬을 선택해 주세요.");
       const fingerprint = scenarioSceneInputFingerprint(props.graph, scene);
+      const llmStartedAt = Date.now();
       const result = await executeLiveLlmCompletion({
         baseUrl: config.llmBaseUrl,
         model: config.llmModel,
@@ -245,7 +311,10 @@ export function ScenarioRuntimeWorkbench(props: Props): JSX.Element {
         }),
       });
       if (!valid(controller)) return;
-      if (!result.ok) throw new Error(result.reasonKo);
+      if (!result.ok) {
+        recordScenarioRuntimeYieldEvent({ actorId: props.actorId, projectId: props.graph.projectId, kind: "llm-beat", sceneNumber: scene.sceneNumber, targetId: scene.id, durationMs: Date.now() - llmStartedAt, adopted: false, failed: true });
+        throw new Error(result.reasonKo);
+      }
       setTextResult(result.text);
       const graph = current.current.graph;
       if (
@@ -260,9 +329,8 @@ export function ScenarioRuntimeWorkbench(props: Props): JSX.Element {
           );
         })()
       ) {
-        setMessage(
-          "요청 후 씬이 바뀌어 생성 본문을 별도로 보관했어요. 아래 결과에서 복사할 수 있어요."
-        );
+        recordScenarioRuntimeYieldEvent({ actorId: props.actorId, projectId: props.graph.projectId, kind: "llm-beat", sceneNumber: scene.sceneNumber, targetId: scene.id, durationMs: Date.now() - llmStartedAt, adopted: false });
+        setMessage("요청 후 씬이 바뀌어 생성 본문을 별도로 보관했어요. 아래 결과에서 복사할 수 있어요.");
         return;
       }
       const applied = current.current.onEdit({
@@ -284,6 +352,7 @@ export function ScenarioRuntimeWorkbench(props: Props): JSX.Element {
               }
         ),
       });
+      recordScenarioRuntimeYieldEvent({ actorId: props.actorId, projectId: graph.projectId, kind: "llm-beat", sceneNumber: scene.sceneNumber, targetId: scene.id, durationMs: Date.now() - llmStartedAt, adopted: applied });
       if (applied) {
         setMessage(`씬 #${scene.sceneNumber}에 실제 LLM 본문을 적용했어요.`);
         current.current.onApplied?.("writer");
@@ -304,19 +373,32 @@ export function ScenarioRuntimeWorkbench(props: Props): JSX.Element {
         const cut = scene?.cuts[0];
         if (!scene || !cut)
           throw new Error("렌더링할 콘티 컷을 선택해 주세요.");
+        const shot = scene.shots[0];
+        const take = shot?.retakes[shot.activeRetakeIndex];
         active = {
           projectId: props.graph.projectId,
           sceneId: scene.id,
           cutId: cut.id,
+          shotKey: shot && take ? `${shot.id}:r${take.versionIndex}` : null,
+          sceneNumber: scene.sceneNumber,
+          templateId: config.comfyTemplateId,
+          safeZoneLayout: bridge.activeGuideSafeZoneLayout,
+          startedAtMs: Date.now(),
           sceneFingerprint: scenarioCutInputFingerprint(
             props.graph,
             scene,
             cut
           ),
+          shotFingerprint:
+            shot && take
+              ? scenarioShotInputFingerprint(props.graph, scene, shot, take)
+              : null,
           baseUrl: config.comfyUiUrl,
           token: tokens.comfyToken,
-          workflowJson: exportComfyUiContiWorkflowJson(props.graph, cut.id),
+          workflowJson: buildCurrentTemplateWorkflow(cut.id),
           checkpoint: config.comfyCheckpoint,
+          wanUnet: config.comfyWanUnetModel,
+          recipe: { templateId: config.comfyTemplateId, workflowJson: buildCurrentTemplateWorkflow(cut.id), checkpointName: config.comfyCheckpoint, controlNetName: config.comfyControlNetModel, guideImageName: config.comfyGuideImageName, faceReferenceImageName: config.comfyFaceRefImageName, wanUnetName: config.comfyWanUnetModel, promptFingerprint: scenarioCutInputFingerprint(props.graph, scene, cut) },
           promptId: null,
         };
         remember(active);
@@ -327,6 +409,7 @@ export function ScenarioRuntimeWorkbench(props: Props): JSX.Element {
         bearerToken: operation.token,
         workflowJson: operation.workflowJson,
         checkpointOverride: operation.checkpoint,
+        wanUnetOverride: operation.wanUnet,
         ...(operation.promptId ? { resumePromptId: operation.promptId } : {}),
         signal: controller.signal,
         onPromptAccepted: (promptId) => {
@@ -335,8 +418,8 @@ export function ScenarioRuntimeWorkbench(props: Props): JSX.Element {
       });
       if (!valid(controller)) return;
       if (!result.ok) {
-        if (result.promptId)
-          remember({ ...operation, promptId: result.promptId });
+        recordScenarioRuntimeYieldEvent({ actorId: props.actorId, projectId: operation.projectId, kind: "comfy-conti", sceneNumber: operation.sceneNumber, targetId: operation.cutId, durationMs: Date.now() - operation.startedAtMs, adopted: false, failed: true, templateId: operation.templateId, balloonSafeZoneLayout: operation.safeZoneLayout });
+        if (result.promptId) remember({ ...operation, promptId: result.promptId });
         else if (!result.submitted) remember(null);
         throw new Error(result.reasonKo);
       }
@@ -345,6 +428,53 @@ export function ScenarioRuntimeWorkbench(props: Props): JSX.Element {
         setMessage(
           "ComfyUI가 작업 중이에요. 같은 작업 번호로 다시 조회하면 새 생성을 제출하지 않아요."
         );
+        return;
+      }
+      if (result.status === "complete-video") {
+        mediaUrls.current.add(result.videoObjectUrl);
+        setVideos((items) => [
+          ...items,
+          {
+            id: crypto.randomUUID(),
+            title: `ComfyUI WanVideo · ${operation.cutId}`,
+            url: result.videoObjectUrl,
+            bytes: result.byteLength,
+            contentType: result.contentType,
+          },
+        ]);
+        const graph = current.current.graph;
+        const [shotId, rev] = (operation.shotKey ?? "").split(":r");
+        const fresh = graph.scenes.find((s) => s.id === operation.sceneId);
+        const freshShot = fresh?.shots.find((s) => s.id === shotId);
+        const freshTake = freshShot?.retakes.find(
+          (t) => String(t.versionIndex) === rev
+        );
+        if (
+          graph.projectId === operation.projectId &&
+          operation.shotKey &&
+          fresh &&
+          freshShot &&
+          freshTake &&
+          scenarioShotInputFingerprint(graph, fresh, freshShot, freshTake) ===
+            operation.shotFingerprint
+        ) {
+          const next = {
+            ...appliedVideos.current,
+            [operation.shotKey]: {
+              url: result.videoObjectUrl,
+              sceneFingerprint: operation.shotFingerprint,
+            },
+          };
+          appliedVideos.current = next;
+          current.current.onVideos?.(graph.projectId, next);
+          current.current.onApplied?.("director");
+          recordScenarioRuntimeYieldEvent({ actorId: props.actorId, projectId: operation.projectId, kind: "comfy-conti", sceneNumber: operation.sceneNumber, targetId: operation.cutId, durationMs: Date.now() - operation.startedAtMs, adopted: true, templateId: operation.templateId, balloonSafeZoneLayout: operation.safeZoneLayout });
+          setMessage("ComfyUI WanVideo I2V 영상을 해당 디렉터 샷에 연결했어요.");
+        } else {
+          recordScenarioRuntimeYieldEvent({ actorId: props.actorId, projectId: operation.projectId, kind: "comfy-conti", sceneNumber: operation.sceneNumber, targetId: operation.cutId, durationMs: Date.now() - operation.startedAtMs, adopted: false, templateId: operation.templateId, balloonSafeZoneLayout: operation.safeZoneLayout });
+          setMessage("요청 후 씬이 바뀌어 현재 디렉터 샷에는 적용하지 않았어요. 아래에서 생성 영상을 다운로드할 수 있어요.");
+        }
+        remember(null);
         return;
       }
       if (
@@ -372,23 +502,15 @@ export function ScenarioRuntimeWorkbench(props: Props): JSX.Element {
           );
         })()
       ) {
-        setMessage(
-          "요청 후 씬이 바뀌어 현재 콘티를 덮어쓰지 않았어요. 결과 이미지는 아래에서 다운로드할 수 있어요."
-        );
+        recordScenarioRuntimeYieldEvent({ actorId: props.actorId, projectId: operation.projectId, kind: "comfy-conti", sceneNumber: operation.sceneNumber, targetId: operation.cutId, durationMs: Date.now() - operation.startedAtMs, adopted: false, templateId: operation.templateId, balloonSafeZoneLayout: operation.safeZoneLayout });
+        setMessage("요청 후 씬이 바뀌어 현재 콘티를 덮어쓰지 않았어요. 결과 이미지는 아래에서 다운로드할 수 있어요.");
       } else {
-        const next = {
-          ...appliedImages.current,
-          [operation.cutId]: {
-            dataUrl: result.imageDataUrl,
-            sceneFingerprint: operation.sceneFingerprint,
-          },
-        };
+        const next = { ...appliedImages.current, [operation.cutId]: { dataUrl: result.imageDataUrl, sceneFingerprint: operation.sceneFingerprint, recipe: operation.recipe } };
         appliedImages.current = next;
         current.current.onImages(graph.projectId, next);
         current.current.onApplied?.("conti");
-        setMessage(
-          "검증한 ComfyUI 이미지를 콘티와 모션 타임라인 연결에 적용했어요."
-        );
+        recordScenarioRuntimeYieldEvent({ actorId: props.actorId, projectId: operation.projectId, kind: "comfy-conti", sceneNumber: operation.sceneNumber, targetId: operation.cutId, durationMs: Date.now() - operation.startedAtMs, adopted: true, templateId: operation.templateId, balloonSafeZoneLayout: operation.safeZoneLayout });
+        setMessage("검증한 ComfyUI 이미지를 콘티와 모션 타임라인 연결에 적용했어요.");
       }
       setImages((value) => ({
         ...value,
@@ -419,6 +541,7 @@ export function ScenarioRuntimeWorkbench(props: Props): JSX.Element {
         shot,
         take
       );
+      const videoStartedAt = Date.now();
       const result = await executeLiveT2vShotRender({
         t2vBaseUrl: config.t2vBaseUrl,
         bearerToken: tokens.t2vToken,
@@ -472,15 +595,30 @@ export function ScenarioRuntimeWorkbench(props: Props): JSX.Element {
         appliedVideos.current = next;
         current.current.onVideos?.(graph.projectId, next);
         current.current.onApplied?.("director");
-        setMessage(
-          "첫 화면까지 재생 확인한 영상을 해당 디렉터 샷에 연결했어요. 영상은 이 탭에서 미리보고 다운로드할 수 있어요."
-        );
-      } else
-        setMessage(
-          "요청 후 씬이 바뀌어 현재 디렉터 샷에는 적용하지 않았어요. 아래에서 생성 영상을 다운로드할 수 있어요."
-        );
+        recordScenarioRuntimeYieldEvent({ actorId: props.actorId, projectId: graph.projectId, kind: "director-video", sceneNumber: scene.sceneNumber, targetId: shot.id, durationMs: Date.now() - videoStartedAt, adopted: true });
+        setMessage("첫 화면까지 재생 확인한 영상을 해당 디렉터 샷에 연결했어요. 영상은 이 탭에서 미리보고 다운로드할 수 있어요.");
+      } else {
+        recordScenarioRuntimeYieldEvent({ actorId: props.actorId, projectId: props.graph.projectId, kind: "director-video", sceneNumber: scene.sceneNumber, targetId: shot.id, durationMs: Date.now() - videoStartedAt, adopted: false });
+        setMessage("요청 후 씬이 바뀌어 현재 디렉터 샷에는 적용하지 않았어요. 아래에서 생성 영상을 다운로드할 수 있어요.");
+      }
     });
   };
+  const bridge = useStudioComfyBridgeSync({
+    actorId: props.actorId,
+    comfyUiUrl: config.comfyUiUrl,
+    comfyToken: tokens.comfyToken,
+    run,
+    valid,
+    setConfig,
+    setProbes,
+    setMessage,
+  });
+
+  const activeScene = props.graph.scenes.find(
+    (item) => item.sceneNumber === props.selectedSceneNumber
+  );
+  const activeCutId = activeScene?.cuts[0]?.id;
+  const activeRenderedCutUrl = activeCutId ? images[activeCutId] : undefined;
 
   return (
     <section className="space-y-3" aria-label="개인 추론 서버 실행">
@@ -490,6 +628,9 @@ export function ScenarioRuntimeWorkbench(props: Props): JSX.Element {
           probes={probes}
           busyAction={busy}
           selectedSceneNumber={props.selectedSceneNumber}
+          hasActiveSceneRenderedCut={Boolean(activeRenderedCutUrl)}
+          stagedStudioGuide={bridge.stagedGuide}
+          stagedFaceSheet={bridge.stagedFace}
           onChangeConfig={changeConfig}
           onProbeRole={(role) => {
             void run("연결 확인", (controller) => probe(role, controller));
@@ -503,6 +644,40 @@ export function ScenarioRuntimeWorkbench(props: Props): JSX.Element {
           onRunLiveLlmBeats={runLlm}
           onRunLiveComfyCut={runComfy}
           onRunLiveT2vShot={runVideo}
+          onExportActiveComfyTemplateJson={handleExportTemplateJson}
+          onUploadComfyGuideFile={(file) =>
+            bridge.uploadComfyInput("guide", { kind: "file", file })
+          }
+          onUploadComfyFaceFile={(file) =>
+            bridge.uploadComfyInput("face", { kind: "file", file })
+          }
+          onPromoteRenderedCutToComfyInput={
+            activeRenderedCutUrl && activeCutId
+              ? () =>
+                  bridge.uploadComfyInput("guide", {
+                    kind: "data-url",
+                    dataUrl: activeRenderedCutUrl,
+                    suggestedFileName: `${activeCutId}_conti.png`,
+                  })
+              : undefined
+          }
+          onApplyStagedStudioGuide={
+            bridge.stagedGuide ? bridge.applyStagedGuide : undefined
+          }
+          onDismissStagedStudioGuide={
+            bridge.stagedGuide ? bridge.dismissStagedGuide : undefined
+          }
+          onApplyStagedFaceSheet={
+            bridge.stagedFace ? bridge.applyStagedFace : undefined
+          }
+          onDismissStagedFaceSheet={
+            bridge.stagedFace ? bridge.dismissStagedFace : undefined
+          }
+          onApplyHybridBundle={
+            bridge.stagedGuide && bridge.stagedFace
+              ? bridge.applyHybridBundle
+              : undefined
+          }
         />
         <details className="rounded-xl border border-line p-3">
           <summary className="min-h-11 cursor-pointer text-xs font-semibold">
@@ -535,142 +710,73 @@ export function ScenarioRuntimeWorkbench(props: Props): JSX.Element {
           </div>
         </details>
       </fieldset>
-      {busy ? (
-        <button type="button" className={BUTTON} onClick={cancel}>
-          {busy} · 요청 취소
-        </button>
-      ) : null}
-      {receipt ? (
-        <div className="rounded-xl bg-panel p-3 text-xs">
-          <p>
-            {receipt.promptId
-              ? `작업 ${receipt.promptId}를 보관했어요. ComfyUI 버튼으로 같은 작업을 다시 조회할 수 있어요.`
-              : "제출 결과가 확정되지 않았어요. 중복 생성을 막기 위해 재제출을 보류했어요."}
-          </p>
-          {!busy ? (
-            <button
-              type="button"
-              className={BUTTON}
-              onClick={() => remember(null)}
-            >
-              서버 대기열을 확인했고 이 영수증 닫기
-            </button>
-          ) : null}
-        </div>
-      ) : null}
-      {error ? (
-        <p role="alert" className="rounded-xl bg-bad/15 p-3 text-xs text-bad">
-          {error}
-        </p>
-      ) : null}
-      {message ? (
-        <p role="status" className="rounded-xl bg-panel p-3 text-xs text-fg-2">
-          {message}
-        </p>
-      ) : null}
-      {textResult ? (
-        <label className="grid gap-1 text-xs">
-          생성된 본문 보관
-          <textarea
-            readOnly
-            value={textResult}
-            rows={5}
-            className="w-full rounded-xl border border-line bg-card p-3 text-fg"
-          />
-        </label>
-      ) : null}
-      {Object.entries(images).length ? (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {Object.entries(images).map(([cutId, url]) => (
-            <figure key={cutId} className="min-w-0 rounded-xl bg-panel p-3">
-              <img
-                src={url}
-                alt={`${cutId} 실제 생성 콘티`}
-                className="max-h-60 w-full rounded-lg object-contain"
-              />
-              <figcaption>
-                <a
-                  href={url}
-                  download={`${cutId}-conti.${
-                    url.startsWith("data:image/jpeg;")
-                      ? "jpg"
-                      : url.startsWith("data:image/webp;")
-                      ? "webp"
-                      : "png"
-                  }`}
-                  className="inline-flex min-h-11 items-center text-xs font-semibold text-accent"
-                >
-                  이미지 다운로드
-                </a>
-                <button
-                  type="button"
-                  className={BUTTON}
-                  onClick={() => {
-                    setImages((value) =>
-                      Object.fromEntries(
-                        Object.entries(value).filter(([id]) => id !== cutId)
-                      )
-                    );
-                    appliedImages.current = Object.fromEntries(
-                      Object.entries(appliedImages.current).filter(
-                        ([id]) => id !== cutId
-                      )
-                    );
-                    props.onImages(
-                      props.graph.projectId,
-                      appliedImages.current
-                    );
-                  }}
-                >
-                  다운로드한 결과 닫기
-                </button>
-              </figcaption>
-            </figure>
-          ))}
-        </div>
-      ) : null}
-      {videos.map((video) => (
-        <div key={video.id} className="rounded-xl bg-panel p-3">
-          <p className="mb-2 text-xs font-semibold">{video.title}</p>
-          <video
-            src={video.url}
-            muted
-            controls
-            playsInline
-            preload="metadata"
-            aria-label={`${video.title} 생성 영상`}
-            className="max-h-80 w-full rounded-lg"
-          />
-          <a
-            href={video.url}
-            download={`director-shot-${video.id}.${
-              video.contentType === "video/webm" ? "webm" : "mp4"
-            }`}
-            className="inline-flex min-h-11 items-center text-xs font-semibold text-accent"
-          >
-            영상 다운로드
-          </a>
-          <button
-            type="button"
-            className={BUTTON}
-            onClick={() => {
-              appliedVideos.current = Object.fromEntries(
-                Object.entries(appliedVideos.current).filter(
-                  ([, item]) => item.url !== video.url
-                )
-              );
-              props.onVideos?.(props.graph.projectId, appliedVideos.current);
-              URL.revokeObjectURL(video.url);
-              mediaUrls.current.delete(video.url);
-              setVideos((items) =>
-                items.filter((item) => item.id !== video.id)
-              );
-            }}
-          >
-            다운로드한 영상 닫기
-          </button>
-        </div>
-      ))}
+      <ScenarioRuntimeMediaShelf
+        busy={busy}
+        hasReceipt={receipt !== null}
+        receiptPromptId={receipt?.promptId ?? null}
+        error={error}
+        message={message}
+        textResult={textResult}
+        images={images}
+        videos={videos}
+        onCancel={cancel}
+        onDismissReceipt={() => remember(null)}
+        onDismissImage={(cutId) => {
+          setImages((value) =>
+            Object.fromEntries(
+              Object.entries(value).filter(([id]) => id !== cutId)
+            )
+          );
+          appliedImages.current = Object.fromEntries(
+            Object.entries(appliedImages.current).filter(([id]) => id !== cutId)
+          );
+          props.onImages(props.graph.projectId, appliedImages.current);
+        }}
+        onDismissVideo={(video) => {
+          appliedVideos.current = Object.fromEntries(
+            Object.entries(appliedVideos.current).filter(
+              ([, item]) => item.url !== video.url
+            )
+          );
+          props.onVideos?.(props.graph.projectId, appliedVideos.current);
+          URL.revokeObjectURL(video.url);
+          mediaUrls.current.delete(video.url);
+          setVideos((items) => items.filter((item) => item.id !== video.id));
+        }}
+        onSendImageToLayeredStage={(cutId, dataUrl, targetStage) => {
+          setError("");
+          try {
+            const matchedScene = props.graph.scenes.find((s) =>
+              s.cuts.some((c) => c.id === cutId)
+            );
+            const fallbackRecipe: ComfyProvenanceRecipeInput = { templateId: config.comfyTemplateId, workflowJson: buildCurrentTemplateWorkflow(cutId), checkpointName: config.comfyCheckpoint, controlNetName: config.comfyControlNetModel, guideImageName: config.comfyGuideImageName, faceReferenceImageName: config.comfyFaceRefImageName, wanUnetName: config.comfyWanUnetModel };
+            const staged = stageContiForLayeredStage({
+              actorId: props.actorId,
+              targetStage,
+              projectTitle: props.graph.title,
+              sceneNumber:
+                matchedScene?.sceneNumber ?? props.selectedSceneNumber,
+              cutId,
+              dataUrl,
+              recipe: appliedImages.current[cutId]?.recipe ?? fallbackRecipe,
+            });
+            recordScenarioRuntimeYieldEvent({ actorId: props.actorId, projectId: props.graph.projectId, kind: "layered-roundtrip", sceneNumber: matchedScene?.sceneNumber ?? props.selectedSceneNumber, targetId: cutId, adopted: true, templateId: staged.recipeSnapshot?.templateId ?? config.comfyTemplateId, roundtripTargetStage: targetStage });
+            setMessage(`"${staged.labelKo}" 이미지를 2D 레이어 작화대(${roundtripStageLabelKo(targetStage)})로 역전송했어요.`);
+          } catch (cause) {
+            setError(cause instanceof Error ? cause.message : "2D 레이어 작화대로 역전송하지 못했어요.");
+          }
+        }}
+      />
+      <ScenarioRuntimeYieldTelemetryPanel
+        actorId={props.actorId}
+        graph={props.graph}
+        comfyTemplateId={config.comfyTemplateId}
+        comfyGuideImageName={config.comfyGuideImageName}
+        comfyFaceRefImageName={config.comfyFaceRefImageName}
+        hasStagedGuide={bridge.stagedGuide !== null}
+        hasStagedFace={bridge.stagedFace !== null}
+        renderedCutCount={Object.keys(images).length}
+      />
     </section>
   );
 }

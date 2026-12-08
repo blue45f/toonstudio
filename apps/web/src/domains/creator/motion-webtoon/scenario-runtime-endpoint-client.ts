@@ -1,4 +1,10 @@
-import { validatedScenarioVideo } from "./scenario-runtime-media";
+import {
+  COMFY_WORKFLOW_TEMPLATE_IDS,
+  inspectComfyObjectInfoForTemplates,
+  type ComfyTemplateReadinessEntry,
+  type ComfyWorkflowTemplateId,
+} from "@toonstudio/contracts/scenario-node-pipeline";
+
 import { userAiAutomaticExternalConnectionsForCapability } from "@/shared/ai/user-ai-store";
 
 import {
@@ -14,26 +20,41 @@ import {
   withRuntimeResponse,
   type ScenarioFetchFn,
 } from "./scenario-runtime-http";
+import { validatedScenarioVideo } from "./scenario-runtime-media";
 
 export {
   sanitizeEndpointUrl,
   type ScenarioFetchFn,
 } from "./scenario-runtime-http";
 export { executeLiveComfyContiRender } from "./scenario-runtime-comfy";
+export {
+  decodeScenarioImageDataUrl,
+  uploadLiveComfyInputImage,
+  type ScenarioComfyUploadResult,
+  type ScenarioComfyUploadSource,
+} from "./scenario-runtime-comfy-upload";
 
 export type ScenarioRuntimeRole = "comfyui" | "llm" | "t2v";
+
 export interface ScenarioRuntimeConfig {
   readonly comfyUiUrl: string;
   readonly comfyCheckpoint: string;
+  readonly comfyTemplateId: ComfyWorkflowTemplateId;
+  readonly comfyControlNetModel: string;
+  readonly comfyGuideImageName: string;
+  readonly comfyFaceRefImageName: string;
+  readonly comfyWanUnetModel: string;
   readonly llmBaseUrl: string;
   readonly llmModel: string;
   readonly t2vBaseUrl: string;
 }
+
 export interface ScenarioRuntimeTokens {
   readonly comfyToken: string;
   readonly llmToken: string;
   readonly t2vToken: string;
 }
+
 export interface ScenarioEndpointProbeState {
   readonly status:
     | "idle"
@@ -44,18 +65,49 @@ export interface ScenarioEndpointProbeState {
     | "invalid_url";
   readonly latencyMs: number | null;
   readonly models: readonly string[];
+  readonly controlNetModels?: readonly string[];
+  readonly wanUnetModels?: readonly string[];
+  readonly inputImages?: readonly string[];
+  readonly templateReadiness?: Readonly<
+    Record<ComfyWorkflowTemplateId, ComfyTemplateReadinessEntry>
+  >;
   readonly messageKo: string;
 }
+
 export const DEFAULT_SCENARIO_RUNTIME_CONFIG: ScenarioRuntimeConfig =
   Object.freeze({
     comfyUiUrl: "http://localhost:8188",
     comfyCheckpoint: "",
+    comfyTemplateId: "sdxl-base",
+    comfyControlNetModel: "",
+    comfyGuideImageName: "",
+    comfyFaceRefImageName: "",
+    comfyWanUnetModel: "",
     llmBaseUrl: "",
     llmModel: "",
     t2vBaseUrl: "",
   });
+
 const storageKey = (actorId: string): string =>
   `ts_scenario_runtime_urls:${encodeURIComponent(actorId)}`;
+
+function isComfyTemplateId(value: unknown): value is ComfyWorkflowTemplateId {
+  return (
+    typeof value === "string" &&
+    (COMFY_WORKFLOW_TEMPLATE_IDS as readonly string[]).includes(value)
+  );
+}
+
+function cleanSafeAssetField(value: unknown): string {
+  if (typeof value !== "string") return "";
+  const trimmed = value.trim().slice(0, 198);
+  if (!trimmed) return "";
+  return /^[A-Za-z0-9][A-Za-z0-9_.-]{0,198}$/u.test(trimmed) &&
+    !trimmed.includes("..")
+    ? trimmed
+    : "";
+}
+
 function cleanConfig(value: unknown): ScenarioRuntimeConfig {
   const data = record(value);
   const url = (field: string): string =>
@@ -67,11 +119,19 @@ function cleanConfig(value: unknown): ScenarioRuntimeConfig {
   return {
     comfyUiUrl: url("comfyUiUrl"),
     comfyCheckpoint: text("comfyCheckpoint"),
+    comfyTemplateId: isComfyTemplateId(data.comfyTemplateId)
+      ? data.comfyTemplateId
+      : "sdxl-base",
+    comfyControlNetModel: cleanSafeAssetField(data.comfyControlNetModel),
+    comfyGuideImageName: cleanSafeAssetField(data.comfyGuideImageName),
+    comfyFaceRefImageName: cleanSafeAssetField(data.comfyFaceRefImageName),
+    comfyWanUnetModel: cleanSafeAssetField(data.comfyWanUnetModel),
     llmBaseUrl: url("llmBaseUrl"),
     llmModel: text("llmModel"),
     t2vBaseUrl: url("t2vBaseUrl"),
   };
 }
+
 export function loadSavedScenarioRuntimeConfig(
   actorId: string | null = null
 ): ScenarioRuntimeConfig {
@@ -86,6 +146,7 @@ export function loadSavedScenarioRuntimeConfig(
     return DEFAULT_SCENARIO_RUNTIME_CONFIG;
   }
 }
+
 export function saveScenarioRuntimeConfig(
   config: ScenarioRuntimeConfig,
   actorId: string | null = null
@@ -146,15 +207,23 @@ export async function probeScenarioEndpoint(
           !response.headers.get("content-type")?.includes("json")
             ? {}
             : record(await readRuntimeJson(response));
-        const loader = record(body.CheckpointLoaderSimple);
-        const required = record(record(loader.input).required);
-        const checkpoints = Array.isArray(required.ckpt_name)
-          ? required.ckpt_name[0]
-          : null;
+
+        if (role === "comfyui") {
+          const inspection = inspectComfyObjectInfoForTemplates(body);
+          return {
+            status: "online",
+            latencyMs,
+            models: inspection.checkpoints,
+            controlNetModels: inspection.controlNets,
+            wanUnetModels: inspection.wanUnets,
+            inputImages: inspection.inputImages,
+            templateReadiness: inspection.templates,
+            messageKo: `연결 확인됨 (${latencyMs}ms)`,
+          };
+        }
+
         const candidates: unknown[] =
-          role === "comfyui" && Array.isArray(checkpoints)
-            ? checkpoints
-            : role === "llm" && Array.isArray(body.data)
+          role === "llm" && Array.isArray(body.data)
             ? body.data.map((item) => record(item).id)
             : [];
         const models = candidates
@@ -279,7 +348,6 @@ export async function executeLiveLlmCompletion(
     };
     let text: string;
     if (vault) {
-      // 기존 보관함 경로의 사용 동의·예산·요청 등록·프로토콜 변환을 그대로 사용한다.
       const { userAiFetch } = await import("@/shared/ai/user-ai-transport");
       params.signal?.throwIfAborted();
       text = await consume(
