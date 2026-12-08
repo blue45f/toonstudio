@@ -8,13 +8,14 @@
   `docs/architecture/ToonStudio_V12_차세대엔진_승격게이트_매트릭스.csv`(이하 V12 매트릭스)의 라이선스 열과 대조했다.
 
 
-## 0. 현재 제품 핀과 경계 (2026-11-23)
+## 0. 현재 제품 핀과 경계 (2026-12-08, current)
 
 현재 `Cargo.lock` 기준 제품 핀은 Vello Classic **0.12.0**, upstream
 `vello_hybrid` **0.2.0**, `vello_cpu` **0.4.0**, `vello_svg` **0.11.0**,
 Velato **0.12.0**, usvg **0.48.1**, wgpu **30.0.1**이다. `kurbo 0.13.1`,
-`peniko 0.6.1`, Parley/Fontique **0.13.0**과 vendored `wgpu-toon` 단일-device 패치를 사용한다.
-Skrifa는 **0.44.0 / 0.49.0**, HarfRust는 **0.12.0 / 0.15.0 / 0.16.1**,
+`peniko 0.6.1`, Parley/Fontique **0.14.0**과 vendored `wgpu-toon` 단일-device 패치를 사용한다.
+직접 의존 Skrifa는 **0.49.0**, HarfRust는 **0.16.2**이다. GPU 전이 의존성의
+Skrifa **0.44.0**과 HarfRust **0.12.0**은 각 소비자의 타입 경계를 유지한다.
 Glifo는 **0.5.0**, naga는 **30.0.2**가 잠긴다. `vello_common`은 CPU가 소비하는
 **0.4.0**과 Hybrid의 **0.2.0**을 구분한다.
 
@@ -27,23 +28,41 @@ CPU 0.4.0 기준선 개정은 [ADR 0004](../adr/0004-2d-baseline-canvaskit-plus-
 절반만 남았고, 최신 릴리스가 구 메이저를 핀하는 세 크레이트(vello_hybrid→
 wgpu 30, velato·vello_svg→vello 0.11)는 `crates/vendor/`에 핀 이동본을
 둔다(§3.2). 이 문단의 포팅 연혁은 2026-10-20 기록이며, 현행 vello/naga 핀은
-위 2026-11-23 목록과 `Cargo.lock`을 따른다. WGSL variant 코퍼스 검증용 dev 핀도
+위 현재 목록과 `Cargo.lock`을 따른다. WGSL variant 코퍼스 검증용 dev 핀도
 현재 naga 30.0 계열을 사용한다.
 
-브라우저 산출물(CPU `pkg`·GPU `pkg-gpu`)은 다음으로 재현한다. 두 레인 모두
+브라우저 산출물(CPU `pkg`·GPU `pkg-gpu`)은 저장소 루트에서 다음으로 재현한다.
+Node 24, Rust 1.97.0의 `wasm32-unknown-unknown` target, `wasm-pack`을 먼저 준비한다.
+두 레인 모두
 fixed SIMD를 명시 적용한다 — rustc의 wasm32 기본 타깃 기능에는 simd128이 없어
 플래그가 없으면 수치 커널이 스칼라로만 컴파일된다(적용 전 바이너리 v128 명령
 0개 실측). fixed SIMD128은 Baseline Widely Available이라 dual-build 없이 단일
 바이너리로 배포한다(프론티어 기록 §5 SIMD fixed 재빌드 단위).
 
 ```bash
-cd crates/studio-engine-vello
-RUSTFLAGS="-C target-feature=+simd128" \
-  wasm-pack build --target web --release --out-dir pkg
-RUSTFLAGS="-C target-feature=+simd128" \
-  wasm-pack build --target web --release --out-dir pkg-gpu -- \
-  --features hybrid,lottie,svg
+node scripts/build-vello-artifacts.mjs
+node scripts/generate-third-party-notices.mjs --refresh-vello-notices
+node scripts/build-vello-artifacts.mjs --check
+pnpm run audit:licenses
 ```
+
+빌드 명령은 빈 임시 Cargo target과 출력 디렉터리에서 CPU/GPU를 모두 실행한다.
+내부 `wasm-pack build --target web --release`는 `--locked --no-default-features`를
+Cargo에 전달하며 GPU에만 `--features hybrid,lottie,svg`를 추가한다.
+두 빌드가 끝나고 빌드 전후 source와 dependency graph가 일치한 경우에만
+`pkg`·`pkg-gpu`·각 `INTEGRITY.sha256`·`BUILD_PROVENANCE.json`을 갱신한다.
+`NOTICE`와 라이선스 묶음은 그 다음 고지 갱신 명령이 담당한다.
+`--refresh-vello-notices`는 Vello 고지만 갱신한 뒤 모든 배포 엔진의 기존 고지와
+출처를 검증한다. 전체 엔진 고지를 다시 만들 때는 각 엔진의 원본 라이선스를
+준비하고 기존 `--refresh-shipped-engine-notices` 명령을 사용한다.
+
+`BUILD_PROVENANCE.json`은 Cargo manifest/lock, Rust `src`, 네 vendor 전체 소스,
+저장소 Cargo 설정, 빌드 스크립트의 digest와 실제 Rust/Cargo/wasm-pack 버전을 기록한다.
+CPU/GPU별 잠긴 패키지 목록, feature, 생성 JS/WASM/타입 파일 해시도 함께 묶는다.
+고지 갱신은 이 영수증부터 검증하므로 이전 WASM에 새 Cargo 목록만 붙일 수 없다.
+`build-vello-artifacts.mjs --check`는 Rust 설치 없이 Node 내장 모듈만으로 출처를 재검사한다.
+고지 검증도 같은 출처 검사를 수행한다.
+소스 변경 후 기존 바이너리·`INTEGRITY.sha256`만 유지해도 검사에 실패한다.
 
 - Classic과 Hybrid는 서로 독립된 명시 선택 provider다. Hybrid 실패 뒤 Classic/CPU를 호출하지 않는다.
 - Hybrid의 현재 제품 encoder는 bounded SceneIR path/fill/stroke/gradient/group/clip/blend만 받는다.
@@ -52,8 +71,29 @@ RUSTFLAGS="-C target-feature=+simd128" \
   `GPUTexture`로 반환한다. 제품 hot path CPU readback은 없다.
 - strict Vello SVG subset 밖의 안전한 filter/mask/text/Lottie는 사전 선택된 ThorVG 전문
   provider가 맡을 수 있지만, ThorVG 역시 문서 권위나 실패 후 대체 엔진이 아니다.
-- `THIRD_PARTY_INVENTORY.json`은 CPU 91개, GPU 148개 외부 Rust crate와 exact license
+- `THIRD_PARTY_INVENTORY.json`은 CPU 88개, GPU 147개 외부 Rust crate와 exact license
   bundle을 고정하고 `scripts/generate-third-party-notices.mjs --check`가 이를 검증한다.
+
+### 의존성 업데이트의 검증 경계
+
+위 출처 검증과 Rust 컴파일은 작화 픽셀 검증을 대신하지 않는다. 기존 `pkg`를 읽은
+Vitest 성공이나 Vello/Skia가 동일한 glyph PathIR을 그린 결과만으로는 Parley 업데이트
+전후 줄바꿈·글리프 선택이 같다고 판정할 수 없다. 새 빌드의 가로/세로 텍스트, 실제 CJK
+폰트, 금칙·문장 부호·종중횡조, 이전 원고 저장/재열기/내보내기를 별도로 비교한다.
+`tests/benchmarks/harness/text-vertical-quality.ts`는 실제 폰트 경로를
+`TOON_CJK_FONT`·`TOON_BROWSER_CJK_FONT`로 받고 HarfBuzz 방향별 셰이핑을 대조한다.
+설치 폰트가 없는 환경의 구조 테스트 성공을 한글 시각 검증 완료로 기록하지 않는다.
+
+실제 `/studio` 문서 표면은 `StudioCanvasViewportDomOverlays.tsx`의
+`StudioSkiaDocumentSurface`가 담당한다. 남아 있는 `vello*` 변수명을 엔진 선택의 근거로
+삼지 않는다. Vello의 선택형 SVG/텍스트·비교 렌더러 경계는 주 브러시 픽셀이나 원고·Undo
+저장 권위를 바꾸지 않는다. 실패 처리는 `studio-engine-failure-policy.ts`의 명시 선택과
+마지막 프레임 유지 정책을 따른다.
+
+업데이트 후에는 같은 소스·WASM SHA로 실제 브라우저 텍스트·작화 회귀를 확인하고,
+장시간 안정성은 기존 5시간 soak의 300분 실행 결과로 따로 기록한다. 짧은 진단과 과거
+벤치마크 수치는 새 버전의 장시간 검증 증거가 아니다. 실패 시 의존성만 되돌리지 않고
+검증된 커밋의 Cargo·소스·CPU/GPU 산출물·출처 영수증·고지 목록을 한 묶음으로 복구한다.
 
 아래 V12 표와 벤치마크는 **2026-08-08 당시의 역사적 기준선**이다. 현재 버전·배포 경계는
 위 절과 `Cargo.toml`/`Cargo.lock`/renderer role ledger가 우선한다.

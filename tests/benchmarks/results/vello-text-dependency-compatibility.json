@@ -1,0 +1,646 @@
+{
+  "schemaVersion": 1,
+  "verificationDate": "2026-12-08",
+  "scope": "native Rust 및 Node CPU WASM 텍스트 코퍼스 비교. 브라우저 WebGPU·편집기 저장/내보내기·장시간 작화는 포함하지 않음.",
+  "candidateSourceSha256": "2a69cbb835da90cb13d01e7f5124186d75792d48785c0381ebc82452c821c663",
+  "buildProvenanceSha256": "6a4f0316b532770cdf6f6490d69f27a7dea6a45609bb74dd8e4a3c167e38aef4",
+  "corpusSha256": "954cca9f7480a15794eb085fbb43d2711544b9a2c6324b56f3c8ed0cabd8d5bf",
+  "fonts": {
+    "Roboto-Regular.ttf": "d7598e12c5dbef095ff8272cfc55da0250bd07fbdecbac8a530b9b277872a134",
+    "NotoSansKR-Regular.otf": "69975a0ac8472717870aefeab0a4d52739308d90856b9955313b2ad5e0148d68"
+  },
+  "nativeDependencyComparison": {
+    "schemaVersion": 1,
+    "passed": true,
+    "baseline": {
+      "sourceCommit": "2598b5096461c874fe18b537c8fb9c5e86f428fa",
+      "worktreeDirty": false,
+      "versions": {
+        "harfrust": [
+          "0.12.0",
+          "0.15.0",
+          "0.16.1"
+        ],
+        "parley": [
+          "0.13.0"
+        ],
+        "skrifa": [
+          "0.44.0",
+          "0.49.0"
+        ],
+        "vello_cpu": [
+          "0.4.0"
+        ]
+      }
+    },
+    "candidate": {
+      "sourceCommit": "b4a6d91ceefa4d96030b226d46e2c7a43aa3c140",
+      "worktreeDirty": true,
+      "versions": {
+        "harfrust": [
+          "0.12.0",
+          "0.16.2"
+        ],
+        "parley": [
+          "0.14.0"
+        ],
+        "skrifa": [
+          "0.44.0",
+          "0.49.0"
+        ],
+        "vello_cpu": [
+          "0.4.0"
+        ]
+      }
+    },
+    "comparedCases": 13,
+    "missingCases": [],
+    "addedCases": [],
+    "changedCases": [],
+    "results": [
+      {
+        "id": "korean-horizontal",
+        "passed": true,
+        "changedInputs": [],
+        "glyphOutputEqual": true,
+        "pixelsEqual": true,
+        "changedChannels": 0,
+        "maxChannelDelta": 0,
+        "before": {
+          "width": 321.280029296875,
+          "height": 46,
+          "lines": 1,
+          "glyphs": 13
+        },
+        "after": {
+          "width": 321.280029296875,
+          "height": 46,
+          "lines": 1,
+          "glyphs": 13
+        }
+      },
+      {
+        "id": "korean-wrap-boundary",
+        "passed": true,
+        "changedInputs": [],
+        "glyphOutputEqual": true,
+        "pixelsEqual": true,
+        "changedChannels": 0,
+        "maxChannelDelta": 0,
+        "before": {
+          "width": 58.880001068115234,
+          "height": 138,
+          "lines": 3,
+          "glyphs": 5
+        },
+        "after": {
+          "width": 58.880001068115234,
+          "height": 138,
+          "lines": 3,
+          "glyphs": 5
+        }
+      },
+      {
+        "id": "mixed-explicit-newline",
+        "passed": true,
+        "changedInputs": [],
+        "glyphOutputEqual": true,
+        "pixelsEqual": true,
+        "changedChannels": 0,
+        "maxChannelDelta": 0,
+        "before": {
+          "width": 259.8960266113281,
+          "height": 70,
+          "lines": 2,
+          "glyphs": 31
+        },
+        "after": {
+          "width": 259.8960266113281,
+          "height": 70,
+          "lines": 2,
+          "glyphs": 31
+        }
+      },
+      {
+        "id": "mixed-narrow-balloon",
+        "passed": true,
+        "changedInputs": [],
+        "glyphOutputEqual": true,
+        "pixelsEqual": true,
+        "changedChannels": 0,
+        "maxChannelDelta": 0,
+        "before": {
+          "width": 131.61599731445312,
+          "height": 140,
+          "lines": 4,
+          "glyphs": 28
+        },
+        "after": {
+          "width": 131.61599731445312,
+          "height": 140,
+          "lines": 4,
+          "glyphs": 28
+        }
+      },
+      {
+        "id": "korean-punctuation",
+        "passed": true,
+        "changedInputs": [],
+        "glyphOutputEqual": true,
+        "pixelsEqual": true,
+        "changedChannels": 0,
+        "maxChannelDelta": 0,
+        "before": {
+          "width": 187.70399475097656,
+          "height": 105,
+          "lines": 3,
+          "glyphs": 24
+        },
+        "after": {
+          "width": 187.70399475097656,
+          "height": 105,
+          "lines": 3,
+          "glyphs": 24
+        }
+      },
+      {
+        "id": "combining-characters",
+        "passed": true,
+        "changedInputs": [],
+        "glyphOutputEqual": true,
+        "pixelsEqual": true,
+        "changedChannels": 0,
+        "maxChannelDelta": 0,
+        "before": {
+          "width": 185.30401611328125,
+          "height": 35,
+          "lines": 1,
+          "glyphs": 14
+        },
+        "after": {
+          "width": 185.30401611328125,
+          "height": 35,
+          "lines": 1,
+          "glyphs": 14
+        }
+      },
+      {
+        "id": "latin-ligatures-wide",
+        "passed": true,
+        "changedInputs": [],
+        "glyphOutputEqual": true,
+        "pixelsEqual": true,
+        "changedChannels": 0,
+        "maxChannelDelta": 0,
+        "before": {
+          "width": 225.5859375,
+          "height": 28,
+          "lines": 1,
+          "glyphs": 20
+        },
+        "after": {
+          "width": 225.5859375,
+          "height": 28,
+          "lines": 1,
+          "glyphs": 20
+        }
+      },
+      {
+        "id": "latin-ligatures-boundary",
+        "passed": true,
+        "changedInputs": [],
+        "glyphOutputEqual": true,
+        "pixelsEqual": true,
+        "changedChannels": 0,
+        "maxChannelDelta": 0,
+        "before": {
+          "width": 71.8359375,
+          "height": 56,
+          "lines": 2,
+          "glyphs": 11
+        },
+        "after": {
+          "width": 71.8359375,
+          "height": 56,
+          "lines": 2,
+          "glyphs": 11
+        }
+      },
+      {
+        "id": "latin-trailing-whitespace",
+        "passed": true,
+        "changedInputs": [],
+        "glyphOutputEqual": true,
+        "pixelsEqual": true,
+        "changedChannels": 0,
+        "maxChannelDelta": 0,
+        "before": {
+          "width": 87.45703125,
+          "height": 56,
+          "lines": 2,
+          "glyphs": 16
+        },
+        "after": {
+          "width": 87.45703125,
+          "height": 56,
+          "lines": 2,
+          "glyphs": 16
+        }
+      },
+      {
+        "id": "vertical-korean",
+        "passed": true,
+        "changedInputs": [],
+        "glyphOutputEqual": true,
+        "pixelsEqual": true,
+        "changedChannels": 0,
+        "maxChannelDelta": 0,
+        "before": {
+          "width": 96,
+          "height": 96,
+          "lines": 3,
+          "glyphs": 7
+        },
+        "after": {
+          "width": 96,
+          "height": 96,
+          "lines": 3,
+          "glyphs": 7
+        }
+      },
+      {
+        "id": "vertical-punctuation",
+        "passed": true,
+        "changedInputs": [],
+        "glyphOutputEqual": true,
+        "pixelsEqual": true,
+        "changedChannels": 0,
+        "maxChannelDelta": 0,
+        "before": {
+          "width": 96,
+          "height": 128,
+          "lines": 3,
+          "glyphs": 9
+        },
+        "after": {
+          "width": 96,
+          "height": 128,
+          "lines": 3,
+          "glyphs": 9
+        }
+      },
+      {
+        "id": "vertical-adjacent-brackets",
+        "passed": true,
+        "changedInputs": [],
+        "glyphOutputEqual": true,
+        "pixelsEqual": true,
+        "changedChannels": 0,
+        "maxChannelDelta": 0,
+        "before": {
+          "width": 32,
+          "height": 64,
+          "lines": 1,
+          "glyphs": 2
+        },
+        "after": {
+          "width": 32,
+          "height": 64,
+          "lines": 1,
+          "glyphs": 2
+        }
+      },
+      {
+        "id": "vertical-mixed-digits",
+        "passed": true,
+        "changedInputs": [],
+        "glyphOutputEqual": true,
+        "pixelsEqual": true,
+        "changedChannels": 0,
+        "maxChannelDelta": 0,
+        "before": {
+          "width": 48,
+          "height": 114.5999984741211,
+          "lines": 2,
+          "glyphs": 17
+        },
+        "after": {
+          "width": 48,
+          "height": 114.5999984741211,
+          "lines": 2,
+          "glyphs": 17
+        }
+      }
+    ]
+  },
+  "shippedCpuWasmComparison": {
+    "schemaVersion": 1,
+    "passed": true,
+    "baseline": {
+      "sourceCommit": null,
+      "worktreeDirty": null,
+      "versions": {},
+      "artifact": {
+        "jsSha256": "aee09c4729ddb6804882577f752b30948b2c4f2282e7b95ac23dc4311eb2c330",
+        "wasmSha256": "8ccc427ced649f0a7d486183f973e20eb047d3b908044c7372a81c362be22782",
+        "wasmBytes": 4679769,
+        "adapterVersion": "studio-engine-vello 0.1.0 (vello_cpu 0.4.0)",
+        "nodeVersion": "v24.22.3",
+        "corpusSha256": "954cca9f7480a15794eb085fbb43d2711544b9a2c6324b56f3c8ed0cabd8d5bf"
+      }
+    },
+    "candidate": {
+      "sourceCommit": null,
+      "worktreeDirty": null,
+      "versions": {},
+      "artifact": {
+        "jsSha256": "aee09c4729ddb6804882577f752b30948b2c4f2282e7b95ac23dc4311eb2c330",
+        "wasmSha256": "aafd9a2eabe363c77a048237985dd258aa6a0a4eed1c2a30f21b99ff249ed60d",
+        "wasmBytes": 3288573,
+        "adapterVersion": "studio-engine-vello 0.1.0 (vello_cpu 0.4.0)",
+        "nodeVersion": "v24.22.3",
+        "corpusSha256": "954cca9f7480a15794eb085fbb43d2711544b9a2c6324b56f3c8ed0cabd8d5bf"
+      }
+    },
+    "comparedCases": 13,
+    "missingCases": [],
+    "addedCases": [],
+    "changedCases": [],
+    "results": [
+      {
+        "id": "korean-horizontal",
+        "passed": true,
+        "changedInputs": [],
+        "glyphOutputEqual": true,
+        "pixelsEqual": true,
+        "changedChannels": 0,
+        "maxChannelDelta": 0,
+        "before": {
+          "width": 321.280029296875,
+          "height": 46,
+          "lines": 1,
+          "glyphs": 13
+        },
+        "after": {
+          "width": 321.280029296875,
+          "height": 46,
+          "lines": 1,
+          "glyphs": 13
+        }
+      },
+      {
+        "id": "korean-wrap-boundary",
+        "passed": true,
+        "changedInputs": [],
+        "glyphOutputEqual": true,
+        "pixelsEqual": true,
+        "changedChannels": 0,
+        "maxChannelDelta": 0,
+        "before": {
+          "width": 58.880001068115234,
+          "height": 138,
+          "lines": 3,
+          "glyphs": 5
+        },
+        "after": {
+          "width": 58.880001068115234,
+          "height": 138,
+          "lines": 3,
+          "glyphs": 5
+        }
+      },
+      {
+        "id": "mixed-explicit-newline",
+        "passed": true,
+        "changedInputs": [],
+        "glyphOutputEqual": true,
+        "pixelsEqual": true,
+        "changedChannels": 0,
+        "maxChannelDelta": 0,
+        "before": {
+          "width": 259.8960266113281,
+          "height": 70,
+          "lines": 2,
+          "glyphs": 31
+        },
+        "after": {
+          "width": 259.8960266113281,
+          "height": 70,
+          "lines": 2,
+          "glyphs": 31
+        }
+      },
+      {
+        "id": "mixed-narrow-balloon",
+        "passed": true,
+        "changedInputs": [],
+        "glyphOutputEqual": true,
+        "pixelsEqual": true,
+        "changedChannels": 0,
+        "maxChannelDelta": 0,
+        "before": {
+          "width": 131.61599731445312,
+          "height": 140,
+          "lines": 4,
+          "glyphs": 28
+        },
+        "after": {
+          "width": 131.61599731445312,
+          "height": 140,
+          "lines": 4,
+          "glyphs": 28
+        }
+      },
+      {
+        "id": "korean-punctuation",
+        "passed": true,
+        "changedInputs": [],
+        "glyphOutputEqual": true,
+        "pixelsEqual": true,
+        "changedChannels": 0,
+        "maxChannelDelta": 0,
+        "before": {
+          "width": 187.70399475097656,
+          "height": 105,
+          "lines": 3,
+          "glyphs": 24
+        },
+        "after": {
+          "width": 187.70399475097656,
+          "height": 105,
+          "lines": 3,
+          "glyphs": 24
+        }
+      },
+      {
+        "id": "combining-characters",
+        "passed": true,
+        "changedInputs": [],
+        "glyphOutputEqual": true,
+        "pixelsEqual": true,
+        "changedChannels": 0,
+        "maxChannelDelta": 0,
+        "before": {
+          "width": 185.30401611328125,
+          "height": 35,
+          "lines": 1,
+          "glyphs": 14
+        },
+        "after": {
+          "width": 185.30401611328125,
+          "height": 35,
+          "lines": 1,
+          "glyphs": 14
+        }
+      },
+      {
+        "id": "latin-ligatures-wide",
+        "passed": true,
+        "changedInputs": [],
+        "glyphOutputEqual": true,
+        "pixelsEqual": true,
+        "changedChannels": 0,
+        "maxChannelDelta": 0,
+        "before": {
+          "width": 225.5859375,
+          "height": 28,
+          "lines": 1,
+          "glyphs": 20
+        },
+        "after": {
+          "width": 225.5859375,
+          "height": 28,
+          "lines": 1,
+          "glyphs": 20
+        }
+      },
+      {
+        "id": "latin-ligatures-boundary",
+        "passed": true,
+        "changedInputs": [],
+        "glyphOutputEqual": true,
+        "pixelsEqual": true,
+        "changedChannels": 0,
+        "maxChannelDelta": 0,
+        "before": {
+          "width": 71.8359375,
+          "height": 56,
+          "lines": 2,
+          "glyphs": 11
+        },
+        "after": {
+          "width": 71.8359375,
+          "height": 56,
+          "lines": 2,
+          "glyphs": 11
+        }
+      },
+      {
+        "id": "latin-trailing-whitespace",
+        "passed": true,
+        "changedInputs": [],
+        "glyphOutputEqual": true,
+        "pixelsEqual": true,
+        "changedChannels": 0,
+        "maxChannelDelta": 0,
+        "before": {
+          "width": 87.45703125,
+          "height": 56,
+          "lines": 2,
+          "glyphs": 16
+        },
+        "after": {
+          "width": 87.45703125,
+          "height": 56,
+          "lines": 2,
+          "glyphs": 16
+        }
+      },
+      {
+        "id": "vertical-korean",
+        "passed": true,
+        "changedInputs": [],
+        "glyphOutputEqual": true,
+        "pixelsEqual": true,
+        "changedChannels": 0,
+        "maxChannelDelta": 0,
+        "before": {
+          "width": 96,
+          "height": 96,
+          "lines": 3,
+          "glyphs": 7
+        },
+        "after": {
+          "width": 96,
+          "height": 96,
+          "lines": 3,
+          "glyphs": 7
+        }
+      },
+      {
+        "id": "vertical-punctuation",
+        "passed": true,
+        "changedInputs": [],
+        "glyphOutputEqual": true,
+        "pixelsEqual": true,
+        "changedChannels": 0,
+        "maxChannelDelta": 0,
+        "before": {
+          "width": 96,
+          "height": 128,
+          "lines": 3,
+          "glyphs": 9
+        },
+        "after": {
+          "width": 96,
+          "height": 128,
+          "lines": 3,
+          "glyphs": 9
+        }
+      },
+      {
+        "id": "vertical-adjacent-brackets",
+        "passed": true,
+        "changedInputs": [],
+        "glyphOutputEqual": true,
+        "pixelsEqual": true,
+        "changedChannels": 0,
+        "maxChannelDelta": 0,
+        "before": {
+          "width": 32,
+          "height": 64,
+          "lines": 1,
+          "glyphs": 2
+        },
+        "after": {
+          "width": 32,
+          "height": 64,
+          "lines": 1,
+          "glyphs": 2
+        }
+      },
+      {
+        "id": "vertical-mixed-digits",
+        "passed": true,
+        "changedInputs": [],
+        "glyphOutputEqual": true,
+        "pixelsEqual": true,
+        "changedChannels": 0,
+        "maxChannelDelta": 0,
+        "before": {
+          "width": 48,
+          "height": 114.5999984741211,
+          "lines": 2,
+          "glyphs": 17
+        },
+        "after": {
+          "width": 48,
+          "height": 114.5999984741211,
+          "lines": 2,
+          "glyphs": 17
+        }
+      }
+    ],
+    "scope": "Node 24의 실제 checked-in CPU WASM shape_text_json / shape_text_vertical_json / render_scene_json, 동일 13개 텍스트 코퍼스"
+  }
+}

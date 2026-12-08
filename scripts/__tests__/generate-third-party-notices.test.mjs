@@ -12,13 +12,14 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   EMBEDDED_FIRST_PARTY_PORT_NOTICES,
   OPAQUE_WASM_POLICIES,
   isPackageSupportedByRuntime,
   isRecoverablePnpmLicenseInventoryError,
+  main,
   parsePnpmLicenseInventory,
   readEmbeddedFirstPartyPortDocuments,
   readFilesystemLicenseInventory,
@@ -46,6 +47,41 @@ function sha256(value) {
 }
 
 describe("generated third-party notice inventory", () => {
+  it.each(["--refresh-vello-notices", "--refresh-shipped-engine-notices"])(
+    "%s refreshes only the selected scope and still validates every shipped inventory",
+    (mode) => {
+      const vello = JSON.parse(readFileSync(join(VELLO_DIRECTORY, "THIRD_PARTY_INVENTORY.json"), "utf8"));
+      const refreshers = {
+        vello: vi.fn(() => vello),
+        all: vi.fn(() => ({ vello })),
+      };
+      const output = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+      try {
+        main([mode], refreshers);
+        expect(refreshers.vello).toHaveBeenCalledTimes(mode === "--refresh-vello-notices" ? 1 : 0);
+        expect(refreshers.all).toHaveBeenCalledTimes(mode === "--refresh-shipped-engine-notices" ? 1 : 0);
+        expect(output).toHaveBeenCalledWith(expect.stringContaining("opaque WASM inventories validated"));
+      } finally {
+        output.mockRestore();
+      }
+    },
+  );
+
+  it("rejects conflicting refresh scopes and read/output modes before writing", () => {
+    const refreshers = { vello: vi.fn(), all: vi.fn() };
+    for (const argumentsList of [
+      ["--refresh-vello-notices", "--check"],
+      ["--refresh-vello-notices", "--output", "unused.md"],
+      ["--refresh-vello-notices", "--refresh-shipped-engine-notices"],
+      ["--refresh-shipped-engine-notices", "--check"],
+      ["--refresh-shipped-engine-notices", "--output", "unused.md"],
+    ]) {
+      expect(() => main(argumentsList, refreshers)).toThrow(/mutually exclusive/u);
+    }
+    expect(refreshers.vello).not.toHaveBeenCalled();
+    expect(refreshers.all).not.toHaveBeenCalled();
+  });
+
   it("only treats pnpm's missing cached package index as recoverable", () => {
     expect(
       isRecoverablePnpmLicenseInventoryError({
@@ -245,8 +281,8 @@ describe("generated third-party notice inventory", () => {
   it("validates both Vello feature inventories and every opaque WASM provenance boundary", () => {
     const result = validateShippedEngineNotices();
 
-    expect(result.vello.cpuPackageCount).toBe(91);
-    expect(result.vello.gpuPackageCount).toBe(148);
+    expect(result.vello.cpuPackageCount).toBe(88);
+    expect(result.vello.gpuPackageCount).toBe(147);
     expect(result.opaque).toHaveLength(3);
     expect(
       result.vello.inventory.artifacts.find(({ id }) => id === "pkg-gpu"),
@@ -266,9 +302,9 @@ describe("generated third-party notice inventory", () => {
         "velato@0.12.0",
         "vello_svg@0.11.0",
         "usvg@0.48.1",
-        "parley@0.13.0",
-        "harfrust@0.16.1",
-        "skrifa@0.44.0",
+        "parley@0.14.0",
+        "harfrust@0.16.2",
+        "skrifa@0.49.0",
       ]),
     );
     expect(
@@ -302,6 +338,22 @@ describe("generated third-party notice inventory", () => {
         validateFiles: false,
       }),
     ).toThrow("pkg-gpu references an unreviewed package: vello@0.12.0");
+  });
+
+  it("패키지 개수를 유지해도 실제 CPU 빌드에 없던 GPU 전용 crate로 바꾼 inventory를 거부한다", () => {
+    const inventory = JSON.parse(readFileSync(join(VELLO_DIRECTORY, "THIRD_PARTY_INVENTORY.json"), "utf8"));
+    const cpu = inventory.artifacts.find(({ id }) => id === "pkg");
+    expect(cpu.packages).not.toContain("vello@0.12.0");
+    cpu.packages[0] = "vello@0.12.0";
+    expect(() => validateVelloThirdPartyInventory({ inventory, validateFiles: false }))
+      .toThrow("pkg 실제 --locked 빌드 패키지 목록 changed");
+  });
+
+  it("다른 실제 빌드 영수증을 가리키는 notice inventory를 거부한다", () => {
+    const inventory = JSON.parse(readFileSync(join(VELLO_DIRECTORY, "THIRD_PARTY_INVENTORY.json"), "utf8"));
+    inventory.buildProvenanceSha256 = "0".repeat(64);
+    expect(() => validateVelloThirdPartyInventory({ inventory, validateFiles: false }))
+      .toThrow("Vello 실제 빌드 영수증이 notice inventory와 다릅니다");
   });
 
   it("fails when an opaque WASM inventory omits a component or artifact", () => {
@@ -533,7 +585,7 @@ describe("generated third-party notice inventory", () => {
     );
 
     expect(output).toMatch(
-      /^License audit passed \(\d+ pnpm entries, 91\/148 Vello CPU\/GPU crates, 3 opaque WASM inventories, \d+ license texts, \d+ npm packages without a root license file\)\.\n$/u,
+      /^License audit passed \(\d+ pnpm entries, 88\/147 Vello CPU\/GPU crates, 3 opaque WASM inventories, \d+ license texts, \d+ npm packages without a root license file\)\.\n$/u,
     );
   });
 
@@ -592,7 +644,7 @@ describe("generated third-party notice inventory", () => {
       expect(notice).toContain("| `vello` | 0.12.0 | Apache-2.0 OR MIT | pkg-gpu |");
       expect(notice).toContain("| `velato` | 0.12.0 | Apache-2.0 OR MIT | pkg-gpu |");
       expect(notice).toContain("| `vello_svg` | 0.11.0 | Apache-2.0 OR MIT | pkg-gpu |");
-      expect(notice).toContain("| `harfrust` | 0.16.1 | MIT | pkg, pkg-gpu |");
+      expect(notice).toContain("| `harfrust` | 0.16.2 | MIT | pkg, pkg-gpu |");
       expect(notice).toContain("## Locked opaque WASM engine provenance");
       expect(notice).toContain("`google/ink-stroke-modeler`");
       expect(notice).toContain("`abseil-cpp`");

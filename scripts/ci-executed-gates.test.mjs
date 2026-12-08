@@ -141,7 +141,13 @@ test("core retains every mandatory quality lane without a bypass", () => {
   for (const name of REQUIRED_CORE_GATES) {
     const block = job(name);
     assert.doesNotMatch(block, /^ {4}needs:/m, `${name} must start independently`);
-    if (name !== "core") assert.match(block, /pnpm install --frozen-lockfile/);
+    if (name === "vello") {
+      assert.match(block, /cargo \+1\.97\.0 test --locked/);
+      assert.match(block, /node scripts\/build-vello-artifacts\.mjs --check/);
+      assert.doesNotMatch(block, /pnpm install/);
+    } else {
+      assert.match(block, /pnpm install --frozen-lockfile/);
+    }
   }
   const lint = job("lint");
   assert.match(lint, /node scripts\/lint-changed\.mjs --files-from=/);

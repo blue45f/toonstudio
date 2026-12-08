@@ -16,11 +16,11 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { materializeThorvgWasm } from "./materialize-thorvg-wasm.mjs";
+import { validateVelloBuildProvenance } from "./vello-artifact-contract.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const PKG_DIR = join(ROOT, "crates", "studio-engine-vello", "pkg");
-// V12 lane 2 (ADR-0011): separate GPU artifact built with
-// `wasm-pack build --target web --release --out-dir pkg-gpu -- --features hybrid,lottie,svg`.
+// CPU/GPU 모두 scripts/build-vello-artifacts.mjs가 잠긴 source와 함께 빌드한다.
 const PKG_GPU_DIR = join(ROOT, "crates", "studio-engine-vello", "pkg-gpu");
 // V12 lane 11 (ADR-0011): pinned libmypaint v1.6.1 emcc build (MyPaint
 // reference parity lane) — artifacts + bridge sources are hash-pinned.
@@ -55,7 +55,10 @@ function fail(message) {
   process.exit(1);
 }
 
-// 1. wasm pkg integrity (CPU lane + GPU browser lane)
+// 1. 소스가 바뀌었는데 예전 WASM의 해시만 맞는 경우도 먼저 차단한다.
+validateVelloBuildProvenance();
+
+// wasm pkg integrity (CPU lane + GPU browser lane)
 function verifyPkgIntegrity(pkgDir, label, rebuildHint) {
   const manifest = readFileSync(join(pkgDir, "INTEGRITY.sha256"), "utf8");
   for (const line of manifest.split("\n")) {
@@ -78,13 +81,12 @@ function verifyPkgIntegrity(pkgDir, label, rebuildHint) {
 verifyPkgIntegrity(
   PKG_DIR,
   "pkg",
-  "rebuild via wasm-pack (crates/studio-engine-vello) and refresh INTEGRITY.sha256",
+  "node scripts/build-vello-artifacts.mjs로 CPU/GPU를 다시 빌드하세요",
 );
 verifyPkgIntegrity(
   PKG_GPU_DIR,
   "pkg-gpu",
-  "rebuild via `wasm-pack build --target web --release --out-dir pkg-gpu -- --features hybrid,lottie,svg` " +
-    "(then re-apply the eslint-disable banner per docs/engines/vello-baseline.md §2) and refresh INTEGRITY.sha256",
+  "node scripts/build-vello-artifacts.mjs로 CPU/GPU를 다시 빌드하세요",
 );
 try {
   materializeThorvgWasm();

@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "canvas": {
+    "width": 512,
+    "height": 384
+  },
+  "cases": [
+    {
+      "id": "korean-horizontal",
+      "mode": "horizontal",
+      "font": "NotoSansKR-Regular.otf",
+      "text": "말풍선 한글 작화 호환성",
+      "fontSizePx": 32,
+      "maxExtentPx": 448
+    },
+    {
+      "id": "korean-wrap-boundary",
+      "mode": "horizontal",
+      "font": "NotoSansKR-Regular.otf",
+      "text": "말풍선한글",
+      "fontSizePx": 32,
+      "maxExtentPx": 64.5
+    },
+    {
+      "id": "mixed-explicit-newline",
+      "mode": "horizontal",
+      "font": "NotoSansKR-Regular.otf",
+      "text": "말풍선 ToonStudio 2026\n한글과 ABC 123!",
+      "fontSizePx": 24,
+      "maxExtentPx": 448
+    },
+    {
+      "id": "mixed-narrow-balloon",
+      "mode": "horizontal",
+      "font": "NotoSansKR-Regular.otf",
+      "text": "한글 ToonStudio 2026 작화 저장 확인!",
+      "fontSizePx": 24,
+      "maxExtentPx": 144
+    },
+    {
+      "id": "korean-punctuation",
+      "mode": "horizontal",
+      "font": "NotoSansKR-Regular.otf",
+      "text": "「말풍선」 첫 줄, 다음 줄…!? 괜찮아요.",
+      "fontSizePx": 24,
+      "maxExtentPx": 192
+    },
+    {
+      "id": "combining-characters",
+      "mode": "horizontal",
+      "font": "NotoSansKR-Regular.otf",
+      "text": "한글 Café 각 2026",
+      "fontSizePx": 24,
+      "maxExtentPx": 320
+    },
+    {
+      "id": "latin-ligatures-wide",
+      "mode": "horizontal",
+      "font": "Roboto-Regular.ttf",
+      "text": "office affinity fluff fi fl",
+      "fontSizePx": 24,
+      "maxExtentPx": 448
+    },
+    {
+      "id": "latin-ligatures-boundary",
+      "mode": "horizontal",
+      "font": "Roboto-Regular.ttf",
+      "text": "office affinity",
+      "fontSizePx": 24,
+      "maxExtentPx": 35
+    },
+    {
+      "id": "latin-trailing-whitespace",
+      "mode": "horizontal",
+      "font": "Roboto-Regular.ttf",
+      "text": "Ink  line \nnext  ",
+      "fontSizePx": 24,
+      "maxExtentPx": 192
+    },
+    {
+      "id": "vertical-korean",
+      "mode": "vertical",
+      "font": "NotoSansKR-Regular.otf",
+      "text": "말풍선한글작화",
+      "fontSizePx": 32,
+      "maxExtentPx": 96
+    },
+    {
+      "id": "vertical-punctuation",
+      "mode": "vertical",
+      "font": "NotoSansKR-Regular.otf",
+      "text": "「말풍선」、。！？",
+      "fontSizePx": 32,
+      "maxExtentPx": 128
+    },
+    {
+      "id": "vertical-adjacent-brackets",
+      "mode": "vertical",
+      "font": "NotoSansKR-Regular.otf",
+      "text": "」「",
+      "fontSizePx": 32,
+      "maxExtentPx": 128
+    },
+    {
+      "id": "vertical-mixed-digits",
+      "mode": "vertical",
+      "font": "NotoSansKR-Regular.otf",
+      "text": "한글 AB 2026\n다음12345",
+      "fontSizePx": 24,
+      "maxExtentPx": 120
+    }
+  ]
+}
