@@ -304,6 +304,8 @@ export interface TextEl {
   flowInsideCircle?: boolean;
   /** 원 흘리기의 세로 지름. 없거나 너비와 같으면 원이다. */
   flowEllipseHeight?: number;
+  /** 가로쓰기 글자를 위쪽 꼭짓점 삼각형 안에 흘린다. */
+  flowInsideTriangle?: boolean;
   /** 기준선 이동(px). 양수는 글자를 위로, 음수는 아래로. 0이면 생략한다. */
   baselineShift?: number;
   /** 글자 크기에 맞춘 기준. 없으면 알파벳 기준이다. */

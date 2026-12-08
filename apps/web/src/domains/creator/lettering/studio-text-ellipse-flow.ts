@@ -19,6 +19,19 @@ export function circleChordWidth(diameter: number, lineIndex: number, lineHeight
   return ellipseChordWidth(diameter, diameter, lineIndex, lineHeightPx);
 }
 
+/** 꼭짓점이 위인 이등변 삼각형에서 lineIndex번째 줄의 너비. 삼각형 밖이면 0이다. */
+export function triangleChordWidth(
+  width: number,
+  height: number,
+  lineIndex: number,
+  lineHeightPx: number,
+): number {
+  if (!(width > 0) || !(height > 0) || !(lineHeightPx > 0) || lineIndex < 0) return 0;
+  const fromTop = (lineIndex + 1) * lineHeightPx;
+  if (fromTop <= 0 || fromTop >= height) return 0;
+  return width * (fromTop / height);
+}
+
 function tokenWidth(token: string, fontSize: number, letterSpacing: number): number {
   return Array.from(token).reduce((sum, char) => sum + glyphWidth(char, fontSize, letterSpacing), 0);
 }
@@ -41,17 +54,44 @@ export function wrapTextInCircle(
   if (ellipseChordWidth(diameter, ellipseHeight, 0, lineHeightPx) <= 0) return text;
   return text
     .split("\n")
-    .map((paragraph) => wrapParagraphInCircle(paragraph, diameter, ellipseHeight, fontSize, letterSpacing, lineHeightPx))
+    .map((paragraph) => wrapParagraphInCircle(
+      paragraph,
+      fontSize,
+      letterSpacing,
+      (lineIndex) => ellipseChordWidth(diameter, ellipseHeight, lineIndex, lineHeightPx),
+    ))
+    .join("\n");
+}
+
+/** 가로쓰기 글자를 너비·높이가 같은 위쪽 꼭짓점 삼각형 안에 흘린다. */
+export function wrapTextInTriangle(
+  text: string,
+  width: number,
+  fontSize: number,
+  letterSpacing = 0,
+  lineHeight = 1,
+  height = width,
+): string {
+  const triangleHeight = Number.isFinite(height) && height > 0 ? height : width;
+  const lineHeightPx = fontSize * (Number.isFinite(lineHeight) && lineHeight > 0 ? lineHeight : 1);
+  if (!text || !Number.isFinite(width) || width < fontSize || !(fontSize > 0)) return text;
+  if (triangleChordWidth(width, triangleHeight, 0, lineHeightPx) <= 0) return text;
+  return text
+    .split("\n")
+    .map((paragraph) => wrapParagraphInCircle(
+      paragraph,
+      fontSize,
+      letterSpacing,
+      (lineIndex) => triangleChordWidth(width, triangleHeight, lineIndex, lineHeightPx),
+    ))
     .join("\n");
 }
 
 function wrapParagraphInCircle(
   paragraph: string,
-  width: number,
-  height: number,
   fontSize: number,
   letterSpacing: number,
-  lineHeightPx: number,
+  chordAt: (lineIndex: number) => number,
 ): string {
   const tokens = paragraph.split(/(\s+)/u).filter((token) => token.length > 0);
   const lines: string[] = [];
@@ -59,7 +99,7 @@ function wrapParagraphInCircle(
   let current = "";
   let lineWidth = 0;
 
-  const limit = (): number => ellipseChordWidth(width, height, lineIndex, lineHeightPx);
+  const limit = (): number => chordAt(lineIndex);
   const commitLine = (): void => {
     lines.push(current.replace(/\s+$/u, ""));
     current = "";

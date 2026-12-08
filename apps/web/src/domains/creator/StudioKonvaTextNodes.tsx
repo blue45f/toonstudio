@@ -14,7 +14,7 @@ import { studioTextRaisedPx } from "./lettering/studio-text-baseline-shift";
 import { planStudioGlyphOffsetPlacements } from "./lettering/studio-glyph-offset";
 import { planStudioTextRangeRuns } from "./lettering/studio-text-range-runs";
 import { wrapTextInBox } from "./lettering/studio-text-box-wrap";
-import { wrapTextInCircle } from "./lettering/studio-text-ellipse-flow";
+import { wrapTextInCircle, wrapTextInTriangle } from "./lettering/studio-text-ellipse-flow";
 import {
   buildTextPathData,
   isFlatTextPath,
@@ -151,8 +151,18 @@ export function StudioKonvaTextNode({
 
   const letterSpacingForWrap = el.letterSpacing ?? 0;
   const rubySpans = readDialogueRubySpans(el.rubySpans);
-  const flowInCircle = el.flowInsideCircle === true && !rubySpans;
-  const text = flowInCircle
+  const flowInTriangle = el.flowInsideTriangle === true && !rubySpans;
+  const flowInCircle = el.flowInsideCircle === true && !flowInTriangle && !rubySpans;
+  const text = flowInTriangle
+    ? wrapTextInTriangle(
+      el.text,
+      el.width,
+      el.fontSize,
+      letterSpacingForWrap,
+      el.lineHeight ?? 1,
+      el.flowEllipseHeight ?? el.width,
+    )
+    : flowInCircle
     ? wrapTextInCircle(
       el.text,
       el.width,
@@ -168,7 +178,7 @@ export function StudioKonvaTextNode({
   const fontStyle = el.fontStyle ?? "bold";
   const letterSpacing = el.letterSpacing ?? 0;
   const lineHeight = el.lineHeight ?? 1;
-  const align = flowInCircle ? "center" : (el.align ?? "left");
+  const align = flowInCircle || flowInTriangle ? "center" : (el.align ?? "left");
   const fill = el.fillType === "gradient" ? undefined : el.fill;
   const gradientProps =
     el.fillType === "gradient"

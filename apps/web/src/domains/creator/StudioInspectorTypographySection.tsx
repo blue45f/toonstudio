@@ -643,6 +643,17 @@ export function StudioInspectorTypographySection({
             </label>
           ) : null}
           <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
+            <span>삼각형 안에 글자 흘리기</span>
+            <input
+              type="checkbox"
+              checked={text.flowInsideTriangle === true}
+              disabled={text.vertical === true}
+              aria-label="삼각형 안에 글자 흘리기"
+              data-testid="text-flow-in-triangle"
+              onChange={(event) => patchEl(text.id, { flowInsideTriangle: event.target.checked } as Partial<El>)}
+            />
+          </label>
+          <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
             <span>상자 안에서 줄바꿈</span>
             <input
               type="checkbox"
