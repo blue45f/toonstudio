@@ -20,6 +20,7 @@ import {
   type VectorWidthAdjustMode,
 } from "./studio-drawel-vector-correction";
 import { closedShapeOutlinePoints, joinClosedCutPieces, polylineCutParameters } from "./studio-stroke-knife";
+import { offsetStrokePoints, strokeOffsetDistance } from "./studio-stroke-offset";
 
 import type { DrawEl } from "../studio-element-model";
 import type { NodeEditVectorSurgeryTool } from "../studio-node-edit";
@@ -44,6 +45,7 @@ export const STUDIO_VECTOR_SURGERY_TOOL_SPECS: readonly VectorSurgeryToolSpec[] 
   { id: "split", label: "제어점 분할", undoLabel: "벡터선 분할", interactionKind: "point-click" },
   { id: "knife", label: "칼로 자르기", undoLabel: "벡터선 자르기", interactionKind: "drag-deform" },
   { id: "corner-toggle", label: "모서리 전환", undoLabel: "모서리 곡률 전환", interactionKind: "point-click" },
+  { id: "offset", label: "경로 밀기", undoLabel: "경로 밀기", interactionKind: "drag-deform" },
 ]);
 
 const UNDO_LABEL_BY_ID: Readonly<Record<VectorSurgeryToolId, string>> = Object.freeze(
@@ -544,6 +546,29 @@ function splitStrokeAtParameters(stroke: DrawEl, parameters: readonly number[]):
   pieces.push(rest);
   return pieces;
 }
+
+  if (options.tool === "offset") {
+    const outlined = baseStrokes.map((stroke) => {
+      const outline = closedShapeOutlinePoints(stroke.kind, stroke.points, stroke.shapeParams);
+      return outline ? { ...stroke, kind: "freehand" as const, points: outline } : stroke;
+    });
+    const hit = findNearestStroke(outlined, anchor, hitRadiusPx);
+    if (!hit) return { previewStrokes: baseStrokes, targetStrokeId: null, overlay: mkOverlay(hitRadiusPx, []) };
+    const distance = strokeOffsetDistance(hit.stroke.points, anchor, cursor);
+    const points = offsetStrokePoints(hit.stroke.points, distance);
+    const original = baseStrokes.find((stroke) => stroke.id === hit.stroke.id);
+    const usedOutline = Boolean(original && hit.stroke.points !== original.points);
+    return {
+      previewStrokes: baseStrokes.map((stroke) => {
+        if (stroke.id !== hit.stroke.id) return stroke;
+        return usedOutline
+          ? { ...stroke, kind: "freehand" as const, points, pressures: undefined }
+          : { ...stroke, points };
+      }),
+      targetStrokeId: hit.stroke.id,
+      overlay: mkOverlay(hitRadiusPx, [hit.stroke.id]),
+    };
+  }
 
   if (options.tool === "knife") {
     const cutLength = Math.hypot(cursor.x - anchor.x, cursor.y - anchor.y);

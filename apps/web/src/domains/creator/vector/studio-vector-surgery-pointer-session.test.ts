@@ -56,6 +56,7 @@ describe("studio-vector-surgery-pointer-session", () => {
       "split",
       "knife",
       "corner-toggle",
+      "offset",
     ]);
   });
 
@@ -402,5 +403,34 @@ describe("studio-vector-surgery-pointer-session", () => {
     );
     arrowSession = updateVectorSurgeryPointerSession(arrowSession, { x: 20, y: 8, pointerId: 6 });
     expect(arrowSession.previewStrokes.map((stroke) => stroke.kind)).toEqual(["line", "arrow"]);
+  });
+
+  it("경로 밀기는 가로 획을 아래 법선으로 평행 이동한다", () => {
+    const stroke = makeStroke("rail", [0, 0, 40, 0]);
+    let session = beginVectorSurgeryPointerSession(
+      [stroke],
+      { x: 20, y: 0, pointerId: 9 },
+      { tool: "offset", hitRadiusPx: 12 },
+    );
+    session = updateVectorSurgeryPointerSession(session, { x: 20, y: 12, pointerId: 9 });
+    expect(session.previewStrokes[0]?.points).toEqual([0, 12, 40, 12]);
+  });
+
+  it("경로 밀기는 사각형의 보이는 테두리를 안으로 줄인다", () => {
+    const rect = makeStroke("box", [0, 0, 40, 20], {
+      kind: "rect",
+      shapeParams: { starPoints: 5, starInnerRatio: 0.5, polygonSides: 6, cornerRadius: 0 },
+    });
+    let session = beginVectorSurgeryPointerSession(
+      [rect],
+      { x: 20, y: 0, pointerId: 10 },
+      { tool: "offset", hitRadiusPx: 12 },
+    );
+    session = updateVectorSurgeryPointerSession(session, { x: 20, y: 6, pointerId: 10 });
+    const moved = session.previewStrokes[0];
+    const ys = (moved?.points ?? []).filter((_, index) => index % 2 === 1);
+    expect(moved?.kind).toBe("freehand");
+    expect(Math.min(...ys)).toBeGreaterThan(0);
+    expect(Math.max(...ys)).toBeLessThan(20);
   });
 });
