@@ -31,7 +31,7 @@ describe("polylineCutParameter", () => {
   });
 
   it("unfolds a rectangle into a closed outline and joins the cut ends", () => {
-    const outline = closedShapeOutlinePoints("rect", [0, 0, 40, 20]);
+    const outline = closedShapeOutlinePoints("rect", [0, 0, 40, 20], { cornerRadius: 0 });
     expect(outline).toEqual([0, 0, 40, 0, 40, 20, 0, 20, 0, 0]);
     const hits = polylineCutParameters(outline ?? [], { x1: -5, y1: 10, x2: 50, y2: 10 });
     expect(hits).toHaveLength(2);
@@ -42,6 +42,18 @@ describe("polylineCutParameter", () => {
     ]);
     expect(joined).toHaveLength(2);
     expect(joined[0]?.points).toEqual([40, 0, 0, 0, 10, 0]);
+  });
+
+  it("follows the drawn corner radius instead of the sharp box", () => {
+    const sharp = closedShapeOutlinePoints("rect", [0, 0, 40, 20], { cornerRadius: 0 }) ?? [];
+    const rounded = closedShapeOutlinePoints("rect", [0, 0, 40, 20], { cornerRadius: 10 }) ?? [];
+    const cornerCut = { x1: -2, y1: 4, x2: 4, y2: -2 };
+    expect(polylineCutParameters(sharp, cornerCut)).toHaveLength(2);
+    expect(polylineCutParameters(rounded, cornerCut)).toHaveLength(0);
+    expect(rounded[0]).toBeCloseTo(10, 5);
+    expect(rounded[1]).toBeCloseTo(0, 5);
+    const across = polylineCutParameters(rounded, { x1: -5, y1: 2, x2: 50, y2: 2 });
+    expect(across).toHaveLength(2);
   });
 
   it("closes a triangle and a default polygon", () => {

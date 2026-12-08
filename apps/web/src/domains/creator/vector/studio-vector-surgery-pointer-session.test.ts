@@ -24,6 +24,7 @@ function makeStroke(
     kind?: DrawEl["kind"];
     locked?: boolean;
     hidden?: boolean;
+    shapeParams?: DrawEl["shapeParams"];
   } = {},
 ): DrawEl {
   return {
@@ -34,6 +35,7 @@ function makeStroke(
     brush: "gpen",
     points,
     pressures: options.pressures,
+    shapeParams: options.shapeParams,
     stroke: "#111111",
     strokeWidth: options.strokeWidth ?? 4,
     ...(options.locked ? { locked: true } : {}),
@@ -353,6 +355,20 @@ describe("studio-vector-surgery-pointer-session", () => {
     const bottoms = session.previewStrokes.filter((stroke) => stroke.points.some((value, index) => index % 2 === 1 && value === 20));
     expect(tops).toHaveLength(1);
     expect(bottoms).toHaveLength(1);
+  });
+
+  it("칼이 둥근 사각형의 모서리 밖을 스치면 도형을 그대로 둔다", () => {
+    const rect = makeStroke("round", [0, 0, 40, 20], {
+      kind: "rect",
+      shapeParams: { starPoints: 5, starInnerRatio: 0.5, polygonSides: 6, cornerRadius: 10 },
+    });
+    let session = beginVectorSurgeryPointerSession(
+      [rect],
+      { x: -2, y: 4, pointerId: 7 },
+      { tool: "knife", radiusPx: 8 },
+    );
+    session = updateVectorSurgeryPointerSession(session, { x: 4, y: -2, pointerId: 7 });
+    expect(session.previewStrokes).toEqual([rect]);
   });
 
   it("칼이 삼각형 테두리를 가로지르면 열린 획 두 개로 나눈다", () => {
