@@ -250,7 +250,7 @@ export function StudioShadingAssistWiredPanel({
   // 고르고 형태 읽기에, 형태 지정이 없으면(확장 도구 카드) 선화 참조 줄에 초점을 두고 안내를 남긴다.
   const pendingRequest = useSyncExternalStore(subscribeStudioShadingAssistRequest, getStudioShadingAssistRequestSnapshot, () => null);
   useEffect(() => {
-    if (!pendingRequest) return;
+    if (!pendingRequest || pendingRequest.geometry === "normal-map") return;
     const request = takeStudioShadingAssistRequest();
     if (!request) return;
     if (request.geometry === "depth") {

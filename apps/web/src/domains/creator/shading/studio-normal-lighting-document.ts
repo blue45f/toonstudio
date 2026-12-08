@@ -1,0 +1,77 @@
+import type { NormalLightingLight, NormalLightingSettings } from "./studio-normal-lighting";
+
+export interface StudioNormalLightingDocument {
+  readonly kind: "studio-normal-lighting";
+  readonly version: 1;
+  readonly settings: NormalLightingSettings;
+  readonly sourceLayerId: string;
+  readonly normalLayerId: string | null;
+  readonly outputLayerIds: readonly string[];
+  readonly output: "bake" | "layers";
+}
+export interface StudioNormalLightingAttachment {
+  readonly ownerId: string;
+  readonly role: "source" | "normal" | "shadow" | "light";
+}
+export interface StudioNormalLightingCommitAttachment {
+  readonly settings: NormalLightingSettings;
+  readonly normalSrc: string | null;
+  readonly sourceSrc: string;
+  readonly expectedSource: { readonly id: string; readonly src: string } | null;
+  readonly expectedNormal: { readonly id: string; readonly src: string } | null;
+}
+function record(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function keys(value: Record<string, unknown>, allowed: readonly string[]): boolean {
+  return Object.keys(value).length === allowed.length && allowed.every((key) => Object.hasOwn(value, key));
+}
+function number(value: unknown, min: number, max: number): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value >= min && value <= max;
+}
+function id(value: unknown): value is string {
+  return typeof value === "string" && value.length > 0 && value.length <= 200;
+}
+function color(value: unknown): value is string {
+  return typeof value === "string" && /^#[0-9a-f]{6}$/iu.test(value);
+}
+function light(value: unknown): value is NormalLightingLight {
+  return record(value) && keys(value, ["id", "kind", "enabled", "color", "intensity", "azimuth", "elevation",
+    "x", "y", "height", "targetX", "targetY", "range", "cone"])
+    && id(value.id) && ["directional", "point", "spot"].includes(String(value.kind))
+    && typeof value.enabled === "boolean" && color(value.color) && number(value.intensity, 0, 4)
+    && number(value.azimuth, 0, 360) && number(value.elevation, 0, 90)
+    && number(value.x, -100, 200) && number(value.y, -100, 200) && number(value.height, 1, 200)
+    && number(value.targetX, -100, 200) && number(value.targetY, -100, 200)
+    && number(value.range, 1, 400) && number(value.cone, 5, 85);
+}
+export function isNormalLightingSettings(value: unknown): value is NormalLightingSettings {
+  return record(value) && keys(value, ["lights", "ambient", "ambientColor", "convention"])
+    && number(value.ambient, 0, 2) && color(value.ambientColor)
+    && (value.convention === "opengl" || value.convention === "directx")
+    && Array.isArray(value.lights) && value.lights.length <= 8 && value.lights.every(light)
+    && new Set(value.lights.map((entry: NormalLightingLight) => entry.id)).size === value.lights.length;
+}
+export function isStudioNormalLightingDocument(value: unknown): value is StudioNormalLightingDocument {
+  if (!record(value) || !keys(value, ["kind", "version", "settings", "sourceLayerId", "normalLayerId", "outputLayerIds", "output"])
+    || value.kind !== "studio-normal-lighting" || value.version !== 1 || !isNormalLightingSettings(value.settings)
+    || !id(value.sourceLayerId) || (value.normalLayerId !== null && !id(value.normalLayerId))
+    || (value.output !== "bake" && value.output !== "layers")
+    || !Array.isArray(value.outputLayerIds) || value.outputLayerIds.length > 2 || !value.outputLayerIds.every(id)) return false;
+  const refs = [value.sourceLayerId, ...(value.normalLayerId === null ? [] : [value.normalLayerId]), ...value.outputLayerIds];
+  return new Set(refs).size === refs.length && (value.output === "bake" ? value.outputLayerIds.length === 0 : value.outputLayerIds.length === 2);
+}
+/** 프로젝트·복구·패널 모두 같은 작은 메타데이터 계약을 검사한다. 바이너리는 기존 image src 경로에 둔다. */
+export function assertStudioNormalLightingElement(value: unknown): void {
+  if (!record(value)) return;
+  if (value.normalLighting !== undefined && (value.type !== "image" || !isStudioNormalLightingDocument(value.normalLighting))) {
+    throw new Error("노멀맵 조명 설정이 손상되었거나 지원하지 않는 버전이에요.");
+  }
+  if (value.normalLightingAttachment !== undefined) {
+    const attachment = value.normalLightingAttachment;
+    if (value.type !== "image" || !record(attachment) || !keys(attachment, ["ownerId", "role"])
+      || !id(attachment.ownerId) || !["source", "normal", "shadow", "light"].includes(String(attachment.role))) {
+      throw new Error("노멀맵 조명 참조가 손상되었어요.");
+    }
+  }
+}

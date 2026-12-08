@@ -1,3 +1,4 @@
+import { assertStudioNormalLightingElement } from "./shading/studio-normal-lighting-document";
 import { assertStudioLegacyPigmentArchiveElement } from "@toonstudio/contracts/studio-legacy-pigment-archive";
 import { hasStudioBg3dSixPassImageMarker } from "./studio-cuttoon-editor/runtime/bg3d-six-pass/studio-bg3d-six-pass-persistence-markers";
 import {
@@ -404,7 +405,7 @@ function assertLegacyPigmentArchiveArrays(pages: readonly unknown[], master: unk
   for (const value of [...pages, master]) {
     if (!value || typeof value !== "object" || Array.isArray(value)) continue;
     const elements: unknown = Reflect.get(value, "elements");
-    if (Array.isArray(elements)) elements.forEach(assertStudioLegacyPigmentArchiveElement);
+    if (Array.isArray(elements)) elements.forEach((element) => { assertStudioLegacyPigmentArchiveElement(element); assertStudioNormalLightingElement(element); });
   }
 }
 

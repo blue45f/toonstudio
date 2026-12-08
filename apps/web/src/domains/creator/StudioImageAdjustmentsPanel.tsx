@@ -1,3 +1,4 @@
+import "./shading/studio-normal-lighting-i18n";
 import { studioLiveAdjustmentDescriptorError } from "./contracts/studio-work-asset-contract";
 import { StudioLiveAdjustmentControls } from "./StudioLiveAdjustmentControls";
 import { StudioLegacyFilterCompatibilityDrawer } from "./filter/StudioLegacyFilterCompatibilityDrawer";
@@ -101,6 +102,10 @@ const StudioShadingAssistWiredPanel = lazy(() =>
   import("./shading/StudioShadingAssistWiredPanel").then((mod) => ({ default: mod.StudioShadingAssistWiredPanel })),
 );
 
+const StudioNormalLightingPanel = lazy(() =>
+  import("./shading/StudioNormalLightingPanel").then((mod) => ({ default: mod.StudioNormalLightingPanel })),
+);
+
 function hasAdjustmentValue(value: unknown) {
   if (value == null) return false;
   if (Array.isArray(value)) return value.length > 0;
@@ -169,7 +174,7 @@ export function StudioImageAdjustmentsPanel({
   // 레벨·톤커브 두 패널이 같은 디코드 1회를 공유한다.
   const histogramSource = useStudioHistogramSource(selected.src);
   // 모드 패널·생성 큐 등의 "자동 명암 열기" 대기 요청이 있으면 섹션을 펼친다(요청은 섹션 패널이 꺼낸다).
-  const shadingRequested = useSyncExternalStore(subscribeStudioShadingAssistRequest, getStudioShadingAssistRequestSnapshot, () => null) !== null;
+  const shadingRequested = useSyncExternalStore(subscribeStudioShadingAssistRequest, getStudioShadingAssistRequestSnapshot, () => null);
   const t = useT();
   const sectionLoading = t("studio.imageAdjustments.sectionLoading");
   const sectionTitle = {
@@ -356,8 +361,16 @@ export function StudioImageAdjustmentsPanel({
       </AdjustmentSection>
 
       {onCommitShading ? (
-        <AdjustmentSection title={sectionTitle.shadingAssist} loadingLabel={sectionLoading} forceOpen={shadingRequested}>
+        <AdjustmentSection title={sectionTitle.shadingAssist} loadingLabel={sectionLoading} forceOpen={shadingRequested !== null && shadingRequested.geometry !== "normal-map"}>
           <StudioShadingAssistWiredPanel selected={selected} readableImageSrc={readableImageSrc} onCommitShading={onCommitShading} destructiveEditDisabledReason={destructiveEditDisabledReason} shadingLayers={shadingLayers} />
+        </AdjustmentSection>
+      ) : null}
+
+      {onCommitShading ? (
+        <AdjustmentSection title={t("studio.normalLighting.title", "노멀맵 · 다중 광원")} loadingLabel={sectionLoading}
+          forceOpen={shadingRequested?.geometry === "normal-map"}>
+          <StudioNormalLightingPanel key={selected.id} selected={selected} readableImageSrc={readableImageSrc}
+            onCommitShading={onCommitShading} destructiveEditDisabledReason={destructiveEditDisabledReason} shadingLayers={shadingLayers} />
         </AdjustmentSection>
       ) : null}
 

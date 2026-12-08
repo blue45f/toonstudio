@@ -16,7 +16,7 @@ import { isEffectivelyHidden, type LayerGroup } from "../studio-layers";
 import type { El } from "../studio-element-model";
 import type { StudioInspectorLayout } from "../studio-inspector-layout";
 
-export type StudioShadingAssistGeometryRequest = "depth" | null;
+export type StudioShadingAssistGeometryRequest = "depth" | "normal-map" | null;
 export type StudioShadingAssistOpenOutcome = "opened" | "no-image" | "unsupported" | "unhandled";
 
 export const STUDIO_SHADING_ASSIST_OPEN_EVENT = "studio-shading-assist-open";
@@ -30,7 +30,7 @@ export interface StudioShadingAssistOpenDetail {
 }
 
 export function isStudioShadingAssistOpenDetail(value: unknown): value is StudioShadingAssistOpenDetail {
-  return typeof value === "object" && value !== null && "geometry" in value && (value.geometry === "depth" || value.geometry === null);
+  return typeof value === "object" && value !== null && "geometry" in value && (value.geometry === "depth" || value.geometry === "normal-map" || value.geometry === null);
 }
 
 export interface StudioShadingAssistPendingRequest {

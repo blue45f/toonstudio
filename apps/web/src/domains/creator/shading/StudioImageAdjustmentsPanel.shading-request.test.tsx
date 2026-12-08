@@ -52,6 +52,17 @@ describe("보정 패널의 자동 명암 열기 요청", () => {
     expect(screen.getByRole("button", { name: "형태 읽기" })).toBeTruthy();
   }, 20_000);
 
+  it("기존 AI 입체 패널이 열려 있어도 노멀맵 요청은 새 조명 섹션에서만 소비한다", async () => {
+    renderPanel();
+    act(() => { requestStudioShadingAssistOpen("depth"); });
+    await waitFor(() => expect(getStudioShadingAssistRequestSnapshot()).toBeNull(), { timeout: 10_000 });
+    act(() => { requestStudioShadingAssistOpen("normal-map"); });
+    expect(screen.getByRole("button", { name: "노멀맵 · 다중 광원" }).getAttribute("aria-expanded")).toBe("true");
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { name: "노멀맵 · 다중 광원" })), { timeout: 10_000 });
+    expect(getStudioShadingAssistRequestSnapshot()).toBeNull();
+    expect(screen.getByLabelText("RGB 노멀맵 불러오기")).toBeTruthy();
+  }, 20_000);
+
   it("이미 대기 요청이 있으면 처음부터 펼친 채로 그린다", async () => {
     requestStudioShadingAssistOpen("depth");
     renderPanel();

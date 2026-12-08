@@ -1,4 +1,5 @@
 import type { StudioLegacyPigmentArchive } from "@toonstudio/contracts/studio-legacy-pigment-archive";
+import type { StudioNormalLightingDocument, StudioNormalLightingAttachment } from "./shading/studio-normal-lighting-document";
 import type { StudioSavedSelectionLibrary } from "./studio-saved-selections";
 import type { StudioBg3dSixPassBundleImageReference } from "@toonstudio/contracts/studio-bg3d-six-pass-reference";
 import type { StudioBundleSourceCredit } from "./catalog/studio-bundle-source-credit";
@@ -109,6 +110,8 @@ export interface ImageEl {
   filterPageComposite?: boolean;
   /** Live graph marker: src remains an immutable transparent placeholder. */
   adjustmentLayer?: StudioLiveAdjustmentMetadata;
+  normalLighting?: StudioNormalLightingDocument;
+  normalLightingAttachment?: StudioNormalLightingAttachment;
   opacity?: number; // 불투명도(흐린 배경 캐릭터·페이드 등). 미설정=1.
   flipped?: boolean; // 좌우 반전(캐릭터 미러링).
   flippedY?: boolean; // 상하 반전
