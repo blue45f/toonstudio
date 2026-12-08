@@ -516,6 +516,18 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
         },
       },
       {
+        id: "multi-text-style",
+        live: true,
+        title: {
+          ko: "여러 글의 색과 크기를 같이 바꾸기",
+          en: "Change the color and size of several texts together",
+        },
+        detail: {
+          ko: "글과 말풍선을 둘 이상 고르면 기본 글자 색과 글자 크기가 선택 전체에 같이 적용된다. 부분 글자 서식은 유지한다. 잠긴 글은 빠지고, 말풍선 바탕색은 바뀌지 않는다.",
+          en: "Selecting two or more texts or balloons applies the base text color and size to the whole selection while preserving character range formatting. Locked text is left out, and a balloon's body color stays.",
+        },
+      },
+      {
         id: "text-style-preset",
         live: true,
         title: {

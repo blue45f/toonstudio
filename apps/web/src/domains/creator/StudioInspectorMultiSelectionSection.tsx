@@ -11,26 +11,24 @@ import {
   STUDIO_MULTI_SELECTION_STROKE_WIDTH_MIN,
   STUDIO_MULTI_SELECTION_STROKE_WIDTH_STEP,
 } from "./studio-multi-selection-color";
+import { StudioMultiTextStyleControls } from "./lettering/StudioMultiTextStyleControls";
 import { StudioColorField } from "./StudioColorField";
 import { StudioInspectorBatchRenameSection } from "./StudioInspectorBatchRenameSection";
 import { StudioInspectorSelectionActions } from "./StudioInspectorOrderAlignSection";
 import { StudioInspectorMutationLockNotice } from "./StudioInspectorUtilityPanels";
 
+import { useT } from "@/shared/lib/i18n";
+
 import type { El } from "./studio-element-model";
 import type { StudioInspectorAsideModel } from "./useStudioInspectorAsideModel";
 
-/**
- * Multi-selection Inspector body.
- *
- * Representative-only appearance/text controls stay hidden, but selection-wide commands no longer
- * disappear with them. The same handlers used by the canvas and single-selection Inspector are
- * surfaced here under one mutation gate, so lock/session policy and undo semantics remain shared.
- */
+/** 다중 선택 명령과 공통 글자 서식을 같은 편집 권한·실행 취소 경계에서 적용한다. */
 export function StudioInspectorMultiSelectionSection({
   model,
 }: {
   model: StudioInspectorAsideModel;
 }) {
+  const t = useT();
   const {
     alignSelected,
     announceDrawingShortcut,
@@ -113,7 +111,7 @@ export function StudioInspectorMultiSelectionSection({
         <div className="min-w-0">
           <p className="text-xs font-extrabold tracking-tight text-fg">선택 묶음 작업</p>
           <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
-            선 색상, 배치, 순서, 이름 바꾸기를 선택한 요소 전체에 한 번에 적용해요.
+            {t("studio.multiTextStyle.selectionDescription", "글자 색과 크기, 선 색상, 배치, 순서, 이름 바꾸기를 선택한 요소 전체에 한 번에 적용해요.")}
           </p>
         </div>
         <span className="shrink-0 rounded-full bg-accent/15 px-2 py-0.5 text-xs font-bold tabular-nums text-accent">
@@ -133,6 +131,7 @@ export function StudioInspectorMultiSelectionSection({
         className="m-0 min-w-0 border-0 p-0 disabled:[&_button]:cursor-not-allowed disabled:[&_button]:opacity-50"
       >
         <legend className="sr-only">다중 선택 공통 스타일과 빠른 작업</legend>
+        <StudioMultiTextStyleControls model={model} documentColors={documentColors} />
         {strokeColorState.targets.length > 0 ? (
           <div
             className="mb-3 space-y-1.5 rounded-xl border border-line/55 bg-card/55 p-2.5"
