@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /**
- * 웹툰 4단계 작화·영역 지정 생성·3구도 캐릭터 시트·2단계 예약 정산·스튜디오 원고 격리 공용 계약.
+ * 웹툰 4단계 작화·영역 지정 생성·3구도 캐릭터 시트와 서버가 확인한 결과·무료 정산 공용 계약.
  *
  * React·DOM·NestJS·DB에 의존하지 않는 순수 스키마와 불변식 계산 함수만 소유한다.
  */
@@ -18,23 +18,8 @@ export type CharacterTurnaroundView = (typeof CHARACTER_TURNAROUND_VIEWS)[number
 export const CHARACTER_SUPPLEMENTAL_VIEWS = ["expression", "pose"] as const;
 export type CharacterSupplementalView = (typeof CHARACTER_SUPPLEMENTAL_VIEWS)[number];
 
-export const PLAN_LICENSE_TIERS = [
-  "free",
-  "starter",
-  "pro",
-  "max",
-  "studio-pro",
-  "studio-max",
-  "rookie-creator",
-] as const;
-export type PlanLicenseTier = (typeof PLAN_LICENSE_TIERS)[number];
-
 export const MAX_CHARACTER_LINEART_REFERENCES = 5;
 export const MAX_CHARACTER_COLOR_REFERENCES = 5;
-export const CHARACTER_INITIAL_CREATION_CREDITS = 30;
-export const CHARACTER_FEEDBACK_CREDITS_PER_VIEW = 10;
-export const FILTERED_COST_USD_PER_CREDIT = 0.01;
-export const STUDIO_MIN_SEATS = 3;
 
 const safeIdentifier = z
   .string()
@@ -178,37 +163,6 @@ export const regionGenerationRequestSchema = z
   .strict();
 export type RegionGenerationRequest = z.infer<typeof regionGenerationRequestSchema>;
 
-export interface CommercialRightsSnapshot {
-  readonly planAtGeneration: PlanLicenseTier;
-  readonly commercialUseAllowed: boolean;
-  readonly retroactiveUpgradeAllowed: false;
-  readonly rightsNoticeKo: string;
-}
-
-/**
- * 결과물 생성 당시의 플랜을 기준으로 상업적 이용 권한 스냅샷을 계산한다.
- * 이후 상위 플랜으로 변경하더라도 이전 비상업 결과물에 소급 적용되지 않는다.
- */
-export function evaluateCommercialRightsAtGeneration(
-  planAtGeneration: PlanLicenseTier,
-): CommercialRightsSnapshot {
-  const commercialUseAllowed =
-    planAtGeneration === "pro" ||
-    planAtGeneration === "max" ||
-    planAtGeneration === "studio-pro" ||
-    planAtGeneration === "studio-max" ||
-    planAtGeneration === "rookie-creator";
-
-  return {
-    planAtGeneration,
-    commercialUseAllowed,
-    retroactiveUpgradeAllowed: false,
-    rightsNoticeKo: commercialUseAllowed
-      ? "상업적 이용 가능 플랜에서 생성된 결과물이에요. 이후 플랜이 바뀌어도 상업 이용 권한이 유지돼요."
-      : "비상업적 이용 전용(개인 연습·체험) 결과물이에요. 나중에 유료 플랜으로 올려도 이 결과물에는 상업 권한이 소급 적용되지 않아요.",
-  };
-}
-
 /**
  * 기존 작업에 `xhigh` 또는 `max` 품질이 저장돼 있더라도 새 요청의 기본값은 `high`로 정규화하며,
  * 요청자가 명시적으로 다른 품질을 고른 경우에만 해당 품질을 사용한다.
@@ -224,138 +178,6 @@ export function resolveEffectiveGenerationQuality(input: {
     return "high";
   }
   return input.storedQuality ?? "high";
-}
-
-/**
- * 같은 장면에서 전달된 선화·채색·배경 결과를 정산 장수로 환산한다.
- * - 같은 장면의 선화와 채색을 모두 전달받으면 2장으로 계산한다.
- * - 배경은 원고에 반영된 영역 1개를 1장으로 계산한다.
- * - 분석 및 서비스 오류로 인한 자동 재시도는 추가 장수로 세지 않는다.
- */
-export function countDeliveredGenerationSheets(delivered: {
-  readonly lineartDelivered: boolean;
-  readonly coloringDelivered: boolean;
-  readonly appliedBackgroundRegions: number;
-  readonly autoRetryCount?: number;
-}): number {
-  let sheets = 0;
-  if (delivered.lineartDelivered) sheets += 1;
-  if (delivered.coloringDelivered) sheets += 1;
-  sheets += Number.isFinite(delivered.appliedBackgroundRegions) ? Math.max(0, Math.trunc(delivered.appliedBackgroundRegions)) : 0;
-  return sheets;
-}
-
-export interface TurnaroundSettlementEvaluation {
-  readonly registrable: boolean;
-  readonly creditsToCharge: number;
-  readonly completedViews: readonly CharacterTurnaroundView[];
-  readonly carryOverFreeSupplementalViews: readonly CharacterSupplementalView[];
-  readonly reasonKo: string;
-}
-
-/**
- * 캐릭터 시트 최초 창작·구도별 피드백 수정의 등록 가능 여부와 차감 크레딧을 판정한다.
- * - 최초 창작: 정면·측면·후면 3구도의 선화와 채색이 모두 완성되어 등록 가능할 때만 30크레딧을 1회 차감한다.
- *   일부만 완성되어 등록할 수 없으면 세트 요금을 차감하지 않는다(0크레딧).
- * - 피드백 수정: 선택한 구도당 10크레딧(미지정 시 3구도 전체 = 30크레딧)이며, 선택한 구도의 선화+채색이 모두 완성될 때 차감한다.
- * - 기존 감정·포즈 보조 구도 중 선화와 채색이 모두 완성된 원본은 추가 차감 없이(0크레딧) 함께 등록한다.
- */
-export function evaluateTurnaroundSheetSettlement(input: {
-  readonly mode: "initial" | "feedback";
-  readonly selectedFeedbackViews?: readonly CharacterTurnaroundView[];
-  readonly views: readonly TurnaroundViewAssetPair[];
-  readonly supplementalViews?: readonly SupplementalViewAssetPair[];
-}): TurnaroundSettlementEvaluation {
-  const byView = new Map<CharacterTurnaroundView, TurnaroundViewAssetPair>();
-  for (const item of input.views) {
-    byView.set(item.view, item);
-  }
-
-  const targetViews: readonly CharacterTurnaroundView[] =
-    input.mode === "initial"
-      ? CHARACTER_TURNAROUND_VIEWS
-      : input.selectedFeedbackViews && input.selectedFeedbackViews.length > 0
-        ? [...new Set(input.selectedFeedbackViews)]
-        : CHARACTER_TURNAROUND_VIEWS;
-
-  const completedViews = CHARACTER_TURNAROUND_VIEWS.filter((view) => {
-    const pair = byView.get(view);
-    return Boolean(pair?.lineartCompleted && pair.colorCompleted && pair.lineartRefId?.trim() && pair.colorRefId?.trim());
-  });
-
-  const allTargetsComplete = targetViews.every((view) => {
-    const pair = byView.get(view);
-    return Boolean(pair?.lineartCompleted && pair.colorCompleted && pair.lineartRefId?.trim() && pair.colorRefId?.trim());
-  });
-
-  const carryOverFreeSupplementalViews = (input.supplementalViews ?? [])
-    .filter((item) => item.lineartCompleted && item.colorCompleted && item.lineartRefId?.trim() && item.colorRefId?.trim())
-    .map((item) => item.view);
-
-  if (!allTargetsComplete) {
-    return {
-      registrable: false,
-      creditsToCharge: 0,
-      completedViews,
-      carryOverFreeSupplementalViews,
-      reasonKo: "일부 구도의 선화 또는 채색이 아직 완성되지 않아 세트를 등록할 수 없으며 크레딧을 차감하지 않아요.",
-    };
-  }
-
-  const creditsToCharge =
-    input.mode === "initial"
-      ? CHARACTER_INITIAL_CREATION_CREDITS
-      : targetViews.length * CHARACTER_FEEDBACK_CREDITS_PER_VIEW;
-
-  return {
-    registrable: true,
-    creditsToCharge,
-    completedViews,
-    carryOverFreeSupplementalViews,
-    reasonKo:
-      input.mode === "initial"
-        ? "정면·측면·후면 세 구도의 선화와 채색이 모두 완성되어 30크레딧 1회 차감으로 등록할 수 있어요."
-        : `선택한 ${targetViews.length}개 구도의 선화·채색 수정 세트가 완성되어 ${creditsToCharge}크레딧이 정산돼요.`,
-  };
-}
-
-/**
- * 안전 필터로 차단된 요청의 확인된 외부 처리 비용(USD)을 크레딧($0.01당 1크레딧)으로 환산하고,
- * 현재 기간 잔여 한도 내 확정분과 기간 내 초과 기록분(다음 주 차감·추가 청구 없음)으로 분리한다.
- */
-export function settleSafetyFilteredCostCredits(input: {
-  readonly verifiedCostUsd: number | null;
-  readonly quotedCredits: number;
-  readonly remainingPeriodCredits: number;
-}): {
-  readonly state: "held" | "settled";
-  readonly calculatedCredits: number;
-  readonly deductedFromCurrentPeriod: number;
-  readonly recordedPeriodOverageNoExtraBill: number;
-  readonly nextPeriodCarryOverDeduction: 0;
-} {
-  if (input.verifiedCostUsd === null || !Number.isFinite(input.verifiedCostUsd) || !Number.isFinite(input.quotedCredits) || !Number.isFinite(input.remainingPeriodCredits)) {
-    return {
-      state: "held",
-      calculatedCredits: 0,
-      deductedFromCurrentPeriod: 0,
-      recordedPeriodOverageNoExtraBill: 0,
-      nextPeriodCarryOverDeduction: 0,
-    };
-  }
-  const cleanUsd = Math.max(0, input.verifiedCostUsd);
-  const calculatedCredits = Math.ceil((cleanUsd - 1e-9) / FILTERED_COST_USD_PER_CREDIT);
-  const ceiling = Math.max(0, Math.min(Math.trunc(input.quotedCredits), Math.trunc(input.remainingPeriodCredits)));
-  const deductedFromCurrentPeriod = Math.min(calculatedCredits, ceiling);
-  const recordedPeriodOverageNoExtraBill = Math.max(0, calculatedCredits - deductedFromCurrentPeriod);
-
-  return {
-    state: "settled",
-    calculatedCredits,
-    deductedFromCurrentPeriod,
-    recordedPeriodOverageNoExtraBill,
-    nextPeriodCarryOverDeduction: 0,
-  };
 }
 
 /**
