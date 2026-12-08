@@ -88,6 +88,11 @@ pub fn shape_text(
     font_size: f32,
     max_width: f32,
 ) -> Result<ShapedText, RenderError> {
+    validate_shape_arguments(text, font_size)?;
+    TextShaper::new(font_bytes)?.shape(text, font_size, max_width)
+}
+
+fn validate_shape_arguments(text: &str, font_size: f32) -> Result<(), RenderError> {
     if text.is_empty() {
         return Err(RenderError::InvalidScene("empty text".into()));
     }
@@ -97,83 +102,112 @@ pub fn shape_text(
         )));
     }
 
-    let mut font_cx = FontContext::new();
-    let families = font_cx
-        .collection
-        .register_fonts(font_bytes.to_vec().into(), None);
-    let family_name = families
-        .first()
-        .map(|(id, _)| {
-            font_cx
-                .collection
-                .family_name(*id)
-                .unwrap_or_default()
-                .to_string()
+    Ok(())
+}
+
+/// 한 번의 세로쓰기 호출에 속한 여러 조각이 폰트 등록과 AAT 분석 결과를 재사용한다.
+/// 호출 밖으로 보관하지 않으므로 다른 폰트나 문장의 상태가 다음 호출에 남지 않는다.
+pub(crate) struct TextShaper {
+    font_cx: FontContext,
+    layout_cx: LayoutContext<[u8; 4]>,
+    family_name: String,
+}
+
+impl TextShaper {
+    pub(crate) fn new(font_bytes: &[u8]) -> Result<Self, RenderError> {
+        let mut font_cx = FontContext::new();
+        let families = font_cx
+            .collection
+            .register_fonts(font_bytes.to_vec().into(), None);
+        let family_name = families
+            .first()
+            .map(|(id, _)| {
+                font_cx
+                    .collection
+                    .family_name(*id)
+                    .unwrap_or_default()
+                    .to_string()
+            })
+            .ok_or_else(|| {
+                RenderError::InvalidScene("font bytes contained no registrable font".into())
+            })?;
+
+        Ok(Self {
+            font_cx,
+            layout_cx: LayoutContext::new(),
+            family_name,
         })
-        .ok_or_else(|| {
-            RenderError::InvalidScene("font bytes contained no registrable font".into())
-        })?;
-
-    let mut layout_cx: LayoutContext<[u8; 4]> = LayoutContext::new();
-    let mut builder = layout_cx.ranged_builder(&mut font_cx, text, 1.0, true);
-    builder.push_default(StyleProperty::FontFamily(parley::FontFamily::Source(
-        std::borrow::Cow::Borrowed(family_name.as_str()),
-    )));
-    builder.push_default(StyleProperty::FontSize(font_size));
-    let mut layout: Layout<[u8; 4]> = builder.build(text);
-    layout.set_alignment(Alignment::Start, AlignmentOptions::default());
-    layout.break_all_lines(Some(max_width));
-
-    let mut glyphs = Vec::new();
-    let mut line_count = 0usize;
-    for line in layout.lines() {
-        line_count += 1;
-        for item in line.items() {
-            let PositionedLayoutItem::GlyphRun(glyph_run) = item else {
-                continue;
-            };
-            let run = glyph_run.run();
-            let font = run.font();
-            let font_ref = FontRef::from_index(font.data.as_ref(), font.index)
-                .map_err(|error| RenderError::InvalidScene(format!("font parse: {error}")))?;
-            let outlines = font_ref.outline_glyphs();
-            let coords: Vec<NormalizedCoord> = run
-                .normalized_coords()
-                .iter()
-                .map(|coord| NormalizedCoord::from_bits(coord.to_bits()))
-                .collect();
-            for glyph in glyph_run.positioned_glyphs() {
-                let mut pen = PathIrPen {
-                    verbs: Vec::new(),
-                    offset_x: glyph.x as f64,
-                    offset_y: glyph.y as f64,
-                };
-                if let Some(outline) = outlines.get(GlyphId::new(glyph.id)) {
-                    let settings = DrawSettings::unhinted(
-                        Size::new(run.font_size()),
-                        LocationRef::new(&coords),
-                    );
-                    outline.draw(settings, &mut pen).map_err(|error| {
-                        RenderError::InvalidScene(format!("glyph draw: {error}"))
-                    })?;
-                }
-                glyphs.push(ShapedGlyph {
-                    glyph_id: glyph.id,
-                    x: glyph.x,
-                    y: glyph.y,
-                    verbs: pen.verbs,
-                });
-            }
-        }
     }
 
-    Ok(ShapedText {
-        width: layout.width(),
-        height: layout.height(),
-        full_width: layout.full_width(),
-        line_count,
-        glyphs,
-    })
+    pub(crate) fn shape(
+        &mut self,
+        text: &str,
+        font_size: f32,
+        max_width: f32,
+    ) -> Result<ShapedText, RenderError> {
+        validate_shape_arguments(text, font_size)?;
+        let mut builder = self
+            .layout_cx
+            .ranged_builder(&mut self.font_cx, text, 1.0, true);
+        builder.push_default(StyleProperty::FontFamily(parley::FontFamily::Source(
+            std::borrow::Cow::Borrowed(self.family_name.as_str()),
+        )));
+        builder.push_default(StyleProperty::FontSize(font_size));
+        let mut layout: Layout<[u8; 4]> = builder.build(text);
+        layout.set_alignment(Alignment::Start, AlignmentOptions::default());
+        layout.break_all_lines(Some(max_width));
+
+        let mut glyphs = Vec::new();
+        let mut line_count = 0usize;
+        for line in layout.lines() {
+            line_count += 1;
+            for item in line.items() {
+                let PositionedLayoutItem::GlyphRun(glyph_run) = item else {
+                    continue;
+                };
+                let run = glyph_run.run();
+                let font = run.font();
+                let font_ref = FontRef::from_index(font.data.as_ref(), font.index)
+                    .map_err(|error| RenderError::InvalidScene(format!("font parse: {error}")))?;
+                let outlines = font_ref.outline_glyphs();
+                let coords: Vec<NormalizedCoord> = run
+                    .normalized_coords()
+                    .iter()
+                    .map(|coord| NormalizedCoord::from_bits(coord.to_bits()))
+                    .collect();
+                for glyph in glyph_run.positioned_glyphs() {
+                    let mut pen = PathIrPen {
+                        verbs: Vec::new(),
+                        offset_x: glyph.x as f64,
+                        offset_y: glyph.y as f64,
+                    };
+                    if let Some(outline) = outlines.get(GlyphId::new(glyph.id)) {
+                        let settings = DrawSettings::unhinted(
+                            Size::new(run.font_size()),
+                            LocationRef::new(&coords),
+                        );
+                        outline.draw(settings, &mut pen).map_err(|error| {
+                            RenderError::InvalidScene(format!("glyph draw: {error}"))
+                        })?;
+                    }
+                    glyphs.push(ShapedGlyph {
+                        glyph_id: glyph.id,
+                        x: glyph.x,
+                        y: glyph.y,
+                        verbs: pen.verbs,
+                    });
+                }
+            }
+        }
+
+        Ok(ShapedText {
+            width: layout.width(),
+            height: layout.height(),
+            full_width: layout.full_width(),
+            line_count,
+            glyphs,
+        })
+    }
 }
 
 /// Extracts one explicitly selected glyph outline through Skrifa. The direct

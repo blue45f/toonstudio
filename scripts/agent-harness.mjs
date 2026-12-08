@@ -89,6 +89,12 @@ const ISOLATED_TYPECHECK_TARGETS = Object.freeze([
   ["deploy/cloudflare-analytics/", ["pnpm", ["run", "typecheck:cloudflare-analytics"]]],
   ["deploy/cloudflare-apex-redirect/", ["pnpm", ["run", "typecheck:cloudflare-apex-redirect"]]],
 ]);
+const BENCHMARK_HARNESS_TYPECHECK_FILES = new Set([
+  "tests/benchmarks/harness/main.ts",
+  "tests/benchmarks/harness/text-vertical-quality.ts",
+  "tests/benchmarks/harness/text-vertical-quality-browser.ts",
+  "tests/benchmarks/harness/tsconfig.json",
+]);
 
 /**
  * 변경된 파일 집합에 필요한 최소·완전 typecheck 실행 계획을 결정한다.
@@ -101,6 +107,21 @@ export function resolveTypecheckCommands(
   files,
   { changedOnly = false, staged = false, base = "origin/main" } = {},
 ) {
+  // 웹 tsconfig의 경량 CanvasKit shim 대신 실제 엔진 타입을 쓰는 독립 진입점만 분리한다.
+  // 나머지 웹·공유 소스와 전역 설정은 기존 검사 계획을 그대로 유지한다.
+  if (files.some((file) => BENCHMARK_HARNESS_TYPECHECK_FILES.has(file))) {
+    const remainingFiles = files.filter((file) => !BENCHMARK_HARNESS_TYPECHECK_FILES.has(file));
+    const remainingCommands = resolveTypecheckCommands(remainingFiles, { changedOnly, staged, base });
+    return [
+      ...remainingCommands.map(([command, args]) => [
+        command,
+        args.includes("scripts/typecheck-shards.mjs") && args.includes("--changed-only")
+          ? [...args, `--changed-files=${remainingFiles.join(",")}`]
+          : args,
+      ]),
+      ["pnpm", ["exec", "tsc", "-p", "tests/benchmarks/harness/tsconfig.json"]],
+    ];
+  }
   const tsExtensions = new Set([".ts", ".tsx", ".mts", ".cts"]);
   const manifest = files.some((file) =>
     /(?:^|\/)(?:package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|tsconfig[^/]*\.json)$/u.test(file),

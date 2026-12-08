@@ -96,6 +96,7 @@ async function runBrowserProductProbe(fontBytes: Uint8Array): Promise<TextVertic
   const server = await createServer({
     root: ROOT,
     logLevel: "error",
+    optimizeDeps: { entries: ["tests/benchmarks/harness/text-vertical-quality.html"] },
     plugins: [
       {
         name: "toon-text-vertical-quality-system-font",
@@ -137,7 +138,7 @@ async function runBrowserProductProbe(fontBytes: Uint8Array): Promise<TextVertic
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     page.on("console", (entry) => {
-      if (entry.type() === "error") errors.push(entry.text());
+      if (entry.type() === "error") errors.push(`${entry.text()} (${entry.location().url})`);
     });
     await page.goto(`${origin}tests/benchmarks/harness/text-vertical-quality.html`, {
       waitUntil: "networkidle",
@@ -403,7 +404,7 @@ async function runWasmProbe(
     harfBuzzReference,
     apiFinding: {
       skrifa: "Raw GSUB feature records expose vert/vrt2 availability without implementing substitutions.",
-      parley: "StyleProperty::FontFeatures reaches HarfRust, but Parley 0.13.0 fixes horizontal layout direction and exposes no vertical-direction builder API.",
+      parley: "StyleProperty::FontFeatures reaches HarfRust, but Parley 0.14.0 fixes horizontal layout direction and exposes no vertical-direction builder API.",
       selectedApproach: "direct pinned HarfRust Direction::TopToBottom shaping with explicit vert/vrt2; Skrifa outlines selected glyph ids; per-role geometry remains only for characters without a font alternate",
     },
   };
@@ -593,7 +594,7 @@ const report = {
     "AppleGothic and Arial Unicode are OS-provided local inputs and are not copied into the repository; other OS versions must rerun and record their own font hashes.",
     "The product vertical core uses Canvas measureText plus deterministic Unicode-role placement; OpenType ruby optical metrics remain outside that product geometry path.",
     "Kinsoku uses a deterministic nearest-valid-break search bounded to 32 cells; when no legal break exists inside that bound, the item is explicitly hung with overflow rather than dropped.",
-    "Parley 0.13.0 still exposes no vertical paragraph builder, so the bounded single-style lane invokes the same pinned HarfRust 0.16.1 directly with Direction::TopToBottom and explicit vert/vrt2. Skrifa outlines the returned glyph ids; only characters without a font alternate use explicit geometric punctuation fallback.",
+    "Parley 0.14.0 still exposes no vertical paragraph builder, so the bounded single-style lane invokes the same pinned HarfRust 0.16.2 directly with Direction::TopToBottom and explicit vert/vrt2. Skrifa outlines the returned glyph ids; only characters without a font alternate use explicit geometric punctuation fallback.",
     "Process RSS/heap are observable; provider-specific peak CPU/GPU allocations are not and remain null.",
   ],
 };

@@ -135,12 +135,16 @@ describe("generated third-party notice inventory", () => {
     ).toThrow("pnpm failed");
   });
 
-  it.each(["@remotion/player", "remotion"])(
-    "검토한 %s 4.0.545를 허용하고 미검토 버전·메타데이터는 거부한다",
-    (name) => {
+  it.each(
+    ["@remotion/player", "remotion"].flatMap((name) =>
+      ["4.0.545", "4.0.548"].map((version) => [name, version]),
+    ),
+  )(
+    "검토한 %s %s를 허용하고 미검토 버전·메타데이터는 거부한다",
+    (name, version) => {
       const record = {
         name,
-        versions: ["4.0.545"],
+        versions: [version],
         paths: [`/virtual/node_modules/${name}`],
       };
       const inventory = parsePnpmLicenseInventory(JSON.stringify({
@@ -152,9 +156,11 @@ describe("generated third-party notice inventory", () => {
         author: "",
         homepage: "",
       }]);
-      expect(() => parsePnpmLicenseInventory(JSON.stringify({
-        "SEE LICENSE IN LICENSE.md": [{ ...record, versions: ["4.0.546"] }],
-      }))).toThrow(/Reviewed license metadata changed/u);
+      for (const unreviewedVersion of ["4.0.546", "4.0.549"]) {
+        expect(() => parsePnpmLicenseInventory(JSON.stringify({
+          "SEE LICENSE IN LICENSE.md": [{ ...record, versions: [unreviewedVersion] }],
+        }))).toThrow(/Reviewed license metadata changed/u);
+      }
       expect(() => parsePnpmLicenseInventory(JSON.stringify({
         MIT: [record],
       }))).toThrow(/Reviewed license metadata changed/u);
@@ -613,10 +619,10 @@ describe("generated third-party notice inventory", () => {
       expect(notice).toContain("WebCanvas: Copyright (c) 2023 - 2026 ThorVG Project");
       expect(notice).toContain("ThorVG core: Copyright (c) 2020 - 2026 ThorVG Project");
       expect(notice).toContain("Copyright (c) Microsoft Corporation.");
-      expect(notice).toContain("web-ifc 0.0.80에 내장된 geokernel 0.10.0 — MPL-2.0");
+      expect(notice).toContain("web-ifc 0.0.81에 내장된 geokernel 0.10.0 — MPL-2.0");
       expect(notice).toContain("Copyright (c) 2026 Quim Moya.");
       expect(notice).toContain(
-        "https://github.com/ThatOpen/engine_web-ifc/blob/1a424038654a968d3d0655f66e132553a916c1bc/src/ts/geokernel/geokernel.js",
+        "https://github.com/ThatOpen/engine_web-ifc/blob/43189a7d65cd6e471d3fb674939dd1844ee46ac6/src/ts/geokernel/geokernel.js",
       );
       expect(notice).toContain("## Pinned Hokusai Rust/WASM inventory");
       expect(notice).toContain(

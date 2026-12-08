@@ -81,7 +81,7 @@ export function collectVelloBuildSource(repositoryRoot = VELLO_REPOSITORY_ROOT) 
 
 export function velloBuildArguments(artifact, outputDirectory = artifact.id) {
   return [
-    "build", "--target", "web", "--release", "--out-dir", outputDirectory,
+    "build", "--target", "web", "--release", "--mode", "no-install", "--out-dir", outputDirectory,
     "--", "--locked", "--no-default-features",
     ...(artifact.features.length ? ["--features", artifact.features.join(",")] : []),
   ];
@@ -141,10 +141,14 @@ export function validateVelloBuildProvenance({ repositoryRoot = VELLO_REPOSITORY
     || !Array.isArray(provenance.artifacts) || provenance.artifacts.length !== VELLO_BUILD_ARTIFACTS.length) {
     fail("빌드 영수증 헤더가 올바르지 않습니다.");
   }
-  for (const name of ["rustc", "cargo", "wasmPack"]) {
+  for (const name of ["rustc", "cargo", "wasmPack", "wasmBindgen"]) {
     if (typeof provenance.toolchain?.[name] !== "string" || !provenance.toolchain[name].trim()) {
       fail(`빌드 도구 버전이 없습니다: ${name}.`);
     }
+  }
+  const wasmBindgenVersion = provenance.toolchain.wasmBindgen.match(/^wasm-bindgen (\S+)(?:\s.*)?$/u)?.[1];
+  if (!wasmBindgenVersion || !/^[0-9a-f]{64}$/u.test(provenance.toolchain.wasmBindgenBinarySha256 ?? "")) {
+    fail("실제 wasm-bindgen CLI 버전이나 실행 파일 해시가 없습니다.");
   }
   if (stableJson(provenance.source) !== stableJson(collectVelloBuildSource(repositoryRoot))) {
     fail("Rust/Cargo/vendor 소스 또는 빌드 설정이 마지막 실제 빌드 이후 변경됐습니다.");
@@ -156,6 +160,10 @@ export function validateVelloBuildProvenance({ repositoryRoot = VELLO_REPOSITORY
   for (const policy of VELLO_BUILD_ARTIFACTS) {
     const artifact = provenance.artifacts.find(({ id }) => id === policy.id);
     validateArtifactShape(artifact, policy);
+    if (stableJson(artifact.packages.filter((key) => key.startsWith("wasm-bindgen@")))
+      !== stableJson([`wasm-bindgen@${wasmBindgenVersion}`])) {
+      fail(`${policy.id}의 wasm-bindgen CLI와 잠긴 패키지 버전이 다릅니다.`);
+    }
     const actualFiles = collectVelloArtifactFiles(join(directory, policy.id), policy.id);
     if (stableJson(artifact.files) !== stableJson(actualFiles)) {
       fail(`${policy.id}의 JS/WASM/타입 파일이 실제 빌드 영수증과 다릅니다.`);
