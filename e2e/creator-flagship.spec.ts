@@ -163,7 +163,7 @@ for (const width of [320, 390, 820, 1440]) {
 
     await expect(home).toBeVisible();
     await expect(page.locator("h1")).toHaveCount(1);
-    await expect(page.locator("h1")).toContainText("기획부터 연재까지, 웹툰 제작의 모든 것을 한곳에서.");
+    await expect(page.locator("h1")).toContainText("한 프로젝트에서 기획부터 연재까지.");
     await expect(home.locator('.cf-hero a[href="/studio"]')).toBeVisible();
     await expect(primaryAction).toBeVisible();
     // 소개는 탭 없이 한 번에 읽히는 서사다. 둘러보기 예시 편집기는 서사 아래에 바로 놓인다.
@@ -197,29 +197,26 @@ for (const width of [320, 390, 820, 1440]) {
     }
 
     const header = page.locator('[data-site-chrome="header"]');
-    // 휴대폰은 전체 메뉴 검색으로 알림에 접근하고, 넓은 화면은 헤더의 알림 링크를 바로 제공한다.
-    if (width < 640) {
-      const menuTrigger = header.locator('[data-site-mobile-menu-trigger="true"]');
-      await menuTrigger.click();
-      const menu = page.getByRole("dialog", { name: "전체 메뉴", exact: true });
-      await expect(menu).toBeVisible();
-      await menu.getByPlaceholder("메뉴 이름이나 하고 싶은 일 검색").fill("알림");
-      const notifications = menu.locator(".site-menu-results").getByRole("link", { name: "알림 센터", exact: true });
-      await expect(notifications).toBeVisible();
-      await expect(notifications).toHaveAttribute("href", "/notifications");
-      const notificationBox = await notifications.boundingBox();
-      expect(notificationBox).not.toBeNull();
-      expect(notificationBox?.width ?? 0).toBeGreaterThanOrEqual(44);
-      expect(notificationBox?.height ?? 0).toBeGreaterThanOrEqual(44);
-      await notifications.focus();
-      await expect(notifications).toBeFocused();
-      await page.keyboard.press("Escape");
-      await expect(menu).toBeHidden();
-      await expect(menuTrigger).toBeFocused();
-      await expect(page).toHaveURL(/\/about\/studio$/u);
-    } else {
-      await page.getByRole("link", { name: "알림 센터", exact: true }).first().waitFor({ state: "visible" });
-    }
+    // 알림은 머리줄에 중복하지 않고, 화면 폭에 맞는 전체 메뉴 입구에서 찾을 수 있다.
+    const menuTrigger = page.getByRole("button", { name: /^(?:더보기|전체 메뉴)(?:$| ·)/u }).filter({ visible: true });
+    await expect(menuTrigger).toHaveCount(1);
+    await menuTrigger.click();
+    const menu = page.getByRole("dialog", { name: "전체 메뉴", exact: true });
+    await expect(menu).toBeVisible();
+    await menu.getByRole("searchbox", { name: "어떤 작업을 찾으세요?", exact: true }).fill("알림");
+    const notifications = menu.locator(".site-menu-results").getByRole("link", { name: "알림 센터", exact: true });
+    await expect(notifications).toBeVisible();
+    await expect(notifications).toHaveAttribute("href", "/notifications");
+    const notificationBox = await notifications.boundingBox();
+    expect(notificationBox).not.toBeNull();
+    expect(notificationBox?.width ?? 0).toBeGreaterThanOrEqual(44);
+    expect(notificationBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+    await notifications.focus();
+    await expect(notifications).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+    await expect(menuTrigger).toBeFocused();
+    await expect(page).toHaveURL(/\/about\/studio$/u);
     // 지연 로드된 알림·인증 컨트롤과 전체 메뉴가 작은 화면의 헤더 액션을 잘라서는 안 된다.
     const headerActions = header.locator(':scope > div').first().locator('button:visible, a:visible');
     for (const action of await headerActions.all()) {

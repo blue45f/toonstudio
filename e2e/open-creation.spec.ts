@@ -13,7 +13,10 @@ test("resource entry preserves both creation and material atlas, including mobil
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/insights/resources");
   await expect(page.getByRole("link", { name: "무료 배경·소품 소재 도감 열기" })).toBeVisible();
-  await page.getByRole("link", { name: "무료 창작 재료실 열기" }).click();
+  const creation = page.getByRole("link", { name: "창작 재료실에서 제작 시작", exact: true });
+  await expect(creation).toHaveAttribute("href", "/research/open-creation");
+  await creation.click();
+  await expect(page).toHaveURL(/\/research\/open-creation$/u);
   await expect(page.getByRole("heading", { name: "무료 창작 재료실", exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 });

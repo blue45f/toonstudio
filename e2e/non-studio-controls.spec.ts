@@ -164,9 +164,10 @@ test("market kind, explicit search and sorting reach the API with the chosen con
     await route.fulfill({ status: 200, json: { items: [], limit: 12, hasMore: false, nextCursor: null } });
   });
   await page.goto("/market/browse");
-  const kind = page.getByRole("combobox", { name: "소재 종류 필터", exact: true });
-  await kind.selectOption({ label: "브러시" });
-  await expect(kind).toHaveValue("brush");
+  const kind = page.getByRole("group", { name: "소재 종류 선택", exact: true })
+    .getByRole("button", { name: "브러시", exact: true });
+  await kind.click();
+  await expect(kind).toHaveAttribute("aria-pressed", "true");
   await expect(page).toHaveURL(/kind=brush/u);
   const field = page.getByRole("search", { name: "소재 검색", exact: true })
     .getByRole("searchbox", { name: "어떤 소재가 필요한가요?", exact: true });

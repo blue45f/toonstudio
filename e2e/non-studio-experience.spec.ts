@@ -70,7 +70,7 @@ test("public and workspace navigation connects references, research, discovery a
   await page.goto("/references");
   const referenceHero = page.locator(".ref-hero");
   await expect(referenceHero.getByRole("heading", { level: 1 })).toBeVisible();
-  const openStudio = referenceHero.getByRole("link");
+  const openStudio = referenceHero.getByRole("link", { name: "스튜디오 열기", exact: true });
   await expect(openStudio).toHaveAttribute("href", "/studio");
   await openStudio.click();
   await expect(page).toHaveURL(/\/studio$/u);
@@ -79,7 +79,7 @@ test("public and workspace navigation connects references, research, discovery a
   // 공개 페이지의 빠른 이동과 작업실의 주 메뉴는 같은 실제 목적지를 연결한다.
   const navigation = page.getByRole("navigation", { name: /^(?:빠른 이동|주 메뉴)$/u });
   await expect(navigation).toHaveCount(1);
-  await navigation.getByRole("button", { name: "전체 메뉴", exact: true }).click();
+  await navigation.getByRole("button", { name: "더보기", exact: true }).click();
   const menu = page.getByRole("dialog", { name: "전체 메뉴", exact: true });
   await expect(menu).toBeVisible();
   const directory = menu.getByRole("link", { name: "전체 기능", exact: true });
@@ -109,7 +109,7 @@ test("public and workspace navigation connects references, research, discovery a
   const discoveryMenu = page.getByRole("dialog", { name: "전체 메뉴", exact: true });
   await expect(discoveryMenu).toBeVisible();
   await discoveryMenu.getByRole("searchbox", { name: "어떤 작업을 찾으세요?", exact: true }).fill("작품 찾기");
-  const discover = discoveryMenu.getByRole("link", { name: "작품 찾기", exact: true });
+  const discover = discoveryMenu.locator(".site-menu-results").getByRole("link", { name: "작품 찾기", exact: true });
   await expect(discover).toHaveAttribute("href", "/discover");
   await discover.click();
   await expect(discoveryMenu).toHaveCount(0);
@@ -194,7 +194,7 @@ test("account pages never receive promotional onward cards", async ({ page }) =>
   }
 });
 
-test("studio introduction keeps its artwork, reduced motion and responsive theme bounds", async ({ page }, testInfo) => {
+test("studio introduction keeps its visual tour, reduced motion and responsive theme bounds", async ({ page }, testInfo) => {
   await page.addInitScript(() => {
     localStorage.setItem("toonstudio-theme", JSON.stringify({
       state: { preference: "light", studioPreference: "inherit", theme: "light" },
@@ -205,20 +205,20 @@ test("studio introduction keeps its artwork, reduced motion and responsive theme
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/about/studio");
   const home = page.locator('[data-creator-experience="all-in-one-studio-v3"]');
-  const heroArtwork = home.locator('.cf-hero img[src="/brand/hero-20261009-wave11/studio-intro-world.webp"]');
+  const hero = home.locator(".cf-hero");
   const tour = home.locator("#creator-tour");
   await expect(home).toBeVisible();
   await expect(home).toHaveAttribute("data-home-view", "introduction");
   await expect(home).toHaveAttribute("data-theme-art", "light");
-  await expect(heroArtwork).toBeVisible();
-  await expect.poll(() => heroArtwork.evaluate((image) => image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0)).toBe(true);
+  // The introduction leads with its text and actions; the visual demonstration lives in the tour.
+  await expect(hero.locator("img, video")).toHaveCount(0);
   await expect(tour.locator(".isw")).toBeVisible();
   await expect(tour.getByRole("group", { name: "작업실 영역 고르기", exact: true }).getByRole("button")).toHaveCount(5);
   await expect(home.getByRole("tablist")).toHaveCount(0);
   await expect(home.locator('#creator-flow video, section[aria-labelledby="creator-closing-title"] video')).toHaveCount(0);
   await expect(home.locator('.cf-hero a[href="/studio/new"]')).toBeVisible();
   await expect(home.locator('.cf-hero a[href="/studio"]')).toBeVisible();
-  await expect(home.getByRole("heading", { level: 1 })).toHaveText("기획부터 연재까지, 웹툰 제작의 모든 것을 한곳에서.");
+  await expect(home.getByRole("heading", { level: 1 })).toHaveText("한 프로젝트에서 기획부터 연재까지.");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBe(true);
   await capturePageEvidence(page, testInfo, "home-320-light");
 
@@ -236,7 +236,7 @@ test("studio introduction keeps its artwork, reduced motion and responsive theme
   }, dark);
   await expect(home).toBeVisible();
   await expect(home).toHaveAttribute("data-theme-art", "dark");
-  await expect(heroArtwork).toBeVisible();
+  await expect(hero.locator("img, video")).toHaveCount(0);
   await expect(tour.locator(".isw")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBe(true);
   await capturePageEvidence(page, testInfo, "home-320-dark");
