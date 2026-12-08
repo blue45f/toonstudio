@@ -103,8 +103,8 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
           en: "Align text to a size baseline",
         },
         detail: {
-          ko: "조판의 글자 기준에서 가운데나 매달림을 고르면 글자가 글자 크기에 비례해 올라간다. 알파벳은 기존 위치다.",
-          en: "Choosing Center or Hanging in typesetting raises the letters in proportion to the font size. Alphabetic keeps the existing position.",
+          ko: "조판의 글자 기준에서 가운데나 매달림을 고르면 글자가 글자 크기에 비례해 올라간다. 표의는 글자 크기의 5분의 1만큼 내려가고, 알파벳은 기존 위치다.",
+          en: "Choosing Center or Hanging in typesetting raises the letters in proportion to the font size. Ideographic lowers them by one fifth of the font size. Alphabetic keeps the existing position.",
         },
       },
       {
