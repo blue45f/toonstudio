@@ -164,8 +164,8 @@
   font: 800 0.75rem/1 var(--font-display, inherit);
   cursor: pointer;
 }
-/* 눈에 보이는 핀은 작아도 손가락이 닿는 면적은 44px에 가깝게 넓힌다. */
-.isw-pin::before { content: ""; position: absolute; inset: -0.6rem; }
+/* 눈에 보이는 핀은 작아도 손가락이 닿는 면적은 44px 이상으로 넓힌다. */
+.isw-pin::before { content: ""; position: absolute; inset: -0.7rem; }
 [data-region="topbar"] > .isw-pin { top: 50%; right: 0.5rem; translate: 0 -50%; }
 [data-region="tools"] > .isw-pin { bottom: 0.4rem; left: 50%; translate: -50% 0; }
 [data-region="canvas"] > .isw-pin { bottom: 0.55rem; left: 0.55rem; }
