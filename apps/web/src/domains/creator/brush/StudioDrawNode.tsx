@@ -861,7 +861,7 @@ export const StudioDrawNode = memo(function StudioDrawNode({
           const dynamicBrush = dynamicBrushId !== null;
 
           if (pixelPencil && el.mode !== "eraser") {
-            const pixelPlan = planStudioPixelPencilCells({ points, strokeWidth: aliasStrokeWidth });
+            const pixelPlan = planStudioPixelPencilCells({ points, strokeWidth: aliasStrokeWidth, pixelPerfect: true });
             if (!pixelPlan.complete) return null;
             return (
               <Shape

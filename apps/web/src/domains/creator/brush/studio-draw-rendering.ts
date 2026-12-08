@@ -528,7 +528,7 @@ export function drawLiveFreehandDraftToContext(context: StudioCanvasContextLike,
   context.globalCompositeOperation = contract.composite;
   for (const points of variations) {
     if (!isEraser && isStudioPixelPencilRenderMode(el.brush)) {
-      const pixelPlan = planStudioPixelPencilCells({ points, strokeWidth });
+      const pixelPlan = planStudioPixelPencilCells({ points, strokeWidth, pixelPerfect: true });
       if (!pixelPlan.complete) continue;
       context.fillStyle = strokeColor;
       fillStudioPixelPencilCells(context, pixelPlan.cells);

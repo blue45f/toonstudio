@@ -47,6 +47,10 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
             ko: "팔레트는 견본이 클래스로 적힌 .css 파일을 읽을 수 있다.",
             en: "The palette can load a .css file whose classes represent the swatches.",
           },
+          {
+            ko: "한 픽셀 브러시의 Pixel 보정은 선이 직각으로 겹치거나 두 칸으로 굵어지지 않게 한다.",
+            en: "Pixel smoothing for a one-pixel brush keeps the line from forming right-angle corners or doubling in width.",
+          },
         ],
       },
     ],
@@ -323,8 +327,20 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
           en: "Read CSS class colors as a palette",
         },
         detail: {
-          ko: "팔레트 가져오기에서 .css 클래스의 color 속성을 견본으로 읽는다. hex, rgb, rgba, hsl, hsla를 받고, 클래스가 아닌 규칙에 color가 있으면 가져오기를 거절한다. 클래스 규칙이 없으면 기존 CSS 변수를 읽는다.",
-          en: "Palette import reads the color property of each .css class as a swatch. It accepts hex, rgb, rgba, hsl, and hsla, and refuses the file when a rule that is not a class sets color. Without class rules, existing CSS variables are read.",
+          ko: "팔레트 가져오기에서 .css의 단일 클래스 규칙에 있는 color 속성을 견본으로 읽는다. hex, rgb, rgba, hsl, hsla를 받고, 잘린 규칙이나 잘못된 클래스 색상은 거절한다. 클래스 색상이 없으면 기존 CSS 변수를 읽는다.",
+          en: "Palette import reads the color property of each single-class .css rule as a swatch. It accepts hex, rgb, rgba, hsl, and hsla, and refuses incomplete rules or invalid class colors. Without class colors, existing CSS variables are read.",
+        },
+      },
+      {
+        id: "pixel-line-corners",
+        live: true,
+        title: {
+          ko: "한 픽셀 선의 직각 모서리 빼기",
+          en: "Drop right-angle corners on a one-pixel line",
+        },
+        detail: {
+          ko: "픽셀 펜으로 그리는 동안 직각으로 겹친 칸을 빼고, 저장된 1px 선을 다시 찍을 때도 같은 칸을 빼 선이 두 칸으로 굵어지지 않게 한다. 더 굵은 촉은 그대로다.",
+          en: "While drawing with the pixel pencil, overlapping right-angle cells are removed. Replaying a saved 1px line drops those cells too, so the stroke does not become two cells wide. A wider tip is unchanged.",
         },
       },
       {
