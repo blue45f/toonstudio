@@ -101,7 +101,7 @@ describe("개인 활동에 따른 작업 홈", () => {
     expect(screen.queryByText("개인 작업은 아직 없어요. 아래 예제를 열어 체험할 수 있어요.")).toBeNull();
     // 맨 위 카드는 원탭 '바로 그리기'와 글자 링크 둘(다른 방법으로 시작·실습 과정)이다.
     // 예제 원고는 목록의 예제 카드가 연다. 같은 곳으로 가는 '예제로 해 보기' 링크를 맨 위에 또 두지 않는다.
-    const firstWork = screen.getByRole("region", { name: "세로 웹툰 캔버스를 바로 열어요" });
+    const firstWork = screen.getByRole("region", { name: "첫 원고를 펼쳐요" });
     expect(within(firstWork).getByRole("link", { name: "바로 그리기" }).getAttribute("data-studio-library-quick-draw")).toBe("true");
     expect(within(firstWork).getByRole("link", { name: "실습 과정으로 배우기" }).getAttribute("href")).toBe("/learn/studio");
     expect(Array.from(firstWork.querySelectorAll("a"), (link) => link.textContent)).toEqual(["바로 그리기", "파일 가져오기", "다른 방법으로 시작", "실습 과정으로 배우기"]);

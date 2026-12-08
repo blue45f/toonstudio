@@ -24,6 +24,25 @@ export function AdminApp() {
   const isAiOperations = pathname === "/admin/platform/ai-operations";
   const isProductionChanges = pathname === "/admin/production/changes";
   const isPolicy = !isOpsOverview && !isQuality && !isWorkspace && !isBusinessPlan && !isAiOperations && !isProductionChanges;
+  const navigationGroups = [
+    { label: "작업·운영", items: [
+      { href: "/admin/workspace/", label: "통합 작업실", current: isWorkspace },
+      { href: "/admin/production/changes/", label: "제작 변경", current: isProductionChanges },
+      { href: "/admin/platform/quality/?view=cloud-work", label: "클라우드 작업", current: isCloudWork },
+      { href: "/admin/platform/ai-operations/", label: "AI·인프라 운영", current: isAiOperations },
+    ] },
+    { label: "검증·배포", items: [
+      { href: "/admin/platform/quality/?view=ops-overview", label: "운영·배포 원장", current: isOpsOverview },
+      { href: "/admin/platform/quality/", label: "CI·QA 검증", current: isQuality && !isOpsOverview && !isCloudWork && !isNest },
+      { href: "/admin/platform/quality/?view=nestjs", label: "NestJS 호환성", current: isNest },
+    ] },
+    { label: "사업·정책", items: [
+      { href: "/admin/growth/business-plan/", label: "사업계획서·제출 준비", current: isBusinessPlan && !isFinalSubmission && !isCoordination },
+      { href: "/admin/growth/business-plan/?view=final-submission", label: "1R 최종 제출", current: isFinalSubmission },
+      { href: "/admin/growth/business-plan/?view=evidence-coordination", label: "증빙·승인 조정", current: isCoordination },
+      { href: "/admin/platform/operations?view=policy", label: "운영 모드·라이선스", current: isPolicy },
+    ] },
+  ];
   return <main className="admin-shell">
     <header className="admin-brand" aria-label="ToonStudio 관리자">
       <a href="https://www.toonstudio.cloud/" aria-label="ToonStudio 서비스로 돌아가기">Toon<span>Studio</span></a>
@@ -31,17 +50,12 @@ export function AdminApp() {
       <span className="admin-brand__security" data-testid="admin-edge-gate-badge">서버 관리자 권한 확인</span>
     </header>
     <nav className="admin-local-navigation" aria-label="독립 관리자 메뉴">
-      <a href="/admin/platform/operations?view=policy" aria-current={isPolicy ? "page" : undefined}>운영 모드·라이선스</a>
-      <a href="/admin/platform/quality/?view=ops-overview" aria-current={isOpsOverview ? "page" : undefined}>운영·배포 원장</a>
-      <a href="/admin/platform/quality/" aria-current={isQuality && !isOpsOverview && !isCloudWork && !isNest ? "page" : undefined}>CI·QA 검증</a>
-      <a href="/admin/platform/quality/?view=cloud-work" aria-current={isCloudWork ? "page" : undefined}>클라우드 작업</a>
-      <a href="/admin/platform/quality/?view=nestjs" aria-current={isNest ? "page" : undefined}>NestJS 호환성</a>
-      <a href="/admin/workspace/" aria-current={isWorkspace ? "page" : undefined}>통합 작업실</a>
-      <a href="/admin/production/changes/" aria-current={isProductionChanges ? "page" : undefined}>제작 변경</a>
-      <a href="/admin/growth/business-plan/" aria-current={isBusinessPlan && !isFinalSubmission && !isCoordination ? "page" : undefined}>사업계획서·제출 준비</a>
-      <a href="/admin/growth/business-plan/?view=final-submission" aria-current={isFinalSubmission ? "page" : undefined}>1R 최종 제출</a>
-      <a href="/admin/growth/business-plan/?view=evidence-coordination" aria-current={isCoordination ? "page" : undefined}>증빙·승인 조정</a>
-      <a href="/admin/platform/ai-operations/" aria-current={isAiOperations ? "page" : undefined}>AI·인프라 운영</a>
+      {navigationGroups.map((group) => <details key={group.label} open={group.items.some((item) => item.current)}>
+        <summary>{group.label}<svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none"><path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg></summary>
+        <div className="admin-local-navigation__items">
+          {group.items.map((item) => <a key={item.href} href={item.href} aria-current={item.current ? "page" : undefined}>{item.label}</a>)}
+        </div>
+      </details>)}
     </nav>
     {isOpsOverview ? <OpsOverviewAccess /> : isProductionChanges ? <ProductionChangeAccess /> : isAiOperations ? <AiOperationsAccess /> : (isFinalSubmission || isCoordination) ? <FinalSubmissionAccess coordination={isCoordination} /> : isBusinessPlan ? <BusinessPlanAccess /> : isWorkspace ? <WorkspaceAccess /> : isQuality ? <CiQualityAccess view={isCloudWork ? "cloud-work" : isNest ? "nestjs" : "quality"} /> : (
       <AdminAccess label="운영 정책·라이선스">

@@ -1,0 +1,117 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter, useLocation } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { StudioGenerativePage } from "@/domains/creator/generative/StudioGenerativePage";
+import { resolveStudioRoute } from "@/domains/creator/studio-router/studio-route-manifest";
+import { shouldPreserveStudioRouteLifecycle, studioRouteStageKey } from "@/domains/creator/studio-workspace-route";
+
+import { RouteScrollRestoration } from "../RouteScrollRestoration";
+import { RouteStage } from "./route-stage";
+
+const requests = vi.hoisted(() => ({ status: vi.fn(), create: vi.fn() }));
+
+vi.mock("@/domains/creator/generative/media-inference-client", () => ({
+  inferenceStatus: requests.status,
+  createInferenceJob: requests.create,
+  getInferenceJob: vi.fn(),
+  listInferenceJobs: vi.fn(),
+  cancelInferenceJob: vi.fn(),
+  inferenceArtifact: vi.fn(),
+  isInferenceTerminal: (state: string) => ["succeeded", "failed", "cancelled"].includes(state),
+}));
+
+// 실제 탭·입력·라우터를 유지하고 GPU·캔버스 작업실만 가볍게 대체한다.
+vi.mock("@/domains/creator/generative/StudioLayeredStageWorkbench", () => ({
+  StudioLayeredStageWorkbench: () => <section aria-label="레이어 작업실"><p>레이어 원고</p></section>,
+}));
+vi.mock("@/domains/creator/generative/GlbCapture", () => ({ GlbCapture: () => null }));
+
+function GenerativeRoute() {
+  const { pathname, search } = useLocation();
+  return <>
+    <RouteScrollRestoration />
+    <output aria-label="현재 생성 화면 주소">{pathname}{search}</output>
+    <main id="main-content" tabIndex={-1}>
+      <RouteStage pathname={pathname} search={search} accessibleTitle="생성 실험실">
+        <StudioGenerativePage />
+      </RouteStage>
+    </main>
+  </>;
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  requests.status.mockResolvedValue({ configured: false, capabilities: [] });
+  vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+describe("생성 화면의 상위 라우터 수명 경계", () => {
+  it.each(["/studio/generate", "/studio/generate/"])("%s의 Home·End 전환이 입력·인스턴스·탭 초점을 유지한다", async (pathname) => {
+    const context = "mode=image-to-video&aspect=portrait&id=work-a";
+    render(<MemoryRouter initialEntries={[`${pathname}?${context}&view=media`]}><GenerativeRoute /></MemoryRouter>);
+    await waitFor(() => expect(requests.status).toHaveBeenCalledOnce());
+    const stage = document.querySelector("[data-route-stage-key]");
+    const media = screen.getByRole("tab", { name: "이미지로 만들기" });
+    const layers = screen.getByRole("tab", { name: "레이어 작화" });
+    const prompt = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "연출·표현 설명" });
+    fireEvent.change(prompt, { target: { value: "QA 보존할 연출 설명" } });
+    media.focus();
+    vi.mocked(window.scrollTo).mockClear();
+
+    fireEvent.keyDown(media, { key: "Home" });
+    expect(screen.getByLabelText("현재 생성 화면 주소").textContent).toBe(`${pathname}?${context}&view=layers`);
+    expect(screen.getByRole("tab", { name: "레이어 작화" }).getAttribute("aria-selected")).toBe("true");
+    expect(document.querySelector("[data-route-stage-key]")).toBe(stage);
+    expect(document.activeElement).toBe(layers);
+    expect(prompt.isConnected).toBe(true);
+    expect(prompt.closest("[role=tabpanel]")?.hasAttribute("hidden")).toBe(true);
+
+    fireEvent.keyDown(layers, { key: "End" });
+    expect(screen.getByLabelText("현재 생성 화면 주소").textContent).toBe(`${pathname}?${context}&view=media`);
+    expect(media.getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("textbox", { name: "연출·표현 설명" })).toBe(prompt);
+    expect(prompt.value).toBe("QA 보존할 연출 설명");
+    expect(document.activeElement).toBe(media);
+    expect(window.scrollTo).not.toHaveBeenCalled();
+    expect(requests.status).toHaveBeenCalledOnce();
+    expect(requests.create).not.toHaveBeenCalled();
+  });
+
+  it.each(["/studio/generate", "/studio/generate/"])("%s는 view만 제외하고 나머지 쿼리 경계를 보존한다", (pathname) => {
+    const location = { pathname, search: "?view=media&mode=image-to-video&aspect=portrait&id=work-a&draftId=draft-a" };
+    const otherTab = { pathname, search: "?view=layers&mode=image-to-video&aspect=portrait&id=work-a&draftId=draft-a" };
+    const expectedKey = `${pathname}?mode=image-to-video&aspect=portrait&id=work-a&draftId=draft-a`;
+    expect(resolveStudioRoute(location).lifecycleKey).toBe(expectedKey);
+    expect(studioRouteStageKey(location)).toBe(expectedKey);
+    expect(resolveStudioRoute(otherTab).lifecycleKey).toBe(expectedKey);
+    expect(shouldPreserveStudioRouteLifecycle(location, otherTab)).toBe(true);
+    for (const search of ["", "?view=layers", "?view=media"]) {
+      expect(resolveStudioRoute({ pathname, search }).lifecycleKey).toBe(pathname);
+      expect(studioRouteStageKey({ pathname, search })).toBe(pathname);
+      expect(shouldPreserveStudioRouteLifecycle({ pathname }, { pathname, search })).toBe(true);
+    }
+    for (const [name, value] of [["mode", "image-to-3d"], ["aspect", "landscape"], ["id", "work-b"], ["draftId", "draft-b"]] as const) {
+      const params = new URLSearchParams(location.search);
+      params.set(name, value);
+      const changed = { pathname, search: params };
+      expect(resolveStudioRoute(changed).lifecycleKey).not.toBe(expectedKey);
+      expect(studioRouteStageKey(changed)).not.toBe(expectedKey);
+      expect(shouldPreserveStudioRouteLifecycle(location, changed)).toBe(false);
+    }
+  });
+
+  it.each(["/studio/generate-extra", "/studio/generate/child", "/studio/unknown"])("비대상 %s의 view 변경은 기존대로 구분한다", (pathname) => {
+    const previous = { pathname, search: "?view=media" };
+    const next = { pathname, search: "?view=layers" };
+    expect(resolveStudioRoute(previous).lifecycleKey).not.toBe(resolveStudioRoute(next).lifecycleKey);
+    expect(studioRouteStageKey(previous)).not.toBe(studioRouteStageKey(next));
+    expect(shouldPreserveStudioRouteLifecycle(previous, next)).toBe(false);
+  });
+});

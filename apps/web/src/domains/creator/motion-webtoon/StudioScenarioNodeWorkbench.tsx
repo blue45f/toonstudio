@@ -27,6 +27,10 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
+import { StudioDetailSection } from "../components/StudioDetailSection";
+
+import { ScenarioProjectActions } from "./ScenarioProjectActions";
+
 import {
   scenarioCutInputFingerprint,
   scenarioShotInputFingerprint,
@@ -449,7 +453,7 @@ function ScenarioWorkspace({
     const episode = convertScenarioGraphToMotionEpisode(graph, currentImages);
     onOpenDraft(episode);
     setStatusMessage(
-      `"${episode.titleKo}"(${episode.cuts.length}컷)을 아래 모션 웹툰 타임라인에 바로 불러왔어요.`
+      bt(`"${episode.titleKo}"(${episode.cuts.length}컷)을 모션 웹툰 타임라인으로 보냈어요.`, `Sent "${episode.titleKo}" (${episode.cuts.length} cuts) to the motion comic timeline.`)
     );
   };
 
@@ -459,7 +463,7 @@ function ScenarioWorkspace({
     <section
       id="scenario-node-studio"
       data-testid="studio-scenario-node-workbench"
-      aria-label="시나리오 노드 그래프 및 5단계 웹툰·영상 디렉터 워크벤치"
+      aria-label={bt("시나리오 작업대", "Scenario workbench")}
       className="mx-auto mt-3 w-full max-w-[80rem] scroll-mt-24 break-keep rounded-3xl border border-line bg-card p-4 sm:p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -468,12 +472,8 @@ function ScenarioWorkspace({
             <Network size={18} aria-hidden="true" />
           </span>
           <div>
-            <p className="text-xs font-bold text-accent">
-              서사 노드 파이프라인 · 프로젝트 → 라이터(.ton) → 콘티 →
-              디렉터(리테이크)
-            </p>
             <h2 className="text-base font-bold text-fg">
-              시나리오·워드(.docx) 노드 그래프 스튜디오
+              {bt("이야기에서 영상까지", "From story to motion")}
             </h2>
           </div>
         </div>
@@ -486,12 +486,12 @@ function ScenarioWorkspace({
             className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 text-xs font-bold text-on-accent hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             <Play size={14} aria-hidden="true" />
-            모션 웹툰 타임라인으로 바로 열기 (
+            {bt("타임라인 열기", "Open timeline")} ·{" "}
             {graph.scenes.reduce(
               (total, scene) => total + scene.cuts.length,
               0
             )}
-            컷)
+            {bt("컷", " cuts")}
           </button>
           <button
             type="button"
@@ -505,138 +505,17 @@ function ScenarioWorkspace({
             ) : (
               <ChevronDown size={15} aria-hidden="true" />
             )}
-            {expanded ? "노드 스튜디오 접기" : "노드 스튜디오 펼치기"}
+            {expanded ? bt("접기", "Collapse") : bt("펼치기", "Expand")}
           </button>
         </div>
       </div>
 
-      <div className="mt-3 space-y-2 rounded-xl bg-panel p-3">
-        <p className="text-xs text-fg-2">
-          {actorId
-            ? bt(
-                "이 계정의 최근 작업 1개를 로컬에 복구하고, 여러 작품은 서버에 저장해요.",
-                "One recent local draft and server projects are isolated to this account."
-              )
-            : bt(
-                "로그인 없이 편집할 수 있어요. 탭을 닫기 전에 원고 JSON을 다운로드해 주세요.",
-                "You can edit without signing in. Download the draft JSON before closing this tab."
-              )}
-        </p>
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            disabled={!actorId || project.busy || fileBusy}
-            onClick={() => {
-              void saveProject();
-            }}
-            className="min-h-11 rounded-xl bg-accent px-3 py-2 text-xs font-semibold text-on-accent disabled:opacity-50"
-          >
-            {bt("서버 저장", "Save to server")}
-          </button>
-          <button
-            type="button"
-            disabled={project.busy || fileBusy}
-            onClick={() =>
-              safely(() =>
-                downloadTextBlob(
-                  `${graph.projectId}.json`,
-                  JSON.stringify(graph, null, 2)
-                )
-              )
-            }
-            className="min-h-11 rounded-xl bg-card px-3 py-2 text-xs font-semibold"
-          >
-            {bt("원고 JSON 다운로드", "Download draft JSON")}
-          </button>
-          <label className="inline-flex min-h-11 cursor-pointer items-center rounded-xl bg-card px-3 py-2 text-xs font-semibold">
-            {bt("원고 JSON 복원", "Restore draft JSON")}
-            <input
-              type="file"
-              accept=".json,application/json"
-              disabled={project.busy || fileBusy}
-              className="sr-only"
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                event.target.value = "";
-                if (file) void importGraphFile(file);
-              }}
-            />
-          </label>
-          <button
-            type="button"
-            disabled={project.busy || fileBusy}
-            onClick={() =>
-              safely(() => {
-                const copy = project.copy();
-                setProjectTitle(copy.title);
-                setGenre(copy.genre);
-              })
-            }
-            className="min-h-11 rounded-xl bg-card px-3 py-2 text-xs font-semibold"
-          >
-            {bt("새 사본 만들기", "Create a copy")}
-          </button>
-          <span className="text-xs text-fg-2">
-            {project.dirty
-              ? bt("저장할 변경 있음", "Unsaved changes")
-              : bt("서버 저장됨", "Saved on server")}{" "}
-            · {project.revision}
-          </span>
-          {project.busy ? (
-            <button
-              type="button"
-              className="min-h-11 rounded-xl bg-card px-3 text-xs"
-              onClick={project.cancel}
-            >
-              {bt("요청 취소", "Cancel request")}
-            </button>
-          ) : null}
-        </div>
-        {actorId ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="text-xs">
-              {bt("저장한 작품", "Saved projects")}
-              <select
-                aria-label={bt("저장한 작품 불러오기", "Load a saved project")}
-                value=""
-                disabled={project.busy || fileBusy}
-                onChange={(event) => {
-                  if (event.target.value)
-                    void openSavedProject(event.target.value);
-                }}
-                className="ml-2 min-h-11 max-w-full rounded-xl bg-card px-3 text-xs"
-              >
-                <option value="">{bt("작품 선택", "Select a project")}</option>
-                {project.projects.map((item) => (
-                  <option key={item.projectId} value={item.projectId}>
-                    {item.title} · r{item.revision}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button
-              type="button"
-              disabled={project.listing || project.busy}
-              onClick={() => {
-                void project.refresh();
-              }}
-              className="min-h-11 rounded-xl bg-card px-3 text-xs"
-            >
-              {bt("목록 새로고침", "Refresh list")}
-            </button>
-          </div>
-        ) : null}
-        {project.localWarning ? (
-          <p role="alert" className="text-xs text-bad">
-            {project.localWarning}
-          </p>
-        ) : null}
-        {project.error ? (
-          <p role="alert" className="text-xs text-bad">
-            {project.error}
-          </p>
-        ) : null}
-      </div>
+      <ScenarioProjectActions actorId={actorId} project={project} fileBusy={fileBusy}
+        onSave={() => { void saveProject(); }}
+        onDownload={() => safely(() => downloadTextBlob(`${graph.projectId}.json`, JSON.stringify(graph, null, 2)))}
+        onImport={(file) => { void importGraphFile(file); }}
+        onCopy={() => safely(() => { const copy = project.copy(); setProjectTitle(copy.title); setGenre(copy.genre); })}
+        onOpenProject={(id) => { void openSavedProject(id); }} />
       {errorMessage ? (
         <p
           role="alert"
@@ -660,21 +539,12 @@ function ScenarioWorkspace({
           disabled={project.busy || fileBusy}
           className="min-w-0 space-y-5"
         >
-          <ScenarioNodeCanvasView
-            graph={graph}
-            selectedSceneNumber={selectedSceneNumber}
-            onSelectScene={setSelectedSceneNumber}
-            onApplyChatInstruction={(instruction) =>
-              safely(() => handleApplyChatInstruction(instruction))
-            }
-            lastMutation={lastMutation}
-          />
-
           <ScenarioModuleTabsView
             activeTab={activeTab}
             onChangeTab={setActiveTab}
             graph={graph}
             selectedSceneNumber={selectedSceneNumber}
+            onSelectScene={setSelectedSceneNumber}
             contiImageOverrides={currentImages}
             shotVideoOverrides={currentVideos}
             rawScenarioText={rawScenarioText}
@@ -731,6 +601,19 @@ function ScenarioWorkspace({
             yieldMetrics={yieldMetrics}
             onOpenInMotionTimeline={() => safely(handleOpenInMotionTimeline)}
           />
+          <StudioDetailSection title={bt("장면 한눈에", "Scene overview")} summary={graph.scenes.length} icon={<Network size={16} />}>
+          <ScenarioNodeCanvasView
+            graph={graph}
+            contiImageOverrides={currentImages}
+            selectedSceneNumber={selectedSceneNumber}
+            onSelectScene={setSelectedSceneNumber}
+            onApplyChatInstruction={(instruction) =>
+              safely(() => handleApplyChatInstruction(instruction))
+            }
+            lastMutation={lastMutation}
+          />
+
+          </StudioDetailSection>
         </fieldset>
         {toneProfiles[0] ? (
           <ScenarioRuntimeWorkbench

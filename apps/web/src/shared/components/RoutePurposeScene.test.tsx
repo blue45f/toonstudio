@@ -63,7 +63,7 @@ describe("route purpose scene", () => {
     useTheme.setState({ resolvedTheme: "starlight" });
     const path = "/studio/manual/getting-started";
     const result = scene(path);
-    const artwork = result.container.querySelector("img");
+    const artwork = result.container.querySelector("figure img");
     expect(artwork?.getAttribute("src")).toBe("/brand/workflow-20260928/learn-640.webp");
     if (!artwork) throw new Error("페이지 안내 아트가 없습니다.");
     fireEvent.error(artwork);
@@ -77,20 +77,20 @@ describe("route purpose scene", () => {
     const result = scene("/discover");
     const profile = resolveSiteRouteVisual("/discover");
     expect(profile.previewImage).toMatch(/^\/brand\/atelier-editorial\/.+\.webp$/u);
-    expect(result.container.querySelector("img")?.getAttribute("src")).toBe(profile.previewImage);
+    expect(result.container.querySelector("figure img")?.getAttribute("src")).toBe(profile.previewImage);
   });
 
   it("가로 미리보기 이미지가 실패하면 기본 프로필 이미지로 복구하고 모두 실패하면 깨진 img를 숨긴다", () => {
     useTheme.setState({ resolvedTheme: "light" });
     const profile = resolveSiteRouteVisual("/discover");
     const result = scene("/discover");
-    const firstImg = result.container.querySelector("img");
+    const firstImg = result.container.querySelector("figure img");
     expect(firstImg?.getAttribute("src")).toBe(profile.previewImage);
     if (!firstImg) throw new Error("안내 이미지가 없습니다.");
     fireEvent.error(firstImg);
-    expect(result.container.querySelector("img")?.getAttribute("src")).toBe(profile.image);
-    fireEvent.error(result.container.querySelector("img")!);
-    expect(result.container.querySelector("img")).toBeNull();
+    expect(result.container.querySelector("figure img")?.getAttribute("src")).toBe(profile.image);
+    fireEvent.error(result.container.querySelector("figure img")!);
+    expect(result.container.querySelector("figure img")).toBeNull();
   });
 
   it("explains a page through its purpose and three-step visual story", () => {
@@ -100,6 +100,8 @@ describe("route purpose scene", () => {
     expect(screen.getByText("작품·정보 탐색")).not.toBeNull();
     expect(screen.getByText("작품과 소재, 정보를 찾아 다음 작업에 써요.")).not.toBeNull();
     expect(screen.getByTestId("route-purpose-quick-flow").textContent).toContain("1.");
+    expect(result.container.querySelector("summary [data-visual-purpose]")?.getAttribute("data-visual-purpose")).toBe("community");
+    expect(result.container.querySelector("summary")?.textContent).not.toMatch(/STAGE/u);
     expect(screen.getByTestId("route-purpose-kinetic-vector")).not.toBeNull();
     expect(result.container.querySelectorAll(".route-purpose-scene__card")).toHaveLength(3);
     expect(screen.getByRole("button", { name: "페이지 모션 일시정지" })).not.toBeNull();
@@ -110,7 +112,7 @@ describe("route purpose scene", () => {
     expect(screen.getByText("연결·기기 보관")).not.toBeNull();
     expect(offline.container.querySelector(".nb-site-purpose-pill")).toBeNull();
     expect(screen.getByTestId("route-purpose-quick-flow").textContent).toContain("기기 보관");
-    expect(offline.container.querySelector("img")).not.toBeNull();
+    expect(offline.container.querySelector("figure img")).not.toBeNull();
     expect(offline.container.querySelector("video")).toBeNull();
     expect(resolveSiteRouteVisual("/offline").video).toBeUndefined();
     offline.unmount();
@@ -154,7 +156,7 @@ describe("route purpose scene", () => {
     act(() => preferenceChanged());
     expect(result.container.querySelector("video")).toBeNull();
     expect(screen.queryByRole("button", { name: /페이지 모션/u })).toBeNull();
-    expect(result.container.querySelector("img")).not.toBeNull();
+    expect(result.container.querySelector("figure img")).not.toBeNull();
   });
 });
 

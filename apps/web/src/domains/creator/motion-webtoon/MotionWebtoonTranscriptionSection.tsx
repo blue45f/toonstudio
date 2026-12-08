@@ -122,7 +122,7 @@ export function MotionWebtoonTranscriptionSection(
             {t(CL.transcriptionNeedKey.titleKo, CL.transcriptionNeedKey.titleEn)}
           </p>
           <p>
-            <a href={USER_AI_SETTINGS_HREF}>
+            <a href={USER_AI_SETTINGS_HREF} className="inline-flex min-h-11 items-center">
               {t(CL.transcriptionSettingsCta.titleKo, CL.transcriptionSettingsCta.titleEn)}
             </a>
           </p>

@@ -138,7 +138,6 @@ const DISPATCH_ORDER: readonly StudioShortcutActionId[] = [
   "toggle-transparent-color",
   "brush-smaller",
   "brush-larger",
-  "new-layer",
   "merge-layer-down",
   "duplicate-layer",
   "group-layers",
@@ -304,10 +303,6 @@ const VISIBLE_ALTERNATIVE_BY_ACTION: Readonly<
   "toggle-transparent-color": {
     ko: "색상 패널 「투명색」 토글 또는 좌측 「지우개」 도구 버튼",
     en: "Color panel 'Transparent color' toggle or left 'Eraser' tool",
-  },
-  "new-layer": {
-    ko: "우측 레이어 패널 「+ 새 레이어」 버튼 또는 레이어 메뉴",
-    en: "Right Layers panel '+ New Layer' button or Layer menu",
   },
   "merge-layer-down": {
     ko: "우측 레이어 패널 메뉴 ▸ 「아래 레이어와 합치기」",

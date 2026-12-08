@@ -174,7 +174,7 @@ describe("Full-Episode & Multi-Episode Series Suite", () => {
     });
 
     const jsonFile = new File([archiveJson], "season.json", { type: "application/json" });
-    fireEvent.change(screen.getByTestId("mw-series-import-file-input"), {
+    fireEvent.change(screen.getByLabelText("시즌 백업 JSON 파일 가져오기"), {
       target: { files: [jsonFile] },
     });
 

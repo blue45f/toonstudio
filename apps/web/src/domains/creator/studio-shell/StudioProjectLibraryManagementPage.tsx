@@ -10,6 +10,7 @@ import "./studio-visual-identity-v2.css";
 import "./studio-illustrated-project-surfaces.css";
 import "./studio-project-library-mobile-first.css";
 import "./studio-project-library-vivid.css";
+import "./studio-project-library-visual.css";
 
 /**
  * 내 작업(/studio). 실제 최근 원고와 작품 목록을 먼저 보여 준다.

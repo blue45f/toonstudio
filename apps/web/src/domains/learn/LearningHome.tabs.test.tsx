@@ -66,6 +66,16 @@ describe("학습 홈 탭 구성", () => {
     const library = screen.getByRole("heading", { name: "필요한 수업을 바로 찾는 전체 강좌" }).closest("section")!;
     const visibleCards = () => within(library).getAllByRole("article").length;
     expect(visibleCards()).toBe(Math.min(6, LESSONS.length));
+    const firstCard = within(library).getAllByRole("article")[0];
+    if (!firstCard) throw new Error("강좌 카드가 없습니다.");
+    const introduction = within(firstCard).getByText("강좌 소개");
+    expect(introduction.closest("details")?.open).toBe(false);
+    expect(firstCard.querySelector("[data-artwork-concept]")).toBeTruthy();
+    expect(within(firstCard).getByText("완성할 것")).toBeTruthy();
+    expect(within(firstCard).queryByRole("progressbar")).toBeNull();
+    fireEvent.click(introduction);
+    expect(introduction.closest("details")?.open).toBe(true);
+    expect(within(firstCard).getByLabelText("관련 역량")).toBeTruthy();
     if (LESSONS.length > 6) {
       fireEvent.click(within(library).getByRole("button", { name: /강좌 더 보기/u }));
       expect(visibleCards()).toBe(Math.min(12, LESSONS.length));

@@ -12,15 +12,22 @@ import {
 import {
   ChevronLeft,
   ChevronRight,
+  BookOpen,
   Download,
   FileUp,
   Film,
+  Images,
+  PenLine,
   Play,
   Plus,
   WandSparkles,
 } from "lucide-react";
 import type { JSX } from "react";
 import { useId, useRef } from "react";
+
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
+import { StudioDetailSection } from "../components/StudioDetailSection";
 
 import { renderSceneStoryboardSvgDataUrl } from "./scenario-node-to-motion-bridge";
 
@@ -39,6 +46,7 @@ interface ScenarioModuleTabsViewProps {
   readonly onChangeTab: (tab: ScenarioModuleTabId) => void;
   readonly graph: ScenarioNodeGraphDocument;
   readonly selectedSceneNumber: number;
+  readonly onSelectScene: (sceneNumber: number) => void;
   readonly contiImageOverrides: Readonly<Record<string, string>>;
   readonly shotVideoOverrides: Readonly<Record<string, string>>;
   readonly rawScenarioText: string;
@@ -83,16 +91,19 @@ interface ScenarioModuleTabsViewProps {
 const MODULE_TABS: readonly {
   readonly id: ScenarioModuleTabId;
   readonly label: string;
+  readonly labelEn: string;
+  readonly icon: typeof BookOpen;
 }[] = [
-  { id: "project", label: "02 프로젝트 (워드·시놉시스)" },
-  { id: "writer", label: "03 라이터 (.ton 문체·비트)" },
-  { id: "conti", label: "04 콘티 (T2I·ComfyUI)" },
-  { id: "director", label: "05 디렉터 (영상·리테이크 ◀/▶)" },
+  { id: "project", label: "이야기", labelEn: "Story", icon: BookOpen },
+  { id: "writer", label: "대본", labelEn: "Script", icon: PenLine },
+  { id: "conti", label: "콘티", labelEn: "Storyboard", icon: Images },
+  { id: "director", label: "영상", labelEn: "Motion", icon: Film },
 ];
 
 export function ScenarioModuleTabsView(
   props: ScenarioModuleTabsViewProps
 ): JSX.Element {
+  const bt = useBilingual("ScenarioModuleTabsView");
   const tabGroupId = useId();
   const tabButtons = useRef(new Map<string, HTMLButtonElement>());
   const scenarioFileRef = useRef<HTMLInputElement | null>(null);
@@ -101,6 +112,7 @@ export function ScenarioModuleTabsView(
     props.graph.scenes.find(
       (s) => s.sceneNumber === props.selectedSceneNumber
     ) ?? props.graph.scenes[0];
+  const visibleScenes = activeScene ? [activeScene] : [];
 
   return (
     <div className="space-y-4 break-keep">
@@ -111,6 +123,7 @@ export function ScenarioModuleTabsView(
       >
         {MODULE_TABS.map((tab) => {
           const active = props.activeTab === tab.id;
+          const Icon = tab.icon;
           return (
             <button
               key={tab.id}
@@ -152,11 +165,19 @@ export function ScenarioModuleTabsView(
                   : "min-h-11 flex-1 rounded-xl bg-raised/70 px-3.5 py-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-accent"
               }
             >
-              {tab.label}
+              <span className="flex items-center justify-center gap-2"><Icon size={19} aria-hidden="true" />{bt(tab.label, tab.labelEn)}</span>
             </button>
           );
         })}
       </div>
+
+      {props.activeTab !== "project" ? <label className="flex min-w-0 items-center gap-3 text-xs font-semibold text-fg-2">
+        {bt("장면", "Scene")}
+        <select value={props.selectedSceneNumber} onChange={(event) => props.onSelectScene(Number(event.target.value))}
+          className="min-h-11 min-w-0 max-w-full flex-1 rounded-xl border border-line bg-panel px-3 text-sm text-fg focus-visible:outline-2 focus-visible:outline-accent">
+          {props.graph.scenes.map((scene) => <option key={scene.id} value={scene.sceneNumber}>{scene.sceneNumber} · {scene.locationName}</option>)}
+        </select>
+      </label> : null}
 
       {props.activeTab === "project" ? (
         <div
@@ -169,7 +190,7 @@ export function ScenarioModuleTabsView(
         >
           <div className="space-y-3">
             <h3 className="text-sm font-bold text-fg">
-              프로젝트 설정 및 규칙 기반 시놉시스 초안
+              {bt("이야기 시작", "Start your story")}
             </h3>
             <div className="grid gap-2 sm:grid-cols-2">
               <label className="grid gap-1 text-xs font-semibold text-fg-2">
@@ -202,7 +223,7 @@ export function ScenarioModuleTabsView(
             </div>
 
             <label className="grid gap-1 text-xs font-semibold text-fg-2">
-              시놉시스 요약 입력
+              {bt("줄거리", "Synopsis")}
               <textarea
                 data-testid="scenario-synopsis-input"
                 rows={2}
@@ -225,10 +246,11 @@ export function ScenarioModuleTabsView(
                 className="text-accent"
                 aria-hidden="true"
               />
-              시놉시스로 트리트먼트·세계관 초안 만들기
+              {bt("줄거리로 초안 만들기", "Draft from synopsis")}
             </button>
 
-            <div className="space-y-1.5 rounded-xl bg-raised/70 p-3 text-xs leading-5 text-fg-2">
+            <StudioDetailSection title={bt("세계관·등장인물", "World and characters")} summary={props.graph.characters.length}>
+            <div className="space-y-1.5 text-xs leading-5 text-fg-2">
               <p>
                 <strong className="text-fg">세계관:</strong>{" "}
                 {props.graph.worldSetting}
@@ -246,16 +268,18 @@ export function ScenarioModuleTabsView(
                   .join(", ")}
               </p>
             </div>
+            </StudioDetailSection>
           </div>
 
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-bold text-fg">
-                워드(.docx)·텍스트 시나리오 업로드 → 자동 씬 분할
+                {bt("대본으로 시작", "Start from a script")}
               </h3>
               <input
                 ref={scenarioFileRef}
                 data-testid="scenario-file-input"
+                aria-label={bt("시나리오 파일 가져오기", "Import scenario file")}
                 type="file"
                 accept=".docx,.txt,.md"
                 className="sr-only"
@@ -272,15 +296,15 @@ export function ScenarioModuleTabsView(
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-raised px-3.5 py-2 text-xs font-bold text-fg hover:text-accent focus-visible:outline-2 focus-visible:outline-accent"
               >
                 <FileUp size={14} aria-hidden="true" />
-                워드(.docx)·대본 파일 불러오기
+                {bt("대본 불러오기", "Import script")}
               </button>
             </div>
 
             <label className="grid gap-1 text-xs font-semibold text-fg-2">
-              시나리오 원문 (S#1 / 씬 1 단위 자동 분할)
+              {bt("대본 원문", "Script text")}
               <textarea
                 data-testid="scenario-raw-textarea"
-                rows={6}
+                rows={4}
                 maxLength={250_000}
                 value={props.rawScenarioText}
                 onChange={(e) => props.onChangeRawScenarioText(e.target.value)}
@@ -295,7 +319,7 @@ export function ScenarioModuleTabsView(
               onClick={props.onRebuildGraphFromText}
               className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-bold text-on-accent hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
             >
-              시나리오를 노드 그래프로 변환
+              {bt("장면 나누기", "Split into scenes")}
             </button>
             {!props.rawScenarioText.trim() ? (
               <p className="text-xs text-fg-3" aria-live="polite">
@@ -369,13 +393,13 @@ export function ScenarioModuleTabsView(
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-bold text-on-accent hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 <WandSparkles size={14} aria-hidden="true" />
-                전체 비트 순차 생성
+                {bt("전체 대본 초안 만들기", "Draft all scenes")}
               </button>
             </div>
           </div>
 
-          <div className="grid gap-3 md:grid-cols-3">
-            {props.graph.scenes.map((scene) => {
+          <div className="grid gap-3">
+            {visibleScenes.map((scene) => {
               const beat = scene.beats[0];
               return (
                 <div
@@ -471,7 +495,7 @@ export function ScenarioModuleTabsView(
               className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-bold text-on-accent hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               <WandSparkles size={14} aria-hidden="true" />
-              전체 컷 콘티 프롬프트 순차 생성
+              {bt("전체 콘티 계획 만들기", "Plan all storyboards")}
             </button>
             <button
               type="button"
@@ -480,12 +504,12 @@ export function ScenarioModuleTabsView(
               className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-raised px-3.5 py-2 text-xs font-bold text-fg hover:text-accent focus-visible:outline-2 focus-visible:outline-accent"
             >
               <Download size={14} aria-hidden="true" />
-              ComfyUI 워크플로 JSON 내보내기
+              {bt("ComfyUI로 내보내기", "Export to ComfyUI")}
             </button>
           </div>
 
-          <div className="grid gap-3 md:grid-cols-3">
-            {props.graph.scenes.map((scene) => {
+          <div className="grid gap-3">
+            {visibleScenes.map((scene) => {
               const cut = scene.cuts[0];
               const liveUrl = cut
                 ? props.contiImageOverrides[cut.id]
@@ -506,15 +530,17 @@ export function ScenarioModuleTabsView(
                   <div className="flex items-center justify-between text-xs tabular-nums">
                     <span className="font-bold text-fg">
                       컷 #{scene.sceneNumber}{" "}
-                      {liveUrl ? "· ComfyUI 실렌더링" : ""}
+                      {liveUrl ? bt("· 생성 이미지", "· Generated image") : bt("· 구도 가이드", "· Framing guide")}
                     </span>
                     <span className="font-semibold text-good">
                       프롬프트·구도 계획
                     </span>
                   </div>
-                  <p className="rounded-lg bg-card p-2 text-[11px] leading-4 text-fg-2">
+                  <StudioDetailSection title={bt("생성 지시문", "Generation prompt")}>
+                  <p className="text-xs leading-5 text-fg-2">
                     {cut?.t2iPrompt}
                   </p>
+                  </StudioDetailSection>
                 </div>
               );
             })}
@@ -562,8 +588,8 @@ export function ScenarioModuleTabsView(
             </div>
           </div>
 
-          <div className="grid gap-3 md:grid-cols-3">
-            {props.graph.scenes.map((scene) => {
+          <div className="grid gap-3">
+            {visibleScenes.map((scene) => {
               const shot = scene.shots[0];
               if (!shot) return null;
               const activeRetake =
@@ -614,12 +640,14 @@ export function ScenarioModuleTabsView(
                       className="aspect-video w-full rounded-lg bg-card object-contain"
                     />
                   ) : null}
+                  <StudioDetailSection title={bt("영상 지시문", "Video prompt")}>
                   <p
                     data-testid={`director-shot-prompt-${scene.sceneNumber}`}
                     className="rounded-lg bg-card p-2.5 text-[11px] leading-4 text-fg-2"
                   >
                     {activeRetake.videoPrompt}
                   </p>
+                  </StudioDetailSection>
 
                   <div className="flex flex-wrap items-center justify-between gap-1.5 tabular-nums">
                     <div className="flex items-center gap-1">

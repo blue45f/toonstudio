@@ -7,6 +7,7 @@ import {
 } from "@toonstudio/contracts/layered-stage-pipeline";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { WorkflowIllustration } from "@/shared/components/site-experience/WorkflowIllustration";
 
 import type { RegisteredCharacterSheetEntry } from "./layered-stage-canvas-engine";
 import { readLocalImageReference } from "./layered-stage-image-assets";
@@ -68,26 +69,22 @@ export function LayeredStageCharacterSheetPanel(props: Props) {
   };
 
   return (
-    <section className="min-w-0 rounded-2xl border border-line bg-panel p-4" aria-labelledby={id + "-heading"}>
+    <section className="min-w-0 border-t border-line pt-4" aria-labelledby={id + "-heading"}>
       <h3 id={id + "-heading"} className="text-base font-bold text-fg">{bt("캐릭터 시트", "Character sheets")}</h3>
-      <p className="mt-1 text-xs leading-5 text-fg-2">
-        {bt("서버가 전달한 정면·측면·후면 선화와 채색 이미지를 보관해요. 빠진 구도는 완료로 표시하지 않아요.",
-          "Keep the front, side and back line-art and color images delivered by the server. Missing images remain incomplete.")}
-      </p>
-      <label className="mt-3 block space-y-1 text-xs text-fg-2">
+      {props.characters.length > 0 ? <label className="mt-3 block space-y-1 text-xs text-fg-2">
         <span>{bt("생성 영역에 캐릭터 지정", "Character for the selected region")}</span>
         <select className={INPUT} value={props.selectedCharacterId ?? ""} disabled={locked}
           onChange={(event) => props.onSelectCharacter(event.target.value || null)}>
           <option value="">{bt("캐릭터 지정 안 함", "No character selected")}</option>
           {props.characters.map((character) => <option key={character.characterId} value={character.characterId}>{character.name}</option>)}
         </select>
-      </label>
+      </label> : null}
       {selected ? (
         <div className="mt-4 space-y-3">
           <p className="text-sm font-bold text-fg">{selected.name} · {selected.assets.length}/6 {bt("이미지 전달", "images delivered")}</p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {CHARACTER_TURNAROUND_VIEWS.map((view) => (
-              <section key={view} className="min-w-0 rounded-xl border border-line bg-card p-2">
+              <section key={view} className="min-w-0 p-2">
                 <h4 className="text-center text-sm font-bold text-fg">{label(view)}</h4>
                 <div className="mt-2 grid grid-cols-2 gap-2">
                   {(["lineart", "color"] as const).map((modality) => {
@@ -135,9 +132,12 @@ export function LayeredStageCharacterSheetPanel(props: Props) {
             {bt("선택 구도 피드백 생성", "Generate feedback for selected views")}
           </button>
         </div>
-      ) : <p className="mt-3 text-xs text-fg-2">{bt("등록된 캐릭터를 선택하거나 새 시트를 만들어 보세요.", "Select a character or create a new sheet.")}</p>}
-      <details className="mt-5 rounded-xl border border-line bg-card p-3">
-        <summary className="min-h-11 cursor-pointer py-3 text-sm font-bold text-fg">{bt("대화 한마디로 새 캐릭터 시트 만들기", "Create a character sheet from a description")}</summary>
+      ) : <div className="mt-3 flex items-center gap-4">
+        <WorkflowIllustration kind="character" decorative className="h-24 w-28 shrink-0" />
+        <p className="text-sm text-fg-2">{bt("같은 인물로 이어 그려요.", "Keep your character consistent.")}</p>
+      </div>}
+      <details className="mt-3 border-t border-line">
+        <summary className="min-h-11 cursor-pointer rounded-lg py-3 text-sm font-bold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{bt("새 캐릭터", "New character")}</summary>
         <div className="space-y-3 pt-2">
           <label className="block space-y-1 text-xs text-fg-2"><span>{bt("새 캐릭터 이름", "New character name")}</span>
             <input className={INPUT} value={name} maxLength={80} disabled={locked} onChange={(event) => setName(event.target.value)} />

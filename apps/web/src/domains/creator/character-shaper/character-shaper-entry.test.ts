@@ -55,4 +55,11 @@ describe("캐릭터 셰이퍼 진입 계약", () => {
     const throwing = { createElement: () => ({ getContext: () => { throw new Error("blocked"); } }) } as unknown as Document;
     expect(probeCharacterShaperWebGl(throwing)).toBe("unsupported");
   });
+
+  it("현재 렌더러가 쓸 수 없는 WebGL 1만 지원하면 열지 않는다", () => {
+    const getContext = vi.fn((kind: string) => kind === "webgl" ? { getExtension: () => null } : null);
+    const webglOneOnly = { createElement: () => ({ getContext }) } as unknown as Document;
+    expect(probeCharacterShaperWebGl(webglOneOnly)).toBe("unsupported");
+    expect(getContext).toHaveBeenCalledExactlyOnceWith("webgl2");
+  });
 });

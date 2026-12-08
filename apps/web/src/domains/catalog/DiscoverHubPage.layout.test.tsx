@@ -196,12 +196,13 @@ describe("탐색 허브 작품 우선 배치", () => {
     if (disclosure) { disclosure.open = true; fireEvent(disclosure, new Event("toggle")); }
     await waitFor(() => expect(resource.memory).toHaveBeenCalled());
   });
-  it("검색과 실제 작품을 장르 목록보다 먼저 두고 네 목적지는 바로 접근할 수 있다", () => {
+  it("검색과 실제 작품을 먼저 두고 중복 없는 한 줄에서 다섯 목적지로 이동한다", () => {
     const { container } = page();
     const nav = screen.getByRole("navigation", { name: "작품 탐색 목적" });
     expect(within(nav).getAllByRole("link").map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
-      ["추천", "/discover"], ["인기", "/ranking"], ["요일별", "/calendar"], ["장르·조건", "/explore"],
+      ["추천", "/discover"], ["장르·조건", "/explore"], ["인기", "/ranking"], ["요일별", "/calendar"], ["검색", "/search"],
     ]);
+    expect(screen.getAllByRole("navigation", { name: "작품 탐색 목적" })).toHaveLength(1);
     expect(within(nav).getByRole("link", { name: "추천" }).getAttribute("aria-current")).toBe("page");
     expect(container.querySelector(".discover-hub-hero .discover-hub-quick-genres")).toBeNull();
     expect(container.querySelector(".discover-hub-genres")?.closest("details")?.hasAttribute("open")).toBe(false);

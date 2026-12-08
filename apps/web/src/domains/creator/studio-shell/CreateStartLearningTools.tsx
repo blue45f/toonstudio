@@ -1,6 +1,7 @@
-import { BookOpen, ChevronDown, Clapperboard, ScanLine } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { Suspense, useId, useState, type ReactNode } from "react";
 
+import { WorkflowIllustration } from "@/shared/components/site-experience/WorkflowIllustration";
 import { LoadingState } from "@/shared/components/LoadingState";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
@@ -44,15 +45,14 @@ export function CreateStartLearningTools({ locale, children }: {
 
   return <section className="create-start-learning" aria-labelledby={headingId}>
     <div className="create-start-learning-heading">
-      <h2 id={headingId}>{bt("처음이라면, 가볍게 둘러보세요", "A little guidance, when you need it")}</h2>
-      <p>{bt("제작 순서와 예시를 필요한 만큼 펼쳐 보세요.", "Explore the workflow and examples at your own pace.")}</p>
+      <h2 id={headingId}>{bt("만드는 방법", "How it works")}</h2>
     </div>
     <details data-testid="create-workflow-disclosure" className="create-start-learning-row" onToggle={(event) => {
       if (event.target === event.currentTarget && event.currentTarget.open) setWorkflowActivated(true);
     }}>
       <summary>
-        <BookOpen size={20} aria-hidden="true" />
-        <span><strong>{bt("장르 프리셋과 제작 순서 보기", "Genre presets and production steps")}</strong><small>{bt("이야기 기획부터 검수와 발행 준비까지", "From planning your story to review and publishing preparation")}</small></span>
+        <WorkflowIllustration kind="plan" decorative />
+        <span><strong>{bt("제작 순서", "Production steps")}</strong></span>
         <ChevronDown size={18} aria-hidden="true" />
       </summary>
       {workflowActivated ? <div className="create-start-learning-body">
@@ -64,8 +64,8 @@ export function CreateStartLearningTools({ locale, children }: {
       if (event.target === event.currentTarget) setMotionOpen(event.currentTarget.open);
     }}>
       <summary>
-        <Clapperboard size={20} aria-hidden="true" />
-        <span><strong>{bt("작업 흐름을 움직이는 예시로 보기", "See the workflow in motion")}</strong><small>{bt("기획·작화·완성 화면을 먼저 살펴봐요", "Preview planning, drawing, and finishing")}</small></span>
+        <WorkflowIllustration kind="publish" decorative />
+        <span><strong>{bt("움직이는 예시", "Workflow in motion")}</strong></span>
         <ChevronDown size={18} aria-hidden="true" />
       </summary>
       {motionOpen ? <div className="create-start-learning-body">
@@ -78,8 +78,8 @@ export function CreateStartLearningTools({ locale, children }: {
       if (event.target === event.currentTarget && event.currentTarget.open) setContiActivated(true);
     }}>
       <summary>
-        <ScanLine size={20} aria-hidden="true" />
-        <span><strong>{bt("콘티 구도 실루엣 · 감정 곡선 · 스크롤 호흡 미리보기", "Preview panel framing, emotion curve & scroll breathing")}</strong><small>{bt("컷의 구도와 대사 간격을 살펴봐요", "Explore panel framing and dialogue spacing")}</small></span>
+        <WorkflowIllustration kind="review" decorative />
+        <span><strong>{bt("콘티 미리보기", "Storyboard preview")}</strong></span>
         <ChevronDown size={18} aria-hidden="true" />
       </summary>
       {contiActivated ? <div className="create-start-learning-body">

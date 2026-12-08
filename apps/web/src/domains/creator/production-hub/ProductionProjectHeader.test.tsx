@@ -72,6 +72,8 @@ describe("ProductionProjectHeader 공정 렌즈", () => {
   beforeEach(() => window.localStorage.clear());
 
   function processSelect(container: HTMLElement): HTMLSelectElement {
+    const summary = screen.getByText("보기");
+    if (!summary.closest("details")?.open) fireEvent.click(summary);
     const selects = container.querySelectorAll("select");
     expect(selects.length).toBeGreaterThanOrEqual(2);
     return selects[1] as HTMLSelectElement;
@@ -98,6 +100,10 @@ describe("ProductionProjectHeader 공정 렌즈", () => {
     fireEvent.change(processSelect(container), { target: { value: "storyboard" } });
     expect(window.localStorage.getItem(`toonstudio.production.process-lens.${aggregate.projectId}`)).toBe("storyboard");
     expect(screen.getByText("콘티 작업 1건 · 검수 대기 1")).toBeTruthy();
+    fireEvent.click(screen.getByText("보기"));
+    expect(screen.getByText("보기").closest("details")?.open).toBe(false);
+    expect(screen.getByText("스토리 작가 · 콘티").closest("summary")).toBeTruthy();
+    expect(screen.getByText("콘티 작업 1건 · 검수 대기 1").closest("details")).toBeNull();
   });
 
   it("저장된 공정이 있으면 다음 렌더에서 그대로 복원된다", () => {

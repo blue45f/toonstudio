@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { ImageOff } from 'lucide-react';
 import { useI18n } from '@/shared/lib/i18n';
-import { WORKFLOW_VISUAL_COPY, workflowIllustrationSource, workflowIllustrationSources, type WorkflowVisual } from './workflow-illustration';
+import { WORKFLOW_ATLAS_ART, WORKFLOW_VISUAL_COPY, type WorkflowVisual } from './workflow-illustration';
 import './workflow-illustration.css';
 
 type Props = {
@@ -21,15 +21,20 @@ export function WorkflowIllustration({ kind, className = '', decorative = false,
   const fallback = failure !== undefined;
   const unavailable = failure === 'unavailable';
   const copy = WORKFLOW_VISUAL_COPY[kind];
+  const art = WORKFLOW_ATLAS_ART[kind];
   const description = korean ? copy.ko : copy.en;
   const markFailure = () => setFailures((current) => ({ ...current, [kind]: fallback ? 'unavailable' : 'fallback' }));
-  return <span className={`workflow-illustration ${className}`} data-visual-purpose={kind} data-artwork-concept="true" data-artwork-fallback={fallback || undefined} data-artwork-unavailable={unavailable || undefined}>
-    <img src={fallback ? `/brand/illustrated-20260928/${copy.fallback}-320.webp` : workflowIllustrationSource(kind)}
-      srcSet={fallback ? undefined : workflowIllustrationSources(kind)} sizes={sizes} width={960} height={600}
+  return <span className={`workflow-illustration ${className}`} data-visual-purpose={kind} data-artwork-concept="true" data-artwork-atlas={!fallback || undefined} data-artwork-fallback={fallback || undefined} data-artwork-unavailable={unavailable || undefined}>
+    <span className="workflow-illustration__viewport" hidden={unavailable}>
+    <img src={fallback ? `/brand/illustrated-20260928/${copy.fallback}-320.webp` : art.src}
+      className={fallback ? undefined : 'workflow-illustration__atlas'}
+      style={fallback ? undefined : { '--workflow-art-column': art.column, '--workflow-art-row': art.row } as CSSProperties}
+      sizes={sizes} width={fallback ? 320 : 1536} height={fallback ? 200 : 1024}
       loading={priority ? 'eager' : 'lazy'} decoding="async" fetchPriority={priority ? 'high' : 'auto'} draggable={false}
       hidden={unavailable} aria-hidden={unavailable || undefined}
       alt={decorative ? '' : fallback ? (korean ? '작업을 설명하는 브랜드 콘셉트 아트' : 'Brand concept art illustrating the task') : description}
       onError={unavailable ? undefined : markFailure} />
+    </span>
     {unavailable ? <span className="workflow-illustration__unavailable" role={decorative ? undefined : 'img'} aria-label={decorative ? undefined : description} aria-hidden={decorative || undefined}>
       <ImageOff size={20} aria-hidden="true" />
       <span>{korean ? '이미지 없음' : 'Image unavailable'}</span>

@@ -1,4 +1,4 @@
-import { Download, FileUp, Plus, RotateCcw, SplitSquareHorizontal } from "lucide-react";
+import { Brush, Download, FileUp, Image, Info, Palette, PenTool, Plus, RotateCcw, SplitSquareHorizontal } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 
 import {
@@ -16,6 +16,8 @@ import { LAYERED_PSD_LIMITS } from "@toonstudio/studio-format-gateway/layered-ps
 import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
+
+import { StudioDetailSection } from "../components/StudioDetailSection";
 
 import {
   clampRegion, MAX_WORKBENCH_LAYER_PIXELS, MOOD_LIGHTING_PALETTES, paintStrokeOnLayer, STAGE_METADATA,
@@ -36,6 +38,18 @@ import { useLayeredStageDocument } from "./use-layered-stage-document";
 import { useLayeredStageGeneration, type LayeredStageOperation } from "./use-layered-stage-generation";
 
 const BUTTON = "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-panel px-3 text-xs font-semibold text-fg-2 hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
+const STAGE_ICONS = [Brush, PenTool, Palette, Image];
+
+export interface LayeredStageWorkbenchActivity {
+  readonly documentIdentity: string;
+  readonly saving: boolean;
+  readonly processing: boolean;
+  readonly storageError: string | null;
+  readonly operationError: string | null;
+}
+interface WorkbenchProps {
+  readonly onActivityChange?: (activity: LayeredStageWorkbenchActivity) => void;
+}
 
 function download(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
@@ -48,13 +62,13 @@ function download(blob: Blob, filename: string): void {
   globalThis.setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
-export function StudioLayeredStageWorkbench() {
+export function StudioLayeredStageWorkbench({ onActivityChange }: WorkbenchProps = {}) {
   const actorId = useAuthActorId();
   // 계정 변경·로그아웃은 보관 원고와 진행 중 요청을 같은 렌더에서 분리한다.
-  return <LayeredStageWorkspace key={actorId ?? "guest"} actorId={actorId} />;
+  return <LayeredStageWorkspace key={actorId ?? "guest"} actorId={actorId} onActivityChange={onActivityChange} />;
 }
 
-function LayeredStageWorkspace({ actorId }: { readonly actorId: string | null }) {
+function LayeredStageWorkspace({ actorId, onActivityChange }: WorkbenchProps & { readonly actorId: string | null }) {
   const bt = useBilingual("StudioLayeredStageWorkbench");
   const uid = useId();
   const documentState = useLayeredStageDocument(actorId);
@@ -147,11 +161,20 @@ function LayeredStageWorkspace({ actorId }: { readonly actorId: string | null })
   };
   const generation = useLayeredStageGeneration({ actorId, onResult: applyResult });
   const discardPendingGeneration = generation.discardPending;
+  const documentChanged = previousDocumentIdentity.current !== documentIdentity;
   useLayoutEffect(() => {
     if (previousDocumentIdentity.current === documentIdentity) return;
     previousDocumentIdentity.current = documentIdentity;
     discardPendingGeneration();
   }, [documentIdentity, discardPendingGeneration]);
+  const saving = !documentState.hydrating && !documentState.saved && !documentState.storageError && documentState.revision > 0;
+  const processing = preparing || (!documentChanged && generation.busy);
+  const operationError = documentChanged ? null : localError ?? generation.error ?? (generation.result?.failures.map((failure) => failure.message).join(" ") || null);
+  const storageError = documentState.storageError;
+  // 다른 제작 탭에서도 실제 진행·실패를 알린다. 저장·생성 권위와 재시도는 기존 훅에 둔다.
+  useLayoutEffect(() => {
+    onActivityChange?.({ documentIdentity, saving, processing, storageError, operationError });
+  }, [documentIdentity, saving, processing, storageError, operationError, onActivityChange]);
   const locked = documentState.hydrating || generation.busy || preparing;
   const generationDisabledReason = !actorId ? bt("로그인하면 생성 서버를 사용할 수 있어요.", "Sign in to use image generation.")
     : generation.statusLoading ? bt("생성 서버 준비 상태를 확인 중이에요.", "Checking generation availability.")
@@ -373,34 +396,28 @@ function LayeredStageWorkspace({ actorId }: { readonly actorId: string | null })
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
         <div className="min-w-0">
           <h2 id={uid + "-heading"} className="text-xl font-bold text-fg">
-            {bt("스케치부터 선화·채색·배경까지, 레이어 분리형 웹툰 작업대", "A layered workbench for sketch, line art, color and background")}
+            {bt("레이어 작화", "Layered artwork")}
           </h2>
           <p role="status" aria-label={bt("원고 저장 상태", "Document save status")} className="mt-2 text-xs text-fg-2">
             {doc.canvasWidth}×{doc.canvasHeight}px · {documentState.hydrating ? bt("원고 불러오는 중", "Loading artwork")
               : documentState.storageError ? bt("자동 저장 확인 필요", "Autosave needs attention")
                 : documentState.saved ? bt("자동 저장됨", "Saved automatically") : bt("저장 중", "Saving")}
           </p>
-          <p className="mt-1 text-xs leading-5 text-fg-2">{generation.status
-            ? bt("서버 계정 플랜", "Server account plan") + ": " + generation.status.account.planId
-              + " · " + bt("무료 이미지 풀 · 이미지당 0크레딧", "Free image pool · 0 credits per image")
-            : bt("그리기·PSD 작업은 이 기기에 저장돼요. AI 생성에는 로그인이 필요해요.", "Drawing and PSD work stay on this device. AI generation requires sign-in.")}</p>
-          <p className="mt-1 text-xs leading-5 text-fg-2">{generation.status?.commercialRights.rightsNoticeKo
-            ?? bt("상업 이용 권한은 원고와 생성 제공자의 약관을 따르며 여기서 임의로 부여하지 않아요.", "Commercial rights depend on the artwork and provider terms; this workbench does not grant them.")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <input ref={fileInputRef} type="file" accept=".psd,.psb,image/png,image/jpeg,image/webp" hidden
             onChange={(event) => { const file = event.target.files?.[0]; if (file) importFile(file); event.currentTarget.value = ""; }} />
           <button type="button" className={BUTTON} disabled={locked} onClick={() => fileInputRef.current?.click()}>
-            <FileUp size={14} aria-hidden="true" />{bt("원고·PSD 가져오기", "Import artwork or PSD")}</button>
-          <button type="button" className={BUTTON} disabled={documentState.hydrating} onClick={() => void exportFile("psd")}>
-            <Download size={14} aria-hidden="true" />{bt("레이어 PSD 내보내기", "Export layered PSD")}</button>
-          <button type="button" className={BUTTON} disabled={documentState.hydrating} onClick={() => void exportFile("psb")}>{bt("PSB 저장", "Save PSB")}</button>
-          <button type="button" className={BUTTON} disabled={documentState.hydrating} onClick={() => void exportFile("png")}>{bt("PNG 저장", "Save PNG")}</button>
+            <FileUp size={16} aria-hidden="true" />{bt("가져오기", "Import")}</button>
+          <StudioDetailSection title={bt("내보내기", "Export")} icon={<Download size={16} />} className="border-0">
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className={BUTTON} disabled={documentState.hydrating} onClick={() => void exportFile("psd")}>{bt("레이어 PSD", "Layered PSD")}</button>
+              <button type="button" className={BUTTON} disabled={documentState.hydrating} onClick={() => void exportFile("psb")}>{bt("PSB 저장", "Save PSB")}</button>
+              <button type="button" className={BUTTON} disabled={documentState.hydrating} onClick={() => void exportFile("png")}>{bt("PNG 저장", "Save PNG")}</button>
+            </div>
+          </StudioDetailSection>
         </div>
       </header>
-      <p className="mt-3 text-xs leading-5 text-fg-2">{bt(
-        "PSD·PSB 지원: 8비트 RGB 래스터·폴더. 색상 프로필·마스크·효과·텍스트·스마트 객체가 포함된 파일은 원본 앱에서 호환 사본을 준비해 주세요.",
-        "PSD/PSB support: 8-bit RGB raster layers and folders. Prepare a compatible copy in the original app for files with color profiles, masks, effects, text or smart objects.")}</p>
       {documentState.storageError ? <div role="alert" className="mt-3 rounded-xl border border-bad/40 p-3 text-xs text-fg">
         <p>{documentState.storageError}</p>
         <button type="button" className={cn(BUTTON, "mt-2")} disabled={locked || !documentState.canRetryLoad} onClick={documentState.retryStorage}>
@@ -408,7 +425,9 @@ function LayeredStageWorkspace({ actorId }: { readonly actorId: string | null })
       </div> : null}
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <div role="tablist" aria-label={bt("4단계 작화 공정", "Four drawing stages")} className="grid w-full min-w-0 grid-cols-2 gap-1.5 sm:w-auto sm:flex-1 sm:grid-cols-4">
-          {LAYERED_DRAWING_STAGES.map((stage, index) => <button key={stage} type="button" role="tab" id={uid + "-tab-" + stage}
+          {LAYERED_DRAWING_STAGES.map((stage, index) => {
+            const Icon = STAGE_ICONS[index] ?? Brush;
+            return <button key={stage} type="button" role="tab" id={uid + "-tab-" + stage}
             aria-selected={doc.activeStage === stage} aria-controls={uid + "-canvas-panel"} tabIndex={doc.activeStage === stage ? 0 : -1}
             disabled={locked} onClick={() => selectStage(stage)} onKeyDown={(event) => {
               const offset = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
@@ -418,8 +437,9 @@ function LayeredStageWorkspace({ actorId }: { readonly actorId: string | null })
               event.preventDefault(); selectStage(next);
               document.getElementById(uid + "-tab-" + next)?.focus();
             }} className={cn(BUTTON, doc.activeStage === stage ? "border-accent bg-accent-soft text-fg" : "")}>
-            {STAGE_METADATA[stage].indexLabel} {bt(STAGE_METADATA[stage].labelKo, STAGE_METADATA[stage].labelEn)}
-          </button>)}
+            <Icon size={18} aria-hidden="true" />
+            {bt(STAGE_METADATA[stage].labelKo, STAGE_METADATA[stage].labelEn)}
+          </button>; })}
         </div>
         <button type="button" className={BUTTON} disabled={locked} onClick={addBlankLayer}><Plus size={14} aria-hidden="true" />{bt("새 레이어", "New layer")}</button>
         <button type="button" className={BUTTON} aria-pressed={compare} onClick={() => setCompare((value) => !value)}>
@@ -487,6 +507,17 @@ function LayeredStageWorkspace({ actorId }: { readonly actorId: string | null })
         locked={locked} generationDisabledReason={generationDisabledReason}
         onSelectCharacter={(characterId) => edit((previous) => ({ ...previous, selectedCharacterId: characterId }))}
         onGenerate={generateCharacter} /></div>
+      <StudioDetailSection title={bt("파일·생성 안내", "File and generation details")} icon={<Info size={16} />} className="mt-4">
+        <p className="text-xs leading-5 text-fg-2">{bt(
+          "PSD·PSB 지원: 8비트 RGB 래스터·폴더. 색상 프로필·마스크·효과·텍스트·스마트 객체가 포함된 파일은 원본 앱에서 호환 사본을 준비해 주세요.",
+          "PSD/PSB support: 8-bit RGB raster layers and folders. Prepare a compatible copy in the original app for files with color profiles, masks, effects, text or smart objects.")}</p>
+        <p className="text-xs leading-5 text-fg-2">{generation.status
+          ? bt("서버 계정 플랜", "Server account plan") + ": " + generation.status.account.planId
+            + " · " + bt("무료 이미지 풀 · 이미지당 0크레딧", "Free image pool · 0 credits per image")
+          : bt("그리기·PSD 작업은 이 기기에 저장돼요. AI 생성에는 로그인이 필요해요.", "Drawing and PSD work stay on this device. AI generation requires sign-in.")}</p>
+        <p className="text-xs leading-5 text-fg-2">{generation.status?.commercialRights.rightsNoticeKo
+          ?? bt("상업 이용 권한은 원고와 생성 제공자의 약관을 따르며 여기서 임의로 부여하지 않아요.", "Commercial rights depend on the artwork and provider terms; this workbench does not grant them.")}</p>
+      </StudioDetailSection>
     </section>
   );
 }

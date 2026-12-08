@@ -1,4 +1,4 @@
-import { Crop, Eraser, PenTool } from "lucide-react";
+import { Crop, Eraser, PenTool, SlidersHorizontal } from "lucide-react";
 
 import {
   INK_PRESSURE_CURVE_PRESETS,
@@ -8,6 +8,8 @@ import {
 import { Switch } from "@/shared/components/ui/switch";
 import { cn } from "@/shared/lib/utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
+import { StudioDetailSection } from "../components/StudioDetailSection";
 
 const INK_SWATCHES = Object.freeze([
   { hex: "#232128", labelKo: "먹선 블랙", labelEn: "Ink black", swatchClass: "bg-fg" },
@@ -55,7 +57,7 @@ export function LayeredStageBrushInspector({
   const bt = useBilingual("LayeredStageBrushInspector");
   return (
     <div className="flex flex-col gap-3 rounded-2xl bg-panel p-3.5">
-      <p className="text-xs font-bold text-fg">{bt("드로잉 도구 · 선 보정 · 필압", "Drawing tools, stabilization and pressure")}</p>
+      <p className="text-xs font-bold text-fg">{bt("그리기", "Draw")}</p>
       <div className="grid grid-cols-3 gap-1.5">
         <button
           type="button"
@@ -95,6 +97,11 @@ export function LayeredStageBrushInspector({
         </button>
       </div>
 
+      {tool === "region-select" ? (
+        <p className="text-xs leading-5 text-fg-2">
+          {bt("캔버스를 드래그해 바꿀 영역을 골라 주세요.", "Drag on the canvas to choose the area to change.")}
+        </p>
+      ) : <>
       <div className="flex flex-col gap-1 text-xs text-fg-2">
         <label htmlFor={`${uid}-brush-size`} className="flex justify-between">
           <span>{bt("브러시 크기", "Brush size")}</span>
@@ -111,6 +118,10 @@ export function LayeredStageBrushInspector({
         />
       </div>
 
+      <StudioDetailSection
+        title={bt("정밀 설정", "Fine controls")}
+        icon={<SlidersHorizontal size={16} />}
+      >
       <div className="flex flex-col gap-1 text-xs text-fg-2">
         <label htmlFor={`${uid}-brush-opacity`} className="flex justify-between">
           <span>{bt("불투명도", "Opacity")}</span>
@@ -169,8 +180,9 @@ export function LayeredStageBrushInspector({
           ))}
         </select>
       </label>
+      </StudioDetailSection>
 
-      <div className="flex flex-col gap-1.5 text-xs text-fg-2">
+      {tool === "ink-pen" ? <div className="flex flex-col gap-1.5 text-xs text-fg-2">
         <span className="flex justify-between">
           <span>{bt("선택한 색", "Selected color")}</span>
           <code className="font-mono text-fg">{selectedColorHex}</code>
@@ -192,7 +204,8 @@ export function LayeredStageBrushInspector({
             </button>
           ))}
         </div>
-      </div>
+      </div> : null}
+      </>}
     </div>
   );
 }

@@ -12,6 +12,12 @@ import type { StudioVrmPoserHost } from "../vrm/StudioVrmPoserHost";
 
 const observed = vi.hoisted(() => ({ binding: null as CharacterShaperBinding | null, workbench: null as CharacterPlatformWorkbenchState | null,
   rows: new Map<string, string>(), documentLoads: 0 }));
+// 3D 지원 검사는 전용 가드 시험에서 다룬다. 이 시험은 지원되는 환경의 실제 편집 계약을 확인한다.
+vi.mock("./character-shaper-entry", async (importOriginal) => ({
+  ...await importOriginal<typeof import("./character-shaper-entry")>(),
+  probeCharacterShaperWebGl: vi.fn(() => "supported"),
+}));
+
 vi.mock("../studio-local-database-runtime", () => ({ acquireStudioLocalDatabase: async () => ({ asAsyncKeyValueStore: (namespace: string) => ({
   get: async (key: string) => { if (key === "character-shaper:mounted-authority") observed.documentLoads++; return observed.rows.get(`${namespace}/${key}`) ?? null; },
   set: async (key: string, value: string) => { observed.rows.set(`${namespace}/${key}`, value); },

@@ -123,7 +123,7 @@ function buildCompletedLessonEntry(lessonId: string) {
 }
 
 describe("LearningBottleneckSprintBar + LearningHome integration", () => {
-  it("오늘의 학습 탭 상단에서 1탭으로 추천 경로·오늘 강좌·진행 링·실습 캔버스 동선을 즉시 갱신한다", () => {
+  it("오늘 강좌 다음의 목표 선택을 펼치면 추천 경로·진행 링·실습 동선을 즉시 갱신한다", () => {
     const progressKey = learningProgressStorageKey("guest");
     const seededProgress: LearningProgress = {
       version: 1,
@@ -143,6 +143,12 @@ describe("LearningBottleneckSprintBar + LearningHome integration", () => {
 
     const bar = screen.getByTestId("learn-bottleneck-sprint-bar");
     expect(bar).toBeTruthy();
+    expect(bar.closest("details")?.open).toBe(false);
+    const nextLesson = document.getElementById("learn-session-title");
+    if (!nextLesson) throw new Error("오늘 강좌 제목이 없습니다.");
+    expect(nextLesson.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(screen.getByText("다른 목표로 배우기"));
+    expect(bar.closest("details")?.open).toBe(true);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("첫 3컷 완성");
 
     const group = within(bar).getByRole("group", { name: "막힌 구간 고르기" });
