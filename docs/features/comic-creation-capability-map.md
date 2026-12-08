@@ -11,8 +11,9 @@
 | 표기 | 의미 |
 | --- | --- |
 | `current/source` | 저장소 source를 읽어 확인한 기존 기능. 운영 화면이나 원격 API 검증을 뜻하지 않는다. |
+| `partial/source` | 대응하는 기존 화면·저장·API가 있지만 비교 기능의 일부만 제공한다. 남은 차이를 같은 행에 적는다. |
 | `migration` | 이번 변경에서 구현·연결·검증하는 범위. 해당 테스트와 실제 경로의 증거가 필요하다. |
-| `target` | 공개 제품에서 확인했지만 이번 변경으로 동등 동작을 입증하지 않은 범위. |
+| `target` | 공개 제품의 기능 중 대응 구현 또는 실제 연결이 남아 있는 구체적 범위. 기존 기능의 운영 검증 부족과 구분한다. |
 | 공개 화면 확인 | 공개 HTML의 입력·옵션·링크 또는 공개 MCP의 실제 응답을 확인했다. |
 | 공식 설명 확인 | 도움말·출시 공지의 설명을 읽었다. 로그인 후 동작이나 생성 품질을 직접 검증한 것은 아니다. |
 
@@ -35,7 +36,7 @@
 | 명시한 컷과 대사 보존 | `migration` | 한국어·영어 표식, 다중 화자, 빈 대사, 페이지 경계 보존 회귀 검증 |
 | 작화 스타일·대사 언어 | 공용 카탈로그 `current/source`, 생성 화면 연결 `migration` | 네이티브 스타일 23개와 대사 언어가 실제 생성 설정에 전달되는지 확인. 공개 제품의 판형 지원과는 별개 |
 | 페이지 재생성·이전 버전 복귀 | 기존 컷 후보 경로 `current/source`, 페이지 단위 동등 동작 `target` | 단순 기록 저장, 컷 후보 교체와 전체 페이지 이미지 복귀를 구분하여 검증 |
-| 표지 생성·챕터 계속 제작 | `target` | 기존 표지/세션 경로를 재사용하고 실제 프로젝트 연결 확인 |
+| 표지 생성·챕터 계속 제작 | 작품·시리즈·회차와 글자 표지는 `current/source`; AI 표지·전 회차 문맥 자동 승계는 `target` | `CreateSeriesPage.tsx`의 회차 목록·표지와 `studio-book-cover.ts`의 인쇄 글자 표지를 재사용. 전용 AI 표지 생성과 생성 세션에서 다음 회차로의 캐릭터·World 문맥 승계를 별도 확인 |
 
 ## 3. 공개 기획 도구 65개
 
@@ -154,15 +155,43 @@ FAQ의 21개 표기와 현재 API가 다르다. 2026-12-09 공개 MCP `list_comi
 
 ## 7. 라이브러리·공개 읽기·커뮤니티·계정
 
-| 기능군 | 공개 확인 범위 | 내재화 상태 |
+2026-12-09에 조사 기준 코드의 실제 화면·클라이언트·컨트롤러·서비스를 대조했다. 아래의 기존 기능은 이번 변경에서 새로 만든 기능이 아니며, 운영 계정·결제·데이터베이스로 실행한 증거도 아니다. API 주소는 외부 요청 기준 `/api` 접두사를 포함한다.
+
+| 기능군 | 공개 확인 범위 | 기존 툰스튜디오 대응과 상태 | 구체적으로 남은 차이 |
+| --- | --- | --- | --- |
+| 캐릭터 자료실 | 186개/10분류, 초상·소개·특성·이야기 씨앗·태그, 소유 사본 편집 | `partial/source`: 만화 감독 안의 캐릭터 캐논 등록·편집·삭제, 외모·의상·태그·참조 이미지, 생성 컷 갤러리, 선택 컷 프롬프트 반영. 3D 캐릭터는 별도 로컬 문서 사본을 저장·다시 열고 컷에 연결 | 공개 기획 캐릭터 카탈로그 → 소유 사본 → 생성 연결은 `target`. 경쟁 제품의 186개 자료·초상·개수 제한은 이식하지 않음. 캐논 계정 동기화의 실제 API는 아래 제한 참조 |
+| 표지·연재 회차 | 캐릭터 최대 3명 참조 표지, 챕터 계속 제작 | `partial/source`: 작품·시리즈 표지, 회차 번호·첫화/최신화 이동·소유자 관리, 제목·저자명으로 만드는 인쇄 글자 표지 | 전용 AI 표지 제작 및 앞 회차의 세계관·인물을 자동 승계하는 새 생성 작업은 `target`. 시리즈의 `episodeNo`가 AI 문맥 승계를 뜻하지 않음 |
+| 공개 작품·읽기 | 갤러리·작가·페이지·챕터·반응·조회·공유 | `current/source`: `/showcase`, `/showcase/work/:id`, `/showcase/series/:id`; 공개 작품·시리즈 조회, 페이지·표지 미디어, 좋아요·북마크·댓글·신고, 조회수, 공개 공유 링크 | 이번 생성 결과의 프로젝트 저장 → 릴리스 → 공개 읽기 전체 흐름은 통합 검증 필요. 기존 공개 읽기 전체를 새 구현 대상으로 세지 않음 |
+| 커뮤니티 게시 | 작품/챕터·페이지 1–4장·소유 캐릭터·사진 중 한 첨부 유형 | `partial/source`: `/community`, `/community/post/:id`; 보드/카페 글, 제목·본문·태그·이미지 첨부, 공개 글 공유, 본인 삭제, 카페 접근 정책 | 작품·회차·선택 페이지·소유 캐릭터를 고유 ID로 선택하는 전용 첨부와 유형 간 배타 규칙은 `target`. 일반 이미지 업로드와 구분 |
+| 반응·관계·신고 | 반응·댓글·대댓글·멘션·팔로우·추천/팔로잉·숨김·신고·차단·알림 | `partial/source`: 공개 게시글 좋아요·답글 트리·신고, 작품 댓글·좋아요·신고, `/u/:userId` 팔로우 및 창작자 팔로잉 피드. 메시지 차단·알림 설정도 별도 경로로 존재 | 메시지 차단을 공개 피드의 사용자 숨김과 동일하게 세지 않음. 공개 댓글의 `@멘션`·추천 피드 동등 동작·게시글 차단 연동은 이번 대표 경로에서 연결 근거가 없어 완료 범위에 포함하지 않음 |
+| 성장·보상·초대 | 출석·미션·XP·레벨 500·티어 10·상자·배지·선물·초대 | `partial/source`: 서버 회원 창작/신뢰/판매 등급, 활동 포인트, 작품·댓글 등의 활동 크레딧, 첫 공개 작품 등 마일스톤, 초대 보너스, 사용량 화면 | 등급은 툰스튜디오의 별도 정책이다. XP 500레벨·10티어, 일일 출석, 선물상자, 사용자가 창작자에게 주는 크레딧 선물과 동일한 연결은 `target`. 운영 정책을 새로 활성화하지 않음 |
+| 계정·연결·탈퇴 | 로그인·설정·연결 앱 해제·계정 삭제 | `current/source`: `/settings`의 계정 영역에서 프로필·연결 로그인 수단·탈퇴; OAuth 로그인/연결·연결 해제 API, 마지막 로그인 수단 보호, 탈퇴 시 프로필 익명화·세션 무효화 | 외부 에이전트에게 권한을 주는 계정 MCP OAuth/앱 권한 목록은 별도 `target`. 로그인 제공자 연결 해제와 구분 |
+| 도움말·지원 | 도움말 검색·지원·업데이트 알림 | `current/source`: `/help` 도움말, `/support` 검색 및 로그인 지원 대화; 문의 생성·메시지·AI 재시도·담당자 전환·종료, 소유자/운영자 접근 구분 | 지원 AI의 실제 공급자 가용성과 응답 품질·운영 응대는 검증하지 않음. 비교 제품의 업데이트 구독 동등 동작은 이번 감사 범위에서 확정하지 않음 |
+| 요금·서버 지갑 | 구독/일회성 지갑·이용 내역·환급·체험·Writer Pass | `partial/source`: `/membership`, `/membership/usage`; 서버 멤버십·자산별 잔액/원장·월 포함 크레딧·활동 지급, 지출·충전·초대 API와 유료 운영 게이트 | 제품별 가격·Writer Pass·환불 정책은 복제 대상이 아님. 현재 운영 스위치 값·실제 결제·실패 환급 흐름은 실행하지 않았으며 구매 가능하다고 보고하지 않음 |
+
+### 기존 화면에서 서버까지 확인한 대표 경로
+
+전체 경로가 아닌 웹·API 파일 표기는 각각 `apps/web/src/`, `apps/api/src/` 기준이며 같은 행의 반복 디렉터리는 생략했다. 연결 여부를 확인하기 위해 이름뿐 아니라 호출부와 서비스 본문도 읽었다.
+
+| 대상 | 화면·클라이언트 근거 | 저장·서버 근거 |
 | --- | --- | --- |
-| 캐릭터 자료실 | 186개/10분류, 초상 1장·소개·특성·이야기 씨앗·태그, 소유 사본의 이름/설정 수정, 공용 사본 최대 20개 | 기존 캐릭터 경로를 재사용할 `target`; 경쟁 제품 자료를 이식하지 않음 |
-| 공개 작품 | 갤러리·작가·페이지 수·챕터·반응·조회·공유 링크 | 기존 공개 읽기 경로 대조 필요 |
-| 커뮤니티 게시 | 공개 작품/챕터, 공개 페이지 1–4장, 소유 캐릭터 또는 업로드 사진 최대 4장 중 한 첨부 유형 | `target` |
-| 커뮤니티 반응 | 반응·댓글·대댓글·멘션·팔로우·추천/팔로잉 피드·공개 게시 링크·숨김/신고/차단·알림 설정 | 기존 커뮤니티 경로 대조 필요 |
-| 성장·보상 | 일일 출석·미션·XP·레벨 500·티어 10·선물상자·배지·프로필·창작자 선물·초대 | `target`; 보상 경제를 자동으로 운영 활성화하지 않음 |
-| 계정·지원 | 로그인, 설정, 연결 앱 해제, 도움말 검색, 지원, 업데이트 알림, 계정 삭제 | 기존 계정·지원 경로 대조 필요 |
-| 요금·지갑 | 구독/일회성 지갑 분리, 이용 내역, 실패 환급, 체험, Writer Pass | 제품별 정책 영역 `target`; 기존 무료 우선 정책 유지 |
+| 캐릭터 캐논 | `apps/web/src/domains/creator/ai/StudioAiComicDirectorPanel.tsx` → `canon/StudioCharacterCanonDirectorSection.tsx`, `StudioCharacterCanonManager.tsx`, `StudioCharacterCanonEditor.tsx`, `StudioCharacterCanonGallery.tsx` | `canon/useStudioCharacterCanon.ts`의 IndexedDB 로드·저장·구 localStorage 이관, `studio-character-canon.ts`의 시트 검증·컷 사용 기록. 감독 패널의 `applyCanonToSelected`가 실제 컷 프롬프트를 갱신 |
+| 3D 캐릭터 보관 | `/studio/assets/characters/new` → `CharacterShaperLandingPage.tsx`; `character-shaper/StudioCharacterShaper.tsx`가 `use-studio-character-assets.ts` 사용 | `character-shaper/studio-character-asset-library.ts`의 로컬 DB 색인·새 문서 ID 복사·이름 충돌 처리·실패 롤백, `character-document-v3-repository.ts` 저장과 `linkStudioVrmCapturedScene`의 컷 연결 |
+| 공개 작품·회차 | `app/routes/groups/creator-showcase-routes.tsx` → `CreateWorkPage.tsx`, `CreateSeriesPage.tsx`; `apps/web/src/platform/creator-client.ts`와 `creator-self-publishing-client.ts` | `apps/api/src/modules/creator/creator.controller.ts`·`creator.service.ts`: `GET /api/creator/works`, `/works/:id`, `/series/:id`, 표지/페이지 미디어, 작품·시리즈 변경. `series.ts`는 공개 회차 집계·회차 정렬·첫화 표지 폴백, 릴리스의 `/publish`·`/unpublish`는 `creator-self-publishing.service.ts`에 위임 |
+| 커뮤니티 글·답글 | `domains/community/CommunityPostPage.tsx`, `components/fan-cafe-panel.tsx`, `fan-cafe-composer.tsx`, `fan-cafe-reply-section.tsx` | `apps/api/src/modules/community/community.controller.ts`·`community.service.ts` → `apps/api/src/server/community.ts`; `/api/community/posts`, `/:id/like`, `/:id/replies`, `/:id/reports`. 본문·첨부 검증, 로그인/카페 접근 검사, DB 저장과 부모 답글의 소속·순환·깊이 검증 |
+| 팔로우·차단·알림 | `domains/account/UserProfilePage.tsx` → `platform/creator-client.ts`의 `toggleFollow`; `/messages`의 `MessagingSettingsPanel.tsx`; `/settings/notifications`의 `NotificationSettingsPage.tsx` | `creator.controller.ts`·`creator.service.ts`의 `/api/creator/users/:id/follow`, `/api/creator/feed/following`; `modules/messaging/messaging.controller.ts`·`messaging.service.ts`·`messaging.repository.ts`의 `/api/messages/blocks/:userId`. 알림 분류는 `engagement-store.ts`에 저장하며 직군 설정은 기본 워크스페이스 문서를 참조 |
+| 계정·탈퇴 | `domains/account/SettingsPage.tsx`, `ConnectedAccountsSettings.tsx`, `DeleteAccountSection.tsx` → `platform/me-client.ts` | `modules/auth/auth.controller.ts`의 `GET /api/auth/accounts`, `DELETE /api/auth/accounts/:provider`; `modules/me/me.controller.ts`·`me.service.ts`의 `DELETE /api/me/account` → `server/me.ts` → `server/user-lifecycle.ts`. 마지막 로그인 수단 해제 거부, 탈퇴 시 개인정보 익명화·`sessionVersion` 증가·연결 계정/세션 정리 |
+| 지원 대화 | `domains/legal/SupportPage.tsx` → `CustomerSupportChat.tsx`, `customer-support-api.ts` | `modules/customer-support/customer-support.controller.ts`·`customer-support.service.ts`·`customer-support.repository.ts`; `/api/support/conversations` 생성/조회, `/:id/messages`, `/retry`, `/escalate`, `/close`. 로그인 및 문의 소유권/운영자 검증 후 DB 접근 |
+| 회원 지갑·활동 보상 | `domains/marketing/MembershipPolicyPage.tsx`, `membership/use-membership-data.ts`, `MembershipCreditGatePanel.tsx`, `MembershipMilestoneReferralStrip.tsx`; `domains/account/MembershipUsagePage.tsx` → `platform/membership-wallet-client.ts`·`membership-operations-client.ts` | `modules/membership-wallet/membership-wallet.controller.ts`·`membership-wallet.service.ts`: `/api/membership/overview`, `/activity/claim`, `/growth-milestones`; `credit-billing-mode.controller.ts`·`credit-billing-mode.service.ts`: `/billing-mode`, `/referral-claim`, `/credit-packs/purchase`; `credit-spend.controller.ts`: `/wallet/spend` |
+
+### 저장 방식과 동등성의 경계
+
+- 캐릭터 캐논은 기존 감독 화면에서 로컬로 재사용할 수 있다. `syncCharacterCanonToServer`가 호출하는 `/api/me/canon-characters`에 대응하는 컨트롤러·서버 구현은 조사 기준 `apps/api/src`에서 찾지 못했다. 해당 호출은 실패해도 로컬 상태를 유지하는 방식이다. 계정 간 캐논 동기화를 완료 기능으로 세지 않으며, 실제 API·충돌 처리·복원 검증을 `target`으로 남긴다.
+- 공개 작품 API는 소유자에게만 보이는 초안과 일반 공개 읽기를 구분한다. 작품 상세 서비스는 소유자의 새로고침을 공개 조회수에서 제외한다. 공개 작품과 시리즈는 이미 존재하므로 별도의 복제 갤러리를 만들기보다 새 생성 결과를 기존 저장·릴리스 계약으로 넘겨야 한다.
+- 커뮤니티 일반 이미지 첨부와 소유 작품/캐릭터를 가리키는 첨부 계약은 다르다. 답글 트리는 서버에 저장되며 부모 답글의 다른 글 소속·순환·깊이 초과를 거부한다. 카페 운영자의 숨김·가입/차단 정책과 개인의 공개 피드 숨김도 구분한다.
+- 회원 등급 정본은 `packages/core/src/membership-wallet.ts`의 창작 등급 6종·신뢰 등급 4종·판매 등급 4종이다. 서버 지갑은 `wallet_account`·`wallet_lot`·`wallet_ledger_entry`를 읽고 포함 크레딧·예약/사용량을 처리한다. 활동/마일스톤의 `MembershipRewardDispatcherService`가 기존 포인트 지급과 `activity-credit-wallet-adapter.ts`의 크레딧 지급을 연결하고, `CommunityService.createPost` 같은 실제 쓰기 경로에서 호출된다. 오래된 보상 모듈 주석의 “어댑터 없음”만으로 미구현 처리하지 않는다.
+- `/account/points`의 `asset-points-api.ts`는 여전히 `localAssetPointsApi`를 기본으로 사용한다. 브라우저 에셋 포인트 적립·사용·환급 기록을 서버 회원 지갑과 동기화된 것으로 세지 않는다. 이 파일의 오래된 “서버 지출 API 없음” 주석과 달리 `CreditSpendController`의 `/api/membership/wallet/spend`는 존재하지만, 로컬 어댑터가 이를 호출하지 않는다.
+- 서버 크레딧 지출·충전은 `paid-operations-gate.ts` 및 각 서비스의 가드를 거친다. `membership-wallet.module.ts`는 현재 `AppSettingPaidOperationsStore`와 보상 dispatcher를 주입한다. 기본 거부 정책과 운영 설정은 이번 변경에서 수정하지 않았다. 실제 결제·타인에게 선물·상자 보상까지 제공한다고 확대하지 않는다.
 
 근거: [캐릭터 안내](https://comistitch.com/blog/character-library-launch/), [갤러리](https://comistitch.com/comics/), [커뮤니티 안내](https://comistitch.com/blog/community-introduction/), [최신 출시 기록](https://comistitch.com/whats-new/), [요금](https://comistitch.com/pricing/), [크레딧 정책](https://comistitch.com/credit-policy/).
 
@@ -229,7 +258,7 @@ FAQ의 21개 표기와 현재 API가 다르다. 2026-12-09 공개 MCP `list_comi
 
 ## 10. 이번 구현과 남은 검증
 
-주요 구현 범위는 65개 기획 도구, 세계관·장소 문맥, 생성 화면 연결, 스타일 확장, 원고 보존과 내보내기 연결 감사다. 라이브러리·커뮤니티·보상·계정·MCP를 포함한 서비스 전체의 동등 구현 완료를 의미하지 않는다.
+주요 구현 범위는 65개 기획 도구, 세계관·장소 문맥, 생성 화면 연결, 스타일 확장, 원고 보존과 내보내기 연결 감사다. 7절의 공개 읽기·시리즈·커뮤니티·회원 지갑·보상·계정·지원은 상당 부분 기존 코드에 있으며 이번 기능 추가의 실적으로 세지 않는다. 구체적으로 남은 차이와 운영 검증 범위를 포함해 서비스 전체의 동등 구현 완료를 의미하지 않는다.
 
 현재 연결 경로는 `/studio/ai-lab`의 집필/만화 작업대 링크, 지연 로딩되는 `/studio/story-tools`, 기존 만화 감독 경로 `/studio/compose/new`다. 집필 경로는 `studio-route-registry.ts`의 정식 등록·전문 도구 discovery 목록과 같은 주소를 사용한다. 새 경로를 만들 때 기존 만화 감독의 세션·프로젝트 경로는 유지한다.
 
@@ -239,6 +268,7 @@ World의 장소 저장·별칭·규칙, 구조화 원고 보존, 스타일 전�
 - [x] 기본 폼 9종의 공개 입력 계약 확인
 - [x] 공개 MCP 도구 4종 스키마와 스타일 23개 실제 조회
 - [x] 세계관·원고 보존·내보내기·라이브러리·커뮤니티·계정 문서 대조
+- [x] 기존 캐릭터·표지/회차·공개 읽기·댓글/팔로우/신고·회원 보상/지갑·계정 삭제/지원의 화면·클라이언트·API·서비스 대응 감사 (`current/source`와 `partial/source` 구분)
 - [x] 집필 기능을 정식 지연 로딩 경로·AI 허브 링크·전문 도구 목록에 연결 (`current/source`)
 - [x] 집필·스타일 정본을 웹과 MCP가 공유하고 읽기 전용 준비 도구 3개 등록 (`current/source`)
 - [ ] 만화 작업대에서 집필 결과·World·스타일·페이지 생성·프로젝트 저장의 전체 흐름 통합 검증
