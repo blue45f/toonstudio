@@ -556,7 +556,7 @@ function splitStrokeAtParameters(stroke: DrawEl, parameters: readonly number[]):
       const outline = closedShapeOutlinePoints(stroke.kind, stroke.points, stroke.shapeParams);
       const openStroke = !outline && canKnifeOpenStroke(stroke);
       const source = outline
-        ? { ...stroke, kind: "freehand" as const, points: outline, pressures: undefined, fill: undefined }
+        ? { ...stroke, kind: "freehand" as const, points: outline, pressures: undefined }
         : stroke;
       if (!outline && !openStroke && !isEditableVectorStroke(source)) return [stroke];
       if (outline && !isEditableVectorStroke(source)) return [stroke];
