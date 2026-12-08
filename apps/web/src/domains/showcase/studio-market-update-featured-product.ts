@@ -456,6 +456,18 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
         },
       },
       {
+        id: "text-path-start",
+        live: true,
+        title: {
+          ko: "경로 글자의 시작 위치",
+          en: "Choose where text starts on a path",
+        },
+        detail: {
+          ko: "경로를 따라가는 글의 시작 위치를 옮기면 글자가 그 지점부터 이어진다. 0이면 경로 앞머리다.",
+          en: "Moving the start of text on a path makes the letters begin at that point. Zero keeps the beginning of the path.",
+        },
+      },
+      {
         id: "shape-number-units",
         live: true,
         title: {

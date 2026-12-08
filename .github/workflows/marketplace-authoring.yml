@@ -11,6 +11,8 @@ on:
       - "e2e/marketplace-authoring-*.spec.ts"
       - "tests/benchmarks/marketplace/**"
       - ".github/workflows/marketplace-authoring.yml"
+      - "playwright.config.ts"
+      - "scripts/marketplace-authoring-ci.test.mjs"
   push:
     branches: ["main"]
     paths:
@@ -21,6 +23,8 @@ on:
       - "e2e/marketplace-authoring-*.spec.ts"
       - "tests/benchmarks/marketplace/**"
       - ".github/workflows/marketplace-authoring.yml"
+      - "playwright.config.ts"
+      - "scripts/marketplace-authoring-ci.test.mjs"
   workflow_dispatch:
 
 permissions:
@@ -47,6 +51,8 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Verify browser server ownership
+        run: node --test scripts/marketplace-authoring-ci.test.mjs
       - name: Authoring contract and component tests
         run: >-
           pnpm exec vitest run
@@ -70,6 +76,7 @@ jobs:
     timeout-minutes: 35
     env:
       CI: "true"
+      PLAYWRIGHT_CHANNEL: ""
       NODE_OPTIONS: --max-old-space-size=8192
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -81,30 +88,6 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile --prefer-offline
-      - name: Start local web server
-        shell: bash
-        run: |
-          set -euo pipefail
-          # 이 스펙은 /market/publish 폼과 localStorage 기반 등록소만 다룬다. 페이지와 그 하위
-          # 컴포넌트는 어떤 /api 경로도 호출하지 않으므로 DB가 필요한 API 스택을 띄우지 않는다.
-          pnpm exec vite --config apps/web/vite.config.ts --host 127.0.0.1 --port 5173 --strictPort \
-            > /tmp/marketplace-authoring-web.log 2>&1 &
-          web_pid=$!
-          for attempt in {1..90}; do
-            if curl --silent --show-error --fail --max-time 2 http://127.0.0.1:5173/ >/dev/null; then
-              echo "Local web server is ready on :5173 (pid ${web_pid})."
-              exit 0
-            fi
-            if ! kill -0 "$web_pid" 2>/dev/null; then
-              echo "Local web server exited before becoming ready." >&2
-              cat /tmp/marketplace-authoring-web.log >&2 || true
-              exit 1
-            fi
-            sleep 1
-          done
-          echo "Local web server did not become ready within 90 seconds." >&2
-          cat /tmp/marketplace-authoring-web.log >&2 || true
-          exit 1
       - name: Cache Playwright Chromium
         id: playwright-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
@@ -116,6 +99,7 @@ jobs:
         run: pnpm exec playwright install chromium
       - name: Install Chromium system dependencies
         run: pnpm exec playwright install-deps chromium
+      # root Playwright 설정이 웹 서버 하나를 시작하고 같은 baseURL로 두 스펙을 실행한다.
       - name: Chromium desktop, mobile and in-app authoring
         run: >-
           xvfb-run -a --server-args="-screen 0 1920x1200x24"
