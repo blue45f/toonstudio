@@ -4,6 +4,9 @@ import {
 // AI 자동 채색 패널 — 선택 선화 이미지를 텍스트 지시로 채색.
 // Presentation only; colorize + notice gate owned by parent.
 import { Loader2, Wand2 } from "lucide-react";
+import { StudioReferencePalettePanel } from "./reference-palette/StudioReferencePalettePanel";
+import { applyReferencePalettePrompt, parseReferencePalettePrompt } from "./reference-palette/studio-reference-palette";
+import { useReferencePaletteText } from "./reference-palette/studio-reference-palette-i18n";
 
 import { useStudioServerFreeImageStatus } from "../studio-server-ai-client";
 import { STUDIO_EASE, STUDIO_FOCUS_RING } from "../studio-panel-ui";
@@ -31,6 +34,7 @@ export function StudioAiColorizePanel({
   error,
   onColorize,
   onCancel,
+  onPickColor,
 }: {
   configured: boolean;
   prompt: string;
@@ -39,12 +43,22 @@ export function StudioAiColorizePanel({
   error: string | null;
   onColorize: () => void;
   onCancel?: () => void;
+  onPickColor?: (color: string) => void;
 }) {
   // 개인 키가 없으면 서버 무료 참조 편집(FLUX.2 klein)으로 채색한다.
   const serverFreeImage = useStudioServerFreeImageStatus();
   const freeImage = !configured && serverFreeImage?.configured && serverFreeImage.references?.configured ? serverFreeImage : null;
   const ready = configured || freeImage !== null;
-  const canRun = ready && !busy && prompt.trim().length > 0;
+  const referenceText = useReferencePaletteText();
+  const parsedPrompt = parseReferencePalettePrompt(prompt);
+  const basePrompt = parsedPrompt.ok ? parsedPrompt.value.basePrompt : prompt;
+  const canRun = ready && !busy && parsedPrompt.ok && prompt.trim().length > 0;
+  const changeBasePrompt = (value: string) => {
+    const base = value.slice(0, 300);
+    if (!parsedPrompt.ok) { onPromptChange(base); return; }
+    const next = applyReferencePalettePrompt(base, parsedPrompt.value.regions);
+    if (next.ok) onPromptChange(next.value);
+  };
 
   return (
     <div
@@ -76,7 +90,7 @@ export function StudioAiColorizePanel({
             type="button"
             title={preset.prompt}
             disabled={busy}
-            onClick={() => onPromptChange(preset.prompt)}
+            onClick={() => changeBasePrompt(preset.prompt)}
             className={cn(
               "rounded-full border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg-3",
               STUDIO_FOCUS_RING,
@@ -100,7 +114,7 @@ export function StudioAiColorizePanel({
                 key={option.id}
                 type="button"
                 disabled={busy}
-                onClick={() => onPromptChange(compileColorizeHintPrompt(prompt, { [group.id]: option.id }))}
+                onClick={() => changeBasePrompt(compileColorizeHintPrompt(basePrompt, { [group.id]: option.id }))}
                 className={cn(
                   "rounded-full border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg-3",
                   STUDIO_FOCUS_RING,
@@ -121,7 +135,7 @@ export function StudioAiColorizePanel({
               key={palette.id}
               type="button"
               disabled={busy}
-              onClick={() => onPromptChange(applyColorizePalettePrompt(prompt, palette.id))}
+              onClick={() => changeBasePrompt(applyColorizePalettePrompt(basePrompt, palette.id))}
               className={cn(
                 "inline-flex items-center gap-1 rounded-full border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg-3",
                 STUDIO_FOCUS_RING,
@@ -139,10 +153,12 @@ export function StudioAiColorizePanel({
         </div>
       </div>
 
+      <StudioReferencePalettePanel prompt={prompt} onPromptChange={onPromptChange} busy={busy} onPickColor={onPickColor} />
+      {!parsedPrompt.ok ? <p role="alert" className="text-xs text-bad">{referenceText(parsedPrompt.error)}</p> : null}
       <input
         type="text"
-        value={prompt}
-        onChange={(e) => onPromptChange(e.target.value.slice(0, 300))}
+        value={basePrompt}
+        onChange={(e) => changeBasePrompt(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Enter" && canRun) onColorize();
         }}

@@ -16,6 +16,7 @@ import { generateStudioServerFreeImage, STUDIO_SERVER_FREE_IMAGE_PROMPT_MAX_LENG
 
 import { aiErrorText } from "./studio-ai-error-i18n";
 import { freeImageEnglishPrompt } from "./studio-ai-free-image";
+import { fitReferencePalettePrompt, parseReferencePalettePrompt } from "./reference-palette/studio-reference-palette";
 
 import type { StudioAiResult } from "./studio-ai-client";
 
@@ -330,7 +331,7 @@ export function composeStudioFreeColorizePrompt(instruction: string, recolor = f
     `Coloring: ${text}`,
   ].join("\n");
   const room = Math.max(0, STUDIO_SERVER_FREE_IMAGE_PROMPT_MAX_LENGTH - lines("").length);
-  return lines(instruction.trim().slice(0, room).trim());
+  return lines(fitReferencePalettePrompt(instruction, room));
 }
 
 async function settle<T>(work: () => Promise<T> | T): Promise<T | null> {
@@ -359,6 +360,10 @@ export async function colorizeLineArtWithFreeImage(
   if (!lineArtSrc.startsWith("data:image/")) {
     return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.client.colorizeImageMissing", "채색할 이미지가 없어요.") };
   }
+  const colorConditions = parseReferencePalettePrompt(trimmed);
+  if (!colorConditions.ok) {
+    return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.client.colorizeReferenceInvalid", "채색 지시의 색상 조건이 손상됐어요. 배색을 초기화하고 다시 적용해 주세요.") };
+  }
   const io = opts.io ?? STUDIO_FREE_COLORIZE_CANVAS_IO;
   const cancelled = (): StudioAiResult<{ dataUrl: string }> => ({
     ok: false,
@@ -384,7 +389,10 @@ export async function colorizeLineArtWithFreeImage(
   if (!reference) {
     return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.client.imageReadFailed", "이미지를 읽지 못했어요.") };
   }
-  const englishInstruction = await freeImageEnglishPrompt(trimmed, opts.signal);
+  // 숫자 색상 조건은 번역·요약에 맡기지 않고 검증한 원문 그대로 전송한다.
+  const englishBase = colorConditions.value.basePrompt
+    ? await freeImageEnglishPrompt(colorConditions.value.basePrompt, opts.signal) : "";
+  const englishInstruction = [englishBase, colorConditions.value.block].filter(Boolean).join("\n\n");
   if (opts.signal?.aborted) return cancelled();
   const generated = await generateStudioServerFreeImage(
     {
