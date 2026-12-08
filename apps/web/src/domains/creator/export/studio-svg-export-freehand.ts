@@ -270,6 +270,7 @@ export function serializeFreehand(
     const pixelPlan = planStudioPixelPencilCells({
       points,
       strokeWidth: aliasStrokeWidth,
+      pixelPerfect: true,
     });
     if (!pixelPlan.complete) {
       addSkip(ctx, el, "skipped", "픽셀 펜 셀 예산을 초과해 SVG에서 안전하게 제외했어요.");

@@ -1,4 +1,9 @@
-import { DEFAULT_SHAPE_PARAMS, polygonPathNodeLayoutInBounds } from "../brush/studio-stroke-shapes";
+import {
+  DEFAULT_SHAPE_PARAMS,
+  effectiveCornerRadius,
+  normalizeShapeParams,
+  polygonPathNodeLayoutInBounds,
+} from "../brush/studio-stroke-shapes";
 import {
   POLYLINE_ERASE_FLAG_REFER_OTHER,
   POLYLINE_ERASE_FLAG_TARGET,
@@ -107,6 +112,7 @@ export interface ClosedShapeOutlineOptions {
   readonly polygonSides?: number;
   readonly starPoints?: number;
   readonly starInnerRatio?: number;
+  readonly cornerRadius?: number;
 }
 
 function closeLoop(points: readonly number[]): number[] {
@@ -131,6 +137,41 @@ function shapeBounds(points: readonly number[]): { minX: number; minY: number; m
   }
   if (!(maxX > minX) || !(maxY > minY)) return null;
   return { minX, minY, maxX, maxY };
+}
+
+function appendQuarterArc(
+  outline: number[],
+  centerX: number,
+  centerY: number,
+  radius: number,
+  startAngle: number,
+  endAngle: number,
+) {
+  const steps = Math.max(4, Math.min(12, Math.ceil(radius / 2)));
+  for (let step = 1; step < steps; step += 1) {
+    const angle = startAngle + ((endAngle - startAngle) * step) / steps;
+    outline.push(centerX + radius * Math.cos(angle), centerY + radius * Math.sin(angle));
+  }
+}
+
+function roundedRectOutline(
+  bounds: { minX: number; minY: number; maxX: number; maxY: number },
+  cornerRadius: number,
+): number[] {
+  const { minX, minY, maxX, maxY } = bounds;
+  const width = maxX - minX;
+  const height = maxY - minY;
+  const radius = effectiveCornerRadius(width, height, cornerRadius);
+  if (radius < 0.5) return [minX, minY, maxX, minY, maxX, maxY, minX, maxY, minX, minY];
+  const outline = [minX + radius, minY, maxX - radius, minY];
+  appendQuarterArc(outline, maxX - radius, minY + radius, radius, -Math.PI / 2, 0);
+  outline.push(maxX, minY + radius, maxX, maxY - radius);
+  appendQuarterArc(outline, maxX - radius, maxY - radius, radius, 0, Math.PI / 2);
+  outline.push(maxX - radius, maxY, minX + radius, maxY);
+  appendQuarterArc(outline, minX + radius, maxY - radius, radius, Math.PI / 2, Math.PI);
+  outline.push(minX, maxY - radius, minX, minY + radius);
+  appendQuarterArc(outline, minX + radius, minY + radius, radius, Math.PI, Math.PI * 1.5);
+  return closeLoop(outline);
 }
 
 function polygonOutline(bounds: { minX: number; minY: number; maxX: number; maxY: number }, sides: number): number[] {
@@ -172,8 +213,7 @@ export function closedShapeOutlinePoints(
   const bounds = shapeBounds(points);
   if (!bounds) return null;
   if (kind === "rect") {
-    const { minX, minY, maxX, maxY } = bounds;
-    return [minX, minY, maxX, minY, maxX, maxY, minX, maxY, minX, minY];
+    return roundedRectOutline(bounds, normalizeShapeParams(options).cornerRadius);
   }
   if (kind === "ellipse") {
     const centerX = (bounds.minX + bounds.maxX) / 2;

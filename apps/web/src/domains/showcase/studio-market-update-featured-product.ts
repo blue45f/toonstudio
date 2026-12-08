@@ -43,6 +43,18 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
             ko: "벡터 오브젝트를 나누고 합치는 만화 칸 편집 도구, 채우기 틈 메우기, 획 속도에 따라 보정을 줄이는 설정이 추가됐다.",
             en: "A comic panel tool splits and merges vector objects. Fill-tool gap closing and smoothing that eases off with stroke speed were added.",
           },
+          {
+            ko: "팔레트는 견본이 클래스로 적힌 .css 파일을 읽을 수 있다.",
+            en: "The palette can load a .css file whose classes represent the swatches.",
+          },
+          {
+            ko: "한 픽셀 브러시의 Pixel 보정은 선이 직각으로 겹치거나 두 칸으로 굵어지지 않게 한다.",
+            en: "Pixel smoothing for a one-pixel brush keeps the line from forming right-angle corners or doubling in width.",
+          },
+          {
+            ko: "동심원·방사 보조선의 표시와 펜 스냅이 같은 좌표를 따른다.",
+            en: "Concentric and radial guides share the same coordinates as pen snapping.",
+          },
         ],
       },
     ],
@@ -312,6 +324,42 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
         },
       },
       {
+        id: "css-class-palette",
+        live: true,
+        title: {
+          ko: "CSS 클래스 색을 팔레트로 읽기",
+          en: "Read CSS class colors as a palette",
+        },
+        detail: {
+          ko: "팔레트 가져오기에서 .css의 단일 클래스 규칙에 있는 color 속성을 견본으로 읽는다. hex, rgb, rgba, hsl, hsla를 받고, 잘린 규칙이나 잘못된 클래스 색상은 거절한다. 클래스 색상이 없으면 기존 CSS 변수를 읽는다.",
+          en: "Palette import reads the color property of each single-class .css rule as a swatch. It accepts hex, rgb, rgba, hsl, and hsla, and refuses incomplete rules or invalid class colors. Without class colors, existing CSS variables are read.",
+        },
+      },
+      {
+        id: "pixel-line-corners",
+        live: true,
+        title: {
+          ko: "한 픽셀 선의 직각 모서리 빼기",
+          en: "Drop right-angle corners on a one-pixel line",
+        },
+        detail: {
+          ko: "픽셀 펜으로 그리는 동안 직각으로 겹친 칸을 빼고, 저장된 1px 선을 다시 찍을 때도 같은 칸을 빼 선이 두 칸으로 굵어지지 않게 한다. 더 굵은 촉은 그대로다.",
+          en: "While drawing with the pixel pencil, overlapping right-angle cells are removed. Replaying a saved 1px line drops those cells too, so the stroke does not become two cells wide. A wider tip is unchanged.",
+        },
+      },
+      {
+        id: "concentric-guide-snap",
+        live: true,
+        title: {
+          ko: "동심원 보조선에 펜 붙이기",
+          en: "Snap the pen to concentric guide arcs",
+        },
+        detail: {
+          ko: "원근 가이드의 동심원을 켜면 펜이 가장 가까운 원호에 붙는다. 방사를 켜면 중심을 지나는 스포크에 붙는다. 보조선을 끄면 직선 소실점 스냅이 그대로다.",
+          en: "With concentric guides on, the pen sticks to the nearest circular arc. Radial guides stick to a spoke through the center. Turning the guides off keeps straight vanishing-point snap.",
+        },
+      },
+      {
         id: "color-history-scope",
         live: true,
         title: {
@@ -379,8 +427,8 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
           en: "Cut a shape outline with the knife",
         },
         detail: {
-          ko: "칼로 자르기가 사각형, 타원, 삼각형, 다각형, 별 테두리를 두 곳에서 지나면 그 도형은 열린 획 두 개가 된다. 한 곳만 스치면 도형은 그대로다.",
-          en: "When the knife crosses a rectangle, ellipse, triangle, polygon, or star outline in two places, the shape becomes two open strokes. A single touch leaves the shape as it is.",
+          ko: "칼로 자르기가 사각형, 타원, 삼각형, 다각형, 별 테두리를 두 곳에서 지나면 그 도형은 열린 획 두 개가 된다. 사각형은 화면에 그려진 모서리 반경을 따라가고, 반경이 0이면 각진 상자다. 한 곳만 스치면 도형은 그대로다.",
+          en: "When the knife crosses a rectangle, ellipse, triangle, polygon, or star outline in two places, the shape becomes two open strokes. A rectangle follows the corner radius drawn on screen, and a radius of 0 stays a sharp box. A single touch leaves the shape as it is.",
         },
       },
       {
