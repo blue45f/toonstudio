@@ -27,6 +27,8 @@ import type { StudioStoryBeat } from "./studio-continuity";
 export type ScenarioContinuityMetadata = Omit<StudioStoryBeat, "sceneId">;
 
 export interface ScenarioSceneDraft {
+  /** 사용자가 번호를 붙인 원고의 위치. 그림과 대사를 옮겨도 원문 순서를 추적한다. */
+  sourceScript?: { readonly page: number; readonly panel: number };
   /** 장면의 서사 역할. 레거시 제공자가 생략하면 layout 단계에서 transition으로 정규화한다. */
   beatType?: ScenarioBeatType;
   /** 이 장면에서 무엇이 일어나고 무엇이 달라지는지 설명하는 한 문장. */

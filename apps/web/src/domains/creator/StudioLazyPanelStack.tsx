@@ -181,7 +181,7 @@ export interface StudioLazyPanelStackHandlers {
   onCancelScenario: () => void;
   onChangeScenarioScene: (index: number, patch: Partial<ScenarioPreviewItem>) => void;
   onDiscardScenarioPreview: () => void;
-  onGenerateScenario: () => void;
+  onGenerateScenario: (context?: import("./ai/studio-comic-creation-context").StudioComicGenerationContext) => void;
   onGenerateScenarioImages: (request?: StudioScenarioImageGenerationRequest, onStarted?: () => void) => void;
   onImportScenarioProductionPlan: (handoff: StudioAiComicComposerHandoff) => void;
   onRegenerateScenarioImage: (index: number) => void;
