@@ -34,6 +34,21 @@ describe("text range runs", () => {
     expect(runs?.[1]).toMatchObject({ text: "나", y: 0, fill: "#ff0000" });
   });
 
+  it("aligns mixed sizes to the alphabetic bottom while the block baseline stays hanging", () => {
+    const runs = planStudioTextRangeRuns({
+      text: "가나",
+      fontSize: 32,
+      fill: "#111111",
+      letterSpacing: 0,
+      align: "left",
+      boxWidth: 80,
+      dominantBaseline: "hanging",
+      alignmentBaseline: "alphabetic",
+      ranges: [{ start: 1, end: 2, fontSize: 16 }],
+    });
+    expect(runs?.[1]).toMatchObject({ text: "나", y: 16 });
+  });
+
   it("leaves an unstyled line as one block", () => {
     expect(planStudioTextRangeRuns({
       text: "가나",

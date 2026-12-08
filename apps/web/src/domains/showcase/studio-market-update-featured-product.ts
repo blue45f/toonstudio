@@ -108,6 +108,18 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
         },
       },
       {
+        id: "text-alignment-baseline",
+        live: true,
+        title: {
+          ko: "섞인 글자 크기 기준",
+          en: "Align mixed letter sizes on their own baseline",
+        },
+        detail: {
+          ko: "섞인 글자 기준을 고르면 한 줄에서 크기가 다른 글자만 그 기준에 맞춘다. 글자 기준의 줄 전체 높이는 그대로다. 비워 두면 글자 기준을 따른다.",
+          en: "Choosing a mixed-size baseline aligns only the letters of different sizes on one line. The whole line still follows the text baseline. Leaving it empty follows the text baseline.",
+        },
+      },
+      {
         id: "text-baseline-shift",
         live: true,
         title: {
