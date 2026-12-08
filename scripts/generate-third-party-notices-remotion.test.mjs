@@ -12,7 +12,7 @@ function packageRecord(name, version = "4.0.536") {
 }
 
 describe("Remotion production license boundary", () => {
-  it.each(["4.0.536", "4.0.548"])("maps the reviewed %s packages onto the custom license", (version) => {
+  it.each(["4.0.536", "4.0.548"])("maps only the reviewed %s packages onto the custom license", (version) => {
     const inventory = parsePnpmLicenseInventory(JSON.stringify({
       Unknown: [
         packageRecord("@remotion/player", version),

@@ -10,6 +10,7 @@ import {
   VELLO_GENERATED_FILES,
   parseVelloCargoTreePackageKeys,
   validateVelloBuildProvenance,
+  velloSha256,
 } from "./vello-artifact-contract.mjs";
 
 function fixture(t) {
@@ -27,20 +28,30 @@ function fixture(t) {
   }
   const calls = [];
   const crateDirectory = join(repositoryRoot, VELLO_CRATE_PATH);
+  const toolDirectory = join(repositoryRoot, "tools");
+  const wasmBindgen = join(toolDirectory, process.platform === "win32" ? "wasm-bindgen.exe" : "wasm-bindgen");
+  mkdirSync(toolDirectory);
+  writeFileSync(wasmBindgen, "locked wasm-bindgen CLI fixture\n");
   function run(command, args, options) {
     calls.push({ command, args, options });
     if (command === "rustc") return "rustc 1.97.0\ncommit-hash: test\n";
+    if (["which", "where.exe"].includes(command)) return `${wasmBindgen}\n`;
+    if (command === wasmBindgen) return "wasm-bindgen 0.2.129\n";
     if (args[0] === "--version") return `${command} test-version\n`;
     if (command === "cargo" && args[0] === "metadata") {
-      return JSON.stringify({ packages: [{ source: null, manifest_path: join(crateDirectory, "Cargo.toml") }] });
+      return JSON.stringify({ packages: [
+        { source: null, manifest_path: join(crateDirectory, "Cargo.toml") },
+        { source: "registry+https://github.com/rust-lang/crates.io-index", name: "wasm-bindgen", version: "0.2.129" },
+      ] });
     }
     if (command === "cargo" && args[0] === "tree") {
-      return `studio-engine-vello v0.1.0 (${crateDirectory})\nparley v0.14.0\nharfrust v0.16.2\nskrifa v0.49.0\n`;
+      return `studio-engine-vello v0.1.0 (${crateDirectory})\nparley v0.14.0\nharfrust v0.16.2\nskrifa v0.49.0\nwasm-bindgen v0.2.129\n`;
     }
     assert.equal(command, "wasm-pack");
     assert.equal(args[0], "build");
     assert.ok(args.includes("--locked"));
     assert.ok(args.includes("--no-default-features"));
+    assert.equal(args[args.indexOf("--mode") + 1], "no-install");
     const outputDirectory = args[args.indexOf("--out-dir") + 1];
     assert.equal(existsSync(outputDirectory), false, "빌드는 이전 제품 출력 디렉터리를 재사용하지 않는다");
     mkdirSync(outputDirectory, { recursive: true });
@@ -51,7 +62,7 @@ function fixture(t) {
     }
     return "";
   }
-  return { repositoryRoot, crateDirectory, calls, run };
+  return { repositoryRoot, crateDirectory, calls, run, wasmBindgen, environment: { PATH: toolDirectory } };
 }
 
 test("CPU/GPU 실제 빌드 완료 뒤 source·feature·전체 생성 파일을 고정한다", (t) => {
@@ -65,6 +76,48 @@ test("CPU/GPU 실제 빌드 완료 뒤 source·feature·전체 생성 파일을 
   assert.ok(!builds[0].options.env.CARGO_TARGET_DIR.startsWith(f.crateDirectory));
   assert.equal(validateVelloBuildProvenance(f).provenance.source.sha256, result.source.sha256);
   assert.equal(readFileSync(join(f.crateDirectory, "pkg/INTEGRITY.sha256"), "utf8").trim().split("\n").length, 5);
+  assert.equal(result.toolchain.wasmBindgen, "wasm-bindgen 0.2.129");
+  assert.equal(result.toolchain.wasmBindgenBinarySha256, velloSha256(readFileSync(f.wasmBindgen)));
+});
+
+test("PATH의 CLI가 없거나 Cargo.lock과 버전이 다르면 자동 설치 없이 빌드를 거부한다", (t) => {
+  for (const missing of [true, false]) {
+    const f = fixture(t);
+    const run = (command, args, options) => {
+      if (missing && ["which", "where.exe"].includes(command)) throw new Error("not found");
+      if (command === f.wasmBindgen) return "wasm-bindgen 0.2.128\n";
+      return f.run(command, args, options);
+    };
+    assert.throws(() => buildVelloArtifacts({ ...f, run }), /cargo install --locked wasm-bindgen-cli --version 0\.2\.129/u);
+    assert.ok(!f.calls.some(({ command, args }) => command === "wasm-pack" && args[0] === "build"));
+    assert.equal(existsSync(join(f.crateDirectory, "BUILD_PROVENANCE.json")), false);
+  }
+});
+
+test("버전 문자열이 같아도 빌드 중 CLI 바이트가 바뀌면 산출물을 발행하지 않는다", (t) => {
+  const f = fixture(t);
+  const run = (command, args, options) => {
+    const result = f.run(command, args, options);
+    if (command === "wasm-pack" && args[0] === "build") writeFileSync(f.wasmBindgen, "replaced CLI\n");
+    return result;
+  };
+  assert.throws(() => buildVelloArtifacts({ ...f, run }), /빌드 중 wasm-bindgen CLI가 변경/u);
+  assert.equal(existsSync(join(f.crateDirectory, "BUILD_PROVENANCE.json")), false);
+  assert.equal(existsSync(join(f.crateDirectory, "pkg")), false);
+});
+
+test("CLI 해시 누락과 잠긴 WASM 패키지 버전 불일치를 영수증 검사에서 거부한다", (t) => {
+  const f = fixture(t);
+  const result = buildVelloArtifacts(f);
+  const receipt = join(f.crateDirectory, "BUILD_PROVENANCE.json");
+  const missingHash = structuredClone(result);
+  delete missingHash.toolchain.wasmBindgenBinarySha256;
+  writeFileSync(receipt, JSON.stringify(missingHash));
+  assert.throws(() => validateVelloBuildProvenance(f), /실제 wasm-bindgen CLI 버전이나 실행 파일 해시/u);
+  const wrongVersion = structuredClone(result);
+  wrongVersion.toolchain.wasmBindgen = "wasm-bindgen 0.2.128";
+  writeFileSync(receipt, JSON.stringify(wrongVersion));
+  assert.throws(() => validateVelloBuildProvenance(f), /CLI와 잠긴 패키지 버전이 다릅니다/u);
 });
 
 test("두 번째 빌드 실패 시 기존 제품 파일과 영수증을 그대로 유지한다", (t) => {

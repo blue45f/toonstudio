@@ -35,7 +35,7 @@ use skrifa::{FontRef, MetadataProvider, Tag};
 use wasm_bindgen::prelude::*;
 
 use crate::render::RenderError;
-use crate::text::{outline_glyph, shape_text, ShapedGlyph, ShapedText};
+use crate::text::{outline_glyph, ShapedGlyph, ShapedText, TextShaper};
 
 /// Effectively unbounded line width for the per-segment horizontal shaping
 /// passes — every segment must stay a single parley line.
@@ -112,15 +112,12 @@ impl VerticalFeatureApplication {
 /// the intended feature set reviewable and deterministic.
 fn shape_top_to_bottom_glyph_ids(
     text: &str,
-    font_bytes: &[u8],
+    shaper: &ShaperFont<'_, '_>,
     font_size: f32,
 ) -> Result<Vec<u32>, RenderError> {
-    let font = Font::new(font_bytes.to_vec(), 0)
-        .ok_or_else(|| RenderError::InvalidScene("harfrust font parse: invalid font".into()))?;
-    let shaper = ShaperFont::new(&font).with_scale((font_size * 64.0).round() as i32);
     let mut buffer = Buffer::new();
     buffer.push_str(text);
-    shape_vertical_buffer(&shaper, &mut buffer, font_size)
+    shape_vertical_buffer(shaper, &mut buffer, font_size)
 }
 
 fn shape_vertical_buffer(
@@ -610,7 +607,33 @@ pub fn shape_text_vertical(
         }
     }
 
-    for segment in segment_text(text) {
+    let segments = segment_text(text);
+    // AAT가 있는 큰 폰트를 글자마다 복사하고 분석하지 않는다. 세로 대체형이
+    // 필요한 호출에서만 셰이퍼를 만들고, 모든 upright 조각에 같은 폰트를 쓴다.
+    let vertical_font =
+        if segments
+            .iter()
+            .any(|segment| matches!(segment, Segment::Upright(_)))
+        {
+            Some(Font::new(font_bytes.to_vec(), 0).ok_or_else(|| {
+                RenderError::InvalidScene("harfrust font parse: invalid font".into())
+            })?)
+        } else {
+            None
+        };
+    let vertical_shaper = vertical_font
+        .as_ref()
+        .map(|font| ShaperFont::new(font).with_scale((font_size * 64.0).round() as i32));
+    let mut horizontal_shaper: Option<TextShaper> = None;
+    let mut shape_horizontal = |text: &str| -> Result<ShapedText, RenderError> {
+        let shaper = match &mut horizontal_shaper {
+            Some(shaper) => shaper,
+            slot @ None => slot.insert(TextShaper::new(font_bytes)?),
+        };
+        shaper.shape(text, font_size, UNBOUNDED_WIDTH)
+    };
+
+    for segment in segments {
         match segment {
             Segment::ColumnBreak => {
                 column += 1;
@@ -626,10 +649,12 @@ pub fn shape_text_vertical(
                 }
                 ensure_column(&mut column_heights, column);
                 let source = original.to_string();
-                let base_mini =
-                    shape_text(source.as_str(), font_bytes, font_size, UNBOUNDED_WIDTH)?;
+                let base_mini = shape_horizontal(source.as_str())?;
+                let shaper = vertical_shaper.as_ref().ok_or_else(|| {
+                    RenderError::InvalidScene("upright segment has no vertical shaper".into())
+                })?;
                 let featured_ids =
-                    shape_top_to_bottom_glyph_ids(source.as_str(), font_bytes, font_size)?;
+                    shape_top_to_bottom_glyph_ids(source.as_str(), shaper, font_size)?;
                 let featured_mini =
                     shaped_text_for_glyph_ids(&featured_ids, font_bytes, font_size)?;
                 if base_mini.glyphs.len() != featured_mini.glyphs.len() {
@@ -770,7 +795,7 @@ pub fn shape_text_vertical(
                 for c in run.chars() {
                     warn_uncovered(&mut warnings, c);
                 }
-                let mini = shape_text(run.as_str(), font_bytes, font_size, UNBOUNDED_WIDTH)?;
+                let mini = shape_horizontal(run.as_str())?;
                 // A tate-chu-yoko run consumes exactly one vertical digit
                 // cell. Real vmtx is honored when available; otherwise this
                 // is the same deterministic 1em fallback as upright cells.
@@ -821,7 +846,7 @@ pub fn shape_text_vertical(
                 for c in run.chars() {
                     warn_uncovered(&mut warnings, c);
                 }
-                let mini = shape_text(run.as_str(), font_bytes, font_size, UNBOUNDED_WIDTH)?;
+                let mini = shape_horizontal(run.as_str())?;
                 let advance = mini.full_width;
                 if cursor_y > 0.0 && cursor_y + advance > max_height_px {
                     column += 1;

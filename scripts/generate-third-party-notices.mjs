@@ -329,8 +329,8 @@ const HYBRID_PROVIDER_DEPENDENCIES = Object.freeze({
   "perfect-freehand": "1.2.3",
   rbush: "4.0.1",
   rhino3dm: "8.35.0",
-  "three-mesh-bvh": "0.9.18",
-  "web-ifc": "0.0.80",
+  "three-mesh-bvh": "0.10.0",
+  "web-ifc": "0.0.81",
   xatlasjs: "0.2.0",
 });
 

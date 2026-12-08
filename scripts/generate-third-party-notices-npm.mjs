@@ -24,8 +24,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.`;
 
 export const WEB_IFC_GEOKERNEL_NOTICE = Object.freeze({
-  label: "web-ifc 0.0.80에 내장된 geokernel 0.10.0 — MPL-2.0",
-  source: "https://github.com/ThatOpen/engine_web-ifc/blob/1a424038654a968d3d0655f66e132553a916c1bc/src/ts/geokernel/geokernel.js",
+  label: "web-ifc 0.0.81에 내장된 geokernel 0.10.0 — MPL-2.0",
+  source: "https://github.com/ThatOpen/engine_web-ifc/blob/43189a7d65cd6e471d3fb674939dd1844ee46ac6/src/ts/geokernel/geokernel.js",
   text: `// Copyright (c) 2026 Quim Moya.
 /* This Source Code Form is subject to the terms of the Mozilla Public
  * License, v. 2.0. If a copy of the MPL was not distributed with this

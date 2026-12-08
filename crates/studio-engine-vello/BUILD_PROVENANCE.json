@@ -7,10 +7,12 @@
   "toolchain": {
     "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: x86_64-unknown-linux-gnu\nrelease: 1.97.0\nLLVM version: 22.1.6",
     "cargo": "cargo 1.97.0 (c980f4866 2026-06-30)",
-    "wasmPack": "wasm-pack 0.15.0"
+    "wasmPack": "wasm-pack 0.15.0",
+    "wasmBindgen": "wasm-bindgen 0.2.129",
+    "wasmBindgenBinarySha256": "b8301908eefd286dac266d9fbbb32bafa1e3b19779e1e964c35eebefe70625bf"
   },
   "source": {
-    "sha256": "2a69cbb835da90cb13d01e7f5124186d75792d48785c0381ebc82452c821c663",
+    "sha256": "570a9d8a3b1a275d0ecc32f39401cef2de3705c5704d513ab1998ba091e9da7d",
     "roots": [
       {
         "path": "crates/studio-engine-vello/Cargo.lock",
@@ -25,7 +27,7 @@
       {
         "path": "crates/studio-engine-vello/src",
         "files": 11,
-        "sha256": "41052fbbf6f8c44ee7524fa1dfab588ec90993193316b95f208325f960628919"
+        "sha256": "e9b7cb3ac3f84e88036cd298827831899dd1988b318e1133de49ce2f3931dd05"
       },
       {
         "path": "crates/vendor/velato",
@@ -50,12 +52,12 @@
       {
         "path": "scripts/build-vello-artifacts.mjs",
         "files": 1,
-        "sha256": "8be50fab930a114e62c2831bb9fce0b7e4a8a3f470f5fdd70f090e617f9d5be5"
+        "sha256": "c83c5bb8535a3649436aac04159c12c1e2fe53f4fcfdd9c9b0ec0977096ec93b"
       },
       {
         "path": "scripts/vello-artifact-contract.mjs",
         "files": 1,
-        "sha256": "56ffcc545cd25c6f5357167ddbfaec55756eca299cbcb1a78c1d713c3e389a77"
+        "sha256": "e9c01a3c110c8285a7ad5f7a8198bf636e714d5fa65a7207a8eaad159d091c15"
       }
     ]
   },
@@ -69,6 +71,8 @@
         "--target",
         "web",
         "--release",
+        "--mode",
+        "no-install",
         "--out-dir",
         "pkg",
         "--",
@@ -180,7 +184,7 @@
         },
         {
           "path": "pkg/studio_engine_vello_bg.wasm",
-          "sha256": "aafd9a2eabe363c77a048237985dd258aa6a0a4eed1c2a30f21b99ff249ed60d"
+          "sha256": "b9e79e973f77e44e92bc3dcb7b2b2fd53d06acc06a2179b728fef8ebc29088e7"
         },
         {
           "path": "pkg/studio_engine_vello_bg.wasm.d.ts",
@@ -201,6 +205,8 @@
         "--target",
         "web",
         "--release",
+        "--mode",
+        "no-install",
         "--out-dir",
         "pkg-gpu",
         "--",
@@ -373,7 +379,7 @@
         },
         {
           "path": "pkg-gpu/studio_engine_vello_bg.wasm",
-          "sha256": "7d2d4d84c171219312ca3ccc99d205d58f55ae86150128a72327414f90cc7d19"
+          "sha256": "6714d9437067fcf78c4031da0c6f94fb92629b37ed80ff71b86bd1925b62ef02"
         },
         {
           "path": "pkg-gpu/studio_engine_vello_bg.wasm.d.ts",

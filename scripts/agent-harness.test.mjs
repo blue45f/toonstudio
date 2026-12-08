@@ -124,6 +124,30 @@ test("웹 TypeScript 변경은 typecheck와 UI 후속 검증 대상으로 분류
   assert.equal(result.ui, true);
 });
 
+test("텍스트 품질 측정은 실제 엔진 타입으로 검사하고 웹·전역 설정 검사를 유지한다", () => {
+  const benchmarkCommand = ["pnpm", ["exec", "tsc", "-p", "tests/benchmarks/harness/tsconfig.json"]];
+  const files = ["main.ts", "text-vertical-quality.ts", "text-vertical-quality-browser.ts"];
+  const config = JSON.parse(readFileSync(join(ROOT, "tests/benchmarks/harness/tsconfig.json"), "utf8"));
+  for (const file of files) {
+    assert.ok(config.include.includes(file), `${file}가 실제 검사 프로그램에서 빠졌습니다.`);
+    assert.deepEqual(resolveTypecheckCommands([`tests/benchmarks/harness/${file}`]), [benchmarkCommand]);
+  }
+  assert.deepEqual(resolveTypecheckCommands(["tests/benchmarks/harness/tsconfig.json"]), [benchmarkCommand]);
+  for (const globalFile of ["package.json", "tsconfig.json", "apps/web/src/shared/types/global.d.ts"]) {
+    assert.deepEqual(resolveTypecheckCommands([globalFile, "tests/benchmarks/harness/text-vertical-quality.ts"]), [
+      ["pnpm", ["run", "typecheck"]], benchmarkCommand,
+    ]);
+  }
+  assert.deepEqual(resolveTypecheckCommands([
+    "apps/web/src/app/main.tsx", "tests/benchmarks/harness/text-vertical-quality.ts",
+  ], { changedOnly: true, staged: true }), [
+    [process.execPath, ["scripts/typecheck-shards.mjs", "--changed-only", "--staged", "--changed-files=apps/web/src/app/main.tsx"]],
+    benchmarkCommand,
+  ]);
+  // 지정하지 않은 측정 파일을 검사 없이 같은 프로젝트에 포함됐다고 취급하지 않는다.
+  assert.deepEqual(resolveTypecheckCommands(["tests/benchmarks/harness/unregistered.ts"]), [["pnpm", ["run", "typecheck"]]]);
+});
+
 test("의존성 변경은 architecture, typecheck, audit 대상으로 분류한다", () => {
   const result = classifyChangedFiles(["package.json", "pnpm-lock.yaml"]);
   assert.equal(result.needsArchitecture, true);

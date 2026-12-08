@@ -286,6 +286,10 @@ fn vertical_newline_forces_column_break() {
     assert!(first
         .iter()
         .all(|g| g.x > second.iter().map(|s| s.x).fold(f32::MIN, f32::max)));
+
+    let empty_columns = shape_text_vertical("\n\n", &roboto(), 24.0, 4000.0).unwrap();
+    assert_eq!(empty_columns.column_count, 3);
+    assert!(empty_columns.glyphs.is_empty());
 }
 
 #[test]
@@ -319,6 +323,73 @@ fn vertical_shaping_is_deterministic() {
         &shape_text_vertical("세로 vertical 123\n다음", &roboto(), 24.0, 90.0).unwrap(),
     );
     assert_eq!(a, b);
+}
+
+#[test]
+fn vertical_repeated_segments_keep_glyphs_and_cell_positions() {
+    let font = noto_sans_kr();
+    let block = "한2026글AB";
+    let single = shape_text_vertical(block, &font, 32.0, 4000.0).unwrap();
+    let repeated = shape_text_vertical(&block.repeat(2), &font, 32.0, 4000.0).unwrap();
+    assert_eq!(single.glyphs.len(), block.chars().count());
+    assert_eq!(repeated.glyphs.len(), single.glyphs.len() * 2);
+    assert_eq!(repeated.column_count, 1);
+    assert!((repeated.height - single.height * 2.0).abs() < 1e-3);
+    for (index, glyph) in repeated.glyphs.iter().enumerate() {
+        let expected = &single.glyphs[index % single.glyphs.len()];
+        let offset = if index < single.glyphs.len() {
+            0.0
+        } else {
+            single.height
+        };
+        assert_eq!(glyph.glyph_id, expected.glyph_id);
+        assert_ne!(glyph.glyph_id, 0);
+        assert_eq!(glyph.rotated, expected.rotated);
+        assert_eq!(glyph.tate_chu_yoko, expected.tate_chu_yoko);
+        assert_eq!(glyph.vertical_alternate, expected.vertical_alternate);
+        assert_eq!(glyph.vertical_fallback, expected.vertical_fallback);
+        assert!(!glyph.verbs.is_empty());
+        assert!((glyph.x - expected.x).abs() < 1e-3);
+        assert!((glyph.y - expected.y - offset).abs() < 1e-3);
+    }
+}
+
+#[test]
+fn vertical_font_and_size_state_stays_within_each_call() {
+    use skrifa::MetadataProvider as _;
+
+    let noto = noto_sans_kr();
+    let latin = roboto();
+    let text = "AB\n2026";
+    let capture = |font: &[u8], size| {
+        let shaped = shape_text_vertical(text, font, size, 96.0).unwrap();
+        let font_ref = skrifa::FontRef::from_index(font, 0).unwrap();
+        let letters: Vec<_> = "AB"
+            .chars()
+            .map(|character| font_ref.charmap().map(character).unwrap().to_u32())
+            .collect();
+        let actual: Vec<_> = shaped.glyphs.iter().map(|glyph| glyph.glyph_id).collect();
+        assert_eq!(&actual[..2], letters.as_slice());
+        // Noto의 숫자 대체형도 유지해야 하므로 각 조각을 독립적으로 셰이핑한 결과와 비교한다.
+        let expected: Vec<_> = ["AB", "2026"]
+            .into_iter()
+            .flat_map(|segment| {
+                shape_text(segment, font, size, 4000.0)
+                    .unwrap()
+                    .glyphs
+                    .into_iter()
+                    .map(|glyph| glyph.glyph_id)
+            })
+            .collect();
+        assert_eq!(actual, expected,);
+        shaped_text_vertical_to_json(&shaped)
+    };
+    let noto_before = capture(&noto, 32.0);
+    let latin_before = capture(&latin, 19.0);
+    assert_ne!(noto_before, latin_before);
+    shape_text_vertical("한12글AB한2026글", &noto, 48.0, 110.0).unwrap();
+    assert_eq!(capture(&latin, 19.0), latin_before);
+    assert_eq!(capture(&noto, 32.0), noto_before);
 }
 
 #[test]
