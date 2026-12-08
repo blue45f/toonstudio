@@ -43,6 +43,10 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
             ko: "벡터 오브젝트를 나누고 합치는 만화 칸 편집 도구, 채우기 틈 메우기, 획 속도에 따라 보정을 줄이는 설정이 추가됐다.",
             en: "A comic panel tool splits and merges vector objects. Fill-tool gap closing and smoothing that eases off with stroke speed were added.",
           },
+          {
+            ko: "곡선 투시 보조선은 타원 대신 원호로 안내한다.",
+            en: "Curvilinear perspective guides use circular arcs rather than ellipses.",
+          },
         ],
       },
     ],
@@ -309,6 +313,18 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
         detail: {
           ko: "필터 갤러리의 스케치 단색은 알파가 있는 칸을 고른 색으로 덮는다. 선의 농도는 알파에 남는다.",
           en: "Sketch Color in the filter gallery paints pixels that have alpha with one chosen color. The line's density stays in the alpha.",
+        },
+      },
+      {
+        id: "concentric-guide-snap",
+        live: true,
+        title: {
+          ko: "동심원 보조선에 펜 붙이기",
+          en: "Snap the pen to concentric guide arcs",
+        },
+        detail: {
+          ko: "원근 가이드의 동심원을 켜면 펜이 가장 가까운 원호에 붙는다. 방사를 켜면 중심을 지나는 스포크에 붙는다. 보조선을 끄면 직선 소실점 스냅이 그대로다.",
+          en: "With concentric guides on, the pen sticks to the nearest circular arc. Radial guides stick to a spoke through the center. Turning the guides off keeps straight vanishing-point snap.",
         },
       },
       {

@@ -362,7 +362,7 @@ export function StudioRulersPanel({
   ): StudioPerspectiveGuideState => ({
     enabled,
     snapEnabled,
-    guide,
+    guide: extras.auxiliaryKind === "none" ? guide : { ...guide, auxiliaryKind: extras.auxiliaryKind },
     presetId: extras.presetId,
     gridDensity: extras.gridDensity,
     displayMode: extras.displayMode,

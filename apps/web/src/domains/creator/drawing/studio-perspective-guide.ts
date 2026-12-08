@@ -126,6 +126,8 @@ export interface PerspectiveGuide {
   readonly left?: GuidePoint;
   readonly right?: GuidePoint;
   readonly vertical?: GuidePoint;
+  /** 보조 격자. 없으면 직선 소실점 격자만 쓴다. */
+  readonly auxiliaryKind?: PerspectiveAuxiliaryGuideKind;
 }
 
 export interface GuideLine {
@@ -149,6 +151,26 @@ export function perspectiveVanishingPoints(
   if (guide.right) points.push(guide.right);
   if (guide.vertical) points.push(guide.vertical);
   return points;
+}
+
+/** 보조 원호·방사선의 중심과 지름. 소실점과 같은 좌표를 쓴다. */
+export function perspectiveAuxiliaryFrame(guide: PerspectiveGuide): {
+  readonly center: GuidePoint;
+  readonly span: number;
+} | null {
+  if (!guide.auxiliaryKind || guide.auxiliaryKind === "none") return null;
+  const points = perspectiveVanishingPoints(guide);
+  if (points.length === 0) return null;
+  const center = {
+    x: points.reduce((sum, point) => sum + point.x, 0) / points.length,
+    y: points.reduce((sum, point) => sum + point.y, 0) / points.length,
+  };
+  let span = 0;
+  for (const point of points) {
+    span = Math.max(span, Math.hypot(point.x - center.x, point.y - center.y) * 2);
+  }
+  if (span < 16) span = 240;
+  return { center, span };
 }
 
 function isFinitePoint(point: GuidePoint | undefined): point is GuidePoint {
@@ -384,6 +406,15 @@ export function buildPerspectiveGridSegments(input: {
   for (const line of lines) {
     const clipped = clipGuideLineToCanvas(line, input.canvas);
     if (clipped) segments.push(clipped);
+  }
+  const frame = perspectiveAuxiliaryFrame(input.guide);
+  if (frame && input.guide.auxiliaryKind && input.guide.auxiliaryKind !== "none") {
+    segments.push(...buildPerspectiveAuxiliarySegments({
+      canvas: input.canvas,
+      kind: input.guide.auxiliaryKind,
+      center: frame.center,
+      ringStep: frame.span / 5,
+    }));
   }
   return segments;
 }
@@ -735,6 +766,8 @@ export function buildPerspectiveAuxiliarySegments(input: {
   readonly center?: GuidePoint;
   /** 동심원 링 수. 기본 4, 1–8. */
   readonly rings?: number;
+  /** 링 간격. 없으면 캔버스 긴 변으로 나눈다. */
+  readonly ringStep?: number;
   /** 방사 스포크 수. 기본 12, 3–36. */
   readonly spokes?: number;
 }): GuideLine[] {
@@ -754,7 +787,9 @@ export function buildPerspectiveAuxiliarySegments(input: {
 
   if (kind === "concentric") {
     const rings = Math.max(1, Math.min(8, Math.round(input.rings ?? 4)));
-    const step = Math.max(canvas.width, canvas.height) / (rings + 1);
+    const step = input.ringStep && input.ringStep > 0
+      ? input.ringStep
+      : Math.max(canvas.width, canvas.height) / (rings + 1);
     for (let ring = 1; ring <= rings; ring += 1) {
       const radius = step * ring;
       let prev: GuidePoint = {
