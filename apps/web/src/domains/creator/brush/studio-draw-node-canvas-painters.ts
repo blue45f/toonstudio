@@ -71,6 +71,7 @@ export interface StudioDrawFreehandPenStrokeParams {
   readonly aliasStrokeWidth: number;
   readonly composite: GlobalCompositeOperation;
   readonly freehandFill: string | undefined;
+  readonly fillRule?: "nonzero" | "evenodd";
 }
 
 export function paintStudioDrawCalligraphyRibbon(
@@ -542,7 +543,7 @@ export function paintStudioDrawFreehandPenStroke(
     }
     context.closePath();
     context.fillStyle = params.freehandFill;
-    context.fill();
+    context.fill(params.fillRule === "evenodd" ? "evenodd" : "nonzero");
   }
   // 중점 이차곡선 보간 — 다이렉트 라이브 초안과 같은 래스터라이저를 공유한다.
   drawFreehandPenSegments(

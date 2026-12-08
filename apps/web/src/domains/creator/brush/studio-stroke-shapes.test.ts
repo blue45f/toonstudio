@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   applyStrokeStyleToCtx,
+  normalizeDashOffset,
+  strokeDashOffsetPx,
   arrowDotRadius,
   arrowHeadGeometry,
   arrowHeadSize,
@@ -142,6 +144,15 @@ describe("strokeStyleNodeProps / applyStrokeStyleToCtx", () => {
     applyStrokeStyleToCtx(ctx, DEFAULT_STROKE_STYLE, 2);
     expect(ctx.lineCap).toBe("round");
     expect(calls[1]).toEqual([]);
+  });
+});
+
+describe("strokeDashOffsetPx", () => {
+  it("shifts a dashed stroke by a fraction of one pattern cycle", () => {
+    expect(normalizeDashOffset(0)).toBeUndefined();
+    expect(normalizeDashOffset(1.25)).toBe(0.25);
+    expect(strokeDashOffsetPx(styleWith({ dash: "dash", dashOffset: 0.25 }), 2)).toBeCloseTo(2.5, 5);
+    expect(strokeDashOffsetPx(DEFAULT_STROKE_STYLE, 4)).toBe(0);
   });
 });
 

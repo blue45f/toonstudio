@@ -71,7 +71,7 @@ describe("MotionWebtoonCaptionImportBar & Panel integration", () => {
       "<v 안내원>번역 검수를 마친 새 대사!</v>",
     ].join("\n");
     const vttFile = new File([vttContent], "translated.vtt", { type: "text/vtt" });
-    const fileInput = screen.getByTestId("mw-caption-import-file-input") as HTMLInputElement;
+    const fileInput = screen.getByLabelText("자막 SRT 또는 VTT 파일 가져오기") as HTMLInputElement;
     fireEvent.change(fileInput, { target: { files: [vttFile] } });
 
     await waitFor(() => {

@@ -6,12 +6,17 @@ import {
   sitePageHeaderArtFor,
   sitePageHeaderArtPlacementFor,
   sitePageHeaderArtSource,
+  sitePageHeaderWorkflowFor,
 } from "./site-page-header-art";
 
 describe("공용 헤더 아트 배정 맵", () => {
-  it("생성형 일러스트를 머리 그림으로 배정하지 않는다(제목·설명만으로 머리를 그린다)", () => {
-    expect(Object.keys(SITE_PAGE_HEADER_ART)).toEqual([]);
-    for (const path of ["/status", "/sitemap", "/features", "/discover", "/library", "/news", "/compare", "/recommend", "/search", "/news/"]) {
+  it("발견과 비교의 목적 그림을 배정하고 실제 상태·검색 결과는 장식으로 대신하지 않는다", () => {
+    expect(Object.keys(SITE_PAGE_HEADER_ART)).toHaveLength(6);
+    expect(sitePageHeaderArtFor("/news/")).toBe("workflow:learn");
+    expect(sitePageHeaderWorkflowFor(sitePageHeaderArtFor("/compare"))).toBe("review");
+    expect(sitePageHeaderWorkflowFor("workflow:missing")).toBeUndefined();
+    expect(sitePageHeaderWorkflowFor("hero")).toBeUndefined();
+    for (const path of ["/status", "/sitemap", "/search", "/title/example", "/admin"]) {
       expect(sitePageHeaderArtFor(path)).toBeUndefined();
     }
   });

@@ -281,7 +281,7 @@ export function CreatorHubPage({ refineMaterialSentence }: CreatorHubPageProps =
 
   return <ResourceLayout
     title={tx("창작 리서치 데스크")}
-    intro={bt("장면에 필요한 레퍼런스·3D 재료·폰트·고증 자료를 출처와 함께 찾고, 저장한 근거를 제작으로 이어 가요.", "Find references, 3D materials, fonts and period sources for your scenes, then carry the evidence into production.")}
+    intro={bt("장면에 맞는 자료를 찾고, 출처와 함께 저장하세요.", "Find materials for your scene and save them with their sources.")}
     width="wide"
     menu={false}
     heroContent={<div hidden={activeTab === "materials"}><ResearchSearchPanel active={activeTab !== "materials"} session={researchSession} onSessionChange={updateResearchSession} onSearch={launchSearch} /></div>}
@@ -290,12 +290,7 @@ export function CreatorHubPage({ refineMaterialSentence }: CreatorHubPageProps =
     <LocalSaveNotice error={error} writable={writable} saving={saving} />
 
     <section id="research-workspace" className="scroll-mt-24 space-y-5" aria-labelledby="research-workspace-title">
-      <header className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h2 id="research-workspace-title" className="text-xl font-semibold sm:text-2xl">{bt("내 리서치 작업공간", "My research workspace")}</h2>
-        </div>
-        <p className="text-sm text-fg-2">{bt("자동 평점이 아니라 다음 행동을 고르기 위한 사실 요약이에요.", "A factual summary to pick your next step, not an automatic score.")}</p>
-      </header>
+      <h2 id="research-workspace-title" className="sr-only">{bt("내 리서치 작업공간", "My research workspace")}</h2>
       <SiteSectionTabs tabs={deskTabs} value={activeTab} onChange={selectTab} label={bt("리서치 데스크 작업 영역", "Research desk workspace")} idPrefix={TAB_PREFIX} className="research-desk-tabs" />
       {briefIsEmpty && <details className="group border-b border-line pb-1" open={guideOpen} onToggle={(event: SyntheticEvent<HTMLDetailsElement>) => setGuideOpen(event.currentTarget.open)}>
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-2 text-sm font-medium text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">

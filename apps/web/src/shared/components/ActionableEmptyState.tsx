@@ -4,20 +4,23 @@ import type { ReactNode } from "react";
 import Link from "@/shared/navigation/router-link";
 import { cn } from "@/shared/lib/utils";
 import { buttonClass } from "./ui/button-utils";
+import { WorkflowIllustration } from "./site-experience/WorkflowIllustration";
+import type { WorkflowVisual } from "./site-experience/workflow-illustration";
 
 export interface ActionableEmptyStateAction {
   readonly href: string;
   readonly label: string;
 }
 
-/**
- * 예전 빈 상태 일러스트 키. 생성형 그림을 걷으면서 그림은 더 그리지 않는다.
- * 호출처(약 40곳)의 `art` 지정이 깨지지 않도록 타입만 남긴다.
- */
+/** 빈 상태의 다음 행동을 설명하는 그림. 실제 작품 썸네일과 구분한다. */
 export type ActionableEmptyStateArt = "search" | "library" | "notifications" | "generic";
 
-/** 빈 상태 일러스트 지정 — 지금은 그리지 않는다(호환용). */
+/** 집중형 도구·기술 오류는 none으로 그림을 생략할 수 있다. */
 export type ActionableEmptyStateArtOption = ActionableEmptyStateArt | "none";
+
+const EMPTY_STATE_ART: Readonly<Record<ActionableEmptyStateArt, WorkflowVisual>> = {
+  search: "community", library: "create", notifications: "collaborate", generic: "plan",
+};
 
 export function ActionableEmptyState({
   icon: Icon,
@@ -28,7 +31,7 @@ export function ActionableEmptyState({
   sample,
   children,
   className,
-  art: _art,
+  art = "generic",
 }: {
   readonly icon: LucideIcon;
   readonly title: string;
@@ -38,7 +41,7 @@ export function ActionableEmptyState({
   readonly sample?: ActionableEmptyStateAction;
   readonly children?: ReactNode;
   readonly className?: string;
-  /** 호환용. 빈 상태는 그림 없이 제목·설명·다음 행동 단추로만 보여 준다. */
+  /** 실제 콘텐츠가 없는 이유와 다음 행동을 짧은 문구와 그림으로 안내한다. */
   readonly art?: ActionableEmptyStateArtOption;
 }) {
   return (
@@ -46,17 +49,17 @@ export function ActionableEmptyState({
       data-slot="empty-state"
       data-actionable-empty-state="true"
       className={cn(
-        "rounded-2xl border border-line bg-panel p-6 text-left sm:p-8",
+        "rounded-2xl border border-line bg-panel p-5 text-left sm:p-6",
         className,
       )}
     >
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-        <span className="grid size-11 shrink-0 place-items-center rounded-lg border border-line text-fg-2">
+      <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-6">
+        {art !== "none" ? <WorkflowIllustration kind={EMPTY_STATE_ART[art]} decorative className="!w-32 shrink-0 sm:!w-40" /> : <span className="grid size-11 shrink-0 place-items-center rounded-lg border border-line text-fg-2">
           <Icon size={21} aria-hidden="true" />
-        </span>
+        </span>}
         <div className="min-w-0 flex-1">
           <h2 className="text-lg font-bold text-fg">{title}</h2>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-fg-2">{description}</p>
+          <p className="mt-1.5 max-w-xl text-sm leading-6 text-fg-2 [word-break:keep-all]">{description}</p>
           {children ? <div className="mt-4">{children}</div> : null}
           <div className="mt-5 flex flex-wrap gap-2">
             <Link href={primary.href} className={buttonClass({ size: "sm", className: "min-h-11" })}>{primary.label}</Link>

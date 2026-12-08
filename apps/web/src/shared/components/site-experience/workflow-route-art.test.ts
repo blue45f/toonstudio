@@ -12,6 +12,10 @@ describe('하위 작업 경로에 맞는 설명 이미지', () => {
     ['/studio/import', 'recovery'], ['/studio/trash', 'recovery'],
     ['/learn/lessons/camera-perspective', 'learn'], ['/community/post/demo', 'community'],
     ['/collaborate/workspace', 'collaborate'], ['/privacy', 'rights'],
+    ['/studio/poser', 'pose'], ['/character-lab', 'character'],
+    ['/studio/character-lab', 'character'], ['/research/character-3d', 'character'],
+    ['/studio/motion-webtoon', 'motion'], ['/studio/storyworld', 'world'],
+    ['/studio/easy-comic', 'storyboard'], ['/studio/brushes', 'brushes'],
   ])('%s에 %s 역할을 표시한다', (route, expected) => {
     expect(workflowVisualForPath(route)).toBe(expected);
   });

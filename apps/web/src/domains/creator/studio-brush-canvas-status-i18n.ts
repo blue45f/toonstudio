@@ -1,5 +1,5 @@
 /**
- * 브러시·색상·레터링 패널 전용 상태 문구 79키.
+ * 브러시·색상·레터링 패널 전용 상태 문구와 경로 시작 위치 81키.
  *
  * 패널 청크가 평가될 때 ko/en을 동기로 등록한다. 첫 화면·복구 안내 31키와 해석 헬퍼는
  * status-i18n/studio-brush-canvas-status-i18n-core.ts에 있고, 이 모듈도 코어를 함께 내보낸다.
@@ -85,6 +85,8 @@ registerI18nLocaleEntries("ko", {
   "studio.brushCanvasStatus.lettering.scenePlacementNoCandidates": "적용할 후보가 없어요.",
   "studio.brushCanvasStatus.lettering.storyEditorNoDialogueYet": "아직 대사가 없어요. 캔버스에 말풍선을 놓으면 여기에 읽기 순서대로 모여요.",
   "studio.brushCanvasStatus.lettering.textPathCurveLockedReason": "모양이 \"없음\"이면 휘어짐을 조절할 수 없어요. 다른 모양을 먼저 고르세요.",
+  "studio.brushCanvasStatus.lettering.textPathStartLabel": "시작 위치",
+  "studio.brushCanvasStatus.lettering.textPathStartLockedReason": "모양이 \"없음\"이면 시작 위치를 조절할 수 없어요. 다른 모양을 먼저 고르세요.",
   "studio.brushCanvasStatus.lettering.voiceNoCharacters": "캐릭터 정보가 없어 말투 지문을 만들 수 없어요. 스토리 바이블에 캐릭터를 등록하면 캐릭터별 말투를 모아요.",
   "studio.brushCanvasStatus.lettering.voiceNoDeviations": "지문에서 크게 벗어난 대사가 없어요.",
 });
@@ -167,6 +169,8 @@ registerI18nLocaleEntries("en", {
   "studio.brushCanvasStatus.lettering.scenePlacementNoCandidates": "No candidates to apply.",
   "studio.brushCanvasStatus.lettering.storyEditorNoDialogueYet": "No dialogue yet. Place balloons on the canvas and they collect here in reading order.",
   "studio.brushCanvasStatus.lettering.textPathCurveLockedReason": "When the shape is “None”, the curve cannot be adjusted. Choose another shape first.",
+  "studio.brushCanvasStatus.lettering.textPathStartLabel": "Start position",
+  "studio.brushCanvasStatus.lettering.textPathStartLockedReason": "When the shape is “None”, the start position cannot be adjusted. Choose another shape first.",
   "studio.brushCanvasStatus.lettering.voiceNoCharacters": "No character information, so speech fingerprints cannot be built. Register characters in the story bible to collect each character's speech style.",
   "studio.brushCanvasStatus.lettering.voiceNoDeviations": "No lines stray far from the fingerprint.",
 });

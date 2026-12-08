@@ -548,7 +548,7 @@ function buildGuideState(
   const displayMode = options?.displayMode ?? "linear";
   const auxiliaryKind = options?.auxiliaryKind ?? "none";
   return {
-    enabled, snapEnabled, guide, presetId: null, gridDensity, displayMode, auxiliaryKind,
+    enabled, snapEnabled, guide, canvas: safeVp, presetId: null, gridDensity, displayMode, auxiliaryKind,
     segments: enabled
       ? buildPerspectiveGuideSegments({ guide, canvas: safeVp, options: { density: gridDensity, displayMode, auxiliaryKind } })
       : [],

@@ -1,9 +1,10 @@
-import { AlertTriangle, ArrowRight, Check, X } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import { Link as RouterLink } from "react-router-dom";
 
 import { StudioPageIntro } from "../../page-intro/StudioPageIntro";
 import { Studio3dIllustration } from "../../studio-3d-ui/Studio3dIllustration";
 import { HERO_FACTS } from "./character-shaper-landing-copy";
+import { WebGlBlockedNotice } from "../CharacterWebGlNotice";
 
 import type { CharacterShaperEditorEntry } from "./use-character-shaper-editor-entry";
 
@@ -18,36 +19,6 @@ const STAGE_STEPS: readonly { readonly ko: string; readonly en: string }[] = [
   { ko: "모델에 직접 그리기", en: "Draw on the model" },
   { ko: "PNG·PSD로 내보내기", en: "Export PNG·PSD" },
 ];
-
-function WebGlBlockedNotice({ onDismiss }: { readonly onDismiss: () => void }) {
-  const bt = useBilingual("CharacterShaperLandingPage");
-  return (
-    <div
-      role="alert"
-      data-character-shaper-webgl="unsupported"
-      className="mt-5 flex items-start gap-3 rounded-2xl border border-warn/45 bg-warn/10 p-4 text-sm leading-relaxed text-fg-2"
-    >
-      <AlertTriangle size={18} aria-hidden className="mt-0.5 shrink-0 text-warn" />
-      <div className="min-w-0 flex-1 [word-break:keep-all]">
-        <p className="font-semibold text-fg">{bt("이 브라우저에서는 3D 편집기를 열 수 없어요", "The 3D editor can't open in this browser")}</p>
-        <p className="mt-1">
-          {bt(
-            "그래픽 가속(WebGL)을 사용할 수 없어요. 브라우저 설정에서 하드웨어 가속을 켜거나 최신 Chrome, Edge, Safari에서 다시 열어 주세요. 아래 사용 가이드와 FAQ는 계속 볼 수 있어요.",
-            "Graphics acceleration (WebGL) isn't available. Turn on hardware acceleration in your browser settings or reopen in a recent Chrome, Edge, or Safari. The guide and FAQ below remain available.",
-          )}
-        </p>
-      </div>
-      <button
-        type="button"
-        onClick={onDismiss}
-        aria-label={bt("안내 닫기", "Dismiss notice")}
-        className="grid size-11 shrink-0 place-items-center rounded-xl text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-      >
-        <X size={16} aria-hidden />
-      </button>
-    </div>
-  );
-}
 
 /**
  * 첫 화면: 한 문장 가치 + 편집기 진입 버튼 1개(+ 가이드 이동 1개).

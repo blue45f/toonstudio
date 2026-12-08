@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { circleThroughThreePoints } from "./studio-curvilinear-perspective";
+
 import {
   createDefaultPerspectiveGuide,
   warpPerspectivePointForFisheye,
@@ -146,7 +147,9 @@ describe("snapPerspectivePenPoint", () => {
     expect(Number.isFinite(res.point.x)).toBe(true);
     expect(Number.isFinite(res.point.y)).toBe(true);
   });
+});
 
+describe("curvilinear pen snap", () => {
   it("원호 보조를 켜면 획이 두 소실점을 지나는 원 위에 남는다", () => {
     const start = { x: 160, y: 40 };
     const session = createPerspectivePenSnapSession(
@@ -187,6 +190,36 @@ describe("snapStrokePointsToPerspectiveGuide", () => {
       const cross = (point.x - 160) * dy - (point.y - 60) * dx;
       expect(Math.abs(cross)).toBeLessThan(1e-6);
     }
+  });
+
+  it("동심원 보조 격자는 가장 가까운 링에 붙인다", () => {
+    const arcGuide = { ...guide, auxiliaryKind: "concentric" as const };
+    const session = createPerspectivePenSnapSession(
+      { ...activeConfig, guide: arcGuide },
+      { x: 160, y: 80 },
+    );
+    expect(session?.arcCenter).toBeTruthy();
+    const snapped = snapPerspectivePenPoint(session, { x: 210, y: 100 });
+    const center = session!.arcCenter!;
+    const step = session!.arcSpan! / 5;
+    const radius = Math.hypot(snapped.point.x - center.x, snapped.point.y - center.y);
+    expect(radius / step).toBeCloseTo(Math.round(radius / step), 5);
+    expect(snapped.family).toBe("auxiliary");
+    expect(snapped.snapped).toBe(true);
+  });
+
+  it("방사 보조 격자는 스포크 직선에 붙인다", () => {
+    const arcGuide = { ...guide, auxiliaryKind: "radial" as const };
+    const session = createPerspectivePenSnapSession(
+      { ...activeConfig, guide: arcGuide },
+      { x: 180, y: 80 },
+    );
+    const snapped = snapPerspectivePenPoint(session, { x: 240, y: 150 });
+    const center = session!.arcCenter!;
+    const angle = Math.atan2(snapped.point.y - center.y, snapped.point.x - center.x);
+    const folded = ((angle % Math.PI) + Math.PI) % Math.PI;
+    const step = Math.PI / 12;
+    expect(folded / step).toBeCloseTo(Math.round(folded / step), 5);
   });
 
   it("빈 배열은 그대로 돌려준다", () => {

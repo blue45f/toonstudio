@@ -14,7 +14,7 @@ import { studioTextRaisedPx } from "./lettering/studio-text-baseline-shift";
 import { planStudioGlyphOffsetPlacements } from "./lettering/studio-glyph-offset";
 import { planStudioTextRangeRuns } from "./lettering/studio-text-range-runs";
 import { wrapTextInBox } from "./lettering/studio-text-box-wrap";
-import { wrapTextInCircle } from "./lettering/studio-text-ellipse-flow";
+import { resolveStudioTextShapeFlow } from "./lettering/studio-text-shape-flow";
 import {
   buildTextPathData,
   isFlatTextPath,
@@ -151,16 +151,9 @@ export function StudioKonvaTextNode({
 
   const letterSpacingForWrap = el.letterSpacing ?? 0;
   const rubySpans = readDialogueRubySpans(el.rubySpans);
-  const flowInCircle = el.flowInsideCircle === true && !rubySpans;
-  const text = flowInCircle
-    ? wrapTextInCircle(
-      el.text,
-      el.width,
-      el.fontSize,
-      letterSpacingForWrap,
-      el.lineHeight ?? 1,
-      el.flowEllipseHeight ?? el.width,
-    )
+  const shapeFlow = resolveStudioTextShapeFlow(el, !!rubySpans);
+  const text = shapeFlow.inShape
+    ? shapeFlow.text
     : el.wrapInBox && !rubySpans
       ? wrapTextInBox(el.text, el.width, el.fontSize, letterSpacingForWrap)
       : el.text;
@@ -168,7 +161,7 @@ export function StudioKonvaTextNode({
   const fontStyle = el.fontStyle ?? "bold";
   const letterSpacing = el.letterSpacing ?? 0;
   const lineHeight = el.lineHeight ?? 1;
-  const align = flowInCircle ? "center" : (el.align ?? "left");
+  const align = shapeFlow.align;
   const fill = el.fillType === "gradient" ? undefined : el.fill;
   const gradientProps =
     el.fillType === "gradient"
@@ -258,7 +251,7 @@ export function StudioKonvaTextNode({
     );
   }
 
-  const rangeRuns = !flowInCircle && !el.wrapInBox && !rubySpans && el.fillType !== "gradient"
+  const rangeRuns = !shapeFlow.inShape && !el.wrapInBox && !rubySpans && el.fillType !== "gradient"
     ? planStudioTextRangeRuns({
       text,
       fontSize: el.fontSize,
@@ -268,6 +261,7 @@ export function StudioKonvaTextNode({
       align,
       boxWidth: el.width,
       dominantBaseline: el.dominantBaseline,
+      alignmentBaseline: el.alignmentBaseline,
       ranges: el.rangeFormats,
     })
     : null;
@@ -305,7 +299,7 @@ export function StudioKonvaTextNode({
     );
   }
 
-  const glyphPlacements = !flowInCircle && !el.wrapInBox && !rubySpans
+  const glyphPlacements = !shapeFlow.inShape && !el.wrapInBox && !rubySpans
     ? planStudioGlyphOffsetPlacements({
       text,
       fontSize: el.fontSize,

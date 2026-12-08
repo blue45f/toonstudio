@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { circleChordWidth, ellipseChordWidth, wrapTextInCircle } from "./studio-text-ellipse-flow";
+import { circleChordWidth, ellipseChordWidth, triangleChordWidth, wrapTextInCircle, wrapTextInTriangle } from "./studio-text-ellipse-flow";
 import { lineWidths } from "./studio-text-box-wrap";
 
 describe("wrapTextInCircle", () => {
@@ -26,5 +26,16 @@ describe("wrapTextInCircle", () => {
     const circleMiddle = circle.split("\n")[1] ?? circle;
     const ellipseMiddle = ellipse.split("\n")[1] ?? ellipse;
     expect(ellipseMiddle.length).toBeGreaterThan(circleMiddle.length);
+  });
+
+  it("widens each line inside an upright triangle and stops at the base", () => {
+    expect(triangleChordWidth(160, 160, 0, 16)).toBe(16);
+    expect(triangleChordWidth(160, 160, 1, 16)).toBe(32);
+    expect(triangleChordWidth(160, 160, 9, 16)).toBe(0);
+    const wrapped = wrapTextInTriangle("가".repeat(12), 160, 16);
+    const lines = wrapped.split("\n");
+    expect(lines.length).toBeGreaterThan(2);
+    expect(lines[0]?.length ?? 0).toBeLessThan(lines[1]?.length ?? 0);
+    expect(lines[1]?.length ?? 0).toBeLessThan(lines[2]?.length ?? 0);
   });
 });

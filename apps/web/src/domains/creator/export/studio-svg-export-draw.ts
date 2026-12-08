@@ -44,7 +44,7 @@ import {
   normalizeStrokeStyle,
   polygonPathPointsInBounds,
   starPathPoints,
-  strokeDashArray,
+  strokeDashArray, strokeDashOffsetPx,
 } from "../brush/studio-stroke-shapes";
 import {
   planStudioCausalDynamicBrushDepositsV2,
@@ -146,7 +146,8 @@ function serializeDrawMarkup(ctx: ExportCtx, el: SvgDrawElLike): string {
   const strokeStyle = normalizeStrokeStyle(el.strokeStyle);
   const shapeParams = normalizeShapeParams(el.shapeParams);
   const dash = strokeDashArray(strokeStyle.dash, strokeWidth);
-  const dashAttr = dash ? att("stroke-dasharray", dash.map(fmt).join(" ")) : "";
+  const dashOffset = strokeDashOffsetPx(strokeStyle, strokeWidth);
+  const dashAttr = dash ? `${att("stroke-dasharray", dash.map(fmt).join(" "))}${dashOffset ? att("stroke-dashoffset", dashOffset) : ""}` : "";
   const opacityAttr = opacity !== 1 ? att("opacity", opacity) : "";
   const strokeAttrs = `${att("stroke", stroke)}${att("stroke-width", strokeWidth)}`;
   const sketchStyle = kind !== "freehand"
@@ -567,7 +568,7 @@ function serializeDrawMarkup(ctx: ExportCtx, el: SvgDrawElLike): string {
               kind === "triangle" ? 3 : shapeParams.polygonSides
             );
       parts.push(
-        `<polygon points="${pointsAttr(pts)}" fill="${escapeXml(fill)}"${strokeAttrs}${dashAttr} stroke-linejoin="round"${opacityAttr}/>`
+        `<polygon points="${pointsAttr(pts)}" fill="${escapeXml(fill)}" fill-rule="${el.fillRule === "evenodd" ? "evenodd" : "nonzero"}"${strokeAttrs}${dashAttr} stroke-linejoin="round"${opacityAttr}/>`
       );
     } else if (kind === "line") {
       const heads = lineArrowHeadGeoms(points, strokeStyle, strokeWidth)

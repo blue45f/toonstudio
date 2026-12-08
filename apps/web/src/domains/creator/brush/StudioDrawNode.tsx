@@ -177,7 +177,7 @@ import {
   normalizeShapeParams,
   normalizeStrokeStyle,
   polygonPathNodeLayoutInBounds,
-  strokeDashArray,
+  strokeDashArray, strokeDashOffsetPx,
 } from "./studio-stroke-shapes";
 import {
   planWatercolorBrushDabs,
@@ -628,7 +628,7 @@ export const StudioDrawNode = memo(function StudioDrawNode({
                       data={path.data}
                       stroke={stroke}
                       strokeWidth={path.strokeWidth}
-                      dash={shapeDash}
+                      dash={shapeDash} dashOffset={strokeDashOffsetPx(strokeStyle, strokeWidth)}
                       lineCap={strokeStyle.lineCap}
                       lineJoin="round"
                       globalCompositeOperation={composite}
@@ -695,13 +695,13 @@ export const StudioDrawNode = memo(function StudioDrawNode({
               y={box.y}
               width={Math.max(0.1, box.width)}
               height={Math.max(0.1, box.height)}
-              fill={el.fill}
+              fill={el.fill} fillRule={el.fillRule === "evenodd" ? "evenodd" : "nonzero"}
               {...konvaGradientProps(el.gradient, { x: 0, y: 0, width: Math.max(0.1, box.width), height: Math.max(0.1, box.height) })}
               {...konvaPatternProps(el.pattern, patternImage)}
               stroke={stroke}
               strokeWidth={strokeWidth}
               opacity={opacity}
-              dash={shapeDash}
+              dash={shapeDash} dashOffset={strokeDashOffsetPx(strokeStyle, strokeWidth)}
               cornerRadius={effectiveCornerRadius(box.width, box.height, shapeParams.cornerRadius)}
               lineJoin="round"
               globalCompositeOperation={composite}
@@ -719,13 +719,13 @@ export const StudioDrawNode = memo(function StudioDrawNode({
               y={box.y + box.height / 2}
               radiusX={Math.max(0.1, box.width / 2)}
               radiusY={Math.max(0.1, box.height / 2)}
-              fill={el.fill}
+              fill={el.fill} fillRule={el.fillRule === "evenodd" ? "evenodd" : "nonzero"}
               {...konvaGradientProps(el.gradient, { x: -box.width / 2, y: -box.height / 2, width: Math.max(0.1, box.width), height: Math.max(0.1, box.height) })}
               {...konvaPatternProps(el.pattern, patternImage)}
               stroke={stroke}
               strokeWidth={strokeWidth}
               opacity={opacity}
-              dash={shapeDash}
+              dash={shapeDash} dashOffset={strokeDashOffsetPx(strokeStyle, strokeWidth)}
               globalCompositeOperation={composite}
               listening={false}
             />
@@ -742,13 +742,13 @@ export const StudioDrawNode = memo(function StudioDrawNode({
               numPoints={shapeParams.starPoints}
               innerRadius={Math.max(0.1, (Math.min(box.width, box.height) / 2) * shapeParams.starInnerRatio)}
               outerRadius={Math.max(0.1, Math.min(box.width, box.height) / 2)}
-              fill={el.fill}
+              fill={el.fill} fillRule={el.fillRule === "evenodd" ? "evenodd" : "nonzero"}
               {...konvaGradientProps(el.gradient, { x: -Math.min(box.width, box.height) / 2, y: -Math.min(box.width, box.height) / 2, width: Math.max(0.1, Math.min(box.width, box.height)), height: Math.max(0.1, Math.min(box.width, box.height)) })}
               {...konvaPatternProps(el.pattern, patternImage)}
               stroke={stroke}
               strokeWidth={strokeWidth}
               opacity={opacity}
-              dash={shapeDash}
+              dash={shapeDash} dashOffset={strokeDashOffsetPx(strokeStyle, strokeWidth)}
               lineJoin="round"
               globalCompositeOperation={composite}
               listening={false}
@@ -767,7 +767,7 @@ export const StudioDrawNode = memo(function StudioDrawNode({
               stroke={stroke}
               strokeWidth={strokeWidth}
               opacity={opacity}
-              dash={shapeDash}
+              dash={shapeDash} dashOffset={strokeDashOffsetPx(strokeStyle, strokeWidth)}
               lineCap={strokeStyle.lineCap}
               globalCompositeOperation={composite}
               listening={false}
@@ -785,12 +785,12 @@ export const StudioDrawNode = memo(function StudioDrawNode({
               y={layout.y}
               points={[...layout.points]}
               closed
-              fill={el.fill}
+              fill={el.fill} fillRule={el.fillRule === "evenodd" ? "evenodd" : "nonzero"}
               {...konvaPatternProps(el.pattern, patternImage)}
               stroke={stroke}
               strokeWidth={strokeWidth}
               opacity={opacity}
-              dash={shapeDash}
+              dash={shapeDash} dashOffset={strokeDashOffsetPx(strokeStyle, strokeWidth)}
               lineJoin="round"
               globalCompositeOperation={composite}
               listening={false}
@@ -814,12 +814,12 @@ export const StudioDrawNode = memo(function StudioDrawNode({
               y={layout.y}
               points={[...layout.points]}
               closed
-              fill={el.fill}
+              fill={el.fill} fillRule={el.fillRule === "evenodd" ? "evenodd" : "nonzero"}
               {...konvaPatternProps(el.pattern, patternImage)}
               stroke={stroke}
               strokeWidth={strokeWidth}
               opacity={opacity}
-              dash={shapeDash}
+              dash={shapeDash} dashOffset={strokeDashOffsetPx(strokeStyle, strokeWidth)}
               lineJoin="round"
               globalCompositeOperation={composite}
               listening={false}
@@ -2115,7 +2115,7 @@ export const StudioDrawNode = memo(function StudioDrawNode({
                     stroke,
                     aliasStrokeWidth,
                     composite,
-                    freehandFill,
+                    freehandFill, fillRule: el.fillRule,
                   });
                 }}
                 opacity={opacity}
@@ -2138,7 +2138,7 @@ export const StudioDrawNode = memo(function StudioDrawNode({
               lineJoin="round"
               tension={renderPath.tension}
               closed={Boolean(freehandFill) && smoothed.length >= 6}
-              fill={freehandFill}
+              fill={freehandFill} fillRule={el.fillRule === "evenodd" ? "evenodd" : "nonzero"}
               globalCompositeOperation={composite}
               listening={false}
               perfectDrawEnabled={false}
@@ -2155,7 +2155,7 @@ export const StudioDrawNode = memo(function StudioDrawNode({
               points={points}
               stroke={stroke}
               strokeWidth={strokeWidth}
-              dash={shapeDash}
+              dash={shapeDash} dashOffset={strokeDashOffsetPx(strokeStyle, strokeWidth)}
               lineCap={strokeStyle.lineCap}
               lineJoin="round"
               globalCompositeOperation={composite}

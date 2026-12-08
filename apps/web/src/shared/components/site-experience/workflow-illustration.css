@@ -1,6 +1,10 @@
-.workflow-illustration { display: block; width: 100%; min-width: 0; aspect-ratio: 8 / 5; overflow: hidden; border-radius: 12px; background: var(--color-card); border: 1px solid var(--color-line); }
-.workflow-illustration > img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.workflow-illustration[data-artwork-fallback="true"] > img { object-fit: cover; }
+.workflow-illustration { position: relative; display: block; width: 100%; min-width: 0; aspect-ratio: 8 / 5; overflow: hidden; border-radius: 12px; background: transparent; container-type: size; }
+/* 가로·세로 중 짧은 축에 맞춰 512px 정사각 셀의 비율을 모든 카드에서 유지한다. */
+.workflow-illustration__viewport { position: absolute; inset: 0; display: block; width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); margin: auto; aspect-ratio: 1; overflow: hidden; }
+.workflow-illustration__viewport > img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.workflow-illustration__viewport > .workflow-illustration__atlas { position: absolute; width: 300%; height: 200%; max-width: none; left: calc(var(--workflow-art-column) * -100%); top: calc(var(--workflow-art-row) * -100%); object-fit: fill; }
+.workflow-illustration[data-artwork-fallback="true"] .workflow-illustration__viewport { width: 100%; height: 100%; aspect-ratio: auto; }
+.workflow-illustration[data-artwork-fallback="true"] img { object-fit: cover; }
 @media (forced-colors: active) { .workflow-illustration { border: 2px solid CanvasText; } }
 @media print { .workflow-illustration { break-inside: avoid; } }
 
@@ -18,7 +22,7 @@
 .public-site-next__art > .workflow-illustration > img { width: 100%; height: 100%; object-fit: contain; }
 
 /* 원본과 대체 아트가 모두 없을 때 깨진 이미지 아이콘 대신 크기를 유지한다. */
-.workflow-illustration > img[hidden] { display: none; }
+.workflow-illustration img[hidden], .workflow-illustration__viewport[hidden] { display: none; }
 .workflow-illustration__unavailable { display: flex; width: 100%; height: 100%; min-width: 0; align-items: center; justify-content: center; flex-direction: column; gap: 6px; padding: 8px; color: var(--color-fg-2); background: var(--color-panel); }
 .workflow-illustration__unavailable > span { font-size: 12px; line-height: 1.4; text-align: center; overflow-wrap: anywhere; }
 .workflow-illustration__unavailable > svg { flex-shrink: 0; }

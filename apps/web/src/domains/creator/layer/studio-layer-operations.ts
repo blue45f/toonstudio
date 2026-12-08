@@ -1,6 +1,5 @@
 import { preserveStudioBg3dLtSceneAnchorAfterRemoval } from "../runtime-leaves/studio-bg3d-lt-layer-anchor";
 import { hasTrack, removeTrack, type AnimationTimelineDoc } from "../studio-anim-tracks";
-import { elBounds } from "../studio-element-geometry";
 import { planBindSelectionToFrameFolder } from "../studio-frame-folder";
 import {
   planGroupEnter,
@@ -34,6 +33,7 @@ import { planStudioShared3dStageCollectionRemoval } from "../contracts/studio-sh
 import { studioShared3dStageCollectionEntries } from "../contracts/studio-shared-3d-stage-collection-normalize";
 
 import { applyStudioLayerClipDrop } from "./studio-layer-drag";
+import { createStudioLayerMergeSources } from "./studio-layer-merge-source";
 import { setStudioActiveDrawingGroupId } from "./studio-active-layer-target-store";
 import {
   applyStudioLayerMergePlan,
@@ -419,25 +419,7 @@ export function createStudioLayerOperations(
         bakeStudioMergeComposite,
         planStudioMergeBakeMode,
       } = await import("./studio-layer-merge-bake");
-      const sources = plan.removeIds
-        .map((id) => elements.find((element) => element.id === id))
-        .filter((element): element is El => Boolean(element))
-        .map((element) => {
-          const bounds = elBounds(element);
-          return {
-            id: element.id,
-            type: element.type,
-            src: element.type === "image" ? element.src : undefined,
-            x: bounds.x,
-            y: bounds.y,
-            width: Math.max(1, bounds.w),
-            height: Math.max(1, bounds.h),
-            opacity: element.opacity,
-            rotation: "rotation" in element ? Number(element.rotation ?? 0) : 0,
-            flipped: element.type === "image" ? element.flipped : undefined,
-            flippedY: element.type === "image" ? element.flippedY : undefined,
-          };
-        });
+      const sources = createStudioLayerMergeSources(elements, plan.removeIds);
       const mode = planStudioMergeBakeMode(sources);
       if (mode.mode === "raster") {
         // 병합 결과도 pending-stroke fingerprint 밖 커밋이라 범프 없으면 자동저장이 생략된다.
@@ -507,25 +489,7 @@ export function createStudioLayerOperations(
       const plan = result.plan;
       const { studioMergeBoundsFromSources } = await import("./studio-layer-merge-bake");
       const { blendExtended, extendedBlendModeLabel } = await import("../studio-extended-blend");
-      const sources = plan.removeIds
-        .map((id) => elements.find((element) => element.id === id))
-        .filter((element): element is El => Boolean(element))
-        .map((element) => {
-          const bounds = elBounds(element);
-          return {
-            id: element.id,
-            type: element.type,
-            src: element.type === "image" ? element.src : undefined,
-            x: bounds.x,
-            y: bounds.y,
-            width: Math.max(1, bounds.w),
-            height: Math.max(1, bounds.h),
-            opacity: element.opacity,
-            rotation: "rotation" in element ? Number(element.rotation ?? 0) : 0,
-            flipped: element.type === "image" ? element.flipped : undefined,
-            flippedY: element.type === "image" ? element.flippedY : undefined,
-          };
-        });
+      const sources = createStudioLayerMergeSources(elements, plan.removeIds);
       const ordered = [...plan.sources]
         .sort((a, b) => a.zIndex - b.zIndex)
         .map((entry) => sources.find((source) => source.id === entry.id))
@@ -577,7 +541,9 @@ export function createStudioLayerOperations(
         rotation: 0,
         opacity: 1,
       };
-      commit(applyStudioLayerMergePlan(elements, plan, composite) as El[]);
+      // The baked image changes durable document state; rejected writes keep the original selection.
+      if (!markStudioDocumentChanged()) return;
+      if (!commit(applyStudioLayerMergePlan(elements, plan, composite) as El[])) return;
       setSelectedId(composite.id);
       setMarqueeIds([]);
       setError(null);

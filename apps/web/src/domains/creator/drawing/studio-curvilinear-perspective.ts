@@ -52,7 +52,7 @@ export function appendCurvilinearGuideSegments(
   guide: PerspectiveGuide,
   canvas: { readonly width: number; readonly height: number },
 ): GuideLine[] {
-  if (guide.curveFamily !== true || !guide.left || !guide.right) return segments;
+  if ((guide.curveFamily !== true && guide.auxiliaryKind !== "curvilinear") || !guide.left || !guide.right) return segments;
   const a = guide.left;
   const b = guide.right;
   const dx = b.x - a.x;

@@ -39,7 +39,13 @@ node scripts/toonstudio-llm-mcp-cli.mjs --client claude-code
 node scripts/toonstudio-llm-mcp-cli.mjs --bench-stroke --strokes 10000`,
 } as const;
 
-export function TechLlmMcpApiPanel({ locale }: { readonly locale: "ko" | "en" }) {
+interface TechDetailPanelProps {
+  readonly locale: "ko" | "en";
+  readonly active?: boolean;
+  readonly labelledBy?: string;
+}
+
+export function TechLlmMcpApiPanel({ locale, active = true, labelledBy = "tech-llm-mcp-heading" }: TechDetailPanelProps) {
   const [selectedClientId, setSelectedClientId] =
     useState<UniversalLlmClientProfile["id"]>("gemini-cli");
   const [selectedToolName, setSelectedToolName] = useState<string>(
@@ -68,8 +74,11 @@ export function TechLlmMcpApiPanel({ locale }: { readonly locale: "ko" | "en" })
   return (
     <section
       role="tabpanel"
+      id="tech-panel-llm-mcp-api"
+      hidden={!active}
+      tabIndex={0}
       data-testid="tech-panel-llm-mcp-api"
-      aria-labelledby="tech-llm-mcp-heading"
+      aria-labelledby={labelledBy}
       className="space-y-6"
     >
       {/* 1. 범용 9-LLM 클라이언트 MCP 설정 생성기 */}
@@ -322,7 +331,7 @@ export function TechLlmMcpApiPanel({ locale }: { readonly locale: "ko" | "en" })
   );
 }
 
-export function TechResearchPapersAndUxPanel({ locale }: { readonly locale: "ko" | "en" }) {
+export function TechResearchPapersAndUxPanel({ locale, active = true, labelledBy = "tech-papers-heading" }: TechDetailPanelProps) {
   const [domainFilter, setDomainFilter] = useState<
     "all" | ResearchPaperArchitectureCard["domain"]
   >("all");
@@ -347,8 +356,11 @@ export function TechResearchPapersAndUxPanel({ locale }: { readonly locale: "ko"
   return (
     <section
       role="tabpanel"
+      id="tech-panel-papers-rd"
+      hidden={!active}
+      tabIndex={0}
       data-testid="tech-panel-papers-rd"
-      aria-labelledby="tech-papers-heading"
+      aria-labelledby={labelledBy}
       className="space-y-6"
     >
       {/* 1. 학술 논문 → 실제 코드 매핑 */}

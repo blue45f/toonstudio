@@ -217,7 +217,7 @@ test("기본 회귀는 단일 표준 Linux 15분 job이며 PR·기본 수동 실
 
 test("기존 required core와 nightly exhaustive의 실행 범위를 바꾸지 않는다", () => {
   const core = readFileSync(join(REPOSITORY_ROOT, ".github/workflows/ci.yml"), "utf8");
-  assert.match(core, /needs: \[lint, typecheck, static, serial, a11y, build, database\]/u);
+  assert.match(core, /needs: \[lint, typecheck, static, serial, a11y, build, database, vello\]/u);
   const nightly = readFileSync(join(REPOSITORY_ROOT, ".github/workflows/main-full-qa-studio.yml"), "utf8");
   assert.doesNotMatch(nightly, /^ {2}(?:pull_request|push|workflow_run):/mu);
   assert.match(nightly, /cancel-in-progress: false/u);

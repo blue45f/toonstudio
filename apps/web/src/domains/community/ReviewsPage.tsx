@@ -1,5 +1,5 @@
 import { communityStatusText } from "./community-status-i18n";
-import { Check, Link2, MessageSquareQuote, PenLine, RefreshCw, Search, X } from "lucide-react";
+import { BarChart3, Check, ChevronDown, Link2, MessageSquareQuote, PenLine, RefreshCw, Search, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
@@ -173,8 +173,8 @@ export function ReviewsPage() {
           eyebrow={t("커뮤니티", "Community")}
           title={t("독자 리뷰", "Reader reviews")}
           description={t(
-            "작품 상세에서 남긴 별점과 감상이 여기 모여요. 별점과 스포일러 여부로 걸러 볼 수 있어요.",
-            "Ratings and notes left on story pages gather here. Filter them by rating or spoilers.",
+            "독자가 남긴 별점과 감상을 만나보세요.",
+            "Explore readers’ ratings and impressions.",
           )}
           actions={
             <Link
@@ -185,15 +185,13 @@ export function ReviewsPage() {
               {t("리뷰할 작품 찾기", "Find a story to review")}
             </Link>
           }
-        >
-          <ReviewStatsSummary stats={data?.stats ?? null} loading={firstLoad} />
-        </SitePageHeader>
+        />
       </Container>
 
-      <Container size="wide" className="py-8 lg:py-10">
+      <Container size="wide" className="pb-8 pt-4 lg:pb-10">
         <div className="grid gap-8 lg:grid-cols-[1fr_276px] lg:items-start">
           <section className="min-w-0 lg:order-1" aria-label={t("리뷰 피드", "Review feed")}>
-            <div className="rail -mx-4 mb-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+            <div className="mb-4">
               <ReviewControls />
             </div>
 
@@ -331,7 +329,7 @@ export function ReviewsPage() {
                 {nextOffset != null ? <div ref={sentinelRef} aria-hidden="true" className="h-1" /> : null}
                 {loadingMore ? (
                   <p role="status" className="mt-2 flex items-center justify-center gap-2 py-6 text-sm text-fg-3">
-                    <RefreshCw size={14} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
+                    <span className="skeleton h-3 w-16 rounded" aria-hidden="true" />
                     {t("리뷰를 더 불러오는 중…", "Loading more reviews…")}
                   </p>
                 ) : null}
@@ -355,6 +353,14 @@ export function ReviewsPage() {
 
           <aside className="lg:sticky lg:top-[var(--site-header-sticky-offset,5rem)] lg:order-2">
             <TopReviewedList items={data?.topReviewed ?? []} status={topStatus} />
+            <details className="group mt-5 border-t border-line">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg px-1 text-sm font-medium text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+                <BarChart3 size={17} aria-hidden="true" />
+                <span className="flex-1">{t("리뷰 통계", "Review statistics")}</span>
+                <ChevronDown size={16} aria-hidden="true" className="transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+              </summary>
+              <ReviewStatsSummary stats={data?.stats ?? null} loading={firstLoad} />
+            </details>
           </aside>
         </div>
       </Container>

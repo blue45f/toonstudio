@@ -129,14 +129,20 @@ body {
 .admin-brand__label { color: var(--admin-muted); font-size: 12px; padding: 7px 12px; border: 1px solid var(--admin-line); border-radius: 8px; }
 .admin-brand__security { color: var(--admin-good); background: oklch(0.78 0.14 155 / 0.12); border: 1px solid oklch(0.78 0.14 155 / 0.35); border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 600; }
 .admin-brand a:focus-visible { outline: 3px solid var(--admin-focus); outline-offset: 4px; }
-.admin-local-navigation { display: flex; flex-wrap: wrap; gap: 10px; width: min(1080px, 100%); max-width: 100%; margin-top: 12px; }
-.admin-local-navigation a { display: inline-flex; align-items: center; min-height: 44px; min-width: 0; padding: 10px 14px; color: var(--admin-fg); border: 1px solid var(--admin-line); border-radius: 8px; text-decoration: none; }
-.admin-local-navigation a[aria-current=page] { border-color: var(--admin-accent); background: var(--admin-raised); }
+.admin-local-navigation { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 16px; width: min(1080px, 100%); max-width: 100%; }
+.admin-local-navigation details { min-width: 0; border-bottom: 1px solid var(--admin-line); }
+.admin-local-navigation summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; border-radius: 6px; padding: 8px; font-size: 13px; font-weight: 600; cursor: pointer; list-style: none; }
+.admin-local-navigation summary::-webkit-details-marker { display: none; }
+.admin-local-navigation details[open] summary > svg { transform: rotate(180deg); }
+.admin-local-navigation__items { display: grid; gap: 4px; padding-bottom: 8px; }
+.admin-local-navigation a { display: flex; align-items: center; min-height: 44px; min-width: 0; padding: 10px 12px; color: var(--admin-fg); border-left: 2px solid transparent; border-radius: 6px; text-decoration: none; font-size: 13px; overflow-wrap: anywhere; }
+.admin-local-navigation a:hover, .admin-local-navigation summary:hover { background: var(--admin-raised); }
+.admin-local-navigation a[aria-current=page] { border-left-color: var(--admin-accent); background: var(--admin-raised); font-weight: 600; }
 @media (max-width: 600px) {
-  .admin-local-navigation { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(148px, 100%), 1fr)); gap: 8px; }
-  .admin-local-navigation a { justify-content: center; text-align: center; padding: 10px 12px; font-size: 0.875rem; }
+  .admin-local-navigation { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .admin-local-navigation__items { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-.admin-local-navigation a:focus-visible, .admin-quality-access button:focus-visible, .admin-business-plan-access button:focus-visible { outline: 3px solid var(--admin-focus); outline-offset: 3px; }
+.admin-local-navigation :is(a, summary):focus-visible, .admin-quality-access button:focus-visible, .admin-business-plan-access button:focus-visible { outline: 3px solid var(--admin-focus); outline-offset: 3px; }
 .admin-business-plan-access { width: min(1440px, 100%); min-width: 0; }
 .admin-business-plan-access > .policy-alert button { min-height: 44px; padding: 10px 16px; border: 1px solid var(--admin-focus); border-radius: 8px; background: var(--admin-raised); color: var(--admin-fg); font: inherit; cursor: pointer; }
 .admin-quality-access { width: min(1320px, 100%); min-width: 0; }
@@ -212,4 +218,7 @@ dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
   .admin-brand, .admin-brand__label, .admin-brand__security, .operation-policy fieldset, .operation-policy h2, .policy-review-pill, .policy-status__badge { border-color: CanvasText; }
   .admin-brand > a, .admin-brand > a > span { color: LinkText; }
   .admin-brand a:focus-visible, .operation-policy :focus-visible { outline-color: Highlight; }
+  .admin-local-navigation details { border-color: CanvasText; }
+  .admin-local-navigation a[aria-current=page] { border-left-color: Highlight; }
+  .admin-local-navigation :is(a, summary):focus-visible { outline-color: Highlight; }
 }

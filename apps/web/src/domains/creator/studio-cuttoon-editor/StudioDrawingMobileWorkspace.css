@@ -515,7 +515,7 @@ body:has(#studio-app-shell[data-studio-drawing-clarity-mobile=true]) :is(
   }
 
   #studio-app-shell[data-studio-drawing-clarity-mobile=true] #studio-inspector [data-studio-layer-help="idle"],
-  #studio-app-shell[data-studio-drawing-clarity-mobile=true] #studio-inspector [data-studio-layer-preset-create],
+  #studio-app-shell[data-studio-drawing-clarity-mobile=true] #studio-inspector :is([data-studio-layer-preset-create], [data-studio-layer-quick-create-bar="true"] > details),
   #studio-app-shell[data-studio-drawing-clarity-mobile=true] #studio-inspector [data-studio-layer-list-header="true"] > div:first-child > span:first-child {
     display: none;
   }

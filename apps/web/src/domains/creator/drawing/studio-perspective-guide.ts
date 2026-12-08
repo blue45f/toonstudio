@@ -17,14 +17,6 @@
  *   브리지로 왕복 변환한다 (어느 쪽도 다른 쪽을 import 하지 않는 단방향:
  *   이 모듈만 studio-rulers 의 타입을 참조한다).
  *
- * 초안에서 달라진 점:
- * - 가이드 선을 기준점→소실점 반직선이 아니라 양방향 직선으로 뻗는다
- *   (격자가 캔버스 반대편까지 이어져야 표시·스냅이 끊기지 않는다).
- * - 지평선(horizon) 패밀리 선을 명시적으로 포함한다.
- * - 캔버스 경계로 자른 표시용 세그먼트(buildPerspectiveGridSegments)를
- *   제공한다 — 오버레이는 이 결과만 그리면 된다.
- * - normalizePerspectiveGuide 로 kind↔소실점 개수 정합을 강제한다.
- *
  * 확장 (B→A, 프리셋·가이드 종류):
  * - 장면 프리셋(PERSPECTIVE_SCENE_PRESETS): 복도·실내 코너·거리·넓은 광장·
  *   고층 올려보기·내려보기의 전형 구도를 소실점/수평선 배치로 한 번에 적용.
@@ -34,15 +26,21 @@
  *   중심 기준 배럴 왜곡으로 휘게 한 근사 곡선 격자다. 곡선은 짧은 직선
  *   세그먼트(폴리라인)로 잘게 나눠 돌려주므로 기존 렌더·snapPointToGuides
  *   가 그대로 동작한다(스냅 대상만 직선에서 곡선 근사로 바뀐다).
- * - 보조 격자(PerspectiveAuxiliaryGuideKind): 동심원·방사·원호를 family="auxiliary"로 붙인다.
+ * - 보조 격자(PerspectiveAuxiliaryGuideKind): 동심원·방사 격자를
+ *   family="auxiliary" 세그먼트로 붙인다. 소실점 격자와 독립이다.
  * - 위 확장은 전부 기본값이 기존 동작이다: 프리셋 미적용·밀도 standard·
  *   표시 linear·보조 none 이면 종전 결과와 동일하다.
  *
  * 좌표계: 캔버스 픽셀, y 아래 방향. 소실점은 캔버스 밖(음수·초과)도 허용한다.
  */
 
-import { appendCurvilinearGuideSegments } from "./studio-curvilinear-perspective";
 import type { RulerPoint, StudioPerspectiveRuler } from "./studio-rulers";
+
+import { appendCurvilinearGuideSegments } from "./studio-curvilinear-perspective";
+import { appendPerspectiveAuxiliarySegments } from "./studio-perspective-auxiliary-guide";
+import { normalizePerspectiveGuide } from "./studio-perspective-guide-normalization";
+
+export { normalizePerspectiveGuide } from "./studio-perspective-guide-normalization";
 
 export interface GuidePoint {
   readonly x: number;
@@ -119,10 +117,14 @@ export interface PerspectiveGuide {
   readonly kind: PerspectiveKind;
   /** 지평선 기울기(라디안). 보통 0. */
   readonly horizonAngle: number;
-  /** 좌/우/수직 소실점. one-point 에서는 left 가 중앙 소실점이다. */
+  /**
+   * 좌/우/수직 소실점. kind에 따라 없는 항목은 undefined.
+   * one-point 에서는 left 가 중앙 소실점을 담는다(초안 호환).
+   */
   readonly left?: GuidePoint;
   readonly right?: GuidePoint;
   readonly vertical?: GuidePoint;
+  readonly auxiliaryKind?: PerspectiveAuxiliaryGuideKind;
   /** 두 소실점을 지나는 원호 보조선. */
   readonly curveFamily?: boolean;
 }
@@ -148,53 +150,6 @@ export function perspectiveVanishingPoints(
   if (guide.right) points.push(guide.right);
   if (guide.vertical) points.push(guide.vertical);
   return points;
-}
-
-function isFinitePoint(point: GuidePoint | undefined): point is GuidePoint {
-  return (
-    point !== undefined &&
-    Number.isFinite(point.x) &&
-    Number.isFinite(point.y)
-  );
-}
-
-/**
- * kind↔소실점 정합을 강제한다.
- * - one-point: left 만 남긴다. left 가 없고 right 가 있으면 right 를 승격한다.
- * - two-point: vertical 을 버린다. 소실점이 하나뿐이면 one-point 로 내린다.
- * - three-point: vertical 이 없으면 two-point 로 내린다(없는 점을 지어내지 않는다).
- * - 유효한 소실점이 하나도 없으면 null.
- * horizonAngle 이 비유효면 0으로 둔다.
- */
-export function normalizePerspectiveGuide(
-  guide: PerspectiveGuide,
-): PerspectiveGuide | null {
-  const left = isFinitePoint(guide.left) ? guide.left : undefined;
-  const right = isFinitePoint(guide.right) ? guide.right : undefined;
-  const vertical = isFinitePoint(guide.vertical) ? guide.vertical : undefined;
-  const horizonAngle = Number.isFinite(guide.horizonAngle)
-    ? guide.horizonAngle
-    : 0;
-
-  if (guide.kind === "one-point") {
-    const only = left ?? right ?? vertical;
-    if (!only) return null;
-    return { kind: "one-point", horizonAngle, left: only };
-  }
-  if (guide.kind === "two-point") {
-    if (left && right) return { kind: "two-point", horizonAngle, left, right };
-    const only = left ?? right ?? vertical;
-    if (!only) return null;
-    return { kind: "one-point", horizonAngle, left: only };
-  }
-  // three-point
-  if (left && right && vertical) {
-    return { kind: "three-point", horizonAngle, left, right, vertical };
-  }
-  if (left && right) return { kind: "two-point", horizonAngle, left, right };
-  const only = left ?? right ?? vertical;
-  if (!only) return null;
-  return { kind: "one-point", horizonAngle, left: only };
 }
 
 /** 캔버스 중앙 지평선 + 폭 비례 간격으로 기본 가이드를 만든다. */
@@ -384,6 +339,7 @@ export function buildPerspectiveGridSegments(input: {
     const clipped = clipGuideLineToCanvas(line, input.canvas);
     if (clipped) segments.push(clipped);
   }
+  appendPerspectiveAuxiliarySegments(segments, input.guide, input.canvas);
   return appendCurvilinearGuideSegments(segments, input.guide, input.canvas);
 }
 
@@ -671,7 +627,9 @@ export function buildPerspectiveDisplaySegments(input: {
     2,
     Math.min(32, Math.round(input.fisheyeSubdivisions ?? 12)),
   );
-  const straight = buildPerspectiveGridSegments(input);
+  const straight = buildPerspectiveGridSegments({
+    ...input, guide: { ...input.guide, auxiliaryKind: "none", curveFamily: false },
+  });
   const curved: GuideLine[] = [];
   for (const segment of straight) {
     let prev = warpPerspectivePointForFisheye(
@@ -692,7 +650,8 @@ export function buildPerspectiveDisplaySegments(input: {
       prev = next;
     }
   }
-  return curved;
+  appendPerspectiveAuxiliarySegments(curved, input.guide, input.canvas);
+  return appendCurvilinearGuideSegments(curved, input.guide, input.canvas);
 }
 
 /* ------------------------------------------------------------------ */
@@ -734,11 +693,12 @@ export function buildPerspectiveAuxiliarySegments(input: {
   readonly center?: GuidePoint;
   /** 동심원 링 수. 기본 4, 1–8. */
   readonly rings?: number;
+  readonly ringStep?: number;
   /** 방사 스포크 수. 기본 12, 3–36. */
   readonly spokes?: number;
 }): GuideLine[] {
   const { canvas, kind } = input;
-  if (kind === "none") return [];
+  if (kind === "none" || kind === "curvilinear") return [];
   if (!(canvas.width > 0) || !(canvas.height > 0)) return [];
   const center = input.center ?? {
     x: canvas.width / 2,
@@ -753,7 +713,9 @@ export function buildPerspectiveAuxiliarySegments(input: {
 
   if (kind === "concentric") {
     const rings = Math.max(1, Math.min(8, Math.round(input.rings ?? 4)));
-    const step = Math.max(canvas.width, canvas.height) / (rings + 1);
+    const step = input.ringStep && input.ringStep > 0
+      ? input.ringStep
+      : Math.max(canvas.width, canvas.height) / (rings + 1);
     for (let ring = 1; ring <= rings; ring += 1) {
       const radius = step * ring;
       let prev: GuidePoint = {
@@ -815,7 +777,7 @@ export function buildPerspectiveGuideSegments(input: {
 }): GuideLine[] {
   const options = input.options ?? {};
   const segments = buildPerspectiveDisplaySegments({
-    guide: input.guide,
+    guide: { ...input.guide, auxiliaryKind: "none", curveFamily: false },
     canvas: input.canvas,
     anchor: input.anchor,
     divisions: options.divisions,
@@ -823,16 +785,10 @@ export function buildPerspectiveGuideSegments(input: {
     displayMode: options.displayMode,
     fisheyeStrength: options.fisheyeStrength,
   });
-  const auxiliaryKind = options.auxiliaryKind ?? "none";
-  if (auxiliaryKind === "none" || auxiliaryKind === "curvilinear") return segments;
-  return [
-    ...segments,
-    ...buildPerspectiveAuxiliarySegments({
-      canvas: input.canvas,
-      kind: auxiliaryKind,
-      center: options.auxiliaryCenter ?? input.anchor,
-    }),
-  ];
+  const auxiliaryKind = options.auxiliaryKind ?? input.guide.auxiliaryKind ?? "none";
+  const nextGuide = { ...input.guide, auxiliaryKind, curveFamily: auxiliaryKind === "curvilinear" ? true : (options.auxiliaryKind ? false : input.guide.curveFamily) };
+  appendPerspectiveAuxiliarySegments(segments, nextGuide, input.canvas, options.auxiliaryCenter);
+  return appendCurvilinearGuideSegments(segments, nextGuide, input.canvas);
 }
 
 /* ------------------------------------------------------------------ */

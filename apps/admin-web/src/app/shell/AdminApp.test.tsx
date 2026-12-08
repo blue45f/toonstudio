@@ -22,6 +22,20 @@ afterEach(() => {
   window.history.replaceState(null, "", "/");
 });
 
+it("현재 업무 그룹만 열고 나머지 관리자 목적지도 펼쳐서 접근할 수 있다", () => {
+  window.history.replaceState(null, "", "/admin/platform/quality/?view=nestjs");
+  render(<AdminApp />);
+  const navigation = screen.getByRole("navigation", { name: "독립 관리자 메뉴" });
+  expect(navigation.querySelectorAll("details")).toHaveLength(3);
+  expect(navigation.querySelectorAll("details[open]")).toHaveLength(1);
+  expect(screen.getByRole("link", { name: "NestJS 호환성" }).getAttribute("aria-current")).toBe("page");
+  expect(navigation.querySelectorAll("a")).toHaveLength(11);
+  expect(screen.getByRole("link", { name: "통합 작업실" }).closest("details")?.open).toBe(false);
+  fireEvent.click(screen.getByText("작업·운영", { selector: "summary" }));
+  expect(screen.getByRole("link", { name: "통합 작업실" }).getAttribute("href")).toBe("/admin/workspace/");
+  expect(screen.getByRole("status").textContent).toBe("관리자 권한 확인 중");
+});
+
 it.each(["/admin/production/changes", "/admin/production/changes/", "/admin/production/changes/?view=conflicts"])("제작 변경 %s 경로를 별도 권한 경계와 현재 메뉴로 연다", (pathname) => {
   window.history.replaceState(null, "", pathname);
   render(<AdminApp />);

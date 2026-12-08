@@ -50,6 +50,17 @@ const BRUSH_STUDIO_COMMAND_ID: CommandId = "brush.studio";
  */
 const NORMALIZED_BASE_CATALOG: readonly StudioCommandCatalogEntry[] = Object.freeze(
   BASE_CATALOG.map((entry) => {
+    if (entry.id === "layer.new-raster") {
+      return Object.freeze({
+        ...entry,
+        shortcut: undefined,
+        labels: [{ locale: "ko", label: "새 그리기 레이어", description: "레이어 패널의 새 레이어 또는 8방향 다이얼의 새 선화 레이어를 선택해요." } as const,
+          { locale: "en", label: "New drawing layer", description: "Choose New layer in the Layers panel or New ink layer in the radial dial." } as const],
+        aliases: [...entry.aliases, { vendor: "toonstudio", locale: "ko", term: "새 래스터 레이어" } as const],
+        origins: entry.origins.map((origin) => ({ ...origin, shortcut: undefined, status: "legacy" as const })),
+        note: "미구현 키맵 이력은 보존하지만 실행 단축키로 광고하지 않는다. 실제 패널·다이얼은 기존 create-group 권위로 새 그리기 대상을 만든다.",
+      });
+    }
     if (entry.id === TRANSPARENT_COLOR_COMMAND_ID) {
       return Object.freeze({
         ...entry,
@@ -221,6 +232,7 @@ export const STUDIO_MENU_ITEM_INVENTORY: readonly string[] = Object.freeze([
 
 export const STUDIO_COMMAND_SOURCES = Object.freeze({
   ...BASE_SOURCES,
+  keymap: { ...BASE_SOURCES.keymap, measuredCount: BASE_SOURCES.keymap.measuredCount - 1 },
   menu: {
     ...BASE_SOURCES.menu,
     // +3: 매뉴얼·브러시 랩·플로팅 레이아웃 행.
@@ -246,6 +258,7 @@ export function findCatalogEntriesBySource(
   source: StudioCommandSource,
   nativeId: string,
 ): StudioCommandCatalogEntry[] {
+  if (source === "keymap" && nativeId === "new-layer") return [];
   const currentId = source === "menu" && (nativeId === "3d/char" || nativeId === "insert/char") ? "3d/character" : nativeId;
   const entries = findBaseEntries(source, currentId).map((entry) =>
     STUDIO_COMMAND_CATALOG.find((candidate) => candidate.id === entry.id) ?? entry,
@@ -268,6 +281,7 @@ export function findCatalogEntriesBySource(
 
 export function catalogNativeIds(source: StudioCommandSource): string[] {
   const ids = baseNativeIds(source);
+  if (source === "keymap") return ids.filter((id) => id !== "new-layer");
   return source === "menu"
     ? [
         ...ids,

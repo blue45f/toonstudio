@@ -24,11 +24,12 @@ function HistoryBack() {
   return <button type="button" onClick={() => navigate(-1)}>테스트 이전 주소</button>;
 }
 
-function ComposerHashNavigation() {
+function ComposerHashNavigation({ idea = "" }: { readonly idea?: string }) {
   const navigate = useNavigate();
+  const query = idea ? `?idea=${encodeURIComponent(idea)}` : "";
   return <>
-    <button type="button" onClick={() => navigate("/create#ai-composer")}>테스트 콘티 해시 이동</button>
-    <button type="button" onClick={() => navigate("/create#notes")}>테스트 다른 해시 이동</button>
+    <button type="button" onClick={() => navigate(`/create${query}#ai-composer`)}>테스트 콘티 해시 이동</button>
+    <button type="button" onClick={() => navigate(`/create${query}#notes`)}>테스트 다른 해시 이동</button>
     <button type="button" onClick={() => navigate("/create?from=home#ai-composer")}>테스트 쿼리만 변경</button>
   </>;
 }
@@ -41,6 +42,15 @@ function renderStartSheet(initialEntry: string, extra?: ReactNode) {
       {extra}
     </MemoryRouter>,
   );
+}
+
+function openToolbox() {
+  const toolbox = screen.getByTestId("create-start-toolbox") as HTMLDetailsElement;
+  if (!toolbox.open) {
+    fireEvent.click(within(toolbox).getByText(useI18n.getState().lang === "en" ? "More tools" : "더 많은 도구"));
+    fireEvent(toolbox, new Event("toggle"));
+  }
+  return toolbox;
 }
 
 function openMoreStartMethods() {
@@ -119,7 +129,7 @@ describe("CreateStartPage (작품 시작 시트)", () => {
     try {
       renderStartSheet("/create");
 
-      expect(screen.getByText("장르 프리셋과 제작 순서 보기")).toBeTruthy();
+      expect(screen.getByText("제작 순서")).toBeTruthy();
     } finally {
       window.matchMedia = originalMatchMedia;
     }
@@ -189,23 +199,24 @@ describe("CreateStartPage (작품 시작 시트)", () => {
     expect(screen.getByTestId("location").textContent).toBe(
       "/showcase?tab=works&sort=popular&tag=%EC%95%A1%EC%85%98",
     );
-    expect(screen.queryByRole("heading", { name: "새 웹툰·원고 시작" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "무엇을 만들까요?" })).toBeNull();
   });
 
   it("갤러리와 무관한 조건만 있으면 시작 시트를 그대로 연다", () => {
     renderStartSheet("/create?from=home");
 
     expect(screen.getByTestId("location").textContent).toBe("/create?from=home");
-    expect(screen.getByRole("heading", { name: "새 웹툰·원고 시작" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "무엇을 만들까요?" })).toBeTruthy();
   });
 
   it("기본 화면은 주요 시작에 집중하고 추가 규격과 도구는 처음 펼칠 때 불러와 입력을 유지한다", async () => {
     renderStartSheet("/create");
+    openToolbox();
     const atelierDisclosure = screen.getByTestId("create-atelier-disclosure") as HTMLDetailsElement;
     expect(atelierDisclosure.open).toBe(false);
     expect(screen.queryByTestId("create-grand-atelier-presets")).toBeNull();
     expect(screen.queryByTestId("beginner-instant-comic-wizard")).toBeNull();
-    const atelierSummary = within(atelierDisclosure).getByText("다른 규격과 도구 보기");
+    const atelierSummary = within(atelierDisclosure).getByText("규격·제작 도구");
     fireEvent.click(atelierSummary);
     const atelierPresets = await screen.findByTestId("create-grand-atelier-presets");
     // 규격을 고르는 카드는 마법사로 가며, 이름도 "바로 그리기"가 아니라 하는 일대로 짓는다.
@@ -231,7 +242,7 @@ describe("CreateStartPage (작품 시작 시트)", () => {
 
     const aiDisclosure = screen.getByTestId("create-ai-blueprint-disclosure") as HTMLDetailsElement;
     expect(aiDisclosure.open).toBe(false);
-    expect(within(aiDisclosure).getByText("글 한 줄로 콘티 초안 만들기")).toBeTruthy();
+    expect(within(aiDisclosure).getByText("AI 콘티")).toBeTruthy();
 
     fireEvent.click(within(proDisclosure).getByText("규격 직접 정하기 · 전문 도구"));
     const specBuilder = screen.getByTestId("create-inline-spec-builder");
@@ -247,20 +258,26 @@ describe("CreateStartPage (작품 시작 시트)", () => {
     fireEvent.click(atelierSummary);
     expect(atelierDisclosure.open).toBe(true);
     expect(wizardTitle.value).toBe("다시 펼쳐도 남는 내 이야기");
+    const toolbox = screen.getByTestId("create-start-toolbox") as HTMLDetailsElement;
+    fireEvent.click(within(toolbox).getByText("더 많은 도구"));
+    expect(toolbox.open).toBe(false);
+    expect(screen.getByLabelText("제목")).toBe(wizardTitle);
+    openToolbox();
+    expect(wizardTitle.value).toBe("다시 펼쳐도 남는 내 이야기");
     expect(within(specBuilder).getByTestId("create-inline-spec-submit").getAttribute("href"))
       .toBe("/studio/new?lane=blank&width=1080&height=12800&dpi=300&collab=team");
 
     const guide = screen.getByTestId("create-start-persona-guide");
-    expect(within(guide).getByRole("heading", { name: "이야기부터 시작" })).toBeTruthy();
-    expect(within(guide).getByRole("heading", { name: "그림부터 시작" })).toBeTruthy();
+    expect(within(guide).getByRole("heading", { name: "이야기" })).toBeTruthy();
+    expect(within(guide).getByRole("heading", { name: "그리기" })).toBeTruthy();
     expect(within(guide).getAllByRole("link")).toHaveLength(1);
     expect(within(guide).getAllByRole("button")).toHaveLength(1);
     expect(screen.queryByTestId("create-rea-story-pipeline")).toBeNull();
     expect(screen.queryByTestId("create-start-genre-starters")).toBeNull();
-    fireEvent.click(within(screen.getByTestId("create-workflow-disclosure")).getByText("장르 프리셋과 제작 순서 보기"));
+    fireEvent.click(within(screen.getByTestId("create-workflow-disclosure")).getByText("제작 순서"));
     expect(await screen.findByTestId("create-rea-story-pipeline")).toBeTruthy();
     expect(screen.getByTestId("create-start-genre-starters")).toBeTruthy();
-    expect(within(guide).getByRole("link", { name: "이야기 시작하기" }).getAttribute("href")).toBe("/create?intent=my-story");
+    expect(within(guide).getByRole("link", { name: "이야기 시작" }).getAttribute("href")).toBe("/create?intent=my-story");
     expect(within(guide).getByRole("button", { name: "바로 그리기" })).toBeTruthy();
     // 주 행동 "바로 그리기"가 먼저(폰에서 위) 오고, 이야기 카드는 외곽선 보조로 표시된다.
     const choiceCards = guide.querySelectorAll(":scope > article");
@@ -288,16 +305,17 @@ describe("CreateStartPage (작품 시작 시트)", () => {
       "create-workflow-disclosure", "create-motion-disclosure", "create-conti-rhythm-disclosure",
     ]);
     expect(disclosures.every((disclosure) => !disclosure.open)).toBe(true);
-    expect(screen.getByText("장르 프리셋과 제작 순서 보기")).toBeTruthy();
+    expect(screen.getByText("제작 순서")).toBeTruthy();
     expect(learning?.querySelector(".create-start-learning-body")).toBeNull();
   });
 
   it("한 줄 콘티는 처음 펼칠 때 불러오고 다시 접어도 작성 중인 아이디어를 유지한다", async () => {
     renderStartSheet("/create");
+    openToolbox();
     const aiDisclosure = screen.getByTestId("create-ai-blueprint-disclosure") as HTMLDetailsElement;
     expect(aiDisclosure.open).toBe(false);
     expect(screen.queryByTestId("ai-quick-blueprint-composer")).toBeNull();
-    const summary = within(aiDisclosure).getByText("글 한 줄로 콘티 초안 만들기");
+    const summary = within(aiDisclosure).getByText("AI 콘티");
     await act(async () => {
       const toggled = new Promise<Event>((resolve) => aiDisclosure.addEventListener("toggle", resolve, { once: true }));
       fireEvent.click(summary);
@@ -336,15 +354,32 @@ describe("CreateStartPage (작품 시작 시트)", () => {
     expect(screen.queryByTestId("create-grand-atelier-presets")).toBeNull();
   });
 
+  it("아이디어가 유지되는 주소에서도 명시적 콘티 해시 재진입은 두 펼침을 다시 연다", async () => {
+    renderStartSheet("/create?idea=abc#ai-composer", <ComposerHashNavigation idea="abc" />);
+    const input = await screen.findByLabelText("웹툰 아이디어 한 줄 입력");
+    const ai = screen.getByTestId("create-ai-blueprint-disclosure") as HTMLDetailsElement;
+    const toolbox = screen.getByTestId("create-start-toolbox") as HTMLDetailsElement;
+    fireEvent.click(within(ai).getByText("AI 콘티"));
+    fireEvent(ai, new Event("toggle"));
+    fireEvent.click(within(toolbox).getByText("더 많은 도구"));
+    fireEvent(toolbox, new Event("toggle"));
+    fireEvent.click(screen.getByRole("button", { name: "테스트 다른 해시 이동" }));
+    expect(ai.open || toolbox.open).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "테스트 콘티 해시 이동" }));
+    expect(ai.open && toolbox.open).toBe(true);
+    expect(screen.getByLabelText("웹툰 아이디어 한 줄 입력")).toBe(input);
+  });
+
   it("콘티 해시 이동은 작성기를 열되 사용자가 접으면 다음 해시 이동까지 그대로 둔다", async () => {
     renderStartSheet("/create", <ComposerHashNavigation />);
-    const aiDisclosure = screen.getByTestId("create-ai-blueprint-disclosure") as HTMLDetailsElement;
     expect(screen.queryByTestId("ai-quick-blueprint-composer")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "테스트 콘티 해시 이동" }));
+    const aiDisclosure = screen.getByTestId("create-ai-blueprint-disclosure") as HTMLDetailsElement;
+    expect((screen.getByTestId("create-start-toolbox") as HTMLDetailsElement).open).toBe(true);
     const ideaInput = await screen.findByLabelText("웹툰 아이디어 한 줄 입력") as HTMLInputElement;
     expect(aiDisclosure.open).toBe(true);
     fireEvent.change(ideaInput, { target: { value: "해시 이동 뒤에도 남는 이야기" } });
-    fireEvent.click(within(aiDisclosure).getByText("글 한 줄로 콘티 초안 만들기"));
+    fireEvent.click(within(aiDisclosure).getByText("AI 콘티"));
     fireEvent(aiDisclosure, new Event("toggle"));
     expect(aiDisclosure.open).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "테스트 쿼리만 변경" }));
@@ -361,9 +396,10 @@ describe("CreateStartPage (작품 시작 시트)", () => {
   it("영어 로케일에서 두 시작 선택과 별도 제작 도구 화면에 한글이 누수되지 않는다", async () => {
     useI18n.setState({ lang: "en" });
     renderStartSheet("/create");
+    openToolbox();
     const atelierDisclosure = screen.getByTestId("create-atelier-disclosure");
     expect(atelierDisclosure.textContent).not.toMatch(/[가-힣]/u);
-    fireEvent.click(within(atelierDisclosure).getByText("More formats & tools"));
+    fireEvent.click(within(atelierDisclosure).getByText("Formats & tools"));
     expect((await screen.findByTestId("create-grand-atelier")).textContent).not.toMatch(/[가-힣]/u);
     const guide = screen.getByTestId("create-start-persona-guide");
     expect(guide.textContent).not.toMatch(/[가-힣]/u);
@@ -497,7 +533,7 @@ describe("CreateStartPage (작품 시작 시트)", () => {
 
     fireEvent.click(back);
 
-    const heading = screen.getByRole("heading", { level: 1, name: "새 웹툰·원고 시작" });
+    const heading = screen.getByRole("heading", { level: 1, name: "무엇을 만들까요?" });
     expect(heading.getAttribute("tabindex")).toBe("-1");
     expect(document.activeElement).toBe(heading);
     expect(screen.queryByRole("link", { name: "작품 시작으로 돌아가기" })).toBeNull();
@@ -506,12 +542,12 @@ describe("CreateStartPage (작품 시작 시트)", () => {
 
   it("첫 진입의 초점은 유지하고 페이지 이동과 복귀에서는 제목을 안내한다", () => {
     renderStartSheet("/create");
-    const heading = screen.getByRole("heading", { level: 1, name: "새 웹툰·원고 시작" });
+    const heading = screen.getByRole("heading", { level: 1, name: "무엇을 만들까요?" });
     expect(document.activeElement).not.toBe(heading);
     fireEvent.click(screen.getByRole("link", { name: "제작 도구" }));
     expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1, name: "제작 단계와 도구" }));
     fireEvent.click(screen.getByRole("link", { name: "작품 시작으로 돌아가기" }));
-    expect(screen.getByRole("heading", { level: 1, name: "새 웹툰·원고 시작" })).toBe(heading);
+    expect(screen.getByRole("heading", { level: 1, name: "무엇을 만들까요?" })).toBe(heading);
     expect(document.activeElement).toBe(heading);
   });
 
@@ -523,14 +559,14 @@ describe("CreateStartPage (작품 시작 시트)", () => {
     fireEvent.click(screen.getByRole("button", { name: "테스트 이전 주소" }));
     expect(await screen.findByTestId("create-start-persona-guide")).toBeTruthy();
     expect(screen.getByTestId("location").textContent).toBe("/create?from=home");
-    expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1, name: "새 웹툰·원고 시작" }));
+    expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1, name: "무엇을 만들까요?" }));
     expect(readStudioProjectLibrary(window.localStorage).projects).toHaveLength(0);
   });
 
   it("기본 이야기 선택은 전달받은 아이디어와 주제를 잃지 않는다", () => {
     const idea = "달에서 길 잃은 로봇";
     renderStartSheet(`/create?topic=free-story&idea=${encodeURIComponent(idea)}`);
-    const href = screen.getByRole("link", { name: "이야기 시작하기" }).getAttribute("href");
+    const href = screen.getByRole("link", { name: "이야기 시작" }).getAttribute("href");
     const query = new URL(href ?? "", "http://localhost").searchParams;
     expect(query.get("intent")).toBe("my-story");
     expect(query.get("topic")).toBe("free-story");
@@ -583,7 +619,7 @@ describe("CreateStartPage — 내 이야기 의도 카드", () => {
 
     expect(await screen.findByRole("heading", { level: 1, name: "내 이야기를 웹툰으로" }, LAZY_FLOW_WAIT)).toBeTruthy();
     expect(screen.getByRole("link", { name: "다른 시작 방법 보기" }).getAttribute("href")).toBe("/create");
-    expect(screen.queryByRole("heading", { name: "새 웹툰·원고 시작" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "무엇을 만들까요?" })).toBeNull();
     expect(screen.queryByRole("link", { name: /콘티부터 시작하기/ })).toBeNull();
     expect(screen.getByRole("heading", { name: "어떤 이야기를 남기고 싶나요?" })).toBeTruthy();
   });
@@ -624,7 +660,7 @@ describe("CreateStartPage — 내 이야기 의도 카드", () => {
   it("모르는 intent 값은 일반 시작 시트로 취급한다", () => {
     renderStartSheet("/create?intent=other");
 
-    expect(screen.getByRole("heading", { name: "새 웹툰·원고 시작" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "무엇을 만들까요?" })).toBeTruthy();
     expect(screen.queryByRole("heading", { level: 1, name: "내 이야기를 웹툰으로" })).toBeNull();
   });
 });
@@ -641,7 +677,8 @@ describe("CreateStartPage — \"바로 그리기\"는 어디서나 같은 일", 
 
   it("첫 화면과 펼친 규격 목록을 통틀어 \"바로 그리기\" 이름의 조작은 새 웹툰을 여는 하나뿐이다", async () => {
     renderStartSheet("/create");
-    fireEvent.click(screen.getByText("다른 규격과 도구 보기"));
+    openToolbox();
+    fireEvent.click(screen.getByText("규격·제작 도구"));
     await screen.findByTestId("create-grand-atelier-presets");
     const named = [...screen.queryAllByRole("button"), ...screen.queryAllByRole("link")]
       .filter((control) => /바로 그리기/u.test(control.textContent ?? ""));
@@ -693,7 +730,8 @@ describe("CreateStartPage — \"바로 그리기\"는 어디서나 같은 일", 
 
   it("펼친 규격의 가로 스케치는 보조 선택으로 1600×1200 그림을 바로 연다", async () => {
     renderStartSheet("/create");
-    fireEvent.click(screen.getByText("다른 규격과 도구 보기"));
+    openToolbox();
+    fireEvent.click(screen.getByText("규격·제작 도구"));
     const presets = await screen.findByTestId("create-grand-atelier-presets");
     fireEvent.click(within(presets).getByRole("link", { name: "가로 스케치 열기" }));
     await settle();
@@ -719,14 +757,15 @@ describe("CreateStartPage — \"바로 그리기\"는 어디서나 같은 일", 
 
   it("나만의 화풍 · Style DNA 5종 엔진 접이는 기본 닫힘을 유지하고 펼칠 때만 지연 허브를 불러온다", async () => {
     renderStartSheet("/create");
+    openToolbox();
     const styleDisclosure = screen.getByTestId("create-personal-style-disclosure") as HTMLDetailsElement;
     expect(styleDisclosure.open).toBe(false);
     expect(screen.queryByTestId("personal-style-quick-hub")).toBeNull();
-    expect(within(styleDisclosure).getByText("나만의 화풍 · Style DNA (5종 엔진)")).toBeTruthy();
+    expect(within(styleDisclosure).getByText("나만의 화풍")).toBeTruthy();
 
     await act(async () => {
       const toggled = new Promise<Event>((resolve) => styleDisclosure.addEventListener("toggle", resolve, { once: true }));
-      fireEvent.click(within(styleDisclosure).getByText("나만의 화풍 · Style DNA (5종 엔진)"));
+      fireEvent.click(within(styleDisclosure).getByText("나만의 화풍"));
       await toggled;
     });
     expect(styleDisclosure.open).toBe(true);
@@ -735,6 +774,7 @@ describe("CreateStartPage — \"바로 그리기\"는 어디서나 같은 일", 
     useI18n.setState({ lang: "en" });
     cleanup();
     renderStartSheet("/create");
+    openToolbox();
     const enDisclosure = screen.getByTestId("create-personal-style-disclosure") as HTMLDetailsElement;
     expect(enDisclosure.open).toBe(false);
     expect(enDisclosure.textContent).not.toMatch(/[가-힣]/u);

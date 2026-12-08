@@ -37,6 +37,7 @@ export function planStudioTextRangeRuns(input: {
   readonly align: "left" | "center" | "right";
   readonly boxWidth: number;
   readonly dominantBaseline?: TextEl["dominantBaseline"];
+  readonly alignmentBaseline?: TextEl["alignmentBaseline"];
   readonly ranges?: readonly StudioDialogueRangeFormat[];
 }): StudioTextRangeRun[] | null {
   if (!input.ranges?.length || input.text.includes("\n") || !(input.fontSize > 0)) return null;
@@ -78,7 +79,7 @@ export function planStudioTextRangeRuns(input: {
     const run = {
       text: piece.text,
       x,
-      y: runTop(input.fontSize, piece.style.fontSize, input.dominantBaseline),
+      y: runTop(input.fontSize, piece.style.fontSize, input.alignmentBaseline ?? input.dominantBaseline),
       fontSize: piece.style.fontSize,
       fontStyle: piece.style.fontStyle,
       fill: piece.style.fill,

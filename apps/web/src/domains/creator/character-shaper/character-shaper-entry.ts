@@ -56,14 +56,14 @@ export function hasCharacterShaperEditorHistoryMark(state: unknown): boolean {
 export type CharacterShaperWebGlSupport = "supported" | "unsupported";
 
 /**
- * 3D 편집기를 열기 전에 WebGL 컨텍스트를 만들 수 있는지 한 번 확인한다. 확인용 컨텍스트는
+ * 현재 Three 렌더러에 필요한 WebGL 2 컨텍스트를 열 수 있는지 확인한다. 확인용 컨텍스트는
  * 바로 반납해 브라우저의 동시 컨텍스트 한도를 쓰지 않는다. 렌더링 품질이나 성능을 보증하지 않는다.
  */
 export function probeCharacterShaperWebGl(doc: Document | undefined = globalThis.document): CharacterShaperWebGlSupport {
   if (!doc) return "unsupported";
   try {
     const canvas = doc.createElement("canvas");
-    const context = canvas.getContext("webgl2") ?? canvas.getContext("webgl");
+    const context = canvas.getContext("webgl2");
     if (!context) return "unsupported";
     context.getExtension("WEBGL_lose_context")?.loseContext();
     return "supported";

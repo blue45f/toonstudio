@@ -1,0 +1,66 @@
+/* 강좌의 주제 그림과 결과물을 먼저, 자세한 소개는 펼쳐서 읽는다. */
+.learn-card.learn-library-card {
+  padding: 0;
+  overflow: hidden;
+}
+
+.learn-library-art {
+  aspect-ratio: 16 / 7;
+  overflow: hidden;
+  background: var(--color-panel);
+}
+
+.learn-library-art .workflow-illustration,
+.learn-library-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.learn-library-card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: 20px;
+}
+
+.learn-library-card .learn-card-top { margin-bottom: 12px; }
+.learn-card.learn-library-card .learn-card-outcome { margin: 0 0 14px; }
+.learn-library-card .learn-card-bottom { justify-content: flex-end; padding-top: 8px; }
+
+.learn-library-details { margin: 0 0 8px; }
+.learn-library-details summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  border-radius: 6px;
+  color: var(--color-fg-2);
+  font-size: 13px;
+  cursor: pointer;
+  list-style: none;
+}
+.learn-library-details summary::-webkit-details-marker { display: none; }
+.learn-library-details summary:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.learn-library-details summary:hover { color: var(--color-fg); }
+.learn-library-details[open] summary > svg { transform: rotate(180deg); }
+.learn-library-details p { font-size: 13px; }
+
+/* 다음 강좌를 먼저 보여 주고 목표 선택은 필요할 때 펼친다. */
+.learn-home-page .learn-classroom-session .learn-classroom-feature {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
+  gap: 28px;
+}
+.learn-classroom-feature .learn-classroom-feature-visual { width: 100%; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 16px; }
+.learn-classroom-feature-visual img { width: 100%; height: 100%; object-fit: cover; }
+@media (max-width: 639px) {
+  .learn-home-page .learn-classroom-session .learn-classroom-feature { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .learn-classroom-feature .learn-classroom-feature-visual { order: -1; height: 144px; aspect-ratio: auto; }
+}
+
+@media (forced-colors: active) {
+  .learn-library-art { border-bottom: 1px solid CanvasText; }
+  .learn-library-details summary:focus-visible { outline-color: Highlight; }
+}

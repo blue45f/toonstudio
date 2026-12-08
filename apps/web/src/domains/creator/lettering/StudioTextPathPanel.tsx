@@ -1,6 +1,6 @@
 /**
  * Studio Text Path Panel
- * 곡선 텍스트(Path) 인스펙터 — 모양 프리셋 칩 + 경로 모양 셀렉터 + 휘어짐(curve) 슬라이더.
+ * 곡선 텍스트(Path) 인스펙터 — 모양 프리셋 칩 + 경로 모양 셀렉터 + 휘어짐·시작 위치 슬라이더.
  * studio-text-path 엔진의 TextPathConfig를 props로 읽고 onPatch/onApplyPreset/onReset으로만 쓴다.
  * StudioPage에서 분리한 순수 프레젠테이션 컴포넌트(상태 없음).
  */
@@ -24,16 +24,16 @@ import "../studio-brush-canvas-status-i18n";
 
 // 프리셋 칩 — StudioLevelsPanel/StudioCurvePanel과 동일 idiom(활성 시 accent 보더 + raised 배경).
 const CHIP_CLASS =
-  "rounded-md border border-line bg-card px-2 py-0.5 text-xs text-fg-2 transition-colors hover:bg-raised hover:text-fg";
+  "min-h-11 min-w-11 rounded-md border border-line bg-card px-2 py-0.5 text-xs text-fg-2 transition-colors hover:bg-raised hover:text-fg";
 
 // 모양 셀렉터 버튼 — 칩과 같은 톤이지만 한 줄에 고르게 늘어서도록 살짝 넓힌다.
 const SHAPE_BTN_CLASS =
-  "rounded-md border border-line bg-card px-2 py-1 text-xs text-fg-2 transition-colors hover:bg-raised hover:text-fg";
+  "min-h-11 min-w-11 rounded-md border border-line bg-card px-2 py-1 text-xs text-fg-2 transition-colors hover:bg-raised hover:text-fg";
 
 // 슬라이더 한 줄 — StudioLevelsPanel과 동일(라벨 좌측, 우측 슬라이더+readout 고정폭).
 const LABEL_ROW = "flex items-center justify-between gap-2 text-xs text-fg-2";
-const RANGE_CLASS = "w-24 accent-accent cursor-pointer disabled:cursor-not-allowed disabled:opacity-40";
-const READOUT_CLASS = "w-8 text-right text-xs tabular-nums text-fg-3";
+const RANGE_CLASS = "min-h-11 w-24 accent-accent cursor-pointer disabled:cursor-not-allowed disabled:opacity-40";
+const READOUT_CLASS = "w-10 shrink-0 whitespace-nowrap text-right text-xs tabular-nums text-fg-3";
 
 // 모양이 "없음"이면 휘어짐이 의미가 없어 잠근다 — 잠긴 이유는 컨트롤이 직접 말해야 한다.
 
@@ -56,7 +56,7 @@ export function StudioTextPathPanel({
   const curveDisabled = value.shape === flatShape;
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-2 [word-break:keep-all]">
       {/* 헤더 + 직선 복귀 */}
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">곡선 텍스트 (Path)</p>
@@ -64,7 +64,7 @@ export function StudioTextPathPanel({
           type="button"
           onClick={onReset}
           disabled={flat}
-          className={buttonClass({ size: "sm", variant: "quiet" })}
+          className={cn(buttonClass({ size: "sm", variant: "quiet" }), "min-h-11 min-w-11")}
           title="경로 효과를 제거하고 직선 텍스트로 되돌려요."
           // 고급 조판 디스클로저 안에서만 보이므로 advanced. 비활성일 때도 title 이 이유를
           // 말하므로 밀도 감사의 disabled-without-reason 을 통과한다.
@@ -135,6 +135,25 @@ export function StudioTextPathPanel({
             className={RANGE_CLASS}
           />
           <span className={READOUT_CLASS}>{value.curve}%</span>
+        </span>
+      </label>
+      <label className={LABEL_ROW}>
+        {t("studio.brushCanvasStatus.lettering.textPathStartLabel", "시작 위치")}
+        <span className="flex items-center gap-1.5">
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={1}
+            value={value.start ?? 0}
+            disabled={curveDisabled}
+            title={curveDisabled ? t("studio.brushCanvasStatus.lettering.textPathStartLockedReason", "모양이 \"없음\"이면 시작 위치를 조절할 수 없어요. 다른 모양을 먼저 고르세요.") : undefined}
+            onChange={(e) => onPatch({ start: Number(e.target.value) })}
+            data-inspector-control-id="typography.path.start"
+            data-inspector-priority="advanced"
+            className={RANGE_CLASS}
+          />
+          <span className={READOUT_CLASS}>{value.start ?? 0}%</span>
         </span>
       </label>
     </div>

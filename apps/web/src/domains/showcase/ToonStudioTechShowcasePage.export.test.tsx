@@ -65,6 +65,10 @@ describe("ToonStudioTechShowcasePage CSV & URL sync", () => {
 
     const root = screen.getByTestId("tech-showcase-page");
     expect(screen.getByTestId("tech-panel-remotion")).toBeTruthy();
+    const secondaryActions = screen.getByTestId("tech-showcase-secondary-actions");
+    expect(secondaryActions.hasAttribute("open")).toBe(false);
+    fireEvent.click(screen.getByText("Compare · share · display", { selector: "summary" }));
+    expect(secondaryActions.hasAttribute("open")).toBe(true);
     expect(screen.getByTestId("tech-showcase-copy-link").className).toContain("min-h-11");
     expect(screen.getByTestId("tech-showcase-export-csv").className).toContain("min-h-11");
     expect(root.textContent ?? "").not.toMatch(/[\uAC00-\uD7A3]/u);

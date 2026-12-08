@@ -83,6 +83,9 @@ export interface SvgTextElLike extends SvgElMeta, SkewFields {
   gradientColorEnd?: string;
   gradientDirection?: "vertical" | "horizontal";
   gradient?: StudioGradientSpec;
+  flowInsideCircle?: boolean;
+  flowInsideTriangle?: boolean;
+  flowEllipseHeight?: number;
   textPath?: TextPathConfig;
   rubySpans?: readonly StudioRubySpanInput[];
 }
@@ -158,6 +161,7 @@ export interface SvgDrawElLike extends SvgElMeta {
   stroke: string;
   strokeWidth: number;
   fill?: string;
+  fillRule?: "nonzero" | "evenodd";
   gradient?: StudioGradientSpec;
   pattern?: StudioPatternSpec;
   brush?: string;

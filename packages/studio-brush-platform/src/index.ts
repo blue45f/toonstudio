@@ -14,3 +14,4 @@ export * from "./natural-media-fullsize-benchmark";
 export * from "./wasm64-brush-kernel-bridge";
 export * from "./wasm64-natural-media-accelerator";
 export * from "./lab-to-service-promotion";
+export * from "./pressure-stabilization-presets";

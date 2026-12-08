@@ -341,7 +341,8 @@ export type NodeEditVectorSurgeryTool =
   | "adjust-width"
   | "split"
   | "knife"
-  | "corner-toggle";
+  | "corner-toggle"
+  | "offset";
 
 export const NODE_EDIT_VECTOR_SURGERY_TOOLS: readonly {
   readonly id: NodeEditVectorSurgeryTool;
@@ -356,6 +357,7 @@ export const NODE_EDIT_VECTOR_SURGERY_TOOLS: readonly {
   { id: "split", label: "선 분할", tip: "지정한 지점에서 벡터 획을 둘로 나눠요." },
   { id: "knife", label: "칼로 자르기", tip: "긋는 선이 벡터 획, 직선, 화살표, 도형 테두리를 지나면 나눕니다." },
   { id: "corner-toggle", label: "모서리 전환", tip: "정점을 뾰족한 각과 부드러운 곡선 사이에서 전환해요." },
+  { id: "offset", label: "경로 밀기", tip: "획을 진행 방향의 왼쪽으로 일정한 거리만 밀어 평행한 선을 만들어요." },
 ];
 
 export type {

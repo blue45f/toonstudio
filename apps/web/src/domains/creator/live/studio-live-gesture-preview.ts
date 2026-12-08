@@ -307,7 +307,7 @@ const SAMPLE_KEYS = new Set([
 const SHAPE_KEYS = new Set(["kind", "x0", "y0", "x1", "y1"]);
 const RETOUCH_KEYS = new Set(["tool", "startIndex", "points", "radiusNorm", "strength"]);
 const BRUSH_TIP_KEYS = new Set(["tiltEnabled", "angleDeg", "roundness"]);
-const STROKE_STYLE_KEYS = new Set(["dash", "lineCap", "arrowStart", "arrowEnd"]);
+const STROKE_STYLE_KEYS = new Set(["dash", "lineCap", "arrowStart", "arrowEnd", "dashOffset"]);
 const SHAPE_PARAM_KEYS = new Set([
   "starPoints",
   "starInnerRatio",
