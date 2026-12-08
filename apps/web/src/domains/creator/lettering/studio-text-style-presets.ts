@@ -46,7 +46,7 @@ function readStylePatch(value: unknown): Partial<TextEl> | null {
   }
   if (fields.align === "left" || fields.align === "center" || fields.align === "right") patch.align = fields.align;
   if (fields.fontStyle === "normal" || fields.fontStyle === "bold" || fields.fontStyle === "italic" || fields.fontStyle === "bold italic") patch.fontStyle = fields.fontStyle;
-  if (fields.dominantBaseline === "alphabetic" || fields.dominantBaseline === "central" || fields.dominantBaseline === "hanging") patch.dominantBaseline = fields.dominantBaseline;
+  if (fields.dominantBaseline === "alphabetic" || fields.dominantBaseline === "central" || fields.dominantBaseline === "hanging" || fields.dominantBaseline === "ideographic") patch.dominantBaseline = fields.dominantBaseline;
   return patch;
 }
 
