@@ -13,6 +13,11 @@ test.beforeEach(async ({ page }) => {
       json: { message: "등록하지 않은 테스트 API" },
     })
   );
+  // 배포 빌드의 페이지 방문 수집도 격리된 명시 응답을 사용한다.
+  await page.route("**/api/analytics/traffic/page-view", async (route) => {
+    expect(route.request().method()).toBe("POST");
+    await route.fulfill({ status: 202, json: { accepted: true } });
+  });
   await page.route("**/api/auth/session", (route) =>
     route.fulfill({ json: { authenticated: false, user: null } })
   );
