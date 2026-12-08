@@ -2,7 +2,7 @@
 import { StudioMannequinRotationControls, type StudioMannequinRotationCommand } from "./StudioMannequinRotationControls";
 import { StudioToolArtwork } from "../studio-tool-art/StudioToolArtwork";
 import { Camera, Move3d, PersonStanding, Redo2, Sliders, Undo2, UserRound, Wand2 } from "lucide-react";
-import { useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type Ref, type ReactElement } from "react";
+import { useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 
 import { useStudioModalSheet } from "../useStudioModalSheet";
@@ -66,7 +66,7 @@ import {
 import { StudioMannequinBodySection, StudioMannequinJointSection } from "./StudioMannequinProSections";
 import { StudioMagicPoserPanel, type StudioMagicPoserScene } from "./StudioMagicPoserPanel";
 import { createStudioPoseHistory, describeStudioPoseHistory, recordStudioPoseHistory, type StudioMannequinPoseSemanticMeta, type StudioPoseHistory } from "./studio-pose-history";
-import { createStudioMannequinScene, type StudioMannequinCameraPreset, type StudioMannequinCaptureResult, type StudioMannequinProjection, type StudioMannequinSceneHandle } from "./studio-mannequin-scene";
+import { createStudioMannequinScene, type StudioMannequinCameraPreset, type StudioMannequinProjection, type StudioMannequinSceneHandle } from "./studio-mannequin-scene";
 import type { CompositionCameraSnapshot } from "../ai/studio-composition-generation-brief";
 import { buildStudioMannequinCompositionSnapshot } from "./studio-mannequin-composition-snapshot";
 import { applyStudioMannequinTimeOfDay, type StudioMannequinLightingRig, type StudioMannequinTimeOfDay } from "./studio-mannequin-lighting";
@@ -95,7 +95,9 @@ import type { StudioAsset3dMannequinPosePresetId } from "./studio-asset3d-charac
 import { resolveStudioMannequinWorkbenchPose } from "./studio-mannequin-workbench-pose";
 import { StudioMannequinPoseSection } from "./StudioMannequinPoserPoseSection";
 import { StudioShaperPanel } from "./StudioShaperPanel";
-import { StudioCompositionGenerationBriefPanel } from "../ai/StudioCompositionGenerationBriefPanel";
+import { StudioCompositionImageAssistPanel } from "../ai/StudioCompositionImageAssistPanel";
+import { captureStudioCompositionReference } from "../ai/studio-composition-reference-generation";
+import type { StudioMannequinPoserPanelContract } from "./studio-mannequin-poser-panel-contract";
 import "../studio-3d-ui/studio-3d-illustrated-chrome.css";
 import "../studio-3d-ui/studio-3d-reference-workspace.css";
 
@@ -118,23 +120,7 @@ export interface Studio3dQuickPoseHandle {
   readonly applyLightingTimeOfDay: (timeOfDay: StudioMannequinTimeOfDay) => void;
 }
 
-export interface StudioMannequinPoserPanelProps {
-  readonly applyBodyRef?: Ref<StudioMannequinApplyBody>;
-  readonly quickActionRef?: Ref<Studio3dQuickPoseHandle>;
-  readonly showQuickGizmoBar?: boolean;
-  readonly isKo?: boolean;
-  readonly open: boolean;
-  readonly onClose: () => void;
-  readonly onInsert: (result: StudioMannequinCaptureResult) => Promise<boolean | void> | boolean | void;
-  readonly initialPosePresetId?: string;
-  readonly captureTarget?: "canvas" | "download";
-  readonly presentation?: "modal" | "page";
-  readonly externalCameraRequest?: { readonly fovDeg: number; readonly nonce: number };
-  readonly externalSolverRequest?: {
-    readonly solverId: "com-gravity-balance" | "clavicle-auto-twist" | "hand-grip-preset";
-    readonly nonce: number;
-  };
-}
+export type StudioMannequinPoserPanelProps = StudioMannequinPoserPanelContract<StudioMannequinApplyBody, Studio3dQuickPoseHandle>;
 
 type MannequinTabId = "shaper" | "body" | "pose" | "magic" | "joint" | "camera";
 type StudioMannequinPersistenceStatus = "idle" | "loading" | "ready" | "saving" | "memory-only";
@@ -159,7 +145,7 @@ const TABS: readonly { id: MannequinTabId; label: string; icon: ReactElement }[]
 
 export function StudioMannequinPoserPanel({
   open, onClose, onInsert, initialPosePresetId, applyBodyRef, quickActionRef, showQuickGizmoBar = true, isKo = true,
-  captureTarget = "canvas", presentation = "modal", externalCameraRequest, externalSolverRequest,
+  captureTarget = "canvas", presentation = "modal", externalCameraRequest, externalSolverRequest, generationContextKey = "standalone-poser",
 }: StudioMannequinPoserPanelProps): ReactElement | null {
   const dialogTitleId = useId();
   const dialogRef = useRef<HTMLDivElement | null>(null);
@@ -1777,7 +1763,13 @@ export function StudioMannequinPoserPanel({
                     handTrackingLoading={handTrackingLoading} handTrackingError={handTrackingError}
                   />
                   <div className="mt-3 border-t border-line/60 pt-3">
-                    <StudioCompositionGenerationBriefPanel snapshot={compositionSnapshot} onInsertCaptureFallback={handleCapture} captureFallbackMode={captureTarget} />
+                    <StudioCompositionImageAssistPanel
+                      snapshot={compositionSnapshot} contextKey={generationContextKey}
+                      captureReference={() => captureStudioCompositionReference(sceneRef.current, captureScale, hydrationSafeForFinalFlushRef.current)}
+                      onInsert={onInsert} onBusyChange={setCapturing} onInserted={persistState}
+                      onInsertCaptureFallback={handleCapture} captureFallbackMode={captureTarget}
+                      disabled={capturing || persistenceStatus !== "ready" || Boolean(sceneError) || !sceneReady || webglContextLost}
+                    />
                   </div>
                 </>
               ) : null}

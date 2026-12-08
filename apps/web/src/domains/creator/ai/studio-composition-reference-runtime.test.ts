@@ -1,0 +1,56 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { loadEffectiveStudioAiSettings } from "./studio-ai-settings";
+import { generateStudioCompositionReferenceImage, studioCompositionReferenceProviderReady } from "./studio-composition-reference-runtime";
+
+const calls = vi.hoisted(() => ({ byok: vi.fn(), prepare: vi.fn(), server: vi.fn() }));
+vi.mock("./studio-ai-client", () => ({ generateImageWithRoleReferences: calls.byok }));
+vi.mock("./studio-ai-free-image-reference", () => ({ prepareStudioFreeImageReference: calls.prepare }));
+vi.mock("../studio-server-ai-client", () => ({ generateStudioServerFreeImage: calls.server }));
+
+const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==";
+const reference = { referenceId: "composition-capture", role: "method" as const, dataUrl: PNG };
+const defaults = loadEffectiveStudioAiSettings(null).settings;
+const freeImage = { configured: true, model: "reference-model", width: 1024, height: 1024, userDailyLimit: 3, references: { configured: true, model: "reference-model", maxReferences: 1, maxEdge: 1024 } };
+
+describe("기존 참조 이미지 공급자 연결", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("개인 키가 있으면 캡처 바이트와 method 역할을 기존 API에 한 번 전달한다", async () => {
+    const settings = { ...defaults, apiKey: "fixture-key", baseUrl: "https://images.example/v1" };
+    calls.byok.mockResolvedValue({ ok: true, data: { dataUrl: PNG } });
+    const signal = new AbortController().signal;
+    const provider = { settings, freeImage };
+    expect(studioCompositionReferenceProviderReady(provider)).toBe(true);
+    expect(await generateStudioCompositionReferenceImage(provider, reference, "scene", signal)).toEqual({ ok: true, data: { dataUrl: PNG } });
+    expect(calls.byok).toHaveBeenCalledWith(settings, [reference], "scene", { signal });
+    expect(calls.prepare).not.toHaveBeenCalled(); expect(calls.server).not.toHaveBeenCalled();
+  });
+
+  it("무료 경로는 실제 캡처를 변환한 참조 payload를 필수로 보내며 텍스트만 생성하지 않는다", async () => {
+    const payload = { contentType: "image/png", base64: PNG.split(",")[1] };
+    calls.prepare.mockResolvedValue(payload);
+    calls.server.mockResolvedValue({ ok: true, data: { dataUrl: PNG, width: 1, height: 1 } });
+    const signal = new AbortController().signal;
+    const result = await generateStudioCompositionReferenceImage({ settings: defaults, freeImage }, reference, "scene", signal);
+    expect(result).toEqual({ ok: true, data: { dataUrl: PNG } });
+    expect(calls.prepare).toHaveBeenCalledWith(PNG, 1024);
+    expect(calls.server).toHaveBeenCalledWith({ prompt: expect.stringContaining("Reference image 0: composition reference"), references: [payload] }, signal);
+    expect(calls.server).toHaveBeenCalledOnce(); expect(calls.byok).not.toHaveBeenCalled();
+  });
+
+  it("참조 변환 실패 또는 연결 미설정에서는 다른 생성 호출로 우회하지 않는다", async () => {
+    calls.prepare.mockResolvedValue(null);
+    expect((await generateStudioCompositionReferenceImage({ settings: defaults, freeImage }, reference, "scene", new AbortController().signal)).ok).toBe(false);
+    expect(calls.server).not.toHaveBeenCalled(); expect(calls.byok).not.toHaveBeenCalled();
+    expect(studioCompositionReferenceProviderReady({ settings: defaults, freeImage: null })).toBe(false);
+    expect((await generateStudioCompositionReferenceImage({ settings: defaults, freeImage: null }, reference, "scene", new AbortController().signal)).ok).toBe(false);
+  });
+
+  it("공급자 실패 후 무료·유료 전환이나 자동 재시도를 하지 않는다", async () => {
+    calls.byok.mockResolvedValue({ ok: false, code: "network_error", error: "rejected" });
+    const provider = { settings: { ...defaults, apiKey: "fixture-key", baseUrl: "https://images.example/v1" }, freeImage };
+    const result = await generateStudioCompositionReferenceImage(provider, reference, "scene", new AbortController().signal);
+    expect(result.ok).toBe(false);
+    expect(calls.byok).toHaveBeenCalledOnce(); expect(calls.server).not.toHaveBeenCalled();
+  });
+});
