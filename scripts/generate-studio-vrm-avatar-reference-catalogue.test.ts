@@ -26,7 +26,7 @@ function sha256(value: Uint8Array | string): string {
 }
 
 it.each([
-  ["simd", "1.2.3"],
+  ["simd", "1.3.0"],
   ["nosimd", "0.10.35"],
 ] as const)("카탈로그에 %s 추론에 쓰인 SDK 버전 %s를 기록한다", async (variant, version) => {
   expect(await readCatalogueMediaPipeVersion(variant)).toBe(version);
