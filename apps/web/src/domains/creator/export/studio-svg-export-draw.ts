@@ -44,7 +44,7 @@ import {
   normalizeStrokeStyle,
   polygonPathPointsInBounds,
   starPathPoints,
-  strokeDashArray,
+  strokeDashArray, strokeDashOffsetPx,
 } from "../brush/studio-stroke-shapes";
 import {
   planStudioCausalDynamicBrushDepositsV2,
@@ -146,7 +146,8 @@ function serializeDrawMarkup(ctx: ExportCtx, el: SvgDrawElLike): string {
   const strokeStyle = normalizeStrokeStyle(el.strokeStyle);
   const shapeParams = normalizeShapeParams(el.shapeParams);
   const dash = strokeDashArray(strokeStyle.dash, strokeWidth);
-  const dashAttr = dash ? att("stroke-dasharray", dash.map(fmt).join(" ")) : "";
+  const dashOffset = strokeDashOffsetPx(strokeStyle, strokeWidth);
+  const dashAttr = dash ? `${att("stroke-dasharray", dash.map(fmt).join(" "))}${dashOffset ? att("stroke-dashoffset", dashOffset) : ""}` : "";
   const opacityAttr = opacity !== 1 ? att("opacity", opacity) : "";
   const strokeAttrs = `${att("stroke", stroke)}${att("stroke-width", strokeWidth)}`;
   const sketchStyle = kind !== "freehand"

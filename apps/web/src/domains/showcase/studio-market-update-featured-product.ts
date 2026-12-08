@@ -360,6 +360,18 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
         },
       },
       {
+        id: "dash-offset",
+        live: true,
+        title: {
+          ko: "점선이 시작하는 자리",
+          en: "Where a dashed stroke starts",
+        },
+        detail: {
+          ko: "파선, 점선, 쇄선에서 점선 시작을 옮기면 패턴이 한 주기 안에서 미끄러진다. 실선은 시작 자리가 없다.",
+          en: "On a dash, dot, or dash-dot stroke, moving the dash start slides the pattern within one cycle. A solid stroke has no start position.",
+        },
+      },
+      {
         id: "pixel-line-corners",
         live: true,
         title: {
