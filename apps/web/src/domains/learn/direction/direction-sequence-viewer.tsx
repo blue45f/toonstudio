@@ -99,7 +99,7 @@ export function SequencePhone({ beats, label, gap = 22, gapRatio, order = false,
   };
 
   const scrollWithKeyboard = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (!active || event.target !== event.currentTarget || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
+    if (!active || event.target !== event.currentTarget || event.altKey || event.ctrlKey || event.metaKey || event.nativeEvent.isComposing) return;
     const element = event.currentTarget;
     const page = Math.max(40, element.clientHeight * 0.85);
     const maximum = Math.max(0, element.scrollHeight - element.clientHeight);
