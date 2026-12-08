@@ -3,6 +3,8 @@ import { useEffect, useMemo, useRef, type CanvasHTMLAttributes, type RefObject }
 import { clampRegion, type RegionRectBounds, type WorkbenchDocumentState } from "./layered-stage-canvas-engine";
 import { renderWorkbenchCompositeRgba } from "./layered-stage-storage-and-psd";
 
+import "./layered-stage-artwork-canvas.css";
+
 type PointerHandlers = Pick<CanvasHTMLAttributes<HTMLCanvasElement>,
   "onPointerDown" | "onPointerMove" | "onPointerUp" | "onPointerCancel" | "onLostPointerCapture">;
 
@@ -57,7 +59,7 @@ export function LayeredStageArtworkCanvas({
     <svg aria-hidden="true" data-layered-selection="true" viewBox={"0 0 " + canvasWidth + " " + canvasHeight}
       className="pointer-events-none absolute inset-0 size-full" preserveAspectRatio="none">
       <rect x={region.x + 0.5} y={region.y + 0.5} width={region.width} height={region.height}
-        fill="none" stroke="var(--color-cool)" strokeWidth={1} strokeDasharray="6 4" vectorEffect="non-scaling-stroke" />
+        fill="none" stroke="var(--color-layered-selection)" strokeWidth={1} strokeDasharray="6 4" vectorEffect="non-scaling-stroke" />
     </svg>
   </>;
 }
