@@ -1,3 +1,4 @@
+import { readStudioCssPalette } from "./color/studio-css-palette";
 import {
   MAX_COLORS_PER_PALETTE,
   parseGplPalette,
@@ -153,44 +154,6 @@ function parseHexColorToken(value: string): ParsedColorToken | null {
     hex: `#${expanded.slice(0, 6)}`,
     alpha: expanded.length === 8 ? parseInt(expanded.slice(6), 16) / 255 : 1,
   };
-}
-
-function parseCssChannel(token: string): number | null {
-  const value = token.trim();
-  if (value.endsWith("%")) {
-    const number = Number(value.slice(0, -1));
-    return Number.isFinite(number) ? Math.min(255, Math.max(0, number * 2.55)) : null;
-  }
-  const number = Number(value);
-  return Number.isFinite(number) ? Math.min(255, Math.max(0, number)) : null;
-}
-
-function parseCssAlpha(token: string | undefined): number | null {
-  if (token === undefined) return 1;
-  const value = token.trim();
-  const number = value.endsWith("%") ? Number(value.slice(0, -1)) / 100 : Number(value);
-  return Number.isFinite(number) ? Math.min(1, Math.max(0, number)) : null;
-}
-
-function parseCssColorToken(value: string): ParsedColorToken | null {
-  const hex = parseHexColorToken(value);
-  if (hex) return hex;
-  const match = /^rgba?\((.*)\)$/iu.exec(value.trim());
-  if (!match) return null;
-  const body = match[1]!.trim();
-  const slash = body.split("/");
-  if (slash.length > 2) return null;
-  const channelBody = slash[0]!.trim();
-  const channelTokens = channelBody.includes(",")
-    ? channelBody.split(",").map((token) => token.trim())
-    : channelBody.split(/\s+/u);
-  let alphaToken: string | undefined = slash[1]?.trim();
-  if (channelTokens.length === 4 && alphaToken === undefined) alphaToken = channelTokens.pop();
-  if (channelTokens.length !== 3) return null;
-  const channels = channelTokens.map(parseCssChannel);
-  const alpha = parseCssAlpha(alphaToken);
-  if (channels.some((channel) => channel === null) || alpha === null) return null;
-  return { hex: rgbHex(channels[0]!, channels[1]!, channels[2]!), alpha };
 }
 
 function warning(
@@ -779,22 +742,17 @@ export function exportGplPalette(
 }
 
 export function importCssVariablePalette(input: string | Uint8Array): StudioPaletteInterchangeImportResult {
-  const text = decodeText(input);
-  const colors: StudioPaletteInterchangeColor[] = [];
+  const read = readStudioCssPalette(decodeText(input));
+  if (read.fatal) fail("invalid");
   const warnings: StudioPaletteInterchangeWarning[] = [];
-  let skipped = 0;
-  const declaration = /--([\p{L}\p{N}_-]{1,255})\s*:\s*([^;{}]{1,256})\s*;/gu;
-  for (const match of text.matchAll(declaration)) {
-    const parsed = parseCssColorToken(match[2]!);
-    if (!parsed) {
-      skipped++;
-      continue;
-    }
-    if (parsed.alpha < 1) warnings.push(warning("alpha-discarded", undefined, "css"));
-    colors.push({ hex: parsed.hex, name: cleanName(match[1]!.replaceAll("-", " "), "색상") });
-  }
-  if (skipped > 0) warnings.push(warning("color-skipped", { count: String(skipped) }, "css"));
-  return finalizeImport("CSS 변수 팔레트", colors, skipped, warnings);
+  if (read.alphaDiscarded) warnings.push(warning("alpha-discarded", undefined, "css"));
+  if (read.skipped > 0) warnings.push(warning("color-skipped", { count: String(read.skipped) }, "css"));
+  return finalizeImport(
+    read.name,
+    read.colors.map((color) => ({ hex: color.hex, name: cleanName(color.name, "색상") })),
+    read.skipped,
+    warnings,
+  );
 }
 
 function cssVariableName(value: string, index: number, used: Set<string>): string {

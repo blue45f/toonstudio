@@ -43,6 +43,10 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
             ko: "벡터 오브젝트를 나누고 합치는 만화 칸 편집 도구, 채우기 틈 메우기, 획 속도에 따라 보정을 줄이는 설정이 추가됐다.",
             en: "A comic panel tool splits and merges vector objects. Fill-tool gap closing and smoothing that eases off with stroke speed were added.",
           },
+          {
+            ko: "팔레트는 견본이 클래스로 적힌 .css 파일을 읽을 수 있다.",
+            en: "The palette can load a .css file whose classes represent the swatches.",
+          },
         ],
       },
     ],
@@ -309,6 +313,18 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
         detail: {
           ko: "필터 갤러리의 스케치 단색은 알파가 있는 칸을 고른 색으로 덮는다. 선의 농도는 알파에 남는다.",
           en: "Sketch Color in the filter gallery paints pixels that have alpha with one chosen color. The line's density stays in the alpha.",
+        },
+      },
+      {
+        id: "css-class-palette",
+        live: true,
+        title: {
+          ko: "CSS 클래스 색을 팔레트로 읽기",
+          en: "Read CSS class colors as a palette",
+        },
+        detail: {
+          ko: "팔레트 가져오기에서 .css 클래스의 color 속성을 견본으로 읽는다. hex, rgb, rgba, hsl, hsla를 받고, 클래스가 아닌 규칙에 color가 있으면 가져오기를 거절한다. 클래스 규칙이 없으면 기존 CSS 변수를 읽는다.",
+          en: "Palette import reads the color property of each .css class as a swatch. It accepts hex, rgb, rgba, hsl, and hsla, and refuses the file when a rule that is not a class sets color. Without class rules, existing CSS variables are read.",
         },
       },
       {
