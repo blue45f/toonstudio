@@ -106,3 +106,25 @@ describe("조명 원본·노멀·설정의 한 번 커밋과 복원", () => {
     expect(restored.pagesList[0].elements).toEqual(elements);
   });
 });
+
+describe("조명 재적용의 기존 레이어 보호", () => {
+  it("잠근 이전 출력은 지우거나 바꾸지 않는다", () => {
+    const initial = first("layers"), saved = image(initial.elements, "art").normalLighting;
+    if (!saved) throw new Error("missing settings");
+    const elements = initial.elements.map((element) => element.id === saved.outputLayerIds[0] ? { ...element, locked: true } : element);
+    const before = JSON.stringify(elements);
+    const planned = planStudioShadingCommit(elements, request("bake", restoredAttachment(elements)), { masterEditMode: false, groups: [], newId: initial.nextId });
+    expect(planned).toEqual({ ok: false, reason: "locked" });
+    expect(JSON.stringify(elements)).toBe(before);
+  });
+  it("새 원본·노멀 참조 ID가 겹치면 부분 반영 없이 거절한다", () => {
+    const names = ["shadow-output", "light-output", "source-ref", "source-ref"];
+    const planned = planStudioShadingCommit([target], request("layers"), { masterEditMode: false, groups: [], newId: () => names.shift() ?? "extra-ref" });
+    expect(planned).toEqual({ ok: false, reason: "changed" });
+  });
+  it("다른 그림이 소유한 참조 이미지에는 새 조명 레시피를 붙이지 않는다", () => {
+    const source: ImageEl = { ...target, normalLightingAttachment: { ownerId: "other", role: "normal" } };
+    const planned = planStudioShadingCommit([source], request("bake"), { masterEditMode: false, groups: [], newId: ids() });
+    expect(planned).toEqual({ ok: false, reason: "changed" });
+  });
+});

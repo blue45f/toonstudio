@@ -1,5 +1,6 @@
 import type { StudioBundleSourceCreditSchema } from "./studio-bundle-source-credit";
 import type { StudioLiveAdjustmentMetadataSchema } from "./studio-live-adjustment-contract";
+import type { StudioNormalLightingDocument, StudioNormalLightingAttachment } from "./studio-normal-lighting";
 import type { StudioWorkAssetSmartFiltersSchema } from "./studio-smart-filter-stack-contract";
 import type {
   StudioWorkAssetBlurFxSchema,
@@ -22,6 +23,8 @@ import type {
 import type { z } from "zod";
 
 export type StudioWorkAssetStructuredEditValue =
+  | StudioNormalLightingDocument
+  | StudioNormalLightingAttachment
   | z.infer<typeof StudioWorkAssetBlurFxSchema>
   | z.infer<typeof StudioWorkAssetLensBlurSchema>
   | z.infer<typeof StudioWorkAssetFieldIrisBlurSchema>

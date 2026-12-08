@@ -33,6 +33,7 @@ export function planStudioNormalLightingCommit(
     || !reference(elements, target.id, attachment.expectedNormal, "normal")
     || (target.normalLighting !== undefined && !isStudioNormalLightingDocument(target.normalLighting))) return { ok: false, reason: "changed" };
   if (request.kind === "layers" && (!request.light || request.shadow.blendMode !== "multiply")) return { ok: false, reason: "changed" };
+  if (target.normalLightingAttachment) return { ok: false, reason: "changed" };
   const previous = target.normalLighting;
   if (attachment.sourceSrc !== (attachment.expectedSource?.src ?? target.src)) return { ok: false, reason: "changed" };
   if (previous && (attachment.expectedSource?.id !== previous.sourceLayerId
@@ -49,19 +50,29 @@ export function planStudioNormalLightingCommit(
   })) return { ok: false, reason: "changed" };
   if (elements.some((element, index) => element.clipBelow === true && !previousOutputs.has(element.id)
     && previousOutputs.has(elements[index - 1]?.id))) return { ok: false, reason: "changed" };
+  if (elements.some((element) => previousOutputs.has(element.id) && isEffectivelyLocked(element, [...context.groups]))) {
+    return { ok: false, reason: "locked" };
+  }
+  const allocatedIds = new Set(elements.map((element) => element.id));
+  let invalidId = false;
+  const allocateId = () => {
+    const id = context.newId();
+    if (!id || allocatedIds.has(id)) invalidId = true;
+    allocatedIds.add(id); return id;
+  };
   const baseElements = elements.filter((element) => !previousOutputs.has(element.id));
   const { normalLighting: _normalLighting, ...baseRequest } = request;
   const outputIds: string[] = [];
   const planned = plan(baseElements, baseRequest, { ...context, newId: () => {
-    const id = context.newId(); outputIds.push(id); return id;
+    const id = allocateId(); outputIds.push(id); return id;
   } });
   if (!planned.ok) return planned;
   const next = [...planned.elements];
-  const sourceLayerId = previous?.sourceLayerId ?? context.newId();
+  const sourceLayerId = previous?.sourceLayerId ?? allocateId();
   if (!previous) next.unshift(hiddenReference(target, sourceLayerId, attachment.sourceSrc, "source"));
   let normalLayerId: string | null = previous?.normalLayerId ?? null;
   if (attachment.normalSrc) {
-    normalLayerId ??= context.newId();
+    normalLayerId ??= allocateId();
     const normal = hiddenReference(target, normalLayerId, attachment.normalSrc, "normal");
     const index = next.findIndex((element) => element.id === normalLayerId);
     if (index < 0) next.unshift(normal); else next[index] = normal;
@@ -70,6 +81,7 @@ export function planStudioNormalLightingCommit(
     if (index >= 0) next.splice(index, 1);
     normalLayerId = null;
   }
+  if (invalidId) return { ok: false, reason: "changed" };
   const document: StudioNormalLightingDocument = {
     kind: "studio-normal-lighting", version: 1, settings: attachment.settings, sourceLayerId, normalLayerId,
     outputLayerIds: request.kind === "layers" ? outputIds : [], output: request.kind,

@@ -215,6 +215,8 @@ describe("studio work asset wire contract", () => {
       "screentoneRemoval",
       "smartFilters",
       "adjustmentLayer",
+      "normalLighting",
+      "normalLightingAttachment",
     ]);
     expect(STUDIO_WORK_ASSET_REFERENCE_EDIT_KEYS).toEqual(expect.arrayContaining([
       "blurFx",

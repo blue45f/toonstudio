@@ -1,34 +1,14 @@
+import type { NormalMapConvention, NormalLightingLight, NormalLightingSettings } from "@toonstudio/contracts/studio-normal-lighting";
 import { createStudioMultiLightSurfaceRecipe } from "../studio-multi-light-surface-provider";
 import { composeStudioShadingBake } from "./studio-shading-layer-commit-plan";
 
 import type { StudioImageDataLike } from "../studio-filters";
 import type { StudioMultiLightSurfaceImage, StudioMultiLightSurfaceLightInput, StudioMultiLightSurfaceNormalMap, StudioMultiLightSurfaceRecipe } from "../studio-multi-light-surface-provider";
 
+export type { NormalMapConvention, NormalLightingLight, NormalLightingSettings } from "@toonstudio/contracts/studio-normal-lighting";
+
 export const NORMAL_LIGHTING_MAX_PIXELS = 4_194_304;
 export const NORMAL_LIGHTING_MAX_LIGHTS = 8;
-export type NormalMapConvention = "opengl" | "directx";
-export interface NormalLightingLight {
-  readonly id: string;
-  readonly kind: "directional" | "point" | "spot";
-  readonly enabled: boolean;
-  readonly color: string;
-  readonly intensity: number;
-  readonly azimuth: number;
-  readonly elevation: number;
-  readonly x: number;
-  readonly y: number;
-  readonly height: number;
-  readonly targetX: number;
-  readonly targetY: number;
-  readonly range: number;
-  readonly cone: number;
-}
-export interface NormalLightingSettings {
-  readonly lights: readonly NormalLightingLight[];
-  readonly ambient: number;
-  readonly ambientColor: string;
-  readonly convention: NormalMapConvention;
-}
 export interface NormalLightingResult {
   readonly shadow: StudioImageDataLike;
   readonly light: StudioImageDataLike;

@@ -596,6 +596,11 @@
       "types": "./src/scenario-node-pipeline.ts",
       "import": "./src/scenario-node-pipeline.ts",
       "default": "./src/scenario-node-pipeline.ts"
+    },
+    "./studio-normal-lighting": {
+      "types": "./src/studio-normal-lighting.ts",
+      "import": "./src/studio-normal-lighting.ts",
+      "default": "./src/studio-normal-lighting.ts"
     }
   },
   "dependencies": {
