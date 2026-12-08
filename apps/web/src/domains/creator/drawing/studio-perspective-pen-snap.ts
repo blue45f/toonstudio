@@ -23,6 +23,10 @@
  */
 
 import {
+  circleThroughThreePoints,
+  projectPointOntoCircle,
+} from "./studio-curvilinear-perspective";
+import {
   normalizePerspectiveFisheyeStrength,
   perspectiveVanishingPoints,
   projectPointToLine,
@@ -52,6 +56,8 @@ export interface PerspectivePenSnapConfig {
   readonly fisheyeStrength?: number;
   /** 어안 왜곡 중심·반경 계산용 캔버스 크기. */
   readonly canvas?: { readonly width: number; readonly height: number };
+  /** 두 소실점을 지나는 원호에 획을 붙인다. */
+  readonly auxiliaryKind?: "none" | "concentric" | "radial" | "curvilinear";
 }
 
 export interface PerspectivePenSnapSession {
@@ -71,6 +77,8 @@ export interface PerspectivePenSnapSession {
   /** 어안 왜곡 강도(0..1) 및 캔버스. */
   readonly fisheyeStrength?: number;
   readonly canvas?: { readonly width: number; readonly height: number };
+  /** 원호 스냅에 쓰는 두 소실점. 없으면 직선 소실점 스냅이다. */
+  readonly curvePoints?: readonly [GuidePoint, GuidePoint];
 }
 
 export interface PerspectivePenSnapResult {
@@ -180,6 +188,9 @@ export function createPerspectivePenSnapSession(
     ...(fisheyeStrength > 0 && hasValidCanvas
       ? { fisheyeStrength, canvas: config.canvas }
       : {}),
+    ...(config.auxiliaryKind === "curvilinear" && config.guide.left && config.guide.right
+      ? { curvePoints: [config.guide.left, config.guide.right] as const }
+      : {}),
   };
 }
 
@@ -254,6 +265,15 @@ export function snapPerspectivePenPoint(
   if (!session) return identity;
   if (!Number.isFinite(sample.x) || !Number.isFinite(sample.y)) return identity;
   if (session.freehandPassthrough) return identity;
+  if (session.curvePoints) {
+    const [first, second] = session.curvePoints;
+    const circle = circleThroughThreePoints(first, second, session.start);
+    if (!circle) {
+      const { projected } = projectPointToLine(sample, { from: first, to: second, family: "auxiliary" });
+      return { session, point: projected, snapped: true, family: "horizon" };
+    }
+    return { session, point: projectPointOntoCircle(sample, circle), snapped: true, family: "auxiliary" };
+  }
 
   if (session.lockedVanishingPoint && session.lockedFamily) {
     return projectOntoVpLine(

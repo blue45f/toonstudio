@@ -34,14 +34,14 @@
  *   중심 기준 배럴 왜곡으로 휘게 한 근사 곡선 격자다. 곡선은 짧은 직선
  *   세그먼트(폴리라인)로 잘게 나눠 돌려주므로 기존 렌더·snapPointToGuides
  *   가 그대로 동작한다(스냅 대상만 직선에서 곡선 근사로 바뀐다).
- * - 보조 격자(PerspectiveAuxiliaryGuideKind): 동심원·방사 격자를
- *   family="auxiliary" 세그먼트로 붙인다. 소실점 격자와 독립이다.
+ * - 보조 격자(PerspectiveAuxiliaryGuideKind): 동심원·방사·원호를 family="auxiliary"로 붙인다.
  * - 위 확장은 전부 기본값이 기존 동작이다: 프리셋 미적용·밀도 standard·
  *   표시 linear·보조 none 이면 종전 결과와 동일하다.
  *
  * 좌표계: 캔버스 픽셀, y 아래 방향. 소실점은 캔버스 밖(음수·초과)도 허용한다.
  */
 
+import { appendCurvilinearGuideSegments } from "./studio-curvilinear-perspective";
 import type { RulerPoint, StudioPerspectiveRuler } from "./studio-rulers";
 
 export interface GuidePoint {
@@ -119,13 +119,12 @@ export interface PerspectiveGuide {
   readonly kind: PerspectiveKind;
   /** 지평선 기울기(라디안). 보통 0. */
   readonly horizonAngle: number;
-  /**
-   * 좌/우/수직 소실점. kind에 따라 없는 항목은 undefined.
-   * one-point 에서는 left 가 중앙 소실점을 담는다(초안 호환).
-   */
+  /** 좌/우/수직 소실점. one-point 에서는 left 가 중앙 소실점이다. */
   readonly left?: GuidePoint;
   readonly right?: GuidePoint;
   readonly vertical?: GuidePoint;
+  /** 두 소실점을 지나는 원호 보조선. */
+  readonly curveFamily?: boolean;
 }
 
 export interface GuideLine {
@@ -385,7 +384,7 @@ export function buildPerspectiveGridSegments(input: {
     const clipped = clipGuideLineToCanvas(line, input.canvas);
     if (clipped) segments.push(clipped);
   }
-  return segments;
+  return appendCurvilinearGuideSegments(segments, input.guide, input.canvas);
 }
 
 /** 점과 직선 사이의 최단 투영. 스냅 판정·스냅 결과 공용. */
@@ -700,10 +699,10 @@ export function buildPerspectiveDisplaySegments(input: {
 /* 보조 격자: 동심원·방사                                              */
 /* ------------------------------------------------------------------ */
 
-export type PerspectiveAuxiliaryGuideKind = "none" | "concentric" | "radial";
+export type PerspectiveAuxiliaryGuideKind = "none" | "concentric" | "radial" | "curvilinear";
 
 export const PERSPECTIVE_AUXILIARY_GUIDE_KINDS: readonly PerspectiveAuxiliaryGuideKind[] =
-  ["none", "concentric", "radial"] as const;
+  ["none", "concentric", "radial", "curvilinear"] as const;
 
 export function isPerspectiveAuxiliaryGuideKind(
   value: unknown,
@@ -825,7 +824,7 @@ export function buildPerspectiveGuideSegments(input: {
     fisheyeStrength: options.fisheyeStrength,
   });
   const auxiliaryKind = options.auxiliaryKind ?? "none";
-  if (auxiliaryKind === "none") return segments;
+  if (auxiliaryKind === "none" || auxiliaryKind === "curvilinear") return segments;
   return [
     ...segments,
     ...buildPerspectiveAuxiliarySegments({

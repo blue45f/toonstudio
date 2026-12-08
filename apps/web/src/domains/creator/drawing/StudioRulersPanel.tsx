@@ -362,7 +362,7 @@ export function StudioRulersPanel({
   ): StudioPerspectiveGuideState => ({
     enabled,
     snapEnabled,
-    guide,
+    guide: { ...guide, curveFamily: extras.auxiliaryKind === "curvilinear" ? true : undefined },
     presetId: extras.presetId,
     gridDensity: extras.gridDensity,
     displayMode: extras.displayMode,
@@ -464,8 +464,8 @@ export function StudioRulersPanel({
     kind: PerspectiveAuxiliaryGuideKind,
   ): string =>
     tx(
-      { none: "없음", concentric: "동심원", radial: "방사" }[kind],
-      { none: "None", concentric: "Concentric", radial: "Radial" }[kind],
+      { none: "없음", concentric: "동심원", radial: "방사", curvilinear: "원호" }[kind],
+      { none: "None", concentric: "Concentric", radial: "Radial", curvilinear: "Arcs" }[kind],
     );
 
   const activePerspectivePreset = PERSPECTIVE_SCENE_PRESETS.find(
@@ -892,7 +892,7 @@ export function StudioRulersPanel({
             aria-label={tx("보조 격자", "Auxiliary grid")}
           >
             {(
-              ["none", "concentric", "radial"] as readonly PerspectiveAuxiliaryGuideKind[]
+              ["none", "concentric", "radial", "curvilinear"] as readonly PerspectiveAuxiliaryGuideKind[]
             ).map((kind) => (
               <button
                 key={kind}
