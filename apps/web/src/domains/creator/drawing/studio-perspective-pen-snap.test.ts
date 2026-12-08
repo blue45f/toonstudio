@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { circleThroughThreePoints } from "./studio-curvilinear-perspective";
+
 import {
   createDefaultPerspectiveGuide,
   warpPerspectivePointForFisheye,
@@ -144,6 +146,22 @@ describe("snapPerspectivePenPoint", () => {
     expect(res.snapped).toBe(true);
     expect(Number.isFinite(res.point.x)).toBe(true);
     expect(Number.isFinite(res.point.y)).toBe(true);
+  });
+});
+
+describe("curvilinear pen snap", () => {
+  it("원호 보조를 켜면 획이 두 소실점을 지나는 원 위에 남는다", () => {
+    const start = { x: 160, y: 40 };
+    const session = createPerspectivePenSnapSession(
+      { enabled: true, guide, auxiliaryKind: "curvilinear" },
+      start,
+    );
+    const moved = snapPerspectivePenPoint(session, { x: 180, y: 20 });
+    const circle = circleThroughThreePoints(guide.left!, guide.right!, start);
+    expect(moved.snapped).toBe(true);
+    expect(moved.family).toBe("auxiliary");
+    const distance = Math.hypot(moved.point.x - circle!.center.x, moved.point.y - circle!.center.y);
+    expect(distance).toBeCloseTo(circle!.radius, 3);
   });
 });
 

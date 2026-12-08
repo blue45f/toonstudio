@@ -456,6 +456,18 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
         },
       },
       {
+        id: "curvilinear-guide",
+        live: true,
+        title: {
+          ko: "두 소실점을 잇는 원호",
+          en: "Arcs through two vanishing points",
+        },
+        detail: {
+          ko: "보조 격자에서 원호를 고르면 두 소실점을 함께 지나는 원들이 보인다. 펜은 획이 시작한 그 원 위에 붙고, 소실점이 하나뿐이면 직선 스냅을 유지한다.",
+          en: "Choosing Arcs in the auxiliary grid shows circles that pass through both vanishing points. The pen stays on the circle where the stroke started. A single vanishing point keeps straight snapping.",
+        },
+      },
+      {
         id: "text-range-baseline",
         live: true,
         title: {

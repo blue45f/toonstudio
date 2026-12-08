@@ -36,6 +36,7 @@
 
 import type { RulerPoint, StudioPerspectiveRuler } from "./studio-rulers";
 
+import { appendCurvilinearGuideSegments } from "./studio-curvilinear-perspective";
 import { appendPerspectiveAuxiliarySegments } from "./studio-perspective-auxiliary-guide";
 import { normalizePerspectiveGuide } from "./studio-perspective-guide-normalization";
 
@@ -124,6 +125,8 @@ export interface PerspectiveGuide {
   readonly right?: GuidePoint;
   readonly vertical?: GuidePoint;
   readonly auxiliaryKind?: PerspectiveAuxiliaryGuideKind;
+  /** 두 소실점을 지나는 원호 보조선. */
+  readonly curveFamily?: boolean;
 }
 
 export interface GuideLine {
@@ -337,7 +340,7 @@ export function buildPerspectiveGridSegments(input: {
     if (clipped) segments.push(clipped);
   }
   appendPerspectiveAuxiliarySegments(segments, input.guide, input.canvas);
-  return segments;
+  return appendCurvilinearGuideSegments(segments, input.guide, input.canvas);
 }
 
 /** 점과 직선 사이의 최단 투영. 스냅 판정·스냅 결과 공용. */
@@ -625,7 +628,7 @@ export function buildPerspectiveDisplaySegments(input: {
     Math.min(32, Math.round(input.fisheyeSubdivisions ?? 12)),
   );
   const straight = buildPerspectiveGridSegments({
-    ...input, guide: { ...input.guide, auxiliaryKind: "none" },
+    ...input, guide: { ...input.guide, auxiliaryKind: "none", curveFamily: false },
   });
   const curved: GuideLine[] = [];
   for (const segment of straight) {
@@ -648,17 +651,17 @@ export function buildPerspectiveDisplaySegments(input: {
     }
   }
   appendPerspectiveAuxiliarySegments(curved, input.guide, input.canvas);
-  return curved;
+  return appendCurvilinearGuideSegments(curved, input.guide, input.canvas);
 }
 
 /* ------------------------------------------------------------------ */
 /* 보조 격자: 동심원·방사                                              */
 /* ------------------------------------------------------------------ */
 
-export type PerspectiveAuxiliaryGuideKind = "none" | "concentric" | "radial";
+export type PerspectiveAuxiliaryGuideKind = "none" | "concentric" | "radial" | "curvilinear";
 
 export const PERSPECTIVE_AUXILIARY_GUIDE_KINDS: readonly PerspectiveAuxiliaryGuideKind[] =
-  ["none", "concentric", "radial"] as const;
+  ["none", "concentric", "radial", "curvilinear"] as const;
 
 export function isPerspectiveAuxiliaryGuideKind(
   value: unknown,
@@ -695,7 +698,7 @@ export function buildPerspectiveAuxiliarySegments(input: {
   readonly spokes?: number;
 }): GuideLine[] {
   const { canvas, kind } = input;
-  if (kind === "none") return [];
+  if (kind === "none" || kind === "curvilinear") return [];
   if (!(canvas.width > 0) || !(canvas.height > 0)) return [];
   const center = input.center ?? {
     x: canvas.width / 2,
@@ -774,7 +777,7 @@ export function buildPerspectiveGuideSegments(input: {
 }): GuideLine[] {
   const options = input.options ?? {};
   const segments = buildPerspectiveDisplaySegments({
-    guide: { ...input.guide, auxiliaryKind: "none" },
+    guide: { ...input.guide, auxiliaryKind: "none", curveFamily: false },
     canvas: input.canvas,
     anchor: input.anchor,
     divisions: options.divisions,
@@ -783,10 +786,9 @@ export function buildPerspectiveGuideSegments(input: {
     fisheyeStrength: options.fisheyeStrength,
   });
   const auxiliaryKind = options.auxiliaryKind ?? input.guide.auxiliaryKind ?? "none";
-  appendPerspectiveAuxiliarySegments(
-    segments, { ...input.guide, auxiliaryKind }, input.canvas, options.auxiliaryCenter,
-  );
-  return segments;
+  const nextGuide = { ...input.guide, auxiliaryKind, curveFamily: auxiliaryKind === "curvilinear" ? true : (options.auxiliaryKind ? false : input.guide.curveFamily) };
+  appendPerspectiveAuxiliarySegments(segments, nextGuide, input.canvas, options.auxiliaryCenter);
+  return appendCurvilinearGuideSegments(segments, nextGuide, input.canvas);
 }
 
 /* ------------------------------------------------------------------ */

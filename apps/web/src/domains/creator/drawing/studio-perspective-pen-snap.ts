@@ -22,6 +22,10 @@
  * - 확정 전 샘플과, 시작점과 겹치는 소실점뿐인 경우는 스냅하지 않는다.
  */
 
+import {
+  circleThroughThreePoints,
+  projectPointOntoCircle,
+} from "./studio-curvilinear-perspective";
 import { perspectiveAuxiliaryFrame } from "./studio-perspective-auxiliary-guide";
 import {
   normalizePerspectiveFisheyeStrength,
@@ -79,6 +83,8 @@ export interface PerspectivePenSnapSession {
   readonly auxiliaryKind?: PerspectiveAuxiliaryGuideKind;
   readonly arcCenter?: GuidePoint;
   readonly arcSpan?: number;
+  /** 원호 스냅에 쓰는 두 소실점. 없으면 직선 소실점 스냅이다. */
+  readonly curvePoints?: readonly [GuidePoint, GuidePoint];
 }
 
 export interface PerspectivePenSnapResult {
@@ -194,6 +200,9 @@ export function createPerspectivePenSnapSession(
     ...(auxiliaryFrame && auxiliaryKind && auxiliaryKind !== "none"
       ? { auxiliaryKind, arcCenter: auxiliaryFrame.center, arcSpan: auxiliaryFrame.span }
       : {}),
+    ...(auxiliaryKind === "curvilinear" && config.guide.left && config.guide.right
+      ? { curvePoints: [config.guide.left, config.guide.right] as const }
+      : {}),
   };
 }
 
@@ -304,6 +313,15 @@ export function snapPerspectivePenPoint(
     return { session, point, snapped: true, family: "auxiliary" };
   }
   if (session.freehandPassthrough) return identity;
+  if (session.curvePoints) {
+    const [first, second] = session.curvePoints;
+    const circle = circleThroughThreePoints(first, second, session.start);
+    if (!circle) {
+      const { projected } = projectPointToLine(sample, { from: first, to: second, family: "auxiliary" });
+      return { session, point: projected, snapped: true, family: "horizon" };
+    }
+    return { session, point: projectPointOntoCircle(sample, circle), snapped: true, family: "auxiliary" };
+  }
 
   if (session.lockedVanishingPoint && session.lockedFamily) {
     return projectOntoVpLine(
