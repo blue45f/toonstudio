@@ -1,8 +1,8 @@
 # ToonStudio 인프라 지도
 
 - 문서 상태: **current** — 2026-10-23 컷오버를 마쳤다(Core API·DB가 onpod 서울에서 운영 트래픽을 받는다). 행마다 `current`(지금 동작·검증), `migration`(진행 중), `target`(승인 대기), `legacy exception`(퇴역 예정), `retired`(삭제됨)를 따로 적는다.
-- 확인일을 공급자·검증 범위별로 구분한다. onpod API·DB 구성·준비성 직접 조회: **2026-12-04 11:04 KST**. 추가형 마이그레이션·API 환경 동기화·이미지 교체의 기존 배포 기록: **2026-12-04 10:50 KST**. 배포 후 원장 무결성·순서·잠금의 읽기 전용 감사: **2026-12-04 11:06:32 KST**(4.1절). Cloudflare CLI OAuth 조회 권한: **2026-12-04 11:04 KST**(Worker·R2 HTTP 200). 이번 배포는 웹·apex를 건너뛰었고, 이 문서의 Cloudflare 운영 버전·R2 객체 구성 상세값은 **2026-10-29 당시 기록**으로 유지한다. 앱 프로세스 메모리의 마지막 단일 관측은 **2026-12-03 16:06 KST**, TLS 첨부 인증서의 오프라인 대조 기록은 2026-11-08이다.
-- 공개 요금·전환 검토 갱신: **2026-12-08**. 4.1절과 연결된 [운영비·크레딧 관리 런북](infrastructure-cost-and-credit-management.md)의 비용 산식·장시간 검증·복귀 기준을 보완했으며, 위 운영 자원의 직접 확인일을 갱신하는 것은 아니다.
+- 확인일을 공급자·검증 범위별로 구분한다. **API Standard 전환·초기 인증 확인: 2026-12-08 12:06 KST**. 과거 onpod API·DB 구성·준비성 직접 조회: **2026-12-04 11:04 KST**. 추가형 마이그레이션·API 환경 동기화·이미지 교체 기록: **2026-12-04 10:50 KST**. DB 원장 무결성·순서·잠금 감사: **2026-12-04 11:06:32 KST**(4.1절). Cloudflare CLI OAuth 조회 권한: **2026-12-04 11:04 KST**(Worker·R2 HTTP 200). Cloudflare 운영 버전·R2 객체 구성 상세값은 **2026-10-29 당시 기록**이다. 과거 앱 프로세스 메모리 단일 관측은 **2026-12-03 16:06 KST**, TLS 첨부 인증서의 오프라인 대조 기록은 2026-11-08이다.
+- 공개 요금·운영 현황 갱신: **2026-12-08**. Standard 적용과 초기 확인을 반영했다. [운영비·크레딧 관리 런북](infrastructure-cost-and-credit-management.md)의 300분·24시간·7일·복귀 실증·실제 비용 대사는 **미완료**다.
 - 목적: 에이전트와 사람이 "무엇이 어디서 어떤 비용으로 도는지, 비밀값은 어디에 있는지, 어떻게 다시 만드는지"를 한 곳에서 본다. 이 문서는 정책을 바꾸지 않는다. 정책 정본은 루트 `AGENTS.md` 8·9절, 배포 절차는 `DEPLOY.md`다.
 - 갱신 의무: 공급자·자원·도메인·비밀 저장 위치·연결 경로를 바꾸는 변경은 **같은 변경에서 이 문서를 고친다**. 날짜와 증거 표기를 함께 바꾼다.
 - 증거 표기: **[직접]** 이 Mac에서 조회하거나 실행해 확인. 별도 날짜가 없는 기존 기록은 2026-10-22 기준이며, 이후 조회는 항목에 날짜를 적는다 · **[실행 기록]** 링크한 GitHub Actions의 로그·결과 · **[벤더]** 벤더 매뉴얼의 서술(저장소가 검증하지 않음) · **[저장소]** 저장소 파일 · **미확인**.
@@ -26,7 +26,8 @@
 | 실시간 조정 | Cloudflare Worker + Durable Objects, `realtime.toonstudio.cloud`(`deploy/cloudflare-realtime`) | 무료 | current | 방 단위 단일 기록자 의미를 onpod 무료 앱이 대신하지 못한다 |
 | 트래픽 분석 | Cloudflare Worker `toonspectrum-analytics` + D1(`TRAFFIC_ANALYTICS_STORE=d1`) | 무료 | current | Core API가 RPC로 기록한다. onpod DB에는 분석 표가 없다(7.2절) |
 | apex 리다이렉트 | Cloudflare Worker(`deploy/cloudflare-apex-redirect`) | 무료 | current | |
-| **Core API** | onpod 앱 `toonstudio-api`, 서울, **Pro 공개 사양 2 vCPU·4 GB** | 공개 플랜 월 730시간 환산 **103,950원**(실제 청구액 아님) | **current** — 2026-12-04 11:04 KST: running·single·always-on, 원점·엣지 ready 200 | 실행 이미지 `1aa32026d922bf7ead8914059254a2f430b278ae`. 기능 상태 11개 `available`은 인증 사용자별 전체 제품 흐름의 성공을 뜻하지 않는다(4.1절) [직접: 2026-12-04] |
+| **Core API** | onpod 앱 `toonstudio-api`, 서울, **Standard 실제 1 vCPU·2 GiB** | 공개 플랜 월 730시간 환산 **42,525원**(실제 청구액 아님) | **current** — 2026-12-08 12:06 KST: running·single·always-on, 초기 확인 완료 | 기존 이미지 `946caebc817e3fb91917531e36f34b15f87cf52b` 유지. name·slug 인계 방식이며 장시간 성능은 미완료(4.1절) |
+| **복귀용 Pro** | `toonstudio-api-pro-rollback`, 기존 앱·디스크 보존 | 공개 pod disk 요율·Pro 10 GB 기준 월 환산 약 2,000원, 실제 청구 미확인 | **current** — 2026-12-08 pause 확인 | 현재 Standard의 Pro 상향이 우선 복귀 경로. 보관 Pro 재가동·역인계는 대안이며 실행·복구 시간 미검증 |
 | **PostgreSQL 원장** | onpod DB `toonstudio-db`, 서울, Dev 플랜, PG 17 | Dev 공개 기본료 0원(전체 계정 비용 아님) | **current** — 2026-12-04 구성 조회: 공급자 용량 표시 97 GB·연결 한도 30개·백업 켜짐 | 11:06 KST 읽기 전용 감사: 154개 마이그레이션 + 채택 마커 1개, 미적용·드리프트·잠금 0. TLS 서버 인증·호스트명 검증과 실제 복원은 미검증(4.1절) [직접·실행 기록: 2026-12-04] |
 | Core API (구) | Render 무료 `toonspectrum-core-api`(싱가포르) | — | **retired** — 2026-10-23 05:22 KST 삭제 | 2026-10-22 19:21 KST부터 DB 인증 실패(28P01)로 재시작을 반복했다. 삭제 전 환경변수 106개를 로컬에 백업했다(5절) [직접] |
 | Render 검증용 정적 사이트 19개 | `toonstudio-*-20260909` | — | **retired** — 2026-10-23 04:09 KST 삭제 | 2026-09-09 CI·레이어 검증 산출물. 저장소 참조 없음 [직접] |
@@ -65,12 +66,12 @@
 
 ## 4. onpod 자원 대장
 
-현재 구성은 2026-12-04 11:04 KST의 읽기 전용 공급자·공개 API 조회로 다시 확인했다. 프로세스 메모리의 과거 단일 측정과 배포 후 구성·준비성 관측을 혼합하지 않는다. 계정 잔액·거래별 사용액·지원 안내 메일은 저장소에 기록하지 않는다. 플랜·가동 상태, 제품 준비성, DB 원장 무결성, 실제 복원 검증은 각각 확인한 범위로 기록한다.
+API의 현재 구성은 **2026-12-08 12:06 KST** Standard 전환과 초기 확인을 따른다. DB 구성·원장 감사와 과거 메모리 단일 관측은 각각의 확인일을 유지한다. 계정 잔액·거래별 사용액·지원 안내 메일은 저장소에 기록하지 않는다. 플랜·가동 상태, 제품 준비성, DB 원장 무결성, 실제 복원 검증은 각각 확인한 범위로 기록한다.
 
 | 자원 | 값 | 비고 |
 | --- | --- | --- |
-| 앱 `toonstudio-api` | Pro, `cpu_medium`, single·always-on, running | 2026-12-04 11:04 KST 조회. 2 vCPU·4,096 MiB는 공개 Pro 사양과 대조한 값이며 이번에 컨테이너 할당량을 직접 측정한 것은 아니다. `free_tier` 미제공은 `unknown`으로 남긴다 |
-| API 이미지 | SHA `1aa32026d922bf7ead8914059254a2f430b278ae` | 2026-12-04 11:04 KST 상태 조회와 11:06 KST 감사에서 일치. 기존 배포의 필수 CI·스모크와 직접 readiness 확인은 4.1절 참조. 동일 SHA를 중복 배포하지 않는다 |
+| 앱 `toonstudio-api` | Standard, 실제 1 vCPU·2 GiB, single·always-on, running | 2026-12-08 12:06 KST 확인. 기존 Pro의 직접 하향이 아니라 검증한 Standard 후보에 name·slug를 인계했다 |
+| API 이미지 | SHA `946caebc817e3fb91917531e36f34b15f87cf52b` | 이번 전환에서 기존 실행 이미지를 유지했다. 환경변수 111개(DB 연결 포함)와 번들 데이터 3개의 해시 동일성을 확인했다. 새 코드 빌드·릴리스 검증 결과로 해석하지 않는다 |
 | DB `toonstudio-db` | Dev 플랜, PG 17, 서울, 공급자 용량 표시 97 GB, 연결 한도 30개 | 2026-12-04 11:04 KST 조회. 97 GB는 해당 자원에 표시된 용량이며 일반 Dev 보장 용량이나 논리 DB 사용량이 아니다. 공급자 사용률을 곱해 실제 데이터 크기를 추정하지 않는다 |
 | DB 백업 설정 | 켜짐, PITR 보존 7일·스냅숏 보존 30일 | 2026-12-04 11:04 KST 설정 조회. 실제 복원·복구 시간·복구 시점은 미검증이다 |
 | DB 자동 확장 설정 | `auto_compute_grow_enabled=false`, `max_compute_size=dev`; `auto_grow_enabled=true`, `max_storage_gb=97` | 2026-12-04 11:04 KST 조회. 컴퓨트 자동 상향은 꺼져 있고 저장 공간 자동 확장에는 97 GB 상한이 있다. 2026-10-23의 39 GB는 과거 설정이다 |
@@ -82,7 +83,7 @@
 
 ### 4.1 API 자원 배분과 지원 종료 후 비용 검토
 
-**최신 준비성(2026-12-04 11:04 KST):** 실행 이미지 `1aa32026d922bf7ead8914059254a2f430b278ae`에서 원점 live·ready와 엣지 ready가 HTTP 200, `/api/health/capabilities`의 상태가 `available`, `incidentId=null`, 기능 상태 11개가 모두 `available`이었다. `edgeOriginAuth=enforced`와 원점 `/api/auth/providers`의 무인증 요청 HTTP 403도 확인했다. 이는 준비성·기능 상태 응답 검증이며 인증 사용자의 저장·협업·발행 전체 동작이나 화면 품질 검증을 대신하지 않는다 [직접].
+**최신 초기 확인(2026-12-08 12:06 KST):** Standard에서 원점 live·ready HTTP 200, 기능 상태 11개 `available`, 원점 인증 적용, 기존 테스트 계정 로그인 HTTP 201·세션 조회 HTTP 200과 인증 상태를 확인했다. 실제 실행 이미지·DB 연결·환경은 보존했다. 인증 원고 저장·협업·발행 전체 동작, 300분 작화·24시간·7일 성능 검증은 **미완료**다. [실제 인계 기록과 증거 경계](infrastructure-cost-and-credit-management.md#521-2026-12-08-실제-적용-기록)를 따른다.
 
 **복구 배포 기록(2026-12-04):** [정본 CI](https://github.com/blue45f/toonstudio/actions/runs/47234835119)는 10:29:21 KST에 `core`·`verify`를 포함한 13개 작업이 모두 성공했다. 같은 SHA의 [운영 배포](https://github.com/blue45f/toonstudio/actions/runs/47244062674)는 10:50:09 KST에 완료됐다. 이 문서 갱신을 위한 동기화 전에 이미 끝난 실행을 확인했으며, 동일 SHA를 다시 배포하지 않았다.
 
@@ -105,18 +106,18 @@
 
 | 구성 | CPU·RAM | 공개 월 표시액(730시간 환산) | 상태 |
 | --- | --- | --- | --- |
-| Pro API 1대 | 공개 사양 2 vCPU·4 GB | 103,950원 | **current** — 2026-12-04 11:04 KST Pro 구성 재확인 |
-| Standard API 1대 | 1 vCPU·2 GB | 42,525원 | **target** — 비용·용량 비교 후보, 미적용 |
+| Pro API 1대 | 공개 사양 2 vCPU·4 GB | 103,950원 | 이전 운영 비교 기준 — 현재는 복귀용 보존·paused |
+| Standard API 1대 | 실제 1 vCPU·2 GiB | 42,525원 | **current** — 2026-12-08 적용·초기 확인 완료, 장시간 검증 미완료 |
 
 단가 근거는 2026-12-08 다시 확인한 [공급자 공개 플랜 JSON](https://api.onpod.ai/v1/plans)이다. 표시상 차액은 **월 61,425원·연 737,100원(월 표시액 × 12), 약 59.1%**이며 **달성한 절감액·실제 청구액이 아니다**. 비교는 같은 730시간 기준이며 31일인 12월 전체 사용액, 저장소·전송·추가 자원 비용을 포함하지 않는다. 공개 시간 단가로 8,760시간을 계산한 차액은 반올림 후 737,091원으로, 월 표시액의 근사로 약 9원 차이가 난다.
 
-지원 종료·크레딧 만료·소진과 실제 현금 결제 시점을 구분하는 산식, 대표 부하, 300분 guest 작화와 인증 서버 저장 검증의 경계, 성능 합격선, 하향·복귀 절차와 최종 체크리스트는 [인프라 운영비·크레딧 관리와 API 플랜 전환](infrastructure-cost-and-credit-management.md)을 따른다. 신규 수치 기준은 **target 제안**이며 검증 통과나 Standard 전환 완료를 의미하지 않는다.
+지원 종료·크레딧 만료·소진과 실제 현금 결제 시점을 구분하는 산식, 대표 부하, 300분 guest 작화와 인증 서버 저장 검증의 경계, 성능 합격선, 전환·복귀 절차와 최종 체크리스트는 [인프라 운영비·크레딧 관리와 API 플랜 전환](infrastructure-cost-and-credit-management.md)을 따른다. 보관 Pro의 공개 pod disk 비용을 더한 월 환산은 약 **44,525원**이며 중복 가동·다른 부대 비용·실제 청구 대사는 별도다. Standard 적용을 성능 합격이나 유지 확정으로 기록하지 않는다.
 
 리소스 조정은 다음 조건이 충족된 경우에만 `onpod-core-api-plan-optimization` 범위에서 검토한다.
 
 1. 정상 준비성이 회복된 뒤 대표 부하의 24시간·7일 CPU/메모리 이력, OOM·재시작, API 오류·응답 지연, 디스크 사용량을 확인한다. 복구 전 장애 구간과 새 이미지의 부하를 구분한다. 누락된 지표는 0으로 대체하지 않는다. 프로세스 RSS 한 번만으로 2 GB에서의 안정성을 확정하지 않는다.
-2. 동일 앱의 목표 플랜 전환과 이전 플랜 복귀가 공급자 문서·실제 선택지에 존재하는지 확인한다. 2026-12-08 공개 문서·OpenAPI 재검토에서도 단일 앱 Pro→Standard 축소의 지원 경로는 미확인이다. 공개된 단일 앱 `upgrade`는 상향용이며, 매뉴얼의 Standard→Pro 안내만으로 해당 앱의 볼륨·권한·배치와 복귀 소요 시간을 검증한 것은 아니다. 자동확장 그룹의 `scale --plan`을 단일 앱에 적용하거나 삭제·재생성·DB 재부착으로 우회하지 않는다.
-3. 변경 전 앱 ID·주소·이미지 SHA·환경변수와 연결 DB·디스크를 기록하고, 변경 후 동일성이 유지되는지 확인한다. 비밀값은 출력하지 않는다. API 준비성·주요 경로와 메모리·오류를 확인하고 실패하면 사전에 확인한 복귀 절차를 사용한다. 이미지 복구는 플랜 복구를 보장하지 않는다.
+2. 공급자가 지원하는 전환·복귀 경로를 확인한다. 단일 앱 직접 Pro→Standard 축소는 미확인이다. 이번에는 소유자의 사전 오픈 우선 전환 요청에 따라 Standard 후보 생성→name·slug 인계→기존 Pro pause를 수행했다. 현재 Standard의 Pro 상향 선택지는 확인했으나 실제 상향 복귀와 보관 Pro 역인계·복구 시간은 미검증이다. 그룹 `scale --plan`을 단일 앱에 적용하거나 삭제·DB 재부착으로 우회하지 않는다.
+3. 변경 전후 앱 식별정보는 비공개로 기록하고 주소·이미지 SHA·환경변수·연결 DB·디스크 보존을 확인한다. name·slug 인계 시 실제 앱이 바뀌므로 앱 범위 배포 키도 새 대상에 맞춰 갱신한다. 비밀값은 출력하지 않는다. API 준비성·주요 경로와 메모리·오류를 확인하고 실패하면 사전에 확인한 복귀 절차를 사용한다. 이미지 복구는 플랜 복구를 보장하지 않는다.
 4. DB는 기존 Dev 구성을 유지한다. 공급자 용량 표시와 별개인 논리 DB 크기, 최대 연결 사용량, 복원 검증 없이 DB 플랜을 바꾸거나 무료 10 GB 기준에 맞춘다고 축소하지 않는다. 저장·복원 정책을 검토할 때는 백업 설정과 복원 성공 증거를 따로 확인한다.
 5. 비용 점검은 앱·DB·디스크·백업·전송을 포함한다. 현재 앱/계정 비용 상한은 조회 응답에 필드가 없어 **미확인**이다. 필드 부재를 기본값 적용·무제한·설정 완료로 해석하지 않는다. 공급자 상한은 자동 증설·머신 상향을 제한하며 이미 실행 중인 자원의 과금이나 자동충전을 대신 제어하지 않는다.
 
@@ -136,7 +137,7 @@
 | 키 이름 | 의미 | 바꾸면 생기는 일 |
 | --- | --- | --- |
 | `ONPOD_TOKEN` | onpod 전권 사용자 토큰(`op_u_`). `~/.onpod/config.json`에도 있다 | 폐기하면 CLI·MCP 로그인이 끊긴다. GitHub Actions에는 업로드하지 않는다 |
-| `ONPOD_DEPLOY_TOKEN` | GitHub Actions `production-deploy` 전용 앱 범위 제한 키(`opk_`, `toonstudio-api` 단일 대상·90일 만료, 2026-11-16 발급·지문 `b1481287`) [직접: 2026-11-16] | `pnpm run deploy:auth -- --provision-onpod-key`가 발급해 `.env.infrastructure.local`에 저장한다. DB·타 앱 권한이 없다(`onpod db ls` 거부 확인) |
+| `ONPOD_DEPLOY_TOKEN` | GitHub Actions `production-deploy`의 `toonstudio-api` 단일 앱 범위 제한 키. 2026-12-08 새 canonical 앱 대상 키로 교체·동기화 확인 | 새 키를 `.env.infrastructure.local`(0600)에 저장하고 GitHub Environment의 해당 시크릿을 갱신했다. name이 같아도 대상 앱이 바뀌면 기존 키를 그대로 재사용하지 않는다 |
 | `ONPOD_DB_SLUG` | `toonstudio-db` | — |
 | `ONPOD_DATABASE_URL` | 내부 호스트 DSN, `sslmode=no-verify` | **`--attach-db` 배포와 `rotate-password`마다 비밀번호가 바뀐다.** 6.4절로 동기화한다 |
 | `ONPOD_DATABASE_URL_PUBLIC` | 같은 DB의 공개 호스트 DSN, `sslmode=require`(psql용) | 위와 같다 |
@@ -250,7 +251,7 @@ PY
 
 ### 6.5 배포 확인
 
-읽기 전용 운영 진단은 수동 전용 [`onpod-admin-readonly-audit.yml`](../../.github/workflows/onpod-admin-readonly-audit.yml)을 사용한다. 입력 `release_sha`는 실행 checkout과 현재 `origin/main`에 정확히 일치하는 소문자 40자리 SHA여야 한다. 현재 Pro 앱을 진단하려면 기본값이 `false`인 `allow_paid_running_app`을 명시적으로 `true`로 전달한다. 실행 시에도 알려진 유료 플랜·`running`·`single`·`always_on=true`·`sleeps_when_idle=false`를 모두 확인하며, `free_tier` 필드 누락은 `unknown`으로 남긴다. 워크플로는 운영 자격증명을 주입하기 전에 자체 읽기 전용 계약 테스트를 실행한다. 이 예외는 고정 읽기 전용 진단에만 적용되고 resume·재시작·플랜 변경·마이그레이션을 허용하지 않는다.
+읽기 전용 운영 진단은 수동 전용 [`onpod-admin-readonly-audit.yml`](../../.github/workflows/onpod-admin-readonly-audit.yml)을 사용한다. 입력 `release_sha`는 실행 checkout과 현재 `origin/main`에 정확히 일치하는 소문자 40자리 SHA여야 한다. 현재 Standard 앱을 진단하려면 기본값이 `false`인 `allow_paid_running_app`을 명시적으로 `true`로 전달한다. 실행 시에도 알려진 유료 플랜·`running`·`single`·`always_on=true`·`sleeps_when_idle=false`를 모두 확인하며, `free_tier` 필드 누락은 `unknown`으로 남긴다. 워크플로는 운영 자격증명을 주입하기 전에 자체 읽기 전용 계약 테스트를 실행한다. 이 예외는 고정 읽기 전용 진단에만 적용되고 resume·재시작·플랜 변경·마이그레이션을 허용하지 않는다.
 
 ```sh
 # 전제: 변경된 읽기 전용 워크플로가 main에 반영됐고, 현재 origin/main의 정확한 SHA를 확인했다.
@@ -281,7 +282,7 @@ node scripts/verify-production-post-deploy-smoke.mjs
 
 - **API 이미지 복구:** 배포 전에 기록한 정상 40자리 SHA와 해당 릴리스의 CI 성공·스모크 기록을 확인한 뒤, 6.3절과 같은 `onpod app update toonstudio-api --image` 경로로 그 불변 GHCR 이미지만 지정한다. 환경·`DATABASE_URL`·DB·디스크를 보존하고 원점 ready·주요 API를 다시 확인한다.
 - **금지:** `onpod app rollback`은 직전 환경변수 세대로 돌아가 연결 설정을 훼손할 수 있어 사용하지 않는다. `app update --env`·`--replace-env`·`--attach-db`를 복구 명령에 섞지 않는다. 환경변수 하나의 복구는 별도 승인 범위에서 검증된 이전 값으로 해당 키만 복원한다.
-- **플랜 복구:** 이미지 복구와 별개다. 리소스를 바꾸기 전에 공급자가 지원하는 동일 앱의 이전 플랜 복귀 경로를 확인해야 한다. Pro→Standard 축소는 4.1절의 미확인 조건이 해소되기 전 실행하지 않는다.
+- **Pro 복귀:** 우선 경로는 현재 Standard 앱의 Pro 상향이며 2026-12-08 선택지를 확인했다. 대안은 `toonstudio-api-pro-rollback` 재가동·준비성 확인 후 canonical name·slug 역인계와 앱 범위 배포 키 재갱신이다. 두 경로의 실제 복귀와 복구 시간은 미검증이며 [운영비 런북 5.3절](infrastructure-cost-and-credit-management.md#53-pro-복귀)을 따른다. 이미지 복구는 플랜·앱 인계 복구를 대신하지 않는다.
 - **철수·삭제:** 운영 앱·DB 삭제는 이 문서의 복구 절차가 아니다. `onpod app rm`·`onpod db rm`은 금지 명령이며, 백업 설정이나 벤더의 유예 기간만으로 삭제 후 복원을 보장하지 않는다.
 - 2026-12-04 배포 로그의 직전 이미지 `0beb98744bcfd43a00f95c6cb36fde5260d94c3b`는 준비성 503 이력이 있다. 배포 도구가 붙인 롤백 대상 라벨만으로 정상 복구 이미지로 확정하지 않는다. 새 이미지 `1aa32026d922bf7ead8914059254a2f430b278ae`의 CI·스모크·readiness 증거는 4.1절에 있으며, 실제 이미지 복구 시험을 수행한 것은 아니다.
 - 과거 이미지 `37b51837787ea67ee26b14358a1ac84664a7c584`는 단일 소유자 옵트인이 없어 준비성 503이던 컷오버 이전 후보였다. 현재의 정상 복구 대상으로 선택하지 않는다.
@@ -335,7 +336,7 @@ openssl x509 -in onpod-managed-postgres-server-cert.pem -noout -fingerprint -sha
 
 ### 7.3 Core API `toonstudio-api`의 제약과 열린 문제
 
-- **현재 준비성 — 2026-12-04 API 복구 확인**: 이미지 `1aa32026d922bf7ead8914059254a2f430b278ae`의 배포 후 원점·엣지 ready 200, 기능 상태 11개 `available`, 출처 인증 강제·직접 접근 403을 확인했다. 읽기 전용 감사에서 마이그레이션 154건 적용·미적용 0건·원장 무결성·순서 정상·잠금 0을 확인했다(4.1절). TLS 서버 인증·호스트명 검증과 인증 사용자의 전체 저장·협업·발행 흐름 검증은 별개다. 2026-12-03 스키마 불일치와 아래 2026-10-23 해결 기록은 과거 상태로 보존한다.
+- **과거 준비성 — 2026-12-04 API 복구 확인**: 이미지 `1aa32026d922bf7ead8914059254a2f430b278ae`의 배포 후 원점·엣지 ready 200, 기능 상태 11개 `available`, 출처 인증 강제·직접 접근 403을 확인했다. 읽기 전용 감사에서 마이그레이션 154건 적용·미적용 0건·원장 무결성·순서 정상·잠금 0을 확인했다(4.1절). TLS 서버 인증·호스트명 검증과 인증 사용자의 전체 저장·협업·발행 흐름 검증은 별개다. 2026-12-03 스키마 불일치와 아래 2026-10-23 해결 기록은 과거 상태로 보존한다.
 
 - **과거 기동(2026-10-22~2026-10-23)**: 이미지 그대로 부팅한다. `/api/health/live` 200, 인증 없는 `/api/auth/session`은 `{"authenticated":false}` 200. 직접 호출은 엣지 비밀이 없으면 403 [직접].
 - **DB 준비성 — 2026-10-23 선택지 B로 해결**: 소유자가 B를 택했고 #2420이 병합됐다. 새 이미지 `4df6d1692`에 `DATABASE_RUNTIME_ROLE_MODE=single-owner`를 넣은 뒤 `/api/health/ready`가 200이 됐다(2026-10-23 04:41 KST) [직접]. 아래는 배경 기록이다. 비소유 역할(선택지 A)은 공식 운영 전 강화 과제로 남는다(8절).
@@ -343,8 +344,8 @@ openssl x509 -in onpod-managed-postgres-server-cert.pem -noout -fingerprint -sha
   - 선택지 A(권장, 코드 변경 없음): onpod가 같은 DB에 비소유 로그인 역할을 발급하게 한다(`onpod db`에는 역할 생성 명령이 없다 — 지원 문의). 역할이 생기면 소유자로 `GRANT CONNECT ON DATABASE … TO <역할>; GRANT USAGE ON SCHEMA public TO <역할>;`를 실행하고, `scripts/run-production-database-migrations.mjs --mode apply … --runtime-database-role <역할>`로 ACL 30문을 적용한 뒤 앱 `DATABASE_URL`을 그 역할로 바꾼다.
   - 선택지 B(옵트인 코드 변경 — **채택: [#2420](https://github.com/blue45f/toonstudio/pull/2420) 2026-10-23 02:41 KST 병합, 같은 날 운영 적용**): `DATABASE_RUNTIME_ROLE_MODE=single-owner`를 명시하면 `isSchemaReady()`가 여섯 비교(`ROLE_SEPARATION_ACL_FLAGS`)만 건너뛰고 나머지 20개 플래그·필수 관계·마이그레이션 마커는 그대로 요구한다. 기본(`separated`)은 지금과 같이 엄격하고, 알 수 없는 값은 부팅이 실패하며, 켜면 시작 시 한국어 경고를 남긴다([production-environment.md](production-environment.md#단일-소유자-db-옵트인)). 런타임 비소유 보장이 약해지므로 이 환경(공식 운영 전, 의미 있는 데이터 없음)에서만 쓴다. 새 이미지 릴리스(PR·CI·`api-container-release`) 뒤 `toonstudio-api`에 환경변수를 넣어야 적용된다. 소유자 연결에서는 `creator_career_confirmation_*` 기능이 여전히 쓸 수 없다.
 - **클라이언트 IP — 2026-10-23 운영 적용**([#2419](https://github.com/blue45f/toonstudio/pull/2419) 병합 → Worker `8d9e24ee` 릴리스 → API 이미지 `4df6d1692` → `AUTH_EDGE_CLIENT_IP_ENABLED=true`): 표준 전달 헤더로는 onpod 뒤에서 실제 사용자 IP를 알 수 없다. 실측(2026-10-23, 임시 Worker 미리보기 + 헤더 에코 앱 `ts-hdr-echo`, 둘 다 삭제): ① 브라우저가 직접 접속하면 앱은 `x-forwarded-for`=`접속자, 프록시`를 받고 위조한 `X-Forwarded-For: 203.0.113.7`은 사라진다. ② **Worker를 거치면** `x-forwarded-for`의 첫 값·`x-real-ip`·`cf-connecting-ip`·`x-onpod-client-ip`가 모두 Cloudflare 이그레스 주소 `2a06:98c0:3600::103`이고 Worker가 보낸 위조 `x-forwarded-for`·`x-real-ip`는 보이지 않으며 소켓 피어는 `172.18.0.x`(앱·호스트마다 다름, 다른 앱에서 `172.31.x.x`도 관측)다. ③ 커스텀 헤더 `x-toonstudio-client-ip`·`x-toonstudio-origin-secret`은 두 경로 모두 값 그대로 도착한다. 그래서 `AUTH_TRUSTED_PROXY_*`(정확한 피어 IP 목록)로는 풀리지 않고, 그대로 컷오버하면 인증 속도 제한이 사용자별이 아닌 하나의 공유 신원이 된다. 구현: Worker가 core 요청에 접속자 IP를 전용 헤더 `x-toonstudio-client-ip`로 싣고(클라이언트 값은 항상 먼저 지움), API는 `AUTH_EDGE_CLIENT_IP_ENABLED=true`일 때 같은 요청이 에지 출처 비밀을 증명한 경우에만 그 헤더를 신뢰한다(규칙: [production-environment.md](production-environment.md#클라이언트-ip-전달)). **적용 순서의 원칙**: 헤더를 신뢰하는 API가 위조 헤더를 지우지 않는 옛 Worker의 요청을 받으면 안 된다. 이번에는 옛 Worker가 onpod 출처 비밀을 몰랐으므로(Render 값을 가짐) 환경변수를 먼저 넣고 새 Worker를 컷오버와 같은 배포로 올렸다.
-- **과거 무료 앱 메모리(2026-10-22 단일 측정)**: 컨테이너 한도 512 MiB, 부팅 VmHWM 약 482 MiB·안정 RSS 약 365 MiB였다. 당시의 작은 여유를 근거로 OOM 가능성을 기록했다. 이 값은 현재 Pro 사양이 아니다. 2026-12-02 OOM·플랜 상향 이력과 2026-12-03의 4 GB 구성·메모리 관측은 4.1절을 따른다. 512 MB Hobby는 무료 앱과 메모리가 같아 이 장애의 안전한 복귀안으로 확정하지 않는다.
-- **과거 무료 앱 절전·콜드 스타트(2026-10-22~2026-10-29)**: 30분 무요청 뒤 절전, 재기동 시 Nest 시작까지 약 30초 이내와 그동안 ingress 503을 한 번 측정했다. 웹의 최대 90초 깨우기 처리는 [저장소] 근거다. 현재 Pro 앱은 2026-12-03 조회에서 always-on이므로 과거 절전 조건을 현재 가동 방식으로 쓰지 않는다.
+- **과거 무료 앱 메모리(2026-10-22 단일 측정)**: 컨테이너 한도 512 MiB, 부팅 VmHWM 약 482 MiB·안정 RSS 약 365 MiB였다. 당시의 작은 여유를 근거로 OOM 가능성을 기록했다. 이 값은 당시 Pro 및 현재 Standard 사양의 관측값이 아니다. 2026-12-02 OOM·플랜 상향 이력과 2026-12-03의 4 GB 구성·메모리 관측은 4.1절을 따른다. 512 MB Hobby는 무료 앱과 메모리가 같아 이 장애의 안전한 복귀안으로 확정하지 않는다.
+- **과거 무료 앱 절전·콜드 스타트(2026-10-22~2026-10-29)**: 30분 무요청 뒤 절전, 재기동 시 Nest 시작까지 약 30초 이내와 그동안 ingress 503을 한 번 측정했다. 웹의 최대 90초 깨우기 처리는 [저장소] 근거다. 당시 Pro 앱은 2026-12-03 조회에서 always-on이었고, 현재 Standard 앱도 2026-12-08 전환 후 always-on을 확인했다. 과거 무료 앱의 절전 조건을 현재 가동 방식으로 쓰지 않는다.
 - **속도 제한 모드**: 단일 인스턴스라 `AUTH_RATE_LIMIT_MODE=single-instance-local`을 쓴다. 인스턴스를 늘리면 분산 모드(Upstash)가 필요하다.
 - **호스트 제한**: 기본 주소 게이트웨이 응답 95초, WebSocket은 약 100초 무트래픽이면 끊긴다 [벤더]. `STUDIO_LIVE_CLUSTER_ADAPTER=memory`로 두었다.
 
@@ -365,10 +366,10 @@ openssl x509 -in onpod-managed-postgres-server-cert.pem -noout -fingerprint -sha
 | Supabase `toonspectrum-collaboration` 정리 | 데이터 삭제라 소유자가 대시보드에서 직접 삭제(또는 일시정지) | 대기 |
 | Neon `toonspectrum-production` | 소유자가 Neon 사용을 중단하며 2026-10-22에 삭제. 복구하지 않는다 | **완료** |
 | 비소유 런타임 역할(선택지 A) | onpod 지원 문의(`support@onpod.ai`). 공식 운영 전 강화 과제 | 대기 |
-| onpod 전권 토큰 → 범위·만료 키 | GitHub Actions 클라우드 배포용 `toonstudio-api` 단일 앱 범위·90일 만료 키(`ONPOD_DEPLOY_TOKEN`, 지문 `b1481287`) 분리 발급·검증 완료(`onpod db ls` 차단 확인). 로컬 CLI 전권 키(`ONPOD_TOKEN`)는 로컬 전용으로 유지 | **완료**(2026-11-16, CI 위임 키 분리) |
+| onpod 전권 토큰 → 범위·만료 키 | 2026-11-16 CI 위임 키 분리 후, 2026-12-08 새 canonical `toonstudio-api` 범위의 배포 키로 로컬 0600 저장소와 GitHub `production-deploy`의 `ONPOD_DEPLOY_TOKEN` 동기화. 로컬 CLI 전권 키(`ONPOD_TOKEN`)는 로컬 전용으로 유지 | **완료**(2026-12-08, 전환 대상 범위 재발급·동기화) |
 | 클라우드 무(無)-로컬-env 배포용 Cloudflare 토큰 | GitHub `production-deploy` Environment에 `CLOUDFLARE_API_TOKEN`(Workers Scripts:Edit + Workers R2 Storage:Edit) 1회 등록(`pnpm run deploy:auth -- --set-cloudflare-token --sync-github`) | 대기(로컬은 Wrangler OAuth 사용 중, 부모 셸 옛 토큰은 401 확인) |
-| API 메모리 장애 후 사양 | 2026-12-02 OOM 뒤 상향된 Pro 구성을 2026-12-04 재확인 | **current** — API 준비성 복구 확인, 정상 부하의 용량 검증은 별도 |
-| Standard 1 vCPU·2 GB 비용 최적화 | 부하 이력·디스크·동일 앱 축소/복귀 지원 확인(4.1절). 미지원 경로를 재생성으로 우회하지 않는다 | **target** — 미적용 |
+| API 메모리 장애 후 사양 | 2026-12-02 OOM 뒤 사용하던 Pro에서 2026-12-08 별도 Standard 앱으로 name·slug 인계. 기존 Pro는 pause로 보관 | **current** — Standard 초기 준비성·인증 확인, 장시간 용량 검증 미완료 |
+| Standard 1 vCPU·2 GiB 비용 최적화 | 사전 오픈 상태에서 소유자의 우선 전환 지시로 2026-12-08 적용. 현재 Standard의 Pro 상향 옵션 확인, 실제 복귀와 장시간 부하 검증은 별도(4.1절) | **current** — 적용·초기 확인 완료, 300분·24시간·7일 검증 미완료 |
 | DB 백업 복원 검증 | PITR·스냅숏 설정 및 읽기 전용 원장 감사와 별개로 복원 성공·데이터 일치 검증이 필요하다 | 미검증 |
 | `AGENTS.md` 8절·`deploy/STANDING_APPROVAL.json`·`deploy/DEPLOY_MANIFEST.json`에 onpod 비파괴 운영 상시 승인 반영 | 2026-12-02 소유자 지시로 `onpod-core-api-image-deploy`·`onpod-core-api-plan-optimization`·`onpod-core-api-env-sync` 편입 및 퇴역 `render-core-api-image-deploy` 제거 | **완료**(2026-12-02) |
 | 0093 마이그레이션의 비한정 CREATE(7.2절) 수정 | 소유자 승인된 새 forward 마이그레이션 또는 파일 수정. [음성 메모 백업·복원 복구 절차](studio-review-voice-note-backup-repair.md) 참조 | 대기 |

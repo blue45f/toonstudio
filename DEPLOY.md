@@ -9,7 +9,7 @@
 
 > **2026-10-23 인프라 변경 및 2026-12-02 상시 승인 확대:** Core API는 onpod `toonstudio-api`(서울), PostgreSQL 원장은 onpod `toonstudio-db`로 옮겼고 Render `toonspectrum-core-api`는 삭제했다. 현재 사실·절차는 [인프라 지도](docs/operations/infrastructure-map.md)가 정본이다. 이 문서의 Render·Supabase·과거 Neon 서술은 퇴역 기록이다. 2026-12-02 저장소 소유자 결정으로 onpod Core API 비파괴 이미지 교체·안전 플랜 최적화·비파괴 환경변수 동기화도 상시 승인 범위(`deploy/STANDING_APPROVAL.json`)에 포함됐다.
 
-> 상태: **current** — 2026-12-04 [API 배포 기록](https://github.com/blue45f/toonstudio/actions/runs/47244062674)에서 이미지 `1aa32026d922bf7ead8914059254a2f430b278ae`, 추가형 마이그레이션 20건, API 환경 동기화를 확인했다. 11:04 KST 직접 조회에서 원점·엣지 readiness 200과 기능 상태 11개 `available`, 11:06 KST [읽기 전용 감사](https://github.com/blue45f/toonstudio/actions/runs/47248951197)에서 마이그레이션 154건 적용·미적용 0건을 확인했다. 이 배포의 Cloudflare 웹·apex 작업은 건너뛰었다. 배포 범위와 TLS·제품 검증의 한계는 [인프라 지도 4.1절](docs/operations/infrastructure-map.md#41-api-자원-배분과-지원-종료-후-비용-검토)을 따른다.
+> 상태: **current** — 2026-12-08 12:06 KST Standard 1 vCPU·2 GiB·single·always-on 적용과 초기 원점 준비성·기능 상태·기존 계정 로그인/세션을 확인했다. 같은 기존 이미지 `946caebc817e3fb91917531e36f34b15f87cf52b`·DB·환경을 사용한 후보에 name·slug를 인계했고 기존 Pro는 보존·pause했다. 300분·24시간·7일·실제 Pro 복귀 검증은 미완료다. 과거 배포·DB 감사 기록과 현재 증거 경계는 [인프라 지도 4.1절](docs/operations/infrastructure-map.md#41-api-자원-배분과-지원-종료-후-비용-검토)을 따른다.
 
 기본 운영 권위는 무료 우선으로 분리합니다. Cloudflare Static Assets가 SPA와 정적 카탈로그를
 직접 제공하고, 최소 Worker gateway는 API·Socket.IO·OG crawler 경로만 검토된 Core API origin으로
@@ -27,7 +27,7 @@ Supabase 저장소는 컷오버 기록에서 비활성(`SUPABASE_OBJECT_STORAGE_
 | 프론트 | Vite + React SPA | Cloudflare Static Assets | `dist/` |
 | 카탈로그 | 정적 스냅샷 | Cloudflare Static Assets | `apps/web/public/data/*.json` |
 | Edge gateway | Cloudflare Worker | Cloudflare | 동적 경로만 Core API로 전달 |
-| Core API | NestJS | onpod `toonstudio-api`(서울, Pro 공개 사양 2 vCPU·4 GB, single·always-on; 2026-12-04 조회) | 인증·ACL·거래·원장 transaction |
+| Core API | NestJS | onpod `toonstudio-api`(서울, Standard 실제 1 vCPU·2 GiB, single·always-on; 2026-12-08 12:06 KST 확인) | 인증·ACL·거래·원장 transaction |
 | DB | PostgreSQL | onpod `toonstudio-db`(서울, Dev·PG 17; 2026-12-04 구성 조회) | 동적 데이터 + checksum migration 원장 |
 | Studio realtime | Durable Objects | Cloudflare | presence·comment invalidation·screen-share signaling |
 | 분산 제한/조정 | Redis | Upstash(선택) | auth rate-limit·lease·coordination |
@@ -35,7 +35,7 @@ Supabase 저장소는 컷오버 기록에서 비활성(`SUPABASE_OBJECT_STORAGE_
 | 선택형 private object storage | 목적별 private buckets | Supabase/R2/B2 연동 구현 | 실제 활성 여부는 인프라 지도와 기능별 설정 확인 |
 | 개인 프로젝트 | OPFS/로컬/BYOS | 사용자 기기·저장소 | 운영자 중앙 저장 최소화 |
 
-2026-12-04 11:04 KST에 API의 Pro 상시 가동 구성과 DB의 Dev 플랜·연결 한도 30개를 다시 확인했다. 공개 플랜 JSON의 월 730시간 환산 표시액(2026-12-04 09:11 KST 조회)은 Pro 103,950원, 검토 후보 Standard(1 vCPU·2 GB) 42,525원이다. 이는 비교 기준이며 실제 사용액·청구액·달성한 절감액이 아니다. 단일 앱의 Pro→Standard 축소는 마지막 확인에서 지원 경로를 확정하지 못했으므로 미적용 후보로 유지한다. DB의 공급자 용량 표시 97 GB나 사용률을 논리 DB 크기로 해석하지 않는다. 백업 설정과 실제 복원 성공도 구분한다. 관측 시각·OOM 이력·리소스 조정 조건은 [인프라 지도 4절](docs/operations/infrastructure-map.md#4-onpod-자원-대장)을 따른다.
+2026-12-08 12:06 KST Standard 적용을 확인했다. 단일 앱 직접 하향은 사용하지 않고 기존 이미지·DB·환경을 보존한 후보에 name·slug를 인계했으며, 이전 Pro는 복귀용으로 보존·pause했다. 공개 월 730시간 표시액은 Pro 103,950원, Standard 42,525원이며 보관 Pro pod disk 비용은 별도다. 이는 실제 청구액·실현 순절감이 아니다. 현재 Standard의 Pro 상향 선택지는 확인했으나 장시간 검증·실제 복귀는 미완료다. DB의 과거 용량·백업 기록과 확인일, 실제 방법·비용·증거 경계는 [인프라 지도 4절](docs/operations/infrastructure-map.md#4-onpod-자원-대장)을 따른다.
 
 `render.yaml`은 **퇴역한 Blueprint**이며 현재 운영 배포 명세가 아닙니다. 이 파일은 두 런타임을 정의합니다. `toonspectrum-core-api`는
 `API_RUNTIME_ROLE=full`인 동적 HTTP 권위이고, `toonspectrum-studio-live`는 선택형 Socket.IO
