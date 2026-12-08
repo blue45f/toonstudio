@@ -642,6 +642,23 @@ body[data-studio-app="true"] .route-stage::before,
     padding-top: 2.75rem;
   }
 
+  /* 복원 확인만 있을 땐 안내를 닫아도 원고 위치가 움직이지 않는다. 오류나 복구 조작이 있으면 고정 레일을 유지한다. */
+  [data-studio-editor="true"][data-studio-mobile-immersive="true"]:not([data-studio-drawing-clarity="true"])
+    [data-studio-global-status-rail]:has(> [data-studio-global-status-messages]:only-child > [data-studio-informational-notice]:only-child) {
+    padding: 0;
+    overflow: visible;
+  }
+
+  [data-studio-editor="true"][data-studio-mobile-immersive="true"]:not([data-studio-drawing-clarity="true"])
+    [data-studio-global-status-rail] > [data-studio-global-status-messages]:only-child > [data-studio-informational-notice]:only-child {
+    position: absolute;
+    inset-block-start: 2.75rem;
+    inset-inline-end: .75rem;
+    inline-size: min(24rem, calc(100% - 1.5rem));
+    margin: 0;
+    z-index: 45;
+  }
+
   /* 메뉴와 접힌 함께 작업 한 줄을 스크롤포트 밖에서 확보한다. 원고의 0,0은 보이는 영역에서 시작한다. */
   html:not([data-studio-canvas-only="true"]) [data-studio-editor="true"][data-studio-mobile-immersive="true"] #studio-workspace {
     padding-top: calc(var(--studio-immersive-menubar-block, 4.25rem) + 3.25rem);

@@ -1,5 +1,5 @@
 /**
- * Studio Extended Blend — 확장 블렌드(포토샵 전용 10모드) 순수 베이크 엔진.
+ * Studio Extended Blend — 확장 블렌드 순수 베이크 엔진.
  *
  * Konva/Canvas 의 globalCompositeOperation 16종에는 없는 포토샵·CSP 전용 블렌드 모드
  * (선형 닷지/선형 번/비비드·선형·핀 라이트/하드 믹스/어두운·밝은 색상/빼기/나누기)를
@@ -43,7 +43,8 @@ export type StudioExtendedBlendModeId =
   | "darker-color"
   | "lighter-color"
   | "subtract"
-  | "divide";
+  | "divide"
+  | "marker";
 
 /** 모드 선택 칩 목록 — 패널에서 id/라벨/설명으로 사용(HEAL_CLONE_MODES 와 동일 관례). */
 export const EXTENDED_BLEND_MODES: {
@@ -100,6 +101,11 @@ export const EXTENDED_BLEND_MODES: {
     id: "divide",
     label: "나누기",
     tip: "위 색과 비슷한 색조·조명 끼를 중화해 바탕을 환하게 빼내요.",
+  },
+  {
+    id: "marker",
+    label: "마커",
+    tip: "색은 보통처럼 섞이지만 불투명도는 더 진한 쪽을 넘지 않아요.",
   },
 ];
 
@@ -162,6 +168,8 @@ function blendChannelUnit(
       // 0으로 나누기 → 흰색(포토샵 관례; 같은 색끼리 나눠도 흰색).
       if (cs <= 0) return 1;
       return Math.min(1, cb / cs);
+    case "marker":
+      return cs;
   }
 }
 
@@ -261,6 +269,7 @@ export function blendExtended(
     }
 
     const alphaOut = alphaTop + alphaBase * (1 - alphaTop);
+    const alphaStored = mode === "marker" ? Math.max(alphaTop, alphaBase) : alphaOut;
     const weightTopOnly = alphaTop * (1 - alphaBase);
     const weightBlend = alphaTop * alphaBase;
     const weightBaseOnly = (1 - alphaTop) * alphaBase;
@@ -271,7 +280,7 @@ export function blendExtended(
     out[i] = Math.round((coR / alphaOut) * 255);
     out[i + 1] = Math.round((coG / alphaOut) * 255);
     out[i + 2] = Math.round((coB / alphaOut) * 255);
-    out[i + 3] = Math.round(alphaOut * 255);
+    out[i + 3] = Math.round(alphaStored * 255);
   }
 
   return { data: out, width: base.width, height: base.height };

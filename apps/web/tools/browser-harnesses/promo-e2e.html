@@ -4,11 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Promo component QA</title>
-  <style>body{margin:0;font-family:Arial,sans-serif;background:#f5f6fa}*{box-sizing:border-box}</style>
 </head>
 <body>
   <div id="root"></div>
   <script type="module">
+    // Match production utilities and theme tokens for embedded Flow and card-news previews.
+    import "/src/app/styles/globals.css";
     import React from "react";
     import { createRoot } from "react-dom/client";
     import { MemoryRouter } from "react-router-dom";

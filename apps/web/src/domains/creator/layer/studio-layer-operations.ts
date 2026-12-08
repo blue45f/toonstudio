@@ -577,7 +577,9 @@ export function createStudioLayerOperations(
         rotation: 0,
         opacity: 1,
       };
-      commit(applyStudioLayerMergePlan(elements, plan, composite) as El[]);
+      // The baked image changes durable document state; rejected writes keep the original selection.
+      if (!markStudioDocumentChanged()) return;
+      if (!commit(applyStudioLayerMergePlan(elements, plan, composite) as El[])) return;
       setSelectedId(composite.id);
       setMarqueeIds([]);
       setError(null);
