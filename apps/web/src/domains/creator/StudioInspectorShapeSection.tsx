@@ -149,6 +149,20 @@ export function StudioInspectorShapeSection({
                   : undefined
               }
             />
+            {(selected.kind === "star" || selected.kind === "polygon" || selected.kind === "triangle") && (
+              <label className="flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
+                <span>겹친 면 비우기</span>
+                <input
+                  type="checkbox"
+                  checked={selected.fillRule === "evenodd"}
+                  aria-label="겹친 면 비우기"
+                  data-testid="shape-fill-evenodd"
+                  onChange={(event) => patchEl(selected.id, {
+                    fillRule: event.target.checked ? "evenodd" : undefined,
+                  } as Partial<El>)}
+                />
+              </label>
+            )}
             {(selected.kind === "rect" || selected.kind === "ellipse" || selected.kind === "star") && (
               <StudioGradientEnginePanel
                 value={selected.gradient ?? null}

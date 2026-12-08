@@ -503,6 +503,8 @@ export interface DrawEl extends StudioBrushCatalogIdentityMetadata, StudioElemen
    */
   paintModel?: StudioStrokePaintModel;
   fill?: string;
+  /** 겹친 면을 비울지. 없으면 겹친 곳도 채운다. */
+  fillRule?: "nonzero" | "evenodd";
   gradient?: StudioGradientSpec; // 도형 채우기 그라데이션(멀티스톱) — 미설정이면 fill 단색.
   // 도형 채우기 패턴 — 우선순위: 패턴 > 그라데이션 > fill 단색. 타일 로드 전엔 아래 채우기가 폴백.
   pattern?: StudioPatternSpec;

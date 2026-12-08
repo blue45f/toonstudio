@@ -568,7 +568,7 @@ function serializeDrawMarkup(ctx: ExportCtx, el: SvgDrawElLike): string {
               kind === "triangle" ? 3 : shapeParams.polygonSides
             );
       parts.push(
-        `<polygon points="${pointsAttr(pts)}" fill="${escapeXml(fill)}"${strokeAttrs}${dashAttr} stroke-linejoin="round"${opacityAttr}/>`
+        `<polygon points="${pointsAttr(pts)}" fill="${escapeXml(fill)}" fill-rule="${el.fillRule === "evenodd" ? "evenodd" : "nonzero"}"${strokeAttrs}${dashAttr} stroke-linejoin="round"${opacityAttr}/>`
       );
     } else if (kind === "line") {
       const heads = lineArrowHeadGeoms(points, strokeStyle, strokeWidth)
