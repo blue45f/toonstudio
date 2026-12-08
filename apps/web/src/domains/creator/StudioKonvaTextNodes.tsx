@@ -14,7 +14,7 @@ import { studioTextRaisedPx } from "./lettering/studio-text-baseline-shift";
 import { planStudioGlyphOffsetPlacements } from "./lettering/studio-glyph-offset";
 import { planStudioTextRangeRuns } from "./lettering/studio-text-range-runs";
 import { wrapTextInBox } from "./lettering/studio-text-box-wrap";
-import { resolveStudioTextShapeFlow } from "./lettering/studio-text-shape-flow";
+import { layoutTextInShape, readShapeFlowOutline, resolveStudioTextShapeFlow } from "./lettering/studio-text-shape-flow";
 import {
   buildTextPathData,
   isFlatTextPath,
@@ -151,6 +151,47 @@ export function StudioKonvaTextNode({
 
   const letterSpacingForWrap = el.letterSpacing ?? 0;
   const rubySpans = readDialogueRubySpans(el.rubySpans);
+  const shapeOutline = rubySpans ? undefined : readShapeFlowOutline(el);
+  const shapeLayout = shapeOutline
+    ? layoutTextInShape(el.text, shapeOutline, el.fontSize, letterSpacingForWrap, el.lineHeight ?? 1)
+    : null;
+  if (shapeLayout) {
+    const fontFamily = el.font ?? "Pretendard, sans-serif";
+    const fontStyle = el.fontStyle ?? "bold";
+    return (
+      <KGroup
+        studioElementId={el.id}
+        key={el.id}
+        ref={innerRef}
+        x={shapeLayout.originX}
+        y={shapeLayout.originY - studioTextRaisedPx(el)}
+        rotation={el.rotation}
+        opacity={el.opacity ?? 1}
+        {...toKonvaSkewAttrs(el)}
+        {...interactionProps}
+        draggable={false}
+      >
+        {shapeLayout.lines.map((line, index) => (
+          <KText
+            key={`${line.y}-${index}`}
+            text={line.text}
+            x={line.x - shapeLayout.originX}
+            y={line.y - shapeLayout.originY}
+            width={Math.max(1, line.width)}
+            wrap="none"
+            fontSize={el.fontSize}
+            fill={el.fillType === "gradient" ? undefined : el.fill}
+            stroke={el.stroke}
+            strokeWidth={el.strokeWidth ?? 0}
+            fillAfterStrokeEnabled={el.paintOrder !== "fill"}
+            fontFamily={fontFamily}
+            fontStyle={fontStyle}
+            letterSpacing={letterSpacingForWrap}
+          />
+        ))}
+      </KGroup>
+    );
+  }
   const shapeFlow = resolveStudioTextShapeFlow(el, !!rubySpans);
   const text = shapeFlow.inShape
     ? shapeFlow.text

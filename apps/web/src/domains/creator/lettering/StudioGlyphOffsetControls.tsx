@@ -22,6 +22,7 @@ export function StudioGlyphOffsetControls({
     || text.wrapInBox === true
     || text.flowInsideCircle === true
     || text.flowInsideTriangle === true
+    || Boolean(text.flowShapeId)
     || text.text.includes("\n")
     || chars.length === 0;
   const safeIndex = Math.min(index, Math.max(0, chars.length - 1));

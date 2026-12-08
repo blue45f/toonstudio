@@ -10,6 +10,7 @@ import {
 } from "./canvas/studio-frame-cut-production";
 import { hasCustomBubbleShape } from "./lettering/studio-bubble-custom-shape";
 import { normalizeExtraTails } from "./lettering/studio-bubble-path";
+import { listTextFlowShapes } from "./lettering/studio-text-shape-flow";
 import { localizeStudioRasterToolAvailability } from "./render/studio-raster-tool-reason-localization";
 import { StudioSelectionBrushControl } from "./brush/StudioSelectionBrushControl";
 import { CANVAS_W } from "./studio-assets";
@@ -377,6 +378,7 @@ export function StudioInspectorSelectionSection({
               {(selected.type === "text" || selected.type === "bubble") && (
                 <StudioInspectorTypographySection
                   selected={selected}
+                  flowShapes={listTextFlowShapes(elements)}
                   patchEl={patchEl}
                   recentColors={recentColors}
                   documentColors={inspectorDocumentColors}
