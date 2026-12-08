@@ -37,7 +37,7 @@ parley = { version = "0.13", default-features = false, features = ["std", "syste
 # directly with Direction::TopToBottom so GSUB vert/vrt2 are real substitutions,
 # not feature-presence claims or Unicode presentation-form rewrites.
 harfrust = { version = "0.16", default-features = false, features = ["std"] }
-skrifa = "0.44"
+skrifa = "0.49"
 
 [features]
 default = []
