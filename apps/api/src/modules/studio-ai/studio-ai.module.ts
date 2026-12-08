@@ -66,6 +66,10 @@ import {
 import { StudioOpenAiAssistIdempotency } from "./openai-assist/studio-openai-assist-idempotency";
 import { StudioOpenAiCreativeAssistService } from "./studio-openai-creative-assist.service";
 import { StudioLayeredStageController } from "./studio-layered-stage.controller";
+import { StudioScenarioNodeController } from "./studio-scenario-node.controller";
+import { PostgresScenarioProjectRepository, STUDIO_SCENARIO_PROJECTS, type ScenarioSqlPool } from "./studio-scenario-project.repository";
+import { StudioScenarioNodeService } from "./studio-scenario-node.service";
+import { StudioScenarioRuntimeGateway } from "./studio-scenario-runtime-gateway";
 import { StudioLayeredStageLedgerService } from "./studio-layered-stage-ledger.service";
 import { PostgresLayeredStageJobRepository, STUDIO_LAYERED_STAGE_JOBS, type LayeredStageSqlPool } from "./studio-layered-stage-job.repository";
 
@@ -81,6 +85,7 @@ import { PostgresLayeredStageJobRepository, STUDIO_LAYERED_STAGE_JOBS, type Laye
     StudioOpenAiCreativeAssistController,
     StudioFreeAiController,
     StudioLayeredStageController,
+    StudioScenarioNodeController,
   ],
   providers: [
     CreatorInferenceGateway,
@@ -120,6 +125,9 @@ import { PostgresLayeredStageJobRepository, STUDIO_LAYERED_STAGE_JOBS, type Laye
     StudioOpenAiAssistIdempotency,
     StudioOpenAiCreativeAssistService,
     StudioLayeredStageLedgerService,
+    StudioScenarioRuntimeGateway,
+    StudioScenarioNodeService,
+    { provide: STUDIO_SCENARIO_PROJECTS, useFactory: () => new PostgresScenarioProjectRepository(dbPool as unknown as ScenarioSqlPool) },
     {
       provide: STUDIO_LAYERED_STAGE_JOBS,
       useFactory: () => new PostgresLayeredStageJobRepository(dbPool as unknown as LayeredStageSqlPool),
@@ -160,6 +168,8 @@ import { PostgresLayeredStageJobRepository, STUDIO_LAYERED_STAGE_JOBS, type Laye
     StudioCreditCascadeRouter,
     StudioCrossModelOptimizer,
     StudioLayeredStageLedgerService,
+    StudioScenarioRuntimeGateway,
+    StudioScenarioNodeService,
   ],
 })
 export class StudioAiModule {}

@@ -43,3 +43,4 @@ export * from "./legacy-layer-name-decoder";
 export * from "./psd-preflight-parser";
 export * from "./format-compatibility-preflight";
 export * from "./layered-psd-roundtrip";
+export * from "./docx-scenario-extractor";

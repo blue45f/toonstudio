@@ -28,6 +28,11 @@
       "types": "./src/layered-psd-roundtrip.ts",
       "import": "./src/layered-psd-roundtrip.ts",
       "default": "./src/layered-psd-roundtrip.ts"
+    },
+    "./docx-scenario-extractor": {
+      "types": "./src/docx-scenario-extractor.ts",
+      "import": "./src/docx-scenario-extractor.ts",
+      "default": "./src/docx-scenario-extractor.ts"
     }
   },
   "scripts": {

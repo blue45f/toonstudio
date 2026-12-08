@@ -42,6 +42,7 @@ export const POSTGRES_INTEGRATION_SUITES = Object.freeze([
   "apps/api/src/modules/health/health-readiness.repository.integration.test.ts",
   "apps/api/src/modules/studio-ai/studio-ai-admission.repository.integration.test.ts",
   "apps/api/src/modules/studio-ai/studio-layered-stage-job.repository.integration.test.ts",
+  "apps/api/src/modules/studio-ai/studio-scenario-project.repository.integration.test.ts",
   "apps/api/src/modules/creator/creator-asset-schema-preflight.integration.test.ts",
   "apps/api/src/modules/creator/creator-asset-runtime.integration.test.ts",
   "tests/integration/api-web/api/modules/creator/creator-asset-platform-integrity.integration.test.ts",

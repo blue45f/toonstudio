@@ -591,6 +591,11 @@
       "types": "./src/layered-stage-pipeline.ts",
       "import": "./src/layered-stage-pipeline.ts",
       "default": "./src/layered-stage-pipeline.ts"
+    },
+    "./scenario-node-pipeline": {
+      "types": "./src/scenario-node-pipeline.ts",
+      "import": "./src/scenario-node-pipeline.ts",
+      "default": "./src/scenario-node-pipeline.ts"
     }
   },
   "dependencies": {
