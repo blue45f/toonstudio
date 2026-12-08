@@ -151,8 +151,8 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
           en: "Offset a stroke by a constant distance",
         },
         detail: {
-          ko: "경로 밀기로 획 근처에서 끌면 진행 방향의 왼쪽으로 일정한 거리만 움직인다. 꺾인 꼭짓점도 그 거리를 넘지 않는다.",
-          en: "Offsetting a stroke near the line moves it by a constant distance to the left of its direction. A bent corner stays within that distance.",
+          ko: "경로 밀기로 획이나 도형 테두리 근처에서 끌면 진행 방향의 왼쪽으로 일정한 거리만 움직인다. 꺾인 꼭짓점도 그 거리를 넘지 않고, 도형은 화면에 보이던 테두리를 민다.",
+          en: "Offsetting near a stroke or a shape outline moves it by a constant distance to the left of its direction. A bent corner stays within that distance, and a shape moves the outline that was on screen.",
         },
       },
       {

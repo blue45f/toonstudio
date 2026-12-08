@@ -548,12 +548,23 @@ function splitStrokeAtParameters(stroke: DrawEl, parameters: readonly number[]):
 }
 
   if (options.tool === "offset") {
-    const hit = findNearestStroke(baseStrokes, anchor, hitRadiusPx);
+    const outlined = baseStrokes.map((stroke) => {
+      const outline = closedShapeOutlinePoints(stroke.kind, stroke.points, stroke.shapeParams);
+      return outline ? { ...stroke, kind: "freehand" as const, points: outline } : stroke;
+    });
+    const hit = findNearestStroke(outlined, anchor, hitRadiusPx);
     if (!hit) return { previewStrokes: baseStrokes, targetStrokeId: null, overlay: mkOverlay(hitRadiusPx, []) };
     const distance = strokeOffsetDistance(hit.stroke.points, anchor, cursor);
     const points = offsetStrokePoints(hit.stroke.points, distance);
+    const original = baseStrokes.find((stroke) => stroke.id === hit.stroke.id);
+    const usedOutline = Boolean(original && hit.stroke.points !== original.points);
     return {
-      previewStrokes: baseStrokes.map((stroke) => stroke.id === hit.stroke.id ? { ...stroke, points } : stroke),
+      previewStrokes: baseStrokes.map((stroke) => {
+        if (stroke.id !== hit.stroke.id) return stroke;
+        return usedOutline
+          ? { ...stroke, kind: "freehand" as const, points, pressures: undefined }
+          : { ...stroke, points };
+      }),
       targetStrokeId: hit.stroke.id,
       overlay: mkOverlay(hitRadiusPx, [hit.stroke.id]),
     };
