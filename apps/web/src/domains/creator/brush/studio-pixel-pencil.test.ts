@@ -5,6 +5,7 @@ import {
   isStudioPixelPencilRenderMode,
   normalizeStudioPixelPencilStrokeWidth,
   packStudioPixelPencilCells,
+  omitPixelLineCornerCells,
   planStudioPixelPencilCells,
   planStudioPixelPencilSampleUpdate,
   shouldAppendStudioPixelPencilSample,
@@ -132,6 +133,29 @@ describe("studio pixel pencil", () => {
     expectEightConnected(shallow.cells);
     expect(shallow.cells[0]).toEqual({ x: 0, y: 0 });
     expect(shallow.cells.at(-1)).toEqual({ x: 6, y: 3 });
+  });
+
+  it("drops L corners from a 1px cell list when pixel-perfect replay is on", () => {
+    const points = [0, 0, 1, 0, 1, 1, 2, 1, 2, 2];
+    expect(planStudioPixelPencilCells({ points }).cells).toEqual([
+      { x: 0, y: 0 },
+      { x: 1, y: 0 },
+      { x: 1, y: 1 },
+      { x: 2, y: 1 },
+      { x: 2, y: 2 },
+    ]);
+    expect(planStudioPixelPencilCells({ points, pixelPerfect: true }).cells).toEqual([
+      { x: 0, y: 0 },
+      { x: 1, y: 1 },
+      { x: 2, y: 2 },
+    ]);
+    expect(omitPixelLineCornerCells([
+      { x: 0, y: 0 },
+      { x: 1, y: 0 },
+      { x: 1, y: 1 },
+    ])).toEqual([{ x: 0, y: 0 }, { x: 1, y: 1 }]);
+    expect(planStudioPixelPencilCells({ points, strokeWidth: 3, pixelPerfect: true }).cells.length)
+      .toBeGreaterThan(3);
   });
 
   it("globally removes duplicate cells while preserving first-visit order", () => {

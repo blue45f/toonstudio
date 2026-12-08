@@ -43,6 +43,10 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
             ko: "벡터 오브젝트를 나누고 합치는 만화 칸 편집 도구, 채우기 틈 메우기, 획 속도에 따라 보정을 줄이는 설정이 추가됐다.",
             en: "A comic panel tool splits and merges vector objects. Fill-tool gap closing and smoothing that eases off with stroke speed were added.",
           },
+          {
+            ko: "한 픽셀 브러시의 Pixel 보정은 선이 직각으로 겹치거나 두 칸으로 굵어지지 않게 한다.",
+            en: "Pixel smoothing for a one-pixel brush keeps the line from forming right-angle corners or doubling in width.",
+          },
         ],
       },
     ],
@@ -309,6 +313,18 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
         detail: {
           ko: "필터 갤러리의 스케치 단색은 알파가 있는 칸을 고른 색으로 덮는다. 선의 농도는 알파에 남는다.",
           en: "Sketch Color in the filter gallery paints pixels that have alpha with one chosen color. The line's density stays in the alpha.",
+        },
+      },
+      {
+        id: "pixel-line-corners",
+        live: true,
+        title: {
+          ko: "한 픽셀 선의 직각 모서리 빼기",
+          en: "Drop right-angle corners on a one-pixel line",
+        },
+        detail: {
+          ko: "픽셀 펜으로 그리는 동안 직각으로 겹친 칸을 빼고, 저장된 1px 선을 다시 찍을 때도 같은 칸을 빼 선이 두 칸으로 굵어지지 않게 한다. 더 굵은 촉은 그대로다.",
+          en: "While drawing with the pixel pencil, overlapping right-angle cells are removed. Replaying a saved 1px line drops those cells too, so the stroke does not become two cells wide. A wider tip is unchanged.",
         },
       },
       {
