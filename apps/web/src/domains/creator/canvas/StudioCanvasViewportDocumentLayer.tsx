@@ -38,6 +38,7 @@ import { StudioKonvaBubbleNode } from "../StudioKonvaBubbleNode";
 import { StudioKonvaImageNode } from "../StudioKonvaImageNode";
 import { StudioFocusLinesNode, StudioFramePanel, StudioSpeedLinesNode, StudioWorkAssetPlaceholderNode } from "../StudioKonvaPrimitiveNodes";
 import { StudioKonvaStickerNode, StudioKonvaTextNode } from "../StudioKonvaTextNodes";
+import { textWithShapeFlow } from "../lettering/studio-text-shape-flow";
 
 import { studioCanonicalDryMediaOwnsDocumentElement } from "./studio-canonical-dry-media-authority";
 import { canSelectStudioCanvasElement } from "./studio-canvas-element-selection";
@@ -132,9 +133,8 @@ export function StudioCanvasViewportDocumentLayer({
                   filterMaskPaintArmed, quickMaskArmed, historyBrushArmed, bubbleShapeArmed,
                   puppetWarpArmed,
                 });
-                // Only this paint-time array may contain ephemeral Blob URLs. The authored
-                // `elements`, page history, autosave, revisions, and CRDT publisher continue to
-                // see stable work-asset URIs.
+                // Paint-time elements may hold ephemeral Blob URLs. Authored elements, history,
+                // autosave, revisions, and the CRDT publisher keep stable work-asset URIs.
                 const canvasRenderElements: El[] = resolveStudioCanvasRenderElements(
                   studioLiveGesturePreviewRenderPlan.elements,
                   studioFilterPreview,
@@ -687,7 +687,7 @@ export function StudioCanvasViewportDocumentLayer({
                   return wrapClip(
                     <StudioKonvaTextNode
                       key={el.id}
-                      el={el}
+                      el={textWithShapeFlow(el, canvasRenderElements)}
                       draggable={draggable}
                       innerRef={setRef}
                       onSelect={onSelect}
