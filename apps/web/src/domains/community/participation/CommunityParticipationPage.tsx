@@ -33,7 +33,7 @@ const PROBLEM_COPY = {
   network: ["서버의 접수 확인을 받지 못했어요. 입력한 내용은 유지돼요. 중복 접수를 막기 위해 같은 내용으로 다시 요청합니다.", "The server has not confirmed receipt. Your input is still here. Retry sends the same request to prevent duplicate submissions."],
   limited: ["요청이 잠시 많아요. 잠시 후 같은 내용으로 재시도해 주세요.", "There are too many requests right now. Wait a moment, then retry the same submission."],
   conflict: ["이 요청 번호의 접수 상태가 달라졌어요. 기존 철회증을 확인해 주세요. 입력 내용은 유지돼요.", "The state of this submission has changed. Check any existing receipt. Your input is still here."],
-  receipt: ["안전하게 철회할 수 있도록 먼저 아래 철회증을 내려받아 주세요. 이 탭에 보관할 수 없어 아직 서버에 보내지 않았어요. 파일을 보관한 뒤 같은 내용으로 재시도할 수 있어요.", "Download the receipt below first so you can withdraw safely. This tab cannot save it, so nothing has been sent yet. Keep the file, then retry the same submission."],
+  receipt: ["안전하게 철회할 수 있도록 먼저 아래 철회증을 내려받아 주세요. 이 탭에 보관할 수 없어 이번 요청은 서버에 보내지 않았어요. 다운로드 목록에서 파일을 확인하고 ‘철회증 파일을 보관했어요’를 선택한 뒤 같은 내용으로 재시도할 수 있어요.", "Download the receipt below first so you can withdraw safely. This tab cannot save it, so this attempt has not been sent. Check your downloads list, confirm that you have saved the file, then retry the same submission."],
 } as const;
 
 export function CommunityParticipationPage() {
@@ -121,7 +121,7 @@ export function CommunityParticipationPage() {
       </>}
     </section>}
 
-    <ParticipationReceipts receipts={model.receipts} storageFailed={model.receiptStorageFailed} onImport={model.addReceipt} onWithdrawn={model.removeReceipt} onDownloaded={model.receiptDownloaded} />
+    <ParticipationReceipts receipts={model.receipts} storageFailed={model.receiptStorageFailed} onImport={model.addReceipt} onWithdrawn={model.removeReceipt} onBackupConfirmation={model.confirmReceiptBackup} />
   </Container>;
 }
 

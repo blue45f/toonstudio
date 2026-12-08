@@ -61,7 +61,6 @@ const CURATED_TRAILS: Record<string, AppBreadcrumbItem[]> = {
   "/market/orders": mkt("주문·결제 내역", "Orders"),
   "/community/cafes": trail(COMMUNITY, "장르 카페", "Cafes"),
   "/community/events": trail(COMMUNITY, "이벤트", "Events"),
-  "/community/participate": trail(COMMUNITY, "독자·작가 참여", "Reader & creator participation"),
   "/community/promote": trail(COMMUNITY, "홍보 게시판", "Promote"),
   "/collaborate": [HOME, { ko: "구인·의뢰", en: "Collaboration" }],
   "/team/recruiting": trail(TEAM, "인재·지원 관리", "Recruiting"),

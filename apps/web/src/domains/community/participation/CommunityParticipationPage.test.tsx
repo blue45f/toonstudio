@@ -86,6 +86,9 @@ describe("참여 화면의 명시적 입력·접수·철회", () => {
     expect(input).toMatchObject({ ageGroup: "under14", answers: {}, consent: { storage: true, contact: false } });
     expect(input).not.toHaveProperty("contact");
     expect(readParticipationReceipts().receipts).toHaveLength(1);
+    vi.spyOn(receipts, "downloadParticipationReceipt").mockReturnValue(true);
+    fireEvent.click(screen.getByRole("button", { name: "철회증 내려받기" }));
+    expect(screen.queryByRole("checkbox", { name: "철회증 파일을 보관했어요" })).toBeNull();
   });
 
   it("503 뒤에는 성공을 표시하지 않고 닫았다가 돌아와도 같은 요청·철회키·내용으로만 재시도한다", async () => {
@@ -108,6 +111,42 @@ describe("참여 화면의 명시적 입력·접수·철회", () => {
     expect(readParticipationReceipts().receipts.at(0)?.status).toBe("accepted");
   });
 
+  it("접수 결과를 모르는 전송의 재시도가 거절되어도 미확인 철회증을 남기고 철회할 수 있다", async () => {
+    vi.mocked(submitParticipation)
+      .mockRejectedValueOnce(new AppApiError("응답 유실", { kind: "timeout" }))
+      .mockRejectedValueOnce(new AppApiError("입력 규칙 변경", { kind: "validation", status: 400 }));
+    await renderPage(); openReader(); skipRemaining(); consentAndSend();
+    await screen.findByRole("button", { name: "같은 내용으로 재시도" });
+    const originalReceipt = readParticipationReceipts().receipts.at(0);
+    expect(originalReceipt?.status).toBe("pending");
+    fireEvent.click(screen.getByRole("button", { name: "같은 내용으로 재시도" }));
+    await screen.findByRole("button", { name: "동의하고 보내기" });
+    expect(readParticipationReceipts().receipts).toEqual([originalReceipt]);
+    expect(screen.getByText("접수 여부 미확인")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "서버에서 접수를 확인했어요" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "참여 철회" }));
+    fireEvent.click(screen.getByRole("button", { name: "확인하고 철회" }));
+    await screen.findByText("서버가 참여 철회를 확인했어요.");
+    expect(vi.mocked(withdrawParticipation).mock.calls.at(0)?.[0]).toEqual({ submissionId: originalReceipt?.submissionId, withdrawalToken: originalReceipt?.withdrawalToken });
+    expect(readParticipationReceipts().receipts).toHaveLength(0);
+  });
+
+  it("첫 요청부터 명확히 거절되면 편집을 허용하고 제출 전 정책 확인은 새 탭으로 연다", async () => {
+    vi.mocked(submitParticipation).mockRejectedValueOnce(new AppApiError("입력 거부", { kind: "validation", status: 422 }));
+    await renderPage(); openReader(); skipRemaining();
+    const policy = screen.getByRole("link", { name: "개인정보 처리방침 (새 탭)" });
+    expect(policy.getAttribute("href")).toBe("/privacy");
+    expect(policy.getAttribute("target")).toBe("_blank");
+    expect(policy.getAttribute("rel")).toBe("noopener noreferrer");
+    fireEvent.click(policy);
+    expect(screen.getByRole("heading", { name: "보내기 전에 확인해 주세요" })).toBeTruthy();
+    consentAndSend();
+    await screen.findByRole("alert");
+    expect(readParticipationReceipts().receipts).toHaveLength(0);
+    expect(screen.getByRole("checkbox", { name: /위 항목의 수집·보관에 동의/ }).hasAttribute("disabled")).toBe(false);
+    expect(screen.queryByRole("heading", { name: "서버에서 접수를 확인했어요" })).toBeNull();
+  });
+
   it("소식 신청은 연령·별도 연락 동의·이메일 검증을 통과해야 실제로 보낸다", async () => {
     await renderPage();
     fireEvent.click(screen.getByRole("button", { name: "소식만 받기" }));
@@ -126,18 +165,40 @@ describe("참여 화면의 명시적 입력·접수·철회", () => {
     expect(JSON.stringify(readParticipationReceipts().receipts)).not.toContain("reader@example.test");
   });
 
-  it("저장소가 차단되면 철회증 다운로드 전에는 POST를 보내지 않는다", async () => {
+  it("저장소가 차단되면 다운로드 시작만으로 보내지 않고 실제 보관 확인 후에만 같은 요청을 보낸다", async () => {
     await renderPage(); openReader(); skipRemaining();
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new DOMException("blocked", "SecurityError"); });
     const download = vi.spyOn(receipts, "downloadParticipationReceipt").mockReturnValue(true);
     consentAndSend();
     expect(submitParticipation).not.toHaveBeenCalled();
-    expect(screen.getByText(/아직 서버에 보내지 않았어요/)).toBeTruthy();
+    expect(screen.getByText(/이번 요청은 서버에 보내지 않았어요/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "철회증 내려받기" }));
     expect(download).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(/브라우저의 다운로드 목록에서 철회증 파일이 실제로 저장/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "같은 내용으로 재시도" }));
+    expect(submitParticipation).not.toHaveBeenCalled();
+    const saved = screen.getByRole("checkbox", { name: "철회증 파일을 보관했어요" });
+    fireEvent.click(saved);
+    fireEvent.click(saved);
+    fireEvent.click(screen.getByRole("button", { name: "같은 내용으로 재시도" }));
+    expect(submitParticipation).not.toHaveBeenCalled();
+    fireEvent.click(saved);
     fireEvent.click(screen.getByRole("button", { name: "같은 내용으로 재시도" }));
     await screen.findByRole("heading", { name: "서버에서 접수를 확인했어요" });
     expect(submitParticipation).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(submitParticipation).mock.calls.at(0)?.[0].submissionId).toBe(download.mock.calls.at(0)?.[0].submissionId);
+  });
+
+  it("철회증 다운로드 요청이 실패하면 보관 확인을 열지 않고 제출 차단을 유지한다", async () => {
+    await renderPage(); openReader(); skipRemaining();
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new DOMException("blocked", "SecurityError"); });
+    vi.spyOn(receipts, "downloadParticipationReceipt").mockReturnValue(false);
+    consentAndSend();
+    fireEvent.click(screen.getByRole("button", { name: "철회증 내려받기" }));
+    expect(screen.getByText(/철회증을 내려받지 못했어요/)).toBeTruthy();
+    expect(screen.queryByRole("checkbox", { name: "철회증 파일을 보관했어요" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "같은 내용으로 재시도" }));
+    expect(submitParticipation).not.toHaveBeenCalled();
   });
 
   it("철회는 별도 확인이 필요하고 실패하면 철회증을 유지하며 서버 확인 후에만 지운다", async () => {

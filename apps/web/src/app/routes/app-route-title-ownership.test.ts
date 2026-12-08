@@ -25,11 +25,11 @@ describe("AppRouter document title ownership", () => {
     expect(shouldAppRouterOwnDocumentTitle({ pathname, search })).toBe(false);
   });
 
-  it.each(["/showcase/work/a", "/showcase/series/a", "/showcase/series/a/", "/showcase/challenges", "/create/legacy-id", "/learn/lessons/a", "/community/post/a"])("preserves child-owned public titles at %s", (pathname) => {
+  it.each(["/showcase/work/a", "/showcase/series/a", "/showcase/series/a/", "/showcase/challenges", "/create/legacy-id", "/learn/lessons/a", "/community/post/a", "/community/participate", "/community/participate/"])("preserves child-owned public titles at %s", (pathname) => {
     expect(shouldAppRouterOwnDocumentTitle({ pathname })).toBe(false);
   });
 
-  it.each(["/showcase", "/showcase/unknown", "/showcases/work/a"])("retains generic titles for public hubs or unmatched paths at %s", (pathname) => {
+  it.each(["/showcase", "/showcase/unknown", "/showcases/work/a", "/community/participated", "/community/participate/unknown"])("retains generic titles for public hubs or unmatched paths at %s", (pathname) => {
     expect(shouldAppRouterOwnDocumentTitle({ pathname })).toBe(true);
   });
 

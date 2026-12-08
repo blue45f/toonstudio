@@ -116,7 +116,10 @@ describe("연출 시퀀스 실습", () => {
     Array.from(viewport.querySelectorAll<HTMLElement>("[data-sequence-beat]")).forEach((figure, index) => {
       vi.spyOn(figure, "getBoundingClientRect").mockImplementation(() => new DOMRect(0, index * 250 - viewport.scrollTop, 260, 180));
     });
-    const scrollTo = vi.fn();
+    const scrollTo = vi.fn((options: ScrollToOptions) => {
+      viewport.scrollTop = options.top ?? 0;
+      fireEvent.scroll(viewport);
+    });
     Object.defineProperty(viewport, "scrollTo", { configurable: true, value: scrollTo });
     viewport.scrollTop = 260;
     fireEvent.scroll(viewport);
@@ -125,6 +128,15 @@ describe("연출 시퀀스 실습", () => {
     expect(screen.getByRole("progressbar", { name: "스크롤 진행률" }).getAttribute("value")).toBe("33");
     fireEvent.click(within(notes).getByRole("button", { name: /함께 기다리는 두 사람/u }));
     expect(scrollTo).toHaveBeenCalledWith({ top: 740, behavior: "smooth" });
+    expect(fireEvent.keyDown(viewport, { key: "End" })).toBe(false);
+    expect(viewport.scrollTop).toBe(800);
+    expect(screen.getByRole("progressbar", { name: "스크롤 진행률" }).getAttribute("value")).toBe("100");
+    fireEvent.keyDown(viewport, { key: "Home" });
+    expect(viewport.scrollTop).toBe(0);
+    fireEvent.keyDown(viewport, { key: "PageDown" });
+    expect(viewport.scrollTop).toBe(170);
+    fireEvent.keyDown(viewport, { key: "ArrowDown" });
+    expect(viewport.scrollTop).toBe(210);
     fireEvent.click(screen.getByRole("button", { name: "읽는 순서 보기" }));
     expect(viewport.querySelectorAll(".direction-seq-order")).toHaveLength(4);
     fireEvent.click(screen.getByRole("button", { name: "책 속의 편지" }));

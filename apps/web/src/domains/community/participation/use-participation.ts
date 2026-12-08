@@ -30,7 +30,7 @@ export function useParticipation() {
   const receiptRef = useRef(receiptState.receipts);
   const pendingRef = useRef(new Map<ParticipationRole, CommunityParticipationInput>());
   const requestRef = useRef(new Map<ParticipationRole, AbortController>());
-  const downloadedRef = useRef(new Set<string>());
+  const confirmedBackupsRef = useRef(new Set<string>());
 
   useEffect(() => {
     const controller = new AbortController();
@@ -93,6 +93,7 @@ export function useParticipation() {
       setSubmissions((previous) => ({ ...previous, [role]: { ...previous[role], phase: "failed", problem: "unavailable" } }));
       return;
     }
+    const retryingSubmission = pendingRef.current.has(role);
     let input = pendingRef.current.get(role);
     try {
       input ??= buildParticipationInput(role, drafts[role]);
@@ -104,7 +105,7 @@ export function useParticipation() {
     // 서버가 저장한 뒤 응답만 유실되어도 새로고침 후 철회할 수 있도록, 개인정보 없이 권한만 먼저 보관한다.
     const credentialPreserved = receiptRef.current.some((receipt) => receipt.submissionId === input.submissionId)
       ? setReceipts(receiptRef.current) : addReceipt(makePendingParticipationReceipt(input));
-    if (!credentialPreserved && !downloadedRef.current.has(input.submissionId)) {
+    if (!credentialPreserved && !confirmedBackupsRef.current.has(input.submissionId)) {
       setSubmissions((previous) => ({ ...previous, [role]: { phase: "failed", pending: true, submissionId: input.submissionId, problem: "receipt" } }));
       return;
     }
@@ -121,11 +122,12 @@ export function useParticipation() {
     } catch (error) {
       if (controller.signal.aborted) return;
       const status = httpStatus(error);
-      // 서버가 입력 거부를 확정한 경우에만 편집을 풀고, 불명확한 결과는 같은 스냅샷으로 재시도한다.
+      // 이번 요청의 입력 거부는 편집을 풀지만, 재시도 거부가 이전 요청의 미접수를 증명하지는 않는다.
+      // 이전 전송이 이미 저장됐을 수 있으므로 재시도에서는 미확인 철회증을 유지한다.
       const rejected = status === 400 || status === 422;
       if (rejected) {
         pendingRef.current.delete(role);
-        setReceipts(receiptRef.current.filter((receipt) => receipt.submissionId !== input.submissionId));
+        if (!retryingSubmission) setReceipts(receiptRef.current.filter((receipt) => receipt.submissionId !== input.submissionId));
       }
       setSubmissions((previous) => ({ ...previous, [role]: {
         phase: "failed", pending: !rejected, submissionId: rejected ? null : input.submissionId,
@@ -146,6 +148,9 @@ export function useParticipation() {
     activeRole, setActiveRole, drafts, updateDraft, submissions, send, startFresh,
     availability, refreshAvailability: () => setStatusAttempt((value) => value + 1),
     receipts: receiptState.receipts, receiptStorageFailed: receiptState.failed, addReceipt, removeReceipt,
-    receiptDownloaded: (submissionId: string) => downloadedRef.current.add(submissionId),
+    confirmReceiptBackup: (submissionId: string, confirmed: boolean) => {
+      if (confirmed) confirmedBackupsRef.current.add(submissionId);
+      else confirmedBackupsRef.current.delete(submissionId);
+    },
   };
 }

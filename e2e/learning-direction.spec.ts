@@ -5,6 +5,7 @@ import {
   COMMUNITY_PARTICIPATION_PRIVACY_VERSION, COMMUNITY_PARTICIPATION_RETENTION_DAYS,
   CommunityParticipationSchema, type CommunityParticipationInput,
 } from "../packages/contracts/src/community-participation";
+import { studioOfflinePreviewCapabilities } from "../scripts/lib/studio-offline-preview-fixture.mjs";
 
 import { expect, test } from "./fixtures/non-studio-test";
 
@@ -27,6 +28,14 @@ test.beforeEach(async ({ page }) => {
     sessionStorage.setItem("toonstudio-compat-dismissed", "true");
     localStorage.setItem("toonstudio-lang", JSON.stringify({ state: { lang: "ko" }, version: 0 }));
   });
+  // 브라우저 UI는 소유한 로컬 서버와 명시한 HTTP fixture로 검사한다.
+  // 실제 API·PostgreSQL 검증과 구분하며, 미등록 API는 외부 서버로 보내지 않고 실패로 드러낸다.
+  await page.route("**/api/**", (route) => route.fulfill({
+    status: 404, json: { message: "연출 브라우저 검증에 등록하지 않은 API입니다." },
+  }));
+  await page.route("**/api/health/capabilities", (route) => route.fulfill({
+    status: 200, json: studioOfflinePreviewCapabilities(),
+  }));
   await page.route("**/api/auth/session**", (route) => route.fulfill({
     status: 200, json: { authenticated: false, user: null },
   }));
@@ -78,6 +87,12 @@ async function captureSurface(surface: Locator, info: TestInfo, name: string) {
   await info.attach(name, { path, contentType: "image/png" });
 }
 
+async function captureViewport(page: Page, info: TestInfo, name: string) {
+  const path = info.outputPath(`${name}.png`);
+  await page.screenshot({ path, animations: "disabled" });
+  await info.attach(name, { path, contentType: "image/png" });
+}
+
 for (const viewport of VIEWPORTS) {
   test(`${viewport.name}: 허브와 14개 실제 연출 실습의 폭·조작 영역·런타임을 검증한다`, async ({ page }, info) => {
     test.setTimeout(300_000);
@@ -89,6 +104,13 @@ for (const viewport of VIEWPORTS) {
     await expect(hub.locator(".direction-course-card")).toHaveCount(14);
     await checkLayout(page, hub);
     await captureSurface(hub, info, `${viewport.name}-hub`);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await captureViewport(page, info, `${viewport.name}-hub-viewport`);
+    for (const card of await hub.locator(".direction-course-card").all()) {
+      await card.scrollIntoViewIfNeeded();
+      await expect(card).toBeVisible();
+    }
+    await captureViewport(page, info, `${viewport.name}-hub-last-cards`);
     await hub.getByRole("button", { name: "컷과 스크롤", exact: true }).click();
     await expect(hub.locator(".direction-course-card")).toHaveCount(5);
     await hub.getByRole("searchbox").fill("없는 검색 결과 확인");
@@ -108,7 +130,7 @@ for (const viewport of VIEWPORTS) {
     expect(errors).toEqual([]);
   });
 
-  test(`${viewport.name}: 확대 실습은 상태·키보드 초점·스크롤 잠금을 복구한다`, async ({ page }) => {
+  test(`${viewport.name}: 확대 실습은 상태·키보드 초점·스크롤 잠금을 복구한다`, async ({ page }, info) => {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     const lab = await openPractice(page, "color");
     const originalOverflow = await page.locator("body").evaluate((element) => element.style.overflow);
@@ -129,6 +151,8 @@ for (const viewport of VIEWPORTS) {
     expect(bounds.y).toBeGreaterThanOrEqual(0);
     expect(bounds.x + bounds.width).toBeLessThanOrEqual(viewport.width);
     expect(bounds.y + bounds.height).toBeLessThanOrEqual(viewport.height);
+    await captureViewport(page, info, `${viewport.name}-expanded-viewport`);
+    await expanded.getByRole("button", { name: "확대 닫기", exact: true }).click({ trial: true });
     await page.keyboard.press("Tab");
     await expect(expanded.getByRole("button", { name: "확대 닫기", exact: true })).toBeFocused();
     await page.keyboard.press("Shift+Tab");
@@ -141,6 +165,17 @@ for (const viewport of VIEWPORTS) {
     await expect(trigger).toBeFocused();
     await expect(slider).toHaveValue("99");
     expect(await page.locator("body").evaluate((element) => element.style.overflow)).toBe(originalOverflow);
+
+    const shotLab = await openPractice(page, "shots");
+    await shotLab.getByRole("button", { name: "실습 크게 보기", exact: true }).click();
+    const shotDialog = page.getByRole("dialog", { name: "연출 실험실", exact: true });
+    await shotDialog.getByRole("button", { name: "눈", exact: true }).focus();
+    await page.keyboard.press("Tab");
+    const reference = shotDialog.locator(".direction-camera-reference > summary");
+    await expect(reference).toBeFocused();
+    await reference.press("Enter");
+    await expect(shotDialog.locator(".direction-camera-reference")).toHaveAttribute("open", "");
+    await page.keyboard.press("Escape");
   });
 }
 
@@ -273,10 +308,9 @@ test("연출 용어를 영문·분류·첫 글자로 찾고 관련 강좌로 이
 });
 
 for (const viewport of VIEWPORTS) {
-  test(`${viewport.name}: 밝음·어두움·고대비 테마에서 비교 도식의 글자가 읽힌다`, async ({ page }, info) => {
-    test.setTimeout(180_000);
-    await page.setViewportSize({ width: viewport.width, height: viewport.height });
-    for (const preference of ["light", "dark", "contrast"] as const) {
+  for (const preference of ["light", "dark", "contrast"] as const) {
+    test(`${viewport.name} ${preference}: 테마에서 비교 도식의 글자가 읽힌다`, async ({ page }, info) => {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
       await page.addInitScript((theme) => localStorage.setItem("toonstudio-theme", JSON.stringify({ state: { preference: theme, studioPreference: "inherit" }, version: 0 })), preference);
       const lab = await openPractice(page, "color");
       await expect(page.locator("html")).toHaveAttribute("data-design-theme", preference);
@@ -284,8 +318,8 @@ for (const viewport of VIEWPORTS) {
       const audit = await new AxeBuilder({ page }).include(".direction-lab").withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
       expect(audit.violations.map((violation) => ({ id: violation.id, nodes: violation.nodes.map((node) => node.target) }))).toEqual([]);
       await captureSurface(lab, info, `${viewport.name}-${preference}-contrast`);
-    }
-  });
+    });
+  }
 }
 
 test("참여 접수 장애를 알리고 원본 답변으로 재시도하며 확인되지 않은 접수를 성공 처리하지 않는다", async ({ page }) => {

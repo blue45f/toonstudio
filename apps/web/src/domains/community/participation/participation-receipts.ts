@@ -60,6 +60,7 @@ export function importParticipationReceipt(raw: string): ParticipationLocalRecei
   } catch { return null; }
 }
 
+/** true는 다운로드 요청 시작만 뜻한다. 브라우저의 저장 완료나 사용자의 취소를 확인할 수 없다. */
 export function downloadParticipationReceipt(receipt: ParticipationLocalReceipt): boolean {
   let url: string | null = null;
   try {

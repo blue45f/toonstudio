@@ -24,13 +24,31 @@ export function DirectionLab({ lessonId, active = true }: { lessonId: string; ac
     if (!isExpanded) return;
     const overflow = document.body.style.overflow;
     const previousFocus = document.activeElement;
+    const background: { element: HTMLElement; wasInert: boolean }[] = [];
+    let branch: HTMLElement | null = root.current;
+    while (branch?.parentElement) {
+      for (const sibling of Array.from(branch.parentElement.children)) {
+        if (sibling === branch || !(sibling instanceof HTMLElement)) continue;
+        background.push({ element: sibling, wasInert: sibling.hasAttribute("inert") });
+        sibling.setAttribute("inert", "");
+      }
+      if (branch.parentElement === document.body) break;
+      branch = branch.parentElement;
+    }
     document.body.style.overflow = "hidden";
     root.current?.focus();
+    const focusin = (event: FocusEvent) => {
+      if (event.target instanceof Node && !root.current?.contains(event.target)) root.current?.focus();
+    };
     const keydown = (event: KeyboardEvent) => {
       if (event.key === "Escape") { event.preventDefault(); setExpanded(false); return; }
       if (event.key !== "Tab") return;
-      const items = Array.from(root.current?.querySelectorAll<HTMLElement>("button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex='0']") ?? [])
-        .filter((element) => !element.closest('[hidden],[aria-hidden="true"]') && element.tabIndex >= 0);
+      const items = Array.from(root.current?.querySelectorAll<HTMLElement>("button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),summary,[tabindex='0'],[contenteditable='true']") ?? [])
+        .filter((element) => {
+          const closedDetails = element.closest("details:not([open])");
+          return !element.closest('[hidden],[aria-hidden="true"],[inert]') && element.tabIndex >= 0
+            && (!closedDetails || closedDetails.querySelector("summary") === element);
+        });
       const first = items[0];
       const last = items[items.length - 1];
       if (!first || !last) { event.preventDefault(); root.current?.focus(); return; }
@@ -38,9 +56,12 @@ export function DirectionLab({ lessonId, active = true }: { lessonId: string; ac
       if (!event.shiftKey && (document.activeElement === last || document.activeElement === root.current)) { event.preventDefault(); first.focus(); }
     };
     document.addEventListener("keydown", keydown);
+    document.addEventListener("focusin", focusin);
     return () => {
       document.body.style.overflow = overflow;
       document.removeEventListener("keydown", keydown);
+      document.removeEventListener("focusin", focusin);
+      for (const { element, wasInert } of background) { if (!wasInert) element.removeAttribute("inert"); }
       if (previousFocus instanceof HTMLElement && previousFocus.isConnected && !previousFocus.closest("[hidden]")) previousFocus.focus({ preventScroll: true });
     };
   }, [isExpanded]);

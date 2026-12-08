@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -98,12 +98,29 @@ export function SequencePhone({ beats, label, gap = 22, gapRatio, order = false,
     setPosition((previous) => ({ ...previous, index }));
   };
 
+  const scrollWithKeyboard = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!active || event.target !== event.currentTarget || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
+    const element = event.currentTarget;
+    const page = Math.max(40, element.clientHeight * 0.85);
+    const maximum = Math.max(0, element.scrollHeight - element.clientHeight);
+    const next = event.key === "Home" ? 0 : event.key === "End" ? maximum
+      : event.key === "ArrowDown" ? element.scrollTop + 40 : event.key === "ArrowUp" ? element.scrollTop - 40
+        : event.key === "PageDown" || (event.key === " " && !event.shiftKey) ? element.scrollTop + page
+          : event.key === "PageUp" || (event.key === " " && event.shiftKey) ? element.scrollTop - page : null;
+    if (next === null) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const top = Math.max(0, Math.min(maximum, next));
+    if (typeof element.scrollTo === "function") element.scrollTo({ top, behavior: sequenceReducedMotion() ? "auto" : "smooth" });
+    else { element.scrollTop = top; measure(); }
+  };
+
   return (
     <div className={`direction-seq-reader${notes ? "" : " direction-seq-reader--compact"}`}>
       <div className="direction-seq-device">
         <div className="direction-seq-device__notch" aria-hidden="true" />
-        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 이름 있는 실제 스크롤 뷰어에 키보드 포커스가 필요하며 상호작용 테스트로 검증한다. */}
-        <div ref={viewport} id={id} className="direction-seq-viewport" role="region" aria-label={label} tabIndex={0} onScroll={active ? measure : undefined}>
+        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex, jsx-a11y/no-noninteractive-element-interactions -- 이름 있는 스크롤 영역의 키보드 이동을 보장한다. Mac Chromium에서 네이티브 End 이동이 누락되어 단위·실브라우저 회귀로 검증한다. */}
+        <div ref={viewport} id={id} className="direction-seq-viewport" role="region" aria-label={label} tabIndex={0} onKeyDown={scrollWithKeyboard} onScroll={active ? measure : undefined}>
           <div ref={content} className="direction-seq-strip" style={{ gap: gapRatio === undefined ? `${gap}px` : 0 }}>
             {beats.map((beat, index) => (
               <figure key={beat.id} data-sequence-beat={beat.id} data-current={index === position.index} style={gapRatio !== undefined && index > 0 ? { marginBlockStart: `${gapRatio * 100}%` } : undefined}>
