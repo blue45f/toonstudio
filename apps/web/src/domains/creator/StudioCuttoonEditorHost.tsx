@@ -129,7 +129,7 @@ import { assignStudioBrushSlot, rememberStudioBrushSlot, studioBrushSlotAt, type
 import { createNativeBrushDocumentEditorPreparer } from "./brush/studio-native-brush-editor-bridge";
 import { resolveStudioStampBrushStyle } from "./brush/studio-brush-stamp-engine";
 import { studioBrushSymmetryTransforms } from "./brush/studio-brush-symmetry";
-import { findStudioBrushMenuLauncher } from "./brush/studio-brush-menu-launcher";
+import { findStudioBrushManagerLauncher, findStudioBrushMenuLauncher } from "./brush/studio-brush-menu-launcher";
 import { useStudioBrushQuickSlots } from "./brush/useStudioBrushQuickSlots";
 import {
   isDirectLiveDraftEl,
@@ -3062,7 +3062,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const drawSheetRef = useRef<HTMLDivElement>(null);
   const brushManagerSheetRef = useRef<HTMLDivElement>(null);
   const colorVisionSheetRef = useRef<HTMLElement>(null);
-  const brushManagerReturnFocusRef = useRef<HTMLButtonElement>(null);
+  const brushManagerReturnFocusRef = useRef<HTMLElement>(null);
   const mobileBrushDockButtonRef = useRef<HTMLButtonElement>(null);
   const mobileInspectorSelectionReturnFocusRef = useRef(false);
   const mobileInspectorNoFallbackReturnFocusRef = useRef<HTMLButtonElement>(null);
@@ -3092,7 +3092,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       globalThis.queueMicrotask?.(focusLauncher);
     }
   }
-  function openBrushManager(launcher: HTMLButtonElement) {
+  function openBrushManager(launcher: HTMLElement) {
     brushManagerReturnFocusRef.current = launcher;
     setMobileSheet("brushes");
   }
@@ -3163,7 +3163,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       if (rememberedLauncher?.isConnected) return rememberedLauncher;
       return drawSheetRef.current?.querySelector<HTMLButtonElement>(
         '[data-studio-brush-manager-launcher="true"]'
-      ) ?? null;
+      ) ?? findStudioBrushManagerLauncher(studioRootRef.current);
     },
     rootRef: studioRootRef,
   });
@@ -4776,7 +4776,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   function openBrushLibraryFromMenu() {
     activatePrimaryCanvasTool("draw", "pen");
     if (isMobile) {
-      const launcher = resolveBrushMenuLauncher();
+      const launcher = findStudioBrushManagerLauncher(studioRootRef.current);
       if (launcher) {
         openBrushManager(launcher);
         return;

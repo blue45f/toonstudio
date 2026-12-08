@@ -37,7 +37,7 @@ const conditions = {
   locale: "ko-KR", reducedMotion: "reduce", concurrency: "one browser, one active page",
   controls: "native clicks/keyboard only; appearance preferences only in init script; no store, handler, document or preset injection",
   scope: "menu reachability, actual target opening, visible brush values and disclosure retention; not brush pixels, cloud save, asset insertion or clone/restore execution",
-  boundaries: { desktopBubble: "No bubble action in the desktop More source list", mobileSummary: "Current summary is inside sub-tools, hidden by the existing mobilePrimaryPaletteId=tool-properties policy" },
+  boundaries: { desktopBubble: "No bubble action in the desktop More source list", mobileSummary: "The existing mobilePrimaryPaletteId=tool-properties policy hides and collapses sub-tools; collapsed palette bodies are not mounted" },
 };
 await mkdir(path.join(output, "screenshots"), { recursive: true });
 await writeFile(path.join(output, "plan.json"), JSON.stringify({ sourceEvidence, driverSha256, conditions, profiles, themes, cases: requestedCases, status: "prepared-not-executed" }, null, 2));
@@ -182,15 +182,22 @@ async function cardJourney(id) {
     await workspace.getByRole("searchbox", { name: "소재 통합 검색", exact: true }).waitFor({ state: "visible" });
     activeCase.limit = "실제 통합 소재 작업 공간과 검색 접근만 검증. API 503 fixture에서 소재 생성·삽입·업로드 성공은 주장하지 않음.";
   } else if (current.viewport === "mobile") {
-    await visible(page.locator('[data-studio-brush-library-scope="saved"]')).waitFor({ state: "visible", timeout: 20000 });
-    activeCase.limit = "별도 내 브러시 라이브러리 접근. current-summary 관리 접근과 구분.";
+    const manager = visible(page.locator('[data-studio-sheet-id="brushes"][role="dialog"]'));
+    await visible(manager.locator('[data-studio-brush-library-scope="saved"]')).waitFor({ state: "visible", timeout: 20000 });
+    activeCase.limit = "별도 내 브러시 라이브러리와 실제 닫기·More 초점 복귀. 기본 설정 sheet 및 current-summary 관리와 구분.";
+    await snapshot("direct-brush-target");
+    const close = manager.getByRole("button", { name: "브러시 관리 닫기", exact: true });
+    await checkTarget(close, "내 브러시 관리 닫기");
+    await step("click", "저장 브러시 라이브러리의 정식 닫기", () => close.click());
+    await manager.waitFor({ state: "hidden" });
+    await waitState(() => moreTrigger().evaluate(element => document.activeElement === element), Boolean, "라이브러리를 닫은 뒤 현재 실제 More 트리거로 초점 복귀");
   } else {
     const dock = visible(page.locator('#studio-drawing-clarity-panel-brush [data-studio-brush-workbench-dock="true"]'));
     await dock.waitFor({ state: "visible", timeout: 20000 });
     await dock.getByRole("heading", { name: "브러시 라이브러리", exact: true }).waitFor({ state: "visible" });
     activeCase.limit = "기존 clarity.open(brush)의 브러시 작업 패널 접근. 별도 속성 인스펙터와 구분.";
   }
-  await snapshot(`direct-${id}-target`);
+  await snapshot(id === "brush" && current.viewport === "mobile" ? "brush-library-closed" : `direct-${id}-target`);
 }
 async function browseMore() {
   const dialog = await openMore();
@@ -318,7 +325,7 @@ async function brushManagement() {
   if (current.viewport === "mobile") {
     activeCase.observed = await page.locator('[data-studio-drawing-palette="sub-tools"]').evaluateAll(nodes => nodes.map(element => ({ display: getComputedStyle(element).display, collapsed: element.getAttribute("data-studio-drawing-palette-collapsed"), summaryPresent: Boolean(element.querySelector('[data-studio-inspector-brush-summary="true"]')) })));
     if (!await visible(page.locator('[data-studio-inspector-brush-summary="true"]')).isVisible()) {
-      if (activeCase.observed.some(item => item.display === "none" && item.collapsed === "true" && item.summaryPresent)) throw new NotProvided(conditions.boundaries.mobileSummary);
+      if (activeCase.observed.some(item => item.display === "none" && item.collapsed === "true" && !item.summaryPresent)) throw new NotProvided(conditions.boundaries.mobileSummary);
       throw new Blocked("phone의 펜 요약 준비 및 기존 숨김 정책 DOM을 확정할 수 없습니다. 관리 접근 성공으로 세지 않습니다.");
     }
   }
