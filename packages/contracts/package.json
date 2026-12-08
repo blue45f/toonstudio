@@ -586,6 +586,11 @@
       "types": "./src/final-submission/index.ts",
       "import": "./src/final-submission/index.ts",
       "default": "./src/final-submission/index.ts"
+    },
+    "./layered-stage-pipeline": {
+      "types": "./src/layered-stage-pipeline.ts",
+      "import": "./src/layered-stage-pipeline.ts",
+      "default": "./src/layered-stage-pipeline.ts"
     }
   },
   "dependencies": {

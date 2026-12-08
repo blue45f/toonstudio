@@ -1,0 +1,467 @@
+import { Download, FileUp, Plus, RotateCcw, SplitSquareHorizontal } from "lucide-react";
+import { useEffect, useId, useRef, useState, type PointerEvent } from "react";
+
+import {
+  LAYERED_DRAWING_STAGES,
+  type LayeredDrawingStage,
+  type LayeredStageGenerationResponse,
+} from "@toonstudio/contracts/layered-stage-pipeline";
+import {
+  processStabilizedInkStroke,
+  type InkPressureCurveId,
+  type SimplePointerStrokePoint,
+} from "@toonstudio/studio-brush-platform/pressure-stabilization-presets";
+import { LAYERED_PSD_LIMITS } from "@toonstudio/studio-format-gateway/layered-psd-roundtrip";
+
+import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { cn } from "@/shared/lib/utils";
+
+import {
+  clampRegion, MAX_WORKBENCH_LAYER_PIXELS, MOOD_LIGHTING_PALETTES, paintStrokeOnLayer, STAGE_METADATA,
+  type MoodLightingId, type RegionRectBounds, type WorkbenchDocumentState, type WorkbenchRasterLayer,
+} from "./layered-stage-canvas-engine";
+import { LayeredStageBrushInspector } from "./LayeredStageBrushInspector";
+import { LayeredStageCharacterSheetPanel, type CharacterSheetSubmission } from "./LayeredStageCharacterSheetPanel";
+import { LayeredStageLayerDock, type RegionGenerationMode } from "./LayeredStageLayerDock";
+import {
+  assetReference, generatedAssetBlob, exportWorkbenchPng, layerFromGeneratedAsset, layerFromLocalImage, regionReference,
+} from "./layered-stage-image-assets";
+import { expandLayerForStroke, insertGeneratedStageLayers, isLayerVisible, moveWorkbenchLayer } from "./layered-stage-layer-tree";
+import { exportWorkbenchToLayeredPsd, importLayeredPsdIntoWorkbench, renderWorkbenchCompositeRgba } from "./layered-stage-storage-and-psd";
+import { useLayeredStageDocument } from "./use-layered-stage-document";
+import { useLayeredStageGeneration, type LayeredStageOperation } from "./use-layered-stage-generation";
+
+const BUTTON = "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-panel px-3 text-xs font-semibold text-fg-2 hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
+
+function download(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  globalThis.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}
+
+export function StudioLayeredStageWorkbench() {
+  const actorId = useAuthActorId();
+  // 계정 변경·로그아웃은 보관 원고와 진행 중 요청을 같은 렌더에서 분리한다.
+  return <LayeredStageWorkspace key={actorId ?? "guest"} actorId={actorId} />;
+}
+
+function LayeredStageWorkspace({ actorId }: { readonly actorId: string | null }) {
+  const bt = useBilingual("StudioLayeredStageWorkbench");
+  const uid = useId();
+  const documentState = useLayeredStageDocument(actorId);
+  const doc = documentState.document;
+  const documentIdentity = useRef(crypto.randomUUID());
+  const [tool, setTool] = useState<"ink-pen" | "eraser" | "region-select">("ink-pen");
+  const [brushSizePx, setBrushSizePx] = useState(12);
+  const [brushOpacityPct, setBrushOpacityPct] = useState(100);
+  const [stabilizationPct, setStabilizationPct] = useState(35);
+  const [pressureThickness, setPressureThickness] = useState(true);
+  const [pressureCurveId, setPressureCurveId] = useState<InkPressureCurveId>("curve-1");
+  const [selectedColorHex, setSelectedColorHex] = useState("#232128");
+  const [selection, setSelection] = useState<RegionRectBounds>({ kind: "rect", x: 64, y: 36, width: 384, height: 440 });
+  const [sceneInstruction, setSceneInstruction] = useState("선택 영역의 구도와 캐릭터를 유지하며 선과 색을 정리");
+  const [moodId, setMoodId] = useState<MoodLightingId>("sunlit-station");
+  const [compare, setCompare] = useState(false);
+  const [compareSplit, setCompareSplit] = useState(50);
+  const [localError, setLocalError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [preparing, setPreparing] = useState(false);
+  const preparingRef = useRef(false);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const strokePreviewRef = useRef<HTMLCanvasElement | null>(null);
+  const previewFrame = useRef<number | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const points = useRef<SimplePointerStrokePoint[]>([]);
+  const dragStart = useRef<{ readonly x: number; readonly y: number } | null>(null);
+  const activeLayer = doc.layers.find((layer) => layer.id === doc.activeLayerId);
+  const selectedCharacter = doc.characters.find((character) => character.characterId === doc.selectedCharacterId);
+  const region = clampRegion(selection, doc.canvasWidth, doc.canvasHeight);
+
+  const applyResult = async (operation: LayeredStageOperation, response: LayeredStageGenerationResponse, signal: AbortSignal) => {
+    if (documentIdentity.current !== operation.documentId || doc.canvasWidth !== operation.canvasWidth || doc.canvasHeight !== operation.canvasHeight) {
+      throw new Error(bt("요청 후 원고 크기가 바뀌어 결과를 적용하지 않았어요.", "The document size changed after the request; results were not applied."));
+    }
+    if (operation.kind === "region") {
+      const fresh = response.assets.filter((asset) => !doc.layers.some((layer) =>
+        layer.kind === "raster" && layer.sourceAssetId === asset.id));
+      const pixels = doc.layers.reduce((total, layer) => total + (layer.kind === "raster" ? layer.width * layer.height : 0), 0)
+        + fresh.length * operation.region.width * operation.region.height;
+      if (pixels > MAX_WORKBENCH_LAYER_PIXELS) throw new Error(bt("레이어 픽셀 한도를 넘어 결과를 적용하지 못했어요. 원고를 저장한 뒤 크기를 줄여 주세요.",
+        "The layer pixel limit was exceeded. Save the document and reduce its size."));
+      if (fresh.some((asset) => !operation.body.targetStages.includes(asset.stage) || asset.view !== undefined)) {
+        throw new Error(bt("요청한 작화 공정과 응답 이미지가 일치하지 않아요.", "The delivered image does not match the requested stage."));
+      }
+      const layers = await Promise.all(fresh.map((asset) => layerFromGeneratedAsset({
+        asset, region: operation.region, rights: response.commercialRights, characterId: operation.characterId,
+      })));
+      if (signal.aborted) return;
+      if (layers.length > 0) documentState.edit((previous) => ({
+        ...previous, layers: insertGeneratedStageLayers(previous.layers, layers),
+        activeLayerId: layers[0]?.id ?? previous.activeLayerId,
+        activeStage: layers[0]?.stage ?? previous.activeStage,
+      }));
+    } else {
+      const current = doc.characters.find((character) => character.characterId === operation.characterId);
+      if (operation.body.mode === "feedback" && !current) throw new Error(bt("수정할 원본 캐릭터를 찾을 수 없어요.", "The original character is missing."));
+      const merged = new Map((current?.assets ?? []).map((asset) => [asset.view + ":" + asset.modality, asset]));
+      for (const asset of response.assets) {
+        if (!asset.view || !asset.modality) throw new Error(bt("캐릭터 구도 또는 이미지 종류가 빠졌어요.", "Character view or image type is missing."));
+        merged.set(asset.view + ":" + asset.modality, asset);
+      }
+      const assets = [...merged.values()];
+      const changed = !current || assets.some((asset) => !current.assets.some((old) => old.id === asset.id));
+      if (changed) documentState.edit((previous) => {
+        const entry = {
+          characterId: operation.characterId, name: operation.body.characterName,
+          brief: current?.brief ?? operation.body.conversationBrief,
+          assets, commercialRights: response.commercialRights,
+          feedbackRevision: (current?.feedbackRevision ?? 0) + (operation.body.mode === "feedback" ? 1 : 0),
+        };
+        return { ...previous, characters: current
+          ? previous.characters.map((character) => character.characterId === entry.characterId ? entry : character)
+          : [...previous.characters, entry], selectedCharacterId: entry.characterId };
+      });
+    }
+  };
+  const generation = useLayeredStageGeneration({ actorId, onResult: applyResult });
+  const locked = documentState.hydrating || generation.busy || preparing;
+  const generationDisabledReason = !actorId ? bt("로그인하면 생성 서버를 사용할 수 있어요.", "Sign in to use image generation.")
+    : generation.statusLoading ? bt("생성 서버 준비 상태를 확인 중이에요.", "Checking generation availability.")
+      : generation.statusError ?? (!generation.status?.configured
+        ? bt("생성 제공자가 준비되지 않았어요. 직접 그리기와 파일 작업은 사용할 수 있어요.", "The generation provider is not ready. Drawing and file editing remain available.")
+        : !generation.status.references.configured
+          ? bt("참고 이미지를 처리할 제공자가 준비되어야 원고와 캐릭터를 유지하며 생성할 수 있어요.", "A reference-image provider is required to preserve the artwork and character.")
+          : null);
+
+  const edit = (update: (previous: WorkbenchDocumentState) => WorkbenchDocumentState) => {
+    if (locked) return;
+    try { documentState.edit(update); setLocalError(null); }
+    catch (cause) { setLocalError(cause instanceof Error ? cause.message : bt("편집을 적용하지 못했어요.", "Could not apply the edit.")); }
+  };
+  useEffect(() => {
+    const element = canvasRef.current;
+    const context = element?.getContext("2d");
+    if (!element || !context) return;
+    try {
+      context.putImageData(new ImageData(new Uint8ClampedArray(renderWorkbenchCompositeRgba(doc)),
+        doc.canvasWidth, doc.canvasHeight), 0, 0);
+      if (compare) {
+        const before = new ImageData(new Uint8ClampedArray(renderWorkbenchCompositeRgba(doc, { beforeSketchOnly: true })),
+          doc.canvasWidth, doc.canvasHeight);
+        context.putImageData(before, 0, 0, 0, 0, Math.round(doc.canvasWidth * compareSplit / 100), doc.canvasHeight);
+      }
+      const rectangle = clampRegion(selection, doc.canvasWidth, doc.canvasHeight);
+      context.save();
+      context.strokeStyle = "#2871c9";
+      context.setLineDash([6, 4]);
+      context.strokeRect(rectangle.x + 0.5, rectangle.y + 0.5, rectangle.width, rectangle.height);
+      context.restore();
+    } catch (cause) {
+      setLocalError(cause instanceof Error ? cause.message : "캔버스를 표시하지 못했어요.");
+    }
+  }, [doc, compare, compareSplit, selection]);
+
+  useEffect(() => () => { if (previewFrame.current !== null) cancelAnimationFrame(previewFrame.current); }, []);
+  const clearStrokePreview = () => {
+    if (previewFrame.current !== null) cancelAnimationFrame(previewFrame.current);
+    previewFrame.current = null;
+    const canvas = strokePreviewRef.current;
+    canvas?.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
+  };
+  const previewStroke = () => {
+    if (previewFrame.current !== null) return;
+    previewFrame.current = requestAnimationFrame(() => {
+      previewFrame.current = null;
+      const canvas = strokePreviewRef.current;
+      const context = canvas?.getContext("2d");
+      const first = points.current[0];
+      if (!canvas || !context || !first) return;
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      context.save();
+      context.scale(canvas.width / doc.canvasWidth, canvas.height / doc.canvasHeight);
+      context.strokeStyle = tool === "eraser" ? "#777777" : selectedColorHex;
+      context.fillStyle = selectedColorHex;
+      context.globalAlpha = brushOpacityPct / 100;
+      context.lineWidth = tool === "eraser" ? Math.min(brushSizePx, 3) : brushSizePx;
+      context.lineCap = "round"; context.lineJoin = "round";
+      if (tool === "eraser") context.setLineDash([5, 4]);
+      context.beginPath(); context.moveTo(first.x, first.y);
+      for (const point of points.current.slice(1)) context.lineTo(point.x, point.y);
+      if (points.current.length === 1) context.lineTo(first.x + 0.01, first.y);
+      context.stroke(); context.restore();
+    });
+  };
+
+  const position = (event: { readonly clientX: number; readonly clientY: number }) => {
+    const bounds = canvasRef.current?.getBoundingClientRect();
+    return {
+      x: Math.min(doc.canvasWidth - 1, Math.max(0, (event.clientX - (bounds?.left ?? 0)) * doc.canvasWidth / Math.max(1, bounds?.width ?? 1))),
+      y: Math.min(doc.canvasHeight - 1, Math.max(0, (event.clientY - (bounds?.top ?? 0)) * doc.canvasHeight / Math.max(1, bounds?.height ?? 1))),
+    };
+  };
+  const pointerDown = (event: PointerEvent<HTMLCanvasElement>) => {
+    if (locked || event.button !== 0) return;
+    const point = position(event);
+    event.currentTarget.setPointerCapture(event.pointerId);
+    if (tool === "region-select") { dragStart.current = point; return; }
+    if (activeLayer?.kind !== "raster" || activeLayer.stage !== doc.activeStage || !isLayerVisible(activeLayer, doc.layers)) return;
+    points.current = [{ ...point, pressure: event.pointerType === "pen" ? event.pressure : 0.5, tMs: event.timeStamp }];
+    previewStroke();
+  };
+  const pointerMove = (event: PointerEvent<HTMLCanvasElement>) => {
+    if (locked) return;
+    const point = position(event);
+    const start = dragStart.current;
+    if (tool === "region-select" && start) {
+      setSelection(clampRegion({ kind: "rect", x: Math.floor(Math.min(start.x, point.x)),
+        y: Math.floor(Math.min(start.y, point.y)), width: Math.max(1, Math.ceil(Math.abs(point.x - start.x))),
+        height: Math.max(1, Math.ceil(Math.abs(point.y - start.y))) }, doc.canvasWidth, doc.canvasHeight));
+      return;
+    }
+    if (points.current.length === 0) return;
+    const samples = event.nativeEvent.getCoalescedEvents?.() ?? [event.nativeEvent];
+    for (const sample of samples) {
+      if (points.current.length >= 10_000) break;
+      points.current.push({ ...position(sample), pressure: event.pointerType === "pen" ? sample.pressure : 0.5, tMs: sample.timeStamp });
+    }
+    previewStroke();
+  };
+  const pointerUp = (event: PointerEvent<HTMLCanvasElement>) => {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+    dragStart.current = null;
+    clearStrokePreview();
+    const raw = points.current;
+    points.current = [];
+    if (locked || raw.length === 0 || activeLayer?.kind !== "raster") return;
+    const end = position(event);
+    const stroke = processStabilizedInkStroke([...raw, { ...end, pressure: raw.at(-1)?.pressure ?? 0.5, tMs: event.timeStamp }], {
+      baseSizePx: brushSizePx, stabilizationPercent: stabilizationPct, pressureAffectsThickness: pressureThickness, curveId: pressureCurveId,
+    });
+    edit((previous) => ({ ...previous, layers: previous.layers.map((layer) => layer.id === previous.activeLayerId && layer.kind === "raster"
+      ? paintStrokeOnLayer(expandLayerForStroke(layer, stroke, previous.canvasWidth, previous.canvasHeight), stroke,
+        { tool: tool === "eraser" ? "eraser" : "ink-pen", colorHex: selectedColorHex, opacityPercent: brushOpacityPct }) : layer) }));
+  };
+
+  const withPreparation = async (run: () => Promise<void>) => {
+    if (locked || preparingRef.current) return;
+    preparingRef.current = true;
+    setPreparing(true);
+    setLocalError(null);
+    try { await run(); }
+    catch (cause) { setLocalError(cause instanceof Error ? cause.message : bt("작업을 처리하지 못했어요.", "Could not complete the operation.")); }
+    finally { preparingRef.current = false; setPreparing(false); }
+  };
+  const generateRegion = (mode: RegionGenerationMode) => {
+    if (generationDisabledReason) return;
+    void withPreparation(async () => {
+      const references = [regionReference(doc, region)];
+      for (const asset of (selectedCharacter?.assets.filter((image) => image.view === "front") ?? []).slice(0, 2)) {
+        references.push(await assetReference(asset));
+      }
+      const mood = MOOD_LIGHTING_PALETTES.find((item) => item.id === moodId)?.labelKo ?? "";
+      void generation.run({
+        kind: "region", documentId: documentIdentity.current, canvasWidth: doc.canvasWidth, canvasHeight: doc.canvasHeight,
+        region, characterId: doc.selectedCharacterId,
+        body: {
+          requestId: crypto.randomUUID(), projectId: doc.documentId,
+          targetStages: mode === "lineart-and-coloring" ? ["lineart", "coloring"] : [mode],
+          regionMask: region, characterId: doc.selectedCharacterId,
+          sceneInstruction: sceneInstruction.trim() + "\n조명·분위기: " + mood,
+          backgroundReferenceRef: null, storedQuality: doc.storedQuality, references,
+        },
+      });
+    });
+  };
+  const generateCharacter = (submission: CharacterSheetSubmission) => withPreparation(async () => {
+    if (generationDisabledReason) return;
+    const references = [...submission.references];
+    if (submission.mode === "feedback") {
+      const original = doc.characters.find((character) => character.characterId === submission.characterId);
+      const asset = original?.assets.find((image) => image.view === "front" && image.modality === "color") ?? original?.assets[0];
+      if (!asset) throw new Error(bt("수정할 캐릭터의 원본 이미지가 없어요.", "The character has no reference image to update."));
+      if (references.length > 3) throw new Error(bt("피드백은 기존 시트와 함께 추가 참고 이미지를 3장까지 사용해요.", "Feedback accepts up to three extra images alongside the existing sheet."));
+      references.unshift(await assetReference(asset));
+    }
+    void generation.run({
+      kind: "character", documentId: documentIdentity.current, canvasWidth: doc.canvasWidth, canvasHeight: doc.canvasHeight,
+      characterId: submission.characterId ?? "character-" + crypto.randomUUID(),
+      body: {
+        requestId: crypto.randomUUID(), characterName: submission.name, conversationBrief: submission.brief,
+        mode: submission.mode, references, ...(submission.views ? { selectedFeedbackViews: [...submission.views] } : {}),
+      },
+    });
+  });
+
+  const importFile = (file: File) => void withPreparation(async () => {
+    if (/\.(psd|psb)$/iu.test(file.name)) {
+      if (file.size > LAYERED_PSD_LIMITS.maxBytes) throw new Error(bt("PSD·PSB는 128MiB 이하 파일을 지원해요.", "PSD and PSB files must be at most 128 MiB."));
+      const next = importLayeredPsdIntoWorkbench(doc, new Uint8Array(await file.arrayBuffer()), file.name);
+      documentState.edit(() => next);
+      documentIdentity.current = crypto.randomUUID();
+      generation.discardPending();
+      setSelection(clampRegion(selection, next.canvasWidth, next.canvasHeight));
+    } else {
+      const layer = await layerFromLocalImage(file, doc);
+      documentState.edit((previous) => ({ ...previous, layers: insertGeneratedStageLayers(previous.layers, [layer]), activeLayerId: layer.id }));
+    }
+    setNotice(bt("원고를 불러왔어요. 폴더와 레이어의 순서·표시 상태를 유지해요.", "Artwork imported with layer and folder order and visibility preserved."));
+  });
+  const exportFile = async (format: "psd" | "psb" | "png") => {
+    setLocalError(null);
+    try {
+      const name = (doc.title.trim().replace(/[^\w가-힣-]+/gu, "-") || "toonstudio-cut").slice(0, 120);
+      if (format === "png") download(await exportWorkbenchPng(doc), name + ".png");
+      else download(new Blob([new Uint8Array(exportWorkbenchToLayeredPsd(doc, format))],
+        { type: "application/octet-stream" }), name + "." + format);
+      setNotice(bt("원고 파일을 내보냈어요.", "The artwork file was exported."));
+    } catch (cause) { setLocalError(cause instanceof Error ? cause.message : bt("파일을 내보내지 못했어요.", "Could not export the file.")); }
+  };
+  const selectStage = (stage: LayeredDrawingStage) => edit((previous) => ({
+    ...previous, activeStage: stage,
+    activeLayerId: previous.layers.find((layer) => layer.kind === "raster" && layer.stage === stage)?.id ?? previous.activeLayerId,
+  }));
+  const addBlankLayer = () => {
+    const pixels = doc.layers.reduce((total, layer) => total + (layer.kind === "raster" ? layer.width * layer.height : 0), 0);
+    if (pixels + doc.canvasWidth * doc.canvasHeight > MAX_WORKBENCH_LAYER_PIXELS) {
+      setLocalError(bt("레이어 픽셀 한도를 넘었어요. 원고를 저장한 뒤 크기를 줄여 주세요.", "The layer pixel limit was exceeded. Save the artwork and reduce its size."));
+      return;
+    }
+    const layer: WorkbenchRasterLayer = {
+      kind: "raster", id: "manual-" + crypto.randomUUID(), parentId: null,
+      name: STAGE_METADATA[doc.activeStage].labelKo + " · " + bt("새 레이어", "New layer"),
+      stage: doc.activeStage, visible: true, opacity: 1, blendMode: STAGE_METADATA[doc.activeStage].defaultBlend,
+      x: 0, y: 0, width: doc.canvasWidth, height: doc.canvasHeight,
+      rgba: new Uint8Array(doc.canvasWidth * doc.canvasHeight * 4), characterId: null, commercialRights: null,
+    };
+    edit((previous) => ({ ...previous, layers: insertGeneratedStageLayers(previous.layers, [layer]), activeLayerId: layer.id }));
+  };
+
+  return (
+    <section aria-labelledby={uid + "-heading"} data-layered-stage-workbench="true"
+      className="min-w-0 rounded-3xl border border-line bg-card/90 p-4 sm:p-6 [word-break:keep-all]">
+      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
+        <div className="min-w-0">
+          <h2 id={uid + "-heading"} className="text-xl font-bold text-fg">
+            {bt("스케치부터 선화·채색·배경까지, 레이어 분리형 웹툰 작업대", "A layered workbench for sketch, line art, color and background")}
+          </h2>
+          <p role="status" aria-label={bt("원고 저장 상태", "Document save status")} className="mt-2 text-xs text-fg-2">
+            {doc.canvasWidth}×{doc.canvasHeight}px · {documentState.hydrating ? bt("원고 불러오는 중", "Loading artwork")
+              : documentState.storageError ? bt("자동 저장 확인 필요", "Autosave needs attention")
+                : documentState.saved ? bt("자동 저장됨", "Saved automatically") : bt("저장 중", "Saving")}
+          </p>
+          <p className="mt-1 text-xs leading-5 text-fg-2">{generation.status
+            ? bt("서버 계정 플랜", "Server account plan") + ": " + generation.status.account.planId
+              + " · " + bt("무료 이미지 풀 · 이미지당 0크레딧", "Free image pool · 0 credits per image")
+            : bt("그리기·PSD 작업은 이 기기에 저장돼요. AI 생성에는 로그인이 필요해요.", "Drawing and PSD work stay on this device. AI generation requires sign-in.")}</p>
+          <p className="mt-1 text-xs leading-5 text-fg-2">{generation.status?.commercialRights.rightsNoticeKo
+            ?? bt("상업 이용 권한은 원고와 생성 제공자의 약관을 따르며 여기서 임의로 부여하지 않아요.", "Commercial rights depend on the artwork and provider terms; this workbench does not grant them.")}</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <input ref={fileInputRef} type="file" accept=".psd,.psb,image/png,image/jpeg,image/webp" className="sr-only"
+            onChange={(event) => { const file = event.target.files?.[0]; if (file) importFile(file); event.currentTarget.value = ""; }} />
+          <button type="button" className={BUTTON} disabled={locked} onClick={() => fileInputRef.current?.click()}>
+            <FileUp size={14} aria-hidden="true" />{bt("원고·PSD 가져오기", "Import artwork or PSD")}</button>
+          <button type="button" className={BUTTON} disabled={documentState.hydrating} onClick={() => void exportFile("psd")}>
+            <Download size={14} aria-hidden="true" />{bt("레이어 PSD 내보내기", "Export layered PSD")}</button>
+          <button type="button" className={BUTTON} disabled={documentState.hydrating} onClick={() => void exportFile("psb")}>{bt("PSB 저장", "Save PSB")}</button>
+          <button type="button" className={BUTTON} disabled={documentState.hydrating} onClick={() => void exportFile("png")}>{bt("PNG 저장", "Save PNG")}</button>
+        </div>
+      </header>
+      <p className="mt-3 text-xs leading-5 text-fg-2">{bt(
+        "PSD·PSB 지원: 8비트 RGB 래스터·폴더. 색상 프로필·마스크·효과·텍스트·스마트 객체가 포함된 파일은 원본 앱에서 호환 사본을 준비해 주세요.",
+        "PSD/PSB support: 8-bit RGB raster layers and folders. Prepare a compatible copy in the original app for files with color profiles, masks, effects, text or smart objects.")}</p>
+      {documentState.storageError ? <div role="alert" className="mt-3 rounded-xl border border-bad/40 p-3 text-xs text-fg">
+        <p>{documentState.storageError}</p>
+        <button type="button" className={cn(BUTTON, "mt-2")} disabled={locked || !documentState.canRetryLoad} onClick={documentState.retryStorage}>
+          {bt("저장소 다시 확인", "Check storage again")}</button>
+      </div> : null}
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <div role="tablist" aria-label={bt("4단계 작화 공정", "Four drawing stages")} className="grid w-full min-w-0 grid-cols-2 gap-1.5 sm:w-auto sm:flex-1 sm:grid-cols-4">
+          {LAYERED_DRAWING_STAGES.map((stage, index) => <button key={stage} type="button" role="tab" id={uid + "-tab-" + stage}
+            aria-selected={doc.activeStage === stage} aria-controls={uid + "-canvas-panel"} tabIndex={doc.activeStage === stage ? 0 : -1}
+            disabled={locked} onClick={() => selectStage(stage)} onKeyDown={(event) => {
+              const offset = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+              const target = event.key === "Home" ? 0 : event.key === "End" ? 3 : offset ? (index + offset + 4) % 4 : -1;
+              const next = LAYERED_DRAWING_STAGES[target];
+              if (!next) return;
+              event.preventDefault(); selectStage(next);
+              document.getElementById(uid + "-tab-" + next)?.focus();
+            }} className={cn(BUTTON, doc.activeStage === stage ? "border-accent bg-accent-soft text-fg" : "")}>
+            {STAGE_METADATA[stage].indexLabel} {bt(STAGE_METADATA[stage].labelKo, STAGE_METADATA[stage].labelEn)}
+          </button>)}
+        </div>
+        <button type="button" className={BUTTON} disabled={locked} onClick={addBlankLayer}><Plus size={14} aria-hidden="true" />{bt("새 레이어", "New layer")}</button>
+        <button type="button" className={BUTTON} aria-pressed={compare} onClick={() => setCompare((value) => !value)}>
+          <SplitSquareHorizontal size={14} aria-hidden="true" />{bt("전후 비교", "Compare")}</button>
+        <button type="button" className={BUTTON} disabled={locked || !documentState.canUndo} onClick={documentState.undo}>
+          <RotateCcw size={14} aria-hidden="true" />{bt("실행 취소", "Undo")}</button>
+      </div>
+      {localError || generation.error ? <p role="alert" className="mt-3 rounded-xl border border-bad/40 p-3 text-xs text-fg">{localError ?? generation.error}</p> : null}
+      <div className="mt-4 grid gap-4 xl:grid-cols-[240px_minmax(0,1fr)_310px]">
+        <fieldset disabled={locked} className="min-w-0">
+          <legend className="sr-only">{bt("브러시 설정", "Brush settings")}</legend>
+          <LayeredStageBrushInspector uid={uid} tool={tool} brushSizePx={brushSizePx} brushOpacityPct={brushOpacityPct}
+            stabilizationPct={stabilizationPct} pressureThickness={pressureThickness} pressureCurveId={pressureCurveId}
+            selectedColorHex={selectedColorHex} onToolChange={setTool} onBrushSizeChange={setBrushSizePx}
+            onBrushOpacityChange={setBrushOpacityPct} onStabilizationChange={setStabilizationPct}
+            onPressureThicknessChange={setPressureThickness} onPressureCurveChange={setPressureCurveId} onColorChange={setSelectedColorHex} />
+        </fieldset>
+        <div id={uid + "-canvas-panel"} role="tabpanel" aria-labelledby={uid + "-tab-" + doc.activeStage}
+          className="order-first flex min-w-0 flex-col items-center justify-start gap-3 rounded-2xl bg-panel p-3 xl:order-none">
+          <div className="relative w-full overflow-hidden rounded-xl border border-line bg-white"
+            style={{ aspectRatio: doc.canvasWidth + "/" + doc.canvasHeight, maxWidth: Math.min(640, 520 * doc.canvasWidth / doc.canvasHeight) }}>
+            <canvas ref={canvasRef} width={doc.canvasWidth} height={doc.canvasHeight}
+              aria-label={bt("4단계 웹툰 레이어 작화 캔버스", "Layered drawing canvas")}
+              onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp}
+              onPointerCancel={() => { points.current = []; dragStart.current = null; clearStrokePreview(); }}
+              className="block size-full touch-none select-none cursor-crosshair" />
+            <canvas ref={strokePreviewRef} aria-hidden="true" data-layered-stroke-preview="true"
+              width={Math.max(1, Math.round(doc.canvasWidth * Math.min(1, 1024 / Math.max(doc.canvasWidth, doc.canvasHeight))))}
+              height={Math.max(1, Math.round(doc.canvasHeight * Math.min(1, 1024 / Math.max(doc.canvasWidth, doc.canvasHeight))))}
+              className="pointer-events-none absolute inset-0 size-full" />
+          </div>
+          {compare ? <label className="flex w-full items-center gap-3 text-xs text-fg-2">
+            <span>{bt("스케치 전후 비교 분할", "Sketch comparison split")}</span>
+            <input type="range" min={0} max={100} value={compareSplit} onChange={(event) => setCompareSplit(Number(event.target.value))}
+              className="min-h-11 min-w-0 flex-1 accent-accent" /><span>{compareSplit}%</span>
+          </label> : <p className="text-xs text-fg-2">{bt("현재 레이어", "Current layer")}: {activeLayer?.name} · {region.width}×{region.height}px</p>}
+        </div>
+        <LayeredStageLayerDock layers={doc.layers} activeLayerId={doc.activeLayerId} sceneInstruction={sceneInstruction}
+          moodId={moodId} locked={locked} generationDisabledReason={generationDisabledReason}
+          onSceneInstructionChange={setSceneInstruction} onMoodChange={setMoodId} onGenerateRegion={generateRegion}
+          onSelectLayer={(layerId, stage) => edit((previous) => ({ ...previous, activeLayerId: layerId, activeStage: stage }))}
+          onToggleVisibility={(layerId) => edit((previous) => ({ ...previous, layers: previous.layers.map((layer) => layer.id === layerId ? { ...layer, visible: !layer.visible } : layer) }))}
+          onMoveLayer={(index, delta) => edit((previous) => ({ ...previous, layers: moveWorkbenchLayer(previous.layers, index, delta) }))}
+          onChangeLayerOpacity={(layerId, opacity) => edit((previous) => ({ ...previous, layers: previous.layers.map((layer) => layer.id === layerId ? { ...layer, opacity } : layer) }))} />
+      </div>
+      <div className="mt-4 space-y-2 text-xs leading-5 text-fg-2" aria-live="polite">
+        {generation.busy || preparing ? <p role="status">{bt("요청을 처리 중이에요. 완료된 이미지만 원고에 반영해요.", "Processing. Only delivered images will be applied.")}</p> : null}
+        {generation.busy ? <button type="button" className={BUTTON} onClick={generation.cancel}>{bt("생성 요청 중단", "Stop generation request")}</button> : null}
+        {generation.result ? <>
+          <p role="status">{bt("서버 확인 결과", "Server result")}: {generation.result.status === "complete" ? bt("완료", "Complete") : generation.result.status === "partial" ? bt("일부 전달", "Partially delivered") : generation.result.status === "processing" ? bt("처리 중", "Processing") : bt("실패", "Failed")} · {bt("전달", "Delivered")} {generation.result.assets.length}
+            {bt("장", " images")} · {generation.result.settlement.committedCredits}{bt("크레딧 정산", " credits charged")}</p>
+          {generation.result.assets.length > 0 ? <div className="flex flex-wrap gap-2">
+            {generation.result.assets.map((asset, index) => <button key={asset.id} type="button" className={BUTTON}
+              onClick={() => { try { download(generatedAssetBlob(asset), "generated-" + (index + 1) + (asset.contentType === "image/jpeg" ? ".jpg" : asset.contentType === "image/webp" ? ".webp" : ".png")); }
+                catch (cause) { setLocalError(cause instanceof Error ? cause.message : bt("원본 이미지를 저장하지 못했어요.", "Could not save the original image.")); } }}>
+              {bt("전달 이미지 저장", "Save delivered image")} {index + 1}</button>)}
+          </div> : null}
+          {generation.result.failures.map((failure, index) => <p key={failure.code + index} role="alert">{failure.message}</p>)}
+        </> : null}
+        {generation.canRetry ? <button type="button" className={BUTTON} disabled={locked} onClick={generation.retry}>{generation.canRetryApplication ? bt("전달 결과 원고 적용 재시도", "Apply the delivered result again") : bt("같은 요청 확인·재시도", "Check or retry the same request")}</button> : null}
+        {generation.statusError ? <button type="button" className={BUTTON} disabled={locked} onClick={generation.refreshStatus}>{bt("생성 서버 다시 확인", "Check the generation server")}</button> : null}
+        {notice ? <p role="status">{notice}</p> : null}
+      </div>
+      <div className="mt-4"><LayeredStageCharacterSheetPanel characters={doc.characters} selectedCharacterId={doc.selectedCharacterId}
+        locked={locked} generationDisabledReason={generationDisabledReason}
+        onSelectCharacter={(characterId) => edit((previous) => ({ ...previous, selectedCharacterId: characterId }))}
+        onGenerate={generateCharacter} /></div>
+    </section>
+  );
+}

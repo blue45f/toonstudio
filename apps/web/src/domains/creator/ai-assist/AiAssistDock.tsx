@@ -160,6 +160,20 @@ export function AiAssistDock() {
           );
         })}
       </div>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel px-3.5 py-2.5 text-xs [word-break:keep-all]">
+        <span className="text-fg-2">
+          {t(
+            "직접 스케치하고 선화·채색·배경을 별도 레이어로 생성해요. 정면·측면·후면 캐릭터 시트와 PSD 내보내기를 지원해요.",
+            "Sketch by hand, generate separate line-art, color and background layers, and keep three-view character sheets with PSD export.",
+          )}
+        </span>
+        <a
+          href="/studio/generate"
+          className="inline-flex min-h-11 items-center rounded-lg bg-accent px-3 font-semibold text-on-accent hover:opacity-90"
+        >
+          {t("4단계 레이어 작업대 열기", "Open 4-stage layered workbench")}
+        </a>
+      </div>
       <div className="mt-6">
         <StudioWebtoonModelerImageGenPanel />
       </div>

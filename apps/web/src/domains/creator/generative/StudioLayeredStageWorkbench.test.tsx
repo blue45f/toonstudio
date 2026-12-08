@@ -1,0 +1,198 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { IDBFactory } from "fake-indexeddb";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { LayeredStageGenerationResponse, RegionGenerationRequest } from "@toonstudio/contracts/layered-stage-pipeline";
+import { encodeLayeredPsdOrPsb } from "@toonstudio/studio-format-gateway/layered-psd-roundtrip";
+import type { layerFromGeneratedAsset } from "./layered-stage-image-assets";
+import { StudioLayeredStageWorkbench } from "./StudioLayeredStageWorkbench";
+import { LAYERED_TEST_PNG, LAYERED_TEST_STATUS, layeredTestAsset, layeredTestResult } from "../../../../../../tests/fixtures/layered-stage";
+
+const harness = vi.hoisted(() => ({
+  actorId: "actor-a" as string | null,
+  status: vi.fn(), region: vi.fn(), character: vi.fn(), job: vi.fn(),
+}));
+vi.mock("@/domains/auth/public/session/use-auth-actor-id", () => ({ useAuthActorId: () => harness.actorId }));
+vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ useBilingual: () => (ko: string) => ko }));
+vi.mock("./layered-stage-api", () => ({ createLayeredStageApiClient: () => harness }));
+vi.mock("./layered-stage-image-assets", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./layered-stage-image-assets")>();
+  return { ...actual,
+    regionReference: () => ({ contentType: "image/png", base64: LAYERED_TEST_PNG }),
+    assetReference: () => Promise.resolve({ contentType: "image/png", base64: LAYERED_TEST_PNG }),
+    layerFromGeneratedAsset: async (input: Parameters<typeof layerFromGeneratedAsset>[0]) => ({
+      kind: "raster", id: input.asset.id, parentId: null, name: input.asset.id, stage: input.asset.stage,
+      visible: true, opacity: 1, blendMode: "normal", x: input.region.x, y: input.region.y,
+      width: input.region.width, height: input.region.height,
+      rgba: new Uint8Array(input.region.width * input.region.height * 4),
+      sourceAssetId: input.asset.id, characterId: input.characterId, commercialRights: input.rights,
+    }),
+  };
+});
+const originalGetContext = HTMLCanvasElement.prototype.getContext;
+beforeEach(() => {
+  harness.actorId = "actor-a";
+  vi.resetAllMocks();
+  harness.status.mockResolvedValue(LAYERED_TEST_STATUS);
+  harness.region.mockImplementation(async (body: RegionGenerationRequest) => layeredTestResult(body.requestId,
+    body.targetStages.map((stage) => layeredTestAsset({ id: "generated-" + stage, stage }))));
+  vi.stubGlobal("indexedDB", new IDBFactory());
+  vi.stubGlobal("ImageData", class {
+    constructor(readonly data: Uint8ClampedArray, readonly width: number, readonly height: number) {}
+  });
+  Object.defineProperty(HTMLCanvasElement.prototype, "getContext", { configurable: true, value: () => ({
+    putImageData: vi.fn(), save: vi.fn(), restore: vi.fn(), setLineDash: vi.fn(), strokeRect: vi.fn(),
+  }) });
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  Object.defineProperty(HTMLCanvasElement.prototype, "getContext", { configurable: true, value: originalGetContext });
+});
+const generateButton = () => screen.getByRole("button", { name: /선화\+채색 동시/u });
+async function ready() {
+  await waitFor(() => expect(generateButton().hasAttribute("disabled")).toBe(false));
+}
+function deferred<T>() {
+  let finish: ((value: T) => void) | undefined;
+  const promise = new Promise<T>((resolve) => { finish = resolve; });
+  return { promise, resolve: (value: T) => { if (!finish) throw new Error("pending fixture"); finish(value); } };
+}
+
+describe("서버 생성과 원고 UI 연결", () => {
+  it("게스트는 수작업과 저장을 유지하며 생성 결과·요금·권한을 꾸미지 않는다", async () => {
+    harness.actorId = null;
+    render(<StudioLayeredStageWorkbench />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "새 레이어" }).hasAttribute("disabled")).toBe(false));
+    expect(generateButton().hasAttribute("disabled")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "새 레이어" }));
+    expect(screen.getByText("분리 레이어 (5)")).toBeTruthy();
+    expect(harness.status).not.toHaveBeenCalled();
+    expect(harness.region).not.toHaveBeenCalled();
+    expect(screen.queryByLabelText(/생성 시점 플랜/u)).toBeNull();
+    expect(screen.queryByText(/30크레딧/u)).toBeNull();
+    await waitFor(() => expect(screen.getByRole("status", { name: "원고 저장 상태" }).textContent).toContain("자동 저장됨"));
+  });
+
+  it("제공자가 준비되지 않으면 생성은 잠기며 레이어가 늘지 않는다", async () => {
+    harness.status.mockResolvedValue({ ...LAYERED_TEST_STATUS, configured: false });
+    render(<StudioLayeredStageWorkbench />);
+    await screen.findAllByText(/생성 제공자가 준비되지 않았어요/u);
+    fireEvent.click(generateButton());
+    expect(screen.getByText("분리 레이어 (4)")).toBeTruthy();
+    expect(harness.region).not.toHaveBeenCalled();
+  });
+
+  it("부분 전달분을 보존하고 동일 요청 재시도는 완료 이미지를 중복하지 않는다", async () => {
+    const line = layeredTestAsset({ id: "line", stage: "lineart" });
+    const color = layeredTestAsset({ id: "color", stage: "coloring" });
+    harness.region.mockImplementationOnce(async (body: RegionGenerationRequest) => layeredTestResult(body.requestId, [line], {
+      status: "partial", failures: [{ stage: "coloring", code: "TEMPORARY", message: "채색 제공자 일시 실패", retryable: true }],
+    })).mockImplementationOnce(async (body: RegionGenerationRequest) => layeredTestResult(body.requestId, [line, color]));
+    render(<StudioLayeredStageWorkbench />);
+    await ready();
+    fireEvent.click(generateButton());
+    await screen.findByText("분리 레이어 (5)");
+    const retry = screen.getByRole("button", { name: "같은 요청 확인·재시도" });
+    fireEvent.click(retry);
+    await screen.findByText("분리 레이어 (6)");
+    expect(harness.region).toHaveBeenCalledTimes(2);
+    expect(harness.region.mock.calls[1]?.[0]).toEqual(harness.region.mock.calls[0]?.[0]);
+    expect(harness.region.mock.calls[0]?.[0]).not.toHaveProperty("planAtGeneration");
+    fireEvent.click(screen.getByRole("button", { name: "실행 취소" }));
+    expect(screen.getByText("분리 레이어 (5)")).toBeTruthy();
+    expect(screen.getAllByText(/0크레딧/u).length).toBeGreaterThan(0);
+  });
+
+  it("취소 후 늦게 온 이미지는 적용하지 않으며 같은 요청을 다시 확인할 수 있다", async () => {
+    const pending = deferred<LayeredStageGenerationResponse>();
+    harness.region.mockReturnValueOnce(pending.promise);
+    render(<StudioLayeredStageWorkbench />);
+    await ready();
+    fireEvent.click(generateButton());
+    await screen.findByRole("button", { name: "생성 요청 중단" });
+    const body: RegionGenerationRequest = harness.region.mock.calls[0]?.[0];
+    const signal: AbortSignal = harness.region.mock.calls[0]?.[1];
+    fireEvent.click(screen.getByRole("button", { name: "생성 요청 중단" }));
+    expect(signal.aborted).toBe(true);
+    await act(async () => pending.resolve(layeredTestResult(body.requestId)));
+    expect(screen.getByText("분리 레이어 (4)")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "같은 요청 확인·재시도" })).toBeTruthy();
+  });
+
+  it("계정 전환은 진행 중 요청을 중단하고 다른 계정 원고를 별도로 복원한다", async () => {
+    const pending = deferred<LayeredStageGenerationResponse>();
+    harness.region.mockReturnValueOnce(pending.promise);
+    const view = render(<StudioLayeredStageWorkbench />);
+    await ready();
+    fireEvent.click(screen.getByRole("button", { name: "새 레이어" }));
+    await waitFor(() => expect(screen.getByRole("status", { name: "원고 저장 상태" }).textContent).toContain("자동 저장됨"));
+    fireEvent.click(generateButton());
+    await screen.findByRole("button", { name: "생성 요청 중단" });
+    const signal: AbortSignal = harness.region.mock.calls[0]?.[1];
+    harness.actorId = "actor-b";
+    view.rerender(<StudioLayeredStageWorkbench />);
+    await ready();
+    expect(signal.aborted).toBe(true);
+    expect(screen.getByText("분리 레이어 (4)")).toBeTruthy();
+    await act(async () => pending.resolve(layeredTestResult("late-old-account")));
+    expect(screen.getByText("분리 레이어 (4)")).toBeTruthy();
+    harness.actorId = "actor-a";
+    view.rerender(<StudioLayeredStageWorkbench />);
+    await ready();
+    expect(screen.getByText("분리 레이어 (5)")).toBeTruthy();
+  });
+
+  it("캐릭터 시트는 실제 전달된 구도만 표시하고 누락된 다섯 이미지는 미전달로 남긴다", async () => {
+    harness.character.mockImplementation(async (body: { requestId: string }) => layeredTestResult(body.requestId, [
+      layeredTestAsset({ id: "character-front-color", stage: "coloring", view: "front", modality: "color" }),
+    ], { status: "partial", failures: [{ stage: "lineart", view: "side", modality: "lineart",
+      code: "PROVIDER_UNAVAILABLE", message: "나머지 구도 생성 실패", retryable: false }] }));
+    render(<StudioLayeredStageWorkbench />);
+    await ready();
+    fireEvent.click(screen.getByText("대화 한마디로 새 캐릭터 시트 만들기"));
+    fireEvent.change(screen.getByLabelText("새 캐릭터 이름"), { target: { value: "엘리아" } });
+    fireEvent.change(screen.getByLabelText("새 캐릭터 외형과 성격 설명"), { target: { value: "금빛 머리와 기사단 예복" } });
+    fireEvent.click(screen.getByRole("button", { name: "3구도 시트 생성" }));
+    await screen.findByText("엘리아 · 1/6 이미지 전달");
+    expect(screen.getAllByRole("img")).toHaveLength(1);
+    expect(screen.getByAltText("엘리아 정면 채색").getAttribute("src")).toBe("data:image/png;base64," + LAYERED_TEST_PNG);
+    expect(screen.getAllByText("미전달")).toHaveLength(5);
+    expect(screen.queryByRole("button", { name: "같은 요청 확인·재시도" })).toBeNull();
+  });
+});
+
+
+it("같은 크기 PSD로 원고를 교체하면 이전 생성 요청과 재시도 결과를 분리한다", async () => {
+  const line = layeredTestAsset({ id: "old-document-line", stage: "lineart" });
+  const color = layeredTestAsset({ id: "old-document-color", stage: "coloring" });
+  harness.region.mockImplementationOnce(async (body: RegionGenerationRequest) => layeredTestResult(body.requestId, [line], {
+    status: "partial", failures: [{ stage: "coloring", code: "TEMPORARY", message: "채색 생성 재시도 가능", retryable: true }],
+  })).mockImplementationOnce(async (body: RegionGenerationRequest) => layeredTestResult(body.requestId, [line, color]));
+  render(<StudioLayeredStageWorkbench />);
+  await ready();
+  fireEvent.click(generateButton());
+  await screen.findByText("분리 레이어 (5)");
+  expect(screen.getByRole("button", { name: "같은 요청 확인·재시도" })).toBeTruthy();
+
+  const bytes = encodeLayeredPsdOrPsb({
+    format: "psd", canvasWidth: 512, canvasHeight: 512,
+    layers: [{
+      kind: "raster", id: "replacement", parentId: null, name: "다른 원고", visible: true, opacity: 1,
+      blendMode: "normal", left: 0, top: 0, width: 1, height: 1, rgba: new Uint8Array([0, 0, 255, 255]),
+    }],
+  });
+  const file = new File([new Uint8Array(bytes)], "other-document.psd", { type: "application/octet-stream" });
+  Object.defineProperty(file, "arrayBuffer", { value: async () => bytes.slice().buffer });
+  const input = document.querySelector("input[type=file]");
+  if (!input) throw new Error("원고 파일 선택 요소가 없어요.");
+  fireEvent.change(input, { target: { files: [file] } });
+  await screen.findByText("분리 레이어 (1)");
+
+  expect(screen.queryByRole("button", { name: "같은 요청 확인·재시도" })).toBeNull();
+  expect(screen.queryByText("old-document-line")).toBeNull();
+  expect(screen.queryByText("old-document-color")).toBeNull();
+  expect(screen.getByText("다른 원고")).toBeTruthy();
+  expect(harness.region).toHaveBeenCalledTimes(1);
+});

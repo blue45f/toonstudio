@@ -45,6 +45,7 @@ import {
   parseGenerativeAspectParam,
   parseGenerativeKindParam,
 } from "./studio-generative-csv";
+import { StudioLayeredStageWorkbench } from "./StudioLayeredStageWorkbench";
 import { useMediaInference, type MediaInferenceError } from "./useMediaInference";
 
 const INPUT = "min-h-11 w-full rounded-xl border border-line bg-panel px-3 py-2 text-sm text-fg outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/35";
@@ -225,6 +226,8 @@ export function StudioGenerativePage() {
         />
 
         <SiteArtSurfaceSpotlight cardId="nb-spatial-stage" defaultLensId="workflow" compact />
+
+        <StudioLayeredStageWorkbench />
 
         <div className="flex flex-wrap items-center justify-end gap-2">
           <button type="button" className={SECONDARY_BUTTON} onClick={() => void copyModeLink()}>
