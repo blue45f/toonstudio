@@ -1,8 +1,41 @@
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { VELLO_BUILD_PROVENANCE_FILE } from "./vello-artifact-contract.mjs";
+
 const SCRIPT_DIRECTORY = dirname(fileURLToPath(import.meta.url));
 const REPOSITORY_ROOT = resolve(SCRIPT_DIRECTORY, "..");
+
+// 2026-12-08 실제 --locked wasm32 cargo tree. GPU의 네 vendored crate도 외부 고지 대상이다.
+export const VELLO_ARTIFACT_POLICIES = Object.freeze([
+  Object.freeze({
+    id: "pkg",
+    features: Object.freeze([]),
+    expectedExternalPackageCount: 88,
+    requiredPackages: Object.freeze([
+      "vello_cpu@0.4.0", "vello_common@0.4.0", "parley@0.14.0",
+      "harfrust@0.16.2", "skrifa@0.49.0",
+    ]),
+  }),
+  Object.freeze({
+    id: "pkg-gpu",
+    features: Object.freeze(["hybrid", "lottie", "svg"]),
+    expectedExternalPackageCount: 147,
+    requiredPackages: Object.freeze([
+      "vello@0.12.0", "vello_hybrid@0.2.0", "vello_cpu@0.4.0", "velato@0.12.0",
+      "vello_svg@0.11.0", "usvg@0.48.1", "wgpu@30.0.1", "parley@0.14.0",
+      "harfrust@0.16.2", "skrifa@0.49.0",
+    ]),
+  }),
+]);
+export const VELLO_REQUIRED_NOTICE_FILES = Object.freeze([
+  VELLO_BUILD_PROVENANCE_FILE,
+  "THIRD_PARTY_INVENTORY.json",
+  "pkg/NOTICE",
+  "pkg/THIRD_PARTY_LICENSES.txt",
+  "pkg-gpu/NOTICE",
+  "pkg-gpu/THIRD_PARTY_LICENSES.txt",
+]);
 
 // Vendored forks wired through [patch.crates-io] in the crate manifest. A
 // locked package with no registry source must be one of these, and its

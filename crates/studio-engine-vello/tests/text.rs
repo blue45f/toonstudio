@@ -14,6 +14,114 @@ fn roboto() -> Vec<u8> {
     std::fs::read(path).expect("test font present in tests/corpus/text/fonts")
 }
 
+fn noto_sans_kr() -> Vec<u8> {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../tests/corpus/text/fonts/NotoSansKR-Regular.otf"
+    );
+    std::fs::read(path).expect(
+        "한글 검증 폰트가 필요합니다. 저장소 루트에서 node scripts/prepare-vello-text-font.mjs 실행",
+    )
+}
+
+#[test]
+fn korean_glyphs_use_supplied_font_and_nonempty_outlines() {
+    use skrifa::MetadataProvider as _;
+
+    let font = noto_sans_kr();
+    let font_ref = skrifa::FontRef::from_index(&font, 0).unwrap();
+    let text = "말풍선한글";
+    let shaped = shape_text(text, &font, 32.0, 800.0).unwrap();
+    assert_eq!(shaped.line_count, 1);
+    assert_eq!(shaped.glyphs.len(), text.chars().count());
+    for (character, glyph) in text.chars().zip(&shaped.glyphs) {
+        let expected = font_ref.charmap().map(character).expect("폰트의 한글 범위");
+        assert_ne!(glyph.glyph_id, 0, "{character}가 .notdef로 대체됨");
+        assert_eq!(
+            glyph.glyph_id,
+            expected.to_u32(),
+            "{character}의 폰트가 바뀜"
+        );
+        assert!(!glyph.verbs.is_empty(), "{character}의 윤곽이 없음");
+        assert!(glyph.x.is_finite() && glyph.y.is_finite());
+    }
+}
+
+#[test]
+fn korean_wrap_boundary_preserves_syllables_and_explicit_newline() {
+    let font = noto_sans_kr();
+    let text = "말풍선한글";
+    let wide = shape_text(text, &font, 32.0, 800.0).unwrap();
+    let two_syllables = shape_text("말풍", &font, 32.0, 800.0).unwrap();
+    let max_width = two_syllables.width + 0.5;
+    let wrapped = shape_text(text, &font, 32.0, max_width).unwrap();
+    assert_eq!(wide.line_count, 1);
+    assert_eq!(
+        wrapped.line_count, 3,
+        "두 음절 폭에서 2/2/1 배치가 보존되어야 함"
+    );
+    assert!(wrapped.width <= max_width + 0.5);
+    assert_eq!(wrapped.glyphs.len(), wide.glyphs.len());
+    assert_eq!(
+        wrapped
+            .glyphs
+            .iter()
+            .map(|glyph| glyph.glyph_id)
+            .collect::<Vec<_>>(),
+        wide.glyphs
+            .iter()
+            .map(|glyph| glyph.glyph_id)
+            .collect::<Vec<_>>()
+    );
+    assert!(wrapped.glyphs.iter().all(|glyph| !glyph.verbs.is_empty()));
+
+    let mixed = shape_text(
+        "말풍선 ToonStudio 2026\n한글과 ABC 123!",
+        &font,
+        24.0,
+        800.0,
+    )
+    .unwrap();
+    assert_eq!(mixed.line_count, 2, "사용자가 입력한 개행은 보존되어야 함");
+    assert!(mixed.glyphs.iter().all(|glyph| glyph.glyph_id != 0));
+    assert!(mixed.width.is_finite() && mixed.height.is_finite());
+}
+
+#[test]
+fn korean_outline_scene_roundtrip_keeps_cpu_pixels() {
+    let shaped = shape_text("한글 말풍선", &noto_sans_kr(), 32.0, 240.0).unwrap();
+    let nodes: Vec<_> = shaped
+        .glyphs
+        .iter()
+        .filter(|glyph| !glyph.verbs.is_empty())
+        .enumerate()
+        .map(|(index, glyph)| {
+            serde_json::json!({
+                "id": format!("glyph-{index}"), "kind": "fill-path",
+                "path": { "verbs": glyph.verbs },
+                "paint": { "kind": "solid", "color": { "r": 0, "g": 0, "b": 0, "a": 1 } },
+                "opacity": 1, "blend": "src-over", "fillRule": "nonzero"
+            })
+        })
+        .collect();
+    let scene_json = serde_json::json!({
+        "version": 11, "width": 256, "height": 96,
+        "background": { "r": 1, "g": 1, "b": 1, "a": 1 }, "nodes": nodes
+    });
+    let before = render_scene(&parse_scene(&scene_json.to_string()).unwrap()).unwrap();
+    let serialized = serde_json::to_string(&scene_json).unwrap();
+    let restored: serde_json::Value = serde_json::from_str(&serialized).unwrap();
+    let after = render_scene(&parse_scene(&restored.to_string()).unwrap()).unwrap();
+    assert_eq!(before, after, "글리프 PathIR 직렬화 후 픽셀이 바뀜");
+    assert!(
+        before
+            .chunks_exact(4)
+            .filter(|pixel| pixel[0] < 200 && pixel[3] == 255)
+            .count()
+            > 300
+    );
+}
+
 #[test]
 fn shapes_latin_text_with_outlines() {
     let shaped = shape_text("Hello Parley PoC", &roboto(), 32.0, 800.0).unwrap();
@@ -225,9 +333,8 @@ fn vertical_rejects_empty_text_and_bad_inputs() {
 #[test]
 fn vertical_hangul_without_cjk_font_warns_instead_of_silent_loss() {
     // Roboto has no Hangul coverage: shaping must survive (notdef/fallback
-    // lane) and every uncovered character must surface in warnings — the
-    // silent-loss ban is the contract, pixels are not (CJK font asset is
-    // license-gated, tests/corpus/text stays Roboto-only).
+    // lane) and every uncovered character must surface in warnings.
+    // 실제 한글 윤곽과 세로 메트릭은 별도의 고정 Noto Sans KR 폰트로 검사한다.
     let shaped = shape_text_vertical("말풍선", &roboto(), 24.0, 4000.0).unwrap();
     assert!(!shaped.glyphs.is_empty());
     for (c, code) in [('말', "U+B9D0"), ('풍', "U+D48D"), ('선', "U+C120")] {
@@ -270,14 +377,19 @@ fn vertical_punctuation_uses_opentype_or_explicit_geometric_fallback() {
     );
 }
 
-#[cfg(target_os = "macos")]
 #[test]
-fn arial_unicode_applies_real_top_to_bottom_gsub_and_keeps_fallback_explicit() {
-    let path = "/System/Library/Fonts/Supplemental/Arial Unicode.ttf";
-    let Ok(font) = std::fs::read(path) else {
-        return;
-    };
+fn noto_sans_kr_applies_real_top_to_bottom_gsub_and_keeps_fallback_explicit() {
+    let font = noto_sans_kr();
     let shaped = shape_text_vertical("「」、。！？", &font, 32.0, 4000.0).unwrap();
+    assert_eq!(shaped.metrics_source, VerticalMetricsSource::Vmtx);
+    assert!(shaped
+        .glyphs
+        .iter()
+        .all(|glyph| glyph.glyph_id != 0 && !glyph.verbs.is_empty()));
+    assert!(!shaped
+        .warnings
+        .iter()
+        .any(|warning| warning.contains("not covered")));
     let font_ref = skrifa::FontRef::from_index(&font, 0).unwrap();
     use skrifa::raw::TableProvider as _;
     let raw_feature_tags: Vec<String> = font_ref
@@ -306,7 +418,7 @@ fn arial_unicode_applies_real_top_to_bottom_gsub_and_keeps_fallback_explicit() {
         .collect();
     assert!(
         shaped.vertical_features.font_has_vert || shaped.vertical_features.font_has_vrt2,
-        "Arial Unicode must advertise a vertical GSUB feature: tags={raw_feature_tags:?}, \
+        "Noto Sans KR must advertise a vertical GSUB feature: tags={raw_feature_tags:?}, \
          glyphs={evidence:?}"
     );
     assert!(
@@ -336,13 +448,9 @@ fn arial_unicode_applies_real_top_to_bottom_gsub_and_keeps_fallback_explicit() {
     );
 }
 
-#[cfg(target_os = "macos")]
 #[test]
 fn adjacent_japanese_closing_opening_brackets_keep_two_ttb_cells() {
-    let path = "/System/Library/Fonts/Supplemental/Arial Unicode.ttf";
-    let Ok(font) = std::fs::read(path) else {
-        return;
-    };
+    let font = noto_sans_kr();
     let shaped = shape_text_vertical("」「", &font, 32.0, 4000.0).unwrap();
     assert_eq!(shaped.glyphs.len(), 2);
     assert!((shaped.height - 64.0).abs() < 1e-3);

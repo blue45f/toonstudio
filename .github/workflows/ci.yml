@@ -50,6 +50,106 @@ env:
   NODE_OPTIONS: --max-old-space-size=12288
 
 jobs:
+  vello:
+    name: Core Vello text and WASM provenance
+    if: github.event_name != 'workflow_dispatch' || inputs.pigment_diagnostics != true || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.cargo/
+            /Cargo.toml
+            /Cargo.lock
+            /rust-toolchain
+            /rust-toolchain.toml
+            /crates/studio-engine-vello/
+            /crates/vendor/wgpu-toon/
+            /crates/vendor/vello-hybrid/
+            /crates/vendor/velato/
+            /crates/vendor/vello-svg/
+            /tests/corpus/text/
+            /scripts/build-vello-artifacts.mjs
+            /scripts/build-vello-artifacts.test.mjs
+            /scripts/vello-artifact-contract.mjs
+            /scripts/prepare-vello-text-font.mjs
+            /scripts/compare-vello-text-output.mjs
+            /scripts/vello-text-compatibility.test.mjs
+      - name: Vello 변경 범위 확인
+        id: vello-changes
+        shell: bash
+        env:
+          VELLO_PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          VELLO_PUSH_BASE_SHA: ${{ github.event.before }}
+          VELLO_MERGE_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+        run: |
+          set -euo pipefail
+          case "$GITHUB_EVENT_NAME" in
+            pull_request) base_sha="$VELLO_PR_BASE_SHA" ;;
+            push) base_sha="$VELLO_PUSH_BASE_SHA" ;;
+            merge_group) base_sha="$VELLO_MERGE_BASE_SHA" ;;
+            workflow_dispatch)
+              printf 'required=true\n' >> "$GITHUB_OUTPUT"
+              exit 0
+              ;;
+            *) printf '지원하지 않는 CI 이벤트입니다.\n' >&2; exit 1 ;;
+          esac
+          if [[ "$GITHUB_EVENT_NAME" == push && "$base_sha" == 0000000000000000000000000000000000000000 ]]; then
+            printf 'required=true\n' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ ! "$base_sha" =~ ^[0-9a-f]{40}$ ]]; then
+            printf 'Vello 변경 범위의 기준 SHA가 올바르지 않습니다.\n' >&2
+            exit 1
+          fi
+          git cat-file -e "$base_sha^{commit}"
+          changed_file_path="$RUNNER_TEMP/core-vello-changed-files"
+          git diff --name-only -z --no-renames "$base_sha" HEAD -- \
+            .cargo Cargo.toml Cargo.lock rust-toolchain rust-toolchain.toml \
+            crates/studio-engine-vello packages/studio-engine-vello tests/corpus/text \
+            crates/vendor/wgpu-toon crates/vendor/vello-hybrid crates/vendor/velato crates/vendor/vello-svg \
+            scripts/build-vello-artifacts.mjs scripts/build-vello-artifacts.test.mjs \
+            scripts/vello-artifact-contract.mjs scripts/prepare-vello-text-font.mjs \
+            scripts/compare-vello-text-output.mjs scripts/vello-text-compatibility.test.mjs \
+            scripts/ci-vello-gate.test.mjs .github/workflows/ci.yml > "$changed_file_path"
+          if test -s "$changed_file_path"; then
+            printf 'required=true\n' >> "$GITHUB_OUTPUT"
+          else
+            printf 'required=false\n' >> "$GITHUB_OUTPUT"
+            printf 'Vello 입력 변경이 없어 Rust 회귀를 다시 실행하지 않습니다.\n'
+          fi
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+      - name: Vello 빌드 출처와 검증기 회귀 확인
+        run: |
+          set -euo pipefail
+          node scripts/prepare-vello-text-font.mjs --check
+          node --test scripts/build-vello-artifacts.test.mjs scripts/vello-text-compatibility.test.mjs
+          node scripts/build-vello-artifacts.mjs --check
+      - name: Vello Rust 검증 환경 준비
+        if: steps.vello-changes.outputs.required == 'true'
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libfontconfig1-dev
+          rustup toolchain install 1.97.0 --profile minimal --component rustfmt --component clippy
+      - name: Vello Rust 형식·Clippy·텍스트 회귀
+        if: steps.vello-changes.outputs.required == 'true'
+        env:
+          CARGO_TARGET_DIR: ${{ runner.temp }}/core-vello-target
+          CARGO_INCREMENTAL: '0'
+        run: |
+          set -euo pipefail
+          cargo +1.97.0 fmt --manifest-path crates/studio-engine-vello/Cargo.toml --check
+          cargo +1.97.0 clippy --locked --manifest-path crates/studio-engine-vello/Cargo.toml --lib --tests --examples -- -D warnings
+          cargo +1.97.0 test --locked --manifest-path crates/studio-engine-vello/Cargo.toml --lib --test text
+
   lint:
     name: Core strict lint
     if: github.event_name != 'workflow_dispatch' || inputs.pigment_diagnostics != true || github.ref == 'refs/heads/main'
@@ -193,7 +293,7 @@ jobs:
           node-version: 24
           cache: pnpm
       - name: Verify mandatory CI wiring before installing dependencies
-        run: node --test scripts/ci-core-gate.test.mjs scripts/agent-harness.test.mjs scripts/deployment-preflight.test.mjs scripts/ci-core-regression-shards.test.mjs scripts/ci-executed-gates.test.mjs scripts/lint-changed-policy.test.mjs scripts/run-core-vitest.test.mjs scripts/studio-bundle-temporary-allowance.test.mjs scripts/ci-merge-reliability.test.mjs scripts/architecture-workflow-concurrency.test.mjs scripts/ci-throughput-policy.test.mjs scripts/ci-queue-and-typecheck-cache.test.mjs scripts/type-coverage-gate-contract.test.mjs scripts/code-structure-gates-contract.test.mjs scripts/check-source-file-size.test.mjs scripts/ci-shared-typecheck.test.mjs scripts/ci-typecheck-receipt.test.mjs scripts/ci-typecheck-lookup.test.mjs scripts/onpod-admin-db-audit-payload.test.mjs scripts/run-onpod-admin-readonly-audit.test.mjs
+        run: node --test scripts/ci-core-gate.test.mjs scripts/agent-harness.test.mjs scripts/deployment-preflight.test.mjs scripts/ci-core-regression-shards.test.mjs scripts/ci-executed-gates.test.mjs scripts/ci-vello-gate.test.mjs scripts/lint-changed-policy.test.mjs scripts/run-core-vitest.test.mjs scripts/studio-bundle-temporary-allowance.test.mjs scripts/ci-merge-reliability.test.mjs scripts/architecture-workflow-concurrency.test.mjs scripts/ci-throughput-policy.test.mjs scripts/ci-queue-and-typecheck-cache.test.mjs scripts/type-coverage-gate-contract.test.mjs scripts/code-structure-gates-contract.test.mjs scripts/check-source-file-size.test.mjs scripts/ci-shared-typecheck.test.mjs scripts/ci-typecheck-receipt.test.mjs scripts/ci-typecheck-lookup.test.mjs scripts/onpod-admin-db-audit-payload.test.mjs scripts/run-onpod-admin-readonly-audit.test.mjs
       - name: Verify QA classification and failure exit codes before installing dependencies
         run: node --test scripts/lib/qa-page-state.test.mjs scripts/qa-studio-cross-browser-soak.test.mjs
       - name: 수동 배포의 CI 승인·실행 추적 계약
@@ -1323,7 +1423,7 @@ jobs:
   core:
     name: core
     if: ${{ always() && !cancelled() }}
-    needs: [lint, typecheck, static, serial, a11y, build, database]
+    needs: [lint, typecheck, static, serial, a11y, build, database, vello]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
@@ -1332,7 +1432,7 @@ jobs:
           CORE_RESULTS: ${{ toJSON(needs) }}
         run: |
           node --input-type=module <<'NODE'
-          const required = ["lint", "typecheck", "static", "serial", "a11y", "build", "database"];
+          const required = ["lint", "typecheck", "static", "serial", "a11y", "build", "database", "vello"];
           const results = JSON.parse(process.env.CORE_RESULTS ?? "null");
           if (!results || typeof results !== "object" || Array.isArray(results)) {
             throw new Error("core requires the GitHub needs object");

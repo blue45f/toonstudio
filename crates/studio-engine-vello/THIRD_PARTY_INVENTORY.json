@@ -2,8 +2,9 @@
   "schemaVersion": 1,
   "engine": "studio-engine-vello",
   "target": "wasm32-unknown-unknown",
-  "cargoManifestSha256": "84de79940e69c487ad67de49ead228f74f91366a0636c26ec62d7df9afe195de",
-  "cargoLockSha256": "1ba6cb53bb6aabbf7af2f29bc1a0ff12c51bf7110d2b696d728941d60e3df43b",
+  "cargoManifestSha256": "8b7546ec1b52c4ebca8f202fb1892004130c8bb57afd1870534a10e4238c8a94",
+  "cargoLockSha256": "b20ca214dbcf0e978a5e12b2ec02c94fa2b4a8ad70012e6762f66e0fe2a11b75",
+  "buildProvenanceSha256": "6a4f0316b532770cdf6f6490d69f27a7dea6a45609bb74dd8e4a3c167e38aef4",
   "artifacts": [
     {
       "id": "pkg",
@@ -26,23 +27,22 @@
         "flate2@1.1.9",
         "foldhash@0.2.0",
         "font-types@0.12.7",
-        "fontique@0.13.0",
+        "fontique@0.14.0",
         "glifo@0.5.0",
         "guillotiere@0.7.0",
-        "harfrust@0.15.0",
-        "harfrust@0.16.1",
+        "harfrust@0.16.2",
         "hashbrown@0.17.1",
-        "icu_collections@2.3.0",
+        "icu_collections@2.4.0",
         "icu_locale_core@2.4.0",
-        "icu_locale_fallback@2.3.0",
-        "icu_locale_fallback_data@2.3.0",
-        "icu_normalizer@2.3.0",
-        "icu_normalizer_data@2.3.0",
-        "icu_properties@2.3.0",
-        "icu_properties_data@2.3.0",
+        "icu_locale_fallback@2.4.0",
+        "icu_locale_fallback_data@2.4.0",
+        "icu_normalizer@2.4.0",
+        "icu_normalizer_data@2.4.0",
+        "icu_properties@2.4.0",
+        "icu_properties_data@2.4.0",
         "icu_provider@2.4.0",
-        "icu_segmenter@2.3.0",
-        "icu_segmenter_data@2.3.0",
+        "icu_segmenter@2.4.0",
+        "icu_segmenter_data@2.4.0",
         "itoa@1.0.18",
         "kurbo@0.13.1",
         "linebender_resource_handle@0.1.1",
@@ -53,18 +53,17 @@
         "miniz_oxide@0.8.9",
         "num-traits@0.2.19",
         "once_cell@1.21.4",
-        "parlance@0.1.1",
-        "parley@0.13.0",
-        "parley_data@0.13.0",
-        "parley_emoji@0.13.0",
-        "parley_engine@0.13.0",
+        "parlance@0.1.2",
+        "parley@0.14.0",
+        "parley_data@0.14.0",
+        "parley_emoji@0.14.0",
+        "parley_engine@0.14.0",
         "peniko@0.6.1",
         "png@0.18.1",
         "polycool@0.4.0",
         "potential_utf@0.1.5",
         "proc-macro2@1.0.107",
         "quote@1.0.47",
-        "read-fonts@0.41.0",
         "read-fonts@0.46.0",
         "read-fonts@0.47.0",
         "serde@1.0.229",
@@ -72,7 +71,6 @@
         "serde_derive@1.0.229",
         "serde_json@1.0.154",
         "simd-adler32@0.3.10",
-        "skrifa@0.44.0",
         "skrifa@0.49.0",
         "smallvec@1.16.5",
         "stable_deref_trait@1.2.1",
@@ -108,7 +106,7 @@
         },
         {
           "path": "pkg/studio_engine_vello_bg.wasm",
-          "sha256": "8ccc427ced649f0a7d486183f973e20eb047d3b908044c7372a81c362be22782"
+          "sha256": "aafd9a2eabe363c77a048237985dd258aa6a0a4eed1c2a30f21b99ff249ed60d"
         }
       ]
     },
@@ -145,7 +143,7 @@
         "foldhash@0.2.0",
         "font-types@0.12.7",
         "fontdb@0.24.0",
-        "fontique@0.13.0",
+        "fontique@0.14.0",
         "futures-core@0.3.33",
         "futures-intrusive@0.5.0",
         "futures-task@0.3.33",
@@ -153,20 +151,19 @@
         "glifo@0.5.0",
         "guillotiere@0.7.0",
         "harfrust@0.12.0",
-        "harfrust@0.15.0",
-        "harfrust@0.16.1",
+        "harfrust@0.16.2",
         "hashbrown@0.17.1",
-        "icu_collections@2.3.0",
+        "icu_collections@2.4.0",
         "icu_locale_core@2.4.0",
-        "icu_locale_fallback@2.3.0",
-        "icu_locale_fallback_data@2.3.0",
-        "icu_normalizer@2.3.0",
-        "icu_normalizer_data@2.3.0",
-        "icu_properties@2.3.0",
-        "icu_properties_data@2.3.0",
+        "icu_locale_fallback@2.4.0",
+        "icu_locale_fallback_data@2.4.0",
+        "icu_normalizer@2.4.0",
+        "icu_normalizer_data@2.4.0",
+        "icu_properties@2.4.0",
+        "icu_properties_data@2.4.0",
         "icu_provider@2.4.0",
-        "icu_segmenter@2.3.0",
-        "icu_segmenter_data@2.3.0",
+        "icu_segmenter@2.4.0",
+        "icu_segmenter_data@2.4.0",
         "imagesize@0.15.0",
         "indexmap@2.14.0",
         "itoa@1.0.18",
@@ -185,11 +182,11 @@
         "once_cell@1.21.4",
         "parking_lot@0.12.5",
         "parking_lot_core@0.9.12",
-        "parlance@0.1.1",
-        "parley@0.13.0",
-        "parley_data@0.13.0",
-        "parley_emoji@0.13.0",
-        "parley_engine@0.13.0",
+        "parlance@0.1.2",
+        "parley@0.14.0",
+        "parley_data@0.14.0",
+        "parley_emoji@0.14.0",
+        "parley_engine@0.14.0",
         "peniko@0.6.1",
         "pico-args@0.5.0",
         "pin-project-lite@0.2.17",
@@ -272,11 +269,11 @@
       "files": [
         {
           "path": "pkg-gpu/studio_engine_vello.js",
-          "sha256": "dc202d8cc3c2264de9854878d66f9793aa3d26bb8625604ec7d1084a9330fb4f"
+          "sha256": "4214b779b90256c2794d12b89a2a62701462b9c80f560845a62b8dd28f01fd3d"
         },
         {
           "path": "pkg-gpu/studio_engine_vello_bg.wasm",
-          "sha256": "15f0ed909d1d6f76bb32bfbec3f750d9e723c040fa87cc094e5c4ddc8bb07910"
+          "sha256": "7d2d4d84c171219312ca3ccc99d205d58f55ae86150128a72327414f90cc7d19"
         }
       ]
     }
@@ -608,9 +605,9 @@
     },
     {
       "name": "fontique",
-      "version": "0.13.0",
+      "version": "0.14.0",
       "license": "Apache-2.0 OR MIT",
-      "checksum": "eb17c03da08e75b2a84346a7548f34c038fa24d9d5cb12b1ed18c1ea8dbe86d8",
+      "checksum": "ed8fc5fa81f4bf159a67873d2536575bc7b6e4cc21453aa232573372b19aac6b",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "upstream": "https://github.com/linebender/parley",
       "licenseEvidence": "crate-or-vendored-root-files",
@@ -711,26 +708,15 @@
     },
     {
       "name": "harfrust",
-      "version": "0.15.0",
+      "version": "0.16.2",
       "license": "MIT",
-      "checksum": "865dcc4105d51c323d8fedbb2d75b5e9c8ecddf5613f74c82f851d0afbc97114",
+      "checksum": "d29463af2039b1bd7ccf60cb9f11fafbfe14b18ab6fb1790dab57aba456e155f",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "upstream": "https://github.com/harfbuzz/harfrust",
       "licenseEvidence": "crate-or-vendored-root-files",
       "licenseDocumentDigests": [
-        "31b628c2f6d73f791cb7773205ea3de4ffb5a0fbd292316e7e8418727ce5d933"
-      ]
-    },
-    {
-      "name": "harfrust",
-      "version": "0.16.1",
-      "license": "MIT",
-      "checksum": "0690f8c81dfeca8987d8518cf1c861d7b58d43ad0cedae9184d41af236effb9c",
-      "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "upstream": "https://github.com/harfbuzz/harfrust",
-      "licenseEvidence": "crate-or-vendored-root-files",
-      "licenseDocumentDigests": [
-        "31b628c2f6d73f791cb7773205ea3de4ffb5a0fbd292316e7e8418727ce5d933"
+        "31b628c2f6d73f791cb7773205ea3de4ffb5a0fbd292316e7e8418727ce5d933",
+        "8fa201617d2c10c64205a88903dfac046417e6b95748e36b492026fbc38c5b94"
       ]
     },
     {
@@ -748,9 +734,9 @@
     },
     {
       "name": "icu_collections",
-      "version": "2.3.0",
+      "version": "2.4.0",
       "license": "Unicode-3.0",
-      "checksum": "fa68d21081c4a05d5a901a1c62add574c77048b6a1c67be3b50ce0b60d4ca513",
+      "checksum": "fe090a42a0d3140fed8c63263ed1fecc02422cb2f4bfe55cd8de2de1b8e105dd",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "upstream": "https://github.com/unicode-org/icu4x",
       "licenseEvidence": "crate-or-vendored-root-files",
@@ -772,9 +758,9 @@
     },
     {
       "name": "icu_locale_fallback",
-      "version": "2.3.0",
+      "version": "2.4.0",
       "license": "Unicode-3.0",
-      "checksum": "251af8e57c9400e3eb58242fe5b8b1152b2a64fdf4cf632f923c38ccee6f2fa9",
+      "checksum": "406e9ae5b95d8aa37db6293405931b766a6172d1848daee22d70eb44aa78a43c",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "upstream": "https://github.com/unicode-org/icu4x",
       "licenseEvidence": "crate-or-vendored-root-files",
@@ -784,9 +770,9 @@
     },
     {
       "name": "icu_locale_fallback_data",
-      "version": "2.3.0",
+      "version": "2.4.0",
       "license": "Unicode-3.0",
-      "checksum": "decf2a22ec8fa68f1a0c1129a3f8583f8f8bc24e8b9ccbe98ead99f62a4dc3a8",
+      "checksum": "3632ebbd0c5c3637ba1a40bdf8288f2cb9d2268e73441a69d5fc73d7cfbaa87c",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "upstream": "https://github.com/unicode-org/icu4x",
       "licenseEvidence": "crate-or-vendored-root-files",
@@ -796,9 +782,9 @@
     },
     {
       "name": "icu_normalizer",
-      "version": "2.3.0",
+      "version": "2.4.0",
       "license": "Unicode-3.0",
-      "checksum": "12f9cf5f235641ed274641dd81c3f28d870e276763d0797aeeab72317b1c646f",
+      "checksum": "404a3b8c486f205c87fe7f23ab6894d84a4ad76d6e4671ae1981ba7def87c599",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "upstream": "https://github.com/unicode-org/icu4x",
       "licenseEvidence": "crate-or-vendored-root-files",
@@ -808,9 +794,9 @@
     },
     {
       "name": "icu_normalizer_data",
-      "version": "2.3.0",
+      "version": "2.4.0",
       "license": "Unicode-3.0",
-      "checksum": "1563da1ed3e0b3bf3d74c9b85917ac9c56464d2f57242270c09c9e752f8021a0",
+      "checksum": "20f0088bfb7441f7a37fa0c9e20cb1e9cba1cac6b9ce8cd2a6dc44294f8e8cbc",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "upstream": "https://github.com/unicode-org/icu4x",
       "licenseEvidence": "crate-or-vendored-root-files",
@@ -820,9 +806,9 @@
     },
     {
       "name": "icu_properties",
-      "version": "2.3.0",
+      "version": "2.4.0",
       "license": "Unicode-3.0",
-      "checksum": "7e7ca276ad3145661a65914e6daf131ca5120cd3dcee8f8f3214b8875184a148",
+      "checksum": "2ea83d991c56158f7cf898bf86436c1dfe7c07ee82fe88951f2695c9f37a379f",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "upstream": "https://github.com/unicode-org/icu4x",
       "licenseEvidence": "crate-or-vendored-root-files",
@@ -832,9 +818,9 @@
     },
     {
       "name": "icu_properties_data",
-      "version": "2.3.0",
+      "version": "2.4.0",
       "license": "Unicode-3.0",
-      "checksum": "e590f038c1464a96894fd6d10127e90a8be4509f56ff7ecef851b15cee0b7caa",
+      "checksum": "b98f29af82d02b163fe50161388350e743bb3107cc8e8c2f7314cb505faddfcf",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "upstream": "https://github.com/unicode-org/icu4x",
       "licenseEvidence": "crate-or-vendored-root-files",
@@ -856,9 +842,9 @@
     },
     {
       "name": "icu_segmenter",
-      "version": "2.3.0",
+      "version": "2.4.0",
       "license": "Unicode-3.0",
-      "checksum": "82d07aafccd67af15d02512a6adf5896fbc5ed00f2e99b471d2efa14016db3db",
+      "checksum": "61b195dc605f81aa181bec9b3bd14e26cc71b903e4644f6af578ca9772c7a710",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "upstream": "https://github.com/unicode-org/icu4x",
       "licenseEvidence": "crate-or-vendored-root-files",
@@ -868,9 +854,9 @@
     },
     {
       "name": "icu_segmenter_data",
-      "version": "2.3.0",
+      "version": "2.4.0",
       "license": "Unicode-3.0",
-      "checksum": "ae293c039020f9ec10710af98d29ce6aa2051486638b49c9a6409f3b4a9e98ad",
+      "checksum": "913a7d294ad056474749152107309fdee3ec17d2482d1ab70fdc61a81c64b9a3",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "upstream": "https://github.com/unicode-org/icu4x",
       "licenseEvidence": "crate-or-vendored-root-files",
@@ -1114,9 +1100,9 @@
     },
     {
       "name": "parlance",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "license": "Apache-2.0 OR MIT",
-      "checksum": "73072a9470554c8e794778acece2312661218aaabb635600957d952cf01c716e",
+      "checksum": "d4dcf6494b3c3efb17296ea83ed6b0040d857785b2806e66d61ef3f73f5e03ef",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "upstream": "https://github.com/linebender/parley",
       "licenseEvidence": "crate-or-vendored-root-files",
@@ -1127,9 +1113,9 @@
     },
     {
       "name": "parley",
-      "version": "0.13.0",
+      "version": "0.14.0",
       "license": "Apache-2.0 OR MIT",
-      "checksum": "f00d9e3b12cd601fbd38535b7a8dbc1f761bcc842c4be4803f7ac2d89bb78e01",
+      "checksum": "61c998861be0826caf644770d2c2471af7c8167d39094dc863fa02e46de7ae73",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "upstream": "https://github.com/linebender/parley",
       "licenseEvidence": "crate-or-vendored-root-files",
@@ -1140,9 +1126,9 @@
     },
     {
       "name": "parley_data",
-      "version": "0.13.0",
+      "version": "0.14.0",
       "license": "Apache-2.0 OR MIT",
-      "checksum": "fcd6506d5b966f3324e191691325077cbac6e08ea1b828ba9cd86f660e10d9e5",
+      "checksum": "adaec4150e143a9e107cb1d27b79874a05b7ffb451e0dbe26d90a1b5784de6fb",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "upstream": "https://github.com/linebender/parley",
       "licenseEvidence": "crate-or-vendored-root-files",
@@ -1153,9 +1139,9 @@
     },
     {
       "name": "parley_emoji",
-      "version": "0.13.0",
+      "version": "0.14.0",
       "license": "MIT",
-      "checksum": "66dbd709d00551ad2305b8a9479ca04d722a3d21276eba3d74596359b8a64eaa",
+      "checksum": "5bbf00ee69c3c72a0ed82cd1a0f178db7953bbc9fb0e111a9f77e8cc9471f7a1",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "upstream": "https://github.com/linebender/parley",
       "licenseEvidence": "crate-or-vendored-root-files",
@@ -1165,9 +1151,9 @@
     },
     {
       "name": "parley_engine",
-      "version": "0.13.0",
+      "version": "0.14.0",
       "license": "Apache-2.0 OR MIT",
-      "checksum": "dd9c37658a7f75addef6fb3183cde6ed16fdf7757436dc64f073144f2b99879f",
+      "checksum": "69dd62a75f25b47df7b5eebb57206a701b92b253b99500169b7aa9c7480d06b9",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "upstream": "https://github.com/linebender/parley",
       "licenseEvidence": "crate-or-vendored-root-files",
@@ -2196,10 +2182,10 @@
     {
       "sha256": "0637f0b892b3d5f521eedf00e860c49ac6d4787da117e4b99f53b0cc5af25d70",
       "sources": [
-        "https://crates.io/crates/parley_engine/0.13.0/source/LICENSE-MIT"
+        "https://crates.io/crates/parley_engine/0.14.0/source/LICENSE-MIT"
       ],
       "packages": [
-        "parley_engine@0.13.0"
+        "parley_engine@0.14.0"
       ]
     },
     {
@@ -2447,13 +2433,11 @@
       "sha256": "31b628c2f6d73f791cb7773205ea3de4ffb5a0fbd292316e7e8418727ce5d933",
       "sources": [
         "https://crates.io/crates/harfrust/0.12.0/source/LICENSE",
-        "https://crates.io/crates/harfrust/0.15.0/source/LICENSE",
-        "https://crates.io/crates/harfrust/0.16.1/source/LICENSE"
+        "https://crates.io/crates/harfrust/0.16.2/source/LICENSE"
       ],
       "packages": [
         "harfrust@0.12.0",
-        "harfrust@0.15.0",
-        "harfrust@0.16.1"
+        "harfrust@0.16.2"
       ]
     },
     {
@@ -2789,7 +2773,7 @@
         "https://crates.io/crates/glifo/0.5.0/source/LICENSE-APACHE",
         "https://crates.io/crates/itoa/1.0.18/source/LICENSE-APACHE",
         "https://crates.io/crates/litrs/1.0.0/source/LICENSE-APACHE",
-        "https://crates.io/crates/parley_engine/0.13.0/source/LICENSE-APACHE",
+        "https://crates.io/crates/parley_engine/0.14.0/source/LICENSE-APACHE",
         "https://crates.io/crates/proc-macro2/1.0.107/source/LICENSE-APACHE",
         "https://crates.io/crates/quote/1.0.47/source/LICENSE-APACHE",
         "https://crates.io/crates/serde/1.0.229/source/LICENSE-APACHE",
@@ -2807,7 +2791,7 @@
         "glifo@0.5.0",
         "itoa@1.0.18",
         "litrs@1.0.0",
-        "parley_engine@0.13.0",
+        "parley_engine@0.14.0",
         "proc-macro2@1.0.107",
         "quote@1.0.47",
         "serde@1.0.229",
@@ -2833,6 +2817,15 @@
         "lock_api@0.4.14",
         "parking_lot@0.12.5",
         "parking_lot_core@0.9.12"
+      ]
+    },
+    {
+      "sha256": "8fa201617d2c10c64205a88903dfac046417e6b95748e36b492026fbc38c5b94",
+      "sources": [
+        "https://crates.io/crates/harfrust/0.16.2/source/LICENSE-UNICODE"
+      ],
+      "packages": [
+        "harfrust@0.16.2"
       ]
     },
     {
@@ -2879,7 +2872,7 @@
         "https://crates.io/crates/equivalent/1.0.2/source/LICENSE-APACHE",
         "https://crates.io/crates/euclid/0.22.14/source/LICENSE-APACHE",
         "https://crates.io/crates/flate2/1.1.9/source/LICENSE-APACHE",
-        "https://crates.io/crates/fontique/0.13.0/source/LICENSE-APACHE",
+        "https://crates.io/crates/fontique/0.14.0/source/LICENSE-APACHE",
         "https://crates.io/crates/hashbrown/0.17.1/source/LICENSE-APACHE",
         "https://crates.io/crates/indexmap/2.14.0/source/LICENSE-APACHE",
         "https://crates.io/crates/js-sys/0.3.106/source/LICENSE-APACHE",
@@ -2889,9 +2882,9 @@
         "https://crates.io/crates/once_cell/1.21.4/source/LICENSE-APACHE",
         "https://crates.io/crates/parking_lot/0.12.5/source/LICENSE-APACHE",
         "https://crates.io/crates/parking_lot_core/0.9.12/source/LICENSE-APACHE",
-        "https://crates.io/crates/parlance/0.1.1/source/LICENSE-APACHE",
-        "https://crates.io/crates/parley/0.13.0/source/LICENSE-APACHE",
-        "https://crates.io/crates/parley_data/0.13.0/source/LICENSE-APACHE",
+        "https://crates.io/crates/parlance/0.1.2/source/LICENSE-APACHE",
+        "https://crates.io/crates/parley/0.14.0/source/LICENSE-APACHE",
+        "https://crates.io/crates/parley_data/0.14.0/source/LICENSE-APACHE",
         "https://crates.io/crates/png/0.18.1/source/LICENSE-APACHE",
         "https://crates.io/crates/roxmltree/0.21.2/source/LICENSE-APACHE",
         "https://crates.io/crates/rustc-hash/1.1.0/source/LICENSE-APACHE",
@@ -2920,7 +2913,7 @@
         "equivalent@1.0.2",
         "euclid@0.22.14",
         "flate2@1.1.9",
-        "fontique@0.13.0",
+        "fontique@0.14.0",
         "hashbrown@0.17.1",
         "indexmap@2.14.0",
         "js-sys@0.3.106",
@@ -2930,9 +2923,9 @@
         "once_cell@1.21.4",
         "parking_lot@0.12.5",
         "parking_lot_core@0.9.12",
-        "parlance@0.1.1",
-        "parley@0.13.0",
-        "parley_data@0.13.0",
+        "parlance@0.1.2",
+        "parley@0.14.0",
+        "parley_data@0.14.0",
         "png@0.18.1",
         "roxmltree@0.21.2",
         "rustc-hash@1.1.0",
@@ -3008,14 +3001,14 @@
     {
       "sha256": "ad40d6ebc808a6ce685b305966abb05cd449f4e8ccbbef11e8d8e6a58d5de7bf",
       "sources": [
-        "https://crates.io/crates/parlance/0.1.1/source/LICENSE-MIT",
-        "https://crates.io/crates/parley/0.13.0/source/LICENSE-MIT",
-        "https://crates.io/crates/parley_data/0.13.0/source/LICENSE-MIT"
+        "https://crates.io/crates/parlance/0.1.2/source/LICENSE-MIT",
+        "https://crates.io/crates/parley/0.14.0/source/LICENSE-MIT",
+        "https://crates.io/crates/parley_data/0.14.0/source/LICENSE-MIT"
       ],
       "packages": [
-        "parlance@0.1.1",
-        "parley@0.13.0",
-        "parley_data@0.13.0"
+        "parlance@0.1.2",
+        "parley@0.14.0",
+        "parley_data@0.14.0"
       ]
     },
     {
@@ -3141,10 +3134,10 @@
     {
       "sha256": "c1a790180cc8b8a952aa32642514d9d40d2b54cb276f1e8ad7b105b703cb1be7",
       "sources": [
-        "https://crates.io/crates/parley_emoji/0.13.0/source/LICENSE-MIT"
+        "https://crates.io/crates/parley_emoji/0.14.0/source/LICENSE-MIT"
       ],
       "packages": [
-        "parley_emoji@0.13.0"
+        "parley_emoji@0.14.0"
       ]
     },
     {
@@ -3179,17 +3172,17 @@
     {
       "sha256": "cde87abe221f413fede55ded0f17985f37b8fdc23e5f6cba9a3955437facb3ae",
       "sources": [
-        "https://crates.io/crates/icu_collections/2.3.0/source/LICENSE",
+        "https://crates.io/crates/icu_collections/2.4.0/source/LICENSE",
         "https://crates.io/crates/icu_locale_core/2.4.0/source/LICENSE",
-        "https://crates.io/crates/icu_locale_fallback/2.3.0/source/LICENSE",
-        "https://crates.io/crates/icu_locale_fallback_data/2.3.0/source/LICENSE",
-        "https://crates.io/crates/icu_normalizer/2.3.0/source/LICENSE",
-        "https://crates.io/crates/icu_normalizer_data/2.3.0/source/LICENSE",
-        "https://crates.io/crates/icu_properties/2.3.0/source/LICENSE",
-        "https://crates.io/crates/icu_properties_data/2.3.0/source/LICENSE",
+        "https://crates.io/crates/icu_locale_fallback/2.4.0/source/LICENSE",
+        "https://crates.io/crates/icu_locale_fallback_data/2.4.0/source/LICENSE",
+        "https://crates.io/crates/icu_normalizer/2.4.0/source/LICENSE",
+        "https://crates.io/crates/icu_normalizer_data/2.4.0/source/LICENSE",
+        "https://crates.io/crates/icu_properties/2.4.0/source/LICENSE",
+        "https://crates.io/crates/icu_properties_data/2.4.0/source/LICENSE",
         "https://crates.io/crates/icu_provider/2.4.0/source/LICENSE",
-        "https://crates.io/crates/icu_segmenter/2.3.0/source/LICENSE",
-        "https://crates.io/crates/icu_segmenter_data/2.3.0/source/LICENSE",
+        "https://crates.io/crates/icu_segmenter/2.4.0/source/LICENSE",
+        "https://crates.io/crates/icu_segmenter_data/2.4.0/source/LICENSE",
         "https://crates.io/crates/litemap/0.8.2/source/LICENSE",
         "https://crates.io/crates/potential_utf/0.1.5/source/LICENSE",
         "https://crates.io/crates/tinystr/0.8.5/source/LICENSE",
@@ -3203,17 +3196,17 @@
         "https://crates.io/crates/zerovec/0.11.9/source/LICENSE"
       ],
       "packages": [
-        "icu_collections@2.3.0",
+        "icu_collections@2.4.0",
         "icu_locale_core@2.4.0",
-        "icu_locale_fallback@2.3.0",
-        "icu_locale_fallback_data@2.3.0",
-        "icu_normalizer@2.3.0",
-        "icu_normalizer_data@2.3.0",
-        "icu_properties@2.3.0",
-        "icu_properties_data@2.3.0",
+        "icu_locale_fallback@2.4.0",
+        "icu_locale_fallback_data@2.4.0",
+        "icu_normalizer@2.4.0",
+        "icu_normalizer_data@2.4.0",
+        "icu_properties@2.4.0",
+        "icu_properties_data@2.4.0",
         "icu_provider@2.4.0",
-        "icu_segmenter@2.3.0",
-        "icu_segmenter_data@2.3.0",
+        "icu_segmenter@2.4.0",
+        "icu_segmenter_data@2.4.0",
         "litemap@0.8.2",
         "potential_utf@0.1.5",
         "tinystr@0.8.5",
@@ -3305,10 +3298,10 @@
     {
       "sha256": "fa9dc7e4b32ac7fcd4c9e40beb739ab2f859a84f6ee657133c74846500cce223",
       "sources": [
-        "https://crates.io/crates/fontique/0.13.0/source/LICENSE-MIT"
+        "https://crates.io/crates/fontique/0.14.0/source/LICENSE-MIT"
       ],
       "packages": [
-        "fontique@0.13.0"
+        "fontique@0.14.0"
       ]
     },
     {

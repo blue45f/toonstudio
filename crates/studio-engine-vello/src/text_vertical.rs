@@ -120,6 +120,14 @@ fn shape_top_to_bottom_glyph_ids(
     let shaper = ShaperFont::new(&font).with_scale((font_size * 64.0).round() as i32);
     let mut buffer = Buffer::new();
     buffer.push_str(text);
+    shape_vertical_buffer(&shaper, &mut buffer, font_size)
+}
+
+fn shape_vertical_buffer(
+    shaper: &ShaperFont<'_, '_>,
+    buffer: &mut Buffer,
+    font_size: f32,
+) -> Result<Vec<u32>, RenderError> {
     buffer.guess_segment_properties();
     buffer.set_direction(Direction::TopToBottom);
     buffer.set_language(Language::new("ja"));
@@ -128,13 +136,20 @@ fn shape_top_to_bottom_glyph_ids(
         Feature::new(harfrust::Tag::new(b"vrt2"), 1, ..),
     ];
     shape(
-        &shaper,
-        &mut buffer,
+        shaper,
+        buffer,
         ShapeOptions::new()
             .features(&features)
             .point_size(Some(font_size)),
     )
     .map_err(|error| RenderError::InvalidScene(format!("harfrust shape: {error}")))?;
+    // shape()의 Ok는 버퍼 할당과 셰이핑 작업 한도 검사를 대신하지 않는다.
+    // 실패한 버퍼의 불완전한 결과를 정상 글리프로 내보내지 않는다.
+    if !buffer.allocation_successful() {
+        return Err(RenderError::InvalidScene(
+            "harfrust shape: buffer allocation or shaping limit exceeded".into(),
+        ));
+    }
     Ok(buffer
         .glyph_infos()
         .iter()
@@ -970,4 +985,35 @@ pub fn shape_text_vertical_json(
     let shaped = shape_text_vertical(text, font_bytes, font_size, max_height_px)
         .map_err(|error| JsError::new(&error.to_string()))?;
     Ok(shaped_text_vertical_to_json(&shaped))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rejects_failed_buffer_instead_of_returning_partial_glyphs() {
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../tests/corpus/text/fonts/Roboto-Regular.ttf"
+        );
+        let font =
+            Font::new(std::fs::read(path).expect("test font present"), 0).expect("valid test font");
+        let shaper = ShaperFont::new(&font).with_scale(24 * 64);
+        let mut buffer = Buffer::new();
+        buffer.push_str("A");
+
+        // 최대 길이 검사에서 즉시 거부되므로 큰 메모리를 할당하지 않는다.
+        // 실제 HarfRust 실패 플래그를 사용해 shape()가 Ok를 반환하는 경로를 검사한다.
+        assert!(!buffer.reserve(usize::MAX));
+        assert!(!buffer.allocation_successful());
+
+        let error = shape_vertical_buffer(&shaper, &mut buffer, 24.0)
+            .expect_err("failed buffers must not expose glyphs");
+        assert!(matches!(
+            error,
+            RenderError::InvalidScene(message)
+                if message == "harfrust shape: buffer allocation or shaping limit exceeded"
+        ));
+    }
 }

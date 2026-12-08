@@ -3,7 +3,7 @@ ToonStudio studio-engine-vello third-party NOTICE
 Artifact: pkg-gpu
 Target: wasm32-unknown-unknown
 Cargo features: hybrid,lottie,svg
-Locked external crates: 148
+Locked external crates: 147
 
 This NOTICE accompanies the checked-in JavaScript/WASM artifact. Exact license
 texts are in THIRD_PARTY_LICENSES.txt and the machine-checked provenance is in
@@ -38,7 +38,7 @@ copied into the bundle and hash-locked.
 | foldhash@0.2.0 | Zlib | https://github.com/orlp/foldhash |
 | font-types@0.12.7 | MIT OR Apache-2.0 | https://github.com/googlefonts/fontations |
 | fontdb@0.24.0 | MIT | https://github.com/RazrFalcon/fontdb |
-| fontique@0.13.0 | Apache-2.0 OR MIT | https://github.com/linebender/parley |
+| fontique@0.14.0 | Apache-2.0 OR MIT | https://github.com/linebender/parley |
 | futures-core@0.3.33 | MIT OR Apache-2.0 | https://github.com/rust-lang/futures-rs |
 | futures-intrusive@0.5.0 | MIT OR Apache-2.0 | https://github.com/Matthias247/futures-intrusive |
 | futures-task@0.3.33 | MIT OR Apache-2.0 | https://github.com/rust-lang/futures-rs |
@@ -46,20 +46,19 @@ copied into the bundle and hash-locked.
 | glifo@0.5.0 | Apache-2.0 OR MIT | https://github.com/linebender/vello |
 | guillotiere@0.7.0 | MIT/Apache-2.0 | https://github.com/nical/guillotiere |
 | harfrust@0.12.0 | MIT | https://github.com/harfbuzz/harfrust |
-| harfrust@0.15.0 | MIT | https://github.com/harfbuzz/harfrust |
-| harfrust@0.16.1 | MIT | https://github.com/harfbuzz/harfrust |
+| harfrust@0.16.2 | MIT | https://github.com/harfbuzz/harfrust |
 | hashbrown@0.17.1 | MIT OR Apache-2.0 | https://github.com/rust-lang/hashbrown |
-| icu_collections@2.3.0 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
+| icu_collections@2.4.0 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
 | icu_locale_core@2.4.0 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
-| icu_locale_fallback@2.3.0 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
-| icu_locale_fallback_data@2.3.0 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
-| icu_normalizer@2.3.0 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
-| icu_normalizer_data@2.3.0 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
-| icu_properties@2.3.0 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
-| icu_properties_data@2.3.0 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
+| icu_locale_fallback@2.4.0 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
+| icu_locale_fallback_data@2.4.0 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
+| icu_normalizer@2.4.0 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
+| icu_normalizer_data@2.4.0 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
+| icu_properties@2.4.0 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
+| icu_properties_data@2.4.0 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
 | icu_provider@2.4.0 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
-| icu_segmenter@2.3.0 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
-| icu_segmenter_data@2.3.0 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
+| icu_segmenter@2.4.0 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
+| icu_segmenter_data@2.4.0 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
 | imagesize@0.15.0 | MIT | https://github.com/Roughsketch/imagesize |
 | indexmap@2.14.0 | Apache-2.0 OR MIT | https://github.com/indexmap-rs/indexmap |
 | itoa@1.0.18 | MIT OR Apache-2.0 | https://github.com/dtolnay/itoa |
@@ -78,11 +77,11 @@ copied into the bundle and hash-locked.
 | once_cell@1.21.4 | MIT OR Apache-2.0 | https://github.com/matklad/once_cell |
 | parking_lot@0.12.5 | MIT OR Apache-2.0 | https://github.com/Amanieu/parking_lot |
 | parking_lot_core@0.9.12 | MIT OR Apache-2.0 | https://github.com/Amanieu/parking_lot |
-| parlance@0.1.1 | Apache-2.0 OR MIT | https://github.com/linebender/parley |
-| parley@0.13.0 | Apache-2.0 OR MIT | https://github.com/linebender/parley |
-| parley_data@0.13.0 | Apache-2.0 OR MIT | https://github.com/linebender/parley |
-| parley_emoji@0.13.0 | MIT | https://github.com/linebender/parley |
-| parley_engine@0.13.0 | Apache-2.0 OR MIT | https://github.com/linebender/parley |
+| parlance@0.1.2 | Apache-2.0 OR MIT | https://github.com/linebender/parley |
+| parley@0.14.0 | Apache-2.0 OR MIT | https://github.com/linebender/parley |
+| parley_data@0.14.0 | Apache-2.0 OR MIT | https://github.com/linebender/parley |
+| parley_emoji@0.14.0 | MIT | https://github.com/linebender/parley |
+| parley_engine@0.14.0 | Apache-2.0 OR MIT | https://github.com/linebender/parley |
 | peniko@0.6.1 | Apache-2.0 OR MIT | https://github.com/linebender/peniko |
 | pico-args@0.5.0 | MIT | https://github.com/RazrFalcon/pico-args |
 | pin-project-lite@0.2.17 | Apache-2.0 OR MIT | https://github.com/taiki-e/pin-project-lite |

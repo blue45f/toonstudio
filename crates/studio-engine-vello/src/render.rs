@@ -327,7 +327,7 @@ const fn build_unpremultiply_recip_q22() -> [u32; 256] {
         // with 0-diff for all 65,536 (c, a) pairs when `c` is pre-clamped to `a`.
         // Note: `table[0] == 0` so transparent pixels (`c.min(0) == 0`) also yield 0
         // branchlessly.
-        table[a as usize] = ((255_u32 << UNPREMULTIPLY_SHIFT) + a - 1) / a;
+        table[a as usize] = (255_u32 << UNPREMULTIPLY_SHIFT).div_ceil(a);
         a += 1;
     }
     table
@@ -345,9 +345,12 @@ fn unpremultiply_pixel_lut(pixel: [u8; 4]) -> [u8; 4] {
         return [0, 0, 0, 0];
     }
     let recip = UNPREMULTIPLY_RECIP_Q22[a as usize];
-    let r = ((u32::from(pixel[0].min(a)) * recip + UNPREMULTIPLY_HALF) >> UNPREMULTIPLY_SHIFT) as u8;
-    let g = ((u32::from(pixel[1].min(a)) * recip + UNPREMULTIPLY_HALF) >> UNPREMULTIPLY_SHIFT) as u8;
-    let b = ((u32::from(pixel[2].min(a)) * recip + UNPREMULTIPLY_HALF) >> UNPREMULTIPLY_SHIFT) as u8;
+    let r =
+        ((u32::from(pixel[0].min(a)) * recip + UNPREMULTIPLY_HALF) >> UNPREMULTIPLY_SHIFT) as u8;
+    let g =
+        ((u32::from(pixel[1].min(a)) * recip + UNPREMULTIPLY_HALF) >> UNPREMULTIPLY_SHIFT) as u8;
+    let b =
+        ((u32::from(pixel[2].min(a)) * recip + UNPREMULTIPLY_HALF) >> UNPREMULTIPLY_SHIFT) as u8;
     [r, g, b, a]
 }
 
@@ -493,7 +496,12 @@ mod tests {
                 out.extend_from_slice(&[0, 0, 0, 0]);
             } else {
                 let unmul = |c: u8| -> u8 { ((c as u32 * 255 + a / 2) / a).min(255) as u8 };
-                out.extend_from_slice(&[unmul(pixel[0]), unmul(pixel[1]), unmul(pixel[2]), a as u8]);
+                out.extend_from_slice(&[
+                    unmul(pixel[0]),
+                    unmul(pixel[1]),
+                    unmul(pixel[2]),
+                    a as u8,
+                ]);
             }
         }
         out
@@ -530,11 +538,17 @@ mod tests {
 
         let expected = unpremultiply_reference(&premul);
         let actual = unpremultiply(&premul);
-        assert_eq!(actual, expected, "full unpremultiply() must be 0-diff vs reference");
+        assert_eq!(
+            actual, expected,
+            "full unpremultiply() must be 0-diff vs reference"
+        );
 
         let mut scalar_out = vec![0_u8; premul.len()];
         unpremultiply_scalar_into(&premul, &mut scalar_out);
-        assert_eq!(scalar_out, expected, "scalar unpremultiply must be 0-diff vs reference");
+        assert_eq!(
+            scalar_out, expected,
+            "scalar unpremultiply must be 0-diff vs reference"
+        );
     }
 
     #[test]

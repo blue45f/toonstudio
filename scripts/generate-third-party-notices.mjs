@@ -26,6 +26,8 @@ import {
 
 import {
   REVIEWED_RUST_LICENSE_EXPRESSIONS,
+  VELLO_ARTIFACT_POLICIES,
+  VELLO_REQUIRED_NOTICE_FILES,
   VELLO_VENDORED_PACKAGE_SOURCES,
   vendoredVelloSource,
 } from "./generate-third-party-notices-vello.mjs";
@@ -37,6 +39,7 @@ import {
 import {
   verifyCheckedInHokusaiArtifacts,
 } from "./verify-studio-hokusai-wasm.mjs";
+import { validateVelloBuildProvenance } from "./vello-artifact-contract.mjs";
 
 const SCRIPT_DIRECTORY = dirname(fileURLToPath(import.meta.url));
 const REPOSITORY_ROOT = resolve(SCRIPT_DIRECTORY, "..");
@@ -56,44 +59,6 @@ const VELLO_THIRD_PARTY_INVENTORY_PATH = join(
   "THIRD_PARTY_INVENTORY.json",
 );
 const SHIPPED_NOTICE_MANIFEST_NAME = "THIRD_PARTY_NOTICES.sha256";
-const VELLO_ARTIFACT_POLICIES = Object.freeze([
-  Object.freeze({
-    id: "pkg",
-    features: Object.freeze([]),
-    expectedExternalPackageCount: 91,
-    requiredPackages: Object.freeze([
-      "vello_cpu@0.4.0",
-      "vello_common@0.4.0",
-      "parley@0.13.0",
-      "harfrust@0.16.1",
-      "skrifa@0.44.0",
-    ]),
-  }),
-  Object.freeze({
-    id: "pkg-gpu",
-    features: Object.freeze(["hybrid", "lottie", "svg"]),
-    expectedExternalPackageCount: 148,
-    requiredPackages: Object.freeze([
-      "vello@0.12.0",
-      "vello_hybrid@0.2.0",
-      "vello_cpu@0.4.0",
-      "velato@0.12.0",
-      "vello_svg@0.11.0",
-      "usvg@0.48.1",
-      "wgpu@30.0.1",
-      "parley@0.13.0",
-      "harfrust@0.16.1",
-      "skrifa@0.44.0",
-    ]),
-  }),
-]);
-const VELLO_REQUIRED_NOTICE_FILES = Object.freeze([
-  "THIRD_PARTY_INVENTORY.json",
-  "pkg/NOTICE",
-  "pkg/THIRD_PARTY_LICENSES.txt",
-  "pkg-gpu/NOTICE",
-  "pkg-gpu/THIRD_PARTY_LICENSES.txt",
-]);
 
 export const OPAQUE_WASM_POLICIES = Object.freeze([
   Object.freeze({
@@ -684,6 +649,10 @@ export function validateVelloThirdPartyInventory({ // NOSONAR javascript:S3776
   ) {
     throw new Error("Vello Cargo.toml/Cargo.lock changed without a reviewed notice inventory refresh.");
   }
+  const build = validateVelloBuildProvenance({ repositoryRoot: resolve(directory, "../..") });
+  if (inventory.buildProvenanceSha256 !== build.sha256) {
+    throw new Error("Vello 실제 빌드 영수증이 notice inventory와 다릅니다. 재빌드 후 고지 목록을 갱신하세요.");
+  }
 
   const lockPackages = parseCargoLockPackages(lockText);
   const lockByKey = new Map(lockPackages.map((entry) => [packageKey(entry), entry]));
@@ -756,6 +725,12 @@ export function validateVelloThirdPartyInventory({ // NOSONAR javascript:S3776
       `${policy.id} Cargo feature set`,
     );
     assertStringArray(artifact.packages, `${policy.id} package inventory`);
+    const builtArtifact = build.provenance.artifacts.find(({ id }) => id === policy.id);
+    assertExactStringSet(
+      artifact.packages,
+      builtArtifact.packages,
+      `${policy.id} 실제 --locked 빌드 패키지 목록`,
+    );
     if (
       new Set(artifact.packages).size !== artifact.packages.length
       || artifact.packages.length !== policy.expectedExternalPackageCount
@@ -1052,6 +1027,8 @@ ${rows.join("\n")}
 }
 
 export function refreshVelloThirdPartyNotices() { // NOSONAR javascript:S3776
+  // 이전 바이너리에 새 Cargo graph를 연결하지 않는다. 실제 재빌드 영수증이 먼저 있어야 한다.
+  const build = validateVelloBuildProvenance();
   const artifacts = VELLO_ARTIFACT_POLICIES.map((policy) => ({
     id: policy.id,
     features: [...policy.features],
@@ -1063,6 +1040,11 @@ export function refreshVelloThirdPartyNotices() { // NOSONAR javascript:S3776
   }));
   for (const policy of VELLO_ARTIFACT_POLICIES) {
     const artifact = artifacts.find(({ id }) => id === policy.id);
+    assertExactStringSet(
+      artifact.packages,
+      build.provenance.artifacts.find(({ id }) => id === policy.id).packages,
+      `${policy.id} 실제 --locked 빌드 패키지 목록`,
+    );
     if (artifact.packages.length !== policy.expectedExternalPackageCount) {
       throw new Error(
         `${policy.id} cargo tree changed: expected ${policy.expectedExternalPackageCount}, found ${artifact.packages.length}.`,
@@ -1185,6 +1167,7 @@ export function refreshVelloThirdPartyNotices() { // NOSONAR javascript:S3776
       readFileSync(join(VELLO_PACKAGE_DIRECTORY, "Cargo.toml")),
     ),
     cargoLockSha256: sha256(lockText),
+    buildProvenanceSha256: build.sha256,
     artifacts,
     packages,
     licenseDocuments: licenseDocuments.map(
@@ -2167,12 +2150,15 @@ ${rustRows}
 
 The two shipped Vello artifacts are separately resolved for
 \`wasm32-unknown-unknown\`. The CPU artifact uses no optional Cargo features.
-The GPU artifact uses the exact \`fabric,lottie,svg\` feature set. Their package
+The GPU artifact uses the exact \`hybrid,lottie,svg\` feature set. Their package
 sets, Cargo.lock checksums, binary hashes, upstream metadata, and copied license
 documents are validated against
 \`crates/studio-engine-vello/THIRD_PARTY_INVENTORY.json\` and
 \`THIRD_PARTY_NOTICES.sha256\`. A missing crate, artifact, NOTICE, or license
-copy fails the release audit.
+copy fails the release audit. \`BUILD_PROVENANCE.json\` also binds both artifacts
+to the Rust and vendored sources, locked build commands, toolchain versions, and
+complete generated-file digests. Updating Cargo metadata without rebuilding the
+CPU and GPU artifacts fails the same audit.
 
 | Crate | Version | SPDX/license expression | Artifact(s) | crates.io checksum | Upstream source |
 | --- | --- | --- | --- | --- | --- |
@@ -2207,10 +2193,11 @@ ${licenseTexts}
 `;
 }
 
-export function main(argumentsList = process.argv.slice(2)) { // NOSONAR javascript:S3776
+export function main(argumentsList = process.argv.slice(2), refreshers = {}) { // NOSONAR javascript:S3776
   const refreshEngineNotices = argumentsList.includes(
     "--refresh-shipped-engine-notices",
   );
+  const refreshVelloNotices = argumentsList.includes("--refresh-vello-notices");
   const outputFlag = argumentsList.indexOf("--output");
   const outputPath =
     outputFlag >= 0 && argumentsList[outputFlag + 1]
@@ -2223,16 +2210,18 @@ export function main(argumentsList = process.argv.slice(2)) { // NOSONAR javascr
       ? argumentsList[inventorySourceFlag + 1]
       : "pnpm";
 
-  if (refreshEngineNotices) {
-    if (checkOnly || outputFlag >= 0) {
+  if (refreshEngineNotices || refreshVelloNotices) {
+    if (checkOnly || outputFlag >= 0 || (refreshEngineNotices && refreshVelloNotices)) {
       throw new Error(
-        "--refresh-shipped-engine-notices cannot be combined with --check or --output.",
+        "Notice refresh modes are mutually exclusive and cannot be combined with --check or --output.",
       );
     }
-    const refreshed = refreshShippedEngineNotices();
+    const refreshed = refreshVelloNotices
+      ? { vello: (refreshers.vello ?? refreshVelloThirdPartyNotices)() }
+      : (refreshers.all ?? refreshShippedEngineNotices)();
     const validated = validateShippedEngineNotices();
     process.stdout.write(
-      `Refreshed shipped engine notices (${refreshed.vello.artifacts[0].packages.length} Vello CPU crates, ${refreshed.vello.artifacts[1].packages.length} Vello GPU crates, ${validated.opaque.length} opaque WASM inventories).\n`,
+      `${refreshVelloNotices ? "Refreshed Vello notices" : "Refreshed shipped engine notices"} (${refreshed.vello.artifacts[0].packages.length} Vello CPU crates, ${refreshed.vello.artifacts[1].packages.length} Vello GPU crates, ${validated.opaque.length} opaque WASM inventories validated).\n`,
     );
     return;
   }
@@ -2241,7 +2230,7 @@ export function main(argumentsList = process.argv.slice(2)) { // NOSONAR javascr
     throw new Error("--output requires a repository-relative file path.");
   }
   if (!checkOnly && !outputPath) {
-    throw new Error("Use --check or --output <path>.");
+    throw new Error("Use --check, --output <path>, --refresh-vello-notices, or --refresh-shipped-engine-notices.");
   }
   if (!inventorySource) {
     throw new Error("--inventory-source requires pnpm or filesystem.");

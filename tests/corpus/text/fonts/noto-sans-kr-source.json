@@ -1,0 +1,14 @@
+{
+  "family": "Noto Sans KR",
+  "filename": "NotoSansKR-Regular.otf",
+  "repository": "https://github.com/notofonts/noto-cjk",
+  "revision": "f8d157532fbfaeda587e826d4cd5b21a49186f7c",
+  "path": "Sans/SubsetOTF/KR/NotoSansKR-Regular.otf",
+  "url": "https://raw.githubusercontent.com/notofonts/noto-cjk/f8d157532fbfaeda587e826d4cd5b21a49186f7c/Sans/SubsetOTF/KR/NotoSansKR-Regular.otf",
+  "bytes": 4644748,
+  "sha256": "69975a0ac8472717870aefeab0a4d52739308d90856b9955313b2ad5e0148d68",
+  "gitBlob": "b8c11425a25c74dac1b51b28341ff1ef379f2ffa",
+  "license": "OFL-1.1",
+  "licenseFile": "NotoSansKR-OFL.txt",
+  "licenseUrl": "https://raw.githubusercontent.com/notofonts/noto-cjk/f8d157532fbfaeda587e826d4cd5b21a49186f7c/Sans/LICENSE"
+}
