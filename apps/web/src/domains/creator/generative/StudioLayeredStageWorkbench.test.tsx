@@ -179,7 +179,7 @@ it("같은 크기 PSD로 원고를 교체하면 이전 생성 요청과 재시�
   const bytes = encodeLayeredPsdOrPsb({
     format: "psd", canvasWidth: 512, canvasHeight: 512,
     layers: [{
-      kind: "raster", id: "replacement", parentId: null, name: "다른 원고", visible: true, opacity: 1,
+      kind: "raster", id: "replacement", name: "다른 원고", visible: true, opacity: 1,
       blendMode: "normal", left: 0, top: 0, width: 1, height: 1, rgba: new Uint8Array([0, 0, 255, 255]),
     }],
   });
