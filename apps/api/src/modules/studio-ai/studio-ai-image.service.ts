@@ -70,6 +70,7 @@ import {
   type StudioAiImageReferenceInput,
   type StudioAiImageRequest,
 } from "./studio-ai-image.dto";
+import { StudioAiImageNotSentError } from "./studio-ai-image-not-sent-error";
 import { injectAiBasicActPngMetadata } from "./studio-ai-png-metadata";
 
 import type { StudioAiAdmissionGate, StudioAiAdmissionLease, StudioAiAdmissionReceipt } from "./studio-ai-admission";
@@ -304,7 +305,7 @@ export class StudioAiImageService {
         leaseMs: STUDIO_AI_IMAGE_TIMEOUT_MS + STUDIO_AI_LEASE_GRACE_MS,
       });
     } catch {
-      throw admissionUnavailableException();
+      throw new StudioAiImageNotSentError(admissionUnavailableException(), "FREE_AI_ADMISSION_UNAVAILABLE");
     }
     if (admission.status === "rate_limited") throw admissionRateLimitException();
     if (admission.status === "busy") throw admissionBusyException();
@@ -330,11 +331,17 @@ export class StudioAiImageService {
     clientSignal?: AbortSignal,
   ): Promise<StudioAiImageGenerationResponse> {
     const receiptMutation = { userId, ...admissionReceipt };
-    const abandonBeforeSend = async () => {
+    const abandonBeforeSend = async (sentMayBeStored = false) => {
       try {
         await this.admissionGate.abandonBeforeSend(receiptMutation);
       } catch {
         // 짧은 admitted 만료가 보수적인 재실행 차단으로 남는다.
+      }
+      if (sentMayBeStored) {
+        try {
+          // markSent의 쓰기만 성공하고 ACK가 유실된 경우도 같은 fence로 해제한다.
+          await this.admissionGate.abandonSafeRejection(receiptMutation);
+        } catch { /* 저장소가 복구될 때까지 기존 영수증이 재실행을 막는다. */ }
       }
     };
 
@@ -345,7 +352,7 @@ export class StudioAiImageService {
       usage = await this.imageBudget.todayUsage(userId);
     } catch {
       await abandonBeforeSend();
-      throw usageLedgerUnavailableException();
+      throw new StudioAiImageNotSentError(usageLedgerUnavailableException(), "FREE_AI_USAGE_LEDGER_UNAVAILABLE");
     }
     const requestUnits = references.length > 0 ? STUDIO_AI_REFERENCE_IMAGE_BUDGET_UNITS : 1;
     const decision = studioAiImageBudgetDecision(usage, limits, requestUnits);
@@ -370,12 +377,12 @@ export class StudioAiImageService {
     }
     if (!renewedLease) {
       await abandonBeforeSend();
-      throw admissionUnavailableException();
+      throw new StudioAiImageNotSentError(admissionUnavailableException(), "FREE_AI_ADMISSION_UNAVAILABLE");
     }
     // 제공자에 닿기 전에 끊긴 요청은 그림을 만들지 않았으므로 영수증을 풀고 장수에 남기지 않는다.
     if (clientSignal?.aborted) {
       await abandonBeforeSend();
-      throw clientClosedRequestException();
+      throw new StudioAiImageNotSentError(clientClosedRequestException(), "REQUEST_CANCELLED_BEFORE_SEND");
     }
 
     let sent = false;
@@ -385,8 +392,8 @@ export class StudioAiImageService {
       // 제공자 호출 전에는 저장소 확인이 반드시 필요하다.
     }
     if (!sent) {
-      await abandonBeforeSend();
-      throw admissionUnavailableException();
+      await abandonBeforeSend(true);
+      throw new StudioAiImageNotSentError(admissionUnavailableException(), "FREE_AI_ADMISSION_UNAVAILABLE");
     }
 
     const firstCandidate = references.length > 0
@@ -416,7 +423,7 @@ export class StudioAiImageService {
       } catch {
         // 짧은 sent 만료가 보수적인 재실행 차단으로 남는다.
       }
-      throw clientClosedRequestException();
+      throw new StudioAiImageNotSentError(clientClosedRequestException(), "REQUEST_CANCELLED_BEFORE_SEND");
     }
 
     let run: StudioAiCapabilityRun<StudioAiImageGenerationResult> | undefined;

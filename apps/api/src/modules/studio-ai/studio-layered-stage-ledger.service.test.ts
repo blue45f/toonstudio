@@ -201,14 +201,18 @@ describe("Layered stage 실제 생성 오케스트레이션", () => {
   it("실행 전 checkpoint 오류에서는 제공자를 호출하지 않는다", async () => {
     const { service, images, jobs } = setup();
     jobs.checkpoint.mockRejectedValueOnce(new Error("write failed"));
-    await expect(service.generateRegion("owner", region, key)).rejects.toBeInstanceOf(ServiceUnavailableException);
+    const result = await service.generateRegion("owner", region, key);
+    expect(result).toMatchObject({ status: "failed", assets: [], failures: [{ code: "LAYERED_STAGE_LEDGER_UNAVAILABLE", retryable: true }], settlement: { deliveredSheets: 0 } });
     expect(images.generate).not.toHaveBeenCalled();
+    expect((await service.generateRegion("owner", region, key)).status).toBe("complete");
   });
 
   it("생성 후 저장 오류에서도 받은 이미지를 보존하고 재시도 대신 로컬 저장을 안내한다", async () => {
     const { service, images, jobs } = setup();
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    jobs.checkpoint.mockImplementationOnce(async () => {}).mockRejectedValueOnce(new Error("result write failed"));
+    const checkpoint = jobs.checkpoint.getMockImplementation();
+    if (!checkpoint) throw new Error("test checkpoint expected");
+    jobs.checkpoint.mockImplementationOnce(checkpoint).mockRejectedValueOnce(new Error("result write failed"));
     try {
       const result = await service.generateRegion("owner", { ...region, targetStages: ["lineart"] }, key);
       expect(result.status).toBe("partial");
@@ -216,6 +220,10 @@ describe("Layered stage 실제 생성 오케스트레이션", () => {
       expect(result.failures[0]).toMatchObject({ code: "LAYERED_STAGE_RESULT_NOT_STORED", retryable: false });
       expect(layeredStageGenerationResponseSchema.safeParse(result).success).toBe(true);
       expect(images.generate).toHaveBeenCalledTimes(1);
+      const stored = await jobs.get("owner", result.jobId);
+      expect(stored?.payload.steps[0]).toMatchObject({ state: "running" });
+      expect(stored?.payload.steps[0]?.asset).toBeUndefined();
+      expect(jobs.release).not.toHaveBeenCalled();
     } finally { log.mockRestore(); }
   });
 
@@ -226,6 +234,90 @@ describe("Layered stage 실제 생성 오케스트레이션", () => {
     expect(cancelled.failures[0]).toMatchObject({ code: "REQUEST_CANCELLED_BEFORE_SEND", retryable: true });
     expect(images.generate).not.toHaveBeenCalled();
     expect((await service.generateRegion("owner", { ...region, targetStages: ["lineart"] }, key)).status).toBe("complete");
+  });
+
+  it("전송 전 checkpoint를 기다리는 동안 취소되면 제공자를 호출하지 않고 같은 키로 복구한다", async () => {
+    const { service, images, jobs } = setup();
+    const controller = new AbortController();
+    const checkpoint = jobs.checkpoint.getMockImplementation();
+    if (!checkpoint) throw new Error("test checkpoint expected");
+    jobs.checkpoint.mockImplementationOnce(async (job) => {
+      await checkpoint(job);
+      controller.abort();
+    });
+    const one = { ...region, targetStages: ["lineart"] };
+    const cancelled = await service.generateRegion("owner", one, key, controller.signal);
+    expect(cancelled).toMatchObject({ status: "failed", assets: [], failures: [{ code: "REQUEST_CANCELLED_BEFORE_SEND", retryable: true }] });
+    expect(images.generate).not.toHaveBeenCalled();
+    expect((await jobs.get("owner", cancelled.jobId))?.payload.steps[0]).toMatchObject({ state: "failed", failure: { retryable: true } });
+    expect((await service.generateRegion("owner", one, key)).status).toBe("complete");
+    expect(images.generate).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["write-rejected", "ack-lost"] as const)("채색 전 checkpoint %s는 저장된 선화를 보존하고 보내지 않은 단계만 재시도한다", async (mode) => {
+    const { service, images, jobs } = setup();
+    const checkpoint = jobs.checkpoint.getMockImplementation();
+    if (!checkpoint) throw new Error("test checkpoint expected");
+    let writes = 0;
+    jobs.checkpoint.mockImplementation(async (job) => {
+      writes += 1;
+      if (writes !== 3 || mode === "ack-lost") await checkpoint(job);
+      if (writes === 3) throw new Error("color checkpoint unavailable");
+    });
+    const result = await service.generateRegion("owner", region, key);
+    expect(result).toMatchObject({ status: "partial", assets: [{ stage: "lineart" }], failures: [{ stage: "coloring", code: "LAYERED_STAGE_LEDGER_UNAVAILABLE", retryable: true }] });
+    const stored = await jobs.get("owner", result.jobId);
+    expect(stored?.payload.steps[0]).toMatchObject({ state: "succeeded", asset: { stage: "lineart" } });
+    expect(stored?.payload.steps[0]?.failure).toBeUndefined();
+    expect(stored?.payload.steps[1]).toMatchObject({ state: "failed", failure: { retryable: true } });
+    expect(images.generate).toHaveBeenCalledTimes(1);
+    const resumed = await service.generateRegion("owner", region, key);
+    expect(resumed.status).toBe("complete");
+    expect(resumed.assets[0]).toEqual(result.assets[0]);
+    expect(images.generate).toHaveBeenCalledTimes(3);
+    expect(await service.generateRegion("owner", region, key)).toEqual(resumed);
+    expect(images.generate).toHaveBeenCalledTimes(3);
+  });
+
+  it("복구 release의 ACK가 유실되어도 저장 상태를 읽어 확인한 뒤 재시도를 허용한다", async () => {
+    const { service, images, jobs } = setup();
+    const checkpoint = jobs.checkpoint.getMockImplementation();
+    const release = jobs.release.getMockImplementation();
+    if (!checkpoint || !release) throw new Error("test persistence expected");
+    jobs.checkpoint.mockImplementationOnce(checkpoint).mockImplementationOnce(checkpoint).mockRejectedValueOnce(new Error("pre-send checkpoint failed"));
+    jobs.release.mockImplementationOnce(async (job) => { await release(job); throw new Error("release acknowledgement lost"); });
+    const result = await service.generateRegion("owner", region, key);
+    expect(result.failures).toEqual([expect.objectContaining({ stage: "coloring", retryable: true })]);
+    expect((await service.generateRegion("owner", region, key)).status).toBe("complete");
+    expect(images.generate).toHaveBeenCalledTimes(3);
+  });
+
+  it("복구 저장까지 계속 실패하면 재시도를 허용하지 않되 이미 저장된 선화를 미저장으로 표시하지 않는다", async () => {
+    const { service, images, jobs } = setup();
+    const checkpoint = jobs.checkpoint.getMockImplementation();
+    if (!checkpoint) throw new Error("test checkpoint expected");
+    jobs.checkpoint.mockImplementationOnce(checkpoint).mockImplementationOnce(checkpoint).mockImplementationOnce(async (job) => {
+      await checkpoint(job);
+      throw new Error("checkpoint acknowledgement lost");
+    });
+    jobs.release.mockRejectedValueOnce(new Error("database still unavailable"));
+    const result = await service.generateRegion("owner", region, key);
+    expect(result).toMatchObject({ status: "partial", assets: [{ stage: "lineart" }], failures: [{ stage: "coloring", retryable: false }] });
+    expect(result.failures).toHaveLength(1);
+    expect(result.failures.some((failure) => failure.code === "LAYERED_STAGE_RESULT_NOT_STORED")).toBe(false);
+    expect(images.generate).toHaveBeenCalledTimes(1);
+  });
+
+  it("사용자가 올린 참고 이미지 4장은 생성된 anchor 때문에 누락하지 않는다", async () => {
+    const { service, images } = setup();
+    const references = [1, 2, 3, 4].map((size) => ({
+      contentType: "image/png" as const,
+      base64: Buffer.from(encodePng(new Image(size, size, { colorModel: "RGBA", data: new Uint8Array(size * size * 4).fill(255) }))).toString("base64"),
+    }));
+    const result = await service.generateCharacterSheet("owner", { ...character, references }, key);
+    expect(result.status).toBe("complete");
+    expect(images.generate).toHaveBeenCalledTimes(6);
+    for (const call of images.generate.mock.calls) expect(call[1].references).toEqual(references);
   });
 
   it("캐릭터 3구도 선화·채색 6장을 생성하고 생성된 정면을 후속 구도의 참조로 사용한다", async () => {
