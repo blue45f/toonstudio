@@ -249,54 +249,38 @@ describe("StudioAiLoraTrainingPanel", () => {
     expect(screen.getByLabelText(/본인 창작 그림체 데이터/)).toBeTruthy();
   });
 
-  it("BYOK 키 없이도 기본 화풍 엔진 모드로 즉시 화풍 모델을 생성하고 캔버스에 추가할 수 있다", async () => {
-    const pngDataUrl = (seed: number) => {
-      const bytes = new Uint8Array([137, 80, 78, 71, seed, 2, 3, 4]);
-      let binary = "";
-      for (const byte of bytes) binary += String.fromCharCode(byte);
-      return `data:image/png;base64,${btoa(binary)}`;
-    };
+  it("키가 없으면 프리셋 안내만 표시하고 완료 모델이 있어도 생성하지 않는다", () => {
+    seedCompletedJob();
+    const fetchImpl = vi.fn<StudioLoraFetch>();
     const onInsertImage = vi.fn();
-    const view = render(
-      <MemoryRouter>
-        <StudioAiLoraTrainingPanel
-          selectedImageSrc={pngDataUrl(1)}
-          onInsertImage={onInsertImage}
-        />
-      </MemoryRouter>,
-    );
+    const before = loadStudioLoraJobs(browserStudioLoraJobStorage());
+    renderPanel(fetchImpl, onInsertImage);
+    expect(screen.getByText(/프리셋은 모델 학습을 수행하지 않아요/)).toBeTruthy();
+    expect(screen.queryByTestId("enable-builtin-style-engine-btn")).toBeNull();
+    expect(screen.queryByRole("button", { name: /학습 시작|학습 모델로 생성/ })).toBeNull();
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(onInsertImage).not.toHaveBeenCalled();
+    expect(loadStudioLoraJobs(browserStudioLoraJobStorage())).toEqual(before);
+  });
 
-    fireEvent.click(screen.getByTestId("enable-builtin-style-engine-btn"));
-    expect(screen.getByRole("button", { name: /학습 시작/ })).toBeTruthy();
-
-    fireEvent.change(screen.getByLabelText(/캐릭터\(또는 화풍\) 이름/), {
-      target: { value: "무협 수묵체" },
-    });
-    for (const seed of [1, 2, 3, 4]) {
-      view.rerender(
-        <MemoryRouter>
-          <StudioAiLoraTrainingPanel
-            selectedImageSrc={pngDataUrl(seed)}
-            onInsertImage={onInsertImage}
-          />
-        </MemoryRouter>,
-      );
-      fireEvent.click(screen.getByRole("button", { name: /선택한 이미지 담기/ }));
-    }
-
-    fireEvent.click(screen.getByRole("button", { name: /학습 시작/ }));
-    expect(await screen.findByText(/내장 화풍 DNA 엔진으로 작가 그림체 모델을 즉시 생성·등록했어요/)).toBeTruthy();
-
-    fireEvent.change(screen.getByLabelText("만들 장면"), {
-      target: { value: "절벽 위에서 검을 뽑는 무사" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: /학습 모델로 생성/ }));
-
-    const preview = await screen.findByAltText("학습 모델 생성 결과");
-    expect(preview.getAttribute("src")?.startsWith("data:image/svg+xml;base64,")).toBe(true);
-
-    fireEvent.click(screen.getByRole("button", { name: "캔버스에 추가" }));
-    await waitFor(() => expect(onInsertImage).toHaveBeenCalledTimes(1));
+  it("이전 로컬 프리셋은 보존하지만 학습 완료·다운로드·생성 선택에서 제외한다", () => {
+    seedKey();
+    const legacy: StudioLoraTrainingJob = {
+      ...seedCompletedJob(),
+      id: "lora-local-toonchar-4", kind: "style", providerRequestId: "local-toonchar-4",
+      loraFileUrl: "lora://builtin-style/toonchar.safetensors",
+    };
+    saveStudioLoraJobs(browserStudioLoraJobStorage(), [legacy]);
+    const fetchImpl = vi.fn<StudioLoraFetch>();
+    renderPanel(fetchImpl);
+    expect(screen.getByText("이전 프리셋 기록")).toBeTruthy();
+    expect(screen.getByText(/실제 학습 모델이 아닌 이전 로컬 프리셋/)).toBeTruthy();
+    expect(screen.queryByText("완료", { exact: true })).toBeNull();
+    expect(screen.queryByRole("link", { name: "LoRA 파일 열기" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "이 모델로 생성" })).toBeNull();
+    expect(screen.queryByLabelText("사용할 학습 모델")).toBeNull();
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(loadStudioLoraJobs(browserStudioLoraJobStorage())[0]?.loraFileUrl).toBe(legacy.loraFileUrl);
   });
 });
 

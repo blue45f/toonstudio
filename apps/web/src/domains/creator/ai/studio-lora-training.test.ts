@@ -6,6 +6,10 @@ import {
   createStudioLoraArchive,
   createStudioLoraJobRecord,
   findCompletedStudioLoraJob,
+  isCompletedStudioLoraJob,
+  isLegacyLocalStudioLoraJob,
+  listCompletedStudioStyleModels,
+  findCompletedStudioStyleModel,
   loadStudioLoraJobs,
   refreshStudioLoraJob,
   removeStudioLoraJob,
@@ -308,5 +312,24 @@ describe("잡 상태 새로고침 전이", () => {
     expect(outcome.ok).toBe(false);
     if (!outcome.ok) expect(outcome.code).toBe("not_configured");
     expect(urls).toHaveLength(0);
+  });
+});
+
+
+describe("이전 프리셋과 실제 학습 모델 구분", () => {
+  it("가상 파일과 로컬 요청 기록을 보존하되 모든 완료 모델 선택에서 제외한다", () => {
+    const storage = memoryStorage();
+    const trained = baseJob({ id: "trained", kind: "style", status: "completed", loraFileUrl: "https://cdn.example/model.safetensors" });
+    const local = baseJob({ id: "legacy", kind: "style", status: "completed", providerRequestId: "local-toonchar-4", loraFileUrl: "lora://builtin-style/toonchar.safetensors", updatedAt: "2026-12-09T00:00:00.000Z" });
+    const virtual = { ...local, id: "virtual", providerRequestId: "request-old" };
+    saveStudioLoraJobs(storage, [local, virtual, trained]);
+    const jobs = loadStudioLoraJobs(storage);
+    expect(jobs).toHaveLength(3);
+    expect(isLegacyLocalStudioLoraJob(local)).toBe(true);
+    expect(isCompletedStudioLoraJob(virtual)).toBe(false);
+    expect(findCompletedStudioLoraJob(jobs, trained.characterId)?.id).toBe(trained.id);
+    expect(listCompletedStudioStyleModels(jobs).map((job) => job.id)).toEqual([trained.id]);
+    expect(findCompletedStudioStyleModel(jobs, local.id)).toBeNull();
+    expect(isCompletedStudioLoraJob(baseJob({ status: "completed", loraFileUrl: " " }))).toBe(false);
   });
 });

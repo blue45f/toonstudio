@@ -515,6 +515,17 @@ export function removeStudioLoraJob(
   return Object.freeze(jobs.filter((job) => job.id !== jobId));
 }
 
+/** 과거 로컬 프리셋 기록은 보존하되 공급자 학습 모델과 구분한다. */
+export function isLegacyLocalStudioLoraJob(job: StudioLoraTrainingJob): boolean {
+  return job.providerRequestId.startsWith("local-") || job.loraFileUrl?.startsWith("lora://builtin-style/") === true;
+}
+
+export function isCompletedStudioLoraJob(
+  job: StudioLoraTrainingJob,
+): job is StudioLoraTrainingJob & { readonly loraFileUrl: string } {
+  return job.status === "completed" && Boolean(job.loraFileUrl?.trim()) && !isLegacyLocalStudioLoraJob(job);
+}
+
 /** 캐릭터에 연결된 완료 모델 — 가장 최근 완료 잡을 돌려준다. */
 export function findCompletedStudioLoraJob(
   jobs: readonly StudioLoraTrainingJob[],
@@ -522,7 +533,7 @@ export function findCompletedStudioLoraJob(
 ): StudioLoraTrainingJob | null {
   let best: StudioLoraTrainingJob | null = null;
   for (const job of jobs) {
-    if (job.characterId !== characterId || job.status !== "completed" || !job.loraFileUrl) continue;
+    if (job.characterId !== characterId || !isCompletedStudioLoraJob(job)) continue;
     if (!best || job.updatedAt > best.updatedAt) best = job;
   }
   return best;
@@ -534,7 +545,7 @@ export function listCompletedStudioStyleModels(
 ): readonly StudioLoraTrainingJob[] {
   return Object.freeze(
     jobs
-      .filter((job) => job.kind === "style" && job.status === "completed" && Boolean(job.loraFileUrl))
+      .filter((job) => job.kind === "style" && isCompletedStudioLoraJob(job))
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
   );
 }

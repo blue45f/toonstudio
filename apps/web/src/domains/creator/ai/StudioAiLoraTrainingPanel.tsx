@@ -36,6 +36,8 @@ import {
   createStudioLoraArchive,
   createStudioLoraJobRecord,
   DEFAULT_STUDIO_ARTIST_STYLE_TRAIT,
+  isCompletedStudioLoraJob,
+  isLegacyLocalStudioLoraJob,
   loadStudioLoraJobs,
   refreshStudioLoraJob,
   removeStudioLoraJob,
@@ -56,7 +58,8 @@ import {
   type StudioLoraJobKind,
   type StudioLoraTrainingJob,
 } from "./studio-lora-training";
-import { synthesizeLocalStyleModelPreviewDataUrl } from "./studio-artist-style-dna";
+import { useI18n } from "@/shared/lib/i18n";
+import { STUDIO_LORA_TRAINING_COPY } from "./studio-lora-training-i18n";
 
 function text(source: string): string {
   return translateCurrentStaticSourceText("domains.creator.ai.StudioAiLoraTrainingPanel", "ko", source);
@@ -94,7 +97,7 @@ export function StudioAiLoraTrainingPanel({
 }: StudioAiLoraTrainingPanelProps) {
   const deps = useMemo<StudioLoraClientDeps>(() => clientDeps ?? {}, [clientDeps]);
   const [apiKey, setApiKey] = useState<string>(() => loadStudioFalApiKey());
-  const [localEngineMode, setLocalEngineMode] = useState(false);
+  const copy = STUDIO_LORA_TRAINING_COPY[useI18n((state) => state.lang.startsWith("ko") ? "ko" : "en")];
   const [jobs, setJobs] = useState<readonly StudioLoraTrainingJob[]>(() =>
     loadStudioLoraJobs(browserStudioLoraJobStorage()),
   );
@@ -139,7 +142,7 @@ export function StudioAiLoraTrainingPanel({
   const refreshOne = useCallback(
     async (job: StudioLoraTrainingJob) => {
       const key = apiKeyRef.current;
-      if (!isStudioFalConfigured(key)) return;
+      if (!isStudioFalConfigured(key) || isLegacyLocalStudioLoraJob(job)) return;
       const outcome = await refreshStudioLoraJob(deps, key, job);
       if (outcome.ok) {
         persistJobs(upsertStudioLoraJob(jobsRef.current, outcome.data.job));
@@ -160,7 +163,7 @@ export function StudioAiLoraTrainingPanel({
   }, [refreshOne]);
 
   const completedJobs = useMemo(
-    () => jobs.filter((job) => job.status === "completed" && job.loraFileUrl),
+    () => jobs.filter(isCompletedStudioLoraJob),
     [jobs],
   );
   const generationJob = useMemo(
@@ -178,7 +181,6 @@ export function StudioAiLoraTrainingPanel({
   );
 
   const configured = isStudioFalConfigured(apiKey);
-  const effectiveReady = configured || localEngineMode;
 
   const handleLabelChange = (value: string) => {
     setCharacterLabel(value);
@@ -209,6 +211,7 @@ export function StudioAiLoraTrainingPanel({
   const startTraining = async () => {
     setError(null);
     setNotice(null);
+    if (!configured || busy !== null) { setError(copy.configure); return; }
     const label = characterLabel.trim();
     const trigger = triggerWord.trim();
     if (!label) {
@@ -234,36 +237,6 @@ export function StudioAiLoraTrainingPanel({
     setBusy("training");
     try {
       const archive = createStudioLoraArchive(validEntries);
-      if (!configured && localEngineMode) {
-        const nowIso = new Date().toISOString();
-        const localReqId = `local-${trigger}-${validEntries.length}`;
-        const localJob: StudioLoraTrainingJob = {
-          ...createStudioLoraJobRecord({
-            id: `lora-${localReqId}`,
-            characterLabel: label,
-            triggerWord: trigger,
-            kind,
-            providerRequestId: localReqId,
-            statusUrl: null,
-            responseUrl: null,
-            trainingImageCount: validEntries.length,
-            nowIso,
-            artistOwnershipConfirmed: kind === "style" ? artistOwnershipConfirmed : undefined,
-            styleTraits:
-              kind === "style"
-                ? { lineWeight, shadingMode, paletteMood, artistAttribution: label }
-                : null,
-          }),
-          status: "completed",
-          loraFileUrl: `lora://builtin-style/${trigger}.safetensors`,
-        };
-        persistJobs(upsertStudioLoraJob(jobsRef.current, localJob));
-        setTrainingImages([]);
-        setNotice(
-          text("내장 화풍 DNA 엔진으로 작가 그림체 모델을 즉시 생성·등록했어요. 스토리보드 디렉터와 아래 생성 섹션에서 바로 사용할 수 있어요."),
-        );
-        return;
-      }
       const blob = new Blob([archive], { type: "application/zip" });
       const upload = await uploadStudioLoraFile(deps, apiKey, {
         name: `${label}-lora-training.zip`,
@@ -316,7 +289,8 @@ export function StudioAiLoraTrainingPanel({
   const runGeneration = async () => {
     setError(null);
     setNotice(null);
-    if (!generationJob?.loraFileUrl) {
+    if (!configured || busy !== null) { setError(copy.configure); return; }
+    if (!generationJob || !isCompletedStudioLoraJob(generationJob)) {
       setError(text("먼저 학습이 완료된 모델을 골라 주세요."));
       return;
     }
@@ -327,22 +301,6 @@ export function StudioAiLoraTrainingPanel({
     }
     setBusy("generation");
     try {
-      if (!configured || generationJob.loraFileUrl.startsWith("lora://builtin-style/")) {
-        const traits = generationJob.styleTraits ?? { lineWeight, shadingMode, paletteMood };
-        const preview = synthesizeLocalStyleModelPreviewDataUrl({
-          artistLabel: generationJob.characterLabel,
-          triggerWord: generationJob.triggerWord,
-          prompt,
-          lineWeight: traits.lineWeight,
-          shadingMode: traits.shadingMode,
-          paletteMood: traits.paletteMood,
-          width: 832,
-          height: 1216,
-        });
-        setGenerated({ url: preview.dataUrl, width: preview.width, height: preview.height });
-        setNotice(text("내장 화풍 DNA 엔진으로 스타일 프리뷰 컷을 생성했어요."));
-        return;
-      }
       // ⚠️ 과금 경계: 생성 제출이 성공하면 사용자 본인 fal 계정에 생성 요금이 청구된다.
       const result = await generateStudioLoraImage(deps, apiKey, {
         prompt,
@@ -397,7 +355,7 @@ export function StudioAiLoraTrainingPanel({
             <Layers className="h-3.5 w-3.5 text-accent" aria-hidden />
             {text("캐릭터·화풍 학습 (LoRA)")}
           </h4>
-          <StudioAiConnectionBadge configured={effectiveReady} className="mt-1" />
+          <StudioAiConnectionBadge configured={configured} className="mt-1" />
           <p className="mt-1 text-xs leading-5 text-fg-3">
             {text(
               "참조 이미지를 몇 장 모아 학습시키면, 그 캐릭터·화풍을 부를 수 있는 나만의 모델이 돼요. 학습과 생성은 본인의 fal.ai 키로 실행돼요.",
@@ -406,7 +364,7 @@ export function StudioAiLoraTrainingPanel({
         </div>
       </div>
 
-      {!effectiveReady ? (
+      {!configured ? (
         <div className="mt-3 rounded-xl border border-dashed border-line bg-panel px-3 py-3">
           <p className="flex items-start gap-1.5 text-xs leading-5 text-fg-2" role="status">
             <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" aria-hidden />
@@ -421,14 +379,7 @@ export function StudioAiLoraTrainingPanel({
             >
               {text("통합 API 키 설정에서 fal.ai 키 등록하기")}
             </Link>
-            <button
-              type="button"
-              data-testid="enable-builtin-style-engine-btn"
-              onClick={() => setLocalEngineMode(true)}
-              className="inline-flex min-h-11 items-center rounded-lg border border-accent bg-accent-soft px-3 text-[12px] font-bold text-accent transition hover:bg-panel"
-            >
-              {text("기본 화풍 엔진으로 즉시 시작 (BYOK 키 없이 동작)")}
-            </button>
+            <p className="text-xs leading-5 text-fg-2 [word-break:keep-all]">{copy.presets}</p>
           </div>
         </div>
       ) : (
@@ -615,7 +566,7 @@ export function StudioAiLoraTrainingPanel({
                     <span className="truncate text-[12px] font-bold text-fg">{job.characterLabel}</span>
                     <span
                       className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${
-                        job.status === "completed"
+                        isCompletedStudioLoraJob(job)
                           ? "bg-success-soft text-success"
                           : job.status === "failed"
                             ? "bg-danger-soft text-danger"
@@ -623,15 +574,15 @@ export function StudioAiLoraTrainingPanel({
                       }`}
                       role="status"
                     >
-                      {text(JOB_STATUS_LABEL[job.status])}
+                      {isLegacyLocalStudioLoraJob(job) ? copy.legacyStatus : text(JOB_STATUS_LABEL[job.status])}
                     </span>
                   </div>
                   <p className="mt-1 text-xs leading-5 text-fg-3">
-                    {job.kind === "style" ? text("화풍 학습") : text("캐릭터 학습")}
+                    {isLegacyLocalStudioLoraJob(job) ? copy.legacyDescription : job.kind === "style" ? text("화풍 학습") : text("캐릭터 학습")}
                     {" · "}
                     {text(`트리거 워드 ${job.triggerWord}`)}
                     {" · "}
-                    {text(`학습 이미지 ${job.trainingImageCount}장`)}
+                    {isLegacyLocalStudioLoraJob(job) ? `${copy.legacyImages} ${job.trainingImageCount}` : text(`학습 이미지 ${job.trainingImageCount}장`)}
                   </p>
                   {job.kind === "style" && job.styleTraits ? (
                     <p className="mt-0.5 text-xs font-semibold text-accent">
@@ -644,7 +595,7 @@ export function StudioAiLoraTrainingPanel({
                     <p className="mt-1 text-xs leading-5 text-danger">{studioLoraJobErrorText(job)}</p>
                   ) : null}
                   <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                    {job.status === "queued" || job.status === "training" ? (
+                    {!isLegacyLocalStudioLoraJob(job) && (job.status === "queued" || job.status === "training") ? (
                       <button
                         type="button"
                         onClick={() => void refreshOne(job)}
@@ -654,7 +605,7 @@ export function StudioAiLoraTrainingPanel({
                         {text("상태 새로고침")}
                       </button>
                     ) : null}
-                    {job.status === "completed" && job.loraFileUrl ? (
+                    {isCompletedStudioLoraJob(job) ? (
                       <>
                         <a
                           href={job.loraFileUrl}
