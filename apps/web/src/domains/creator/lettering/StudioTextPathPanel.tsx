@@ -137,6 +137,25 @@ export function StudioTextPathPanel({
           <span className={READOUT_CLASS}>{value.curve}%</span>
         </span>
       </label>
+      <label className={LABEL_ROW}>
+        시작 위치
+        <span className="flex items-center gap-1.5">
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={1}
+            value={value.start ?? 0}
+            disabled={curveDisabled}
+            title={curveDisabled ? t("studio.brushCanvasStatus.lettering.textPathCurveLockedReason", "모양이 \"없음\"이면 시작 위치를 조절할 수 없어요. 다른 모양을 먼저 고르세요.") : undefined}
+            onChange={(e) => onPatch({ start: Number(e.target.value) })}
+            data-inspector-control-id="typography.path.start"
+            data-inspector-priority="advanced"
+            className={RANGE_CLASS}
+          />
+          <span className={READOUT_CLASS}>{value.start ?? 0}%</span>
+        </span>
+      </label>
     </div>
   );
 }

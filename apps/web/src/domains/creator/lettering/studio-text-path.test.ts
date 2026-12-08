@@ -171,12 +171,33 @@ describe("normalizeTextPath", () => {
     expect(normalizeTextPath({ shape: "arcUp", curve: 63 }).curve).toBe(63);
   });
 
+  it("keeps a path start only when it is after the beginning", () => {
+    expect(normalizeTextPath({ shape: "arcUp", curve: 50, start: 0 })).toEqual({ shape: "arcUp", curve: 50 });
+    expect(normalizeTextPath({ shape: "arcUp", curve: 50, start: 40 }).start).toBe(40);
+    expect(normalizeTextPath({ shape: "arcUp", curve: 50, start: 140 }).start).toBe(100);
+  });
+
   it("falls back to the default curve for a non-finite / non-number curve", () => {
     // 무한대·NaN·숫자가 아닌 값은 클램프가 아니라 기본값(50)으로 — 발산 방지.
     expect(normalizeTextPath({ shape: "wave", curve: Number.NaN }).curve).toBe(50);
     expect(normalizeTextPath({ shape: "wave", curve: Infinity }).curve).toBe(50);
     expect(normalizeTextPath({ shape: "wave", curve: -Infinity }).curve).toBe(50);
     expect(normalizeTextPath({ shape: "wave", curve: "80" as unknown as number }).curve).toBe(50);
+  });
+});
+
+describe("text path start", () => {
+  it("starts a straight path halfway along its length", () => {
+    const full = buildTextPathData({ shape: "none", curve: 50 }, 200, 40);
+    const shifted = buildTextPathData({ shape: "none", curve: 50, start: 50 }, 200, 40);
+    expect(full.startsWith("M 0 40")).toBe(true);
+    expect(shifted.startsWith("M 100 40")).toBe(true);
+    expect(textPathLength({ shape: "none", curve: 50, start: 50 }, 200, 40)).toBeCloseTo(100, 0);
+  });
+
+  it("leaves the path unchanged when the start is the beginning", () => {
+    const config = { shape: "arcUp" as const, curve: 60 };
+    expect(buildTextPathData({ ...config, start: 0 }, 180, 28)).toBe(buildTextPathData(config, 180, 28));
   });
 });
 

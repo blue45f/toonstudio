@@ -34,8 +34,8 @@ export const TEXT_PATH_SHAPES: { id: TextPathShape; label: string }[] = [
   { id: "circleDown", label: "원 아래" },
 ];
 
-/** 경로 설정 — 모양 + 휘어짐 강도(curve 0..100). */
-export type TextPathConfig = { shape: TextPathShape; curve: number };
+/** 경로 설정 — 모양 + 휘어짐 강도(curve 0..100) + 시작 위치(start 0..100, 없으면 앞머리). */
+export type TextPathConfig = { shape: TextPathShape; curve: number; start?: number };
 
 /** 기본 설정 — 직선(휨 없음), 곡률 중간값. */
 export const DEFAULT_TEXT_PATH: TextPathConfig = { shape: "none", curve: 50 };
@@ -62,6 +62,12 @@ function clampCurve(value: unknown): number {
   return value;
 }
 
+function clampStart(value: unknown): number {
+  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) return 0;
+  if (value > TEXT_PATH_CURVE_RANGE.max) return TEXT_PATH_CURVE_RANGE.max;
+  return value;
+}
+
 /**
  * 외부 입력/저장본 안전장치 — 모양이 알려진 값이 아니면 "none", curve는 0..100 클램프.
  * 누락/무효 입력은 DEFAULT_TEXT_PATH로 메운다.
@@ -69,7 +75,8 @@ function clampCurve(value: unknown): number {
 export function normalizeTextPath(c?: Partial<TextPathConfig> | null): TextPathConfig {
   if (!c || typeof c !== "object") return { ...DEFAULT_TEXT_PATH };
   const shape = SHAPE_IDS.has(c.shape as TextPathShape) ? (c.shape as TextPathShape) : "none";
-  return { shape, curve: clampCurve(c.curve) };
+  const start = clampStart(c.start);
+  return start > 0 ? { shape, curve: clampCurve(c.curve), start } : { shape, curve: clampCurve(c.curve) };
 }
 
 /** 직선(휨 없음) 설정인지 — shape가 "none"이면 경로 효과를 끈다. */
@@ -292,6 +299,85 @@ function resolveGeometry(
   return textPathGeometry(shape, ratio, chord, fs);
 }
 
+function quadPoint(t: number, p0y: number, cx: number, cy: number, p2x: number, p2y: number): { x: number; y: number } {
+  const u = 1 - t;
+  return {
+    x: 2 * u * t * cx + t * t * p2x,
+    y: u * u * p0y + 2 * u * t * cy + t * t * p2y,
+  };
+}
+
+function sampleQuad(p0y: number, cx: number, cy: number, p2x: number, p2y: number, steps: number): Array<{ x: number; y: number }> {
+  return Array.from({ length: steps + 1 }, (_, index) => quadPoint(index / steps, p0y, cx, cy, p2x, p2y));
+}
+
+function sampleGeometry(geometry: TextPathGeometry, steps = 32): Array<{ x: number; y: number }> {
+  const count = Math.max(2, steps);
+  if (geometry.kind === "line") {
+    return Array.from({ length: count + 1 }, (_, index) => ({ x: geometry.width * index / count, y: geometry.y }));
+  }
+  if (geometry.kind === "quad") {
+    return sampleQuad(geometry.baseY, geometry.width / 2, geometry.ctrlY, geometry.width, geometry.baseY, count);
+  }
+  if (geometry.kind === "wave") {
+    const half = geometry.width / 2;
+    const first = sampleQuad(geometry.baseY, geometry.width / 4, geometry.baseY - geometry.amp, half, geometry.baseY, count);
+    const second = sampleQuad(geometry.baseY, geometry.width / 4, geometry.baseY + geometry.amp, half, geometry.baseY, count)
+      .slice(1)
+      .map((point) => ({ x: point.x + half, y: point.y }));
+    return [...first, ...second];
+  }
+  const half = geometry.width / 2;
+  const bow = geometry.radius - Math.sqrt(Math.max(0, geometry.radius * geometry.radius - half * half));
+  const centerY = geometry.sweep === 1 ? geometry.baseY + (geometry.radius - bow) : geometry.baseY - (geometry.radius - bow);
+  const startAngle = Math.atan2(geometry.baseY - centerY, 0 - half);
+  const endAngle = Math.atan2(geometry.baseY - centerY, geometry.width - half);
+  return Array.from({ length: count + 1 }, (_, index) => {
+    const t = index / count;
+    const angle = startAngle + (endAngle - startAngle) * t;
+    return { x: half + geometry.radius * Math.cos(angle), y: centerY + geometry.radius * Math.sin(angle) };
+  });
+}
+
+function cutGeometrySamples(geometry: TextPathGeometry, start: number): Array<{ x: number; y: number }> {
+  const samples = sampleGeometry(geometry);
+  const lengths = [0];
+  for (let index = 1; index < samples.length; index += 1) {
+    const previous = samples[index - 1]!;
+    const current = samples[index]!;
+    lengths.push(lengths[index - 1]! + Math.hypot(current.x - previous.x, current.y - previous.y));
+  }
+  const total = lengths[lengths.length - 1] ?? 0;
+  const target = total * start;
+  let index = 1;
+  while (index < lengths.length && (lengths[index] ?? 0) < target) index += 1;
+  const previous = samples[Math.max(0, index - 1)]!;
+  const next = samples[Math.min(samples.length - 1, index)]!;
+  const span = (lengths[index] ?? total) - (lengths[index - 1] ?? 0);
+  const local = span > 0 ? (target - (lengths[index - 1] ?? 0)) / span : 0;
+  const cut = {
+    x: previous.x + (next.x - previous.x) * local,
+    y: previous.y + (next.y - previous.y) * local,
+  };
+  return [cut, ...samples.slice(index)];
+}
+
+function trimGeometryPath(geometry: TextPathGeometry, start: number): string {
+  const points = cutGeometrySamples(geometry, start);
+  return points.map((point, index) => `${index === 0 ? "M" : "L"} ${fmt(point.x)} ${fmt(point.y)}`).join(" ");
+}
+
+function trimmedGeometryLength(geometry: TextPathGeometry, start: number): number {
+  const points = cutGeometrySamples(geometry, start);
+  let total = 0;
+  for (let index = 1; index < points.length; index += 1) {
+    const previous = points[index - 1]!;
+    const current = points[index]!;
+    total += Math.hypot(current.x - previous.x, current.y - previous.y);
+  }
+  return total;
+}
+
 /**
  * 모양별 SVG path data 문자열(로컬 좌표, baseline 기준)을 만든다.
  * width=텍스트 영역 폭, fontSize=글자 크기. curve(0..100)로 휨 정도를 키운다.
@@ -315,7 +401,10 @@ export function buildTextPathData(
   fontSize: number,
   minPathLength?: number,
 ): string {
-  return geometryToPathData(resolveGeometry(config, width, fontSize, minPathLength));
+  const geometry = resolveGeometry(config, width, fontSize, minPathLength);
+  const start = clampStart(normalizeTextPath(config).start) / 100;
+  if (start <= 0) return geometryToPathData(geometry);
+  return trimGeometryPath(geometry, start);
 }
 
 /** `buildTextPathData`가 낸 경로의 길이(px) — 테스트/진단용. */
@@ -325,7 +414,10 @@ export function textPathLength(
   fontSize: number,
   minPathLength?: number,
 ): number {
-  return geometryLength(resolveGeometry(config, width, fontSize, minPathLength));
+  const geometry = resolveGeometry(config, width, fontSize, minPathLength);
+  const start = clampStart(normalizeTextPath(config).start) / 100;
+  if (start <= 0) return geometryLength(geometry);
+  return trimmedGeometryLength(geometry, start);
 }
 
 // ---------------------------------------------------------------------------
